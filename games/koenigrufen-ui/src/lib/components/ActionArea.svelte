@@ -2,7 +2,7 @@
     import { CalledGameEnding } from '@tabletop/frontend-components'
     import { MachineState } from '@tabletop/koenigrufen'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { describeStep, spokenKingName } from '$lib/utils/actionDescription.js'
+    import { biddingSince, describeStep, spokenKingName } from '$lib/utils/actionDescription.js'
     import AnnouncementChoices from './AnnouncementChoices.svelte'
     import {
         bidHeading,
@@ -39,6 +39,13 @@
     // What led to the state on screen: in History View the step reached, otherwise the latest.
     const stepDescription = $derived(
         describeStep(gameSession.actions, names, gameSession.cardStyle)
+    )
+
+    // The bidding since I last spoke, so I need not open the history to see it.
+    const bidding = $derived(
+        state.machineState === MachineState.Bidding && !gameSession.isViewingHistory
+            ? biddingSince(gameSession.actions, gameSession.myPlayer?.id, names)
+            : undefined
     )
 
     const standingContract = $derived.by(() => {
@@ -180,6 +187,12 @@
             {/if}
             {#if stepDescription.length > 0}<span class="last">{stepDescription.join('. ')}.</span
                 >{/if}
+        </p>
+    {/if}
+    {#if bidding && bidding.said.length > 0}
+        <p class="standing">
+            <span>{bidding.spoken ? 'Since your last bid' : 'So far'}:</span>
+            {bidding.said.join(' · ')}.
         </p>
     {/if}
     {#if standingContract && !gameSession.isViewingHistory}
