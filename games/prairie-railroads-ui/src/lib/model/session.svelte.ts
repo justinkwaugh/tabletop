@@ -151,8 +151,11 @@ export class PrairieGameSession extends GameSession<
         return options.length === 1 ? options[0] : undefined
     })
 
+    // The railroads still to choose from: none once one is picked, until Undo drops it.
     railroadChoices: RailroadId[] = $derived(
-        this.buildRailroadOptions.length > 1 ? this.buildRailroadOptions : []
+        this.buildRailroadOptions.length > 1 && this.selectedRailroad === undefined
+            ? this.buildRailroadOptions
+            : []
     )
 
     // The tied controllers of the railroad picked to build for the player: which of them builds.

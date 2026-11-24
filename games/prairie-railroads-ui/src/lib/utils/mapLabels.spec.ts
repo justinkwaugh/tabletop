@@ -54,6 +54,16 @@ describe('the board layout', () => {
                 at: city
             })),
             ...layout.westernBoxes.map((box) => ({ id: box.id, box, at: box })),
+            ...Object.entries(layout.incomeChips).map(([id, box]) => ({
+                id: `${id} chip`,
+                box,
+                at: box
+            })),
+            ...Object.entries(layout.costChips).map(([id, box]) => ({
+                id: `${id} chip`,
+                box,
+                at: box
+            })),
             ...names.map((name) => ({ id: `${name.id} name`, box: name.box, at: name.box }))
         ].filter(
             ({ box }) =>
@@ -102,6 +112,22 @@ describe('city names', () => {
                 .map(([from, to]) => `${name.id} on ${from.x},${from.y}-${to.x},${to.y}`)
         )
         expect(crossings).toEqual([])
+    })
+
+    it('keep clear of every segment’s income chip', () => {
+        expect(
+            clashes(
+                Object.entries(layout.incomeChips).map(([id, box]) => ({ id: `${id} chip`, box }))
+            )
+        ).toEqual([])
+    })
+
+    it('keep clear of every Western Build box’s cost chip', () => {
+        expect(
+            clashes(
+                Object.entries(layout.costChips).map(([id, box]) => ({ id: `${id} chip`, box }))
+            )
+        ).toEqual([])
     })
 
     it('keep clear of the Western Build boxes', () => {

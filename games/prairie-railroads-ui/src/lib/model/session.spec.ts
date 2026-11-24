@@ -5,6 +5,7 @@ import { ActionType, INITIAL_OFFERING, MachineState } from '@tabletop/prairie-ra
 import {
     cardChoiceTable,
     disposeSessions,
+    drawnBuildTable,
     freeBuildTable,
     growthChoiceTable,
     initialOfferingTable,
@@ -95,12 +96,21 @@ describe('building with a choice of railroads', () => {
     it('picking another railroad clears the segment staged for the first', async () => {
         const session = openSessionOn(railroadChoiceTable())
         const { railroadId } = await stageDoubleStart(session)
-        const other = session.railroadChoices.find((option) => option !== railroadId)
+        const other = session.buildRailroadOptions.find((option) => option !== railroadId)
         assertExists(other, 'Another railroad is on offer')
 
         session.selectRailroad(other)
         expect(session.selectedRailroad).toBe(other)
         expect(session.firstLink).toBeUndefined()
+    })
+
+    it('withdraws the choice once a railroad is picked, and Undo offers it again', async () => {
+        const session = openSessionOn(railroadChoiceTable())
+        const choices = session.railroadChoices
+        session.selectRailroad(choices[0])
+        expect(session.railroadChoices).toEqual([])
+        await session.undo()
+        expect(session.railroadChoices).toEqual(choices)
     })
 
     it('ignores a railroad that is not on offer', () => {
@@ -222,6 +232,32 @@ describe('building through a lone railroad', () => {
     })
 })
 
+describe('building from a drawn Construct Track', () => {
+    it('lights single segments only, with no Western Build box', () => {
+        const session = openSessionOn(drawnBuildTable())
+        const railroadId = session.selectedRailroad
+        assertExists(railroadId, 'The lone railroad is picked')
+        expect(session.linkTargets).toEqual(session.gameState.singleBuilds(railroadId))
+        expect(session.westernTargets).toEqual([])
+    })
+
+    it('builds a segment that could start a double build at once, with no second stage', async () => {
+        const session = openSessionOn(drawnBuildTable())
+        const apply = spyOnApply(session)
+        const railroadId = session.selectedRailroad
+        assertExists(railroadId, 'The lone railroad is picked')
+        const [[first]] = session.gameState.doubleBuilds(railroadId)
+        await session.clickLink(first)
+        expect(session.firstLink).toBeUndefined()
+        expect(apply).toHaveBeenCalledOnce()
+        expect(apply.mock.calls[0][0]).toMatchObject({
+            type: ActionType.BuildTrack,
+            railroadId,
+            linkIds: [first]
+        })
+    })
+})
+
 describe('handing the build to another railroad', () => {
     it('offers every railroad able to build and no segment', () => {
         const session = openSessionOn(tiedDelegationTable())
@@ -265,6 +301,7 @@ describe('handing the build to another railroad', () => {
         session.selectRailroad(railroadId)
         expect(session.selectedRailroad).toBe(railroadId)
         expect(session.delegateBuilders).toEqual(session.gameState.controllers(railroadId))
+        expect(session.railroadChoices).toEqual([])
         expect(apply).not.toHaveBeenCalled()
 
         const builderId = session.delegateBuilders[1]

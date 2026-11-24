@@ -20,6 +20,10 @@ export const WESTERN_BOX_WIDTH = 36
 export const WESTERN_BOX_HEIGHT = 28
 // The row letter printed over a Western Build box.
 export const WESTERN_LETTER_HEIGHT = 12
+// The "+$n" chip beside a lit segment's cube circle, and the "$n" chip over a lit box.
+export const CHIP_WIDTH = 30
+export const CHIP_HEIGHT = 14
+const CHIP_GAP = 3
 
 export type WesternBoxLayout = BoundingBox & {
     id: string
@@ -53,6 +57,9 @@ export class BoardLayout {
     readonly cities: Readonly<Record<string, Point>>
     readonly links: Readonly<Record<string, LinkLayout>>
     readonly westernBoxes: readonly WesternBoxLayout[]
+    // Where each segment's income chip and each box's cost chip go when they are lit.
+    readonly incomeChips: Readonly<Record<string, BoundingBox>>
+    readonly costChips: Readonly<Record<string, BoundingBox>>
 
     constructor(readonly map: PrairieMap) {
         const positions = map.cities.map((city) => city.position)
@@ -80,6 +87,44 @@ export class BoardLayout {
             })
         )
         this.westernBoxes = this.placeWesternBoxes()
+        this.incomeChips = Object.fromEntries(
+            map.links.map((trackLink) => [trackLink.id, this.placeIncomeChip(trackLink.id)])
+        )
+        this.costChips = Object.fromEntries(
+            this.westernBoxes.map((box) => [
+                box.id,
+                {
+                    x: box.x + box.width / 2 + 8,
+                    y: box.y - WESTERN_LETTER_HEIGHT - 2,
+                    width: CHIP_WIDTH,
+                    height: CHIP_HEIGHT
+                }
+            ])
+        )
+    }
+
+    // Beside the cube circle, off the line on its upper side (its right side when the line is
+    // upright).
+    private placeIncomeChip(linkId: string): BoundingBox {
+        const { from, to, cube } = this.links[linkId]
+        const dx = to.x - from.x
+        const dy = to.y - from.y
+        const length = Math.hypot(dx, dy) || 1
+        let normal = { x: -dy / length, y: dx / length }
+        if (normal.y > 0 || (normal.y === 0 && normal.x < 0)) {
+            normal = { x: -normal.x, y: -normal.y }
+        }
+        const reach =
+            CUBE_RADIUS +
+            CHIP_GAP +
+            Math.abs(normal.x) * (CHIP_WIDTH / 2) +
+            Math.abs(normal.y) * (CHIP_HEIGHT / 2)
+        return {
+            x: cube.x + normal.x * reach - CHIP_WIDTH / 2,
+            y: cube.y + normal.y * reach - CHIP_HEIGHT / 2,
+            width: CHIP_WIDTH,
+            height: CHIP_HEIGHT
+        }
     }
 
     columnX(column: number): number {

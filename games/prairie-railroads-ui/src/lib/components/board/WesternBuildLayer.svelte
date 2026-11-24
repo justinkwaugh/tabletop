@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { RailroadId } from '@tabletop/prairie-railroads'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import type { BoardLayout } from '$lib/utils/boardLayout.js'
+    import { CHIP_HEIGHT, type BoardLayout } from '$lib/utils/boardLayout.js'
     import { RAILROAD_STYLE } from '$lib/utils/railroadStyle.js'
 
     let { layout }: { layout: BoardLayout } = $props()
@@ -9,6 +9,22 @@
     const gameSession = getGameSession()
 
     const CUBE_SIZE = 14
+    const CHIP_FONT_SIZE = 10.5
+
+    // The boxes the building railroad may take, each lit with what a Western Build costs now.
+    const targets = $derived(new Set(gameSession.westernTargets))
+    const cost = $derived(gameSession.gameState.westernBuildCost())
+
+    function press(boxId: string) {
+        void gameSession.buildWesternBuild(boxId)
+    }
+
+    function onKey(event: KeyboardEvent, boxId: string) {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            press(boxId)
+        }
+    }
 
     const builtBy: Map<string, RailroadId> = $derived(
         new Map(
@@ -21,6 +37,7 @@
     {#each layout.westernBoxes as box (box.id)}
         {@const railroadId = builtBy.get(box.id)}
         {@const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 }}
+        {@const lit = targets.has(box.id)}
         <line
             x1={box.x + box.width}
             y1={centre.y}
@@ -37,9 +54,10 @@
             width={box.width}
             height={box.height}
             rx="3"
-            fill="var(--pr-panel)"
-            stroke="var(--pr-ink)"
-            stroke-width="1.5"
+            fill={lit ? 'var(--pr-gold-fill)' : 'var(--pr-panel)'}
+            stroke={lit ? 'var(--pr-gold)' : 'var(--pr-ink)'}
+            stroke-width={lit ? 2.4 : 1.5}
+            stroke-dasharray={lit ? '4 2.5' : undefined}
         ></rect>
         {#if railroadId}
             <rect
@@ -54,10 +72,58 @@
         {:else}
             <text class="mark" x={centre.x} y={centre.y} dy={14 * 0.35}>W</text>
         {/if}
+        {#if lit}
+            {@const chip = layout.costChips[box.id]}
+            <rect
+                x={chip.x}
+                y={chip.y}
+                width={chip.width}
+                height={chip.height}
+                rx={CHIP_HEIGHT / 2}
+                fill="var(--pr-gold)"
+            ></rect>
+            <text
+                class="chip"
+                x={chip.x + chip.width / 2}
+                y={chip.y + chip.height / 2}
+                dy={CHIP_FONT_SIZE * 0.35}
+                style:font-size="{CHIP_FONT_SIZE}px">${cost}</text
+            >
+            <rect
+                class="target"
+                role="button"
+                tabindex="0"
+                aria-label="Western Build in box {box.row}, ${cost}"
+                data-box={box.id}
+                x={box.x - 4}
+                y={box.y - 4}
+                width={box.width + 8}
+                height={box.height + 8}
+                fill="transparent"
+                onclick={() => press(box.id)}
+                onkeydown={(event) => onKey(event, box.id)}
+            ></rect>
+        {/if}
     {/each}
 </g>
 
 <style>
+    .target {
+        cursor: pointer;
+        outline: none;
+    }
+
+    .target:focus-visible {
+        stroke: var(--pr-ink);
+        stroke-width: 2;
+    }
+
+    .chip {
+        fill: var(--pr-ink);
+        font-weight: 800;
+        text-anchor: middle;
+    }
+
     .row {
         fill: var(--pr-muted);
         font-size: 10px;

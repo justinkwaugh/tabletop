@@ -158,6 +158,27 @@ export function railroadChoiceTable(): PlayedTable {
     })
 }
 
+// The turn player builds from a drawn Construct Track through one railroad of their own that
+// could lay two segments or make a Western Build with a personal card.
+export function drawnBuildTable(): PlayedTable {
+    return tableWhere((state) => {
+        if (
+            state.machineState !== MachineState.ConstructingTrack ||
+            !state.isReadyToBuild() ||
+            state.cardInPlay?.drawn !== true ||
+            HydratedDelegateBuild.canDelegate(state, state.turnPlayerId())
+        ) {
+            return false
+        }
+        const railroads = state.builderRailroads(state.turnPlayerId(), true)
+        return (
+            railroads.length === 1 &&
+            state.singleBuilds(railroads[0]).length > 1 &&
+            state.doubleBuilds(railroads[0]).length > 0
+        )
+    })
+}
+
 // The turn player builds with a personal card through one railroad only, which may make a
 // double build.
 export function loneRailroadTable(): PlayedTable {

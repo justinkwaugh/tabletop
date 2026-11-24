@@ -1,16 +1,18 @@
 <script lang="ts">
-    import { MachineState } from '@tabletop/prairie-railroads'
+    import { DOUBLE_LINK_COST, LINK_COST, MachineState } from '@tabletop/prairie-railroads'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { railroadDefinition } from '$lib/utils/railroads.js'
     import { shareOfferChoices } from '$lib/utils/auction.js'
     import { CARD_LOOK } from '$lib/utils/cards.js'
     import { growthChoiceButtons, growthResult } from '$lib/utils/growth.js'
+    import { buildPrices, linkName } from '$lib/utils/build.js'
     import AuctionPanel from './AuctionPanel.svelte'
     import BigShareCertificate from './BigShareCertificate.svelte'
     import CardFace from './CardFace.svelte'
     import CounterStrip from './CounterStrip.svelte'
     import GrowthResult from './GrowthResult.svelte'
     import RailroadBadge from './RailroadBadge.svelte'
+    import SeatName from './SeatName.svelte'
     import WaitingView from './WaitingView.svelte'
 
     const gameSession = getGameSession()
@@ -26,6 +28,14 @@
     const building = $derived(
         machineState === MachineState.ConstructingTrack ||
             machineState === MachineState.DelegatedBuild
+    )
+    const singleOnly = $derived(
+        building && state.cardInPlay !== undefined && state.buildsSingleOnly()
+    )
+    const prices = $derived(
+        gameSession.buildingRailroad && !gameSession.firstLink
+            ? buildPrices(state, gameSession.buildingRailroad, singleOnly)
+            : []
     )
 </script>
 
@@ -108,15 +118,61 @@
                 <p class="prompt">
                     Who builds for <RailroadBadge railroadId={gameSession.selectedRailroad} />?
                 </p>
-            {:else if gameSession.delegating}
-                <p class="prompt">Choose a railroad to build for you.</p>
-            {:else if !gameSession.selectedRailroad}
-                <p class="prompt">Choose a railroad to build.</p>
-            {:else}
+                <div class="row">
+                    {#each gameSession.delegateBuilders as builderId (builderId)}
+                        <button
+                            type="button"
+                            class="seat-button"
+                            onclick={() => gameSession.delegateBuild(builderId)}
+                        >
+                            <SeatName playerId={builderId} />
+                        </button>
+                    {/each}
+                </div>
+            {:else if gameSession.railroadChoices.length > 0}
                 <p class="prompt">
-                    Build for <RailroadBadge railroadId={gameSession.selectedRailroad} />: choose a
-                    lit segment or box.
+                    {gameSession.delegating
+                        ? 'Choose the railroad that builds.'
+                        : 'Choose which of your railroads builds.'}
                 </p>
+                <div class="row">
+                    {#each gameSession.railroadChoices as railroadId (railroadId)}
+                        <button
+                            type="button"
+                            class="railroad-button"
+                            onclick={() => gameSession.selectRailroad(railroadId)}
+                        >
+                            <RailroadBadge {railroadId} />
+                            <span>${state.railroad(railroadId).treasury}</span>
+                        </button>
+                    {/each}
+                </div>
+            {:else if gameSession.buildingRailroad && gameSession.firstLink}
+                <p class="prompt">
+                    {linkName(state.map, gameSession.firstLink)} chosen. Add a second segment (${DOUBLE_LINK_COST}
+                    in all) or build this one.
+                </p>
+                <div class="row">
+                    <button
+                        type="button"
+                        class="dark-button"
+                        onclick={() => gameSession.buildFirstLinkAlone()}
+                    >
+                        Build one segment · ${LINK_COST}
+                    </button>
+                </div>
+            {:else if gameSession.buildingRailroad}
+                <p class="prompt">
+                    Build for <RailroadBadge railroadId={gameSession.buildingRailroad} />: choose a
+                    lit {gameSession.westernTargets.length > 0 ? 'segment or box' : 'segment'}.
+                </p>
+                {#if prices.length > 0}
+                    <div class="row">
+                        {#each prices as price (price.label)}
+                            <span class="price">{price.label} <b>${price.cost}</b></span>
+                        {/each}
+                    </div>
+                {/if}
             {/if}
         {:else if machineState === MachineState.OfferingStock}
             {@render inPlay()}
@@ -259,6 +315,48 @@
         gap: 4px;
         color: var(--pr-ink-soft);
         font-weight: 500;
+    }
+
+    .railroad-button,
+    .seat-button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 36px;
+        border: 2px dashed var(--pr-gold);
+        border-radius: 7px;
+        padding: 4px 10px;
+        background: var(--pr-gold-fill);
+        color: var(--pr-ink-soft);
+        font-weight: 600;
+    }
+
+    .seat-button {
+        border: 1.5px solid var(--pr-ink);
+        background: var(--pr-panel);
+        color: var(--pr-ink);
+    }
+
+    .dark-button {
+        min-height: 36px;
+        border-radius: 7px;
+        padding: 6px 14px;
+        background: var(--pr-ink);
+        color: var(--pr-panel);
+        font-weight: 700;
+    }
+
+    .price {
+        border: 1px solid var(--pr-line);
+        border-radius: 14px;
+        padding: 2px 10px;
+        background: var(--pr-pill);
+        color: var(--pr-ink-soft);
+        font-size: 13px;
+    }
+
+    .price b {
+        color: var(--pr-ink);
     }
 
     .group {

@@ -13,14 +13,31 @@
         )
     )
 
+    // A share to offer, or the railroad to build (or to build for the player).
     function choiceFor(railroadId: RailroadId) {
-        if (!offerable.includes(railroadId)) {
-            return undefined
+        const shortName = railroadDefinition(railroadId).shortName
+        if (offerable.includes(railroadId)) {
+            return {
+                label: `Offer a ${shortName} share`,
+                onchoose: () => gameSession.offerShare(railroadId, false)
+            }
         }
-        return {
-            label: `Offer a ${railroadDefinition(railroadId).shortName} share`,
-            onchoose: () => gameSession.offerShare(railroadId, false)
+        if (gameSession.railroadChoices.includes(railroadId)) {
+            return {
+                label: `Choose ${shortName}`,
+                onchoose: () => gameSession.selectRailroad(railroadId)
+            }
         }
+        return undefined
+    }
+
+    // The railroad up for auction, or the one building (or picked to build for the player).
+    function isSelected(railroadId: RailroadId): boolean {
+        return (
+            gameSession.gameState.auction?.railroadId === railroadId ||
+            gameSession.buildingRailroad === railroadId ||
+            (gameSession.delegating && gameSession.selectedRailroad === railroadId)
+        )
     }
 </script>
 
@@ -28,7 +45,7 @@
     {#each RAILROADS as railroad (railroad.id)}
         <RailroadCard
             railroadId={railroad.id}
-            selected={gameSession.gameState.auction?.railroadId === railroad.id}
+            selected={isSelected(railroad.id)}
             choice={choiceFor(railroad.id)}
         />
     {/each}

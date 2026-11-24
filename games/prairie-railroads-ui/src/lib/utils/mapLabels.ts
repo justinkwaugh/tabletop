@@ -118,7 +118,9 @@ export class MapLabels {
             ...this.layout.westernBoxes.flatMap((box) => [
                 box,
                 { ...box, y: box.y - WESTERN_LETTER_HEIGHT, height: WESTERN_LETTER_HEIGHT }
-            ])
+            ]),
+            ...Object.values(this.layout.incomeChips),
+            ...Object.values(this.layout.costChips)
         ]
     }
 
