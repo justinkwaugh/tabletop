@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
-import { actionArea, failOnPageErrors, map, openScenario, settle, table } from './table.js'
+import {
+    SCENARIOS,
+    actionArea,
+    failOnPageErrors,
+    map,
+    openScenario,
+    settle,
+    table
+} from './table.js'
 
 failOnPageErrors()
 
@@ -39,19 +47,9 @@ async function expectFitsTheScreen(page: Page) {
     expect(widths).toEqual({ page: 0, column: 0 })
 }
 
-const DENSE_PANELS = [
-    'Initial auction',
-    'Choose a card',
-    'Growth fallback',
-    'Railroad choice',
-    'Build targets',
-    'Delegation',
-    'Offer stock own card',
-    'Own share auction',
-    'Game end'
-]
-
-test('opens on the game column, with the sidebar a swipe away', async ({ page }) => {
+// Scenario 17 of the UI contract: the platform's default layout on a phone, every scenario
+// fitting 390 px.
+test('17. Phone: opens on the game column, with the sidebar a swipe away', async ({ page }) => {
     await openScenario(page, 'Choose a card')
     const players = table(page).getByRole('tab', { name: 'Players' })
     const column = await gameColumn(page).boundingBox()
@@ -65,14 +63,14 @@ test('opens on the game column, with the sidebar a swipe away', async ({ page })
     await expectFitsTheScreen(page)
 })
 
-for (const scenario of DENSE_PANELS) {
-    test(`${scenario}: fits 390 px with nothing scrolling sideways`, async ({ page }) => {
+for (const scenario of SCENARIOS) {
+    test(`17. Phone: ${scenario} fits 390 px with nothing scrolling sideways`, async ({ page }) => {
         await openScenario(page, scenario)
         await expectFitsTheScreen(page)
     })
 }
 
-test('every control in the action panel is tall enough to tap', async ({ page }) => {
+test('17. Phone: every control in the action panel is tall enough to tap', async ({ page }) => {
     for (const scenario of [
         'Choose a card',
         'Railroad choice',
@@ -90,7 +88,7 @@ test('every control in the action panel is tall enough to tap', async ({ page })
     }
 })
 
-test('the map is drawn as one surface at its displayed size', async ({ page }) => {
+test('17. Phone: the map is drawn as one surface at its displayed size', async ({ page }) => {
     await openScenario(page, 'Build targets')
     await expect(map(page)).toHaveCount(1)
     // At rest the wrapper lays the map out at the scale it shows, so no transform scales it.
@@ -109,7 +107,9 @@ test('the map is drawn as one surface at its displayed size', async ({ page }) =
         .toBe(true)
 })
 
-test('a double tap on the map opens full screen, but not on a target', async ({ page }) => {
+test('17. Phone: a double tap on the map opens full screen, but not on a target', async ({
+    page
+}) => {
     await openScenario(page, 'Build targets')
     const target = table(page).locator('[data-link]').first()
     const box = await target.boundingBox()

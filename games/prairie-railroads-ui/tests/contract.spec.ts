@@ -1,0 +1,613 @@
+import { expect, test, type Page } from '@playwright/test'
+import {
+    actionArea,
+    expectNoAnimation,
+    expectNoRulesText,
+    failOnPageErrors,
+    map,
+    openScenario,
+    press,
+    session,
+    SCENARIOS,
+    settle,
+    table,
+    viewAs
+} from './table.js'
+
+// The verification scenarios of docs/ui-interaction-visual-contract.md, each from its named
+// harness scenario, at 1280 px and on a 390 px phone with touch (the Playwright projects).
+
+failOnPageErrors()
+
+// Scenarios 18 and 19 hold in every scenario: no rules text, no animation.
+test.afterEach(async ({ page }) => {
+    await expectNoRulesText(page)
+    await expectNoAnimation(page)
+})
+
+function undo(page: Page) {
+    return table(page).getByRole('button', { name: 'Undo', exact: true })
+}
+
+function header(page: Page) {
+    return table(page).locator('.header .turn')
+}
+
+function litSegments(page: Page) {
+    return map(page).locator('[data-link]:not([aria-pressed])')
+}
+
+function litBoxes(page: Page) {
+    return map(page).locator('[data-box]')
+}
+
+function ledgerChoice(page: Page, label: string) {
+    return table(page).locator('.railroads').getByRole('button', { name: label, exact: true })
+}
+
+async function labels(locator: ReturnType<Page['locator']>): Promise<string[]> {
+    return (
+        await locator.evaluateAll((elements) =>
+            elements.map((element) => element.getAttribute('aria-label') ?? '')
+        )
+    ).toSorted()
+}
+
+// "Build A–B, +$n" for each segment, as the map should label it.
+async function expectedSegmentLabels(page: Page, linkIds: readonly string[]) {
+    return page.evaluate(
+        (ids) =>
+            ids
+                .map((linkId) => {
+                    const state = window.prairieSession.shownState
+                    const ends = state.map.link(linkId).ends
+                    const name = ends.map((cityId) => state.map.city(cityId).name).join('–')
+                    return `Build ${name}, +$${state.buildIncomeGain(linkId)}`
+                })
+                .toSorted(),
+        [...linkIds]
+    )
+}
+
+// A railroad's ledger, by its short name.
+function ledger(page: Page, railroadId: string) {
+    return table(page)
+        .locator('.railroads .ledger')
+        .filter({ has: page.locator('.short', { hasText: new RegExp(`^${railroadId}$`) }) })
+}
+
+test('1. Initial auction', async ({ page }) => {
+    await openScenario(page, 'Initial auction')
+    const auction = await session(page, (s) => {
+        const view = s.auctionView
+        if (!view) throw Error('No auction')
+        const bidderId = view.currentBidderId ?? ''
+        return {
+            railroad: view.railroadId,
+            seats: view.seats.map((seat) => s.getPlayerName(seat.playerId)),
+            passed: view.seats.filter((seat) => seat.passed).length,
+            bidderId,
+            bidder: s.getPlayerName(bidderId),
+            opener: s.getPlayerName(view.openerId ?? ''),
+            otherId: view.seats.find((seat) => seat.playerId !== bidderId)?.playerId ?? '',
+            upcoming: view.upcomingOfferings,
+            smallest: view.smallestBid,
+            cash: s.gameState.getPlayerState(bidderId).cash
+        }
+    })
+    // The table as the bidder to act sees it, who cannot take back another player's bid.
+    await viewAs(page, auction.bidderId)
+    const panel = actionArea(page)
+    await expect(panel.locator('.auction')).toContainText(auction.railroad)
+    await expect(panel).toContainText('One share')
+    await expect(panel.locator('.seat .name')).toHaveText(auction.seats)
+    await expect(panel.locator('.seat[aria-current="true"] .name')).toHaveText(auction.bidder)
+    await expect(panel.locator('.seat.passed')).toHaveCount(auction.passed)
+    await expect(panel.locator('.seat.passed').first()).toContainText(/passed/i)
+    await expect(panel.locator('.terms')).toHaveText(
+        new RegExp(`Opened by\\s*${auction.opener}\\s*·\\s*Minimum bid \\$1`)
+    )
+    await expect(panel.locator('.upcoming .small-cert')).toHaveText(auction.upcoming)
+    const amount = panel.getByLabel('Bid amount')
+    await expect(amount).toHaveValue(String(auction.smallest))
+    await expect(amount).toHaveAttribute('max', String(auction.cash))
+    await expect(panel.getByRole('button', { name: `Bid $${auction.smallest}` })).toBeVisible()
+    await expect(panel.getByRole('button', { name: 'Pass', exact: true })).toBeVisible()
+    await expect(undo(page)).toHaveCount(0)
+
+    // Another seat sees the same auction without the stepper or Pass.
+    await viewAs(page, auction.otherId)
+    await expect(panel.locator('.seat .name')).toHaveText(auction.seats)
+    await expect(panel.getByLabel('Bid amount')).toHaveCount(0)
+    await expect(panel.getByRole('button', { name: 'Pass', exact: true })).toHaveCount(0)
+})
+
+test('2. Free first segment', async ({ page }) => {
+    await openScenario(page, 'Free first segment')
+    const due = await session(page, (s) => {
+        const free = s.gameState.freeBuild
+        if (!free) throw Error('No free build')
+        return {
+            railroadId: free.railroadId,
+            links: s.gameState.freeFirstLinks(free.railroadId),
+            track: s.gameState.track.length
+        }
+    })
+    expect(due.links.length).toBeGreaterThan(1)
+    expect(await labels(litSegments(page))).toEqual(await expectedSegmentLabels(page, due.links))
+
+    await press(page, litSegments(page).first())
+    await expect.poll(() => session(page, (s) => s.gameState.track.length)).toBe(due.track + 1)
+    const income = await page.evaluate(
+        (railroadId) => window.prairieSession.gameState.income(railroadId),
+        due.railroadId
+    )
+    await expect(ledger(page, due.railroadId)).toContainText(`Income$${income}`)
+
+    await press(page, undo(page))
+    await expect
+        .poll(() =>
+            session(page, (s) => [s.gameState.machineState, s.gameState.track.length].join())
+        )
+        .toBe(`FreeBuild,${due.track}`)
+    await expect(litSegments(page)).toHaveCount(due.links.length)
+})
+
+test('3. Choose a card', async ({ page }) => {
+    await openScenario(page, 'Choose a card')
+    const choice = await session(page, (s) => ({
+        hand: s.gameState.getPlayerState(s.gameState.turnPlayerId()).hand,
+        deck: s.gameState.drawDeck.count(),
+        dividends: s.gameState.dividendsPlayed
+    }))
+    const panel = actionArea(page)
+    const shorts: Record<string, string> = {
+        ConstructTrack: 'CT',
+        OfferStock: 'OS',
+        PayDividends: 'PD'
+    }
+    const held = Object.entries(choice.hand).filter(([, count]) => count > 0)
+    await expect(panel.locator('.card-button:not(.draw)')).toHaveCount(held.length)
+    for (const [kind, count] of held) {
+        await expect(
+            panel.locator('.card-button').filter({ hasText: shorts[kind] }).locator('i')
+        ).toHaveText(String(count))
+    }
+    await expect(panel.locator('.card-button.draw')).toContainText(`${choice.deck} left`)
+    await expect(panel).toContainText(`PD ${choice.dividends} of 8`)
+    await expect(panel).toContainText(`Deck ${choice.deck}`)
+
+    await openScenario(page, 'Choose a card without pay dividends')
+    await expect(panel.locator('.card-button').filter({ hasText: 'PD' })).toHaveCount(0)
+    await expect(panel.locator('.card-button.draw')).toHaveCount(1)
+
+    await openScenario(page, 'Choose a card with the deck empty')
+    await expect(panel.locator('.card-button.draw')).toHaveCount(0)
+    await expect(panel.locator('.card-button').first()).toBeVisible()
+})
+
+test('4. Growth result', async ({ page }) => {
+    await openScenario(page, 'Growth result')
+    const growth = await session(page, (s) => {
+        const growth = s.gameState.growth
+        if (!growth) throw Error('No growth')
+        const row = s.gameState.map.growthRow(growth.dice[0] * 10 + growth.dice[1])
+        const cityId = s.gameState.grown.includes(row.primaryId) ? row.primaryId : row.secondaryId
+        const other = s.gameState.players.find(
+            (player) => player.playerId !== s.gameState.turnPlayerId()
+        )
+        return {
+            dice: growth.dice.map(String),
+            city: s.gameState.map.city(cityId).name,
+            otherId: other?.playerId ?? ''
+        }
+    })
+    const panel = actionArea(page)
+    await expect(panel.locator('.growth [role="img"]').nth(0)).toHaveAttribute(
+        'aria-label',
+        growth.dice[0]
+    )
+    await expect(panel.locator('.growth [role="img"]').nth(1)).toHaveAttribute(
+        'aria-label',
+        growth.dice[1]
+    )
+    await expect(panel.locator('.growth')).toContainText(`${growth.city} grew`)
+    await expect(panel.locator('.growth .gain').first()).toContainText('+$')
+    await expect(undo(page)).toHaveCount(0)
+
+    // A waiting player sees the same dice and city.
+    await viewAs(page, growth.otherId)
+    await expect(panel.locator('.growth')).toContainText(`${growth.city} grew`)
+    await expect(panel.locator('.growth [role="img"]')).toHaveCount(2)
+})
+
+test('5. Growth fallback', async ({ page }) => {
+    await openScenario(page, 'Growth fallback')
+    const fallback = await session(page, (s) => {
+        const growth = s.gameState.growth
+        if (!growth) throw Error('No growth')
+        const row = s.gameState.map.growthRow(growth.dice[0] * 10 + growth.dice[1])
+        return {
+            both: `${s.gameState.map.city(row.primaryId).name} and ${s.gameState.map.city(row.secondaryId).name} have grown`,
+            targets: s.growthTargets.map((cityId) => s.gameState.map.city(cityId).name).toSorted()
+        }
+    })
+    const panel = actionArea(page)
+    await expect(panel).toContainText(fallback.both)
+    expect(await labels(map(page).locator('[aria-label^="Grow "]'))).toEqual(
+        fallback.targets.map((name) => `Grow ${name}`)
+    )
+    await expect(panel.locator('.city-button b')).toHaveText(fallback.targets, {
+        useInnerText: true
+    })
+    await expect(undo(page)).toHaveCount(0)
+
+    // Pressing a ring is the same choice as its button.
+    const ring = map(page).locator('[aria-label^="Grow "]').first()
+    const city = ((await ring.getAttribute('aria-label')) ?? '').replace('Grow ', '')
+    await press(page, ring)
+    await expect
+        .poll(() =>
+            session(page, (s) =>
+                s.gameState.grown.map((cityId) => s.gameState.map.city(cityId).name)
+            )
+        )
+        .toContain(city)
+    await expect
+        .poll(() => session(page, (s) => s.gameState.machineState))
+        .not.toBe('ChoosingGrowth')
+})
+
+test('6. Railroad choice', async ({ page }) => {
+    await openScenario(page, 'Railroad choice')
+    const choices = await session(page, (s) =>
+        s.railroadChoices.map((railroadId) => ({
+            railroadId,
+            treasury: s.gameState.railroad(railroadId).treasury
+        }))
+    )
+    expect(choices.length).toBeGreaterThan(1)
+    const panel = actionArea(page)
+    await expect(panel.locator('.railroad-button')).toHaveCount(choices.length)
+    for (const choice of choices) {
+        await expect(ledgerChoice(page, `Choose ${choice.railroadId}`)).toHaveCount(1)
+        await expect(
+            panel.locator('.railroad-button').filter({ hasText: choice.railroadId })
+        ).toContainText(`$${choice.treasury}`)
+    }
+    await expect(undo(page)).toHaveCount(0)
+
+    await press(page, panel.locator('.railroad-button').first())
+    await expect(undo(page)).toBeVisible()
+    await expect(panel.locator('.railroad-button')).toHaveCount(0)
+    await expect(litSegments(page).first()).toBeAttached()
+
+    await press(page, undo(page))
+    await expect(panel.locator('.railroad-button')).toHaveCount(choices.length)
+    await expect(litSegments(page)).toHaveCount(0)
+})
+
+test('7. Build targets', async ({ page }) => {
+    await openScenario(page, 'Build targets')
+    await page.evaluate(() => {
+        const s = window.prairieSession
+        const railroadId = s.buildRailroadOptions.find(
+            (option) => s.gameState.westernBuildOptions(option).length > 0
+        )
+        if (railroadId && s.selectedRailroad !== railroadId) s.selectRailroad(railroadId)
+    })
+    await settle(page)
+    const build = await session(page, (s) => {
+        const railroadId = s.selectedRailroad
+        if (!railroadId) throw Error('No railroad is picked')
+        return {
+            singles: s.gameState.singleBuilds(railroadId),
+            boxes: s.gameState.westernBuildOptions(railroadId).length,
+            built: s.gameState.westernBuilds.length,
+            oneWay: s.gameState.map.links
+                .filter((trackLink) => trackLink.oneWayFrom !== undefined)
+                .map((trackLink) => trackLink.id)
+        }
+    })
+    expect(await labels(litSegments(page))).toEqual(
+        await expectedSegmentLabels(page, build.singles)
+    )
+    // A one-way segment the railroad cannot enter from its tail is not lit.
+    for (const linkId of build.oneWay.filter((id) => !build.singles.includes(id))) {
+        await expect(map(page).locator(`[data-link="${linkId}"]`)).toHaveCount(0)
+    }
+    // $15 while no Western Build is on the board, $5 more for each one.
+    const cost = 15 + 5 * build.built
+    await expect(litBoxes(page)).toHaveCount(build.boxes)
+    await expect(litBoxes(page).first()).toHaveAttribute('aria-label', new RegExp(`\\$${cost}$`))
+    await expect(map(page).locator('.western')).toContainText(`$${cost}`)
+    await expect(actionArea(page)).toContainText(`Western Build $${cost}`)
+})
+
+test('8. Drawn Construct Track', async ({ page }) => {
+    await openScenario(page, 'Drawn construct track')
+    const build = await session(page, (s) => {
+        const railroadId = s.selectedRailroad
+        if (!railroadId) throw Error('No railroad is picked')
+        return {
+            singles: s.gameState.singleBuilds(railroadId),
+            doubleStart: s.gameState.doubleBuilds(railroadId)[0]?.[0] ?? '',
+            track: s.gameState.track.length
+        }
+    })
+    expect(await labels(litSegments(page))).toEqual(
+        await expectedSegmentLabels(page, build.singles)
+    )
+    await expect(litBoxes(page)).toHaveCount(0)
+    await expect(actionArea(page).locator('.price')).toHaveText(['1 segment $5'])
+
+    // A segment that could start a double build is built at once.
+    await press(page, map(page).locator(`[data-link="${build.doubleStart}"]`))
+    await expect.poll(() => session(page, (s) => s.gameState.track.length)).toBe(build.track + 1)
+    await expect(map(page).locator('[aria-pressed="true"]')).toHaveCount(0)
+})
+
+test('9. Double build in progress', async ({ page }) => {
+    await openScenario(page, 'Double build')
+    const start = await session(page, (s) => {
+        const railroadId = s.selectedRailroad
+        if (!railroadId) throw Error('No railroad is picked')
+        const [first] = s.gameState.doubleBuilds(railroadId)[0]
+        const continuations = s.gameState
+            .doubleBuilds(railroadId)
+            .filter(([a]) => a === first)
+            .map(([, b]) => b)
+        return {
+            railroadId,
+            first,
+            continuations,
+            singles: s.gameState.singleBuilds(railroadId),
+            income: s.gameState.income(railroadId) + s.gameState.buildIncomeGain(first)
+        }
+    })
+    await press(page, map(page).locator(`[data-link="${start.first}"]`))
+    await expect(map(page).locator(`[data-link="${start.first}"]`)).toHaveAttribute(
+        'aria-pressed',
+        'true'
+    )
+    expect(await labels(litSegments(page))).toEqual(
+        await expectedSegmentLabels(page, start.continuations)
+    )
+    await expect(litBoxes(page)).toHaveCount(0)
+    await expect(
+        actionArea(page).getByRole('button', { name: 'Build one segment · $5' })
+    ).toBeVisible()
+    // The ledger shows the railroad's income as if the first segment were built.
+    await expect(ledger(page, start.railroadId)).toContainText(`Income$${start.income}`)
+
+    await press(page, undo(page))
+    await expect(map(page).locator('[aria-pressed="true"]')).toHaveCount(0)
+    expect(await labels(litSegments(page))).toEqual(
+        await expectedSegmentLabels(page, start.singles)
+    )
+
+    // Pressing the staged segment again also deselects it.
+    await press(page, map(page).locator(`[data-link="${start.first}"]`))
+    await expect(map(page).locator('[aria-pressed="true"]')).toHaveCount(1)
+    await press(page, map(page).locator(`[data-link="${start.first}"]`))
+    await expect(map(page).locator('[aria-pressed="true"]')).toHaveCount(0)
+})
+
+test('10. Delegation', async ({ page }) => {
+    await openScenario(page, 'Delegation')
+    const delegation = await session(page, (s) => {
+        const choices = s.railroadChoices
+        const tied = choices.find((railroadId) => s.gameState.controllers(railroadId).length > 1)
+        return {
+            choices,
+            unable: s.gameState.railroads
+                .map((railroad) => railroad.id)
+                .filter((railroadId) => !choices.includes(railroadId)),
+            tied: tied ?? '',
+            builders: tied
+                ? s.gameState.controllers(tied).map((playerId) => s.getPlayerName(playerId))
+                : [],
+            builderId: tied ? s.gameState.controllers(tied)[0] : ''
+        }
+    })
+    const panel = actionArea(page)
+    await expect(panel.locator('.railroad-button')).toHaveCount(delegation.choices.length)
+    for (const railroadId of delegation.choices) {
+        await expect(ledgerChoice(page, `Choose ${railroadId}`)).toHaveCount(1)
+    }
+    for (const railroadId of delegation.unable) {
+        await expect(ledgerChoice(page, `Choose ${railroadId}`)).toHaveCount(0)
+    }
+
+    await press(page, panel.locator('.railroad-button').filter({ hasText: delegation.tied }))
+    await expect(panel).toContainText(`Who builds for ${delegation.tied}?`)
+    await expect(panel.locator('.seat-button')).toHaveText(delegation.builders)
+    await press(page, undo(page))
+    await expect(panel.locator('.railroad-button')).toHaveCount(delegation.choices.length)
+
+    await press(page, panel.locator('.railroad-button').filter({ hasText: delegation.tied }))
+    await press(page, panel.locator('.seat-button').first())
+    await expect
+        .poll(() =>
+            session(page, (s) =>
+                [s.gameState.machineState, s.gameState.activePlayerIds.join()].join()
+            )
+        )
+        .toBe(`DelegatedBuild,${delegation.builderId}`)
+    // The builder sees the build targets.
+    await expect(panel).toContainText(`Build for ${delegation.tied}`)
+})
+
+test('11. Offer Stock, own card', async ({ page }) => {
+    await openScenario(page, 'Offer stock own card')
+    const offers = await session(page, (s) =>
+        s.shareOffers.map((offer) => ({
+            ...offer,
+            minimum: s.gameState.minimumBid(offer.railroadId)
+        }))
+    )
+    const panel = actionArea(page)
+    const treasury = offers.filter((offer) => !offer.ownShare)
+    const yours = offers.filter((offer) => offer.ownShare)
+    expect(yours.length).toBeGreaterThan(0)
+    for (const offer of treasury) {
+        await expect(
+            panel.getByRole('button', { name: `Offer a ${offer.railroadId} share` })
+        ).toContainText(`min $${offer.minimum}`)
+    }
+    await expect(panel).toContainText('Yours')
+    for (const offer of yours) {
+        await expect(
+            panel.getByRole('button', { name: `Offer one of your ${offer.railroadId} shares` })
+        ).toContainText(`min $${offer.minimum}`)
+    }
+    await press(page, undo(page))
+    await expect.poll(() => session(page, (s) => s.gameState.machineState)).toBe('ChoosingCard')
+})
+
+test('12. Offer Stock, drawn card', async ({ page }) => {
+    await openScenario(page, 'Offer stock drawn card')
+    const most = await session(page, (s) => s.gameState.mostUnsoldOffers())
+    const panel = actionArea(page)
+    expect((await labels(panel.getByRole('button', { name: /^Offer a .* share$/ }))).length).toBe(
+        most.length
+    )
+    for (const railroadId of most) {
+        await expect(
+            panel.getByRole('button', { name: `Offer a ${railroadId} share` })
+        ).toBeVisible()
+    }
+    await expect(panel).not.toContainText('Yours')
+})
+
+test('13. Offer Stock auction', async ({ page }) => {
+    for (const scenario of ['Offer stock auction', 'Own share auction']) {
+        await openScenario(page, scenario)
+        const auction = await session(page, (s) => {
+            const view = s.auctionView
+            if (!view) throw Error('No auction')
+            const bidderId = view.currentBidderId ?? ''
+            const order = s.gameState.players.map((player) => player.playerId)
+            const seller = view.sellerId
+            return {
+                minimum: view.minimum,
+                bidder: s.getPlayerName(bidderId),
+                smallest: view.smallestBid,
+                cash: s.gameState.getPlayerState(bidderId).cash,
+                seller: seller ? s.getPlayerName(seller) : undefined,
+                firstSeat: view.seats[0]?.playerId ?? '',
+                nextAfterSeller: seller
+                    ? order[(order.indexOf(seller) + 1) % order.length]
+                    : undefined,
+                sellerBids: view.seats.some((seat) => seat.playerId === seller)
+            }
+        })
+        const panel = actionArea(page)
+        await expect(panel.locator('.terms')).toContainText(`Minimum bid $${auction.minimum}`)
+        await expect(panel.locator('.seat[aria-current="true"] .name')).toHaveText(auction.bidder)
+        await expect(panel.getByLabel('Bid amount')).toHaveValue(String(auction.smallest))
+        await expect(panel.getByLabel('Bid amount')).toHaveAttribute('max', String(auction.cash))
+        if (auction.seller) {
+            await expect(panel.locator('.terms')).toContainText(`Offered by ${auction.seller}`)
+            expect(auction.firstSeat).toBe(auction.nextAfterSeller)
+            expect(auction.sellerBids).toBe(false)
+        } else {
+            await expect(panel.locator('.terms')).not.toContainText('Offered by')
+        }
+    }
+})
+
+test('14. Waiting view', async ({ page }) => {
+    await openScenario(page, 'Growth fallback')
+    const waiting = await session(page, (s) => {
+        const actor = s.gameState.turnPlayerId()
+        const card = s.gameState.cardInPlay
+        return {
+            actor: s.getPlayerName(actor),
+            verb: card?.drawn ? 'drew' : 'played',
+            otherId: s.gameState.players.find((player) => player.playerId !== actor)?.playerId ?? ''
+        }
+    })
+    await viewAs(page, waiting.otherId)
+    const panel = actionArea(page)
+    await expect(panel.locator('.last')).toContainText(`${waiting.actor} ${waiting.verb}`)
+    await expect(panel.locator('.growth [role="img"]')).toHaveCount(2)
+    await expect(panel.locator('.next')).toHaveText(`${waiting.actor} is choosing a city to grow`)
+    await expect(map(page).locator('[role="button"]')).toHaveCount(0)
+    await expect(panel.locator('button')).toHaveCount(0)
+})
+
+test('15. History', async ({ page }) => {
+    // A game far enough on to have many turns behind it.
+    await openScenario(page, 'Choose a card with the deck empty')
+    const live = await session(page, (s) => s.gameState.actionCount)
+    await table(page).getByRole('tab', { name: 'History' }).click({ force: true })
+    const turn = table(page).locator('.history .head[aria-label$="turn"]').nth(1)
+    await turn.dispatchEvent('click')
+    await expect(header(page)).toHaveText('History')
+    await expect.poll(() => session(page, (s) => s.isViewingHistory)).toBe(true)
+    await expect(table(page).locator('.history .entry.shown .head')).toHaveAttribute(
+        'aria-label',
+        (await turn.getAttribute('aria-label')) ?? ''
+    )
+    const shown = await session(page, (s) => ({
+        count: s.gameState.actionCount,
+        incomes: s.gameState
+            .openRailroads()
+            .map((railroadId) => ({ railroadId, income: s.gameState.income(railroadId) }))
+    }))
+    expect(shown.count).toBeLessThan(live)
+    await expect(actionArea(page).getByLabel('This step').locator('p').first()).not.toBeEmpty()
+    // The ledgers show the figures as they stood then (on the phone they sit under the Players
+    // tab, which the History tab replaces).
+    await table(page).getByRole('tab', { name: 'Players' }).click({ force: true })
+    for (const { railroadId, income } of shown.incomes) {
+        await expect(ledger(page, railroadId)).toContainText(`Income$${income}`)
+    }
+
+    await table(page).getByRole('button', { name: 'go to current' }).first().dispatchEvent('click')
+    await expect.poll(() => session(page, (s) => s.isViewingHistory)).toBe(false)
+    await expect.poll(() => session(page, (s) => s.gameState.actionCount)).toBe(live)
+    await expect(header(page)).not.toHaveText('History')
+})
+
+test('16. Game end', async ({ page }) => {
+    await openScenario(page, 'Game end')
+    const end = await session(page, (s) => {
+        const ranked = s.gameState.players
+            .map((player) => ({ name: s.getPlayerName(player.playerId), cash: player.cash }))
+            .toSorted((a, b) => b.cash - a.cash)
+        return {
+            winners: s.gameState.winningPlayerIds.map((playerId) => s.getPlayerName(playerId)),
+            ranked
+        }
+    })
+    await expect(header(page)).toHaveText('End of game')
+    const panel = actionArea(page)
+    await expect(panel.locator('h2')).toHaveText(
+        end.winners.length > 1
+            ? `${end.winners.join(' and ')} share the win`
+            : `${end.winners[0]} wins`,
+        { useInnerText: true }
+    )
+    await expect(panel.locator('.ranking li .seat')).toHaveText(end.ranked.map((row) => row.name))
+    await expect(panel.locator('.ranking li b')).toHaveText(end.ranked.map((row) => `$${row.cash}`))
+    await expect(table(page).locator('.railroads').first()).toContainText('Final payoff')
+    await expect(table(page).getByText('Final score').first()).toBeAttached()
+})
+
+test('18. No rules text in any scenario', async ({ page }) => {
+    test.setTimeout(240_000)
+    for (const scenario of SCENARIOS) {
+        await openScenario(page, scenario)
+        await expectNoRulesText(page)
+    }
+})
+
+test('19. No animation in any scenario', async ({ page }) => {
+    test.setTimeout(240_000)
+    for (const scenario of SCENARIOS) {
+        await openScenario(page, scenario)
+        await expectNoAnimation(page)
+    }
+})

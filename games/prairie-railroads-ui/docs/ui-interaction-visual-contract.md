@@ -133,7 +133,7 @@ History View shows none of these: `canAct` is false, so there are no targets and
 
 ## Verification scenarios
 
-Each scenario names its starting state, input and expected result, and is automated as a named fixture at desktop (1280 px) and phone (390 px, touch) unless marked manual. Place names below are examples; the fixtures use the map the title ships.
+Each scenario names its starting state, input and expected result, and is automated as a named fixture at desktop (1280 px) and phone (390 px, touch) unless marked manual. Place names below are examples; the fixtures use the map the title ships. The fixtures are the dev harness's scenarios in `src/scenarios` (its README maps each to its scenario number); the specs are `tests/contract.spec.ts`, with scenario 17 in `tests/phone.spec.ts`. The fixtures come from games of random legal moves, so a spec reads the seats, railroads and figures of its fixture rather than the example names below.
 
 1. **Initial auction.** CRIP auction opened by Rhys, Rhys $8, Ann $10, Tovah passed, Dana to act with $70. Expected: CRIP certificate, seat cards in order Rhys, Ann, Tovah, Dana, with Dana lifted and Tovah stamped PASSED; "Opened by Rhys · Minimum bid $1"; "Up next" ATSF, KP, MKT, SLSF, MP; stepper at $11, capped at $70; no Undo. Other seats see the same panel without stepper or Pass.
 2. **Free first segment.** Ann won CRIP. Expected: the CRIP's free first segments lit, each with its "+$n". Choosing one builds it; the CRIP ledger shows that income. Undo after building reverses only the build.

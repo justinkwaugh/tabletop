@@ -39,6 +39,7 @@
                         class="seat"
                         class:current
                         class:passed={seat.passed}
+                        aria-current={current ? 'true' : undefined}
                         style:--seat={gameSession.colors.getPlayerUiColor(seat.playerId)}
                     >
                         <span class="name">{gameSession.getPlayerName(seat.playerId)}</span>

@@ -20,7 +20,6 @@ import {
     railroadChoiceTable,
     shareOfferTable,
     tableWhere,
-    tiedDelegationTable,
     westernBuildTable,
     type PlayedTable
 } from './sessionHarness.js'
@@ -104,6 +103,29 @@ function drawnOfferTable(): PlayedTable {
     )
 }
 
+// The player hands the build to one of several railroads; one has tied controllers and more
+// than one segment to build, so its builder chooses.
+function delegationTable(): PlayedTable {
+    return tableWhere((state) => {
+        if (
+            state.machineState !== MachineState.ConstructingTrack ||
+            !state.isReadyToBuild() ||
+            !HydratedDelegateBuild.canDelegate(state, state.turnPlayerId())
+        ) {
+            return false
+        }
+        const railroads = state.buildableRailroads(state.buildsSingleOnly())
+        return (
+            railroads.length > 1 &&
+            railroads.some(
+                (railroadId) =>
+                    state.controllers(railroadId).length > 1 &&
+                    state.singleBuilds(railroadId).length > 1
+            )
+        )
+    })
+}
+
 // An Offer Stock auction opened with a bid, waiting on another seat.
 function offerAuctionTable(own: boolean): PlayedTable {
     return tableWhere(
@@ -149,7 +171,7 @@ describe('the harness scenarios', () => {
         save('build-targets', westernBuildTable())
         save('drawn-construct-track', drawnBuildTable())
         save('double-build', loneRailroadTable())
-        save('delegation', tiedDelegationTable())
+        save('delegation', delegationTable())
         save('offer-stock-own-card', shareOfferTable())
         save('offer-stock-drawn-card', drawnOfferTable())
         save('offer-stock-auction', offerAuctionTable(false))

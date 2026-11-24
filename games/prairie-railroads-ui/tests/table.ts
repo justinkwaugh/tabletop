@@ -7,6 +7,27 @@ declare global {
     }
 }
 
+// Every harness scenario (src/scenarios), by the name the harness lists it under.
+export const SCENARIOS = [
+    'Initial auction',
+    'Free first segment',
+    'Choose a card',
+    'Choose a card without pay dividends',
+    'Choose a card with the deck empty',
+    'Growth result',
+    'Growth fallback',
+    'Railroad choice',
+    'Build targets',
+    'Drawn construct track',
+    'Double build',
+    'Delegation',
+    'Offer stock own card',
+    'Offer stock drawn card',
+    'Offer stock auction',
+    'Own share auction',
+    'Game end'
+]
+
 const pageErrors = new WeakMap<Page, string[]>()
 
 // Every spec of the file fails on a page error or a console error.
