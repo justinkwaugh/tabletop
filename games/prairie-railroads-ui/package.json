@@ -39,8 +39,7 @@
     "dependencies": {
         "@tabletop/common": "workspace:*",
         "@tabletop/frontend-components": "workspace:*",
-        "@tabletop/prairie-railroads": "workspace:*",
-        "nanoid": "^5.1.6"
+        "@tabletop/prairie-railroads": "workspace:*"
     },
     "devDependencies": {
         "@playwright/test": "^1.42.1",

@@ -7,12 +7,15 @@ import { MASTER_SEED, createGame, startState } from '../testing/game.js'
 import { remainingDeckCounts } from './gameExploration.js'
 import { PrairieRuntime } from './runtime.js'
 
-const spectator = { kind: 'spectator' } as const
+const spectator: Visibility.Perspective = { kind: 'spectator' }
 
 function perspectives(state: PrairieGameState): Visibility.Perspective[] {
     return [
         spectator,
-        ...state.turnManager.turnOrder.map((playerId) => ({ kind: 'player', playerId }) as const)
+        ...state.turnManager.turnOrder.map((playerId): Visibility.Perspective => ({
+            kind: 'player',
+            playerId
+        }))
     ]
 }
 
