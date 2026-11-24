@@ -1,8 +1,7 @@
 <script lang="ts">
     import type { Attachment } from 'svelte/attachments'
-    import type { GameAction } from '@tabletop/common'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { actionResults, namesActor } from '$lib/utils/describeAction.js'
+    import { actionResults } from '$lib/utils/describeAction.js'
     import { historyEntries, type HistoryEntry } from '$lib/utils/history.js'
     import ActionDescription from './ActionDescription.svelte'
     import Description from './Description.svelte'
@@ -23,11 +22,6 @@
             shownActionId !== undefined &&
             entry.actions.some((action) => action.id === shownActionId)
         )
-    }
-
-    // The turn's player is named in its heading, so only other players' actions name theirs.
-    function withActor(entry: HistoryEntry, action: GameAction): boolean {
-        return entry.kind === 'offering' || action.playerId !== entry.playerId
     }
 
     async function jumpTo(entry: HistoryEntry) {
@@ -86,10 +80,7 @@
             <ul>
                 {#each entry.actions as action (action.id)}
                     <li>
-                        <ActionDescription
-                            {action}
-                            withActor={namesActor(action) && withActor(entry, action)}
-                        />
+                        <ActionDescription {action} />
                     </li>
                     {#each actionResults(action) as result, index (index)}
                         <li class="result"><Description description={result} /></li>

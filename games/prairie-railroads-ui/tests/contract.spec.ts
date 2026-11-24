@@ -571,6 +571,44 @@ test('15. History', async ({ page }) => {
     await expect(header(page)).not.toHaveText('History')
 })
 
+test('15. History: every line names who acted, the turn player as well as the other bidders', async ({
+    page
+}) => {
+    await openScenario(page, 'Choose a card with the deck empty')
+    const viewer = await session(page, (s) => (s.myPlayerId ? s.getPlayerName(s.myPlayerId) : ''))
+    await table(page).getByRole('tab', { name: 'History' }).click({ force: true })
+    const entries = await table(page)
+        .locator('.history .entry')
+        .evaluateAll((sections) =>
+            sections.map((section) => ({
+                heading: section.querySelector('.head .name')?.textContent ?? '',
+                lines: [...section.querySelectorAll('li:not(.result) > .description')].map(
+                    (line) => ({
+                        actor: line.firstElementChild?.matches('.seat')
+                            ? (line.firstElementChild.textContent ?? '')
+                            : undefined,
+                        text: line.textContent ?? ''
+                    })
+                )
+            }))
+        )
+    const name = (label: string) => (label === 'You' ? viewer : label)
+    // Dividends and the final payoff are the table's, so only their lines name no one.
+    const unnamed = entries
+        .flatMap((entry) => entry.lines)
+        .filter((line) => line.actor === undefined)
+        .filter((line) => !/^(Dividend \d|Final payoff)/.test(line.text))
+    expect(unnamed).toEqual([])
+
+    // A turn whose player bid or passed in an auction among other bidders.
+    const mixed = entries.filter((entry) => {
+        const bids = entry.lines.filter((line) => / (bid \$\d+|passed)$/.test(line.text))
+        const actors = new Set(bids.map((line) => name(line.actor ?? '')))
+        return actors.has(entry.heading) && actors.size > 1
+    })
+    expect(mixed.length).toBeGreaterThan(0)
+})
+
 // The finished game's winners, and its players by final cash with their places: equal cash
 // shares a place.
 function finalStanding(page: Page) {

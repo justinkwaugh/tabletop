@@ -10,10 +10,12 @@ import {
 } from '@tabletop/prairie-railroads'
 import { disposeSessions, finishedTable } from '$lib/testing/sessionHarness.js'
 import {
+    actionLine,
     actionResults,
     actionSale,
     describeAction,
     descriptionText,
+    namesActor,
     saleDescription,
     winVerb,
     type Description
@@ -79,6 +81,23 @@ describe('an action description', () => {
         expect(readAs(line, build.playerId)).toMatch(/^You built /)
         expect(readAs(line, other)).toMatch(new RegExp(`^${name} built `))
         expect(readAs(line, undefined)).toBe(readAs(line, other))
+    })
+
+    it('makes a line that names its player for every player action, and no one for the table’s', () => {
+        for (const action of actions) {
+            const line = actionLine(PRAIRIE_MAP, action)
+            if (namesActor(action)) {
+                expect(line.slice(0, 2)).toEqual([{ playerId: action.playerId }, ' '])
+                expect(readAs(line, action.playerId)).toMatch(/^You /)
+            } else {
+                expect(line).toEqual(describeAction(PRAIRIE_MAP, action))
+            }
+        }
+        const bids = actions.filter(
+            (action) => action.type === ActionType.PlaceBid || action.type === ActionType.PassBid
+        )
+        expect(bids.length).toBeGreaterThan(0)
+        expect(bids.every(namesActor)).toBe(true)
     })
 
     it('names the viewer in lower case after the start of a line', () => {

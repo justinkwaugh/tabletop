@@ -78,8 +78,19 @@ export function namesActor(action: GameAction): boolean {
     return action.playerId !== undefined && !isPayDividends(action) && !isFinalPayoff(action)
 }
 
+// An action as one line: the player who acted, then what they did. Every line follows this one
+// rule wherever it is shown, so a player reads the same inside a turn as anywhere else; only the
+// table's dividends and final payoff name no one.
+export function actionLine(map: PrairieMap, action: GameAction): Description {
+    const actor: Description =
+        action.playerId !== undefined && namesActor(action)
+            ? [{ playerId: action.playerId }, ' ']
+            : []
+    return [...actor, ...describeAction(map, action)]
+}
+
 // What the action did, from its input and metadata only, never from its patches. It reads after
-// the acting player's name, which the caller adds where it is wanted.
+// the acting player's name, which `actionLine` adds.
 export function describeAction(map: PrairieMap, action: GameAction): Description {
     if (isPlaceBid(action)) {
         return [`bid $${action.amount}`]
