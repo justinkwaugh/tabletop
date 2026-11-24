@@ -1,0 +1,260 @@
+import { flushSync } from 'svelte'
+import {
+    GameEngine,
+    getPrng,
+    type Game,
+    type GameAction,
+    type GameState,
+    type HydratedGameState
+} from '@tabletop/common'
+import {
+    BridgedContext,
+    GameSession,
+    createHarnessAppContext,
+    type GameUiDefinition
+} from '@tabletop/frontend-components'
+import {
+    AuctionKind,
+    HydratedDelegateBuild,
+    HydratedPrairieGameState,
+    MachineState,
+    PRAIRIE_MAP,
+    PrairieRuntime,
+    type PrairieProjectedState
+} from '@tabletop/prairie-railroads'
+// The logic package's random legal player and test game, to reach positions on whichever map
+// is wired without naming its cities.
+import { randomAction } from '../../../../prairie-railroads/src/testing/bot.js'
+import { MASTER_SEED, createGame } from '../../../../prairie-railroads/src/testing/game.js'
+import { UiDefinition } from '$lib/definitions/definition.js'
+import { PrairieUiRuntime } from '$lib/definitions/runtime.js'
+import { PrairieGameSession } from '$lib/model/session.svelte.js'
+
+const HARNESS_DEFINITION: GameUiDefinition<GameState, HydratedGameState> = {
+    info: UiDefinition.info,
+    async runtime() {
+        return {
+            ...PrairieRuntime,
+            sessionClass: GameSession,
+            colorizer: PrairieUiRuntime.colorizer,
+            gameUI: {
+                load: async () => {
+                    throw Error('The session harness does not render a table')
+                },
+                mount: () => {
+                    throw Error('The session harness does not render a table')
+                }
+            }
+        }
+    }
+}
+
+const engine = new GameEngine(PrairieRuntime)
+const open: PrairieGameSession[] = []
+
+const STEP_LIMIT = 5000
+const MOVE_STREAMS = 12
+
+export type PlayedTable = { state: PrairieProjectedState; actions: GameAction[]; game: Game }
+
+// Changes the starting state before any move, so the history stays whole from that start.
+type Prepare = (state: PrairieProjectedState) => PrairieProjectedState
+
+// A hotseat game, so the seat on screen is the one the state puts on the clock, as started,
+// with its information marked protected.
+function startTable(count: number, prepare: Prepare): PlayedTable {
+    const { startedGame: game, initialState } = engine.startGame(
+        { ...createGame(count), hotseat: true },
+        { masterSeed: MASTER_SEED }
+    )
+    return { state: prepare(initialState), actions: [], game }
+}
+
+// Runs the action through the engine, keeping what it processed for the session's history.
+export function played(table: PlayedTable, fields: GameAction): PlayedTable {
+    const action = { ...fields, id: `a-${table.state.actionCount}` }
+    const result = engine.executeAction({ action, state: table.state, game: table.game })
+    return {
+        ...table,
+        state: result.updatedState,
+        actions: [...table.actions, ...result.processedActions]
+    }
+}
+
+export function hydrated(table: PlayedTable): HydratedPrairieGameState {
+    return new HydratedPrairieGameState(structuredClone(table.state))
+}
+
+// The first position, in games of random legal moves from fixed streams, where the state
+// holds before a move.
+export function tableWhere(
+    holds: (state: HydratedPrairieGameState) => boolean,
+    counts: readonly number[] = [3, 4, 5],
+    prepare: Prepare = (state) => state
+): PlayedTable {
+    for (const count of counts) {
+        for (let moveSeed = 1; moveSeed <= MOVE_STREAMS; moveSeed++) {
+            const random = getPrng(moveSeed)
+            let table = startTable(count, prepare)
+            for (let step = 0; step < STEP_LIMIT && table.state.result === undefined; step++) {
+                const state = hydrated(table)
+                if (holds(state)) {
+                    return table
+                }
+                table = played(table, randomAction(state, random, step))
+            }
+        }
+    }
+    throw Error('No random game reached the position')
+}
+
+// A new shareholder lays their railroad's free first segment, with a choice of segments.
+export function freeBuildTable(): PlayedTable {
+    return tableWhere((state) => state.machineState === MachineState.FreeBuild)
+}
+
+// The turn player builds with a Construct Track of their own, with no hand-over.
+function buildingOwnCard(state: HydratedPrairieGameState): boolean {
+    return (
+        state.machineState === MachineState.ConstructingTrack &&
+        state.isReadyToBuild() &&
+        state.cardInPlay?.drawn === false &&
+        !HydratedDelegateBuild.canDelegate(state, state.turnPlayerId())
+    )
+}
+
+// The turn player chooses between cards of their own and the Draw deck.
+export function cardChoiceTable(): PlayedTable {
+    return tableWhere(
+        (state) =>
+            state.machineState === MachineState.ChoosingCard &&
+            state.heldCardKinds(state.turnPlayerId()).length > 1 &&
+            !state.drawDeck.isEmpty()
+    )
+}
+
+// An initial offering is open after the given number of railroads have opened.
+export function initialOfferingTable(opened: number): PlayedTable {
+    return tableWhere(
+        (state) =>
+            state.machineState === MachineState.Bidding &&
+            state.auction?.kind === AuctionKind.InitialOffering &&
+            state.openRailroads().length === opened
+    )
+}
+
+// The turn player builds with a personal card and may choose among railroads they control,
+// one of which may make a double build.
+export function railroadChoiceTable(): PlayedTable {
+    return tableWhere((state) => {
+        if (!buildingOwnCard(state)) {
+            return false
+        }
+        const railroads = state.builderRailroads(state.turnPlayerId(), false)
+        return (
+            railroads.length > 1 &&
+            railroads.some((railroadId) => state.doubleBuilds(railroadId).length > 0)
+        )
+    })
+}
+
+// The turn player builds with a personal card through one railroad only, which may make a
+// double build.
+export function loneRailroadTable(): PlayedTable {
+    return tableWhere((state) => {
+        if (!buildingOwnCard(state)) {
+            return false
+        }
+        const railroads = state.builderRailroads(state.turnPlayerId(), false)
+        return railroads.length === 1 && state.doubleBuilds(railroads[0]).length > 0
+    })
+}
+
+// The turn player controls no railroad able to build and hands the build to one of several,
+// one of which has tied controllers.
+export function tiedDelegationTable(): PlayedTable {
+    return tableWhere((state) => {
+        if (
+            state.machineState !== MachineState.ConstructingTrack ||
+            !HydratedDelegateBuild.canDelegate(state, state.turnPlayerId())
+        ) {
+            return false
+        }
+        const railroads = state.buildableRailroads(state.buildsSingleOnly())
+        return (
+            railroads.length > 1 &&
+            railroads.some((railroadId) => state.controllers(railroadId).length > 1) &&
+            railroads.some((railroadId) => state.controllers(railroadId).length === 1)
+        )
+    })
+}
+
+// The turn player may make a Western Build among other builds.
+export function westernBuildTable(): PlayedTable {
+    return tableWhere(
+        (state) =>
+            buildingOwnCard(state) &&
+            state.westernBuildChoices(state.turnPlayerId()).length > 0 &&
+            state.soleBuild(state.turnPlayerId()) === undefined
+    )
+}
+
+// Every city on the growth chart has grown but the first two primaries, so most rolls find
+// both of their cities grown and leave the card's player a choice of those two.
+function grownButTwo(state: PrairieProjectedState): PrairieProjectedState {
+    const chart = PRAIRIE_MAP.growthChart
+    const kept = [...new Set(chart.map((row) => row.primaryId))].slice(0, 2)
+    const cityIds = chart.flatMap((row) => [row.primaryId, row.secondaryId])
+    return { ...state, grown: [...new Set(cityIds)].filter((cityId) => !kept.includes(cityId)) }
+}
+
+// The growth roll found both its cities grown, so the card's player chooses.
+export function growthChoiceTable(): PlayedTable {
+    return tableWhere(
+        (state) => state.machineState === MachineState.ChoosingGrowth,
+        [3, 4, 5],
+        grownButTwo
+    )
+}
+
+// A personal Offer Stock whose player may offer a treasury share or one of their own.
+export function shareOfferTable(): PlayedTable {
+    return tableWhere((state) => {
+        if (
+            state.machineState !== MachineState.OfferingStock ||
+            state.cardInPlay?.drawn !== false
+        ) {
+            return false
+        }
+        const offers = state.shareOffers(state.turnPlayerId())
+        return offers.some((offer) => offer.ownShare) && offers.some((offer) => !offer.ownShare)
+    })
+}
+
+export function openSessionOn(table: PlayedTable): PrairieGameSession {
+    const appContext = createHarnessAppContext(HARNESS_DEFINITION)
+    const bridgedContext = new BridgedContext({
+        authorizationService: appContext.authorizationService,
+        gameService: appContext.gameService,
+        chatService: appContext.chatService,
+        gameId: table.game.id
+    })
+    const session = new PrairieGameSession({
+        gameService: appContext.gameService,
+        bridgedContext,
+        notificationService: appContext.notificationService,
+        chatService: appContext.chatService,
+        api: appContext.api,
+        runtime: PrairieUiRuntime,
+        game: table.game,
+        state: table.state,
+        actions: table.actions
+    })
+    open.push(session)
+    flushSync()
+    return session
+}
+
+export function disposeSessions(): void {
+    for (const session of open.splice(0)) session.dispose()
+}
