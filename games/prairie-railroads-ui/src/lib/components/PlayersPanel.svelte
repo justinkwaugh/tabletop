@@ -1,50 +1,36 @@
 <script lang="ts">
-    import type { Player } from '@tabletop/common'
-    import type {
-        HydratedPrairiePlayerState,
-        PrairiePlayerState
-    } from '@tabletop/prairie-railroads'
-    import PlayerState from '$lib/components/PlayerState.svelte'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { railroadPaneOnRight } from '$lib/utils/tableLayout.svelte.js'
+    import PlayerState from './PlayerState.svelte'
+    import RailroadsPanel from './RailroadsPanel.svelte'
 
-    let gameSession = getGameSession()
+    const gameSession = getGameSession()
 
-    type PlayerAndState = { player: Player; playerState: HydratedPrairiePlayerState }
-
-    let playersAndStates: PlayerAndState[] = $derived.by(() => {
-        const playersAndStates = gameSession.gameState.players.map((playerState) => {
-            return {
-                player: getPlayerForState(playerState),
-                playerState
-            }
-        })
-
-        const playersAndStatesById = new Map(
-            playersAndStates.map((item) => [item.playerState.playerId, item])
-        )
-        const turnOrderSorted = gameSession.gameState.turnManager.turnOrder.map((playerId) =>
-            playersAndStatesById.get(playerId)!
-        ) as PlayerAndState[]
-
-        // if not hotseat, rotate until user player is at top
-        if (gameSession.myPlayer && !gameSession.primaryGame.hotseat) {
-            const myPlayerId = gameSession.myPlayer.id
-            if (myPlayerId) {
-                while (turnOrderSorted[0].player.id !== myPlayerId) {
-                    turnOrderSorted.push(turnOrderSorted.shift()!)
-                }
-            }
+    // Turn order, starting from the viewer's own seat unless every seat is at this table.
+    const order: readonly string[] = $derived.by(() => {
+        const turnOrder = gameSession.gameState.turnManager.turnOrder
+        const me = gameSession.myPlayerId
+        const index = me ? turnOrder.indexOf(me) : -1
+        if (gameSession.primaryGame.hotseat || index < 0) {
+            return turnOrder
         }
-
-        return turnOrderSorted
+        return [...turnOrder.slice(index), ...turnOrder.slice(0, index)]
     })
-    function getPlayerForState(playerState: PrairiePlayerState) {
-        return gameSession.game.players.find((player) => player.id === playerState.playerId)
-    }
 </script>
 
-<div class="rounded-lg space-y-2 text-center grow-0 shrink-0">
-    {#each playersAndStates as playerAndState (playerAndState.player.id)}
-        <PlayerState player={playerAndState.player} playerState={playerAndState.playerState} />
+<div class="players">
+    {#each order as playerId (playerId)}
+        <PlayerState {playerId} />
     {/each}
+    {#if !railroadPaneOnRight.current}
+        <RailroadsPanel />
+    {/if}
 </div>
+
+<style>
+    .players {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+</style>

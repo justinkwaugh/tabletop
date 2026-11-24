@@ -18,8 +18,10 @@
     import Header from '$lib/components/Header.svelte'
     import History from '$lib/components/History.svelte'
     import PlayersPanel from '$lib/components/PlayersPanel.svelte'
+    import RailroadsPanel from '$lib/components/RailroadsPanel.svelte'
     import { PrairieGameSession } from '$lib/model/session.svelte'
     import { setGameSession } from '$lib/model/sessionContext.svelte'
+    import { railroadPaneOnRight } from '$lib/utils/tableLayout.svelte.js'
 
     let {
         gameSession
@@ -135,6 +137,11 @@
                             </ScalingWrapper>
                         </div>
                     </div>
+                    {#if railroadPaneOnRight.current}
+                        <aside class="ledger-pane" aria-label="Railroads">
+                            <RailroadsPanel />
+                        </aside>
+                    {/if}
                 </div>
             </div>
         {/snippet}
@@ -184,6 +191,13 @@
         margin: 8px 8px 0;
         border-radius: 6px;
         background: var(--pr-board-frame);
+    }
+
+    .ledger-pane {
+        flex: none;
+        width: 300px;
+        overflow-y: auto;
+        padding: 0 8px 8px 0;
     }
 
     .fullscreen-controls {
