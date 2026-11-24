@@ -25,9 +25,14 @@
             radius: cityRadius(city),
             grown: gameSession.shownState.grown.includes(city.id),
             income: gameSession.shownState.cityIncome(city.id),
-            label: labels.cityLabels[city.id]
+            label: labels.cityLabels[city.id],
+            target: gameSession.growthTargets.includes(city.id)
         }))
     )
+
+    // A growth target wears a gold ring where a grown city's ring would be: only cities that
+    // have not grown are targets.
+    const TARGET_GAP = GROWN_RING_GAP
 </script>
 
 <g class="cities">
@@ -74,6 +79,28 @@
                 >{entry.income}</text
             >
         {/if}
+        {#if entry.target}
+            <circle
+                class="target"
+                role="button"
+                tabindex="0"
+                aria-label="Grow {entry.city.name}"
+                cx={entry.at.x}
+                cy={entry.at.y}
+                r={entry.radius + TARGET_GAP}
+                fill="transparent"
+                stroke="var(--pr-gold)"
+                stroke-width="2.6"
+                stroke-dasharray="4 2.5"
+                onclick={() => gameSession.chooseGrowth(entry.city.id)}
+                onkeydown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        void gameSession.chooseGrowth(entry.city.id)
+                    }
+                }}
+            ></circle>
+        {/if}
         <text class="name" x={entry.label.x} y={entry.label.y} style:font-size="{NAME_FONT_SIZE}px"
             >{entry.city.name}</text
         >
@@ -81,6 +108,10 @@
 </g>
 
 <style>
+    .target {
+        cursor: pointer;
+    }
+
     .income {
         fill: var(--pr-ink);
         font-size: 12px;
