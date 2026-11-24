@@ -130,18 +130,28 @@ export function freeFirstLinks(state: TrackState, railroadId: RailroadId): strin
 }
 
 // One railroad per box and one box per railroad, beside a segment the railroad has built.
-export function westernBuildBoxes(state: TrackState, railroadId: RailroadId): string[] {
+// A Western Build is a whole build, so that segment was always built on an earlier turn.
+export function westernBuildBoxRefusal(
+    state: TrackState,
+    railroadId: RailroadId,
+    boxId: string
+): string | undefined {
     if (railroadWesternBuildIds(state, railroadId).length > 0) {
-        return []
+        return 'The railroad already has a Western Build'
     }
-    const links = new Set(railroadLinkIds(state, railroadId))
+    if (state.westernBuilds.some((built) => built.boxId === boxId)) {
+        return 'That Western Build box is taken'
+    }
+    if (!railroadLinkIds(state, railroadId).includes(state.map.westernBuildBox(boxId).linkId)) {
+        return 'The railroad has not built the segment beside that box'
+    }
+    return undefined
+}
+
+export function westernBuildBoxes(state: TrackState, railroadId: RailroadId): string[] {
     return state.map.westernBuildBoxes
-        .filter(
-            (box) =>
-                links.has(box.linkId) &&
-                !state.westernBuilds.some((built) => built.boxId === box.id)
-        )
         .map((box) => box.id)
+        .filter((boxId) => westernBuildBoxRefusal(state, railroadId, boxId) === undefined)
 }
 
 export function trackValue(state: TrackState, railroadId: RailroadId): number {

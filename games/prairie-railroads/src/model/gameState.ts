@@ -41,7 +41,7 @@ import {
     freeFirstLinks,
     singleBuilds,
     trackValue,
-    westernBuildBoxes,
+    westernBuildBoxRefusal,
     type DoubleBuild
 } from './track.js'
 import { CardInPlay, Delegation, FreeBuildDue, Growth } from './turn.js'
@@ -54,6 +54,10 @@ export const INITIAL_OFFERING_MINIMUM_BID = 1
 export type ShareHolding = { railroadId: RailroadId; shares: number }
 
 export type TrackBuild = { railroadId: RailroadId; linkIds: string[] }
+
+export type WesternBuildChoice = { railroadId: RailroadId; boxId: string }
+
+export type SoleBuild = { track: TrackBuild } | { western: WesternBuildChoice }
 
 export type PrairieGameState = Type.Static<typeof PrairieGameState>
 export const PrairieGameState = Type.Object({
@@ -257,11 +261,25 @@ export class HydratedPrairieGameState
         return westernBuildCost(this.westernBuilds.length)
     }
 
+    // Why the railroad cannot make a Western Build at the box now, or undefined when it can.
+    westernBuildRefusal(railroadId: RailroadId, boxId: string): string | undefined {
+        const refusal = westernBuildBoxRefusal(this, railroadId, boxId)
+        if (refusal !== undefined) {
+            return refusal
+        }
+        if (this.cubesLeft(railroadId) < 1) {
+            return 'The railroad has no track cube left'
+        }
+        if (this.railroad(railroadId).treasury < this.westernBuildCost()) {
+            return 'The railroad cannot pay for a Western Build'
+        }
+        return undefined
+    }
+
     westernBuildOptions(railroadId: RailroadId): string[] {
-        return this.cubesLeft(railroadId) >= 1 &&
-            this.railroad(railroadId).treasury >= this.westernBuildCost()
-            ? westernBuildBoxes(this, railroadId)
-            : []
+        return this.map.westernBuildBoxes
+            .map((box) => box.id)
+            .filter((boxId) => this.westernBuildRefusal(railroadId, boxId) === undefined)
     }
 
     // A drawn Construct Track builds a single segment only; a personal one may also make a
@@ -324,17 +342,24 @@ export class HydratedPrairieGameState
         ])
     }
 
-    // The build the player must make when it is the only one open to them, a Western Build
-    // being another choice.
-    soleTrackBuild(playerId: string): TrackBuild | undefined {
+    // The Western Builds the player may make now; none with a drawn card.
+    westernBuildChoices(playerId: string): WesternBuildChoice[] {
         const singleOnly = this.buildsSingleOnly()
-        const builds = this.trackBuilds(playerId)
-        const westernBuilds = singleOnly
-            ? []
-            : this.builderRailroads(playerId, singleOnly).flatMap((railroadId) =>
-                  this.westernBuildOptions(railroadId)
-              )
-        return builds.length === 1 && westernBuilds.length === 0 ? builds[0] : undefined
+        if (singleOnly) {
+            return []
+        }
+        return this.builderRailroads(playerId, singleOnly).flatMap((railroadId) =>
+            this.westernBuildOptions(railroadId).map((boxId) => ({ railroadId, boxId }))
+        )
+    }
+
+    // The build the player must make when it is the only one open to them.
+    soleBuild(playerId: string): SoleBuild | undefined {
+        const builds: SoleBuild[] = [
+            ...this.trackBuilds(playerId).map((build) => ({ track: build })),
+            ...this.westernBuildChoices(playerId).map((build) => ({ western: build }))
+        ]
+        return builds.length === 1 ? builds[0] : undefined
     }
 
     // A player with no railroad of their own able to build picks any railroad that can, and

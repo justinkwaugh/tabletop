@@ -1,5 +1,6 @@
 import { ActionType } from './actions.js'
 import { BuildTrack } from '../actions/buildTrack.js'
+import { BuildWesternBuild } from '../actions/buildWesternBuild.js'
 import { ChooseGrowth } from '../actions/chooseGrowth.js'
 import { DelegateBuild } from '../actions/delegateBuild.js'
 import { DrawCard } from '../actions/drawCard.js'
@@ -11,6 +12,7 @@ export const PrairieApiActions = {
     [ActionType.PlaceBid]: PlaceBid,
     [ActionType.PassBid]: PassBid,
     [ActionType.BuildTrack]: BuildTrack,
+    [ActionType.BuildWesternBuild]: BuildWesternBuild,
     [ActionType.PlayCard]: PlayCard,
     [ActionType.DrawCard]: DrawCard,
     [ActionType.ChooseGrowth]: ChooseGrowth,

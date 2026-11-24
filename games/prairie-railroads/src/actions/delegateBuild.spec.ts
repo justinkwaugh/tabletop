@@ -58,7 +58,10 @@ describe('handing the build to another railroad', () => {
         expect(table.state.delegation).toEqual({ railroadId: CRIP, builderId: seats[2] })
         expect(table.state.machineState).toBe(MachineState.DelegatedBuild)
         expect(table.state.activePlayerIds).toEqual([seats[2]])
-        expect(table.validActions(seats[2])).toEqual([ActionType.BuildTrack])
+        expect(table.validActions(seats[2])).toEqual([
+            ActionType.BuildTrack,
+            ActionType.BuildWesternBuild
+        ])
     })
 
     it('lets the card’s player pick any railroad able to build', () => {

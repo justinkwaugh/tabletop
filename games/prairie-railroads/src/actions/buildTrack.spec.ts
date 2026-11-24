@@ -28,7 +28,10 @@ describe('a paid build', () => {
     it('builds a single segment for $5 from the railroad’s treasury and ends the turn', () => {
         const { table, seats } = constructing(30)
         expect(table.state.machineState).toBe(MachineState.ConstructingTrack)
-        expect(table.validActions(seats[0])).toEqual([ActionType.BuildTrack])
+        expect(table.validActions(seats[0])).toEqual([
+            ActionType.BuildTrack,
+            ActionType.BuildWesternBuild
+        ])
         const [build] = table.play({
             type: ActionType.BuildTrack,
             railroadId: CRIP,

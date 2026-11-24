@@ -225,8 +225,31 @@ describe('rules interpretations', () => {
             expect(westernBuildBoxes(trackState(built(ATSF, 'birch-cedar')), ATSF)).toEqual([])
         })
 
+        it('a Western Build’s dividend pays only that railroad’s shareholders, at its income divided by five, rounded up; it is not one of the eight Pay Dividends', () => {
+            const table = atFirstTurn()
+            const [player, other] = table.state.turnManager.turnOrder
+            table.edit((state) => {
+                state.railroad(CRIP).owners = [player]
+                state.railroad(CRIP).treasury = 30
+                state.railroad(KP).owners = [other]
+            })
+            constructTrack(table)
+            const before = table.hydrated
+            const [build] = table.play({
+                type: ActionType.BuildWesternBuild,
+                railroadId: CRIP,
+                boxId: 'west-a'
+            })
+            const perShare = Math.ceil(before.income(CRIP) / 5)
+            expect(build).toMatchObject({ metadata: { perShare } })
+            const gained = (playerId: string) =>
+                table.hydrated.getPlayerState(playerId).cash - before.getPlayerState(playerId).cash
+            expect([gained(player), gained(other)]).toEqual([perShare, 0])
+            expect(table.state.dividendsPlayed).toBe(0)
+        })
+
         it('a player building another player’s card may use every build the card allows', () => {
-            const doubleFor = (drawn: boolean) => {
+            const delegated = (drawn: boolean) => {
                 const table = atFirstTurn()
                 const [, builder, tied] = table.state.turnManager.turnOrder
                 table.edit((state) => {
@@ -235,15 +258,22 @@ describe('rules interpretations', () => {
                 })
                 constructTrack(table, { drawn })
                 table.play({ type: ActionType.DelegateBuild, railroadId: CRIP, builderId: builder })
-                return () =>
-                    table.play({
-                        type: ActionType.BuildTrack,
-                        railroadId: CRIP,
-                        linkIds: ['birch-cedar', 'cedar-elm']
-                    })
+                return table
             }
+            const double = { type: ActionType.BuildTrack, railroadId: CRIP }
+            const doubleFor = (drawn: boolean) => () =>
+                delegated(drawn).play({ ...double, linkIds: ['birch-cedar', 'cedar-elm'] })
             expect(doubleFor(false)()).toMatchObject([{ metadata: { cost: 15 } }])
             expect(doubleFor(true)).toThrow('A drawn Construct Track builds a single segment')
+            const western = {
+                type: ActionType.BuildWesternBuild,
+                railroadId: CRIP,
+                boxId: 'west-a'
+            }
+            expect(delegated(false).play(western)).toMatchObject([{ metadata: { cost: 15 } }])
+            expect(() => delegated(true).play(western)).toThrow(
+                'A drawn Construct Track builds a single segment'
+            )
         })
 
         it('when the card’s player is one of a railroad’s tied controllers, they build with it themselves', () => {
@@ -254,7 +284,10 @@ describe('rules interpretations', () => {
                 state.railroad(CRIP).treasury = 30
             })
             constructTrack(table)
-            expect(table.validActions(player)).toEqual([ActionType.BuildTrack])
+            expect(table.validActions(player)).toEqual([
+                ActionType.BuildTrack,
+                ActionType.BuildWesternBuild
+            ])
             expect(() =>
                 table.play({ type: ActionType.DelegateBuild, railroadId: CRIP, builderId: other })
             ).toThrow('You must build with a railroad you control')
