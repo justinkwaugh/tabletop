@@ -1,48 +1,76 @@
-import type { CardCounts, HydratedPrairieGameState, RailroadId } from '@tabletop/prairie-railroads'
+import {
+    MachineState,
+    type CardCounts,
+    type HydratedPrairieGameState,
+    type RailroadId
+} from '@tabletop/prairie-railroads'
 import { boardLayout } from './boardLayout.js'
 
-export type TicketLine = { railroadId: RailroadId; shares: number; amount: number }
+// What each railroad held pays the player next; once the final payoff is paid, what it paid
+// then; on a called game, nothing, as no payout is coming or was made.
+export type TicketLine = { railroadId: RailroadId; shares: number; amount?: number }
+
+// Where the player's money stands: in play, what comes next and what the game's end would bring;
+// once the final payoff is paid, that payoff and the final score; on a called game, nothing past
+// the cash.
+export type TicketOutlook =
+    | { kind: 'playing'; next: { label: string; amount: number }; ifEndedNow: number }
+    | { kind: 'paid'; finalPayoff: number; finalScore: number }
+    | { kind: 'called' }
 
 export type TicketView = {
     cash: number
     hand: CardCounts
     acting: boolean
-    // What each railroad held pays the player next; at the end, what it paid at the payoff.
     lines: TicketLine[]
-    next: { label: string; amount: number }
-    ifEndedNow: number
-    ended: { finalPayoff: number; finalScore: number } | undefined
+    outlook: TicketOutlook
+}
+
+// The game ended by paying its final payoff, rather than by a call.
+function payoffPaid(state: HydratedPrairieGameState): boolean {
+    return state.machineState === MachineState.EndOfGame
 }
 
 // A player's ticket, as figures only.
 export function ticketView(state: HydratedPrairieGameState, playerId: string): TicketView {
     const player = state.getPlayerState(playerId)
-    const ended = state.result !== undefined
+    const paid = payoffPaid(state)
+    const called = state.result !== undefined && !paid
     const lines = state.holdings(playerId).map((holding) => ({
         railroadId: holding.railroadId,
         shares: holding.shares,
-        amount:
-            holding.shares *
-            (ended
-                ? state.finalPayoffPerShare(holding.railroadId)
-                : state.nextDividendPerShare(holding.railroadId))
+        ...(called
+            ? {}
+            : {
+                  amount:
+                      holding.shares *
+                      (paid
+                          ? state.finalPayoffPerShare(holding.railroadId)
+                          : state.nextDividendPerShare(holding.railroadId))
+              })
     }))
+    const outlook: TicketOutlook = paid
+        ? {
+              kind: 'paid',
+              finalPayoff: lines.reduce((sum, line) => sum + (line.amount ?? 0), 0),
+              finalScore: player.cash
+          }
+        : called
+          ? { kind: 'called' }
+          : {
+                kind: 'playing',
+                next: {
+                    label: state.isFinalPayoffNext() ? 'Final payoff next' : 'Next dividend',
+                    amount: state.nextDividend(playerId)
+                },
+                ifEndedNow: state.projectedFinalCash(playerId)
+            }
     return {
         cash: player.cash,
         hand: player.hand,
-        acting: !ended && state.activePlayerIds.includes(playerId),
+        acting: state.result === undefined && state.activePlayerIds.includes(playerId),
         lines,
-        next: {
-            label: state.isFinalPayoffNext() ? 'Final payoff next' : 'Next dividend',
-            amount: state.nextDividend(playerId)
-        },
-        ifEndedNow: state.projectedFinalCash(playerId),
-        ended: ended
-            ? {
-                  finalPayoff: lines.reduce((sum, line) => sum + line.amount, 0),
-                  finalScore: player.cash
-              }
-            : undefined
+        outlook
     }
 }
 
@@ -56,8 +84,8 @@ export type LedgerView =
           westernBox: string | undefined
           income: number
           value: number
-          dividend: number
-          finalPayoff: number
+          // Per share: the next dividend and the final payoff; none on a called game.
+          payouts: { dividend: number; finalPayoff: number } | undefined
       }
     | { railroadId: RailroadId; open: false }
 
@@ -67,6 +95,7 @@ export function ledgerView(state: HydratedPrairieGameState, railroadId: Railroad
         return { railroadId, open: false }
     }
     const built = state.westernBuilds.find((entry) => entry.railroadId === railroadId)
+    const called = state.result !== undefined && !payoffPaid(state)
     return {
         railroadId,
         open: true,
@@ -77,7 +106,11 @@ export function ledgerView(state: HydratedPrairieGameState, railroadId: Railroad
             : undefined,
         income: state.income(railroadId),
         value: state.value(railroadId),
-        dividend: state.dividendPerShare(railroadId),
-        finalPayoff: state.finalPayoffPerShare(railroadId)
+        payouts: called
+            ? undefined
+            : {
+                  dividend: state.dividendPerShare(railroadId),
+                  finalPayoff: state.finalPayoffPerShare(railroadId)
+              }
     }
 }

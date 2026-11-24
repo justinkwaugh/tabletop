@@ -30,19 +30,27 @@
                 {/each}
             </span>
             <span class="railroad">{railroadDefinition(line.railroadId).shortName}</span>
-            <span class="leader"></span>
-            <span class="amount">+${line.amount}</span>
+            {#if line.amount !== undefined}
+                <span class="leader"></span>
+                <span class="amount">+${line.amount}</span>
+            {/if}
         </div>
     {:else}
         <div class="none-yet">No shares yet</div>
     {/each}
-    {#if ticket.ended}
-        <div class="total"><span>Final payoff</span><span>+${ticket.ended.finalPayoff}</span></div>
-        <div class="total"><span>Final score</span><span>${ticket.ended.finalScore}</span></div>
+    {#if ticket.outlook.kind === 'paid'}
+        <div class="total">
+            <span>Final payoff</span><span>+${ticket.outlook.finalPayoff}</span>
+        </div>
+        <div class="total"><span>Final score</span><span>${ticket.outlook.finalScore}</span></div>
+    {:else if ticket.outlook.kind === 'called'}
+        <HandCounts hand={ticket.hand} />
     {:else}
         <HandCounts hand={ticket.hand} />
-        <div class="total"><span>{ticket.next.label}</span><span>+${ticket.next.amount}</span></div>
-        <div class="fine">If it ended now ${ticket.ifEndedNow}</div>
+        <div class="total">
+            <span>{ticket.outlook.next.label}</span><span>+${ticket.outlook.next.amount}</span>
+        </div>
+        <div class="fine">If it ended now ${ticket.outlook.ifEndedNow}</div>
     {/if}
 </div>
 

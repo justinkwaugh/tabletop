@@ -748,6 +748,16 @@ test('16. Game end: a called game shows the call in the panel and in the history
     await expect(panel).toContainText(called.winner)
     await expect(panel.locator('.ranking')).toHaveCount(0)
     await expect(panel.locator('.reason')).toHaveCount(0)
+    // No payoff was paid, so the tickets and ledgers project nothing: cash, holdings and hands.
+    const figures = await table(page)
+        .locator('.ticket, .railroads .ledger')
+        .evaluateAll((nodes) => nodes.map((node) => node.textContent ?? ''))
+    expect(figures.filter((text) => text.includes('Cash')).length).toBeGreaterThan(0)
+    expect(
+        figures.filter((text) =>
+            /Final payoff|Final score|If it ended now|Next dividend|Dividend/.test(text)
+        )
+    ).toEqual([])
 
     await table(page).getByRole('tab', { name: 'History' }).click({ force: true })
     const last = table(page).locator('.history .entry').last()

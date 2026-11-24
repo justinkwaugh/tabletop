@@ -63,8 +63,10 @@
         <div class="rows">
             <div><span>Income</span><b>${ledger.income}</b></div>
             <div><span>Value</span><b>${ledger.value}</b></div>
-            <div><span>Dividend</span><b>${ledger.dividend}</b></div>
-            <div><span>Final payoff</span><b>${ledger.finalPayoff}</b></div>
+            {#if ledger.payouts}
+                <div><span>Dividend</span><b>${ledger.payouts.dividend}</b></div>
+                <div><span>Final payoff</span><b>${ledger.payouts.finalPayoff}</b></div>
+            {/if}
         </div>
     {:else}
         <div class="closed">In the initial offering</div>
