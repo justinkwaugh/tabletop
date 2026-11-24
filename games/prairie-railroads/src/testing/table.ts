@@ -1,7 +1,9 @@
 import {
     ActionSource,
     GameEngine,
+    assert,
     assertExists,
+    latestPlayerUndoTarget,
     type Game,
     type GameAction
 } from '@tabletop/common'
@@ -9,6 +11,7 @@ import { ActionType } from '../definition/actions.js'
 import { PrairieRuntime } from '../definition/runtime.js'
 import { MachineState } from '../definition/states.js'
 import type { RailroadId } from '../maps/types.js'
+import type { CardKind } from '../model/cards.js'
 import type { HydratedPrairieGameState, PrairieProjectedState } from '../model/gameState.js'
 import { MASTER_SEED, createGame } from './game.js'
 
@@ -20,6 +23,7 @@ export type PlayerInput = { type: ActionType } & Record<string, unknown>
 export class Table {
     readonly game: Game
     state: PrairieProjectedState
+    readonly history: GameAction[] = []
     private step = 0
 
     constructor(count = 4, masterSeed = MASTER_SEED) {
@@ -52,7 +56,12 @@ export class Table {
         }
         const result = engine.executeCanonicalAction({ game: this.game, state: this.state, action })
         this.state = result.updatedState
+        this.history.push(...result.processedActions)
         return result.processedActions
+    }
+
+    canUndo(playerId: string): boolean {
+        return latestPlayerUndoTarget(this.history, playerId) !== undefined
     }
 
     validActions(playerId: string): string[] {
@@ -95,4 +104,26 @@ export function passInitialOffering(
             table.play({ type: ActionType.PassBid })
         }
     }
+}
+
+// A game at its first turn: every initial share went free to the starting player, so every
+// treasury is empty and the starting player takes the first turn.
+export function atFirstTurn(count = 4): Table {
+    const table = new Table(count)
+    passInitialOffering(table)
+    return table
+}
+
+// Moves a card of the kind to the top of the Draw deck, keeping the deck's contents.
+export function putOnTop(state: HydratedPrairieGameState, kind: CardKind) {
+    const items = state.drawDeck.items
+    const index = items.lastIndexOf(kind)
+    assert(index >= 0, `No ${kind} left in the Draw deck`)
+    const top = items.length - 1
+    ;[items[index], items[top]] = [items[top], items[index]]
+}
+
+export function emptyDrawDeck(state: HydratedPrairieGameState) {
+    state.drawDeck.items = []
+    state.drawDeck.remaining = 0
 }

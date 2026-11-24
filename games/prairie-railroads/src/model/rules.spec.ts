@@ -8,7 +8,8 @@ import { CityKind, RailroadId } from '../maps/types.js'
 import { GameEngine } from '@tabletop/common'
 import { MASTER_SEED, createGame, startState } from '../testing/game.js'
 import { built, fixtureMap, fundRailroad, hydratedState, trackState } from '../testing/state.js'
-import { Table, passInitialOffering } from '../testing/table.js'
+import { Table, atFirstTurn, passInitialOffering, putOnTop } from '../testing/table.js'
+import { CardKind } from './cards.js'
 import { CURRENT_PRAIRIE_REVISION } from './gameState.js'
 import { CUBES_PER_RAILROAD } from './railroads.js'
 import { freeFirstLinks, isDoubleBuild, railroadLinkIds, westernBuildBoxes } from './track.js'
@@ -274,6 +275,17 @@ describe('rules interpretations', () => {
                 expect(view.railroads).toEqual(state.railroads)
                 expect(view.used).toEqual(state.used)
             }
+        })
+
+        it('undo stops at a draw', () => {
+            const played = atFirstTurn()
+            played.play({ type: ActionType.PlayCard, kind: CardKind.OfferStock })
+            expect(played.canUndo(played.turnPlayerId)).toBe(true)
+
+            const drawn = atFirstTurn()
+            drawn.edit((state) => putOnTop(state, CardKind.OfferStock))
+            drawn.play({ type: ActionType.DrawCard })
+            expect(drawn.canUndo(drawn.turnPlayerId)).toBe(false)
         })
     })
 

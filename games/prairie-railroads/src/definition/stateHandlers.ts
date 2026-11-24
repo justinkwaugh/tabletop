@@ -5,6 +5,8 @@ import {
 } from '@tabletop/common'
 import type { HydratedPrairieGameState } from '../model/gameState.js'
 import { BiddingStateHandler } from '../stateHandlers/bidding.js'
+import { ChoosingCardStateHandler } from '../stateHandlers/choosingCard.js'
+import { ConstructingTrackStateHandler } from '../stateHandlers/constructingTrack.js'
 import { FreeBuildStateHandler } from '../stateHandlers/freeBuild.js'
 import { MachineState } from './states.js'
 
@@ -14,9 +16,9 @@ export const PrairieStateHandlers: Record<
 > = {
     [MachineState.Bidding]: new BiddingStateHandler(),
     [MachineState.FreeBuild]: new FreeBuildStateHandler(),
-    [MachineState.ChoosingCard]: new TerminalStateHandler(),
+    [MachineState.ChoosingCard]: new ChoosingCardStateHandler(),
     [MachineState.ChoosingGrowth]: new TerminalStateHandler(),
-    [MachineState.ConstructingTrack]: new TerminalStateHandler(),
+    [MachineState.ConstructingTrack]: new ConstructingTrackStateHandler(),
     [MachineState.DelegatedBuild]: new TerminalStateHandler(),
     [MachineState.OfferingStock]: new TerminalStateHandler(),
     [MachineState.PayingDividends]: new TerminalStateHandler(),

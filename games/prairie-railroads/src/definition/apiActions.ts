@@ -1,10 +1,14 @@
 import { ActionType } from './actions.js'
 import { BuildTrack } from '../actions/buildTrack.js'
+import { DrawCard } from '../actions/drawCard.js'
 import { PassBid } from '../actions/passBid.js'
 import { PlaceBid } from '../actions/placeBid.js'
+import { PlayCard } from '../actions/playCard.js'
 
 export const PrairieApiActions = {
     [ActionType.PlaceBid]: PlaceBid,
     [ActionType.PassBid]: PassBid,
-    [ActionType.BuildTrack]: BuildTrack
+    [ActionType.BuildTrack]: BuildTrack,
+    [ActionType.PlayCard]: PlayCard,
+    [ActionType.DrawCard]: DrawCard
 }

@@ -16,7 +16,7 @@ import { PRAIRIE_MAP } from '../maps/maps.js'
 import type { PrairieMap } from '../maps/prairieMap.js'
 import type { RailroadId } from '../maps/types.js'
 import { AuctionKind, ShareAuction } from './auction.js'
-import { CARD_TOTALS, CardCounts, CardKind } from './cards.js'
+import { CARD_KINDS, CARD_TOTALS, CardCounts, CardKind } from './cards.js'
 import { DrawDeck, HydratedDrawDeck } from './drawDeck.js'
 import {
     cityIncome,
@@ -135,6 +135,23 @@ export class HydratedPrairieGameState
         const playerId = this.turnManager.currentTurn()?.playerId
         assertExists(playerId, 'No turn in progress')
         return playerId
+    }
+
+    heldCardKinds(playerId: string): CardKind[] {
+        const hand = this.getPlayerState(playerId).hand
+        return CARD_KINDS.filter((kind) => hand[kind] > 0)
+    }
+
+    // A player with no card of their own and nothing left to draw cannot take a turn.
+    canTakeTurn(playerId: string): boolean {
+        return this.heldCardKinds(playerId).length > 0 || !this.drawDeck.isEmpty()
+    }
+
+    // A drawn Construct Track builds a single segment only.
+    buildsSingleOnly(): boolean {
+        const card = this.cardInPlay
+        assertExists(card, 'No card is in play')
+        return card.drawn
     }
 
     cityIncome(cityId: string): number {

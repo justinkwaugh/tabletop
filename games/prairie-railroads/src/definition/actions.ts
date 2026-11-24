@@ -1,5 +1,8 @@
 export enum ActionType {
     PlaceBid = 'PlaceBid',
     PassBid = 'PassBid',
-    BuildTrack = 'BuildTrack'
+    BuildTrack = 'BuildTrack',
+    PlayCard = 'PlayCard',
+    DrawCard = 'DrawCard',
+    SkipAction = 'SkipAction'
 }
