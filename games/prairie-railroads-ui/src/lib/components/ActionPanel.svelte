@@ -1,8 +1,12 @@
 <script lang="ts">
     import { MachineState } from '@tabletop/prairie-railroads'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { railroadDefinition } from '$lib/utils/railroads.js'
+    import { shareOfferChoices } from '$lib/utils/auction.js'
     import { CARD_LOOK } from '$lib/utils/cards.js'
     import { growthChoiceButtons, growthResult } from '$lib/utils/growth.js'
+    import AuctionPanel from './AuctionPanel.svelte'
+    import BigShareCertificate from './BigShareCertificate.svelte'
     import CardFace from './CardFace.svelte'
     import CounterStrip from './CounterStrip.svelte'
     import GrowthResult from './GrowthResult.svelte'
@@ -18,6 +22,7 @@
     )
     const growth = $derived(growthResult(state, gameSession.actions))
     const growthChoices = $derived(growthChoiceButtons(state, gameSession.growthTargets))
+    const offers = $derived(shareOfferChoices(state, gameSession.shareOffers))
     const building = $derived(
         machineState === MachineState.ConstructingTrack ||
             machineState === MachineState.DelegatedBuild
@@ -38,10 +43,12 @@
 <div class="panel">
     <CounterStrip />
     <div class="content">
-        {#if gameSession.isViewingHistory || !gameSession.canAct}
+        {#if gameSession.isViewingHistory}
             <WaitingView />
         {:else if machineState === MachineState.Bidding}
-            <p class="prompt">Bid or pass.</p>
+            <AuctionPanel />
+        {:else if !gameSession.canAct}
+            <WaitingView />
         {:else if machineState === MachineState.FreeBuild && state.freeBuild}
             <p class="prompt">
                 Lay the <RailroadBadge railroadId={state.freeBuild.railroadId} /> free first segment:
@@ -114,6 +121,35 @@
         {:else if machineState === MachineState.OfferingStock}
             {@render inPlay()}
             <p class="prompt">Choose a share to offer.</p>
+            {#if offers.treasury.length > 0}
+                <div class="row">
+                    {#each offers.treasury as offer (offer.railroadId)}
+                        <BigShareCertificate
+                            railroadId={offer.railroadId}
+                            choice={{
+                                label: `Offer a ${railroadDefinition(offer.railroadId).shortName} share`,
+                                note: `min $${offer.minimum}`,
+                                onchoose: () => gameSession.offerShare(offer.railroadId, false)
+                            }}
+                        />
+                    {/each}
+                </div>
+            {/if}
+            {#if offers.yours.length > 0}
+                <div class="row">
+                    <span class="group">Yours</span>
+                    {#each offers.yours as offer (offer.railroadId)}
+                        <BigShareCertificate
+                            railroadId={offer.railroadId}
+                            choice={{
+                                label: `Offer one of your ${railroadDefinition(offer.railroadId).shortName} shares`,
+                                note: `min $${offer.minimum}`,
+                                onchoose: () => gameSession.offerShare(offer.railroadId, true)
+                            }}
+                        />
+                    {/each}
+                </div>
+            {/if}
         {:else}
             <WaitingView />
         {/if}
@@ -223,6 +259,15 @@
         gap: 4px;
         color: var(--pr-ink-soft);
         font-weight: 500;
+    }
+
+    .group {
+        margin-right: 4px;
+        color: var(--pr-muted);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
     }
 
     .dot {

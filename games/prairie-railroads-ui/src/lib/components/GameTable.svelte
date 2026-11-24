@@ -38,6 +38,9 @@
 
     setGameSession(untrack(() => ensurePrairieGameSession(gameSession)))
 
+    // The zoom and full-screen controls sit in a strip above the map, clear of its drawing.
+    const CONTROLS_INSET = 44
+
     // The shared wrapper exposes full screen only as its dialog becoming modal.
     let expanded = $state(false)
     const watchExpansion: Attachment<HTMLElement> = (node) => {
@@ -116,7 +119,8 @@
                         <div class="board-frame">
                             <ScalingWrapper
                                 justify="center"
-                                controls="bottom-left"
+                                controls="top-left"
+                                insetTop={CONTROLS_INSET}
                                 maxScale={2.5}
                                 maxFitScale={1.5}
                                 coverBelowScale={0.5}

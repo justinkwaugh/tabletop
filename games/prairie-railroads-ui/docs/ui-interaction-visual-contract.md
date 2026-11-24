@@ -21,7 +21,7 @@ The visual contract this UI keeps, in the sections [`docs/ui-interaction-visual-
     - grid numbers run along the top and grid letters down the right;
     - a one-line symbol key (start city, income, grown, one way, Western Build) sits along the bottom, with symbols and nouns only.
 
-    The map carries no controls other than its targets. Zoom and full-screen controls sit just under it.
+    The map carries no controls other than its targets. Zoom and full-screen controls sit in a strip just above it.
 
 - **Player tickets.** A card per player, with a stripe in the player's colour, holding:
     - the name and "Cash $n";
