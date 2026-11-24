@@ -12,7 +12,7 @@ import { ActionType } from '../definition/actions.js'
 import { PrairieRuntime } from '../definition/runtime.js'
 import { MachineState } from '../definition/states.js'
 import type { RailroadId } from '../maps/types.js'
-import type { CardKind } from '../model/cards.js'
+import { CardKind } from '../model/cards.js'
 import type { HydratedPrairieGameState, PrairieProjectedState } from '../model/gameState.js'
 import { MASTER_SEED, createGame } from './game.js'
 
@@ -113,6 +113,15 @@ export function atFirstTurn(count = 4): Table {
     const table = new Table(count)
     passInitialOffering(table)
     return table
+}
+
+// The turn player plays a Construct Track of their own, or draws one, and its growth is rolled.
+export function constructTrack(table: Table, { drawn = false } = {}): GameAction[] {
+    if (!drawn) {
+        return table.play({ type: ActionType.PlayCard, kind: CardKind.ConstructTrack })
+    }
+    table.edit((state) => putOnTop(state, CardKind.ConstructTrack))
+    return table.play({ type: ActionType.DrawCard })
 }
 
 // Moves a card of the kind to the top of the Draw deck, keeping the deck's contents.

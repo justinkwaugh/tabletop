@@ -53,6 +53,8 @@ export const INITIAL_OFFERING_MINIMUM_BID = 1
 
 export type ShareHolding = { railroadId: RailroadId; shares: number }
 
+export type TrackBuild = { railroadId: RailroadId; linkIds: string[] }
+
 export type PrairieGameState = Type.Static<typeof PrairieGameState>
 export const PrairieGameState = Type.Object({
     ...Type.Omit(GameState, ['players', 'machineState']).properties,
@@ -291,6 +293,56 @@ export class HydratedPrairieGameState
             return this.delegation.builderId === playerId ? [this.delegation.railroadId] : []
         }
         return this.ownBuildableRailroads(playerId, singleOnly)
+    }
+
+    // A Construct Track builds once its growth is settled.
+    isReadyToBuild(): boolean {
+        return (
+            this.cardInPlay?.kind === CardKind.ConstructTrack &&
+            this.growth !== undefined &&
+            !this.growth.choiceOwed
+        )
+    }
+
+    isDoubleBuild(railroadId: RailroadId, linkIds: readonly string[]): boolean {
+        return this.doubleBuilds(railroadId).some(
+            ([first, second]) => first === linkIds[0] && second === linkIds[1]
+        )
+    }
+
+    // The segments the player may build now: singles, and doubles unless the card was drawn.
+    trackBuilds(playerId: string): TrackBuild[] {
+        const singleOnly = this.buildsSingleOnly()
+        return this.builderRailroads(playerId, singleOnly).flatMap((railroadId) => [
+            ...this.singleBuilds(railroadId).map((linkId) => ({ railroadId, linkIds: [linkId] })),
+            ...(singleOnly
+                ? []
+                : this.doubleBuilds(railroadId).map((linkIds) => ({
+                      railroadId,
+                      linkIds: [...linkIds]
+                  })))
+        ])
+    }
+
+    // The build the player must make when it is the only one open to them, a Western Build
+    // being another choice.
+    soleTrackBuild(playerId: string): TrackBuild | undefined {
+        const singleOnly = this.buildsSingleOnly()
+        const builds = this.trackBuilds(playerId)
+        const westernBuilds = singleOnly
+            ? []
+            : this.builderRailroads(playerId, singleOnly).flatMap((railroadId) =>
+                  this.westernBuildOptions(railroadId)
+              )
+        return builds.length === 1 && westernBuilds.length === 0 ? builds[0] : undefined
+    }
+
+    // A player with no railroad of their own able to build picks any railroad that can, and
+    // which of its controllers builds.
+    delegations(): Delegation[] {
+        return this.buildableRailroads(this.buildsSingleOnly()).flatMap((railroadId) =>
+            this.controllers(railroadId).map((builderId) => ({ railroadId, builderId }))
+        )
     }
 
     bidding(): PassableBidding {

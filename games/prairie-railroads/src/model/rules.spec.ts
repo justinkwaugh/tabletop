@@ -11,6 +11,7 @@ import { built, fixtureMap, fundRailroad, hydratedState, trackState } from '../t
 import {
     Table,
     atFirstTurn,
+    constructTrack,
     fixNextRoll,
     nextRoll,
     passInitialOffering,
@@ -222,6 +223,41 @@ describe('rules interpretations', () => {
                 'west-a'
             ])
             expect(westernBuildBoxes(trackState(built(ATSF, 'birch-cedar')), ATSF)).toEqual([])
+        })
+
+        it('a player building another player’s card may use every build the card allows', () => {
+            const doubleFor = (drawn: boolean) => {
+                const table = atFirstTurn()
+                const [, builder, tied] = table.state.turnManager.turnOrder
+                table.edit((state) => {
+                    state.railroad(CRIP).owners = [builder, tied]
+                    state.railroad(CRIP).treasury = 30
+                })
+                constructTrack(table, { drawn })
+                table.play({ type: ActionType.DelegateBuild, railroadId: CRIP, builderId: builder })
+                return () =>
+                    table.play({
+                        type: ActionType.BuildTrack,
+                        railroadId: CRIP,
+                        linkIds: ['birch-cedar', 'cedar-elm']
+                    })
+            }
+            expect(doubleFor(false)()).toMatchObject([{ metadata: { cost: 15 } }])
+            expect(doubleFor(true)).toThrow('A drawn Construct Track builds a single segment')
+        })
+
+        it('when the card’s player is one of a railroad’s tied controllers, they build with it themselves', () => {
+            const table = atFirstTurn()
+            const [player, other] = table.state.turnManager.turnOrder
+            table.edit((state) => {
+                state.railroad(CRIP).owners = [player, other]
+                state.railroad(CRIP).treasury = 30
+            })
+            constructTrack(table)
+            expect(table.validActions(player)).toEqual([ActionType.BuildTrack])
+            expect(() =>
+                table.play({ type: ActionType.DelegateBuild, railroadId: CRIP, builderId: other })
+            ).toThrow('You must build with a railroad you control')
         })
 
         it('growth is discovered even when no railroad can then build', () => {

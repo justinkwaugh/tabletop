@@ -8,6 +8,7 @@ import { BiddingStateHandler } from '../stateHandlers/bidding.js'
 import { ChoosingCardStateHandler } from '../stateHandlers/choosingCard.js'
 import { ChoosingGrowthStateHandler } from '../stateHandlers/choosingGrowth.js'
 import { ConstructingTrackStateHandler } from '../stateHandlers/constructingTrack.js'
+import { DelegatedBuildStateHandler } from '../stateHandlers/delegatedBuild.js'
 import { FreeBuildStateHandler } from '../stateHandlers/freeBuild.js'
 import { MachineState } from './states.js'
 
@@ -20,7 +21,8 @@ export const PrairieStateHandlers: Record<
     [MachineState.ChoosingCard]: new ChoosingCardStateHandler(),
     [MachineState.ChoosingGrowth]: new ChoosingGrowthStateHandler(),
     [MachineState.ConstructingTrack]: new ConstructingTrackStateHandler(),
-    [MachineState.DelegatedBuild]: new TerminalStateHandler(),
+    [MachineState.DelegatedBuild]: new DelegatedBuildStateHandler(),
+    // Not built yet: Offer Stock, Pay Dividends and the final payoff stop the game here.
     [MachineState.OfferingStock]: new TerminalStateHandler(),
     [MachineState.PayingDividends]: new TerminalStateHandler(),
     [MachineState.EndOfGame]: new TerminalStateHandler()

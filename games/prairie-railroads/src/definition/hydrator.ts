@@ -7,6 +7,7 @@ import { HydratedPlayCard, isPlayCard } from '../actions/playCard.js'
 import { HydratedRollGrowth, isRollGrowth } from '../actions/rollGrowth.js'
 import { HydratedSkipAction, isSkipAction } from '../actions/skipAction.js'
 import { HydratedChooseGrowth, isChooseGrowth } from '../actions/chooseGrowth.js'
+import { HydratedDelegateBuild, isDelegateBuild } from '../actions/delegateBuild.js'
 import { HydratedPrairieGameState, type PrairieProjectedState } from '../model/gameState.js'
 
 export class PrairieHydrator implements GameHydrator<
@@ -29,6 +30,8 @@ export class PrairieHydrator implements GameHydrator<
                 return new HydratedRollGrowth(data)
             case isChooseGrowth(data):
                 return new HydratedChooseGrowth(data)
+            case isDelegateBuild(data):
+                return new HydratedDelegateBuild(data)
             case isSkipAction(data):
                 return new HydratedSkipAction(data)
             default:

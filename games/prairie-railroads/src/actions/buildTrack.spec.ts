@@ -4,9 +4,115 @@ import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { RailroadId } from '../maps/types.js'
 import { built } from '../testing/state.js'
-import { Table } from '../testing/table.js'
+import { Table, atFirstTurn, constructTrack } from '../testing/table.js'
+import type { HydratedPrairieGameState } from '../model/gameState.js'
 
 const { CRIP, ATSF, KP } = RailroadId
+
+// A first turn's Construct Track, after growth, with the CRIP (track Ash–Birch, owned by the
+// turn player) funded; the change runs before the card is played.
+function constructing(
+    treasury: number,
+    { drawn = false, change = (_state: HydratedPrairieGameState) => {} } = {}
+) {
+    const table = atFirstTurn()
+    table.edit((state) => {
+        state.railroad(CRIP).treasury = treasury
+        change(state)
+    })
+    const actions = constructTrack(table, { drawn })
+    return { table, actions, seats: table.state.turnManager.turnOrder }
+}
+
+describe('a paid build', () => {
+    it('builds a single segment for $5 from the railroad’s treasury and ends the turn', () => {
+        const { table, seats } = constructing(30)
+        expect(table.state.machineState).toBe(MachineState.ConstructingTrack)
+        expect(table.validActions(seats[0])).toEqual([ActionType.BuildTrack])
+        const [build] = table.play({
+            type: ActionType.BuildTrack,
+            railroadId: CRIP,
+            linkIds: ['birch-cedar']
+        })
+        const state = table.hydrated
+        expect(build).toHaveProperty('metadata', { cost: 5, income: state.income(CRIP) })
+        expect(state.railroad(CRIP).treasury).toBe(25)
+        expect(state.track).toContainEqual({ linkId: 'birch-cedar', railroadId: CRIP })
+        expect(state.cardInPlay).toBeUndefined()
+        expect(state.growth).toBeUndefined()
+        expect(state.machineState).toBe(MachineState.ChoosingCard)
+        expect(state.turnPlayerId()).toBe(seats[1])
+    })
+
+    it('builds a double for $15 with a personal Construct Track', () => {
+        const { table } = constructing(30)
+        const [build] = table.play({
+            type: ActionType.BuildTrack,
+            railroadId: CRIP,
+            linkIds: ['birch-cedar', 'cedar-elm']
+        })
+        expect(build).toMatchObject({ metadata: { cost: 15 } })
+        expect(table.hydrated.railroad(CRIP).treasury).toBe(15)
+        expect(table.hydrated.value(CRIP)).toBe(15)
+    })
+
+    it('refuses a double build with a drawn Construct Track', () => {
+        const { table } = constructing(30, { drawn: true })
+        expect(() =>
+            table.play({
+                type: ActionType.BuildTrack,
+                railroadId: CRIP,
+                linkIds: ['birch-cedar', 'cedar-elm']
+            })
+        ).toThrow('A drawn Construct Track builds a single segment')
+    })
+
+    it('refuses a segment the railroad cannot build', () => {
+        const { table } = constructing(30)
+        expect(() =>
+            table.play({ type: ActionType.BuildTrack, railroadId: CRIP, linkIds: ['elm-fir'] })
+        ).toThrow('That segment cannot be built')
+    })
+
+    it('refuses two segments that do not make a double build', () => {
+        const { table } = constructing(30)
+        expect(() =>
+            table.play({
+                type: ActionType.BuildTrack,
+                railroadId: CRIP,
+                linkIds: ['birch-cedar', 'birch-dogwood']
+            })
+        ).toThrow('Those segments cannot be built together')
+    })
+
+    it('refuses a railroad the builder does not control', () => {
+        const { table, seats } = constructing(30, {
+            change: (state) => {
+                state.railroad(KP).owners = [state.turnManager.turnOrder[1]]
+                state.railroad(KP).treasury = 30
+            }
+        })
+        expect(table.hydrated.builderRailroads(seats[0], false)).toEqual([CRIP])
+        expect(() =>
+            table.play({ type: ActionType.BuildTrack, railroadId: KP, linkIds: ['fir-gum'] })
+        ).toThrow('You cannot build for this railroad')
+    })
+
+    it('is made by the game when only one build is open', () => {
+        const { actions, table, seats } = constructing(5, {
+            change: (state) => state.track.push(...built(KP, 'birch-dogwood'))
+        })
+        expect(actions.at(-1)).toMatchObject({
+            type: ActionType.BuildTrack,
+            source: ActionSource.System,
+            playerId: seats[0],
+            railroadId: CRIP,
+            linkIds: ['birch-cedar'],
+            metadata: { cost: 5 }
+        })
+        expect(table.hydrated.turnPlayerId()).toBe(seats[1])
+    })
+})
 
 // The CRIP share goes to the player in the given seat for $1, or free to the opener.
 function cripSold(buyerSeat = 0) {

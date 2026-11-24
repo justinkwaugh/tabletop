@@ -6,5 +6,6 @@ export enum ActionType {
     DrawCard = 'DrawCard',
     RollGrowth = 'RollGrowth',
     ChooseGrowth = 'ChooseGrowth',
+    DelegateBuild = 'DelegateBuild',
     SkipAction = 'SkipAction'
 }
