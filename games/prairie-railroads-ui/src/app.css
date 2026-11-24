@@ -29,8 +29,8 @@
 
 /* Prairie Railroads' palette. Components name these tokens, never a raw colour. The scope plugin
    in postcss.config.js rewrites `:root` to the title root, `[data-game-ui="prairie-railroads"]`.
-   Gold marks anything selectable, so no railroad is gold or yellow. The railroad colours are
-   placeholders, the CRIP's black aside. */
+   Gold marks anything selectable, so no railroad is gold or yellow. The CRIP is drawn in black;
+   the other railroads in the title's own colours. */
 :root {
     --pr-ink: #1f2a36;
     --pr-ink-soft: #38424d;

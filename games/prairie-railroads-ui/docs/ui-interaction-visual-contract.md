@@ -69,30 +69,30 @@ No animation in the pre-alpha. Nothing moves, fades, pulses or transitions: no t
 
 Every colour is a token declared in `src/app.css` under `:root`, which the build scopes to `[data-game-ui="prairie-railroads"]`. Components name tokens, never a raw colour.
 
-| Token                   | Meaning                                                    |
-| ----------------------- | ---------------------------------------------------------- |
-| `--pr-ink`              | Text, outlines, dark buttons                               |
-| `--pr-ink-soft`         | Secondary text                                             |
-| `--pr-muted`            | Labels, fine print                                         |
-| `--pr-line`             | Card borders, dividers                                     |
-| `--pr-table`            | The table behind everything                                |
-| `--pr-panel`            | Panels, tickets, ledgers, buttons                          |
-| `--pr-pill`             | Counter pills, alternate ledger rows                       |
-| `--pr-paper`            | The map's paper                                            |
-| `--pr-board-frame`      | The frame round the map                                    |
-| `--pr-gold`             | Anything selectable: dashed borders, lifted bidder, chips  |
-| `--pr-gold-fill`        | The pale fill of a selectable thing                        |
-| `--pr-stamp`            | PASSED and ALL SOLD stamps                                 |
-| `--pr-track`            | An unbuilt segment                                         |
-| `--pr-cube`             | An empty cube circle's outline                             |
-| `--pr-start`            | A start city                                               |
-| `--pr-grown`            | A grown city's ring                                        |
-| `--pr-grid`             | Grid numbers and letters                                   |
-| `--pr-card-ct`          | Construct Track cards                                      |
-| `--pr-card-os`          | Offer Stock cards                                          |
-| `--pr-card-pd`          | Pay Dividends cards                                        |
-| `--pr-on-railroad`      | Text on a railroad's colour                                |
-| `--pr-railroad-<short>` | Each railroad's colour (placeholders but the CRIP's black) |
+| Token                   | Meaning                                                   |
+| ----------------------- | --------------------------------------------------------- |
+| `--pr-ink`              | Text, outlines, dark buttons                              |
+| `--pr-ink-soft`         | Secondary text                                            |
+| `--pr-muted`            | Labels, fine print                                        |
+| `--pr-line`             | Card borders, dividers                                    |
+| `--pr-table`            | The table behind everything                               |
+| `--pr-panel`            | Panels, tickets, ledgers, buttons                         |
+| `--pr-pill`             | Counter pills, alternate ledger rows                      |
+| `--pr-paper`            | The map's paper                                           |
+| `--pr-board-frame`      | The frame round the map                                   |
+| `--pr-gold`             | Anything selectable: dashed borders, lifted bidder, chips |
+| `--pr-gold-fill`        | The pale fill of a selectable thing                       |
+| `--pr-stamp`            | PASSED and ALL SOLD stamps                                |
+| `--pr-track`            | An unbuilt segment                                        |
+| `--pr-cube`             | An empty cube circle's outline                            |
+| `--pr-start`            | A start city                                              |
+| `--pr-grown`            | A grown city's ring                                       |
+| `--pr-grid`             | Grid numbers and letters                                  |
+| `--pr-card-ct`          | Construct Track cards                                     |
+| `--pr-card-os`          | Offer Stock cards                                         |
+| `--pr-card-pd`          | Pay Dividends cards                                       |
+| `--pr-on-railroad`      | Text on a railroad's colour                               |
+| `--pr-railroad-<short>` | Each railroad's colour (the CRIP's is black)              |
 
 Seat colours come from the session's colour helpers (`gameSession.colors`) and the title's seat palette, so a viewer's preferred colour carries through. The title opts out of the site's colour-blind palette, whose white, grey and dark brown would sit too close to the board's own neutrals; its seat palette is kept apart from every other colour instead. No railroad, and no other non-player element, is drawn in a colour close to a seat colour or to gold (`palette.spec.ts`).
 

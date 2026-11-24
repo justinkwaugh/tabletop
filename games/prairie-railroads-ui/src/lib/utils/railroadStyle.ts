@@ -6,8 +6,8 @@ function style(token: string): RailroadStyle {
     return { token, fill: `var(--${token})`, text: 'var(--pr-on-railroad)' }
 }
 
-// Each railroad's colour is a palette token; only the CRIP's black comes from the rules, the rest
-// are placeholders.
+// Each railroad's colour is a palette token: the CRIP's black, and the title's own colours for the
+// rest.
 export const RAILROAD_STYLE: Record<RailroadId, RailroadStyle> = {
     [RailroadId.CRIP]: style('pr-railroad-crip'),
     [RailroadId.ATSF]: style('pr-railroad-atsf'),
