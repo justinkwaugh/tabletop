@@ -2,16 +2,19 @@ import {
     type HydratedAction,
     type MachineStateHandler,
     MachineContext,
+    assert,
     assertExists
 } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { DrawCard, HydratedDrawCard, isDrawCard } from '../actions/drawCard.js'
+import { FinalPayoff, HydratedFinalPayoff, isFinalPayoff } from '../actions/finalPayoff.js'
 import { HydratedPlayCard, PlayCard, isPlayCard } from '../actions/playCard.js'
 import { CardKind } from '../model/cards.js'
 import type { HydratedPrairieGameState } from '../model/gameState.js'
+import { endGame } from './flow.js'
 
-type ChoosingCardAction = HydratedPlayCard | HydratedDrawCard
+type ChoosingCardAction = HydratedPlayCard | HydratedDrawCard | HydratedFinalPayoff
 
 const CARRIED_OUT_IN: Record<CardKind, MachineState> = {
     [CardKind.ConstructTrack]: MachineState.ConstructingTrack,
@@ -20,7 +23,8 @@ const CARRIED_OUT_IN: Record<CardKind, MachineState> = {
 }
 
 // The turn player plays a card of their own or draws one. With a single choice, such as one
-// kind of card left and an empty Draw deck, the game makes it.
+// kind of card left and an empty Draw deck, the game makes it. A player with no card and an
+// empty Draw deck cannot take the turn, which ends the game with the final payoff.
 export class ChoosingCardStateHandler implements MachineStateHandler<
     ChoosingCardAction,
     HydratedPrairieGameState
@@ -29,7 +33,7 @@ export class ChoosingCardStateHandler implements MachineStateHandler<
         action: HydratedAction,
         _context: MachineContext<HydratedPrairieGameState>
     ): action is ChoosingCardAction {
-        return isPlayCard(action) || isDrawCard(action)
+        return isPlayCard(action) || isDrawCard(action) || isFinalPayoff(action)
     }
 
     validActionsForPlayer(
@@ -46,6 +50,10 @@ export class ChoosingCardStateHandler implements MachineStateHandler<
 
     enter(context: MachineContext<HydratedPrairieGameState>) {
         const state = context.gameState
+        assert(
+            state.cardInPlay === undefined && state.auction === undefined,
+            'No card is in play when a turn starts'
+        )
         if (!state.turnManager.currentTurn()) {
             state.turnManager.startNextTurn(state.actionCount)
         }
@@ -53,7 +61,9 @@ export class ChoosingCardStateHandler implements MachineStateHandler<
         state.activePlayerIds = [playerId]
         const kinds = state.heldCardKinds(playerId)
         const canDraw = !state.drawDeck.isEmpty()
-        if (kinds.length === 1 && !canDraw) {
+        if (!state.canTakeTurn(playerId)) {
+            context.addSystemAction(FinalPayoff, {})
+        } else if (kinds.length === 1 && !canDraw) {
             context.addSystemAction(PlayCard, { playerId, kind: kinds[0] })
         } else if (kinds.length === 0 && canDraw) {
             context.addSystemAction(DrawCard, { playerId })
@@ -61,9 +71,12 @@ export class ChoosingCardStateHandler implements MachineStateHandler<
     }
 
     onAction(
-        _action: ChoosingCardAction,
+        action: ChoosingCardAction,
         context: MachineContext<HydratedPrairieGameState>
     ): MachineState {
+        if (isFinalPayoff(action)) {
+            return endGame(context.gameState)
+        }
         const card = context.gameState.cardInPlay
         assertExists(card, 'A card is in play once chosen')
         return CARRIED_OUT_IN[card.kind]

@@ -9,5 +9,7 @@ export enum ActionType {
     ChooseGrowth = 'ChooseGrowth',
     DelegateBuild = 'DelegateBuild',
     OfferShare = 'OfferShare',
-    SkipAction = 'SkipAction'
+    SkipAction = 'SkipAction',
+    PayDividends = 'PayDividends',
+    FinalPayoff = 'FinalPayoff'
 }

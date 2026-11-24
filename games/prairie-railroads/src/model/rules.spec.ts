@@ -5,20 +5,22 @@ import { MachineState } from '../definition/states.js'
 import { FIXTURE_MAP } from '../maps/fixture/data.js'
 import { PrairieMap } from '../maps/prairieMap.js'
 import { CityKind, RailroadId } from '../maps/types.js'
-import { GameEngine } from '@tabletop/common'
+import { GameEngine, GameResult } from '@tabletop/common'
 import { MASTER_SEED, createGame, startState } from '../testing/game.js'
 import { built, fixtureMap, fundRailroad, hydratedState, trackState } from '../testing/state.js'
 import {
     Table,
     atFirstTurn,
     constructTrack,
+    emptyDrawDeck,
     fixNextRoll,
     nextRoll,
     passInitialOffering,
     putOnTop
 } from '../testing/table.js'
+import { GameEnd } from '../actions/finalPayoff.js'
 import { SkipReason } from '../actions/skipAction.js'
-import { CardKind } from './cards.js'
+import { CardKind, noCards } from './cards.js'
 import { CURRENT_PRAIRIE_REVISION, type HydratedPrairieGameState } from './gameState.js'
 import { CUBES_PER_RAILROAD } from './railroads.js'
 import { freeFirstLinks, isDoubleBuild, railroadLinkIds, westernBuildBoxes } from './track.js'
@@ -466,6 +468,101 @@ describe('rules interpretations', () => {
             })
             expect(state.unsoldShares(CRIP)).toBe(3)
             expect(state.finalPayoffPerShare(CRIP)).toBe(Math.ceil((10 + 4) / 2))
+        })
+
+        // The seventh Pay Dividends card has been played; the eighth comes from the hand or
+        // the top of the Draw deck.
+        const eighthCard = (drawn: boolean) => {
+            const table = atFirstTurn()
+            table.edit((state) => {
+                state.dividendsPlayed = 7
+                putOnTop(state, CardKind.PayDividends)
+            })
+            const actions = table.play(
+                drawn
+                    ? { type: ActionType.DrawCard }
+                    : { type: ActionType.PlayCard, kind: CardKind.PayDividends }
+            )
+            return { table, actions }
+        }
+
+        it('the eighth Pay Dividends card ends the game whether it was played from a hand or drawn', () => {
+            for (const drawn of [false, true]) {
+                const { table, actions } = eighthCard(drawn)
+                expect(actions.at(-1)).toMatchObject({ type: ActionType.FinalPayoff })
+                expect(table.state.dividendsPlayed).toBe(8)
+                expect(table.state.machineState).toBe(MachineState.EndOfGame)
+            }
+        })
+
+        it('the game ends as soon as the eighth Pay Dividends card is played; no turn is left to finish', () => {
+            const { table, actions } = eighthCard(false)
+            expect(actions.map((action) => action.type)).toEqual([
+                ActionType.PlayCard,
+                ActionType.FinalPayoff
+            ])
+            expect(table.hydrated.turnManager.currentTurn()).toBeUndefined()
+            expect(table.state.activePlayerIds).toEqual([])
+        })
+
+        it('the game also ends at the start of a turn when that player holds no cards and the Draw deck is empty; a player who still holds cards plays one', () => {
+            const table = atFirstTurn()
+            const [first, second, third] = table.state.turnManager.turnOrder
+            table.edit((state) => {
+                emptyDrawDeck(state)
+                state.getPlayerState(second).hand = { ...noCards(), [CardKind.OfferStock]: 1 }
+                state.getPlayerState(third).hand = noCards()
+            })
+            table.play({ type: ActionType.PlayCard, kind: CardKind.PayDividends }, first)
+            expect(table.state.machineState).toBe(MachineState.OfferingStock)
+            expect(table.turnPlayerId).toBe(second)
+            while (table.state.result === undefined) {
+                const [playerId] = table.state.activePlayerIds
+                table.play(
+                    table.state.machineState === MachineState.OfferingStock
+                        ? { type: ActionType.OfferShare, railroadId: CRIP, ownShare: false }
+                        : { type: ActionType.PassBid },
+                    playerId
+                )
+            }
+            expect(table.history.at(-1)).toMatchObject({
+                type: ActionType.FinalPayoff,
+                metadata: { end: GameEnd.OutOfCards }
+            })
+            expect(table.hydrated.turnManager.lastPlayer()).toBe(third)
+        })
+
+        it('players tied on the most money share the win', () => {
+            const table = atFirstTurn()
+            const [first, second] = table.state.turnManager.turnOrder
+            table.edit((state) => {
+                state.dividendsPlayed = 7
+                state.getPlayerState(first).cash = 120
+                state.getPlayerState(second).cash = 120
+                for (const railroad of state.railroads) {
+                    railroad.owners = [state.turnManager.turnOrder[2]]
+                }
+            })
+            table.play({ type: ActionType.PlayCard, kind: CardKind.PayDividends })
+            expect(table.state.winningPlayerIds.toSorted()).toEqual([first, second].toSorted())
+            expect(table.state.result).toBe(GameResult.Draw)
+        })
+
+        it('the bank never runs out of money', () => {
+            const table = atFirstTurn()
+            const [first] = table.state.turnManager.turnOrder
+            table.edit((state) => {
+                state.railroad(CRIP).owners = [first, first, first, first, first]
+                state.track.push(...built(CRIP, 'birch-cedar', 'cedar-elm', 'dogwood-elm'))
+                state.grown.push('birch', 'cedar', 'elm', 'dogwood')
+            })
+            const before = table.hydrated
+            const perShare = before.dividendPerShare(CRIP)
+            table.play({ type: ActionType.PlayCard, kind: CardKind.PayDividends })
+            expect(table.hydrated.getPlayerState(first).cash).toBeGreaterThanOrEqual(
+                before.getPlayerState(first).cash + 5 * perShare
+            )
+            expect(Object.keys(table.state)).not.toContain('bank')
         })
     })
 

@@ -12,7 +12,7 @@ export function openNextInitialOffering(
 ): MachineState {
     const railroadId = state.nextInitialOffering()
     if (railroadId === undefined) {
-        return turnOf(state, state.turnManager.turnOrder[0])
+        return MachineState.ChoosingCard
     }
     openShareAuction(state, { kind: AuctionKind.InitialOffering, railroadId, openerId })
     return MachineState.Bidding
@@ -37,10 +37,12 @@ export function endTurn(state: HydratedPrairieGameState): MachineState {
     state.cardInPlay = undefined
     state.growth = undefined
     state.turnManager.endTurn(state.actionCount)
-    return turnOf(state, state.turnManager.nextPlayer(state.turnManager.lastPlayer()))
+    return MachineState.ChoosingCard
 }
 
-// A player with no card and an empty Draw deck cannot take a turn, which ends the game.
-function turnOf(state: HydratedPrairieGameState, playerId: string): MachineState {
-    return state.canTakeTurn(playerId) ? MachineState.ChoosingCard : MachineState.EndOfGame
+// The final payoff is paid: the turn ends, and with it the game.
+export function endGame(state: HydratedPrairieGameState): MachineState {
+    state.cardInPlay = undefined
+    state.turnManager.endTurn(state.actionCount)
+    return MachineState.EndOfGame
 }

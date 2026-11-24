@@ -26,13 +26,13 @@ describe('playing a card', () => {
     })
 
     it('carries out the card the player chose', () => {
-        const stateAfter = (kind: CardKind) => {
-            const table = atFirstTurn()
-            table.play({ type: ActionType.PlayCard, kind })
-            return table.state.machineState
-        }
-        expect(stateAfter(OfferStock)).toBe(MachineState.OfferingStock)
-        expect(stateAfter(PayDividends)).toBe(MachineState.PayingDividends)
+        const played = (kind: CardKind) => atFirstTurn().play({ type: ActionType.PlayCard, kind })
+        expect(played(ConstructTrack)[1]).toMatchObject({ type: ActionType.RollGrowth })
+        expect(played(OfferStock)).toHaveLength(1)
+        expect(played(PayDividends)[1]).toMatchObject({ type: ActionType.PayDividends })
+        const table = atFirstTurn()
+        table.play({ type: ActionType.PlayCard, kind: OfferStock })
+        expect(table.state.machineState).toBe(MachineState.OfferingStock)
     })
 
     it('refuses a card the player does not hold', () => {

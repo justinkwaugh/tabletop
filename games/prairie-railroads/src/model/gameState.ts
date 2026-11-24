@@ -141,6 +141,12 @@ export class HydratedPrairieGameState
         return this.railroad(railroadId).owners.length > 0
     }
 
+    openRailroads(): RailroadId[] {
+        return this.railroads
+            .map((railroad) => railroad.id)
+            .filter((railroadId) => this.isOpen(railroadId))
+    }
+
     turnPlayerId(): string {
         const playerId = this.turnManager.currentTurn()?.playerId
         assertExists(playerId, 'No turn in progress')
@@ -219,9 +225,7 @@ export class HydratedPrairieGameState
 
     // The railroads with a share left in their treasury.
     unsoldOffers(): RailroadId[] {
-        return this.railroads
-            .map((railroad) => railroad.id)
-            .filter((railroadId) => this.isOpen(railroadId) && this.unsoldShares(railroadId) > 0)
+        return this.openRailroads().filter((railroadId) => this.unsoldShares(railroadId) > 0)
     }
 
     // The railroads with the most unsold shares, from which a drawn Offer Stock must offer.
