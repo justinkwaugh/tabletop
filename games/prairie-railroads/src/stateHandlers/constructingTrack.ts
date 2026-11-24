@@ -1,4 +1,9 @@
-import { type HydratedAction, type MachineStateHandler, MachineContext } from '@tabletop/common'
+import {
+    type HydratedAction,
+    type MachineStateHandler,
+    MachineContext,
+    assert
+} from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { BuildTrack, HydratedBuildTrack, isBuildTrack } from '../actions/buildTrack.js'
@@ -10,6 +15,7 @@ import {
 import { DelegateBuild, HydratedDelegateBuild, isDelegateBuild } from '../actions/delegateBuild.js'
 import { HydratedRollGrowth, RollGrowth, isRollGrowth } from '../actions/rollGrowth.js'
 import { HydratedSkipAction, SkipAction, SkipReason, isSkipAction } from '../actions/skipAction.js'
+import { CardKind } from '../model/cards.js'
 import type { HydratedPrairieGameState } from '../model/gameState.js'
 import { endTurn } from './flow.js'
 
@@ -80,6 +86,10 @@ export class ConstructingTrackStateHandler implements MachineStateHandler<
 
     enter(context: MachineContext<HydratedPrairieGameState>) {
         const state = context.gameState
+        assert(
+            state.cardInPlay?.kind === CardKind.ConstructTrack && state.delegation === undefined,
+            'A Construct Track is in play on entering the build'
+        )
         const playerId = state.turnPlayerId()
         state.activePlayerIds = [playerId]
         if (state.growth === undefined) {

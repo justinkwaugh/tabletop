@@ -1,7 +1,13 @@
-import { type HydratedAction, type MachineStateHandler, MachineContext } from '@tabletop/common'
+import {
+    type HydratedAction,
+    type MachineStateHandler,
+    MachineContext,
+    assert
+} from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { ChooseGrowth, HydratedChooseGrowth, isChooseGrowth } from '../actions/chooseGrowth.js'
+import { CardKind } from '../model/cards.js'
 import type { HydratedPrairieGameState } from '../model/gameState.js'
 
 // The card's player picks the city that grows; with one city left to pick, the game picks it.
@@ -27,6 +33,10 @@ export class ChoosingGrowthStateHandler implements MachineStateHandler<
 
     enter(context: MachineContext<HydratedPrairieGameState>) {
         const state = context.gameState
+        assert(
+            state.cardInPlay?.kind === CardKind.ConstructTrack && state.growth?.choiceOwed === true,
+            'A growth choice is owed on entering it'
+        )
         const playerId = state.turnPlayerId()
         state.activePlayerIds = [playerId]
         const choices = state.growthChoices()

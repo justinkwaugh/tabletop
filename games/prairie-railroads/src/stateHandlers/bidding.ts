@@ -1,4 +1,9 @@
-import { type HydratedAction, type MachineStateHandler, MachineContext } from '@tabletop/common'
+import {
+    type HydratedAction,
+    type MachineStateHandler,
+    MachineContext,
+    assertExists
+} from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { HydratedPassBid, isPassBid } from '../actions/passBid.js'
@@ -8,6 +13,7 @@ import { afterSale } from './flow.js'
 
 type BiddingAction = HydratedPlaceBid | HydratedPassBid
 
+// A share auction, initial or offered, runs until one bidder is left or nobody bids.
 export class BiddingStateHandler implements MachineStateHandler<
     BiddingAction,
     HydratedPrairieGameState
@@ -32,8 +38,10 @@ export class BiddingStateHandler implements MachineStateHandler<
     }
 
     enter(context: MachineContext<HydratedPrairieGameState>) {
+        // An auction still running always has a bidder to act; a finished one is settled at once.
         const bidderId = context.gameState.bidding().currentBidderId
-        context.gameState.activePlayerIds = bidderId === undefined ? [] : [bidderId]
+        assertExists(bidderId, 'An auction in progress has a bidder to act')
+        context.gameState.activePlayerIds = [bidderId]
     }
 
     onAction(
