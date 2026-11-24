@@ -94,7 +94,7 @@ Every colour is a token declared in `src/app.css` under `:root`, which the build
 | `--pr-on-railroad`      | Text on a railroad's colour                                |
 | `--pr-railroad-<short>` | Each railroad's colour (placeholders but the CRIP's black) |
 
-Seat colours come from the session's colour helpers (`gameSession.colors`) and the title's seat palette, so a viewer's preferred colour carries through. No railroad, and no other non-player element, is drawn in a colour close to a seat colour or to gold (`palette.spec.ts`).
+Seat colours come from the session's colour helpers (`gameSession.colors`) and the title's seat palette, so a viewer's preferred colour carries through. The title opts out of the site's colour-blind palette, whose white, grey and dark brown would sit too close to the board's own neutrals; its seat palette is kept apart from every other colour instead. No railroad, and no other non-player element, is drawn in a colour close to a seat colour or to gold (`palette.spec.ts`).
 
 ## Visual intents
 

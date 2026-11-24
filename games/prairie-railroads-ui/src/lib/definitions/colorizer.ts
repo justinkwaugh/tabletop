@@ -30,6 +30,12 @@ const TEXT_CLASSES: Partial<Record<Color, string>> = {
 }
 
 export class PrairieGameColorizer extends DefaultColorizer {
+    // The seat palette is chosen to stay apart from the railroads and the board's greys; the
+    // site's colour-blind palette has a white, a grey and a dark brown that would not.
+    override supportsColorblindPalette(): boolean {
+        return false
+    }
+
     override getUiColor(color?: Color): string {
         return (color && PrairieSeatPalette[color]?.fill) ?? super.getUiColor(color)
     }

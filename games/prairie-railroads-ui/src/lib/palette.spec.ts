@@ -151,4 +151,24 @@ describe('palette', () => {
         expect(closePairs(MinColourDifference, drawn, nonPlayerColours)).toEqual([])
         expect(closePairs(MinColourDifference, drawn)).toEqual([])
     })
+
+    it('keeps the seat palette, and so keeps it apart, with the colour-blind palette switched on', () => {
+        const session = openSessionOn(initialOfferingTable(0))
+        const seats = session.gameState.players.map((player) => player.playerId)
+        const drawn = () =>
+            seats.map((playerId) => ({
+                name: playerId,
+                value: session.colors.getPlayerUiColor(playerId)
+            }))
+        const before = drawn()
+        session.colors.setPreferencePreview({
+            preferredColorsEnabled: false,
+            colorBlindPalette: true
+        })
+        expect(session.colors.colorBlind).toBe(true)
+        const after = drawn()
+        expect(after).toEqual(before)
+        expect(closePairs(MinColourDifference, after, nonPlayerColours)).toEqual([])
+        expect(closePairs(MinColourDifference, after)).toEqual([])
+    })
 })
