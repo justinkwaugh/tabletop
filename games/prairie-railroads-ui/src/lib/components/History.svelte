@@ -13,8 +13,9 @@
     const entries = $derived(
         historyEntries(gameSession.actions.toSorted((a, b) => (a.index ?? 0) - (b.index ?? 0)))
     )
+    // The action behind the state on screen, published with that state.
     const shownActionId = $derived(
-        gameSession.isViewingHistory ? gameSession.history.currentAction?.id : undefined
+        gameSession.isViewingHistory ? gameSession.currentAction?.id : undefined
     )
 
     function isShown(entry: HistoryEntry): boolean {
