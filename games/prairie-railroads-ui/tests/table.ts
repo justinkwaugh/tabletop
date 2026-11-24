@@ -26,6 +26,7 @@ export const SCENARIOS = [
     'Offer stock auction',
     'Own share auction',
     'Game end',
+    'Game end on a played card',
     'Game end out of cards',
     'Game end tied'
 ]

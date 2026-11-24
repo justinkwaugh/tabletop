@@ -27,6 +27,7 @@ Each one is the starting position of a verification scenario in [the UI contract
 | **Offer stock auction**                 | An Offer Stock auction of a treasury share, opened with a bid                             | 13                |
 | **Own share auction**                   | An Offer Stock auction of a player's own share, opened with a bid                         | 13                |
 | **Game end**                            | A finished game                                                                           | 16                |
+| **Game end on a played card**           | A game ended by the eighth Pay Dividends played from a hand, so Undo can take it back     | 16                |
 | **Game end out of cards**               | A game that ended with its turn player out of cards (started with no Draw deck)           | 16                |
 | **Game end tied**                       | A game shared by the players tied on the most money (started at the last Pay Dividends)   | 16                |
 

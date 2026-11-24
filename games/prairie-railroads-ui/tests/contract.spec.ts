@@ -673,9 +673,9 @@ test('16. Game end: players tied on the most money share the win and are ranked 
 })
 
 // The platform lets an Undo reopen a finished game that is not a tournament's, as South African
-// Railroads does: Undo stays on the end screen while the last action may be undone. The tied
-// game ended on a Pay Dividends played from hand; the other ended on a drawn one, and a draw
-// is never undone.
+// Railroads does: Undo stays on the end screen while the last action may be undone. One game
+// ended on a Pay Dividends played from a hand; the other on a drawn one, and a draw is never
+// undone.
 test('16. Game end: Undo stays while the ending card may be taken back, and reopens the game', async ({
     page
 }) => {
@@ -683,7 +683,7 @@ test('16. Game end: Undo stays while the ending card may be taken back, and reop
     await expect(header(page)).toHaveText('End of game')
     await expect(undo(page)).toHaveCount(0)
 
-    await openScenario(page, 'Game end tied')
+    await openScenario(page, 'Game end on a played card')
     await expect(undo(page)).toBeVisible()
     await press(page, undo(page))
     await expect.poll(() => session(page, (s) => s.gameState.result)).toBeUndefined()

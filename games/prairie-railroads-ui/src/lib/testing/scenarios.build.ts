@@ -18,6 +18,7 @@ import {
     growthChoiceTable,
     loneRailroadTable,
     outOfCardsTable,
+    playedEndTable,
     railroadChoiceTable,
     shareOfferTable,
     tableWhere,
@@ -179,6 +180,7 @@ describe('the harness scenarios', () => {
         save('offer-stock-auction', offerAuctionTable(false))
         save('own-share-auction', offerAuctionTable(true))
         save('game-end', finishedTable())
+        save('game-end-on-a-played-card', playedEndTable())
         save('game-end-out-of-cards', outOfCardsTable())
         save('game-end-tied', tiedFinishedTable())
         expect(true).toBe(true)

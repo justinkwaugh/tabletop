@@ -1,5 +1,6 @@
 import { flushSync } from 'svelte'
 import {
+    ActionSource,
     GameEngine,
     getPrng,
     type Game,
@@ -14,6 +15,7 @@ import {
     type GameUiDefinition
 } from '@tabletop/frontend-components'
 import {
+    ActionType,
     AuctionKind,
     CARD_TOTALS,
     CardKind,
@@ -153,6 +155,16 @@ export function tiedFinishedTable(): PlayedTable {
         prepare: lastDividendNext,
         streams: 40
     })
+}
+
+// A game ended by the eighth Pay Dividends played from a hand, which Undo may take back, unlike
+// a drawn one.
+export function playedEndTable(): PlayedTable {
+    return finishedTableWhere(
+        (table) =>
+            table.actions.findLast((action) => action.source === ActionSource.User)?.type ===
+            ActionType.PlayCard
+    )
 }
 
 // Nothing is left to draw from the start, so a turn player runs out of cards.
