@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { Color } from '@tabletop/common'
-import { PrairieColors } from '../definition/colors.js'
 import { KANSAS_FREE_FIRST_BUILDS } from '../maps/kansas/freeFirstBuilds.js'
 import { RailroadId } from '../maps/types.js'
 import { CARD_TOTALS, CardKind, cardCount } from './cards.js'
@@ -84,19 +82,6 @@ describe('the railroads', () => {
     it('each have five shares and 31 cubes for track, one more marking income', () => {
         expect(SHARES_PER_RAILROAD).toBe(5)
         expect(CUBES_PER_RAILROAD).toBe(31)
-    })
-
-    it('draw the CRIP in black', () => {
-        expect(RAILROADS.find((railroad) => railroad.id === RailroadId.CRIP)?.color).toBe(
-            Color.Black
-        )
-    })
-
-    it('each have a distinct colour that no player is given', () => {
-        const colors = RAILROADS.map((railroad) => railroad.color)
-        expect(new Set(colors).size).toBe(RAILROADS.length)
-        expect(PrairieColors.filter((color) => colors.includes(color))).toEqual([])
-        expect(PrairieColors.length).toBeGreaterThanOrEqual(5)
     })
 })
 

@@ -1,5 +1,3 @@
-import type { Color } from '@tabletop/common'
-
 export enum RailroadId {
     CRIP = 'CRIP',
     ATSF = 'ATSF',
@@ -13,7 +11,6 @@ export type RailroadDefinition = {
     id: RailroadId
     shortName: string
     name: string
-    color: Color
 }
 
 // The railroad's free first segment touches one of the origins, is built from it, and, when
