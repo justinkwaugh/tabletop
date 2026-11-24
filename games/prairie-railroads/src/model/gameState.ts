@@ -8,6 +8,7 @@ import {
     PassableBidding,
     PrngState,
     Visibility,
+    assert,
     assertExists,
     type RandomState
 } from '@tabletop/common'
@@ -28,6 +29,7 @@ import {
     railroadIncome,
     type IncomeGain
 } from './economy.js'
+import { growthChoices } from './growth.js'
 import { HydratedPrairiePlayerState, PrairiePlayerState } from './playerState.js'
 import { INITIAL_OFFERING, SHARES_PER_RAILROAD } from './railroads.js'
 import { BuiltLink, BuiltWesternBuild, RailroadState } from './railroadState.js'
@@ -164,6 +166,18 @@ export class HydratedPrairieGameState
 
     growthIncomeGains(cityId: string): IncomeGain[] {
         return growthIncomeGains(this, cityId)
+    }
+
+    // A city grows once, raising the income of every railroad touching it.
+    grow(cityId: string): IncomeGain[] {
+        assert(!this.grown.includes(cityId), `${cityId} has already grown`)
+        const gains = this.growthIncomeGains(cityId)
+        this.grown.push(cityId)
+        return gains
+    }
+
+    growthChoices(): string[] {
+        return growthChoices(this)
     }
 
     income(railroadId: RailroadId): number {

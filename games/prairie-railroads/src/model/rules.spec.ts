@@ -8,7 +8,14 @@ import { CityKind, RailroadId } from '../maps/types.js'
 import { GameEngine } from '@tabletop/common'
 import { MASTER_SEED, createGame, startState } from '../testing/game.js'
 import { built, fixtureMap, fundRailroad, hydratedState, trackState } from '../testing/state.js'
-import { Table, atFirstTurn, passInitialOffering, putOnTop } from '../testing/table.js'
+import {
+    Table,
+    atFirstTurn,
+    fixNextRoll,
+    nextRoll,
+    passInitialOffering,
+    putOnTop
+} from '../testing/table.js'
 import { CardKind } from './cards.js'
 import { CURRENT_PRAIRIE_REVISION } from './gameState.js'
 import { CUBES_PER_RAILROAD } from './railroads.js'
@@ -216,6 +223,66 @@ describe('rules interpretations', () => {
             ])
             expect(westernBuildBoxes(trackState(built(ATSF, 'birch-cedar')), ATSF)).toEqual([])
         })
+
+        it('growth is discovered even when no railroad can then build', () => {
+            const table = atFirstTurn()
+            expect(table.hydrated.buildableRailroads(false)).toEqual([])
+            const actions = table.play({ type: ActionType.PlayCard, kind: CardKind.ConstructTrack })
+            expect(actions.map((action) => action.type)).toEqual([
+                ActionType.PlayCard,
+                ActionType.RollGrowth,
+                ActionType.SkipAction
+            ])
+            expect(table.state.grown).toHaveLength(1)
+        })
+
+        it('when every city on the growth chart has grown, growth does nothing', () => {
+            const table = atFirstTurn()
+            const chartCities = fixtureMap.growthChart.flatMap((row) => [
+                row.primaryId,
+                row.secondaryId
+            ])
+            table.edit((state) => state.grown.push(...new Set(chartCities)))
+            const grown = [...table.state.grown]
+            const [, roll] = table.play({
+                type: ActionType.PlayCard,
+                kind: CardKind.ConstructTrack
+            })
+            expect(roll).toMatchObject({
+                type: ActionType.RollGrowth,
+                metadata: { choiceOwed: false }
+            })
+            expect(roll).not.toHaveProperty('metadata.cityId')
+            expect(table.state.grown).toEqual(grown)
+        })
+
+        it('when growth falls back to a choice, the card’s player chooses the city', () => {
+            const table = atFirstTurn()
+            const [drawer, other] = table.state.turnManager.turnOrder
+            table.edit((state) => {
+                putOnTop(state, CardKind.ConstructTrack)
+                fixNextRoll(state, 13)
+                state.grown.push('elm', 'fir')
+            })
+            table.play({ type: ActionType.DrawCard })
+            expect(table.state.machineState).toBe(MachineState.ChoosingGrowth)
+            expect(table.state.activePlayerIds).toEqual([drawer])
+            expect(table.validActions(other)).toEqual([])
+            table.play({ type: ActionType.ChooseGrowth, cityId: 'gum' })
+            expect(table.state.grown).toContain('gum')
+        })
+
+        it('growth may land on a city no railroad reaches', () => {
+            const table = atFirstTurn()
+            table.edit((state) => fixNextRoll(state, 12))
+            expect(table.hydrated.growthIncomeGains('cedar')).toEqual([])
+            const [, roll] = table.play({
+                type: ActionType.PlayCard,
+                kind: CardKind.ConstructTrack
+            })
+            expect(roll).toMatchObject({ metadata: { cityId: 'cedar', incomeGains: [] } })
+            expect(table.state.grown).toEqual(['cedar'])
+        })
     })
 
     describe('dividends and the end', () => {
@@ -277,7 +344,24 @@ describe('rules interpretations', () => {
             }
         })
 
-        it('undo stops at a draw', () => {
+        it('growth dice come from the protected random stream and are public once rolled', () => {
+            const table = atFirstTurn()
+            const dice = nextRoll(table.hydrated)
+            const [, roll] = table.play({
+                type: ActionType.PlayCard,
+                kind: CardKind.ConstructTrack
+            })
+            expect(roll).toMatchObject({ type: ActionType.RollGrowth, metadata: { dice } })
+            const other = table.state.turnManager.turnOrder[1]
+            const shown = PrairieRuntime.visibility.actions.project(
+                roll,
+                { kind: 'player', playerId: other },
+                { config: {} }
+            )
+            expect(shown).toMatchObject({ type: ActionType.RollGrowth, metadata: { dice } })
+        })
+
+        it('undo stops at a draw and at a growth roll', () => {
             const played = atFirstTurn()
             played.play({ type: ActionType.PlayCard, kind: CardKind.OfferStock })
             expect(played.canUndo(played.turnPlayerId)).toBe(true)
@@ -286,6 +370,15 @@ describe('rules interpretations', () => {
             drawn.edit((state) => putOnTop(state, CardKind.OfferStock))
             drawn.play({ type: ActionType.DrawCard })
             expect(drawn.canUndo(drawn.turnPlayerId)).toBe(false)
+
+            const rolled = atFirstTurn()
+            const player = rolled.turnPlayerId
+            rolled.edit((state) => {
+                state.railroad(CRIP).treasury = 10
+            })
+            rolled.play({ type: ActionType.PlayCard, kind: CardKind.ConstructTrack })
+            expect(rolled.state.machineState).toBe(MachineState.ConstructingTrack)
+            expect(rolled.canUndo(player)).toBe(false)
         })
     })
 

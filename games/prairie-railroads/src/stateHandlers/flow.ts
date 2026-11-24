@@ -31,6 +31,7 @@ export function afterSale(state: HydratedPrairieGameState, sale: ShareSale): Mac
 // The card's action is over: the card leaves play and the next player clockwise takes a turn.
 export function endTurn(state: HydratedPrairieGameState): MachineState {
     state.cardInPlay = undefined
+    state.growth = undefined
     state.turnManager.endTurn(state.actionCount)
     return turnOf(state, state.turnManager.nextPlayer(state.turnManager.lastPlayer()))
 }

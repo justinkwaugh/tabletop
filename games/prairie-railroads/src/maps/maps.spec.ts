@@ -44,6 +44,14 @@ describe('the board the engine plays on', () => {
         }
     })
 
+    it('has one growth chart row for every roll of two dice', () => {
+        const rolls = [1, 2, 3, 4, 5, 6].flatMap((tens) =>
+            [1, 2, 3, 4, 5, 6].map((units) => tens * 10 + units)
+        )
+        expect(PRAIRIE_MAP.growthChart.map((row) => row.roll).sort((a, b) => a - b)).toEqual(rolls)
+        expect(rolls.map((roll) => PRAIRIE_MAP.growthRow(roll).roll)).toEqual(rolls)
+    })
+
     it('puts each Western Build box beside one of its segments', () => {
         expect(PRAIRIE_MAP.westernBuildBoxes.every((box) => linkIds.has(box.linkId))).toBe(true)
     })

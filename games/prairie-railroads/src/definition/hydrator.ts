@@ -4,7 +4,9 @@ import { HydratedDrawCard, isDrawCard } from '../actions/drawCard.js'
 import { HydratedPassBid, isPassBid } from '../actions/passBid.js'
 import { HydratedPlaceBid, isPlaceBid } from '../actions/placeBid.js'
 import { HydratedPlayCard, isPlayCard } from '../actions/playCard.js'
+import { HydratedRollGrowth, isRollGrowth } from '../actions/rollGrowth.js'
 import { HydratedSkipAction, isSkipAction } from '../actions/skipAction.js'
+import { HydratedChooseGrowth, isChooseGrowth } from '../actions/chooseGrowth.js'
 import { HydratedPrairieGameState, type PrairieProjectedState } from '../model/gameState.js'
 
 export class PrairieHydrator implements GameHydrator<
@@ -23,6 +25,10 @@ export class PrairieHydrator implements GameHydrator<
                 return new HydratedPlayCard(data)
             case isDrawCard(data):
                 return new HydratedDrawCard(data)
+            case isRollGrowth(data):
+                return new HydratedRollGrowth(data)
+            case isChooseGrowth(data):
+                return new HydratedChooseGrowth(data)
             case isSkipAction(data):
                 return new HydratedSkipAction(data)
             default:

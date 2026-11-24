@@ -13,11 +13,19 @@ export class PrairieMap {
     private readonly citiesById: Map<string, CityDefinition>
     private readonly linksById: Map<string, LinkDefinition>
     private readonly boxesById: Map<string, WesternBuildBoxDefinition>
+    private readonly rowsByRoll: Map<number, GrowthChartRow>
 
     constructor(readonly definition: MapDefinition) {
         this.citiesById = new Map(definition.cities.map((city) => [city.id, city]))
         this.linksById = new Map(definition.links.map((trackLink) => [trackLink.id, trackLink]))
         this.boxesById = new Map(definition.westernBuildBoxes.map((box) => [box.id, box]))
+        this.rowsByRoll = new Map(definition.growthChart.map((row) => [row.roll, row]))
+    }
+
+    growthRow(roll: number): GrowthChartRow {
+        const found = this.rowsByRoll.get(roll)
+        assertExists(found, `No growth chart row for ${roll}`)
+        return found
     }
 
     get cities(): readonly CityDefinition[] {

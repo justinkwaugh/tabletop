@@ -4,5 +4,7 @@ export enum ActionType {
     BuildTrack = 'BuildTrack',
     PlayCard = 'PlayCard',
     DrawCard = 'DrawCard',
+    RollGrowth = 'RollGrowth',
+    ChooseGrowth = 'ChooseGrowth',
     SkipAction = 'SkipAction'
 }

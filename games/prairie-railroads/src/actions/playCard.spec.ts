@@ -69,9 +69,10 @@ describe('playing a card', () => {
         const actions = table.play({ type: ActionType.PlayCard, kind: ConstructTrack })
         expect(actions.map((action) => action.type)).toEqual([
             ActionType.PlayCard,
+            ActionType.RollGrowth,
             ActionType.SkipAction
         ])
-        expect(actions[1]).toMatchObject({
+        expect(actions[2]).toMatchObject({
             source: ActionSource.System,
             playerId: first,
             reason: SkipReason.NoRailroadCanBuild,
@@ -93,15 +94,18 @@ describe('playing a card', () => {
             state.getPlayerState(second).hand = { ...noCards(), [ConstructTrack]: 2 }
         })
         const actions = table.play({ type: ActionType.PlayCard, kind: ConstructTrack })
-        const automatic = actions.slice(2).map(({ type, source, playerId }) => ({
+        const automatic = actions.slice(3).map(({ type, source, playerId }) => ({
             type,
             source,
             playerId
         }))
-        expect(automatic).toEqual([
-            { type: ActionType.PlayCard, source: ActionSource.System, playerId: second },
-            { type: ActionType.SkipAction, source: ActionSource.System, playerId: second }
-        ])
+        expect(automatic).toEqual(
+            [ActionType.PlayCard, ActionType.RollGrowth, ActionType.SkipAction].map((type) => ({
+                type,
+                source: ActionSource.System,
+                playerId: second
+            }))
+        )
         expect(table.hydrated.getPlayerState(second).hand[ConstructTrack]).toBe(1)
     })
 

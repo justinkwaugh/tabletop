@@ -1,13 +1,15 @@
 import { type HydratedAction, type MachineStateHandler, MachineContext } from '@tabletop/common'
 import type { ActionType } from '../definition/actions.js'
-import type { MachineState } from '../definition/states.js'
+import { MachineState } from '../definition/states.js'
+import { HydratedRollGrowth, RollGrowth, isRollGrowth } from '../actions/rollGrowth.js'
 import { HydratedSkipAction, SkipAction, SkipReason, isSkipAction } from '../actions/skipAction.js'
 import type { HydratedPrairieGameState } from '../model/gameState.js'
 import { endTurn } from './flow.js'
 
-type ConstructingAction = HydratedSkipAction
+type ConstructingAction = HydratedRollGrowth | HydratedSkipAction
 
-// A Construct Track card in play: with every railroad unable to build, the card does nothing.
+// A Construct Track card in play. Growth is discovered first, even when no railroad can then
+// build; with every railroad unable to build, the card does nothing more.
 export class ConstructingTrackStateHandler implements MachineStateHandler<
     ConstructingAction,
     HydratedPrairieGameState
@@ -16,7 +18,7 @@ export class ConstructingTrackStateHandler implements MachineStateHandler<
         action: HydratedAction,
         _context: MachineContext<HydratedPrairieGameState>
     ): action is ConstructingAction {
-        return isSkipAction(action)
+        return isRollGrowth(action) || isSkipAction(action)
     }
 
     validActionsForPlayer(
@@ -30,15 +32,23 @@ export class ConstructingTrackStateHandler implements MachineStateHandler<
         const state = context.gameState
         const playerId = state.turnPlayerId()
         state.activePlayerIds = [playerId]
-        if (HydratedSkipAction.holds(state, SkipReason.NoRailroadCanBuild)) {
+        if (state.growth === undefined) {
+            context.addSystemAction(RollGrowth, { playerId })
+        } else if (HydratedSkipAction.holds(state, SkipReason.NoRailroadCanBuild)) {
             context.addSystemAction(SkipAction, { playerId, reason: SkipReason.NoRailroadCanBuild })
         }
     }
 
     onAction(
-        _action: ConstructingAction,
+        action: ConstructingAction,
         context: MachineContext<HydratedPrairieGameState>
     ): MachineState {
-        return endTurn(context.gameState)
+        const state = context.gameState
+        if (isRollGrowth(action)) {
+            return state.growth?.choiceOwed
+                ? MachineState.ChoosingGrowth
+                : MachineState.ConstructingTrack
+        }
+        return endTurn(state)
     }
 }

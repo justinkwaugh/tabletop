@@ -1,6 +1,7 @@
+import * as Type from 'typebox'
 import { RAILROADS, SHARES_PER_RAILROAD } from './railroads.js'
 import { railroadLinkIds, type TrackState } from './track.js'
-import type { RailroadId } from '../maps/types.js'
+import { RailroadId } from '../maps/types.js'
 
 export type GrowthState = TrackState & { grown: readonly string[] }
 
@@ -21,7 +22,11 @@ export function railroadIncome(state: GrowthState, railroadId: RailroadId): numb
     )
 }
 
-export type IncomeGain = { railroadId: RailroadId; gain: number }
+export type IncomeGain = Type.Static<typeof IncomeGain>
+export const IncomeGain = Type.Object({
+    railroadId: Type.Enum(RailroadId),
+    gain: Type.Number()
+})
 
 // What a city growing adds to the income of each railroad serving it: its step up, once for
 // every segment of the railroad touching it.

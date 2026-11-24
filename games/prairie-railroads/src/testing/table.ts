@@ -1,6 +1,7 @@
 import {
     ActionSource,
     GameEngine,
+    Prng,
     assert,
     assertExists,
     latestPlayerUndoTarget,
@@ -121,6 +122,27 @@ export function putOnTop(state: HydratedPrairieGameState, kind: CardKind) {
     assert(index >= 0, `No ${kind} left in the Draw deck`)
     const top = items.length - 1
     ;[items[index], items[top]] = [items[top], items[index]]
+}
+
+// The next two dice from the protected stream, tens then units, without consuming them.
+export function nextRoll(state: HydratedPrairieGameState): [number, number] {
+    assertExists(state.protectedPrng, 'Growth dice come from the protected stream')
+    const prng = new Prng(structuredClone(state.protectedPrng))
+    return [prng.dieRoll(6), prng.dieRoll(6)]
+}
+
+// Moves the protected stream on until its next two dice make the roll.
+export function fixNextRoll(state: HydratedPrairieGameState, roll: number) {
+    const cursor = state.protectedPrng
+    assertExists(cursor, 'Growth dice come from the protected stream')
+    for (let skipped = 0; skipped < 5000; skipped++) {
+        const [tens, units] = nextRoll(state)
+        if (tens * 10 + units === roll) {
+            return
+        }
+        cursor.invocations += 1
+    }
+    throw new Error(`The protected stream never rolls ${roll}`)
 }
 
 export function emptyDrawDeck(state: HydratedPrairieGameState) {
