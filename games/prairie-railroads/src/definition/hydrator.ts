@@ -2,6 +2,7 @@ import type { GameAction, GameHydrator, HydratedAction } from '@tabletop/common'
 import { HydratedBuildTrack, isBuildTrack } from '../actions/buildTrack.js'
 import { HydratedBuildWesternBuild, isBuildWesternBuild } from '../actions/buildWesternBuild.js'
 import { HydratedDrawCard, isDrawCard } from '../actions/drawCard.js'
+import { HydratedOfferShare, isOfferShare } from '../actions/offerShare.js'
 import { HydratedPassBid, isPassBid } from '../actions/passBid.js'
 import { HydratedPlaceBid, isPlaceBid } from '../actions/placeBid.js'
 import { HydratedPlayCard, isPlayCard } from '../actions/playCard.js'
@@ -35,6 +36,8 @@ export class PrairieHydrator implements GameHydrator<
                 return new HydratedChooseGrowth(data)
             case isDelegateBuild(data):
                 return new HydratedDelegateBuild(data)
+            case isOfferShare(data):
+                return new HydratedOfferShare(data)
             case isSkipAction(data):
                 return new HydratedSkipAction(data)
             default:

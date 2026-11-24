@@ -17,8 +17,9 @@ import {
     passInitialOffering,
     putOnTop
 } from '../testing/table.js'
+import { SkipReason } from '../actions/skipAction.js'
 import { CardKind } from './cards.js'
-import { CURRENT_PRAIRIE_REVISION } from './gameState.js'
+import { CURRENT_PRAIRIE_REVISION, type HydratedPrairieGameState } from './gameState.js'
 import { CUBES_PER_RAILROAD } from './railroads.js'
 import { freeFirstLinks, isDoubleBuild, railroadLinkIds, westernBuildBoxes } from './track.js'
 
@@ -163,6 +164,96 @@ describe('rules interpretations', () => {
             })
             expect(state.value(CRIP)).toBe(25)
             expect(state.minimumBid(CRIP)).toBe(5)
+        })
+
+        it('an offered share nobody bids on stays where it was', () => {
+            const unbid = (ownShare: boolean) => {
+                const table = atFirstTurn()
+                const [player] = table.state.turnManager.turnOrder
+                table.play({ type: ActionType.PlayCard, kind: CardKind.OfferStock })
+                table.play({ type: ActionType.OfferShare, railroadId: CRIP, ownShare })
+                while (table.state.machineState === MachineState.Bidding) {
+                    table.play({ type: ActionType.PassBid })
+                }
+                return { owners: table.hydrated.railroad(CRIP).owners, player }
+            }
+            const fromTreasury = unbid(false)
+            expect(fromTreasury.owners).toEqual([fromTreasury.player])
+            const own = unbid(true)
+            expect(own.owners).toEqual([own.player])
+        })
+
+        it('when a player offers their own share, bidding starts with the next player clockwise', () => {
+            const table = atFirstTurn()
+            const [player, next] = table.state.turnManager.turnOrder
+            table.play({ type: ActionType.PlayCard, kind: CardKind.OfferStock })
+            table.play({ type: ActionType.OfferShare, railroadId: CRIP, ownShare: true })
+            expect(table.activePlayerId).toBe(next)
+            expect(table.validActions(player)).toEqual([])
+        })
+    })
+
+    describe('offer stock', () => {
+        // The turn player holds no share and only the KP has shares left, unless the change
+        // says otherwise.
+        const offerTable = (change: (state: HydratedPrairieGameState) => void) => {
+            const table = atFirstTurn()
+            const [player, other] = table.state.turnManager.turnOrder
+            table.edit((state) => {
+                for (const railroad of state.railroads) {
+                    railroad.owners = [other, other, other, other, other]
+                }
+                state.railroad(KP).owners = [other]
+                change(state)
+            })
+            return { table, player, other }
+        }
+
+        it('a personal Offer Stock may be played with nothing to offer; the card is used and the turn ends', () => {
+            const { table, player, other } = offerTable((state) => {
+                state.railroad(KP).owners = [...state.railroad(CRIP).owners]
+            })
+            const actions = table.play({ type: ActionType.PlayCard, kind: CardKind.OfferStock })
+            expect(actions.at(-1)).toMatchObject({
+                type: ActionType.SkipAction,
+                playerId: player,
+                reason: SkipReason.NothingToOffer
+            })
+            expect(table.state.used[CardKind.OfferStock]).toBe(1)
+            expect(table.turnPlayerId).toBe(other)
+        })
+
+        it('a drawn Offer Stock offers only treasury shares', () => {
+            // The CRIP and the KP each have four shares left; the turn player holds a CRIP.
+            const { table, player } = offerTable((state) => {
+                state.railroad(CRIP).owners = [state.turnManager.turnOrder[0]]
+                putOnTop(state, CardKind.OfferStock)
+            })
+            table.play({ type: ActionType.DrawCard })
+            expect(table.hydrated.shareOffers(player)).toEqual([
+                { railroadId: CRIP, ownShare: false },
+                { railroadId: KP, ownShare: false }
+            ])
+            expect(() =>
+                table.play({ type: ActionType.OfferShare, railroadId: CRIP, ownShare: true })
+            ).toThrow('A drawn Offer Stock offers only treasury shares')
+        })
+
+        it('a drawn Offer Stock with no unsold share anywhere does nothing', () => {
+            // Every share is sold, five of them to the turn player.
+            const { table, player } = offerTable((state) => {
+                state.railroad(KP).owners = Array.from(
+                    { length: 5 },
+                    () => state.turnManager.turnOrder[0]
+                )
+                putOnTop(state, CardKind.OfferStock)
+            })
+            const actions = table.play({ type: ActionType.DrawCard })
+            expect(actions.at(-1)).toMatchObject({
+                type: ActionType.SkipAction,
+                playerId: player,
+                reason: SkipReason.NoUnsoldShare
+            })
         })
     })
 

@@ -55,6 +55,8 @@ export type ShareHolding = { railroadId: RailroadId; shares: number }
 
 export type TrackBuild = { railroadId: RailroadId; linkIds: string[] }
 
+export type ShareOffer = { railroadId: RailroadId; ownShare: boolean }
+
 export type WesternBuildChoice = { railroadId: RailroadId; boxId: string }
 
 export type SoleBuild = { track: TrackBuild } | { western: WesternBuildChoice }
@@ -213,6 +215,35 @@ export class HydratedPrairieGameState
                 shares: this.sharesHeld(railroad.id, playerId)
             }))
             .filter((holding) => holding.shares > 0)
+    }
+
+    // The railroads with a share left in their treasury.
+    unsoldOffers(): RailroadId[] {
+        return this.railroads
+            .map((railroad) => railroad.id)
+            .filter((railroadId) => this.isOpen(railroadId) && this.unsoldShares(railroadId) > 0)
+    }
+
+    // The railroads with the most unsold shares, from which a drawn Offer Stock must offer.
+    mostUnsoldOffers(): RailroadId[] {
+        const offers = this.unsoldOffers()
+        const most = Math.max(...offers.map((railroadId) => this.unsoldShares(railroadId)))
+        return offers.filter((railroadId) => this.unsoldShares(railroadId) === most)
+    }
+
+    // The shares the Offer Stock in play lets the player offer: a personal card any treasury
+    // share or one of their own, a drawn card only a treasury share of a railroad with the most
+    // unsold.
+    shareOffers(playerId: string): ShareOffer[] {
+        const card = this.cardInPlay
+        assertExists(card, 'No card is in play')
+        if (card.drawn) {
+            return this.mostUnsoldOffers().map((railroadId) => ({ railroadId, ownShare: false }))
+        }
+        return [
+            ...this.unsoldOffers().map((railroadId) => ({ railroadId, ownShare: false })),
+            ...this.holdings(playerId).map(({ railroadId }) => ({ railroadId, ownShare: true }))
+        ]
     }
 
     // Most shares, or tied for most.

@@ -18,8 +18,12 @@ export function openNextInitialOffering(
     return MachineState.Bidding
 }
 
-// Where play goes once a share has been sold.
+// Where play goes once a share has been sold, or found no buyer: an Offer Stock's turn ends;
+// an initial share's owner makes its free first segment, or the next initial auction opens.
 export function afterSale(state: HydratedPrairieGameState, sale: ShareSale): MachineState {
+    if (sale.kind === AuctionKind.OfferStock) {
+        return endTurn(state)
+    }
     assertExists(sale.buyerId, 'An initial share always finds an owner')
     if (state.freeFirstLinks(sale.railroadId).length > 0) {
         state.freeBuild = { railroadId: sale.railroadId, playerId: sale.buyerId }

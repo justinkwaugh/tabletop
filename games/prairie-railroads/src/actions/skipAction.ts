@@ -9,10 +9,22 @@ import {
 } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import type { HydratedPrairieGameState } from '../model/gameState.js'
+import { CardKind } from '../model/cards.js'
 import { CardInPlay } from '../model/turn.js'
 
 export enum SkipReason {
-    NoRailroadCanBuild = 'NoRailroadCanBuild'
+    // A Construct Track after growth, with every railroad unable to build.
+    NoRailroadCanBuild = 'NoRailroadCanBuild',
+    // A personal Offer Stock, with no treasury share anywhere and no share of the player's own.
+    NothingToOffer = 'NothingToOffer',
+    // A drawn Offer Stock, with no treasury share anywhere.
+    NoUnsoldShare = 'NoUnsoldShare'
+}
+
+const STILL_TO_DO: Record<SkipReason, string> = {
+    [SkipReason.NoRailroadCanBuild]: 'A railroad can still build',
+    [SkipReason.NothingToOffer]: 'A share can still be offered',
+    [SkipReason.NoUnsoldShare]: 'A share can still be offered'
 }
 
 export type SkipActionMetadata = Type.Static<typeof SkipActionMetadata>
@@ -53,14 +65,33 @@ export class HydratedSkipAction extends HydratableAction<typeof SkipAction> impl
     apply(state: HydratedPrairieGameState, _context?: MachineContext) {
         const card = state.cardInPlay
         assertExists(card, 'No card is in play')
-        assert(HydratedSkipAction.holds(state, this.reason), 'A railroad can still build')
+        assert(HydratedSkipAction.holds(state, this.reason), STILL_TO_DO[this.reason])
         this.metadata = { card: { ...card } }
     }
 
     static holds(state: HydratedPrairieGameState, reason: SkipReason): boolean {
+        const card = state.cardInPlay
+        if (card === undefined) {
+            return false
+        }
         switch (reason) {
             case SkipReason.NoRailroadCanBuild:
-                return state.buildableRailroads(state.buildsSingleOnly()).length === 0
+                return (
+                    card.kind === CardKind.ConstructTrack &&
+                    state.buildableRailroads(card.drawn).length === 0
+                )
+            case SkipReason.NothingToOffer:
+                return (
+                    card.kind === CardKind.OfferStock &&
+                    !card.drawn &&
+                    state.shareOffers(state.turnPlayerId()).length === 0
+                )
+            case SkipReason.NoUnsoldShare:
+                return (
+                    card.kind === CardKind.OfferStock &&
+                    card.drawn &&
+                    state.unsoldOffers().length === 0
+                )
         }
     }
 }

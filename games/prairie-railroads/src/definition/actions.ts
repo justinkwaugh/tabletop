@@ -8,5 +8,6 @@ export enum ActionType {
     RollGrowth = 'RollGrowth',
     ChooseGrowth = 'ChooseGrowth',
     DelegateBuild = 'DelegateBuild',
+    OfferShare = 'OfferShare',
     SkipAction = 'SkipAction'
 }
