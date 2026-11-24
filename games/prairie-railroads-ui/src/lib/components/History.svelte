@@ -143,4 +143,11 @@
         list-style: none;
         color: var(--pr-ink-soft);
     }
+
+    /* A heading is a tap target on a phone. */
+    @media (max-width: 639px) {
+        .head {
+            min-height: 34px;
+        }
+    }
 </style>

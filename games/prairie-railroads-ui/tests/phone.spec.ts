@@ -11,10 +11,6 @@ import {
 
 failOnPageErrors()
 
-function gameColumn(page: Page) {
-    return table(page).locator('.game-column')
-}
-
 // A sideways finger swipe at the point, as the device's own scrolling takes it.
 async function swipe(page: Page, at: { x: number; y: number }, distance: number) {
     const cdp = await page.context().newCDPSession(page)
@@ -52,9 +48,28 @@ async function expectFitsTheScreen(page: Page) {
 test('17. Phone: opens on the game column, with the sidebar a swipe away', async ({ page }) => {
     await openScenario(page, 'Choose a card')
     const players = table(page).getByRole('tab', { name: 'Players' })
-    const column = await gameColumn(page).boundingBox()
-    expect(column?.x).toBeGreaterThanOrEqual(0)
-    expect((column?.x ?? 0) + (column?.width ?? 0)).toBeLessThanOrEqual(391)
+    // The platform's layout opens its scroller at the end. The game column is 90% of the
+    // screen wide, so the sidebar's last few pixels peek in at the left edge, as in South
+    // African Railroads.
+    await expect
+        .poll(() =>
+            page.evaluate(() => {
+                const root = document.querySelector('[data-game-ui="prairie-railroads"]')
+                const scroller = root?.querySelector('.table-scroller')
+                const column = root?.querySelector('.game-column')
+                const sidebar = column?.previousElementSibling
+                if (!scroller || !column || !sidebar) return undefined
+                const columnBox = column.getBoundingClientRect()
+                return {
+                    atEnd: scroller.scrollLeft === scroller.scrollWidth - scroller.clientWidth,
+                    columnRight: Math.round(columnBox.right),
+                    columnWidth: Math.round(columnBox.width),
+                    peek: Math.round(sidebar.getBoundingClientRect().right),
+                    gap: Math.round(columnBox.left - sidebar.getBoundingClientRect().right)
+                }
+            })
+        )
+        .toEqual({ atEnd: true, columnRight: 390, columnWidth: 351, peek: 31, gap: 8 })
     await expect(players).not.toBeInViewport()
 
     const header = await actionArea(page).boundingBox()
@@ -70,21 +85,49 @@ for (const scenario of SCENARIOS) {
     })
 }
 
-test('17. Phone: every control in the action panel is tall enough to tap', async ({ page }) => {
+// The controls the title draws outside the map: the turn header's Undo, the action panel's
+// buttons and bid field, the railroad ledgers' choices and the history's turn headings. The
+// zoom strip, the sidebar tabs and the history strip are the platform's, at its sizes.
+const TITLE_CONTROLS = [
+    '.header button',
+    '.action-area button',
+    '.action-area input',
+    '.railroads button',
+    '.history [role="button"]'
+].join(', ')
+
+async function controlHeights(page: Page): Promise<string[]> {
+    return table(page)
+        .locator(TITLE_CONTROLS)
+        .evaluateAll((controls) =>
+            controls
+                .filter((control) => control.getBoundingClientRect().width > 0)
+                .map(
+                    (control) =>
+                        `${control.getAttribute('aria-label') ?? control.textContent?.trim()} ${Math.round(control.getBoundingClientRect().height)}`
+                )
+        )
+}
+
+test('17. Phone: every control the title draws is tall enough to tap', async ({ page }) => {
+    test.setTimeout(120_000)
     for (const scenario of [
         'Choose a card',
         'Railroad choice',
         'Growth fallback',
-        'Initial auction'
+        'Initial auction',
+        'Offer stock auction',
+        'Double build',
+        'Game end tied'
     ]) {
         await openScenario(page, scenario)
-        const heights = await actionArea(page)
-            .locator('button')
-            .evaluateAll((buttons) =>
-                buttons.map((button) => button.getBoundingClientRect().height)
-            )
+        await table(page).getByRole('tab', { name: 'Players' }).click({ force: true })
+        const shown = await controlHeights(page)
+        await table(page).getByRole('tab', { name: 'History' }).click({ force: true })
+        const heights = [...shown, ...(await controlHeights(page))]
         expect(heights.length).toBeGreaterThan(0)
-        for (const height of heights) expect(height).toBeGreaterThanOrEqual(34)
+        const short = heights.filter((entry) => Number(entry.split(' ').at(-1)) < 34)
+        expect(short, scenario).toEqual([])
     }
 })
 

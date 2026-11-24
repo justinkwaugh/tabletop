@@ -54,16 +54,16 @@ The visual contract this UI keeps, in the sections [`docs/ui-interaction-visual-
 
 ## Phone layout
 
-Below the `sm` breakpoint the table keeps the platform's default layout: the history controls strip sits above the table, and the sidebar and the game column lie side by side, wider than the screen. The table opens on the game column, and a sideways swipe reaches the sidebar.
+Below the `sm` breakpoint the table keeps the platform's default layout: the history controls strip sits above the table, and the sidebar and the game column lie side by side, wider than the screen. The table opens scrolled to its end, on the game column. The platform makes the game column 90% of the screen wide (351 of 390 px), so the sidebar's last 31 px peek in at the left edge, beside an 8 px gap, as a cue that a sideways swipe reaches it. South African Railroads opens the same way, and the title does not override it.
 
 - The game column, top to bottom: a compact turn header with Undo, the action panel, and the map at a cover fit that pans, with double tap for full screen.
 - The sidebar holds the Players / History / Chat tabs, with the tickets full width and the ledgers in two columns under them.
 
-Nothing inside the game column scrolls sideways at 390 px. In the panel, button rows wrap, and the four card buttons form a 2×2 grid. The auction certificate shrinks, the seat cards drop to their own row, and the counter strip moves above the prompt. Every target is at least 34 px tall to tap. Hover adds nothing, so every target is a tap target. The map is drawn as one surface at its displayed size (`renderAtViewScale`), never laid out and then scaled.
+Nothing inside the game column scrolls sideways at 390 px. In the panel, button rows wrap, and the four card buttons form a 2×2 grid. The auction certificate shrinks, the seat cards drop to their own row, and the counter strip moves above the prompt. Every control the title draws is at least 34 px tall to tap: the panel's buttons and bid field, Undo, the ledgers' choices and the history's turn headings. The platform's own controls keep the platform's sizes, as they do in South African Railroads: the map's zoom and full-screen buttons (24 px), the sidebar tabs (32 px) and the history strip above the table (22 to 25 px). Map targets are drawn at the map's scale, which zoom and full screen enlarge. Hover adds nothing, so every target is a tap target. The map is drawn as one surface at its displayed size (`renderAtViewScale`), never laid out and then scaled.
 
 ## Animation
 
-No animation in the pre-alpha. Nothing moves, fades, pulses or transitions: no target, header change, cube placement, dice roll or growth. Targets are static. The map has no filtered shadows. Replay (history replay) is not offered.
+No animation in the pre-alpha. Nothing moves, fades, pulses or transitions: no target, header change, cube placement, dice roll or growth. Targets are static. The map has no filtered shadows. The title adds no replay of its own: the platform's history strip has its "play history" control, which steps through the recorded actions, and each step shows the title's static view of that state.
 
 ## Palette
 
@@ -151,6 +151,6 @@ Each scenario names its starting state, input and expected result, and is automa
 14. **Waiting view.** Dana during Ann's fallback. Expected: "Ann drew [CT card, drawn]", the dice line, then "Ann is choosing a city to grow"; no targets anywhere for Dana.
 15. **History.** Jump to Ann's turn from the History tab. Expected: header "History", the step described in the action area, and the map and ledgers as they stood then. Returning to live view restores the current state. Manual: step backward and forward through three turns.
 16. **Game end.** The eighth PD is played. Expected: "End of game"; the winner's name, "Eighth Pay Dividends" and the cash ranking; tickets read "Final payoff" and "Final score"; ledgers show final payoff per share; no formula anywhere. With a tie on the most money, "[names] share the win" and each of them ranked 1st. A game ended by a player out of cards reads "Out of cards". When the ending card was played from hand, Undo shows and reopens the game; after a drawn card there is no Undo.
-17. **Phone.** Every scenario above at 390 px. Expected: the platform's default layout (history strip above, game column on screen, sidebar a swipe away), nothing in the game column scrolling sideways, the map panning at cover fit, and double tap opening full screen except on targets and buttons.
+17. **Phone.** Every scenario above at 390 px. Expected: the platform's default layout (history strip above, the table scrolled to its end with the game column on screen and the sidebar's edge peeking in, the sidebar a swipe away), nothing in the game column scrolling sideways, the map panning at cover fit, and double tap opening full screen except on targets and buttons.
 18. **No rules text.** A spec searches the rendered DOM, including `title` and `aria-label`, in every scenario for formula characters and phrases ("÷", "rounded up", "income ÷", "rules"). Expected: none found.
 19. **No animation.** A spec asserts that no element in any scenario has a running CSS animation or transition.

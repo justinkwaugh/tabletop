@@ -102,7 +102,9 @@
         color: var(--pr-stamp);
     }
 
+    /* As tall as the box round it, borders included, so the whole box is a tap target. */
     input {
+        height: 34px;
         width: 2.4em;
         border: none;
         padding: 0;

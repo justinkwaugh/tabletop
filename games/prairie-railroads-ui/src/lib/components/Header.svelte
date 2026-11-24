@@ -66,13 +66,12 @@
 
     @media (max-width: 639px) {
         .header {
-            height: 32px;
+            height: 36px;
             padding: 0 8px;
             font-size: 14px;
         }
 
         .undo {
-            min-height: 30px;
             font-size: 13px;
         }
     }
