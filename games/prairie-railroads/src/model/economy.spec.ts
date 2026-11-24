@@ -72,8 +72,9 @@ describe('the final payoff', () => {
 })
 
 describe('the minimum bid', () => {
-    it('is a fifth of the railroad’s value', () => {
+    it('is a fifth of the railroad’s value, and never less than $1', () => {
         expect(minimumBid(40)).toBe(8)
-        expect(minimumBid(0)).toBe(0)
+        expect(minimumBid(5)).toBe(1)
+        expect(minimumBid(0)).toBe(1)
     })
 })

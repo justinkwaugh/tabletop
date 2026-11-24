@@ -157,7 +157,7 @@ describe('rules interpretations', () => {
             expect(table.hydrated.bidding().remainingPlayerIds).toEqual([first, ...rest])
         })
 
-        it('the minimum bid for an offered share is a fifth of the railroad’s value, rounded up', () => {
+        it('the minimum bid for an offered share is a fifth of the railroad’s value, rounded up, and never less than $1', () => {
             const state = hydratedState()
             fundRailroad(state, CRIP, {
                 owners: ['dana'],
@@ -166,6 +166,27 @@ describe('rules interpretations', () => {
             })
             expect(state.value(CRIP)).toBe(25)
             expect(state.minimumBid(CRIP)).toBe(5)
+            fundRailroad(state, ATSF, { owners: ['dana'], treasury: 0 })
+            expect(state.value(ATSF)).toBe(0)
+            expect(state.minimumBid(ATSF)).toBe(1)
+        })
+
+        it('an offered share of a railroad with no value is never sold for nothing', () => {
+            const table = atFirstTurn()
+            table.edit((state) => {
+                state.track = state.track.filter((link) => link.railroadId !== CRIP)
+            })
+            table.play({ type: ActionType.PlayCard, kind: CardKind.OfferStock })
+            const [offer] = table.play({
+                type: ActionType.OfferShare,
+                railroadId: CRIP,
+                ownShare: false
+            })
+            expect(offer).toHaveProperty('metadata.minimum', 1)
+            expect(table.hydrated.smallestBid()).toBe(1)
+            expect(() => table.play({ type: ActionType.PlaceBid, amount: 0 })).toThrow()
+            table.play({ type: ActionType.PlaceBid, amount: 1 })
+            expect(table.state.auction?.bidding.highBid).toBe(1)
         })
 
         it('an offered share nobody bids on stays where it was', () => {

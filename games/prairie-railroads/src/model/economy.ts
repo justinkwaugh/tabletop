@@ -51,6 +51,10 @@ export function finalPayoffPerShare(value: number, income: number, sharesSold: n
     return sharesSold === 0 ? 0 : Math.ceil((value + income) / sharesSold)
 }
 
+// Every auction starts at a fifth of the railroad's value, and a share is never sold for
+// nothing: a railroad still worth nothing starts at $1.
+export const SMALLEST_BID = 1
+
 export function minimumBid(value: number): number {
-    return Math.ceil(value / SHARES_PER_RAILROAD)
+    return Math.max(SMALLEST_BID, Math.ceil(value / SHARES_PER_RAILROAD))
 }

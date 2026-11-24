@@ -24,7 +24,7 @@ Where the rulebook is silent or ambiguous, the implementation makes the choices 
 - **Players who cannot afford the next bid drop out automatically**, so nobody waits on a forced pass.
 - **An offered share nobody bids on stays where it was.** A treasury share stays in the treasury; a player's own share stays with them.
 - **When a player offers their own share, bidding starts with the next player clockwise.**
-- **The minimum bid for an offered share is a fifth of the railroad's value, rounded up.** Values are multiples of $5, so the rounding never changes the amount.
+- **The minimum bid for an offered share is a fifth of the railroad's value, rounded up, and never less than $1.** A share is never sold for nothing: the smallest bid is $1 even when the railroad has no value yet, as in the initial auctions. Values are multiples of $5, so the rounding never changes the amount.
 
 ## Offer Stock
 
