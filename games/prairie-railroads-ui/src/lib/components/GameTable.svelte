@@ -6,18 +6,22 @@
         DefaultTableLayout,
         GameSession
     } from '@tabletop/frontend-components'
-    import type { HydratedPrairieGameState, PrairieGameState } from '@tabletop/prairie-railroads'
+    import type {
+        HydratedPrairieGameState,
+        PrairieProjectedState
+    } from '@tabletop/prairie-railroads'
     import History from '$lib/components/History.svelte'
     import PlayersPanel from '$lib/components/PlayersPanel.svelte'
     import Board from '$lib/components/Board.svelte'
     import { PrairieGameSession } from '$lib/model/session.svelte'
     import { setGameSession } from '$lib/model/sessionContext.svelte'
 
-    let { gameSession }: { gameSession: GameSession<PrairieGameState, HydratedPrairieGameState> } =
-        $props()
+    let {
+        gameSession
+    }: { gameSession: GameSession<PrairieProjectedState, HydratedPrairieGameState> } = $props()
 
     function ensurePrairieGameSession(
-        session: GameSession<PrairieGameState, HydratedPrairieGameState>
+        session: GameSession<PrairieProjectedState, HydratedPrairieGameState>
     ): PrairieGameSession {
         if (session instanceof PrairieGameSession) {
             return session

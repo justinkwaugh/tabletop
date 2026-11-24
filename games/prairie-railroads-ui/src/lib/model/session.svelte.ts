@@ -1,4 +1,7 @@
 import { GameSession } from '@tabletop/frontend-components'
-import type { HydratedPrairieGameState, PrairieGameState } from '@tabletop/prairie-railroads'
+import type { HydratedPrairieGameState, PrairieProjectedState } from '@tabletop/prairie-railroads'
 
-export class PrairieGameSession extends GameSession<PrairieGameState, HydratedPrairieGameState> {}
+export class PrairieGameSession extends GameSession<
+    PrairieProjectedState,
+    HydratedPrairieGameState
+> {}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { PrairieRuntime } from '../definition/runtime.js'
 import { CityKind, RailroadId } from '../maps/types.js'
 import { startState } from '../testing/game.js'
 import { built, fixtureMap, fundRailroad, hydratedState, trackState } from '../testing/state.js'
@@ -123,6 +124,34 @@ describe('rules interpretations', () => {
             })
             expect(state.unsoldShares(CRIP)).toBe(3)
             expect(state.finalPayoffPerShare(CRIP)).toBe(Math.ceil((10 + 4) / 2))
+        })
+    })
+
+    describe('hidden information', () => {
+        it('the Draw deck’s order is hidden; the number of cards left is public', () => {
+            const state = startState(4)
+            const view = PrairieRuntime.visibility.state.project(
+                state,
+                { kind: 'player', playerId: state.players[0].playerId },
+                { config: {} }
+            )
+            expect(view.drawDeck).toEqual({ items: [], remaining: state.drawDeck.remaining })
+        })
+
+        it('cash, shares, every player’s remaining cards and the used cards are public', () => {
+            const state = startState(4)
+            const [first, ...others] = state.players
+            for (const other of others) {
+                const view = PrairieRuntime.visibility.state.project(
+                    state,
+                    { kind: 'player', playerId: other.playerId },
+                    { config: {} }
+                )
+                const shown = view.players.find((player) => player.playerId === first.playerId)
+                expect(shown).toEqual(first)
+                expect(view.railroads).toEqual(state.railroads)
+                expect(view.used).toEqual(state.used)
+            }
         })
     })
 

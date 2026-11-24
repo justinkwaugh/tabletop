@@ -1,9 +1,9 @@
 import type { GameUiDefinition } from '@tabletop/frontend-components/definition/gameUiDefinition'
 import { PrairieInfo } from '@tabletop/prairie-railroads'
-import type { PrairieGameState, HydratedPrairieGameState } from '@tabletop/prairie-railroads'
+import type { PrairieProjectedState, HydratedPrairieGameState } from '@tabletop/prairie-railroads'
 import coverImg from '$lib/images/cover.jpg'
 
-export const UiDefinition: GameUiDefinition<PrairieGameState, HydratedPrairieGameState> = {
+export const UiDefinition: GameUiDefinition<PrairieProjectedState, HydratedPrairieGameState> = {
     info: {
         ...PrairieInfo,
         thumbnailUrl: coverImg

@@ -1,9 +1,11 @@
-import { DefaultStateLogger, type GameRuntime } from '@tabletop/common'
+import { DefaultStateLogger, Visibility, type GameRuntime } from '@tabletop/common'
 import {
+    PrairieGameState,
     PrairieGameStateValidator,
     type HydratedPrairieGameState,
-    type PrairieGameState
+    type PrairieProjectedState
 } from '../model/gameState.js'
+import { PrairieActionSchemas } from './actionSchemas.js'
 import { PrairieApiActions } from './apiActions.js'
 import { PrairieColors } from './colors.js'
 import { PrairieHydrator } from './hydrator.js'
@@ -20,5 +22,9 @@ export const PrairieRuntime = {
     apiActions: PrairieApiActions,
     playerColors: PrairieColors,
     scoring: new PrairieScoring(),
-    stateLogger: new DefaultStateLogger()
-} satisfies GameRuntime<PrairieGameState, HydratedPrairieGameState>
+    stateLogger: new DefaultStateLogger(),
+    visibility: {
+        state: Visibility.createProjector(PrairieGameState),
+        actions: Visibility.createActionProjector(PrairieActionSchemas)
+    }
+} satisfies GameRuntime<PrairieProjectedState, HydratedPrairieGameState>

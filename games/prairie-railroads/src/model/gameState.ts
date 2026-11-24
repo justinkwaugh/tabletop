@@ -6,6 +6,7 @@ import {
     HydratableGameState,
     HydratedTurnManager,
     PrngState,
+    Visibility,
     assertExists,
     type RandomState
 } from '@tabletop/common'
@@ -69,9 +70,15 @@ export const PrairieGameState = Type.Object({
 
 export const PrairieGameStateValidator = Compile(PrairieGameState)
 
+// What a player or spectator receives: the Draw deck's order and the protected random cursor
+// are withheld.
+export const PrairieProjectedState = Visibility.createProjectionSchema(PrairieGameState)
+export type PrairieProjectedState = Type.Static<typeof PrairieProjectedState>
+const PrairieProjectedStateValidator = Compile(PrairieProjectedState)
+
 export class HydratedPrairieGameState
-    extends HydratableGameState<typeof PrairieGameState, HydratedPrairiePlayerState>
-    implements PrairieGameState
+    extends HydratableGameState<typeof PrairieProjectedState, HydratedPrairiePlayerState>
+    implements PrairieProjectedState
 {
     declare id: string
     declare gameId: string
@@ -99,8 +106,8 @@ export class HydratedPrairieGameState
     declare freeBuild?: FreeBuildDue
     declare delegation?: Delegation
 
-    constructor(data: PrairieGameState) {
-        super(data, PrairieGameStateValidator)
+    constructor(data: PrairieProjectedState) {
+        super(data, PrairieProjectedStateValidator)
         this.players = data.players.map((player) => new HydratedPrairiePlayerState(player))
         this.drawDeck = new HydratedDrawDeck(data.drawDeck)
     }
