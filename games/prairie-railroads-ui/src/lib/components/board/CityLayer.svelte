@@ -4,6 +4,7 @@
     import {
         GROWN_RING_GAP,
         START_HALF_SIZE,
+        TARGET_REACH,
         cityRadius,
         type BoardLayout
     } from '$lib/utils/boardLayout.js'
@@ -80,18 +81,12 @@
             >
         {/if}
         {#if entry.target}
-            <circle
+            <!-- Everything within reach of the city takes the press; only the ring is drawn. -->
+            <g
                 class="target"
                 role="button"
                 tabindex="0"
                 aria-label="Grow {entry.city.name}"
-                cx={entry.at.x}
-                cy={entry.at.y}
-                r={entry.radius + TARGET_GAP}
-                fill="transparent"
-                stroke="var(--pr-gold)"
-                stroke-width="2.6"
-                stroke-dasharray="4 2.5"
                 onclick={() => gameSession.chooseGrowth(entry.city.id)}
                 onkeydown={(event) => {
                     if (event.key === 'Enter' || event.key === ' ') {
@@ -99,7 +94,20 @@
                         void gameSession.chooseGrowth(entry.city.id)
                     }
                 }}
-            ></circle>
+            >
+                <circle cx={entry.at.x} cy={entry.at.y} r={TARGET_REACH} fill="transparent"
+                ></circle>
+                <circle
+                    class="ring"
+                    cx={entry.at.x}
+                    cy={entry.at.y}
+                    r={entry.radius + TARGET_GAP}
+                    fill="transparent"
+                    stroke="var(--pr-gold)"
+                    stroke-width="2.6"
+                    stroke-dasharray="4 2.5"
+                ></circle>
+            </g>
         {/if}
         <text class="name" x={entry.label.x} y={entry.label.y} style:font-size="{NAME_FONT_SIZE}px"
             >{entry.city.name}</text
@@ -108,8 +116,19 @@
 </g>
 
 <style>
+    /* Only the targets take a press, so no city's icon, income or name covers a segment's. */
+    .cities {
+        pointer-events: none;
+    }
+
     .target {
         cursor: pointer;
+        outline: none;
+        pointer-events: auto;
+    }
+
+    .target:focus-visible .ring {
+        stroke: var(--pr-ink);
     }
 
     .income {

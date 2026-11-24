@@ -24,6 +24,12 @@ export const WESTERN_LETTER_HEIGHT = 12
 export const CHIP_WIDTH = 30
 export const CHIP_HEIGHT = 14
 const CHIP_GAP = 3
+// A map target takes a press over more than it draws, so a finger finds it on a phone: everything
+// this near a lit segment's line or cube circle, or a growth city, and a box this size around a
+// Western Build box. None of it is drawn.
+export const TARGET_REACH = 24
+export const WESTERN_TARGET_WIDTH = 56
+export const WESTERN_TARGET_HEIGHT = 48
 
 export type WesternBoxLayout = BoundingBox & {
     id: string
@@ -32,9 +38,14 @@ export type WesternBoxLayout = BoundingBox & {
     row: string
     // Where its dotted leader meets the segment's cube circle.
     leaderTo: Point
+    // The box, centred on this one, that takes its press.
+    target: BoundingBox
 }
 
-export type LinkLayout = { from: Point; to: Point; cube: Point }
+// `reach` is the stretch of the segment whose surroundings, out to TARGET_REACH, take its press
+// along with its cube circle's. It stops short of each end city by as much as keeps it clear of
+// the other segments that meet there.
+export type LinkLayout = { from: Point; to: Point; cube: Point; reach: { from: Point; to: Point } }
 
 // The radius a city's icon may reach once grown, so names keep clear of it at every income.
 export function cityReach(city: CityDefinition): number {
@@ -76,13 +87,20 @@ export class BoardLayout {
                 { x: this.columnX(city.position.column), y: this.rowY(city.position.row) }
             ])
         )
+        const clearances = this.cityClearances()
         this.links = Object.fromEntries(
             map.links.map((trackLink) => {
-                const from = this.cities[trackLink.ends[0]]
-                const to = this.cities[trackLink.ends[1]]
+                const [fromId, toId] = trackLink.ends
+                const from = this.cities[fromId]
+                const to = this.cities[toId]
                 return [
                     trackLink.id,
-                    { from, to, cube: { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 } }
+                    {
+                        from,
+                        to,
+                        cube: { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 },
+                        reach: reachAlong(from, to, clearances[fromId], clearances[toId])
+                    }
                 ]
             })
         )
@@ -151,18 +169,74 @@ export class BoardLayout {
             const row = byDistance.find((candidate) => !taken.has(candidate)) ?? byDistance[0]
             taken.add(row)
             const centreY = this.rowY(row)
+            const x = (WEST_BAND - WESTERN_BOX_WIDTH) / 2 - 6
+            const y = centreY - WESTERN_BOX_HEIGHT / 2 + WESTERN_LETTER_HEIGHT / 2
             return {
                 id: box.id,
                 linkId: box.linkId,
                 row,
-                x: (WEST_BAND - WESTERN_BOX_WIDTH) / 2 - 6,
-                y: centreY - WESTERN_BOX_HEIGHT / 2 + WESTERN_LETTER_HEIGHT / 2,
+                x,
+                y,
                 width: WESTERN_BOX_WIDTH,
                 height: WESTERN_BOX_HEIGHT,
-                leaderTo: cube
+                leaderTo: cube,
+                target: {
+                    x: x + (WESTERN_BOX_WIDTH - WESTERN_TARGET_WIDTH) / 2,
+                    y: y + (WESTERN_BOX_HEIGHT - WESTERN_TARGET_HEIGHT) / 2,
+                    width: WESTERN_TARGET_WIDTH,
+                    height: WESTERN_TARGET_HEIGHT
+                }
             }
         })
     }
+
+    // How far from each city a segment's target stops: far enough that the targets of the two
+    // segments meeting there at the narrowest angle stay twice TARGET_REACH apart, with a map
+    // unit to spare. A city with one segment needs none.
+    private cityClearances(): Record<string, number> {
+        return Object.fromEntries(
+            this.map.cities.map((city) => {
+                const at = this.cities[city.id]
+                const bearings = this.map.links
+                    .filter((trackLink) => trackLink.ends.includes(city.id))
+                    .map((trackLink) => {
+                        const other =
+                            this.cities[trackLink.ends.find((id) => id !== city.id) ?? city.id]
+                        return Math.atan2(other.y - at.y, other.x - at.x)
+                    })
+                const angles = bearings.flatMap((bearing, index) =>
+                    bearings.slice(index + 1).map((other) => {
+                        const apart = Math.abs(bearing - other) % (2 * Math.PI)
+                        return Math.min(apart, 2 * Math.PI - apart)
+                    })
+                )
+                const narrowest = Math.min(...angles)
+                return [
+                    city.id,
+                    angles.length === 0 ? 0 : TARGET_REACH / Math.sin(narrowest / 2) + 1
+                ]
+            })
+        )
+    }
+}
+
+// The stretch of a segment between the two clearances, or its midpoint alone when they meet.
+function reachAlong(
+    from: Point,
+    to: Point,
+    fromClearance: number,
+    toClearance: number
+): { from: Point; to: Point } {
+    const length = Math.hypot(to.x - from.x, to.y - from.y)
+    const along = (distance: number) => ({
+        x: from.x + ((to.x - from.x) * distance) / length,
+        y: from.y + ((to.y - from.y) * distance) / length
+    })
+    if (fromClearance + toClearance >= length) {
+        const middle = along(length / 2)
+        return { from: middle, to: middle }
+    }
+    return { from: along(fromClearance), to: along(length - toClearance) }
 }
 
 const cache = new Map<PrairieMap, BoardLayout>()

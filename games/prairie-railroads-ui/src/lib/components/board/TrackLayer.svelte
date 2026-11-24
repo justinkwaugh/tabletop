@@ -1,7 +1,12 @@
 <script lang="ts">
     import type { RailroadId } from '@tabletop/prairie-railroads'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { CHIP_HEIGHT, CUBE_RADIUS, type BoardLayout } from '$lib/utils/boardLayout.js'
+    import {
+        CHIP_HEIGHT,
+        CUBE_RADIUS,
+        TARGET_REACH,
+        type BoardLayout
+    } from '$lib/utils/boardLayout.js'
     import { linkChips, linkName } from '$lib/utils/build.js'
     import { oneWayArrow, pointList } from '$lib/utils/mapGeometry.js'
     import { RAILROAD_STYLE } from '$lib/utils/railroadStyle.js'
@@ -146,9 +151,11 @@
             >
         {/if}
     {/each}
-    <!-- The targets: the whole segment and its cube circle take the press. -->
+    <!-- The targets: everything within reach of the segment's line, short of its crowded ends,
+         and of its cube circle takes the press. Only the focus ring is ever drawn. -->
     {#each segments as segment (segment.id)}
         {#if segment.gain !== undefined || segment.pending}
+            {@const reach = segment.placed.reach}
             <g
                 class="target"
                 role="button"
@@ -161,17 +168,26 @@
                 onclick={() => press(segment.id)}
                 onkeydown={(event) => onKey(event, segment.id)}
             >
-                <line
-                    x1={segment.placed.from.x}
-                    y1={segment.placed.from.y}
-                    x2={segment.placed.to.x}
-                    y2={segment.placed.to.y}
-                    stroke="transparent"
-                    stroke-width="16"
-                    pointer-events="stroke"
-                ></line>
+                {#if reach.from.x !== reach.to.x || reach.from.y !== reach.to.y}
+                    <line
+                        x1={reach.from.x}
+                        y1={reach.from.y}
+                        x2={reach.to.x}
+                        y2={reach.to.y}
+                        stroke="transparent"
+                        stroke-width={TARGET_REACH * 2}
+                        stroke-linecap="round"
+                        pointer-events="stroke"
+                    ></line>
+                {/if}
                 <circle
-                    class="hit"
+                    cx={segment.placed.cube.x}
+                    cy={segment.placed.cube.y}
+                    r={TARGET_REACH}
+                    fill="transparent"
+                ></circle>
+                <circle
+                    class="focus-ring"
                     cx={segment.placed.cube.x}
                     cy={segment.placed.cube.y}
                     r={CUBE_RADIUS + 6}
@@ -188,7 +204,7 @@
         outline: none;
     }
 
-    .target:focus-visible .hit {
+    .target:focus-visible .focus-ring {
         stroke: var(--pr-ink);
         stroke-width: 2;
     }

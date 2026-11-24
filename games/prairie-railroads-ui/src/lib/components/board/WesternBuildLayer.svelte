@@ -89,20 +89,32 @@
                 dy={CHIP_FONT_SIZE * 0.35}
                 style:font-size="{CHIP_FONT_SIZE}px">${cost}</text
             >
-            <rect
+            <!-- The wider box round it takes the press; only the focus ring is ever drawn. -->
+            <g
                 class="target"
                 role="button"
                 tabindex="0"
                 aria-label="Western Build in box {box.row}, ${cost}"
                 data-box={box.id}
-                x={box.x - 4}
-                y={box.y - 4}
-                width={box.width + 8}
-                height={box.height + 8}
-                fill="transparent"
                 onclick={() => press(box.id)}
                 onkeydown={(event) => onKey(event, box.id)}
-            ></rect>
+            >
+                <rect
+                    x={box.target.x}
+                    y={box.target.y}
+                    width={box.target.width}
+                    height={box.target.height}
+                    fill="transparent"
+                ></rect>
+                <rect
+                    class="focus-ring"
+                    x={box.x - 4}
+                    y={box.y - 4}
+                    width={box.width + 8}
+                    height={box.height + 8}
+                    fill="transparent"
+                ></rect>
+            </g>
         {/if}
     {/each}
 </g>
@@ -113,7 +125,7 @@
         outline: none;
     }
 
-    .target:focus-visible {
+    .target:focus-visible .focus-ring {
         stroke: var(--pr-ink);
         stroke-width: 2;
     }

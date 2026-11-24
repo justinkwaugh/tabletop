@@ -69,6 +69,45 @@ async function expectedSegmentLabels(page: Page, linkIds: readonly string[]) {
     )
 }
 
+// Presses at the given distance, in map units, left, right, above and below the centre of each
+// target's drawn ring; lists those that land elsewhere. Points off screen are not pressed.
+async function missedPresses(page: Page, selector: string, offset: { x: number; y: number }) {
+    return map(page).evaluate(
+        (root, { selector, offset }) => {
+            const missed: string[] = []
+            let checked = 0
+            for (const target of root.querySelectorAll(selector)) {
+                const ring = target.querySelector('.focus-ring, .ring')
+                if (!(ring instanceof SVGGraphicsElement)) {
+                    missed.push(`${target.getAttribute('aria-label')}: no ring`)
+                    continue
+                }
+                const box = ring.getBBox()
+                const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+                const screen = ring.getScreenCTM()
+                if (!screen) continue
+                const points = [
+                    [offset.x, 0],
+                    [-offset.x, 0],
+                    [0, offset.y],
+                    [0, -offset.y]
+                ]
+                for (const [dx, dy] of points) {
+                    const at = new DOMPoint(centre.x + dx, centre.y + dy).matrixTransform(screen)
+                    if (at.x < 0 || at.y < 0 || at.x > innerWidth || at.y > innerHeight) continue
+                    checked += 1
+                    const hit = document.elementFromPoint(at.x, at.y)
+                    if (!hit || !target.contains(hit)) {
+                        missed.push(`${target.getAttribute('aria-label')} at ${dx},${dy}`)
+                    }
+                }
+            }
+            return { checked, missed }
+        },
+        { selector, offset }
+    )
+}
+
 // A railroad's ledger, by its short name.
 function ledger(page: Page, railroadId: string) {
     return table(page)
@@ -258,6 +297,14 @@ test('5. Growth fallback', async ({ page }) => {
         .not.toBe('ChoosingGrowth')
 })
 
+test('5. Growth fallback: a press lands on a ring beyond what it draws', async ({ page }) => {
+    await openScenario(page, 'Growth fallback')
+    // 20 map units from the city, past the 17.5 its ring reaches.
+    const rings = await missedPresses(page, '[aria-label^="Grow "]', { x: 20, y: 20 })
+    expect(rings.checked).toBeGreaterThan(0)
+    expect(rings.missed).toEqual([])
+})
+
 test('6. Railroad choice', async ({ page }) => {
     await openScenario(page, 'Railroad choice')
     const choices = await session(page, (s) =>
@@ -322,6 +369,18 @@ test('7. Build targets', async ({ page }) => {
     await expect(litBoxes(page).first()).toHaveAttribute('aria-label', new RegExp(`\\$${cost}$`))
     await expect(map(page).locator('.western')).toContainText(`$${cost}`)
     await expect(actionArea(page)).toContainText(`Western Build $${cost}`)
+})
+
+test('7. Build targets: a press lands on a target beyond what it draws', async ({ page }) => {
+    await openScenario(page, 'Build targets')
+    // 20 map units from a segment's cube circle, past the 13.5 its ring reaches.
+    const segments = await missedPresses(page, '[data-link]', { x: 20, y: 20 })
+    expect(segments.checked).toBeGreaterThan(0)
+    expect(segments.missed).toEqual([])
+    // 8 map units past a Western Build box on every side.
+    const boxes = await missedPresses(page, '[data-box]', { x: 26, y: 22 })
+    expect(boxes.checked).toBeGreaterThan(0)
+    expect(boxes.missed).toEqual([])
 })
 
 test('8. Drawn Construct Track', async ({ page }) => {
