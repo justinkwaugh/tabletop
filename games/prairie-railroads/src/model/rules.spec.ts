@@ -29,7 +29,9 @@ const { CRIP, ATSF, KP, MKT, MP } = RailroadId
 const engine = new GameEngine(PrairieRuntime)
 const OTHER_SEED = 'fedcba9876543210fedcba9876543210'
 
-// Each case backs an entry of docs/rules-interpretations.md.
+// Each case backs an entry of docs/rules-interpretations.md, except those marked as a printed
+// rule: the file lists only the choices made where the rulebook is silent or ambiguous, and those
+// cases pin the plain rules beside them.
 describe('rules interpretations', () => {
     describe('the board', () => {
         it('growth raises a city to the grown income printed for it', () => {
@@ -41,6 +43,7 @@ describe('rules interpretations', () => {
             expect(state.income(CRIP)).toBe(2 + elm.grownIncome)
         })
 
+        // A printed rule.
         it('start cities have no income', () => {
             const state = hydratedState()
             const starts = fixtureMap.cities.filter((city) => city.kind === CityKind.Start)
@@ -124,6 +127,7 @@ describe('rules interpretations', () => {
     })
 
     describe('auctions', () => {
+        // A printed rule.
         it('bidding is open and ascending, clockwise from the opener, and a player who passes is out', () => {
             const table = new Table(4)
             const seats = table.state.turnManager.turnOrder
@@ -246,6 +250,7 @@ describe('rules interpretations', () => {
             expect(table.turnPlayerId).toBe(other)
         })
 
+        // A printed rule.
         it('a drawn Offer Stock offers only treasury shares', () => {
             // The CRIP and the KP each have four shares left; the turn player holds a CRIP.
             const { table, player } = offerTable((state) => {
@@ -469,6 +474,7 @@ describe('rules interpretations', () => {
     })
 
     describe('dividends and the end', () => {
+        // A printed rule.
         it('a dividend pays income divided by five, rounded up, for each share', () => {
             const state = hydratedState()
             fundRailroad(state, CRIP, {
@@ -507,6 +513,7 @@ describe('rules interpretations', () => {
             return { table, actions }
         }
 
+        // A printed rule.
         it('the eighth Pay Dividends card ends the game whether it was played from a hand or drawn', () => {
             for (const drawn of [false, true]) {
                 const { table, actions } = eighthCard(drawn)
@@ -516,6 +523,7 @@ describe('rules interpretations', () => {
             }
         })
 
+        // A printed rule.
         it('the game ends as soon as the eighth Pay Dividends card is played; no turn is left to finish', () => {
             const { table, actions } = eighthCard(false)
             expect(actions.map((action) => action.type)).toEqual([
@@ -526,6 +534,7 @@ describe('rules interpretations', () => {
             expect(table.state.activePlayerIds).toEqual([])
         })
 
+        // A printed rule.
         it('the game also ends at the start of a turn when that player holds no cards and the Draw deck is empty; a player who still holds cards plays one', () => {
             const table = atFirstTurn()
             const [first, second, third] = table.state.turnManager.turnOrder
@@ -553,6 +562,7 @@ describe('rules interpretations', () => {
             expect(table.hydrated.turnManager.lastPlayer()).toBe(third)
         })
 
+        // A printed rule.
         it('players tied on the most money share the win', () => {
             const table = atFirstTurn()
             const [first, second] = table.state.turnManager.turnOrder
