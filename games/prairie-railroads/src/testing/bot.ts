@@ -1,14 +1,19 @@
 import {
     ActionSource,
+    GameEngine,
     MachineContext,
+    assert,
     assertExists,
+    getPrng,
     pickRandom,
+    type Game,
     type GameAction,
     type RandomFunction
 } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import { PrairieRuntime } from '../definition/runtime.js'
-import type { HydratedPrairieGameState } from '../model/gameState.js'
+import type { HydratedPrairieGameState, PrairieGameState } from '../model/gameState.js'
+import { MASTER_SEED, createGame } from './game.js'
 import type { PlayerInput } from './table.js'
 
 // The largest raise a random bidder makes over the smallest bid, so auctions stay short.
@@ -90,4 +95,54 @@ export function randomAction(
         playerId,
         ...pickRandom(moves, random)
     }
+}
+
+const STEP_LIMIT = 5000
+
+export type RandomGame = {
+    game: Game
+    initial: PrairieGameState
+    final: PrairieGameState
+    // Every processed action, the system's included, with the state it was applied to.
+    history: { action: GameAction; before: PrairieGameState }[]
+    // How many legal moves the acting player had at each of their actions.
+    choices: number[]
+}
+
+// A game of random legal moves from a fixed master seed and move stream, in the given seat
+// order or the seeded one. It must finish: a game with no legal move left, or one running
+// past the step limit, has stalled.
+export function playRandomGame({
+    count,
+    moveSeed,
+    order
+}: {
+    count: number
+    moveSeed: number
+    order?: string[]
+}): RandomGame {
+    const engine = new GameEngine(PrairieRuntime)
+    const game = createGame(count)
+    const initial = engine.startGame(game, {
+        masterSeed: MASTER_SEED,
+        ...(order ? { startingPositions: { playerIds: order } } : {})
+    }).initialState
+    const random = getPrng(moveSeed)
+    const history: RandomGame['history'] = []
+    const choices: number[] = []
+    let state = initial
+    for (let step = 0; state.result === undefined; step++) {
+        assert(step < STEP_LIMIT, `The game stalled in ${state.machineState}`)
+        const hydrated = PrairieRuntime.hydrator.hydrateState(state)
+        choices.push(legalMoves(hydrated, hydrated.activePlayerIds[0]).length)
+        const action = randomAction(hydrated, random, step)
+        const result = engine.executeCanonicalAction({ game, state, action })
+        let before = state
+        for (const processed of result.processedActions) {
+            history.push({ action: processed, before })
+            before = engine.applyProcessedAction({ game, state: before, action: processed })
+        }
+        state = result.updatedState
+    }
+    return { game, initial, final: state, history, choices }
 }

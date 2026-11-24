@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { assert, type Visibility } from '@tabletop/common'
-import { MASTER_SEED, startState } from '../testing/game.js'
+import { assert, getPrng, type GameAction, type Visibility } from '@tabletop/common'
+import { CARD_KINDS, noCards, type CardCounts } from '../model/cards.js'
 import { PrairieGameStateValidator, type PrairieGameState } from '../model/gameState.js'
+import { playRandomGame } from '../testing/bot.js'
+import { MASTER_SEED, createGame, startState } from '../testing/game.js'
+import { remainingDeckCounts } from './gameExploration.js'
 import { PrairieRuntime } from './runtime.js'
 
 const spectator = { kind: 'spectator' } as const
@@ -59,5 +62,89 @@ describe.each([3, 4, 5])('what a %i player game shows', (count) => {
         expect(hydrated.players.map((player) => player.hand)).toEqual(
             state.players.map((player) => player.hand)
         )
+    })
+})
+
+// Everything a projection keeps, which must be all of the canonical state but the Draw
+// deck's order, the protected random cursor and the master seed.
+function shown(state: PrairieGameState, perspective: Visibility.Perspective) {
+    const { protectedPrng: _cursor, drawDeck, ...view } = project(state, perspective)
+    return { ...view, remaining: drawDeck.remaining, items: drawDeck.items }
+}
+
+function deckCounts(items: readonly string[]): CardCounts {
+    const counts = noCards()
+    for (const kind of CARD_KINDS) {
+        counts[kind] = items.filter((item) => item === kind).length
+    }
+    return counts
+}
+
+function populate(state: PrairieGameState, seed: number, actions: readonly GameAction[] = []) {
+    return PrairieRuntime.exploration.createFromProjectedState({
+        game: createGame(state.players.length),
+        state: project(state, spectator),
+        actions,
+        perspective: spectator,
+        random: getPrng(seed)
+    })
+}
+
+describe.each([3, 4, 5])('a random %i player game', (count) => {
+    const { history, final } = playRandomGame({ count, moveSeed: 7 })
+    const states = [...history.map(({ before }) => before), final]
+
+    it('hides only the Draw deck’s order and the protected cursor, at every point', () => {
+        for (const state of states) {
+            const { masterSeed: _seed, protectedPrng: _cursor, drawDeck, ...open } = state
+            for (const perspective of perspectives(state)) {
+                expect(project(state, perspective).protectedPrng).toEqual({
+                    seed: 0,
+                    invocations: 0
+                })
+                expect(shown(state, perspective)).toEqual({
+                    ...open,
+                    remaining: drawDeck.remaining,
+                    items: []
+                })
+            }
+        }
+    })
+
+    it('lets an exploration fill the Draw deck with the cards it still holds', () => {
+        for (const state of states) {
+            const explored = populate(state, 1)
+            assert(PrairieGameStateValidator.Check(explored), 'Exploration must be canonical')
+            expect(deckCounts(explored.drawDeck.items)).toEqual(deckCounts(state.drawDeck.items))
+            expect(remainingDeckCounts(project(state, spectator))).toEqual(
+                deckCounts(state.drawDeck.items)
+            )
+            expect(explored.drawDeck.remaining).toBe(state.drawDeck.remaining)
+            const { drawDeck: _explored, ...rest } = explored
+            const { drawDeck: _projected, ...projected } = project(state, spectator)
+            expect(rest).toEqual(projected)
+        }
+    })
+})
+
+describe('exploration', () => {
+    it('gives the same deck for the same view and seed, whatever the real order', () => {
+        const state = startState(4)
+        const reordered = structuredClone(state)
+        reordered.drawDeck.items.reverse()
+        expect(reordered.drawDeck.items).not.toEqual(state.drawDeck.items)
+        expect(populate(reordered, 3)).toEqual(populate(state, 3))
+        expect(populate(state, 4).drawDeck.items).not.toEqual(populate(state, 3).drawDeck.items)
+    })
+
+    it('reshuffles the Draw deck from canonical state the same way every time', () => {
+        const state = startState(4)
+        const before = structuredClone(state)
+        const first = PrairieRuntime.exploration.createFromCanonicalState(structuredClone(state))
+        const second = PrairieRuntime.exploration.createFromCanonicalState(structuredClone(state))
+        expect(second).toEqual(first)
+        expect(deckCounts(first.drawDeck.items)).toEqual(deckCounts(state.drawDeck.items))
+        expect(first.drawDeck.items).not.toEqual(state.drawDeck.items)
+        expect(state).toEqual(before)
     })
 })
