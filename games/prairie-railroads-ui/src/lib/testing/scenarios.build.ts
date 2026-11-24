@@ -11,6 +11,7 @@ import {
     type HydratedPrairieGameState
 } from '@tabletop/prairie-railroads'
 import {
+    calledTable,
     cardChoiceTable,
     drawnBuildTable,
     finishedTable,
@@ -183,6 +184,7 @@ describe('the harness scenarios', () => {
         save('game-end-on-a-played-card', playedEndTable())
         save('game-end-out-of-cards', outOfCardsTable())
         save('game-end-tied', tiedFinishedTable())
+        save('game-called', calledTable())
         expect(true).toBe(true)
     })
 })

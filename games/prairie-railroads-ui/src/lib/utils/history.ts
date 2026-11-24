@@ -1,4 +1,9 @@
-import { ActionSource, type GameAction } from '@tabletop/common'
+import {
+    ActionSource,
+    isCallGameAction,
+    type CallGameAction,
+    type GameAction
+} from '@tabletop/common'
 import {
     isBuildTrack,
     isDrawCard,
@@ -23,14 +28,27 @@ export type HistoryOffering = {
     actions: GameAction[]
 }
 
-export type HistoryEntry = HistoryTurn | HistoryOffering
+// A game called, conceded or ended for stalling: the platform's action, standing alone.
+export type HistoryCall = {
+    kind: 'call'
+    key: string
+    action: CallGameAction
+}
+
+export type HistoryEntry = HistoryTurn | HistoryOffering | HistoryCall
 
 // Groups actions oldest first: each initial offering with the free segment that follows it, then
-// each turn under the card its player played or drew, with everything the card set off.
+// each turn under the card its player played or drew, with everything the card set off. A call
+// that ends the game is an entry of its own.
 export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
     const entries: HistoryEntry[] = []
-    let open: HistoryEntry | undefined
+    let open: HistoryTurn | HistoryOffering | undefined
     for (const action of actions) {
+        if (isCallGameAction(action)) {
+            entries.push({ kind: 'call', key: action.id, action })
+            open = undefined
+            continue
+        }
         if ((isPlayCard(action) || isDrawCard(action)) && action.playerId) {
             open = { kind: 'turn', key: action.id, playerId: action.playerId, actions: [action] }
             entries.push(open)
@@ -58,7 +76,7 @@ export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
 }
 
 export function entryActions(entry: HistoryEntry): GameAction[] {
-    return entry.actions
+    return entry.kind === 'call' ? [entry.action] : entry.actions
 }
 
 // History View stops on player actions, so the state it shows is the last player action's,

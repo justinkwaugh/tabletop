@@ -30,5 +30,6 @@ Each one is the starting position of a verification scenario in [the UI contract
 | **Game end on a played card**           | A game ended by the eighth Pay Dividends played from a hand, so Undo can take it back     | 16                |
 | **Game end out of cards**               | A game that ended with its turn player out of cards (started with no Draw deck)           | 16                |
 | **Game end tied**                       | A game shared by the players tied on the most money (started at the last Pay Dividends)   | 16                |
+| **Game called**                         | A game the players called at a card choice, with a declared winner                        | 16                |
 
 Scenarios 18 (no rules text) and 19 (no animation) are checked in every scenario.

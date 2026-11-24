@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { ActionSource } from '@tabletop/common'
+import { ActionSource, isCallGameAction } from '@tabletop/common'
 import { INITIAL_OFFERING, isBuildTrack, isDrawCard, isPlayCard } from '@tabletop/prairie-railroads'
-import { disposeSessions, finishedTable } from '$lib/testing/sessionHarness.js'
+import { calledTable, disposeSessions, finishedTable } from '$lib/testing/sessionHarness.js'
 import { entryActions, historyEntries, viewedStep } from './history.js'
 
 afterEach(() => disposeSessions())
@@ -36,6 +36,22 @@ describe('the history’s entries', () => {
             expect(turn.playerId).toBe(card.playerId)
             expect(rest.some((action) => isPlayCard(action) || isDrawCard(action))).toBe(false)
         }
+    })
+})
+
+describe('a called game’s history', () => {
+    const called = calledTable()
+    const calledEntries = historyEntries(called.actions)
+
+    it('ends with the call as an entry of its own', () => {
+        const call = called.actions.at(-1)
+        expect(call && isCallGameAction(call)).toBe(true)
+        const last = calledEntries.at(-1)
+        expect(last?.kind).toBe('call')
+        expect(last && entryActions(last)).toEqual([call])
+        expect(calledEntries.slice(0, -1).flatMap(entryActions)).toEqual(
+            called.actions.slice(0, -1)
+        )
     })
 })
 

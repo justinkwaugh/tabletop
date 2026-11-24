@@ -672,6 +672,30 @@ test('16. Game end: players tied on the most money share the win and are ranked 
     expect(leaders.map((row) => row.place)).toEqual(end.winners.map(() => 1))
 })
 
+// A game the players called ends with the platform's own words for the call, in the panel and
+// as the history's last entry, and no cash ranking.
+test('16. Game end: a called game shows the call in the panel and in the history', async ({
+    page
+}) => {
+    await openScenario(page, 'Game called')
+    await expect(header(page)).toHaveText('End of game')
+    const called = await session(page, (s) => ({
+        call: s.gameCall?.kind,
+        winner: s.getPlayerName(s.gameState.winningPlayerIds[0])
+    }))
+    expect(called.call).toBe('called')
+    const panel = actionArea(page)
+    await expect(panel).toContainText('The game was called.')
+    await expect(panel).toContainText(called.winner)
+    await expect(panel.locator('.ranking')).toHaveCount(0)
+    await expect(panel.locator('.reason')).toHaveCount(0)
+
+    await table(page).getByRole('tab', { name: 'History' }).click({ force: true })
+    const last = table(page).locator('.history .entry').last()
+    await expect(last).toHaveClass(/\bcall\b/)
+    await expect(last).toHaveText(`The game was called; ${called.winner} wins.`)
+})
+
 // The platform lets an Undo reopen a finished game that is not a tournament's, as South African
 // Railroads does: Undo stays on the end screen while the last action may be undone. One game
 // ended on a Pay Dividends played from a hand; the other on a drawn one, and a draw is never

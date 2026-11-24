@@ -2,6 +2,7 @@ import { flushSync } from 'svelte'
 import {
     ActionSource,
     GameEngine,
+    createCallGameAction,
     getPrng,
     type Game,
     type GameAction,
@@ -177,6 +178,26 @@ export function outOfCardsTable(): PlayedTable {
     return finishedTableWhere(
         (table) => table.actions.findLast(isFinalPayoff)?.metadata?.end === GameEnd.OutOfCards,
         { prepare: noDrawDeck }
+    )
+}
+
+// A game the players called part way through: the first seat asked, every seat agreed, and the
+// second seat was declared the winner.
+export function calledTable(): PlayedTable {
+    const table = cardChoiceTable()
+    const seats = table.state.players.map((player) => player.playerId)
+    return played(
+        table,
+        createCallGameAction({
+            gameId: table.game.id,
+            ballot: {
+                initiatorPlayerId: seats[0],
+                declaredWinnerId: seats[1],
+                approvingPlayerIds: seats,
+                decliningPlayerIds: []
+            },
+            players: table.game.players
+        })
     )
 }
 

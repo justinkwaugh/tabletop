@@ -2,7 +2,14 @@
     import type { Attachment } from 'svelte/attachments'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { actionResults } from '$lib/utils/describeAction.js'
-    import { historyEntries, type HistoryEntry } from '$lib/utils/history.js'
+    import { CalledGameDescription } from '@tabletop/frontend-components'
+    import {
+        entryActions,
+        historyEntries,
+        type HistoryEntry,
+        type HistoryOffering,
+        type HistoryTurn
+    } from '$lib/utils/history.js'
     import ActionDescription from './ActionDescription.svelte'
     import Description from './Description.svelte'
     import RailroadBadge from './RailroadBadge.svelte'
@@ -21,12 +28,12 @@
     function isShown(entry: HistoryEntry): boolean {
         return (
             shownActionId !== undefined &&
-            entry.actions.some((action) => action.id === shownActionId)
+            entryActions(entry).some((action) => action.id === shownActionId)
         )
     }
 
     async function jumpTo(entry: HistoryEntry) {
-        const index = entry.actions.at(-1)?.index
+        const index = entryActions(entry).at(-1)?.index
         if (index !== undefined) {
             await gameSession.history.goToActionIndex(index)
         }
@@ -54,43 +61,53 @@
 
 <div class="history" {@attach openAtEnd}>
     {#each entries as entry (entry.key)}
-        <section
-            class="entry"
-            class:shown={isShown(entry)}
-            style:--seat={entry.kind === 'turn'
-                ? gameSession.colors.getPlayerUiColor(entry.playerId)
-                : 'var(--pr-line)'}
-        >
-            <div
-                class="head"
-                role="button"
-                tabindex="0"
-                aria-label={entry.kind === 'turn'
-                    ? `Show ${gameSession.getPlayerName(entry.playerId)}’s turn`
-                    : 'Show this initial offering'}
-                onclick={() => jumpTo(entry)}
-                onkeydown={(event) => onKey(event, entry)}
-            >
-                {#if entry.kind === 'turn'}
-                    <span class="name">{gameSession.getPlayerName(entry.playerId)}</span>
-                {:else}
-                    <span class="name">Initial offering</span>
-                    {#if entry.railroadId}<RailroadBadge railroadId={entry.railroadId} />{/if}
-                {/if}
-            </div>
-            <ul>
-                {#each entry.actions as action (action.id)}
-                    <li>
-                        <ActionDescription {action} />
-                    </li>
-                    {#each actionResults(action) as result, index (index)}
-                        <li class="result"><Description description={result} /></li>
-                    {/each}
-                {/each}
-            </ul>
-        </section>
+        {#if entry.kind === 'call'}
+            <section class="entry call">
+                <p><CalledGameDescription action={entry.action} /></p>
+            </section>
+        {:else}
+            {@render played(entry)}
+        {/if}
     {/each}
 </div>
+
+{#snippet played(entry: HistoryTurn | HistoryOffering)}
+    <section
+        class="entry"
+        class:shown={isShown(entry)}
+        style:--seat={entry.kind === 'turn'
+            ? gameSession.colors.getPlayerUiColor(entry.playerId)
+            : 'var(--pr-line)'}
+    >
+        <div
+            class="head"
+            role="button"
+            tabindex="0"
+            aria-label={entry.kind === 'turn'
+                ? `Show ${gameSession.getPlayerName(entry.playerId)}’s turn`
+                : 'Show this initial offering'}
+            onclick={() => jumpTo(entry)}
+            onkeydown={(event) => onKey(event, entry)}
+        >
+            {#if entry.kind === 'turn'}
+                <span class="name">{gameSession.getPlayerName(entry.playerId)}</span>
+            {:else}
+                <span class="name">Initial offering</span>
+                {#if entry.railroadId}<RailroadBadge railroadId={entry.railroadId} />{/if}
+            {/if}
+        </div>
+        <ul>
+            {#each entry.actions as action (action.id)}
+                <li>
+                    <ActionDescription {action} />
+                </li>
+                {#each actionResults(action) as result, index (index)}
+                    <li class="result"><Description description={result} /></li>
+                {/each}
+            {/each}
+        </ul>
+    </section>
+{/snippet}
 
 <style>
     .history {
@@ -114,6 +131,11 @@
         border-color: var(--pr-ink);
         border-left-color: var(--seat);
         border-width: 2.5px 2.5px 2.5px 5px;
+    }
+
+    .call p {
+        margin: 0;
+        font-weight: 700;
     }
 
     .head {
