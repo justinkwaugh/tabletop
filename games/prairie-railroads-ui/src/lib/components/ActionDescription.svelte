@@ -1,13 +1,24 @@
 <script lang="ts">
     import type { GameAction } from '@tabletop/common'
-    import { PlayerName } from '@tabletop/frontend-components'
-    import { nanoid } from 'nanoid'
+    import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import {
+        describeAction,
+        namesActor,
+        type Description as Line
+    } from '$lib/utils/describeAction.js'
+    import Description from './Description.svelte'
 
-    let {
-        action,
-        justify = 'start',
-        history = true
-    }: { action: GameAction; justify?: 'start' | 'center' | 'end'; history?: boolean } = $props()
+    // The action as one line, after its player's name unless the caller names them already.
+    let { action, withActor = true }: { action: GameAction; withActor?: boolean } = $props()
+
+    const gameSession = getGameSession()
+
+    const line: Line = $derived([
+        ...(withActor && action.playerId && namesActor(action)
+            ? [{ playerId: action.playerId }, ' ']
+            : []),
+        ...describeAction(gameSession.gameState.map, action)
+    ])
 </script>
 
-Action Description
+<Description description={line} />

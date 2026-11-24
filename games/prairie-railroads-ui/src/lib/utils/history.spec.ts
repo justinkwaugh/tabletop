@@ -1,0 +1,48 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { ActionSource } from '@tabletop/common'
+import { INITIAL_OFFERING, isBuildTrack, isDrawCard, isPlayCard } from '@tabletop/prairie-railroads'
+import { disposeSessions, finishedTable } from '$lib/testing/sessionHarness.js'
+import { entryActions, historyEntries, viewedStep } from './history.js'
+
+afterEach(() => disposeSessions())
+
+const { actions } = finishedTable(4)
+const entries = historyEntries(actions)
+
+describe('the history’s entries', () => {
+    it('hold every action once, oldest first', () => {
+        expect(entries.flatMap(entryActions).map((action) => action.id)).toEqual(
+            actions.map((action) => action.id)
+        )
+    })
+
+    it('open with an entry per initial offering, in offering order, with its free segment', () => {
+        const offerings = entries.filter((entry) => entry.kind === 'offering')
+        expect(offerings.map((entry) => entry.railroadId)).toEqual(INITIAL_OFFERING)
+        expect(entries.slice(0, offerings.length)).toEqual(offerings)
+        for (const offering of offerings) {
+            const builds = offering.actions.filter((action) => isBuildTrack(action))
+            expect(builds.length).toBeLessThanOrEqual(1)
+            expect(builds.every((build) => offering.actions.at(-1) === build)).toBe(true)
+        }
+    })
+
+    it('group each turn under the card its player played or drew', () => {
+        const turns = entries.filter((entry) => entry.kind === 'turn')
+        expect(turns.length).toBeGreaterThan(0)
+        for (const turn of turns) {
+            const [card, ...rest] = turn.actions
+            expect(isPlayCard(card) || isDrawCard(card)).toBe(true)
+            expect(turn.playerId).toBe(card.playerId)
+            expect(rest.some((action) => isPlayCard(action) || isDrawCard(action))).toBe(false)
+        }
+    })
+})
+
+describe('the step History View shows', () => {
+    it('is the last player action with what it set off', () => {
+        const userIndex = actions.findLastIndex((action) => action.source === ActionSource.User)
+        expect(viewedStep(actions)).toEqual(actions.slice(userIndex))
+        expect(viewedStep(actions)[0].source).toBe(ActionSource.User)
+    })
+})

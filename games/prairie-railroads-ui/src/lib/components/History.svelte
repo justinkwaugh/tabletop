@@ -1,97 +1,155 @@
 <script lang="ts">
-    import { Timeline, TimelineItem } from 'flowbite-svelte'
-    import { fade } from 'svelte/transition'
-    import { flip } from 'svelte/animate'
-    import { quartIn } from 'svelte/easing'
-    import { createTimeAgo, PlayerName } from '@tabletop/frontend-components'
-    import ActionDescription from './ActionDescription.svelte'
+    import type { Attachment } from 'svelte/attachments'
+    import type { GameAction } from '@tabletop/common'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { actionResults, namesActor } from '$lib/utils/describeAction.js'
+    import { historyEntries, type HistoryEntry } from '$lib/utils/history.js'
+    import ActionDescription from './ActionDescription.svelte'
+    import Description from './Description.svelte'
+    import RailroadBadge from './RailroadBadge.svelte'
 
-    const timeAgo = createTimeAgo()
+    const gameSession = getGameSession()
 
-    let gameSession = getGameSession()
+    // Oldest first, as play went; the list opens at its end, on the latest turn.
+    const entries = $derived(
+        historyEntries(gameSession.actions.toSorted((a, b) => (a.index ?? 0) - (b.index ?? 0)))
+    )
+    const shownActionId = $derived(
+        gameSession.isViewingHistory ? gameSession.history.currentAction?.id : undefined
+    )
 
-    let reversedActions = $derived.by(() => {
-        const reversed = gameSession.actions
-            .toReversed()
-            .toSorted(
-                (a, b) =>
-                    (b.createdAt?.getTime() ?? Date.now()) - (a.createdAt?.getTime() ?? Date.now())
-            )
-        return reversed
-    })
+    function isShown(entry: HistoryEntry): boolean {
+        return (
+            shownActionId !== undefined &&
+            entry.actions.some((action) => action.id === shownActionId)
+        )
+    }
+
+    // The turn's player is named in its heading, so only other players' actions name theirs.
+    function withActor(entry: HistoryEntry, action: GameAction): boolean {
+        return entry.kind === 'offering' || action.playerId !== entry.playerId
+    }
+
+    async function jumpTo(entry: HistoryEntry) {
+        const index = entry.actions.at(-1)?.index
+        if (index !== undefined) {
+            await gameSession.history.goToActionIndex(index)
+        }
+    }
+
+    function onKey(event: KeyboardEvent, entry: HistoryEntry) {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            void jumpTo(entry)
+        }
+    }
+
+    // Scrolls the tab's own scroller to the latest entry when the list opens or grows.
+    const openAtEnd: Attachment<HTMLElement> = (node) => {
+        void entries.length
+        let scroller = node.parentElement
+        while (scroller && !['auto', 'scroll'].includes(getComputedStyle(scroller).overflowY)) {
+            scroller = scroller.parentElement
+        }
+        if (scroller && !gameSession.isViewingHistory) {
+            scroller.scrollTop = scroller.scrollHeight
+        }
+    }
 </script>
 
-<div
-    class="rounded-lg border border-[var(--pr-line)] text-center p-2 h-full flex flex-col justify-start items-start overflow-hidden min-h-[300px] bg-[var(--pr-panel)]"
->
-    <div class="overflow-auto h-full w-full">
-        <Timeline class="ms-2 dark:border-[var(--pr-line)]">
-            {#if gameSession.game.finishedAt && !gameSession.isViewingHistory}
-                <div
-                    class="absolute w-3 h-3 bg-[var(--pr-muted)] rounded-full mt-1.5 -start-1.5 border dark:border-[var(--pr-line)] dark:bg-[var(--pr-muted)]"
-                ></div>
-                <TimelineItem
-                    timeClass="dark:text-[var(--pr-muted)]"
-                    title=""
-                    class="timeline-item text-left mb-5"
-                    date={timeAgo.format(gameSession.game.finishedAt)}
-                >
-                    <p class="mt-1 text-left text-sm text-base font-normal text-[var(--pr-muted)]">
-                        The game has ended.
-                    </p>
-                </TimelineItem>
-            {/if}
-            {#each reversedActions as action, i (action.id)}
-                <div
-                    role="button"
-                    tabindex={-1}
-                    onfocus={() => {}}
-                    onkeypress={() => {}}
-                    in:fade={{ duration: 200, easing: quartIn }}
-                    out:fade={{ duration: 50 }}
-                    animate:flip={{ duration: 100 }}
-                >
-                    <div
-                        class="absolute w-3 h-3 bg-[var(--pr-muted)] rounded-full mt-1.5 -start-1.5 border dark:border-[var(--pr-line)] dark:bg-[var(--pr-muted)]"
-                    ></div>
-                    <TimelineItem
-                        timeClass="dark:text-[var(--pr-muted)]"
-                        title=""
-                        class="timeline-item text-left mb-5"
-                        date={action.createdAt ? timeAgo.format(action.createdAt) : 'sometime'}
-                    >
-                        <p
-                            class="mt-1 text-left text-sm text-base font-normal text-[var(--pr-ink)]"
-                        >
-                            {#if action.playerId}
-                                <PlayerName playerId={action.playerId} />
-                            {/if}
-                            <ActionDescription {action} justify="start" />
-                        </p>
-                    </TimelineItem>
-                </div>
-            {/each}
+<div class="history" {@attach openAtEnd}>
+    {#each entries as entry (entry.key)}
+        <section
+            class="entry"
+            class:shown={isShown(entry)}
+            style:--seat={entry.kind === 'turn'
+                ? gameSession.colors.getPlayerUiColor(entry.playerId)
+                : 'var(--pr-line)'}
+        >
             <div
-                class="absolute w-3 h-3 bg-[var(--pr-muted)] rounded-full mt-1.5 -start-1.5 border dark:border-[var(--pr-line)] dark:bg-[var(--pr-muted)]"
-            ></div>
-            <TimelineItem
-                timeClass="dark:text-[var(--pr-muted)]"
-                title=""
-                class="timeline-item text-left mb-5"
-                date={timeAgo.format(gameSession.game.createdAt)}
+                class="head"
+                role="button"
+                tabindex="0"
+                aria-label={entry.kind === 'turn'
+                    ? `Show ${gameSession.getPlayerName(entry.playerId)}’s turn`
+                    : 'Show this initial offering'}
+                onclick={() => jumpTo(entry)}
+                onkeydown={(event) => onKey(event, entry)}
             >
-                <p class="mt-1 text-left text-sm text-base font-normal text-[var(--pr-ink)]">
-                    The game was started
-                </p>
-            </TimelineItem>
-        </Timeline>
-    </div>
+                {#if entry.kind === 'turn'}
+                    <span class="name">{gameSession.getPlayerName(entry.playerId)}</span>
+                {:else}
+                    <span class="name">Initial offering</span>
+                    {#if entry.railroadId}<RailroadBadge railroadId={entry.railroadId} />{/if}
+                {/if}
+            </div>
+            <ul>
+                {#each entry.actions as action (action.id)}
+                    <li>
+                        <ActionDescription
+                            {action}
+                            withActor={namesActor(action) && withActor(entry, action)}
+                        />
+                    </li>
+                    {#each actionResults(action) as result, index (index)}
+                        <li class="result"><Description description={result} /></li>
+                    {/each}
+                {/each}
+            </ul>
+        </section>
+    {/each}
 </div>
 
-<!--  fixes a styling issue with timeline-item -->
 <style>
-    :global(.timeline-item > div) {
-        display: none;
+    .history {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding-bottom: 8px;
+        color: var(--pr-ink);
+        font-size: 13px;
+    }
+
+    .entry {
+        border: 1.5px solid var(--pr-line);
+        border-left: 5px solid var(--seat);
+        border-radius: 8px;
+        padding: 6px 10px 8px;
+        background: var(--pr-panel);
+    }
+
+    .entry.shown {
+        border-color: var(--pr-ink);
+        border-left-color: var(--seat);
+        border-width: 2.5px 2.5px 2.5px 5px;
+    }
+
+    .head {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 24px;
+        cursor: pointer;
+    }
+
+    .name {
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    ul {
+        margin: 2px 0 0;
+        padding-left: 16px;
+        list-style: disc;
+    }
+
+    li {
+        line-height: 1.7;
+    }
+
+    .result {
+        list-style: none;
+        color: var(--pr-ink-soft);
     }
 </style>

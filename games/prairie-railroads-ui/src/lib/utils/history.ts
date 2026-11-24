@@ -1,0 +1,69 @@
+import { ActionSource, type GameAction } from '@tabletop/common'
+import {
+    isBuildTrack,
+    isDrawCard,
+    isPassBid,
+    isPlaceBid,
+    isPlayCard,
+    type RailroadId
+} from '@tabletop/prairie-railroads'
+import { actionSale } from './describeAction.js'
+
+export type HistoryTurn = {
+    kind: 'turn'
+    key: string
+    playerId: string
+    actions: GameAction[]
+}
+
+export type HistoryOffering = {
+    kind: 'offering'
+    key: string
+    railroadId?: RailroadId
+    actions: GameAction[]
+}
+
+export type HistoryEntry = HistoryTurn | HistoryOffering
+
+// Groups actions oldest first: each initial offering with the free segment that follows it, then
+// each turn under the card its player played or drew, with everything the card set off.
+export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
+    const entries: HistoryEntry[] = []
+    let open: HistoryEntry | undefined
+    for (const action of actions) {
+        if ((isPlayCard(action) || isDrawCard(action)) && action.playerId) {
+            open = { kind: 'turn', key: action.id, playerId: action.playerId, actions: [action] }
+            entries.push(open)
+            continue
+        }
+        // A bid after an offering's sale opens the next offering, even when no free segment
+        // closed the last one.
+        const nextAuction =
+            open?.kind === 'offering' &&
+            open.railroadId !== undefined &&
+            (isPlaceBid(action) || isPassBid(action))
+        if (!open || nextAuction) {
+            open = { kind: 'offering', key: action.id, actions: [] }
+            entries.push(open)
+        }
+        open.actions.push(action)
+        if (open.kind === 'offering') {
+            open.railroadId ??= actionSale(action)?.railroadId
+            if (isBuildTrack(action)) {
+                open = undefined
+            }
+        }
+    }
+    return entries
+}
+
+export function entryActions(entry: HistoryEntry): GameAction[] {
+    return entry.actions
+}
+
+// History View stops on player actions, so the state it shows is the last player action's,
+// with the system actions it set off; before any player action, every action so far.
+export function viewedStep(actions: readonly GameAction[]): GameAction[] {
+    const shown = actions.findLastIndex((action) => action.source === ActionSource.User)
+    return actions.slice(Math.max(shown, 0))
+}

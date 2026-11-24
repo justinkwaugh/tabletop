@@ -10,7 +10,9 @@
     import BigShareCertificate from './BigShareCertificate.svelte'
     import CardFace from './CardFace.svelte'
     import CounterStrip from './CounterStrip.svelte'
+    import GameEndPanel from './GameEndPanel.svelte'
     import GrowthResult from './GrowthResult.svelte'
+    import HistoryStep from './HistoryStep.svelte'
     import RailroadBadge from './RailroadBadge.svelte'
     import SeatName from './SeatName.svelte'
     import WaitingView from './WaitingView.svelte'
@@ -54,7 +56,9 @@
     <CounterStrip />
     <div class="content">
         {#if gameSession.isViewingHistory}
-            <WaitingView />
+            <HistoryStep />
+        {:else if state.result}
+            <GameEndPanel />
         {:else if machineState === MachineState.Bidding}
             <AuctionPanel />
         {:else if !gameSession.canAct}
