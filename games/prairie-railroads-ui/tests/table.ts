@@ -1,0 +1,135 @@
+import { expect, test, type Page } from '@playwright/test'
+import type { PrairieGameSession } from '../src/lib/model/session.svelte.js'
+
+declare global {
+    interface Window {
+        prairieSession: PrairieGameSession
+    }
+}
+
+const pageErrors = new WeakMap<Page, string[]>()
+
+// Every spec of the file fails on a page error or a console error.
+export function failOnPageErrors() {
+    test.beforeEach(({ page }) => {
+        const errors: string[] = []
+        pageErrors.set(page, errors)
+        page.on('pageerror', (error) => errors.push(error.message))
+        page.on('console', (message) => {
+            if (message.type() === 'error') errors.push(message.text())
+        })
+    })
+
+    test.afterEach(({ page }) => {
+        expect(pageErrors.get(page)).toEqual([])
+    })
+}
+
+// Exposes the session the table's components read, so a spec can read the state it shows.
+async function exposeSession(page: Page) {
+    await page.route('**/model/sessionContext.svelte.ts*', async (route) => {
+        const response = await route.fetch()
+        const body = await response.text()
+        expect(body).toContain('return getContext();')
+        await route.fulfill({
+            response,
+            body: body.replace(
+                'return getContext();',
+                'return window.prairieSession = getContext();'
+            )
+        })
+    })
+}
+
+export function table(page: Page) {
+    return page.locator('[data-game-ui="prairie-railroads"]')
+}
+
+export function actionArea(page: Page) {
+    return table(page).locator('.action-area').first()
+}
+
+export function map(page: Page) {
+    return table(page).getByRole('img', { name: 'Map' })
+}
+
+// Waits until the session has published its state and is not busy with an action.
+export async function settle(page: Page) {
+    await expect
+        .poll(() =>
+            page.evaluate(
+                () => !!window.prairieSession && !window.prairieSession.updatingVisibleState
+            )
+        )
+        .toBe(true)
+}
+
+// Opens one of the harness's scenarios by name, in hotseat, so the seat on screen is the one
+// the state waits on.
+export async function openScenario(page: Page, name: string) {
+    await exposeSession(page)
+    await page.goto('/', { waitUntil: 'networkidle' })
+    await page.getByRole('button', { name: 'Scenarios' }).click()
+    await page.getByRole('button', { name, exact: true }).click()
+    await expect(map(page)).toBeVisible({ timeout: 20_000 })
+    await settle(page)
+}
+
+// Shows the table as one seat (by player id) or as a spectator, through the harness's
+// protected mode.
+export async function viewAs(page: Page, view: string) {
+    const picker = page.getByLabel('Protected view', { exact: true })
+    if (!(await picker.isVisible())) {
+        await page.getByRole('button', { name: 'Options' }).click()
+        await page.getByText('Protected mode', { exact: true }).click()
+        await page.getByRole('button', { name: 'Options' }).click()
+    }
+    await picker.selectOption(view)
+    await expect(map(page)).toBeVisible({ timeout: 20_000 })
+    await settle(page)
+}
+
+// Reads from the session on the page; the reader runs there, so it may use only its argument.
+export function session<T>(page: Page, read: (session: PrairieGameSession) => T): Promise<T> {
+    return page.evaluate<T>(`(${read.toString()})(window.prairieSession)`)
+}
+
+// Presses a control the way the device would: a tap on a touch screen, a click otherwise.
+export async function press(page: Page, target: ReturnType<Page['locator']>) {
+    if (test.info().project.use.hasTouch) {
+        await target.tap()
+    } else {
+        await target.click()
+    }
+    await settle(page)
+}
+
+// Nothing in the title's DOM, including titles and labels, reads as rules or a formula.
+export async function expectNoRulesText(page: Page) {
+    const found = await table(page).evaluate((root) => {
+        const banned = [/÷/, /rounded up/i, /income ÷/i, /\brules?\b/i]
+        const texts = [
+            root.textContent ?? '',
+            ...[...root.querySelectorAll('[title], [aria-label]')].flatMap((element) => [
+                element.getAttribute('title') ?? '',
+                element.getAttribute('aria-label') ?? ''
+            ])
+        ]
+        return texts.flatMap((text) =>
+            banned.filter((pattern) => pattern.test(text)).map((pattern) => String(pattern))
+        )
+    })
+    expect(found).toEqual([])
+}
+
+// Nothing in the title's DOM is running a CSS animation or transition.
+export async function expectNoAnimation(page: Page) {
+    const running = await table(page).evaluate((root) =>
+        root.getAnimations({ subtree: true }).map((animation) => {
+            const target =
+                animation.effect instanceof KeyframeEffect ? animation.effect.target : null
+            return `${animation.constructor.name} on ${target?.tagName ?? '?'}.${target?.className ?? ''}`
+        })
+    )
+    expect(running).toEqual([])
+}

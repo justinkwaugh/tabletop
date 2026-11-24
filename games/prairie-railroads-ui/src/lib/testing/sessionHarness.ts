@@ -108,6 +108,21 @@ export function tableWhere(
     throw Error('No random game reached the position')
 }
 
+// The first random game, of the given player count, played to its end.
+export function finishedTable(count = 4): PlayedTable {
+    for (let moveSeed = 1; moveSeed <= MOVE_STREAMS; moveSeed++) {
+        const random = getPrng(moveSeed)
+        let table = startTable(count, (state) => state)
+        for (let step = 0; step < STEP_LIMIT && table.state.result === undefined; step++) {
+            table = played(table, randomAction(hydrated(table), random, step))
+        }
+        if (table.state.result !== undefined) {
+            return table
+        }
+    }
+    throw Error('No random game finished')
+}
+
 // A new shareholder lays their railroad's free first segment, with a choice of segments.
 export function freeBuildTable(): PlayedTable {
     return tableWhere((state) => state.machineState === MachineState.FreeBuild)
