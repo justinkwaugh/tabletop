@@ -1,0 +1,98 @@
+import {
+    ActionSource,
+    GameEngine,
+    assertExists,
+    type Game,
+    type GameAction
+} from '@tabletop/common'
+import { ActionType } from '../definition/actions.js'
+import { PrairieRuntime } from '../definition/runtime.js'
+import { MachineState } from '../definition/states.js'
+import type { RailroadId } from '../maps/types.js'
+import type { HydratedPrairieGameState, PrairieProjectedState } from '../model/gameState.js'
+import { MASTER_SEED, createGame } from './game.js'
+
+const engine = new GameEngine(PrairieRuntime)
+
+export type PlayerInput = { type: ActionType } & Record<string, unknown>
+
+// A game run through the engine, one canonical action at a time.
+export class Table {
+    readonly game: Game
+    state: PrairieProjectedState
+    private step = 0
+
+    constructor(count = 4, masterSeed = MASTER_SEED) {
+        this.game = createGame(count)
+        this.state = engine.startGame(this.game, { masterSeed }).initialState
+    }
+
+    get hydrated(): HydratedPrairieGameState {
+        return PrairieRuntime.hydrator.hydrateState(structuredClone(this.state))
+    }
+
+    get activePlayerId(): string {
+        const [playerId] = this.state.activePlayerIds
+        assertExists(playerId, `No active player in ${this.state.machineState}`)
+        return playerId
+    }
+
+    get turnPlayerId(): string {
+        return this.hydrated.turnPlayerId()
+    }
+
+    // Returns the action and every system action it set off, in order.
+    play(input: PlayerInput, playerId = this.activePlayerId): GameAction[] {
+        const action: GameAction = {
+            id: `test-${this.step++}`,
+            gameId: this.game.id,
+            source: ActionSource.User,
+            playerId,
+            ...input
+        }
+        const result = engine.executeCanonicalAction({ game: this.game, state: this.state, action })
+        this.state = result.updatedState
+        return result.processedActions
+    }
+
+    validActions(playerId: string): string[] {
+        return engine.getValidActionTypesForPlayer(this.game, this.state, playerId)
+    }
+
+    edit(change: (state: HydratedPrairieGameState) => void) {
+        const state = this.hydrated
+        change(state)
+        this.state = state.dehydrate()
+    }
+}
+
+// Every initial share goes unbid to its opener, unless a buyer is named for it: then that
+// player bids $1 and the others pass. Each owner builds the first free segment open to it.
+export function passInitialOffering(
+    table: Table,
+    buyers: Partial<Record<RailroadId, string>> = {}
+) {
+    while (
+        table.state.machineState === MachineState.Bidding ||
+        table.state.machineState === MachineState.FreeBuild
+    ) {
+        const due = table.state.freeBuild
+        const auction = table.state.auction
+        if (due) {
+            const [linkId] = table.hydrated.freeFirstLinks(due.railroadId)
+            table.play({
+                type: ActionType.BuildTrack,
+                railroadId: due.railroadId,
+                linkIds: [linkId]
+            })
+        } else if (
+            auction &&
+            buyers[auction.railroadId] === table.activePlayerId &&
+            auction.bidding.highBid === undefined
+        ) {
+            table.play({ type: ActionType.PlaceBid, amount: 1 })
+        } else {
+            table.play({ type: ActionType.PassBid })
+        }
+    }
+}

@@ -102,7 +102,7 @@ export const FIXTURE_MAP: MapDefinition = {
         { id: 'west-c', linkId: 'ash-hazel' }
     ],
     freeFirstBuilds: {
-        [RailroadId.CRIP]: { originIds: ['ash'], destinationIds: ['birch'] },
+        [RailroadId.CRIP]: { originIds: ['ash'], destinationIds: ['birch', 'hazel'] },
         [RailroadId.ATSF]: { originIds: ['ash'], destinationIds: ['hazel'] },
         [RailroadId.KP]: { originIds: ['juniper'] },
         [RailroadId.MKT]: { originIds: ['juniper', 'ash'] },

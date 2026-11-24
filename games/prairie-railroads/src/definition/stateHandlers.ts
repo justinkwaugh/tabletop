@@ -4,14 +4,16 @@ import {
     type MachineStateHandler
 } from '@tabletop/common'
 import type { HydratedPrairieGameState } from '../model/gameState.js'
+import { BiddingStateHandler } from '../stateHandlers/bidding.js'
+import { FreeBuildStateHandler } from '../stateHandlers/freeBuild.js'
 import { MachineState } from './states.js'
 
 export const PrairieStateHandlers: Record<
     MachineState,
     MachineStateHandler<HydratedAction, HydratedPrairieGameState>
 > = {
-    [MachineState.Bidding]: new TerminalStateHandler(),
-    [MachineState.FreeBuild]: new TerminalStateHandler(),
+    [MachineState.Bidding]: new BiddingStateHandler(),
+    [MachineState.FreeBuild]: new FreeBuildStateHandler(),
     [MachineState.ChoosingCard]: new TerminalStateHandler(),
     [MachineState.ChoosingGrowth]: new TerminalStateHandler(),
     [MachineState.ConstructingTrack]: new TerminalStateHandler(),

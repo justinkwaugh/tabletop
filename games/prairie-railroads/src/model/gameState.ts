@@ -29,13 +29,14 @@ import {
     type IncomeGain
 } from './economy.js'
 import { HydratedPrairiePlayerState, PrairiePlayerState } from './playerState.js'
-import { SHARES_PER_RAILROAD } from './railroads.js'
+import { INITIAL_OFFERING, SHARES_PER_RAILROAD } from './railroads.js'
 import { BuiltLink, BuiltWesternBuild, RailroadState } from './railroadState.js'
 import {
     DOUBLE_LINK_COST,
     LINK_COST,
     cubesLeft,
     doubleBuilds,
+    freeFirstLinks,
     singleBuilds,
     trackValue,
     westernBuildBoxes,
@@ -191,6 +192,15 @@ export class HydratedPrairieGameState
 
     controls(railroadId: RailroadId, playerId: string): boolean {
         return this.controllers(railroadId).includes(playerId)
+    }
+
+    // The railroad whose initial auction comes next, once the previous one has opened.
+    nextInitialOffering(): RailroadId | undefined {
+        return INITIAL_OFFERING.find((railroadId) => !this.isOpen(railroadId))
+    }
+
+    freeFirstLinks(railroadId: RailroadId): string[] {
+        return freeFirstLinks(this, railroadId)
     }
 
     cubesLeft(railroadId: RailroadId): number {

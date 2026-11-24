@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest'
+import { ActionType } from '../definition/actions.js'
 import { PrairieRuntime } from '../definition/runtime.js'
+import { MachineState } from '../definition/states.js'
+import { FIXTURE_MAP } from '../maps/fixture/data.js'
+import { PrairieMap } from '../maps/prairieMap.js'
 import { CityKind, RailroadId } from '../maps/types.js'
 import { GameEngine } from '@tabletop/common'
 import { MASTER_SEED, createGame, startState } from '../testing/game.js'
 import { built, fixtureMap, fundRailroad, hydratedState, trackState } from '../testing/state.js'
+import { Table, passInitialOffering } from '../testing/table.js'
 import { CURRENT_PRAIRIE_REVISION } from './gameState.js'
 import { CUBES_PER_RAILROAD } from './railroads.js'
-import { isDoubleBuild, westernBuildBoxes } from './track.js'
+import { freeFirstLinks, isDoubleBuild, railroadLinkIds, westernBuildBoxes } from './track.js'
 
-const { CRIP, ATSF, KP } = RailroadId
+const { CRIP, ATSF, KP, MKT, MP } = RailroadId
 const engine = new GameEngine(PrairieRuntime)
 const OTHER_SEED = 'fedcba9876543210fedcba9876543210'
 
@@ -49,9 +54,97 @@ describe('rules interpretations', () => {
             expect(state.value(CRIP)).toBe(0)
             expect(state.smallestBid()).toBe(1)
         })
+
+        it('the opener of an initial auction may pass without bidding, and takes the share free when every player passes', () => {
+            const table = new Table(4)
+            const [opener, ...others] = table.state.turnManager.turnOrder
+            table.play({ type: ActionType.PassBid })
+            expect(table.state.activePlayerIds).toEqual([others[0]])
+            others.forEach(() => table.play({ type: ActionType.PassBid }))
+            expect(table.hydrated.railroad(CRIP)).toEqual({
+                id: CRIP,
+                treasury: 0,
+                owners: [opener]
+            })
+            expect(table.hydrated.getPlayerState(opener).cash).toBe(70)
+            expect(table.state.freeBuild).toEqual({ railroadId: CRIP, playerId: opener })
+        })
+
+        it('the free first segment is chosen by the share’s new owner, must be open, and is built only from the tail of a one-way segment', () => {
+            const table = new Table(4)
+            const [opener] = table.state.turnManager.turnOrder
+            table.state.turnManager.turnOrder.forEach(() =>
+                table.play({ type: ActionType.PassBid })
+            )
+            expect(table.state.activePlayerIds).toEqual([opener])
+            expect(table.hydrated.freeFirstLinks(CRIP)).toEqual(['ash-birch', 'ash-hazel'])
+            expect(freeFirstLinks(trackState(built(KP, 'ash-birch')), CRIP)).toEqual(['ash-hazel'])
+
+            const firstFromFir = new PrairieMap({
+                ...FIXTURE_MAP,
+                freeFirstBuilds: { ...FIXTURE_MAP.freeFirstBuilds, [KP]: { originIds: ['fir'] } }
+            })
+            expect(freeFirstLinks({ map: firstFromFir, track: [], westernBuilds: [] }, KP)).toEqual(
+                ['fir-gum']
+            )
+        })
+
+        it('a railroad with none of its free segments open builds nothing', () => {
+            const table = new Table(4)
+            passInitialOffering(table)
+            const state = table.hydrated
+            expect(state.freeFirstLinks(MKT)).toEqual([])
+            expect(state.isOpen(MKT)).toBe(true)
+            expect(railroadLinkIds(state, MKT)).toEqual([])
+        })
+
+        it('the MP share’s buyer heads the turn order; seat order is unchanged', () => {
+            const table = new Table(4)
+            const seats = [...table.state.turnManager.turnOrder]
+            passInitialOffering(table, { [MP]: seats[2] })
+            expect(table.hydrated.railroad(MP).owners).toEqual([seats[2]])
+            expect(table.state.turnManager.turnOrder).toEqual([
+                ...seats.slice(2),
+                ...seats.slice(0, 2)
+            ])
+            expect(table.state.machineState).toBe(MachineState.ChoosingCard)
+        })
     })
 
     describe('auctions', () => {
+        it('bidding is open and ascending, clockwise from the opener, and a player who passes is out', () => {
+            const table = new Table(4)
+            const seats = table.state.turnManager.turnOrder
+            table.play({ type: ActionType.PlaceBid, amount: 1 })
+            expect(table.state.activePlayerIds).toEqual([seats[1]])
+            table.play({ type: ActionType.PassBid })
+            table.play({ type: ActionType.PlaceBid, amount: 2 })
+            table.play({ type: ActionType.PassBid })
+            table.play({ type: ActionType.PlaceBid, amount: 3 })
+            expect(table.state.activePlayerIds).toEqual([seats[2]])
+        })
+
+        it('raises are in whole dollars, at least $1 over the high bid', () => {
+            const table = new Table(4)
+            table.play({ type: ActionType.PlaceBid, amount: 5 })
+            expect(table.hydrated.smallestBid()).toBe(6)
+            expect(() => table.play({ type: ActionType.PlaceBid, amount: 5 })).toThrow()
+            expect(() => table.play({ type: ActionType.PlaceBid, amount: 6.5 })).toThrow()
+            table.play({ type: ActionType.PlaceBid, amount: 6 })
+            expect(table.state.auction?.bidding.highBid).toBe(6)
+        })
+
+        it('players who cannot afford the next bid drop out automatically', () => {
+            const table = new Table(4)
+            const [first, second, ...rest] = table.state.turnManager.turnOrder
+            table.edit((state) => {
+                state.getPlayerState(second).cash = 10
+            })
+            const [bid] = table.play({ type: ActionType.PlaceBid, amount: 10 })
+            expect(bid).toHaveProperty('metadata', { withdrawnPlayerIds: [second] })
+            expect(table.hydrated.bidding().remainingPlayerIds).toEqual([first, ...rest])
+        })
+
         it('the minimum bid for an offered share is a fifth of the railroad’s value, rounded up', () => {
             const state = hydratedState()
             fundRailroad(state, CRIP, {

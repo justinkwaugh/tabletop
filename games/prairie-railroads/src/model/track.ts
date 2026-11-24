@@ -110,6 +110,25 @@ export function isDoubleBuild(
     )
 }
 
+// The open segments a railroad's free first build may take: from one of its listed cities,
+// built from that end of a one-way segment, and to a listed destination when it has any.
+export function freeFirstLinks(state: TrackState, railroadId: RailroadId): string[] {
+    const { originIds, destinationIds } = state.map.freeFirstBuild(railroadId)
+    return state.map.links
+        .filter(
+            (candidate) =>
+                !isLinkBuilt(state, candidate.id) &&
+                originIds.some(
+                    (origin) =>
+                        candidate.ends.includes(origin) &&
+                        state.map.isOneWayFrom(candidate, origin) &&
+                        (destinationIds === undefined ||
+                            destinationIds.includes(state.map.otherEnd(candidate, origin)))
+                )
+        )
+        .map((candidate) => candidate.id)
+}
+
 // One railroad per box and one box per railroad, beside a segment the railroad has built.
 export function westernBuildBoxes(state: TrackState, railroadId: RailroadId): string[] {
     if (railroadWesternBuildIds(state, railroadId).length > 0) {
