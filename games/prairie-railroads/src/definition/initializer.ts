@@ -9,6 +9,7 @@ import {
     type StartingPositionAssignment,
     type UninitializedGameState
 } from '@tabletop/common'
+import { AuctionKind } from '../model/auction.js'
 import { noCards } from '../model/cards.js'
 import { HydratedDrawDeck } from '../model/drawDeck.js'
 import {
@@ -17,8 +18,9 @@ import {
     type PrairieGameState
 } from '../model/gameState.js'
 import { HydratedPrairiePlayerState } from '../model/playerState.js'
-import { RAILROADS } from '../model/railroads.js'
+import { INITIAL_OFFERING, RAILROADS } from '../model/railroads.js'
 import { drawDeckCounts, personalHand, startingCash } from '../model/setup.js'
+import { openShareAuction } from '../model/shareAuctionRules.js'
 import { PrairieColors } from './colors.js'
 import { MachineState } from './states.js'
 
@@ -35,6 +37,9 @@ export class PrairieGameInitializer
     ): HydratedPrairieGameState {
         const playerCount = game.players.length
         const prng = new Prng(state.prng)
+        assertExists(state.protectedPrng, 'The Draw deck is shuffled from the protected stream')
+        const drawDeck = HydratedDrawDeck.fromCounts(drawDeckCounts(playerCount))
+        drawDeck.shuffle(new Prng(state.protectedPrng).random)
         const colors = [...PrairieColors]
         shuffle(colors, prng.random)
         const players = game.players.map(
@@ -60,10 +65,18 @@ export class PrairieGameInitializer
             track: [],
             westernBuilds: [],
             grown: [],
-            drawDeck: HydratedDrawDeck.fromCounts(drawDeckCounts(playerCount)),
+            drawDeck,
             used: noCards(),
             dividendsPlayed: 0
         })
-        return new HydratedPrairieGameState(prairieState)
+        const hydrated = new HydratedPrairieGameState(prairieState)
+        const [startingPlayerId] = turnManager.turnOrder
+        openShareAuction(hydrated, {
+            kind: AuctionKind.InitialOffering,
+            railroadId: INITIAL_OFFERING[0],
+            openerId: startingPlayerId
+        })
+        hydrated.activePlayerIds = [startingPlayerId]
+        return hydrated
     }
 }

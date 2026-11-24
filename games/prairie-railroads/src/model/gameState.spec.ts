@@ -39,6 +39,7 @@ describe('the game state', () => {
                 'actionChecksum',
                 'actionCount',
                 'activePlayerIds',
+                'auction',
                 'drawDeck',
                 'dividendsPlayed',
                 'gameId',

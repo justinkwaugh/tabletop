@@ -5,6 +5,7 @@ import {
     GameState,
     HydratableGameState,
     HydratedTurnManager,
+    PassableBidding,
     PrngState,
     Visibility,
     assertExists,
@@ -14,7 +15,7 @@ import { MachineState } from '../definition/states.js'
 import { PRAIRIE_MAP } from '../maps/maps.js'
 import type { PrairieMap } from '../maps/prairieMap.js'
 import type { RailroadId } from '../maps/types.js'
-import { ShareAuction } from './auction.js'
+import { AuctionKind, ShareAuction } from './auction.js'
 import { CARD_TOTALS, CardCounts, CardKind } from './cards.js'
 import { DrawDeck, HydratedDrawDeck } from './drawDeck.js'
 import {
@@ -44,6 +45,8 @@ import { CardInPlay, Delegation, FreeBuildDue, Growth } from './turn.js'
 import { westernBuildCost } from './westernBuilds.js'
 
 export const CURRENT_PRAIRIE_REVISION = 1
+
+export const INITIAL_OFFERING_MINIMUM_BID = 1
 
 export type ShareHolding = { railroadId: RailroadId; shares: number }
 
@@ -247,6 +250,27 @@ export class HydratedPrairieGameState
             return this.delegation.builderId === playerId ? [this.delegation.railroadId] : []
         }
         return this.ownBuildableRailroads(playerId, singleOnly)
+    }
+
+    bidding(): PassableBidding {
+        const auction = this.auction
+        assertExists(auction, 'No auction in progress')
+        return new PassableBidding(auction.bidding)
+    }
+
+    // An initial offering starts at $1, since the railroad is still worth nothing; offered
+    // stock starts at a fifth of its value, which no build can change while the auction runs.
+    auctionMinimum(): number {
+        const auction = this.auction
+        assertExists(auction, 'No auction in progress')
+        return auction.kind === AuctionKind.InitialOffering
+            ? INITIAL_OFFERING_MINIMUM_BID
+            : this.minimumBid(auction.railroadId)
+    }
+
+    smallestBid(): number {
+        const bidding = this.bidding()
+        return bidding.hasBid ? bidding.highBid + 1 : this.auctionMinimum()
     }
 
     dividendPerShare(railroadId: RailroadId): number {

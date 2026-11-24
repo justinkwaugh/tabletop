@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { PrairieRuntime } from '../definition/runtime.js'
 import { CityKind, RailroadId } from '../maps/types.js'
-import { startState } from '../testing/game.js'
+import { GameEngine } from '@tabletop/common'
+import { MASTER_SEED, createGame, startState } from '../testing/game.js'
 import { built, fixtureMap, fundRailroad, hydratedState, trackState } from '../testing/state.js'
 import { CURRENT_PRAIRIE_REVISION } from './gameState.js'
 import { CUBES_PER_RAILROAD } from './railroads.js'
 import { isDoubleBuild, westernBuildBoxes } from './track.js'
 
 const { CRIP, ATSF, KP } = RailroadId
+const engine = new GameEngine(PrairieRuntime)
+const OTHER_SEED = 'fedcba9876543210fedcba9876543210'
 
 // Each case backs an entry of docs/rules-interpretations.md.
 describe('rules interpretations', () => {
@@ -27,6 +30,24 @@ describe('rules interpretations', () => {
             expect(starts.length).toBeGreaterThan(0)
             state.grown.push(...starts.map((city) => city.id))
             expect(starts.map((city) => state.cityIncome(city.id))).toEqual(starts.map(() => 0))
+        })
+    })
+
+    describe('setup and the initial auctions', () => {
+        it('the starting player is chosen from the public random stream', () => {
+            const game = createGame(5)
+            const state = engine.generateUninitializedState(game, MASTER_SEED)
+            state.protectedPrng = engine.generateUninitializedState(game, OTHER_SEED).protectedPrng
+            const started = PrairieRuntime.initializer.initializeGameState(game, state)
+            expect(started.turnManager.turnOrder).toEqual(startState(5).turnManager.turnOrder)
+            expect(started.activePlayerIds).toEqual([started.turnManager.turnOrder[0]])
+        })
+
+        it('the smallest bid in an initial auction is $1', () => {
+            const state = hydratedState()
+            expect(state.auction?.railroadId).toBe(CRIP)
+            expect(state.value(CRIP)).toBe(0)
+            expect(state.smallestBid()).toBe(1)
         })
     })
 
@@ -128,6 +149,14 @@ describe('rules interpretations', () => {
     })
 
     describe('hidden information', () => {
+        it('the Draw deck is shuffled at setup from the protected random stream', () => {
+            const game = createGame(5)
+            const state = engine.generateUninitializedState(game, OTHER_SEED)
+            state.protectedPrng = engine.generateUninitializedState(game, MASTER_SEED).protectedPrng
+            const started = PrairieRuntime.initializer.initializeGameState(game, state)
+            expect(started.drawDeck.items).toEqual(startState(5).drawDeck.items)
+        })
+
         it('the Draw deck’s order is hidden; the number of cards left is public', () => {
             const state = startState(4)
             const view = PrairieRuntime.visibility.state.project(
