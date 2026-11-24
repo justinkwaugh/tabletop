@@ -116,6 +116,7 @@
                                 justify="center"
                                 controls="bottom-left"
                                 maxScale={2.5}
+                                maxFitScale={1.5}
                                 coverBelowScale={0.5}
                                 renderAtViewScale
                                 expandable

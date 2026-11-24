@@ -1,0 +1,132 @@
+import type { BoundingBox, Point } from '@tabletop/common'
+import { CityKind, type CityDefinition, type PrairieMap } from '@tabletop/prairie-railroads'
+
+// The map is drawn on the board's grid: a city sits at the centre of its square.
+export const CELL_WIDTH = 74
+export const CELL_HEIGHT = 84
+// The band of grid numbers along the top, and of letters down the right.
+export const GRID_BAND = 26
+// The band down the west edge that holds the Western Build boxes.
+export const WEST_BAND = 84
+// The band along the bottom that holds the symbol key.
+export const KEY_BAND = 34
+
+export const TOWN_RADIUS = 11
+export const CITY_RADIUS = 13
+export const GROWN_RING_GAP = 4.5
+export const START_HALF_SIZE = 11
+export const CUBE_RADIUS = 7.5
+export const WESTERN_BOX_WIDTH = 36
+export const WESTERN_BOX_HEIGHT = 28
+// The row letter printed over a Western Build box.
+export const WESTERN_LETTER_HEIGHT = 12
+
+export type WesternBoxLayout = BoundingBox & {
+    id: string
+    linkId: string
+    // The grid row the box sits in.
+    row: string
+    // Where its dotted leader meets the segment's cube circle.
+    leaderTo: Point
+}
+
+export type LinkLayout = { from: Point; to: Point; cube: Point }
+
+// The radius a city's icon may reach once grown, so names keep clear of it at every income.
+export function cityReach(city: CityDefinition): number {
+    if (city.kind === CityKind.Start) {
+        return START_HALF_SIZE + 1
+    }
+    return (city.kind === CityKind.City ? CITY_RADIUS : TOWN_RADIUS) + GROWN_RING_GAP + 1.5
+}
+
+export function cityRadius(city: CityDefinition): number {
+    return city.kind === CityKind.City ? CITY_RADIUS : TOWN_RADIUS
+}
+
+// Every position on the board, worked out once from the map's static data.
+export class BoardLayout {
+    readonly rows: readonly string[]
+    readonly columns: readonly number[]
+    readonly width: number
+    readonly height: number
+    readonly cities: Readonly<Record<string, Point>>
+    readonly links: Readonly<Record<string, LinkLayout>>
+    readonly westernBoxes: readonly WesternBoxLayout[]
+
+    constructor(readonly map: PrairieMap) {
+        const positions = map.cities.map((city) => city.position)
+        this.rows = [...new Set(positions.map((position) => position.row))].toSorted()
+        const columnNumbers = positions.map((position) => position.column)
+        const first = Math.min(...columnNumbers)
+        const last = Math.max(...columnNumbers)
+        this.columns = Array.from({ length: last - first + 1 }, (_, index) => first + index)
+        this.width = WEST_BAND + this.columns.length * CELL_WIDTH + GRID_BAND
+        this.height = GRID_BAND + this.rows.length * CELL_HEIGHT + KEY_BAND
+        this.cities = Object.fromEntries(
+            map.cities.map((city) => [
+                city.id,
+                { x: this.columnX(city.position.column), y: this.rowY(city.position.row) }
+            ])
+        )
+        this.links = Object.fromEntries(
+            map.links.map((trackLink) => {
+                const from = this.cities[trackLink.ends[0]]
+                const to = this.cities[trackLink.ends[1]]
+                return [
+                    trackLink.id,
+                    { from, to, cube: { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 } }
+                ]
+            })
+        )
+        this.westernBoxes = this.placeWesternBoxes()
+    }
+
+    columnX(column: number): number {
+        return WEST_BAND + (column - this.columns[0]) * CELL_WIDTH + CELL_WIDTH / 2
+    }
+
+    rowY(row: string): number {
+        return GRID_BAND + this.rows.indexOf(row) * CELL_HEIGHT + CELL_HEIGHT / 2
+    }
+
+    get keyY(): number {
+        return this.height - KEY_BAND / 2
+    }
+
+    // One box per grid row on the west edge, in the row nearest its segment's cube circle; a
+    // box whose row is taken moves to the nearest free row.
+    private placeWesternBoxes(): WesternBoxLayout[] {
+        const taken = new Set<string>()
+        return this.map.westernBuildBoxes.map((box) => {
+            const cube = this.links[box.linkId].cube
+            const byDistance = this.rows.toSorted(
+                (a, b) => Math.abs(this.rowY(a) - cube.y) - Math.abs(this.rowY(b) - cube.y)
+            )
+            const row = byDistance.find((candidate) => !taken.has(candidate)) ?? byDistance[0]
+            taken.add(row)
+            const centreY = this.rowY(row)
+            return {
+                id: box.id,
+                linkId: box.linkId,
+                row,
+                x: (WEST_BAND - WESTERN_BOX_WIDTH) / 2 - 6,
+                y: centreY - WESTERN_BOX_HEIGHT / 2 + WESTERN_LETTER_HEIGHT / 2,
+                width: WESTERN_BOX_WIDTH,
+                height: WESTERN_BOX_HEIGHT,
+                leaderTo: cube
+            }
+        })
+    }
+}
+
+const cache = new Map<PrairieMap, BoardLayout>()
+
+export function boardLayout(map: PrairieMap): BoardLayout {
+    let layout = cache.get(map)
+    if (!layout) {
+        layout = new BoardLayout(map)
+        cache.set(map, layout)
+    }
+    return layout
+}
