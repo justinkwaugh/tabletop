@@ -7,42 +7,17 @@
     let { player, playerState }: { player: Player; playerState: PrairiePlayerState } = $props()
 
     let isTurn = $derived(gameSession.game.state?.activePlayerIds.includes(player.id))
-    let bgColor = $derived(gameSession.colors.getPlayerBgColor(player.id))
 </script>
 
 <div class="relative">
     <div
-        class="rounded-lg {bgColor} py-[3px] px-4 text-center {gameSession.colors.getPlayerTextColor(
-            playerState.playerId
-        )} font-medium flex flex-col justify-between {isTurn ? 'border-2 pulse-border' : ''}"
+        class="rounded-lg py-[3px] px-4 text-center font-medium flex flex-col justify-between"
+        style:background={gameSession.colors.getPlayerUiColor(player.id)}
+        style:color={gameSession.colors.getPlayerTextColorValue(playerState.playerId)}
+        style:outline={isTurn ? '2px solid var(--pr-ink)' : undefined}
     >
         <h1 class="{isTurn ? 'text-xl font-semibold' : 'text-lg font-medium'} mb-2">
-            {isTurn ? '\u21e2 ' : ''}{player.name}{isTurn ? ' \u21e0' : ''}
+            {player.name}
         </h1>
-        {#if gameSession.showDebug}
-            <div class="text-xs mt-2">id: {player.id}</div>
-        {/if}
     </div>
 </div>
-
-<style>
-    @keyframes border-pulsate {
-        0% {
-            border-color: rgba(255, 255, 255, 0);
-        }
-        25% {
-            border-color: rgba(255, 255, 255, 255);
-        }
-        75% {
-            border-color: rgba(255, 255, 255, 255);
-        }
-        100% {
-            border-color: rgba(255, 255, 255, 0);
-        }
-    }
-
-    .pulse-border {
-        border-color: white;
-        animation: border-pulsate 2.5s infinite;
-    }
-</style>

@@ -27,6 +27,40 @@
     --color-secondary-900: #0c4a6e;
 }
 
+/* Prairie Railroads' palette. Components name these tokens, never a raw colour. The scope plugin
+   in postcss.config.js rewrites `:root` to the title root, `[data-game-ui="prairie-railroads"]`.
+   Gold marks anything selectable, so no railroad is gold or yellow. The railroad colours are
+   placeholders, the CRIP's black aside. */
+:root {
+    --pr-ink: #1f2a36;
+    --pr-ink-soft: #38424d;
+    --pr-muted: #66717d;
+    --pr-line: #c9d0d6;
+    --pr-table: #e7ebee;
+    --pr-panel: #ffffff;
+    --pr-pill: #f3f5f7;
+    --pr-paper: #fbfaf6;
+    --pr-board-frame: #dde2e6;
+    --pr-gold: #e0a000;
+    --pr-gold-fill: #fff4d6;
+    --pr-stamp: #b42318;
+    --pr-track: #aab2ba;
+    --pr-cube: #8b949c;
+    --pr-start: #2b3440;
+    --pr-grown: #7d8790;
+    --pr-grid: #9aa3ab;
+    --pr-card-ct: #dbe7f5;
+    --pr-card-os: #dcefdc;
+    --pr-card-pd: #f7e7c2;
+    --pr-on-railroad: #ffffff;
+    --pr-railroad-crip: #1d1d1f;
+    --pr-railroad-atsf: #2563b0;
+    --pr-railroad-kp: #7b4fb3;
+    --pr-railroad-mkt: #2f8a43;
+    --pr-railroad-slsf: #c23b2e;
+    --pr-railroad-mp: #7a4b2a;
+}
+
 @source "../node_modules/flowbite-svelte/dist";
 @source "../node_modules/flowbite-svelte-icons/dist";
 @source "../../../libs/frontend-components/src/**/*.{html,js,svelte,ts}";

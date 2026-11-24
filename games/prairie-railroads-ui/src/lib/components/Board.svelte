@@ -1,6 +1,9 @@
-<script lang="ts">
-    import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    let gameSession = getGameSession()
-</script>
+<svg class="board" width="1040" height="540" viewBox="0 0 1040 540" role="img" aria-label="Map">
+    <rect width="1040" height="540" fill="var(--pr-paper)"></rect>
+</svg>
 
-<div class="relative w-[1280px] h-[1280px] bg-black"></div>
+<style>
+    .board {
+        display: block;
+    }
+</style>
