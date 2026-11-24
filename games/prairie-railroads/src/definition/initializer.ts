@@ -9,12 +9,16 @@ import {
     type StartingPositionAssignment,
     type UninitializedGameState
 } from '@tabletop/common'
+import { noCards } from '../model/cards.js'
+import { HydratedDrawDeck } from '../model/drawDeck.js'
 import {
     CURRENT_PRAIRIE_REVISION,
     HydratedPrairieGameState,
     type PrairieGameState
 } from '../model/gameState.js'
 import { HydratedPrairiePlayerState } from '../model/playerState.js'
+import { RAILROADS } from '../model/railroads.js'
+import { drawDeckCounts, personalHand, startingCash } from '../model/setup.js'
 import { PrairieColors } from './colors.js'
 import { MachineState } from './states.js'
 
@@ -29,12 +33,18 @@ export class PrairieGameInitializer
         state: UninitializedGameState,
         assignment?: StartingPositionAssignment
     ): HydratedPrairieGameState {
+        const playerCount = game.players.length
         const prng = new Prng(state.prng)
         const colors = [...PrairieColors]
         shuffle(colors, prng.random)
         const players = game.players.map(
             (player, index) =>
-                new HydratedPrairiePlayerState({ playerId: player.id, color: colors[index] })
+                new HydratedPrairiePlayerState({
+                    playerId: player.id,
+                    color: colors[index],
+                    cash: startingCash(playerCount),
+                    hand: personalHand(playerCount)
+                })
         )
         const turnManager = HydratedTurnManager.generate(players, prng.random, assignment)
         const prairieState: PrairieGameState = Object.assign(state, {
@@ -45,7 +55,14 @@ export class PrairieGameInitializer
             }),
             machineState: MachineState.Bidding,
             turnManager,
-            prairieRevision: CURRENT_PRAIRIE_REVISION
+            prairieRevision: CURRENT_PRAIRIE_REVISION,
+            railroads: RAILROADS.map((railroad) => ({ id: railroad.id, treasury: 0, owners: [] })),
+            track: [],
+            westernBuilds: [],
+            grown: [],
+            drawDeck: HydratedDrawDeck.fromCounts(drawDeckCounts(playerCount)),
+            used: noCards(),
+            dividendsPlayed: 0
         })
         return new HydratedPrairieGameState(prairieState)
     }
