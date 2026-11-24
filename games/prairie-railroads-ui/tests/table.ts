@@ -25,7 +25,9 @@ export const SCENARIOS = [
     'Offer stock drawn card',
     'Offer stock auction',
     'Own share auction',
-    'Game end'
+    'Game end',
+    'Game end out of cards',
+    'Game end tied'
 ]
 
 const pageErrors = new WeakMap<Page, string[]>()

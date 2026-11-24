@@ -15,11 +15,15 @@ import {
 } from '@tabletop/frontend-components'
 import {
     AuctionKind,
+    CARD_TOTALS,
+    CardKind,
+    GameEnd,
     HydratedDelegateBuild,
     HydratedPrairieGameState,
     MachineState,
     PRAIRIE_MAP,
     PrairieRuntime,
+    isFinalPayoff,
     type PrairieProjectedState
 } from '@tabletop/prairie-railroads'
 // The logic package's random legal player and test game, to reach positions on whichever map
@@ -108,19 +112,60 @@ export function tableWhere(
     throw Error('No random game reached the position')
 }
 
-// The first random game, of the given player count, played to its end.
-export function finishedTable(count = 4): PlayedTable {
-    for (let moveSeed = 1; moveSeed <= MOVE_STREAMS; moveSeed++) {
-        const random = getPrng(moveSeed)
-        let table = startTable(count, (state) => state)
-        for (let step = 0; step < STEP_LIMIT && table.state.result === undefined; step++) {
-            table = played(table, randomAction(hydrated(table), random, step))
-        }
-        if (table.state.result !== undefined) {
-            return table
+// The first random game, of the given player counts and from the prepared start, played to an
+// end that holds; more move streams widen the search for a rare end.
+export function finishedTableWhere(
+    holds: (table: PlayedTable) => boolean,
+    {
+        counts = [3, 4, 5],
+        prepare = (state) => state,
+        streams = MOVE_STREAMS
+    }: { counts?: readonly number[]; prepare?: Prepare; streams?: number } = {}
+): PlayedTable {
+    for (const count of counts) {
+        for (let moveSeed = 1; moveSeed <= streams; moveSeed++) {
+            const random = getPrng(moveSeed)
+            let table = startTable(count, prepare)
+            for (let step = 0; step < STEP_LIMIT && table.state.result === undefined; step++) {
+                table = played(table, randomAction(hydrated(table), random, step))
+            }
+            if (table.state.result !== undefined && holds(table)) {
+                return table
+            }
         }
     }
-    throw Error('No random game finished')
+    throw Error('No random game finished that way')
+}
+
+// The first random game, of the given player count, played to its end.
+export function finishedTable(count = 4): PlayedTable {
+    return finishedTableWhere(() => true, { counts: [count] })
+}
+
+// Every Pay Dividends card but the last has been played, so the first one played ends the game.
+function lastDividendNext(state: PrairieProjectedState): PrairieProjectedState {
+    return { ...state, dividendsPlayed: CARD_TOTALS[CardKind.PayDividends] - 1 }
+}
+
+// A finished game whose most money is held by more than one player.
+export function tiedFinishedTable(): PlayedTable {
+    return finishedTableWhere((table) => table.state.winningPlayerIds.length > 1, {
+        prepare: lastDividendNext,
+        streams: 40
+    })
+}
+
+// Nothing is left to draw from the start, so a turn player runs out of cards.
+function noDrawDeck(state: PrairieProjectedState): PrairieProjectedState {
+    return { ...state, drawDeck: { ...state.drawDeck, items: [], remaining: 0 } }
+}
+
+// A game that ended because its turn player had no card to play and nothing to draw.
+export function outOfCardsTable(): PlayedTable {
+    return finishedTableWhere(
+        (table) => table.actions.findLast(isFinalPayoff)?.metadata?.end === GameEnd.OutOfCards,
+        { prepare: noDrawDeck }
+    )
 }
 
 // A new shareholder lays their railroad's free first segment, with a choice of segments.

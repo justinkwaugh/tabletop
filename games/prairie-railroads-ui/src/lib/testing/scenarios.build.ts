@@ -17,9 +17,11 @@ import {
     freeBuildTable,
     growthChoiceTable,
     loneRailroadTable,
+    outOfCardsTable,
     railroadChoiceTable,
     shareOfferTable,
     tableWhere,
+    tiedFinishedTable,
     westernBuildTable,
     type PlayedTable
 } from './sessionHarness.js'
@@ -177,6 +179,8 @@ describe('the harness scenarios', () => {
         save('offer-stock-auction', offerAuctionTable(false))
         save('own-share-auction', offerAuctionTable(true))
         save('game-end', finishedTable())
+        save('game-end-out-of-cards', outOfCardsTable())
+        save('game-end-tied', tiedFinishedTable())
         expect(true).toBe(true)
     })
 })

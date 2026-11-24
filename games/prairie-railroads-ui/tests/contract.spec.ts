@@ -571,17 +571,25 @@ test('15. History', async ({ page }) => {
     await expect(header(page)).not.toHaveText('History')
 })
 
-test('16. Game end', async ({ page }) => {
-    await openScenario(page, 'Game end')
-    const end = await session(page, (s) => {
+// The finished game's winners, and its players by final cash with their places: equal cash
+// shares a place.
+function finalStanding(page: Page) {
+    return session(page, (s) => {
         const ranked = s.gameState.players
             .map((player) => ({ name: s.getPlayerName(player.playerId), cash: player.cash }))
             .toSorted((a, b) => b.cash - a.cash)
         return {
             winners: s.gameState.winningPlayerIds.map((playerId) => s.getPlayerName(playerId)),
-            ranked
+            ranked: ranked.map((row) => ({
+                ...row,
+                place: ranked.findIndex((other) => other.cash === row.cash) + 1
+            }))
         }
     })
+}
+
+async function expectGameEndPanel(page: Page, endLabel: string) {
+    const end = await finalStanding(page)
     await expect(header(page)).toHaveText('End of game')
     const panel = actionArea(page)
     await expect(panel.locator('h2')).toHaveText(
@@ -590,10 +598,58 @@ test('16. Game end', async ({ page }) => {
             : `${end.winners[0]} wins`,
         { useInnerText: true }
     )
+    await expect(panel.locator('.reason')).toHaveText(endLabel)
+    await expect(panel.locator('.ranking li .place')).toHaveText(
+        end.ranked.map((row) => `${row.place}.`)
+    )
     await expect(panel.locator('.ranking li .seat')).toHaveText(end.ranked.map((row) => row.name))
     await expect(panel.locator('.ranking li b')).toHaveText(end.ranked.map((row) => `$${row.cash}`))
     await expect(table(page).locator('.railroads').first()).toContainText('Final payoff')
     await expect(table(page).getByText('Final score').first()).toBeAttached()
+    return end
+}
+
+test('16. Game end: the winner, the cash ranking and the eighth Pay Dividends as the end', async ({
+    page
+}) => {
+    await openScenario(page, 'Game end')
+    const end = await expectGameEndPanel(page, 'Eighth Pay Dividends')
+    expect(end.winners).toHaveLength(1)
+})
+
+test('16. Game end: out of cards is named as the end', async ({ page }) => {
+    await openScenario(page, 'Game end out of cards')
+    await expectGameEndPanel(page, 'Out of cards')
+})
+
+test('16. Game end: players tied on the most money share the win and are ranked equal first', async ({
+    page
+}) => {
+    await openScenario(page, 'Game end tied')
+    const end = await expectGameEndPanel(page, 'Eighth Pay Dividends')
+    expect(end.winners.length).toBeGreaterThan(1)
+    await expect(actionArea(page).locator('h2')).toContainText('share the win')
+    const leaders = end.ranked.slice(0, end.winners.length)
+    expect(leaders.map((row) => row.name).toSorted()).toEqual(end.winners.toSorted())
+    expect(leaders.map((row) => row.place)).toEqual(end.winners.map(() => 1))
+})
+
+// The platform lets an Undo reopen a finished game that is not a tournament's, as South African
+// Railroads does: Undo stays on the end screen while the last action may be undone. The tied
+// game ended on a Pay Dividends played from hand; the other ended on a drawn one, and a draw
+// is never undone.
+test('16. Game end: Undo stays while the ending card may be taken back, and reopens the game', async ({
+    page
+}) => {
+    await openScenario(page, 'Game end')
+    await expect(header(page)).toHaveText('End of game')
+    await expect(undo(page)).toHaveCount(0)
+
+    await openScenario(page, 'Game end tied')
+    await expect(undo(page)).toBeVisible()
+    await press(page, undo(page))
+    await expect.poll(() => session(page, (s) => s.gameState.result)).toBeUndefined()
+    await expect(header(page)).not.toHaveText('End of game')
 })
 
 test('18. No rules text in any scenario', async ({ page }) => {

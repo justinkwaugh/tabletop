@@ -6,7 +6,7 @@
 
     const gameSession = getGameSession()
 
-    const view = $derived(gameEndView(gameSession.gameState))
+    const view = $derived(gameEndView(gameSession.gameState, gameSession.actions))
     const reader = $derived({
         viewerId: gameSession.myPlayerId,
         nameOf: (playerId: string) => gameSession.getPlayerName(playerId)
@@ -19,7 +19,7 @@
     {:else}
         <h2>
             {#each view.winnerIds as winnerId, index (winnerId)}
-                {#if index > 0}<span> and </span>{/if}<span
+                {#if index > 0}<span>{' and '}</span>{/if}<span
                     class="seat"
                     style:--seat={gameSession.colors.getPlayerUiColor(winnerId)}
                     >{playerLabel(winnerId, index, reader)}</span
@@ -27,6 +27,7 @@
             {/each}
             {winVerb(view.winnerIds, gameSession.myPlayerId)}
         </h2>
+        {#if view.endLabel}<p class="reason">{view.endLabel}</p>{/if}
         <ol class="ranking" aria-label="Final cash">
             {#each view.ranking as row (row.playerId)}
                 <li>
@@ -55,6 +56,13 @@
         margin: 0;
         font-size: 22px;
         font-weight: 800;
+    }
+
+    .reason {
+        margin: -4px 0 0;
+        color: var(--pr-ink-soft);
+        font-size: 14px;
+        font-weight: 600;
     }
 
     .ranking {
