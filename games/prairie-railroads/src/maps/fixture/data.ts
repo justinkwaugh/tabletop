@@ -1,0 +1,112 @@
+import { CityKind, RailroadId, type MapDefinition } from '../types.js'
+
+// A small invented network for specs, standing in until the Kansas board is transcribed.
+export const FIXTURE_MAP: MapDefinition = {
+    name: 'Fixture',
+    cities: [
+        {
+            id: 'ash',
+            name: 'Ash',
+            kind: CityKind.Start,
+            position: { row: 'A', column: 1 },
+            baseIncome: 0,
+            grownIncome: 0
+        },
+        {
+            id: 'birch',
+            name: 'Birch',
+            kind: CityKind.Town,
+            position: { row: 'A', column: 2 },
+            baseIncome: 1,
+            grownIncome: 2
+        },
+        {
+            id: 'cedar',
+            name: 'Cedar',
+            kind: CityKind.City,
+            position: { row: 'A', column: 3 },
+            baseIncome: 2,
+            grownIncome: 3
+        },
+        {
+            id: 'dogwood',
+            name: 'Dogwood',
+            kind: CityKind.Town,
+            position: { row: 'B', column: 2 },
+            baseIncome: 1,
+            grownIncome: 2
+        },
+        {
+            id: 'elm',
+            name: 'Elm',
+            kind: CityKind.City,
+            position: { row: 'B', column: 3 },
+            baseIncome: 3,
+            grownIncome: 4
+        },
+        {
+            id: 'fir',
+            name: 'Fir',
+            kind: CityKind.Town,
+            position: { row: 'B', column: 4 },
+            baseIncome: 2,
+            grownIncome: 3
+        },
+        {
+            id: 'gum',
+            name: 'Gum',
+            kind: CityKind.Town,
+            position: { row: 'C', column: 4 },
+            baseIncome: 1,
+            grownIncome: 2
+        },
+        {
+            id: 'hazel',
+            name: 'Hazel',
+            kind: CityKind.Town,
+            position: { row: 'C', column: 1 },
+            baseIncome: 2,
+            grownIncome: 3
+        },
+        {
+            id: 'juniper',
+            name: 'Juniper',
+            kind: CityKind.Start,
+            position: { row: 'C', column: 5 },
+            baseIncome: 0,
+            grownIncome: 0
+        }
+    ],
+    links: [
+        { id: 'ash-birch', ends: ['ash', 'birch'] },
+        { id: 'birch-cedar', ends: ['birch', 'cedar'] },
+        { id: 'birch-dogwood', ends: ['birch', 'dogwood'] },
+        { id: 'cedar-elm', ends: ['cedar', 'elm'] },
+        { id: 'dogwood-elm', ends: ['dogwood', 'elm'] },
+        { id: 'elm-fir', ends: ['elm', 'fir'], oneWayFrom: 'elm' },
+        { id: 'fir-gum', ends: ['fir', 'gum'] },
+        { id: 'gum-hazel', ends: ['gum', 'hazel'], oneWayFrom: 'hazel' },
+        { id: 'ash-hazel', ends: ['ash', 'hazel'] },
+        { id: 'gum-juniper', ends: ['gum', 'juniper'] }
+    ],
+    growthChart: [
+        { roll: 11, primaryId: 'birch', secondaryId: 'cedar' },
+        { roll: 12, primaryId: 'cedar', secondaryId: 'elm' },
+        { roll: 13, primaryId: 'elm', secondaryId: 'fir' },
+        { roll: 14, primaryId: 'fir', secondaryId: 'gum' },
+        { roll: 15, primaryId: 'gum', secondaryId: 'hazel' },
+        { roll: 16, primaryId: 'hazel', secondaryId: 'dogwood' }
+    ],
+    westernBuildBoxes: [
+        { id: 'west-a', linkId: 'ash-birch' },
+        { id: 'west-c', linkId: 'ash-hazel' }
+    ],
+    freeFirstBuilds: {
+        [RailroadId.CRIP]: { originIds: ['ash'], destinationIds: ['birch'] },
+        [RailroadId.ATSF]: { originIds: ['ash'], destinationIds: ['hazel'] },
+        [RailroadId.KP]: { originIds: ['juniper'] },
+        [RailroadId.MKT]: { originIds: ['juniper', 'ash'] },
+        [RailroadId.SLSF]: { originIds: ['hazel', 'juniper'] },
+        [RailroadId.MP]: { originIds: ['ash', 'juniper', 'hazel'] }
+    }
+}

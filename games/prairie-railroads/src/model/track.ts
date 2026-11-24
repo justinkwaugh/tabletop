@@ -1,0 +1,133 @@
+import type { PrairieMap } from '../maps/prairieMap.js'
+import type { LinkDefinition, RailroadId } from '../maps/types.js'
+import { CUBES_PER_RAILROAD } from './railroads.js'
+import type { BuiltLink, BuiltWesternBuild } from './railroadState.js'
+import { WESTERN_BUILD_VALUE } from './westernBuilds.js'
+
+export const LINK_COST = 5
+export const DOUBLE_LINK_COST = 15
+export const LINK_VALUE = 5
+
+export type TrackState = {
+    map: PrairieMap
+    track: readonly BuiltLink[]
+    westernBuilds: readonly BuiltWesternBuild[]
+}
+
+export type DoubleBuild = readonly [string, string]
+
+export function railroadLinkIds(state: TrackState, railroadId: RailroadId): string[] {
+    return state.track
+        .filter((built) => built.railroadId === railroadId)
+        .map((built) => built.linkId)
+}
+
+export function railroadWesternBuildIds(state: TrackState, railroadId: RailroadId): string[] {
+    return state.westernBuilds
+        .filter((built) => built.railroadId === railroadId)
+        .map((built) => built.boxId)
+}
+
+export function railroadCities(state: TrackState, railroadId: RailroadId): Set<string> {
+    return new Set(
+        railroadLinkIds(state, railroadId).flatMap((linkId) => state.map.link(linkId).ends)
+    )
+}
+
+export function isLinkBuilt(state: TrackState, linkId: string): boolean {
+    return state.track.some((built) => built.linkId === linkId)
+}
+
+export function linkOwner(state: TrackState, linkId: string): RailroadId | undefined {
+    return state.track.find((built) => built.linkId === linkId)?.railroadId
+}
+
+// Every cube but the income marker goes on a segment or a Western Build.
+export function cubesLeft(state: TrackState, railroadId: RailroadId): number {
+    return (
+        CUBES_PER_RAILROAD -
+        railroadLinkIds(state, railroadId).length -
+        railroadWesternBuildIds(state, railroadId).length
+    )
+}
+
+export function singleBuilds(state: TrackState, railroadId: RailroadId): string[] {
+    const network = railroadCities(state, railroadId)
+    return state.map.links
+        .filter(
+            (candidate) =>
+                !isLinkBuilt(state, candidate.id) &&
+                candidate.ends.some(
+                    (end) => network.has(end) && state.map.isOneWayFrom(candidate, end)
+                )
+        )
+        .map((candidate) => candidate.id)
+}
+
+// Two consecutive segments in one line, each into a city the railroad has not reached.
+export function doubleBuilds(state: TrackState, railroadId: RailroadId): DoubleBuild[] {
+    const network = railroadCities(state, railroadId)
+    const builds: DoubleBuild[] = []
+    for (const firstId of singleBuilds(state, railroadId)) {
+        const first = state.map.link(firstId)
+        for (const middle of first.ends) {
+            if (network.has(middle)) {
+                continue
+            }
+            for (const second of state.map.links) {
+                if (isSecondOfDouble(state, network, first, middle, second)) {
+                    builds.push([firstId, second.id])
+                }
+            }
+        }
+    }
+    return builds
+}
+
+function isSecondOfDouble(
+    state: TrackState,
+    network: Set<string>,
+    first: LinkDefinition,
+    middle: string,
+    second: LinkDefinition
+): boolean {
+    return (
+        second.id !== first.id &&
+        second.ends.includes(middle) &&
+        !isLinkBuilt(state, second.id) &&
+        state.map.isOneWayFrom(second, middle) &&
+        !network.has(state.map.otherEnd(second, middle))
+    )
+}
+
+export function isDoubleBuild(
+    state: TrackState,
+    railroadId: RailroadId,
+    linkIds: readonly string[]
+): boolean {
+    return doubleBuilds(state, railroadId).some(
+        ([first, second]) => first === linkIds[0] && second === linkIds[1]
+    )
+}
+
+// One railroad per box and one box per railroad, beside a segment the railroad has built.
+export function westernBuildBoxes(state: TrackState, railroadId: RailroadId): string[] {
+    if (railroadWesternBuildIds(state, railroadId).length > 0) {
+        return []
+    }
+    const links = new Set(railroadLinkIds(state, railroadId))
+    return state.map.westernBuildBoxes
+        .filter(
+            (box) =>
+                links.has(box.linkId) &&
+                !state.westernBuilds.some((built) => built.boxId === box.id)
+        )
+        .map((box) => box.id)
+}
+
+export function trackValue(state: TrackState, railroadId: RailroadId): number {
+    return (
+        railroadLinkIds(state, railroadId).length * LINK_VALUE +
+        railroadWesternBuildIds(state, railroadId).length * WESTERN_BUILD_VALUE
+    )
+}

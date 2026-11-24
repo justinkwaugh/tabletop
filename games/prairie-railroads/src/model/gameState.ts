@@ -10,15 +10,41 @@ import {
     type RandomState
 } from '@tabletop/common'
 import { MachineState } from '../definition/states.js'
+import { PRAIRIE_MAP } from '../maps/maps.js'
+import type { PrairieMap } from '../maps/prairieMap.js'
 import type { RailroadId } from '../maps/types.js'
 import { ShareAuction } from './auction.js'
-import { CardCounts } from './cards.js'
+import { CARD_TOTALS, CardCounts, CardKind } from './cards.js'
 import { DrawDeck, HydratedDrawDeck } from './drawDeck.js'
+import {
+    cityIncome,
+    dividendPerShare,
+    finalPayoffPerShare,
+    growthIncomeGains,
+    linkIncome,
+    minimumBid,
+    railroadIncome,
+    type IncomeGain
+} from './economy.js'
 import { HydratedPrairiePlayerState, PrairiePlayerState } from './playerState.js'
+import { SHARES_PER_RAILROAD } from './railroads.js'
 import { BuiltLink, BuiltWesternBuild, RailroadState } from './railroadState.js'
+import {
+    DOUBLE_LINK_COST,
+    LINK_COST,
+    cubesLeft,
+    doubleBuilds,
+    singleBuilds,
+    trackValue,
+    westernBuildBoxes,
+    type DoubleBuild
+} from './track.js'
 import { CardInPlay, Delegation, FreeBuildDue, Growth } from './turn.js'
+import { westernBuildCost } from './westernBuilds.js'
 
 export const CURRENT_PRAIRIE_REVISION = 1
+
+export type ShareHolding = { railroadId: RailroadId; shares: number }
 
 export type PrairieGameState = Type.Static<typeof PrairieGameState>
 export const PrairieGameState = Type.Object({
@@ -79,15 +105,183 @@ export class HydratedPrairieGameState
         this.drawDeck = new HydratedDrawDeck(data.drawDeck)
     }
 
+    get map(): PrairieMap {
+        return PRAIRIE_MAP
+    }
+
     railroad(railroadId: RailroadId): RailroadState {
         const railroad = this.railroads.find((candidate) => candidate.id === railroadId)
         assertExists(railroad, `Unknown railroad ${railroadId}`)
         return railroad
     }
 
+    // A railroad opens when its first share is sold.
+    isOpen(railroadId: RailroadId): boolean {
+        return this.railroad(railroadId).owners.length > 0
+    }
+
     turnPlayerId(): string {
         const playerId = this.turnManager.currentTurn()?.playerId
         assertExists(playerId, 'No turn in progress')
         return playerId
+    }
+
+    cityIncome(cityId: string): number {
+        return cityIncome(this, cityId)
+    }
+
+    buildIncomeGain(linkId: string): number {
+        return linkIncome(this, linkId)
+    }
+
+    growthIncomeGains(cityId: string): IncomeGain[] {
+        return growthIncomeGains(this, cityId)
+    }
+
+    income(railroadId: RailroadId): number {
+        return railroadIncome(this, railroadId)
+    }
+
+    value(railroadId: RailroadId): number {
+        return trackValue(this, railroadId)
+    }
+
+    minimumBid(railroadId: RailroadId): number {
+        return minimumBid(this.value(railroadId))
+    }
+
+    sharesHeld(railroadId: RailroadId, playerId: string): number {
+        return this.railroad(railroadId).owners.filter((owner) => owner === playerId).length
+    }
+
+    unsoldShares(railroadId: RailroadId): number {
+        return SHARES_PER_RAILROAD - this.railroad(railroadId).owners.length
+    }
+
+    holdings(playerId: string): ShareHolding[] {
+        return this.railroads
+            .map((railroad) => ({
+                railroadId: railroad.id,
+                shares: this.sharesHeld(railroad.id, playerId)
+            }))
+            .filter((holding) => holding.shares > 0)
+    }
+
+    // Most shares, or tied for most.
+    controllers(railroadId: RailroadId): string[] {
+        const counts = this.players.map((player) => ({
+            playerId: player.playerId,
+            shares: this.sharesHeld(railroadId, player.playerId)
+        }))
+        const most = Math.max(...counts.map((count) => count.shares))
+        return most === 0
+            ? []
+            : counts.filter((count) => count.shares === most).map((count) => count.playerId)
+    }
+
+    controls(railroadId: RailroadId, playerId: string): boolean {
+        return this.controllers(railroadId).includes(playerId)
+    }
+
+    cubesLeft(railroadId: RailroadId): number {
+        return cubesLeft(this, railroadId)
+    }
+
+    singleBuilds(railroadId: RailroadId): string[] {
+        return this.cubesLeft(railroadId) >= 1 && this.railroad(railroadId).treasury >= LINK_COST
+            ? singleBuilds(this, railroadId)
+            : []
+    }
+
+    doubleBuilds(railroadId: RailroadId): DoubleBuild[] {
+        return this.cubesLeft(railroadId) >= 2 &&
+            this.railroad(railroadId).treasury >= DOUBLE_LINK_COST
+            ? doubleBuilds(this, railroadId)
+            : []
+    }
+
+    westernBuildCost(): number {
+        return westernBuildCost(this.westernBuilds.length)
+    }
+
+    westernBuildOptions(railroadId: RailroadId): string[] {
+        return this.cubesLeft(railroadId) >= 1 &&
+            this.railroad(railroadId).treasury >= this.westernBuildCost()
+            ? westernBuildBoxes(this, railroadId)
+            : []
+    }
+
+    // A drawn Construct Track builds a single segment only; a personal one may also make a
+    // Western Build, the only build that needs no open segment.
+    canBuild(railroadId: RailroadId, singleOnly: boolean): boolean {
+        return (
+            this.isOpen(railroadId) &&
+            (this.singleBuilds(railroadId).length > 0 ||
+                (!singleOnly && this.westernBuildOptions(railroadId).length > 0))
+        )
+    }
+
+    buildableRailroads(singleOnly: boolean): RailroadId[] {
+        return this.railroads
+            .map((railroad) => railroad.id)
+            .filter((railroadId) => this.canBuild(railroadId, singleOnly))
+    }
+
+    // The railroads the player may build with directly; empty when they must hand the build
+    // to the controller of another railroad.
+    ownBuildableRailroads(playerId: string, singleOnly: boolean): RailroadId[] {
+        return this.buildableRailroads(singleOnly).filter((railroadId) =>
+            this.controls(railroadId, playerId)
+        )
+    }
+
+    builderRailroads(playerId: string, singleOnly: boolean): RailroadId[] {
+        if (this.delegation) {
+            return this.delegation.builderId === playerId ? [this.delegation.railroadId] : []
+        }
+        return this.ownBuildableRailroads(playerId, singleOnly)
+    }
+
+    dividendPerShare(railroadId: RailroadId): number {
+        return dividendPerShare(this.income(railroadId))
+    }
+
+    // The shares sold are those held by players.
+    finalPayoffPerShare(railroadId: RailroadId): number {
+        return finalPayoffPerShare(
+            this.value(railroadId),
+            this.income(railroadId),
+            this.railroad(railroadId).owners.length
+        )
+    }
+
+    // The last Pay Dividends card pays the final payoff instead of a dividend.
+    isFinalPayoffNext(): boolean {
+        return this.dividendsPlayed >= CARD_TOTALS[CardKind.PayDividends] - 1
+    }
+
+    nextDividendPerShare(railroadId: RailroadId): number {
+        return this.isFinalPayoffNext()
+            ? this.finalPayoffPerShare(railroadId)
+            : this.dividendPerShare(railroadId)
+    }
+
+    nextDividend(playerId: string): number {
+        return this.holdings(playerId).reduce(
+            (sum, holding) => sum + holding.shares * this.nextDividendPerShare(holding.railroadId),
+            0
+        )
+    }
+
+    // Cash if the game ended now; once it has ended, the final payoff is already in cash.
+    projectedFinalCash(playerId: string): number {
+        const cash = this.getPlayerState(playerId).cash
+        if (this.result) {
+            return cash
+        }
+        return this.holdings(playerId).reduce(
+            (sum, holding) => sum + holding.shares * this.finalPayoffPerShare(holding.railroadId),
+            cash
+        )
     }
 }
