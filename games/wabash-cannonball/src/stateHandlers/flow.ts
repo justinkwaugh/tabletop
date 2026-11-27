@@ -1,6 +1,7 @@
 import { OPENING_AUCTION_ORDER } from '../components/railroads.js'
 import { MachineState } from '../definition/states.js'
 import { ShareAuctionKind, type HydratedWabashGameState } from '../model/gameState.js'
+import { nextTurnEvent } from '../model/events.js'
 import { sharesSold } from '../model/network.js'
 import { openShareAuction, type ShareSale } from '../model/shareAuction.js'
 
@@ -25,6 +26,11 @@ function afterOpeningSale(state: HydratedWabashGameState, buyerId: string): Mach
 }
 
 export function afterDecision(state: HydratedWabashGameState): MachineState {
+    return nextTurnEvent(state) === undefined ? endTurn(state) : MachineState.ResolvingEvents
+}
+
+// Turn: play passes to the player on the left.
+export function endTurn(state: HydratedWabashGameState): MachineState {
     state.turnManager.endTurn(state.actionCount)
     return MachineState.ChoosingDecision
 }
