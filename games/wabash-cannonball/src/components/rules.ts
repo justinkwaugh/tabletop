@@ -1,0 +1,49 @@
+import { assert, assertExists } from '@tabletop/common'
+import { DETROIT, PITTSBURGH, WHEELING } from './map.js'
+
+export enum Decision {
+    Capitalization = 'Capitalization',
+    Development = 'Development',
+    Expansion = 'Expansion'
+}
+
+export const DECISIONS: readonly Decision[] = [
+    Decision.Capitalization,
+    Decision.Development,
+    Decision.Expansion
+]
+
+export const DECISION_STEPS_TO_END: Readonly<Record<Decision, number>> = {
+    [Decision.Capitalization]: 3,
+    [Decision.Development]: 4,
+    [Decision.Expansion]: 5
+}
+
+export const INDUSTRIAL_CITIES = [DETROIT, WHEELING, PITTSBURGH] as const
+export type IndustrialCity = (typeof INDUSTRIAL_CITIES)[number]
+
+export const INDUSTRIAL_CITY_TRACKS: Readonly<Record<IndustrialCity, readonly number[]>> = {
+    [DETROIT]: [1, 2, 3, 4, 5, 6, 7, 8],
+    [WHEELING]: [3, 4, 5, 6],
+    [PITTSBURGH]: [4, 6, 8]
+}
+
+export const DEVELOPMENT_CUBES = 20
+
+export const MIN_PLAYERS = 2
+export const MAX_PLAYERS = 6
+const STARTING_CASH_TO_SHARE = 120
+
+export function startingCash(playerCount: number): number {
+    assert(
+        playerCount >= MIN_PLAYERS && playerCount <= MAX_PLAYERS,
+        `Wabash Cannonball has no setup for ${playerCount} players`
+    )
+    return STARTING_CASH_TO_SHARE / playerCount
+}
+
+export function industrialIncome(city: IndustrialCity, step: number): number {
+    const income = INDUSTRIAL_CITY_TRACKS[city][step]
+    assertExists(income, `${city} has no step ${step}`)
+    return income
+}
