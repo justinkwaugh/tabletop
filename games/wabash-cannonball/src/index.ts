@@ -1,5 +1,6 @@
 export * from './actions/awardShare.js'
 export * from './actions/capitalize.js'
+export * from './actions/develop.js'
 export * from './actions/passBid.js'
 export * from './actions/placeBid.js'
 export * from './definition/actions.js'

@@ -6,18 +6,7 @@ import { Decision } from '../components/rules.js'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { ShareAuctionKind } from '../model/gameState.js'
-import { Table } from '../testing/table.js'
-
-function openedTable(): Table {
-    const table = new Table(4)
-    table.playInitialAuctions({
-        [RailroadId.PA]: [table.seat(0), 7],
-        [RailroadId.BO]: [table.seat(1), 6],
-        [RailroadId.CO]: [table.seat(2), 5],
-        [RailroadId.NYC]: [table.seat(3), 8]
-    })
-    return table
-}
+import { openedTable, type Table } from '../testing/table.js'
 
 function capitalize(table: Table, railroadId?: RailroadId) {
     return table.act(table.active, {

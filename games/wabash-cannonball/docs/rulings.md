@@ -20,7 +20,7 @@ The decisions taken where the printed rules are silent or leave a gap, as implem
 
 ## Decisions
 
-- **A Decision whose marker is not in End may be taken even when it can do nothing.** Its marker moves one box first; then no share need be offered, no hex developed and no railroad chosen to build. Tests: `actions/capitalize.spec.ts` "may take Capitalization and offer no share" (rulings: taking a Decision and doing nothing).
+- **A Decision whose marker is not in End may be taken even when it can do nothing.** Its marker moves one box first; then no share need be offered, no hex developed and no railroad chosen to build. Tests: `actions/capitalize.spec.ts` "may take Capitalization and offer no share"; `actions/develop.spec.ts` "may be taken with no hex developed (rulings: taking a Decision and doing nothing)".
 
 ## Track
 
@@ -31,13 +31,13 @@ The decisions taken where the printed rules are silent or leave a gap, as implem
 
 ## Income
 
-- **A mine adds 1 income when a railroad enters it, and 2 more when it is developed.** A mine is developed only once a railroad is in it, so no railroad ever enters a developed mine. Tests: `model/network.spec.ts` "is 1 for a mine (rulings: mine income)"; `model/development.spec.ts` "gives the railroad in a mine 2 more income (rulings: mine income)".
+- **A mine adds 1 income when a railroad enters it, and 2 more when it is developed.** A mine is developed only once a railroad is in it, so no railroad ever enters a developed mine. Tests: `model/network.spec.ts` "is 1 for a mine (rulings: mine income)"; `model/development.spec.ts` "gives the railroad in a mine 2 more income (rulings: mine income)"; `actions/develop.spec.ts` "gives the railroad in a developed mine 2 more income (rulings: mine income)".
 - **A railroad entering a developed city gains its developed income.** Tests: `model/network.spec.ts` "is a city’s undeveloped income, or its developed income once it is developed (rulings: entering a developed city)".
 
 ## Development
 
 - **An industrial city may be developed by a Decision only when a railroad is in it.** Detroit's step after General Dividends needs no railroad there. Tests: `model/development.spec.ts` "is an industrial city only with a railroad in it (rulings: developing an industrial city)", "gives every railroad in Detroit 1 more income".
-- **Developing a timber pays $2 from the bank into the treasury of the railroad there.** A timber holds one railroad, so there is never more than one to pay. Tests: `model/development.spec.ts` "pays $2 into the treasury of the railroad in a timber, and no income (rulings: timber pays the railroad there)".
+- **Developing a timber pays $2 from the bank into the treasury of the railroad there.** A timber holds one railroad, so there is never more than one to pay. Tests: `model/development.spec.ts` "pays $2 into the treasury of the railroad in a timber, and no income (rulings: timber pays the railroad there)"; `actions/develop.spec.ts` "pays $2 into the treasury of the railroad in a developed timber (rulings: timber pays the railroad there)".
 
 ## Ending the game
 

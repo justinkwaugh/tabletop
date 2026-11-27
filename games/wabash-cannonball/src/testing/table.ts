@@ -6,7 +6,7 @@ import {
     type Game,
     type GameAction
 } from '@tabletop/common'
-import type { RailroadId } from '../components/railroads.js'
+import { RailroadId } from '../components/railroads.js'
 import { ActionType } from '../definition/actions.js'
 import { Definition } from '../definition/definition.js'
 import { WabashRuntime } from '../definition/runtime.js'
@@ -40,6 +40,19 @@ export function createGame(count: number, seed = 11): Game {
 type ActionFields = Record<string, unknown> & { type: ActionType }
 
 export type OpeningPrices = Partial<Record<RailroadId, [playerId: string, price: number]>>
+
+// Four players, each buying one opening share at its minimum; the first seat buys PA and
+// takes the first turn.
+export function openedTable(): Table {
+    const table = new Table(4)
+    table.playInitialAuctions({
+        [RailroadId.PA]: [table.seat(0), 7],
+        [RailroadId.BO]: [table.seat(1), 6],
+        [RailroadId.CO]: [table.seat(2), 5],
+        [RailroadId.NYC]: [table.seat(3), 8]
+    })
+    return table
+}
 
 export class Table {
     readonly game: Game

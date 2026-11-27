@@ -1,6 +1,7 @@
+import * as Type from 'typebox'
 import { assert, assertExists } from '@tabletop/common'
-import { DETROIT, HexKind, MAP_HEXES, mapHex, type HexId } from '../components/map.js'
-import type { RailroadId } from '../components/railroads.js'
+import { DETROIT, HexKind, MAP_HEXES, isMapHex, mapHex, type HexId } from '../components/map.js'
+import { RailroadId } from '../components/railroads.js'
 import {
     DEVELOPMENT_CUBES,
     INDUSTRIAL_CITY_TRACKS,
@@ -12,11 +13,14 @@ import {
 } from '../components/rules.js'
 import { isDeveloped, occupants, type BoardState } from './network.js'
 
-export type DevelopmentEffect = {
-    railroadId: RailroadId
-    income: number
-    treasury: number
-}
+export type DevelopmentEffect = Type.Static<typeof DevelopmentEffect>
+export const DevelopmentEffect = Type.Object({
+    railroadId: Type.Enum(RailroadId),
+    income: Type.Integer(),
+    treasury: Type.Integer()
+})
+
+const NEVER_DEVELOPED_KINDS: readonly HexKind[] = [HexKind.Farm, HexKind.Chicago, HexKind.StartCity]
 
 export function developmentCubesLeft(board: BoardState): number {
     return DEVELOPMENT_CUBES - board.developed.length
@@ -32,22 +36,27 @@ function industryStep(board: BoardState, city: IndustrialCity): number {
 }
 
 // Development: a hex with a railroad in it, each kind as the rules allow.
-export function isDevelopable(board: BoardState, hexId: HexId): boolean {
+export function developmentRefusal(board: BoardState, hexId: HexId): string | undefined {
+    if (!isMapHex(hexId)) {
+        return 'There is no such hex'
+    }
+    const kind = mapHex(hexId).kind
+    if (NEVER_DEVELOPED_KINDS.includes(kind)) {
+        return 'That hex is never developed'
+    }
     if (occupants(board, hexId).length === 0) {
-        return false
+        return 'No railroad has track there'
     }
-    switch (mapHex(hexId).kind) {
-        case HexKind.City:
-        case HexKind.Timber:
-        case HexKind.Mine:
-            return !isDeveloped(board, hexId)
-        case HexKind.IndustrialCity:
-            return industryHasNextBox(board, industrialCityAt(hexId))
-        case HexKind.Farm:
-        case HexKind.Chicago:
-        case HexKind.StartCity:
-            return false
+    if (kind === HexKind.IndustrialCity) {
+        return industryHasNextBox(board, industrialCityAt(hexId))
+            ? undefined
+            : 'That industrial city is at its last box'
     }
+    return isDeveloped(board, hexId) ? 'That hex is already developed' : undefined
+}
+
+export function isDevelopable(board: BoardState, hexId: HexId): boolean {
+    return developmentRefusal(board, hexId) === undefined
 }
 
 export function developableHexes(board: BoardState): HexId[] {
