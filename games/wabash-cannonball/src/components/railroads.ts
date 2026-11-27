@@ -112,6 +112,7 @@ export function startCityRailroad(hexId: HexId): RailroadId | undefined {
     return RAILROADS.find((railroad) => railroad.startHexId === hexId)?.id
 }
 
+// Rulings, buildable cubes: the start-city cube and the income marker are never built.
 export function buildableCubes(id: RailroadId): number {
     return railroadDefinition(id).cubes - START_CUBE_AND_INCOME_MARKER
 }

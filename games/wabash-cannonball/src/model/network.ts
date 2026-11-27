@@ -37,12 +37,13 @@ export function isDeveloped(board: BoardState, hexId: HexId): boolean {
     return board.developed.includes(hexId)
 }
 
-// The start-city cube is never built, so a railroad's own first hex uses no buildable cube.
+// Rulings, buildable cubes: a railroad's start-city cube is never built.
 export function cubesLeft(railroad: RailroadState): number {
     const built = Math.max(railroad.track.length - 1, 0)
     return buildableCubes(railroad.id) - built
 }
 
+// Expansion: what a hex adds to the income of a railroad there.
 export function hexIncome(board: BoardState, hexId: HexId): number {
     const hex = mapHex(hexId)
     switch (hex.kind) {
@@ -71,6 +72,7 @@ export function hexIncome(board: BoardState, hexId: HexId): number {
     }
 }
 
+// Expansion and Development: income is the sum of the hexes a railroad is in.
 export function railroadIncome(board: BoardState, id: RailroadId): number {
     return findRailroad(board, id).track.reduce((sum, hexId) => sum + hexIncome(board, hexId), 0)
 }

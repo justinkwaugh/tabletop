@@ -38,6 +38,7 @@ export const MIN_PLAYERS = 2
 export const MAX_PLAYERS = 6
 const STARTING_CASH_TO_SHARE = 120
 
+// Setup: each player starts with $120 divided by the number of players.
 export function startingCash(playerCount: number): number {
     assert(
         playerCount >= MIN_PLAYERS && playerCount <= MAX_PLAYERS,
@@ -46,6 +47,7 @@ export function startingCash(playerCount: number): number {
     return STARTING_CASH_TO_SHARE / playerCount
 }
 
+// Development: an industrial city pays the value of its box on its track.
 export function industrialIncome(city: IndustrialCity, step: number): number {
     const income = INDUSTRIAL_CITY_TRACKS[city][step]
     assertExists(income, `${city} has no step ${step}`)

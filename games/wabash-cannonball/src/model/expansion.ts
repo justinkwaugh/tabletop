@@ -11,12 +11,13 @@ import { cubesLeft, findRailroad, occupants, type BoardState } from './network.j
 
 const SINGLE_RAILROAD_KINDS: readonly HexKind[] = [HexKind.Timber, HexKind.Mine]
 
-// A timber or mine is entered only when empty, so it costs what it prints.
+// Expansion: a timber or mine is entered only when empty, so it costs what it prints.
 export function buildCost(board: BoardState, railroadId: RailroadId, hexId: HexId): number {
     const others = occupants(board, hexId).filter((id) => id !== railroadId)
     return printedCost(hexId) * (others.length + 1)
 }
 
+// Expansion: where a railroad may place its next track.
 export function canEnter(board: BoardState, railroadId: RailroadId, hexId: HexId): boolean {
     if (!isMapHex(hexId)) {
         return false
@@ -32,6 +33,7 @@ export function canEnter(board: BoardState, railroadId: RailroadId, hexId: HexId
     return !SINGLE_RAILROAD_KINDS.includes(kind) || occupants(board, hexId).length === 0
 }
 
+// Expansion: up to three track, paid from the treasury, while cubes last.
 export function canBuild(
     board: BoardState,
     railroadId: RailroadId,

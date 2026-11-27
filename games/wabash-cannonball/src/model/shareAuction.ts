@@ -3,8 +3,8 @@ import type { RailroadId } from '../components/railroads.js'
 import type { HydratedWabashGameState, ShareAuctionKind } from './gameState.js'
 import { findRailroad, railroadIncome, sharesSold, type BoardState } from './network.js'
 
-// Every auction's minimum is the railroad's dividend as if the offered share were sold,
-// rounded up: for an opening share that is the railroad's income.
+// Initial auctions and Capitalization: every auction's minimum is the railroad's dividend
+// as if the offered share were sold, rounded up; for an opening share, its income.
 export function minimumBid(board: BoardState, railroadId: RailroadId): number {
     const sold = sharesSold(findRailroad(board, railroadId))
     return Math.ceil(railroadIncome(board, railroadId) / (sold + 1))

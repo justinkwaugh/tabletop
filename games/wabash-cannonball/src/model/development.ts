@@ -31,6 +31,7 @@ function industryStep(board: BoardState, city: IndustrialCity): number {
     return industrialIncome(city, step + 1) - industrialIncome(city, step)
 }
 
+// Development: a hex with a railroad in it, each kind as the rules allow.
 export function isDevelopable(board: BoardState, hexId: HexId): boolean {
     if (occupants(board, hexId).length === 0) {
         return false
@@ -74,13 +75,14 @@ function gainPerRailroad(board: BoardState, hexId: HexId): Omit<DevelopmentEffec
     }
 }
 
+// Development: what each railroad in the developed hex gains.
 export function developmentEffects(board: BoardState, hexId: HexId): DevelopmentEffect[] {
     assert(isDevelopable(board, hexId), `${hexId} cannot be developed`)
     const gain = gainPerRailroad(board, hexId)
     return occupants(board, hexId).map((railroadId) => ({ railroadId, ...gain }))
 }
 
-// Detroit's step after General Dividends needs no railroad there.
+// General Dividends: Detroit's step needs no railroad there.
 export function detroitStepGains(board: BoardState): DevelopmentEffect[] {
     assert(industryHasNextBox(board, DETROIT), 'Detroit is at its last box')
     const income = industryStep(board, DETROIT)

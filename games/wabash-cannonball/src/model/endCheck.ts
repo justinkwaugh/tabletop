@@ -28,6 +28,7 @@ function isDetroitDeveloped(board: BoardState): boolean {
     return board.industry[DETROIT] === INDUSTRIAL_CITY_TRACKS[DETROIT].length - 1
 }
 
+// End of the game: the four conditions checked after General Dividends.
 export function endConditions(board: BoardState): EndCondition[] {
     const met: Record<EndCondition, boolean> = {
         [EndCondition.TrackBuilt]: railroadsOutOfTrack(board) >= RAILROADS_TO_END,
