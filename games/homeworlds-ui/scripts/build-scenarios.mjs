@@ -232,4 +232,30 @@ write(
         { stars: ['y1'], ships: [['g1', 'B']] }
     ])
 )
+// Alice's Large green at home has every power: red and blue from the stars, yellow from her
+// Small yellow, green from itself, and Bob's Small green there to capture.
+write(
+    'every-power',
+    'Every power',
+    position([
+        {
+            home: 'A',
+            stars: ['b1', 'r2'],
+            ships: [
+                ['g3', 'A'],
+                ['y1', 'A'],
+                ['g1', 'B']
+            ]
+        },
+        {
+            home: 'B',
+            stars: ['y3', 'b2'],
+            ships: [
+                ['g3', 'B'],
+                ['r1', 'B']
+            ]
+        },
+        { stars: ['y2'], ships: [['b1', 'A']] }
+    ])
+)
 console.log('Written to', OUT)
