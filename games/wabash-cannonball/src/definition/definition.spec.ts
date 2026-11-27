@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { GameVisibility } from '@tabletop/common'
 import { Definition } from './definition.js'
+import { WabashRuntime } from './runtime.js'
 import { WabashStateHandlers } from './stateHandlers.js'
 import { MachineState } from './states.js'
 
@@ -27,6 +28,15 @@ describe('the title', () => {
         expect(metadata.beta).toBe(true)
         expect(metadata.visibility).toBe(GameVisibility.Alpha)
         expect(metadata.version).toBe('0.1.0')
+    })
+
+    it('declares exploration, assigned seats, scoring, progression and visibility', () => {
+        expect(WabashRuntime.exploration).toBeDefined()
+        expect(WabashRuntime.initializer.supportsStartingPositions).toBe(true)
+        expect(WabashRuntime.scoring).toBeDefined()
+        expect(WabashRuntime.progression).toBeDefined()
+        expect(WabashRuntime.visibility.state).toBeDefined()
+        expect(WabashRuntime.visibility.actions).toBeDefined()
     })
 
     it('has a handler for every machine state', () => {
