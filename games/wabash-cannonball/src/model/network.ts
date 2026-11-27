@@ -33,6 +33,10 @@ export function sharesSold(railroad: RailroadState): number {
     return railroad.owners.length
 }
 
+export function sharesHeld(railroad: RailroadState, playerId: string): number {
+    return railroad.owners.filter((ownerId) => ownerId === playerId).length
+}
+
 export function isDeveloped(board: BoardState, hexId: HexId): boolean {
     return board.developed.includes(hexId)
 }

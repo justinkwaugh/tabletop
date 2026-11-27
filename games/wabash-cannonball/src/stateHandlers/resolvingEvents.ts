@@ -5,21 +5,30 @@ import {
     type MachineStateHandler
 } from '@tabletop/common'
 import type { ActionType } from '../definition/actions.js'
-import type { MachineState } from '../definition/states.js'
-import { nextTurnEvent } from '../model/events.js'
+import { MachineState } from '../definition/states.js'
+import { HydratedOpenWabash, OpenWabash, isOpenWabash } from '../actions/openWabash.js'
+import {
+    HydratedPayChicagoDividend,
+    PayChicagoDividend,
+    isPayChicagoDividend
+} from '../actions/payChicagoDividend.js'
+import { TurnEvent, nextTurnEvent } from '../model/events.js'
 import type { HydratedWabashGameState } from '../model/gameState.js'
+import { afterDecision } from './flow.js'
 
-// The events of a turn resolve here, one system action each, in the order nextTurnEvent
-// gives; until those actions exist the game waits here with nobody to act.
+type EventAction = HydratedPayChicagoDividend | HydratedOpenWabash
+
+// Turn: the events after a Decision resolve here, one system action each, in the order
+// nextTurnEvent gives.
 export class ResolvingEventsStateHandler implements MachineStateHandler<
-    HydratedAction,
+    EventAction,
     HydratedWabashGameState
 > {
     isValidAction(
-        _action: HydratedAction,
+        action: HydratedAction,
         _context: MachineContext<HydratedWabashGameState>
-    ): _action is HydratedAction {
-        return false
+    ): action is EventAction {
+        return isPayChicagoDividend(action) || isOpenWabash(action)
     }
 
     validActionsForPlayer(
@@ -31,14 +40,24 @@ export class ResolvingEventsStateHandler implements MachineStateHandler<
 
     enter(context: MachineContext<HydratedWabashGameState>) {
         const state = context.gameState
-        assertExists(nextTurnEvent(state), 'Events resolve only when one is due')
+        const event = nextTurnEvent(state)
+        assertExists(event, 'Events resolve only when one is due')
         state.activePlayerIds = []
+        switch (event) {
+            case TurnEvent.ChicagoDividend:
+                context.addSystemAction(PayChicagoDividend, {})
+                return
+            case TurnEvent.WabashOpening:
+                context.addSystemAction(OpenWabash, {})
+                return
+            case TurnEvent.GeneralDividends:
+                return
+        }
     }
 
-    onAction(
-        _action: HydratedAction,
-        _context: MachineContext<HydratedWabashGameState>
-    ): MachineState {
-        throw Error('No event action is built yet')
+    // The Wabash: its share is auctioned at once; after the sale play goes on as after any
+    // Decision.
+    onAction(action: EventAction, context: MachineContext<HydratedWabashGameState>): MachineState {
+        return isOpenWabash(action) ? MachineState.ShareBidding : afterDecision(context.gameState)
     }
 }

@@ -7,5 +7,7 @@ export enum ActionType {
     Expand = 'Expand',
     BuildTrack = 'BuildTrack',
     EndExpansion = 'EndExpansion',
-    CompleteExpansion = 'CompleteExpansion'
+    CompleteExpansion = 'CompleteExpansion',
+    PayChicagoDividend = 'PayChicagoDividend',
+    OpenWabash = 'OpenWabash'
 }

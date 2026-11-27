@@ -198,8 +198,12 @@ describe('Expansion (Expansion)', () => {
         expand(table, RailroadId.PA)
         build(table, CHICAGO)
         table.act(table.active, { type: ActionType.EndExpansion })
-        expect(table.lastAction()).toMatchObject({ metadata: { enteredChicago: true } })
-        expect(table.state.chicagoDividendRailroadId).toBe(RailroadId.PA)
+        const ended = table.processed.findIndex((action) => action.type === ActionType.EndExpansion)
+        expect(table.processed[ended]).toMatchObject({ metadata: { enteredChicago: true } })
+        expect(table.processed[ended + 1]).toMatchObject({
+            type: ActionType.PayChicagoDividend,
+            metadata: { railroadId: RailroadId.PA }
+        })
     })
 
     it('may be taken with no railroad (rulings: taking a Decision and doing nothing)', () => {

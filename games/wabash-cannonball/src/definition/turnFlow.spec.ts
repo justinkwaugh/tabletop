@@ -170,9 +170,15 @@ describe('the turn (Turn)', () => {
         })
         takeDecision(table, ActionType.Expand, { railroadId: RailroadId.PA })
         table.act(table.active, { type: ActionType.BuildTrack, hexId: CHICAGO })
-        table.act(table.active, { type: ActionType.EndExpansion })
-        expect(table.state.machineState).toBe(MachineState.ResolvingEvents)
-        expect(nextTurnEvent(table.state)).toBe(TurnEvent.ChicagoDividend)
+        const events = table
+            .act(table.active, { type: ActionType.EndExpansion })
+            .map((action) => action.type)
+        expect(events).toEqual([
+            ActionType.EndExpansion,
+            ActionType.PayChicagoDividend,
+            ActionType.OpenWabash
+        ])
+        expect(table.state.machineState).toBe(MachineState.ShareBidding)
     })
 
     it('orders the events Chicago Dividend, the Wabash opening, then General Dividends', () => {

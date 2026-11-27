@@ -10,7 +10,9 @@ import {
     isEndExpansion
 } from '../actions/endExpansion.js'
 import { HydratedExpand, isExpand } from '../actions/expand.js'
+import { HydratedOpenWabash, isOpenWabash } from '../actions/openWabash.js'
 import { HydratedPassBid, isPassBid } from '../actions/passBid.js'
+import { HydratedPayChicagoDividend, isPayChicagoDividend } from '../actions/payChicagoDividend.js'
 import { HydratedPlaceBid, isPlaceBid } from '../actions/placeBid.js'
 import { HydratedWabashGameState, type WabashGameState } from '../model/gameState.js'
 
@@ -35,6 +37,10 @@ export class WabashHydrator implements GameHydrator<WabashGameState, HydratedWab
                 return new HydratedCompleteExpansion(data)
             case isAwardShare(data):
                 return new HydratedAwardShare(data)
+            case isPayChicagoDividend(data):
+                return new HydratedPayChicagoDividend(data)
+            case isOpenWabash(data):
+                return new HydratedOpenWabash(data)
             default:
                 throw new Error(`Unknown action type ${data.type}`)
         }
