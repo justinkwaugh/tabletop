@@ -395,7 +395,7 @@ describe('Inquisitor — the Conspiracy: three answers, each pick after the answ
         expect(sent).toHaveBeenLastCalledWith(answer({ play: false }))
     })
 
-    it('"Play it" with no one to take from opens the take step, which says why per player; "Play" takes nothing', async () => {
+    it('"Play it" with no one to take from opens the take step, which says why per player; "Take nothing" plays it', async () => {
         const { session, draft, sent } = await found(ARCANE)
         expect(draft.takeTargets).toEqual([])
         await draft.chooseConspiracyPlay(SearchPlay.Conspiracy)
@@ -418,9 +418,8 @@ describe('Inquisitor — the Conspiracy: three answers, each pick after the answ
                 ]
             }
         ])
-        expect(draft.conspiracyStepComplete).toBe(true)
-        expect(draft.conspiracyRefusedBecause).toBeUndefined()
-        await draft.playConspiracy()
+        expect(draft.withoutTakeRefusedBecause).toBeUndefined()
+        await draft.playConspiracyWithoutTake()
         expect(sent).toHaveBeenLastCalledWith(answer({ play: true }))
 
         await session.undo()
@@ -440,18 +439,18 @@ describe('Inquisitor — the Conspiracy: three answers, each pick after the answ
         expect(draft.takeNoTake).toEqual([])
     })
 
-    it('"Play it" opens the take: nobody picked plays, a player with no prize waits, Undo returns to the answers', async () => {
+    it('"Play it" opens the take: the one player ringed, nothing chosen; "Take it" sends a tapped tile; Undo returns to the answers', async () => {
         const { session, draft, sent } = await found(ARCANE, { relicIds: [RING] })
         await draft.chooseConspiracyPlay(SearchPlay.Conspiracy)
         expect(sent).not.toHaveBeenCalled()
         expect(draft.conspiracyStep).toBe(SearchPlay.Conspiracy)
-        expect(draft.conspiracyStepComplete).toBe(true)
+        expect(draft.takeTarget).toBe('ann')
+        expect(draft.takePrizes.map((option) => option.label)).toEqual(['Ring of Devotion'])
+        expect(draft.takePrizeIndex).toBeUndefined()
+        await draft.playConspiracy()
+        expect(sent).not.toHaveBeenCalled()
 
-        draft.chooseTakeTarget('ann')
-        expect(draft.conspiracyStepComplete).toBe(false)
-        expect(draft.conspiracyRefusedBecause).toBeUndefined()
         draft.chooseTakePrize(0)
-        expect(draft.conspiracyStepComplete).toBe(true)
         expect(draft.conspiracyRefusedBecause).toBeUndefined()
         await draft.playConspiracy()
         expect(sent).toHaveBeenLastCalledWith(
@@ -463,9 +462,16 @@ describe('Inquisitor — the Conspiracy: three answers, each pick after the answ
 
         await session.undo()
         await session.undo()
-        await session.undo()
         expect(draft.conspiracyStep).toBeUndefined()
         expect(session.hasManualDraft).toBe(false)
+    })
+
+    it('"Take nothing" sends the play with no take, even with a tile chosen', async () => {
+        const { draft, sent } = await found(ARCANE, { relicIds: [RING] })
+        await draft.chooseConspiracyPlay(SearchPlay.Conspiracy)
+        draft.chooseTakePrize(0)
+        await draft.playConspiracyWithoutTake()
+        expect(sent).toHaveBeenLastCalledWith(answer({ play: true }))
     })
 
     it('at the adviser limit "Adviser, facedown" opens the discard; "Play" once one is picked sends it', async () => {

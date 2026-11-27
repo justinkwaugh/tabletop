@@ -1,4 +1,5 @@
 import {
+    Banner,
     conspiracyTakeRefusal,
     reasonCannotTakeByConspiracy,
     type ConspiracyPlay,
@@ -10,9 +11,13 @@ import {
 import { bannerName, cardName, type ReasonPart } from './names.js'
 import { bannersHeldBy } from './seatFacts.js'
 
+/** A prize on offer and its tile's name: the relic's or banner's, without a leading "the". */
 export type TakePrizeOption = { prize: ConspiracyTake; label: string }
 
-/** A Conspiracy's take as picked: whom from, which prize, and whether the player is done. */
+/**
+ * A Conspiracy's take as picked: the player tapped (else the first is ringed), the tile chosen,
+ * and whether the player is done.
+ */
 export type ConspiracyPick = { targetPlayerId?: string; prizeIndex?: number; confirmed: boolean }
 
 export const NO_CONSPIRACY_PICK: ConspiracyPick = { confirmed: false }
@@ -136,6 +141,11 @@ function words(text: string): ConspiracyNoTakeLine {
     return { kind: 'words', parts: [{ kind: 'text', text }] }
 }
 
+/** The player whose prizes the take step shows: the one tapped, else the first who can be taken from. */
+export function ringedTarget(targets: string[], tapped: string | undefined): string | undefined {
+    return tapped !== undefined && targets.includes(tapped) ? tapped : targets[0]
+}
+
 // Circlet of Command, Lost Tongue, Tome Guardians — a prize they guard is not offered.
 export function conspiracyPrizes(
     state: HydratedOathGameState,
@@ -144,11 +154,11 @@ export function conspiracyPrizes(
 ): TakePrizeOption[] {
     const relics = state.getPlayerState(targetPlayerId).relicIds.map((cardId) => ({
         prize: { kind: 'relic' as const, cardId },
-        label: cardName(cardId)
+        label: cardName(cardId).replace(/^The /, '')
     }))
     const banners = bannersHeldBy(state, targetPlayerId).map((banner) => ({
         prize: { kind: 'banner' as const, banner },
-        label: `the ${bannerName(banner)}`
+        label: bannerName(banner)
     }))
     return [...relics, ...banners].filter(
         ({ prize }) =>
@@ -156,34 +166,34 @@ export function conspiracyPrizes(
     )
 }
 
-/** The take a pick names, while its target and prize are still on offer. */
+/** The take a pick names, while its ringed player and chosen prize are still on offer. */
 export function conspiracyPlayOf(
     state: HydratedOathGameState,
     playerId: string,
     pick: ConspiracyPick
 ): ConspiracyPlay | undefined {
-    const target = pick.targetPlayerId
-    if (!target || !conspiracyTargets(state, playerId).includes(target)) return undefined
-    const prize =
-        pick.prizeIndex === undefined
-            ? undefined
-            : conspiracyPrizes(state, playerId, target)[pick.prizeIndex]?.prize
+    const target = ringedTarget(conspiracyTargets(state, playerId), pick.targetPlayerId)
+    if (!target || pick.prizeIndex === undefined) return undefined
+    const prize = conspiracyPrizes(state, playerId, target)[pick.prizeIndex]?.prize
     return prize ? { targetPlayerId: target, take: prize } : undefined
 }
 
+/** R-2.5.3 — a Seize burns two from the banner, never its last. */
+const SEIZE_BURN = 2
+const SEIZE_KEEPS = 1
+
 /**
- * The take is picked whole: nobody (no take, R-5.1.4.IV's "may"), or a player and a prize. A
- * player picked with no prize is a take begun, not a decline.
+ * R-5.1.4.IV, R-10.23 — what a chosen banner loses as it is taken, in rose under the tiles: the
+ * Seize's burn (R-2.5.3), and the People's Favor turning to its Mob side. A relic loses nothing.
  */
-export function conspiracyPickComplete(
+export function takeConsequence(
     state: HydratedOathGameState,
-    playerId: string,
-    pick: ConspiracyPick
-): boolean {
-    const target = pick.targetPlayerId
-    return (
-        target === undefined ||
-        !conspiracyTargets(state, playerId).includes(target) ||
-        conspiracyPlayOf(state, playerId, pick) !== undefined
-    )
+    take: ConspiracyTake
+): string | undefined {
+    if (take.kind !== 'banner') return undefined
+    const burned = Math.min(SEIZE_BURN, Math.max(0, state.banners[take.banner].value - SEIZE_KEEPS))
+    const favor = take.banner === Banner.PeoplesFavor
+    const token = favor ? 'favor' : burned === 1 ? 'secret' : 'secrets'
+    const loses = burned === 0 ? 'It loses nothing' : `It loses ${burned} ${token}`
+    return favor && !state.isOnMobSide(take.banner) ? `${loses} and turns to the Mob.` : `${loses}.`
 }

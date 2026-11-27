@@ -2,6 +2,7 @@
     import { CardKind, IMPERIAL_WARBANDS, powerKey, SearchPlay } from '@tabletop/oath'
     import TokenText from '$lib/components/TokenText.svelte'
     import PowerChoicePicker from '$lib/components/PowerChoicePicker.svelte'
+    import ConspiracyTakeButtons from '$lib/components/ConspiracyTakeButtons.svelte'
     import ConspiracyTakePicker from '$lib/components/ConspiracyTakePicker.svelte'
     import ConspiracyNoTake from '$lib/components/ConspiracyNoTake.svelte'
     import CardChoiceRow from '$lib/components/CardChoiceRow.svelte'
@@ -66,6 +67,8 @@
     let piles = $derived(gameSession.adviserDiscardPiles)
     let pilePicked = $derived(place !== 'pile' && !('cardId' in place) ? place : undefined)
     let pilesUnder = $derived(layout.narrow && piles.length > 0)
+    // R-5.1.4.IV — the Conspiracy's play moves straight to its take, which ends with its own two answers.
+    let conspiracy = $derived(play === SearchPlay.Conspiracy)
 
     const heading = 'text-[11px] font-semibold uppercase tracking-widest text-oath-heading'
 </script>
@@ -115,7 +118,17 @@
 {/snippet}
 
 {#snippet confirm()}
-    {#if reason}
+    {#if conspiracy}
+        <ConspiracyTakeButtons
+            prize={gameSession.adviserConspiracyPrizes[
+                gameSession.adviserConspiracyPrizeIndex ?? -1
+            ]?.prize}
+            takeReason={reason}
+            withoutTakeReason={gameSession.adviserPlayWithoutTakeReason}
+            ontake={() => gameSession.confirmAdviserPlay()}
+            onwithout={() => gameSession.confirmAdviserPlayWithoutTake()}
+        />
+    {:else if reason}
         <p class="text-[11px] text-oath-danger">
             <TokenText text={gameSession.humanizeReason(reason) ?? ''} />
         </p>
@@ -162,13 +175,15 @@
                     {/each}
                 </div>
             {:else}
-                <!-- The play chosen; Undo takes it back. -->
-                <p
-                    class="rounded-md border border-oath-accent bg-oath-accent-soft px-2.5 py-1.5 text-[15px] font-semibold ring-1 ring-oath-accent max-sm:flex max-sm:min-h-11 max-sm:items-center"
-                    data-chosen-play
-                >
-                    {chosen.label}
-                </p>
+                <!-- The play chosen; Undo takes it back. The Conspiracy's take step follows it alone. -->
+                {#if !conspiracy}
+                    <p
+                        class="rounded-md border border-oath-accent bg-oath-accent-soft px-2.5 py-1.5 text-[15px] font-semibold ring-1 ring-oath-accent max-sm:flex max-sm:min-h-11 max-sm:items-center"
+                        data-chosen-play
+                    >
+                        {chosen.label}
+                    </p>
+                {/if}
                 {#if gameSession.playTo}
                     <PlayToSites playTo={gameSession.playTo} />
                 {/if}
@@ -199,9 +214,11 @@
                 {#if gameSession.adviserConspiracyTargets.length > 0}
                     <ConspiracyTakePicker
                         targets={gameSession.adviserConspiracyTargets}
-                        prizesOf={(target) => gameSession.adviserConspiracyPrizesOf(target)}
-                        pick={gameSession.adviserConspiracyPick}
-                        onchange={(pick) => gameSession.setAdviserConspiracyPick(pick)}
+                        target={gameSession.adviserConspiracyTarget}
+                        prizes={gameSession.adviserConspiracyPrizes}
+                        prizeIndex={gameSession.adviserConspiracyPrizeIndex}
+                        ontarget={(id) => gameSession.chooseAdviserConspiracyTarget(id)}
+                        onprize={(index) => gameSession.chooseAdviserConspiracyPrize(index)}
                     />
                 {:else}
                     <!-- No one here can be taken from: why, where the take would be. -->

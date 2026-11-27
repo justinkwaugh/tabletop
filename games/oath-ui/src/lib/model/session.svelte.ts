@@ -216,10 +216,10 @@ import { NO_ROOM, offeredDiscards, toggledDiscard, type AdviserRoom } from './ad
 import {
     NO_CONSPIRACY_PICK,
     conspiracyNoTake,
-    conspiracyPickComplete,
     conspiracyPlayOf,
     conspiracyPrizes,
     conspiracyTargets,
+    ringedTarget,
     type ConspiracyNoTakeLine,
     type ConspiracyPick,
     type TakePrizeOption
@@ -867,18 +867,51 @@ export class OathGameSession extends GameSession<OathProjectedState, HydratedOat
             : []
     }
 
-    adviserConspiracyPrizesOf(targetPlayerId: string): TakePrizeOption[] {
-        const playerId = this.liveTurnSeatId
-        return playerId ? conspiracyPrizes(this.gameState, playerId, targetPlayerId) : []
+    /** The player whose prizes the take shows: the one tapped, else the first. */
+    get adviserConspiracyTarget(): string | undefined {
+        return ringedTarget(
+            this.adviserConspiracyTargets,
+            this.adviserConspiracyPick.targetPlayerId
+        )
     }
 
-    get adviserConspiracyPick(): ConspiracyPick {
+    /** The ringed player's relics and banners on offer, as tiles. */
+    get adviserConspiracyPrizes(): TakePrizeOption[] {
+        const playerId = this.liveTurnSeatId
+        const target = this.adviserConspiracyTarget
+        return playerId && target ? conspiracyPrizes(this.gameState, playerId, target) : []
+    }
+
+    /** The tile chosen, while it is on offer; none at first. */
+    get adviserConspiracyPrizeIndex(): number | undefined {
+        const index = this.adviserConspiracyPick.prizeIndex
+        return index !== undefined && index < this.adviserConspiracyPrizes.length
+            ? index
+            : undefined
+    }
+
+    private get adviserConspiracyPick(): ConspiracyPick {
         return this.selection.value('conspiracy') ?? NO_CONSPIRACY_PICK
     }
 
-    setAdviserConspiracyPick(pick: Omit<ConspiracyPick, 'confirmed'>): void {
-        if (this.adviserConspiracyTargets.length > 0) {
-            this.selection.set('conspiracy', { ...pick, confirmed: false })
+    /** A tap on another player's chip rings them; their tiles start with none chosen. */
+    chooseAdviserConspiracyTarget(targetPlayerId: string): void {
+        if (
+            this.adviserConspiracyTargets.includes(targetPlayerId) &&
+            targetPlayerId !== this.adviserConspiracyTarget
+        ) {
+            this.selection.set('conspiracy', { targetPlayerId, confirmed: false })
+        }
+    }
+
+    /** A tap on a tile rings it; a tap on another moves the ring. */
+    chooseAdviserConspiracyPrize(prizeIndex: number): void {
+        if (prizeIndex < this.adviserConspiracyPrizes.length) {
+            this.selection.set('conspiracy', {
+                targetPlayerId: this.adviserConspiracyTarget,
+                prizeIndex,
+                confirmed: false
+            })
         }
     }
 
@@ -1239,25 +1272,15 @@ export class OathGameSession extends GameSession<OathProjectedState, HydratedOat
     }
 
     /**
-     * "Play" waits until every When Played choice has its picks, a card to go first that the site
-     * needs, and a Conspiracy take begun has its prize.
+     * The play's last action waits until every When Played choice has its picks and a card to go
+     * first that the site needs. A Conspiracy's take is not waited for: "Take it" shows once a tile
+     * is chosen, and "Take nothing" is always there.
      */
     get adviserPlayComplete(): boolean {
         return (
             picksComplete(this.adviserPlayChoices, this.adviserPlayPicks) &&
             !this.adviserFirstPending &&
-            !this.adviserDiscardPending &&
-            !this.adviserTakePending
-        )
-    }
-
-    /** R-5.1.4.IV — a player picked for the Conspiracy's take, and no prize yet. */
-    private get adviserTakePending(): boolean {
-        const playerId = this.liveTurnSeatId
-        return (
-            playerId !== undefined &&
-            this.adviserPlay === SearchPlay.Conspiracy &&
-            !conspiracyPickComplete(this.gameState, playerId, this.adviserConspiracyPick)
+            !this.adviserDiscardPending
         )
     }
 
@@ -1290,7 +1313,17 @@ export class OathGameSession extends GameSession<OathProjectedState, HydratedOat
         return powerChoicesFrom(this.adviserPlayChoices, this.adviserPlayPicks)
     }
 
+    /** The engine's refusal of the play as picked: for a Conspiracy, with the tile chosen. */
     get adviserPlayReason(): string | undefined {
+        return this.adviserPlayReasonWith(this.adviserConspiracy)
+    }
+
+    /** R-5.1.4.IV — the engine's refusal of the Conspiracy's play with no take ("Take nothing"). */
+    get adviserPlayWithoutTakeReason(): string | undefined {
+        return this.adviserPlayReasonWith(undefined)
+    }
+
+    private adviserPlayReasonWith(conspiracy: ConspiracyPlay | undefined): string | undefined {
         const playerId = this.liveTurnSeatId
         const cardId = this.adviserCardId
         const play = this.adviserPlay
@@ -1299,7 +1332,7 @@ export class OathGameSession extends GameSession<OathProjectedState, HydratedOat
             cardId,
             play,
             choices: this.adviserPlayPicked,
-            conspiracy: this.adviserConspiracy,
+            conspiracy,
             discardedAdviserCardIds: this.adviserPlayDiscards,
             toSiteId: this.adviserToSite,
             ...discardFirstFields(this.adviserDiscardFirsts),
@@ -1308,21 +1341,32 @@ export class OathGameSession extends GameSession<OathProjectedState, HydratedOat
         })
     }
 
+    /** The play as picked; for a Conspiracy "Take it", which sends the tile chosen and needs one. */
     async confirmAdviserPlay(): Promise<void> {
+        const conspiracy = this.adviserConspiracy
+        if (this.adviserPlay === SearchPlay.Conspiracy && conspiracy === undefined) return
+        await this.sendAdviserPlay(conspiracy, this.adviserPlayReason)
+    }
+
+    /** R-5.1.4.IV — the Conspiracy's "Take nothing": the play with no take, whatever tile is chosen. */
+    async confirmAdviserPlayWithoutTake(): Promise<void> {
+        if (this.adviserPlay !== SearchPlay.Conspiracy) return
+        await this.sendAdviserPlay(undefined, this.adviserPlayWithoutTakeReason)
+    }
+
+    private async sendAdviserPlay(
+        conspiracy: ConspiracyPlay | undefined,
+        reason: string | undefined
+    ): Promise<void> {
         const cardId = this.adviserCardId
         const play = this.adviserPlay
-        if (
-            !cardId ||
-            play === undefined ||
-            !this.adviserPlayComplete ||
-            this.adviserPlayReason !== undefined
-        )
+        if (!cardId || play === undefined || !this.adviserPlayComplete || reason !== undefined)
             return
         await this.playFacedownAdviser(
             cardId,
             play,
             this.adviserPlayPicked,
-            this.adviserConspiracy,
+            conspiracy,
             this.adviserPlayDiscards,
             this.adviserToSite,
             this.adviserDiscardFirsts,

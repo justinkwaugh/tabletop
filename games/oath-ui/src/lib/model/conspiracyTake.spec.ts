@@ -4,10 +4,12 @@ import { Banner, OathRevision } from '@tabletop/oath'
 import { testBanners, testPlayer, testState } from '@tabletop/oath/testing'
 import {
     conspiracyNoTake,
-    conspiracyPickComplete,
+    conspiracyPlayOf,
+    conspiracyPrizes,
     conspiracyTargets,
-    type ConspiracyNoTakeLine,
-    type ConspiracyPick
+    ringedTarget,
+    takeConsequence,
+    type ConspiracyNoTakeLine
 } from './conspiracyTake.js'
 import type { ReasonPart } from './names.js'
 
@@ -218,23 +220,97 @@ describe('R-5.1.4.IV — why no one at the site can be taken from, one line per 
     })
 })
 
-describe('R-5.1.4.IV — a take is picked whole, or not begun', () => {
-    const complete = (pick: Omit<ConspiracyPick, 'confirmed'>) =>
-        conspiracyPickComplete(scene(), 'dana', { ...pick, confirmed: false })
+/** Rhys holds the Grand Scepter and both banners, each banner with `value` tokens. */
+function heldScene(value = 3, ann: Seat | undefined = undefined) {
+    const state = scene({}, {}, { [Banner.PeoplesFavor]: 'rhys', [Banner.DarkestSecret]: 'rhys' })
+    state.banners[Banner.PeoplesFavor].value = value
+    state.banners[Banner.DarkestSecret].value = value
+    if (ann) Object.assign(state.getPlayerState('ann'), ann)
+    return state
+}
 
-    it('nobody picked is a decline, and complete', () => {
-        expect(complete({})).toBe(true)
+const PEOPLES_FAVOR = { kind: 'banner', banner: Banner.PeoplesFavor } as const
+const DARKEST_SECRET = { kind: 'banner', banner: Banner.DarkestSecret } as const
+
+describe('R-5.1.4.IV — the take step: the ringed player’s relics and banners as named tiles', () => {
+    it('one player: every relic and banner they hold, each named without "the"', () => {
+        const state = heldScene()
+        expect(conspiracyTargets(state, 'dana')).toEqual(['rhys'])
+        expect(conspiracyPrizes(state, 'dana', 'rhys').map((option) => option.label)).toEqual([
+            'Grand Scepter',
+            'People’s Favor',
+            'Darkest Secret'
+        ])
     })
 
-    it('a player picked with no prize is a take begun, not complete', () => {
-        expect(complete({ targetPlayerId: 'rhys' })).toBe(false)
+    it('two players: the first is ringed until another is tapped, and the tiles are the ringed one’s', () => {
+        const state = heldScene(3, { siteId: 'c1' })
+        const targets = conspiracyTargets(state, 'dana')
+        expect(targets).toEqual(['rhys', 'ann'])
+        expect(ringedTarget(targets, undefined)).toBe('rhys')
+        expect(ringedTarget(targets, 'ann')).toBe('ann')
+        expect(ringedTarget(targets, 'zed')).toBe('rhys')
+        expect(conspiracyPrizes(state, 'dana', 'ann').map((option) => option.label)).toEqual([
+            'Cup of Plenty'
+        ])
+        expect(
+            conspiracyPlayOf(state, 'dana', {
+                targetPlayerId: 'ann',
+                prizeIndex: 0,
+                confirmed: false
+            })
+        ).toEqual({ targetPlayerId: 'ann', take: { kind: 'relic', cardId: 'relic.cup-of-plenty' } })
     })
 
-    it('a player and a prize on offer are complete', () => {
-        expect(complete({ targetPlayerId: 'rhys', prizeIndex: 0 })).toBe(true)
+    it('nothing is chosen at first: the ringed player and no tile is no take', () => {
+        const state = heldScene()
+        expect(conspiracyPlayOf(state, 'dana', { confirmed: false })).toBeUndefined()
+        expect(conspiracyPlayOf(state, 'dana', { prizeIndex: 1, confirmed: false })).toEqual({
+            targetPlayerId: 'rhys',
+            take: PEOPLES_FAVOR
+        })
     })
 
-    it('a prize no longer on offer leaves the take begun', () => {
-        expect(complete({ targetPlayerId: 'rhys', prizeIndex: 1 })).toBe(false)
+    it('a prize no longer on offer is no take', () => {
+        expect(
+            conspiracyPlayOf(scene(), 'dana', {
+                targetPlayerId: 'rhys',
+                prizeIndex: 1,
+                confirmed: false
+            })
+        ).toBeUndefined()
+    })
+})
+
+describe('R-5.1.4.IV, R-2.5.3 — a chosen banner says what it loses, as the Seize burns it', () => {
+    it('the People’s Favor loses 2 favor and turns to the Mob', () => {
+        expect(takeConsequence(heldScene(), PEOPLES_FAVOR)).toBe(
+            'It loses 2 favor and turns to the Mob.'
+        )
+    })
+
+    it('the Darkest Secret loses 2 secrets', () => {
+        expect(takeConsequence(heldScene(), DARKEST_SECRET)).toBe('It loses 2 secrets.')
+    })
+
+    it('a relic has no line', () => {
+        expect(takeConsequence(heldScene(), { kind: 'relic', cardId: RELIC })).toBeUndefined()
+    })
+
+    it('a banner with fewer than 3 loses all but its last', () => {
+        expect(takeConsequence(heldScene(2), PEOPLES_FAVOR)).toBe(
+            'It loses 1 favor and turns to the Mob.'
+        )
+        expect(takeConsequence(heldScene(2), DARKEST_SECRET)).toBe('It loses 1 secret.')
+        expect(takeConsequence(heldScene(1), PEOPLES_FAVOR)).toBe(
+            'It loses nothing and turns to the Mob.'
+        )
+        expect(takeConsequence(heldScene(1), DARKEST_SECRET)).toBe('It loses nothing.')
+    })
+
+    it('the People’s Favor already on its Mob side stays there, so the line does not say it turns', () => {
+        const state = heldScene()
+        state.banners[Banner.PeoplesFavor].mobSide = true
+        expect(takeConsequence(state, PEOPLES_FAVOR)).toBe('It loses 2 favor.')
     })
 })

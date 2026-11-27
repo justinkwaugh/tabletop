@@ -266,6 +266,8 @@ export type TableName =
     | 'zoomPagingSearch'
     | 'flipConspiracy'
     | 'flipConspiracyNoTake'
+    | 'conspiracyTiles'
+    | 'conspiracyTilesTwo'
     | 'campaignTwoDefenders'
     | 'heldAttack'
     | 'heldAttackKept'
@@ -4476,6 +4478,71 @@ function flipConspiracyTable(): PlayedTable {
 }
 
 /**
+ * R-6.1, R-5.1.4.IV: Dana turns her facedown Conspiracy faceup with 1 secret and a Nomad and an Order
+ * adviser faceup. Rhys, an Exile with Nomad and Order advisers, stands at her site holding the Grand
+ * Scepter, the People's Favor (3 favor) and the Darkest Secret (3 secrets). With `ann`, Ann, the
+ * Chancellor, stands there too with advisers matching two of Dana's, holding the Brass Horse.
+ */
+function conspiracyTilesTable(ann: boolean): PlayedTable {
+    const [home] = mapSlotsFor(Region.Cradle)
+    const state = testState(
+        [
+            testPlayer({
+                playerId: 'dana',
+                color: Color.Red,
+                siteId: home,
+                secrets: 1,
+                advisers: [
+                    { cardId: 'vision.conspiracy', faceUp: false },
+                    faceup('denizen.nomad.elders'),
+                    faceup('denizen.order.longbows')
+                ]
+            }),
+            testPlayer({
+                playerId: 'rhys',
+                color: Color.Blue,
+                siteId: home,
+                relicIds: ['relic.grand-scepter'],
+                advisers: [faceup('denizen.nomad.lancers'), faceup('denizen.order.captains')]
+            }),
+            testPlayer({
+                playerId: 'ann',
+                color: Color.Purple,
+                status: PlayerStatus.Chancellor,
+                siteId: ann ? home : mapSlotId(Region.Provinces, 0),
+                relicIds: ['relic.brass-horse'],
+                advisers: [faceup('denizen.nomad.convoys'), faceup('denizen.order.wrestlers')]
+            })
+        ],
+        {
+            machineState: MachineState.ActPhase,
+            chancellorPlayerId: 'ann',
+            map: allMapSlots(),
+            siteCards: fixtureSitesOnTheBoard(),
+            denizensBySite: { [home]: [] },
+            banners: testBanners(
+                { [Banner.PeoplesFavor]: 'rhys', [Banner.DarkestSecret]: 'rhys' },
+                3
+            ),
+            // R-6.6 — the Reliquary's facedown relics, which the Grand Scepter's holder may peek at.
+            vault: testVaultWithRelics(
+                Object.fromEntries(
+                    [
+                        'relic.book-of-records',
+                        'relic.cracked-horn',
+                        'relic.grand-mask',
+                        'relic.cup-of-plenty'
+                    ].map((relicId, index) => [reliquarySlotId(index), relicId])
+                )
+            )
+        }
+    )
+    openTurn(state, 'dana')
+    state.activePlayerIds = ['dana']
+    return { ...tableOf(state), names: { dana: 'Dana', rhys: 'Rhys', ann: 'Ann' } }
+}
+
+/**
  * R-5.1.4.IV: the Conspiracy in this seat's play, with Rhys at its site holding a relic, and the
  * People's Favor too when `rhysBanner`.
  */
@@ -5874,6 +5941,8 @@ const TABLES: Record<TableName, () => PlayedTable | Promise<PlayedTable>> = {
     searchTollByRhys: searchTollByRhysTable,
     searchConspiracy: searchConspiracyTable,
     searchConspiracyNoTake: searchConspiracyNoTakeTable,
+    conspiracyTiles: () => conspiracyTilesTable(false),
+    conspiracyTilesTwo: () => conspiracyTilesTable(true),
     searchPlayTo: searchPlayToTable,
     // R-5.1.4.I, Crop Rotation — Dana searched with Crop Rotation at the full Plains, holding the People's Favor.
     searchFullSite: () => searchFullSiteTable(),
@@ -6322,6 +6391,23 @@ export function tableFacts(): {
         relicsOf: Object.fromEntries(
             state.players.map((player) => [player.playerId, player.relicIds])
         )
+    }
+}
+
+/** R-2.5.3, R-10.23 — each banner's holder, its tokens and the side it lies on. */
+export function bannerFacts(): Record<
+    Banner,
+    { holder: string | undefined; value: number; mobSide: boolean }
+> {
+    const state = current().gameState
+    const fact = (banner: Banner) => ({
+        holder: state.banners[banner].holderPlayerId,
+        value: state.banners[banner].value,
+        mobSide: state.isOnMobSide(banner)
+    })
+    return {
+        [Banner.PeoplesFavor]: fact(Banner.PeoplesFavor),
+        [Banner.DarkestSecret]: fact(Banner.DarkestSecret)
     }
 }
 

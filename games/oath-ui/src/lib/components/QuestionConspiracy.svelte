@@ -2,6 +2,7 @@
     import TokenText from '$lib/components/TokenText.svelte'
     import AnswerButton from '$lib/components/AnswerButton.svelte'
     import CardChoiceRow from '$lib/components/CardChoiceRow.svelte'
+    import ConspiracyTakeButtons from '$lib/components/ConspiracyTakeButtons.svelte'
     import ConspiracyTakePicker from '$lib/components/ConspiracyTakePicker.svelte'
     import ConspiracyNoTake from '$lib/components/ConspiracyNoTake.svelte'
     import MenuChoice from '$lib/components/MenuChoice.svelte'
@@ -49,42 +50,43 @@
                 </MenuChoice>
             {/each}
         </div>
-    {:else}
-        {#if step === SearchPlay.Conspiracy && draft.takeTargets.length === 0}
-            <!-- No one here can be taken from: why, in the take's place; "Play" takes nothing. -->
-            <ConspiracyNoTake lines={draft.takeNoTake} />
-        {:else if step === SearchPlay.Conspiracy}
-            <!-- R-5.1.4.IV — burn one secret to take a relic or banner from a player at your site. -->
-            <ConspiracyTakePicker
-                targets={draft.takeTargets}
-                prizesOf={() => draft.takePrizes}
-                pick={{
-                    targetPlayerId: draft.takeTarget,
-                    prizeIndex: draft.takePrizeIndex,
-                    confirmed: false
-                }}
-                onchange={(pick) =>
-                    pick.targetPlayerId !== draft.takeTarget
-                        ? draft.chooseTakeTarget(pick.targetPlayerId)
-                        : draft.chooseTakePrize(pick.prizeIndex)}
-            />
-        {:else}
-            <!-- R-5.1.4.II — at the adviser limit it goes down over a discarded adviser. -->
-            <div class="mb-2">
-                <CardChoiceRow
-                    choices={cardChoices(draft.conspiracyDiscards)}
-                    picked={draft.conspiracyDiscard ? [draft.conspiracyDiscard] : []}
-                    onpick={(cardId) =>
-                        draft.chooseConspiracyDiscard(
-                            toggleSingle(draft.conspiracyDiscard, cardId)
-                        )}
-                    {busy}
-                    height={80}
-                    discard
+    {:else if step === SearchPlay.Conspiracy}
+        <!-- R-5.1.4.IV — the take, or why there is none; its two answers send the play. -->
+        <div class="mb-2 flex flex-col items-start gap-2">
+            {#if draft.takeTargets.length > 0}
+                <ConspiracyTakePicker
+                    targets={draft.takeTargets}
+                    target={draft.takeTarget}
+                    prizes={draft.takePrizes}
+                    prizeIndex={draft.takePrizeIndex}
+                    ontarget={(id) => draft.chooseTakeTarget(id)}
+                    onprize={(index) => draft.chooseTakePrize(index)}
                 />
-            </div>
-        {/if}
-        <!-- "Play" once the picks are made; a red line only when the engine refuses them. -->
+            {:else}
+                <ConspiracyNoTake lines={draft.takeNoTake} />
+            {/if}
+            <ConspiracyTakeButtons
+                prize={draft.takePrize}
+                takeReason={draft.conspiracyRefusedBecause}
+                withoutTakeReason={draft.withoutTakeRefusedBecause}
+                ontake={() => draft.playConspiracy()}
+                onwithout={() => draft.playConspiracyWithoutTake()}
+            />
+        </div>
+    {:else}
+        <!-- R-5.1.4.II — at the adviser limit it goes down over a discarded adviser. -->
+        <div class="mb-2">
+            <CardChoiceRow
+                choices={cardChoices(draft.conspiracyDiscards)}
+                picked={draft.conspiracyDiscard ? [draft.conspiracyDiscard] : []}
+                onpick={(cardId) =>
+                    draft.chooseConspiracyDiscard(toggleSingle(draft.conspiracyDiscard, cardId))}
+                {busy}
+                height={80}
+                discard
+            />
+        </div>
+        <!-- "Play" once the adviser is picked; a red line only when the engine refuses it. -->
         {#if refused}
             <p class="mb-2 text-[11px] text-oath-danger">
                 <TokenText text={gameSession.humanizeReason(refused) ?? ''} />
