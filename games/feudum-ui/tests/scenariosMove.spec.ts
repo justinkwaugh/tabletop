@@ -292,6 +292,23 @@ scenario(
 )
 
 scenario(
+    'S64 R-4.2.2 Replay a ship left behind: it rests where the space draws its vessel',
+    'move-trail',
+    async (table) => {
+        const left = table.page.locator('[data-world="vessel:space.desert.2:ship"]')
+        await table.press(table.card('Move'))
+        await table.pressPick('pawn:p1:1')
+        await table.pressPick(Desert1)
+        await table.pressPick(Desert2)
+        await table.pressPick(Desert5)
+        await table.press(table.primary())
+        await table.settled()
+        await expect(left).toHaveCount(1)
+        expectReplayLands(await replayLast(table, '[data-world^="vessel:"]'))
+    }
+)
+
+scenario(
     'S64 R-3.7.5 Replay a voyage disc placed: it fades in where the track draws it',
     'voyage-repeat',
     async (table) => {

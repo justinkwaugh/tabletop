@@ -293,6 +293,20 @@ scenario('S39 R-3.14.2 Reclaim the seal', 'starve-reclaim', async (table) => {
 })
 
 scenario(
+    "S64 R-3.14.2 Replay a turn that reclaims the seal: it flies from where the serf's is drawn",
+    'starve-reclaim',
+    async (table) => {
+        await table.press(table.row('Immunity 1'))
+        await table.pressPick(BramSerf)
+        await table.settled()
+        await table.press(table.card('Migrate'))
+        await table.pressPick('space:space.forest.2')
+        await table.press(table.popupRowStarting('Farmer, '))
+        expectReplayLands(await replayLast(table, `${SerfWorld} [data-immune]`))
+    }
+)
+
+scenario(
     "S64 R-3.14.2 Replay a Royal Immunity answer: the seal slides in where the serf's is drawn",
     'starve-asks',
     async (table) => {
