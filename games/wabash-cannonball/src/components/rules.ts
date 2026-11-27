@@ -32,6 +32,7 @@ export const DEVELOPMENT_CUBES = 20
 
 export const MINE_INCOME = 1
 export const MINE_DEVELOPMENT_GAIN = 2
+export const TIMBER_DEVELOPMENT_PAYMENT = 2
 
 export const MIN_PLAYERS = 2
 export const MAX_PLAYERS = 6

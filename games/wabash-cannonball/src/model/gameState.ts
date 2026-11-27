@@ -16,12 +16,12 @@ import { DETROIT, PITTSBURGH, WHEELING } from '../components/map.js'
 import { RailroadId } from '../components/railroads.js'
 import {
     DECISION_STEPS_TO_END,
-    DEVELOPMENT_CUBES,
     Decision,
     INDUSTRIAL_CITY_TRACKS,
     type IndustrialCity
 } from '../components/rules.js'
 import { HydratedWabashPlayerState, WabashPlayerState } from './playerState.js'
+import { developmentCubesLeft } from './development.js'
 import { findRailroad } from './network.js'
 import { RailroadState } from './railroadState.js'
 
@@ -128,7 +128,7 @@ export class HydratedWabashGameState
     }
 
     developmentCubesLeft(): number {
-        return DEVELOPMENT_CUBES - this.developed.length
+        return developmentCubesLeft(this)
     }
 
     bidding(): PassableBidding {

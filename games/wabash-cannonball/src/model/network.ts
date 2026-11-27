@@ -29,6 +29,10 @@ export function occupants(board: BoardState, hexId: HexId): RailroadId[] {
         .map((railroad) => railroad.id)
 }
 
+export function sharesSold(railroad: RailroadState): number {
+    return railroad.owners.length
+}
+
 export function isDeveloped(board: BoardState, hexId: HexId): boolean {
     return board.developed.includes(hexId)
 }
