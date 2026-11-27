@@ -1,6 +1,6 @@
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
-import { GameAction, HydratableAction, MachineContext, assert } from '@tabletop/common'
+import { GameAction, GameResult, HydratableAction, MachineContext, assert } from '@tabletop/common'
 import { DETROIT } from '../components/map.js'
 import { RAILROAD_IDS, RailroadId } from '../components/railroads.js'
 import { DECISIONS, industrialIncome } from '../components/rules.js'
@@ -81,8 +81,18 @@ export class HydratedPayGeneralDividends
         const metadata: PayGeneralDividendsMetadata = { rates, payouts, endConditions: ended }
         if (ended.length === 0) {
             metadata.detroitStep = this.continueGame(state)
+        } else {
+            this.endGame(state)
         }
         this.metadata = metadata
+    }
+
+    // End of the game: the most cash wins; players tied on it share the win (rulings: ties
+    // share the win).
+    private endGame(state: HydratedWabashGameState) {
+        const winners = state.richestPlayerIds()
+        state.winningPlayerIds = winners
+        state.result = winners.length > 1 ? GameResult.Draw : GameResult.Win
     }
 
     // General Dividends: the markers go back to Start and Detroit moves one box, each

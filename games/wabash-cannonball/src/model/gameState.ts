@@ -152,6 +152,14 @@ export class HydratedWabashGameState
         )
     }
 
+    // End of the game: the most cash wins, and every player tied on it shares the win.
+    richestPlayerIds(): string[] {
+        const most = Math.max(...this.players.map((player) => player.cash))
+        return this.players
+            .filter((player) => player.cash === most)
+            .map((player) => player.playerId)
+    }
+
     isExpanding(playerId: string): boolean {
         return (
             this.machineState === MachineState.Expanding &&

@@ -8,6 +8,7 @@ import { WabashApiActions } from './apiActions.js'
 import { WabashColors } from './colors.js'
 import { WabashHydrator } from './hydrator.js'
 import { WabashGameInitializer } from './initializer.js'
+import { WabashProgression } from './progression.js'
 import { WabashScoring } from './scoring.js'
 import { WabashStateHandlers } from './stateHandlers.js'
 
@@ -20,5 +21,6 @@ export const WabashRuntime = {
     apiActions: WabashApiActions,
     playerColors: WabashColors,
     scoring: new WabashScoring(),
+    progression: new WabashProgression(),
     stateLogger: new DefaultStateLogger()
 } satisfies GameRuntime<WabashGameState, HydratedWabashGameState>
