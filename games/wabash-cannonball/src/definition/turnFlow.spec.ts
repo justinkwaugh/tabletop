@@ -46,7 +46,7 @@ describe('the machine states (Turn)', () => {
         }
     })
 
-    it('offer a bidder who cannot afford the next bid only a pass', () => {
+    it('offer nothing to a bidder passed out for lack of cash', () => {
         const table = openedTable()
         const chooser = table.active
         table.edit((state) => {

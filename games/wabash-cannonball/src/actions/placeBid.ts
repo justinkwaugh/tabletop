@@ -47,6 +47,7 @@ export class HydratedPlaceBid extends HydratableAction<typeof PlaceBid> implemen
         super(data, PlaceBidValidator)
     }
 
+    // Rulings, bidding: whole dollars, at least the smallest bid, never above the cash.
     apply(state: HydratedWabashGameState, _context?: MachineContext) {
         const auction = state.shareAuction
         assertExists(auction, 'No share is up for auction')
