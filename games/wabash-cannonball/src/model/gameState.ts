@@ -136,4 +136,17 @@ export class HydratedWabashGameState
         assertExists(auction, 'No share auction in progress')
         return new PassableBidding(auction.bidding)
     }
+
+    turnPlayerId(): string {
+        const turn = this.turnManager.currentTurn()
+        assertExists(turn, 'No turn is in progress')
+        return turn.playerId
+    }
+
+    isTurnPlayer(playerId: string): boolean {
+        return (
+            this.machineState === MachineState.ChoosingDecision &&
+            this.turnManager.currentTurn()?.playerId === playerId
+        )
+    }
 }

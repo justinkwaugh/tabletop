@@ -1,3 +1,6 @@
+export * from './actions/awardShare.js'
+export * from './actions/passBid.js'
+export * from './actions/placeBid.js'
 export * from './definition/actions.js'
 export * from './definition/colors.js'
 export * from './definition/definition.js'

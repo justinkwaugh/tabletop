@@ -1,1 +1,5 @@
-export enum ActionType {}
+export enum ActionType {
+    PlaceBid = 'PlaceBid',
+    PassBid = 'PassBid',
+    AwardShare = 'AwardShare'
+}
