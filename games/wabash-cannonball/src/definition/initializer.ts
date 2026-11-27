@@ -10,12 +10,22 @@ import {
     type UninitializedGameState
 } from '@tabletop/common'
 import { DETROIT, PITTSBURGH, WHEELING } from '../components/map.js'
-import { RAILROADS, RailroadId, type RailroadDefinition } from '../components/railroads.js'
+import {
+    OPENING_AUCTION_ORDER,
+    RAILROADS,
+    RailroadId,
+    type RailroadDefinition
+} from '../components/railroads.js'
 import { Decision, startingCash } from '../components/rules.js'
-import { HydratedWabashGameState, type WabashGameState } from '../model/gameState.js'
+import {
+    HydratedWabashGameState,
+    ShareAuctionKind,
+    type WabashGameState
+} from '../model/gameState.js'
 import { HydratedWabashPlayerState } from '../model/playerState.js'
 import type { RailroadState } from '../model/railroadState.js'
-import { WabashColors } from './colors.js'
+import { openShareAuction } from '../model/shareAuction.js'
+import { SEAT_COLORS_UP_TO_FIVE, SIXTH_SEAT_COLOR } from './colors.js'
 import { MachineState } from './states.js'
 
 export class WabashGameInitializer
@@ -30,8 +40,9 @@ export class WabashGameInitializer
         assignment?: StartingPositionAssignment
     ): HydratedWabashGameState {
         const prng = new Prng(state.prng)
-        const colors = [...WabashColors]
-        shuffle(colors, prng.random)
+        const shuffledColors = [...SEAT_COLORS_UP_TO_FIVE]
+        shuffle(shuffledColors, prng.random)
+        const colors = [...shuffledColors, SIXTH_SEAT_COLOR]
         const cash = startingCash(game.players.length)
         const players = game.players.map(
             (player, index) =>
@@ -44,7 +55,7 @@ export class WabashGameInitializer
                 assertExists(player, `No player ${playerId} in the seat order`)
                 return player
             }),
-            machineState: MachineState.EndOfGame,
+            machineState: MachineState.ShareBidding,
             turnManager,
             railroads: RAILROADS.map((railroad) => this.startingRailroad(railroad)),
             decisions: {
@@ -56,7 +67,20 @@ export class WabashGameInitializer
             developed: [],
             generalDividends: 0
         })
-        return new HydratedWabashGameState(wabashState)
+        const hydrated = new HydratedWabashGameState(wabashState)
+        this.openFirstAuction(hydrated)
+        return hydrated
+    }
+
+    private openFirstAuction(state: HydratedWabashGameState) {
+        const [firstRailroadId] = OPENING_AUCTION_ORDER
+        const [firstSeatId] = state.seatOrder
+        assertExists(firstRailroadId, 'The opening auctions sell some railroad')
+        assertExists(firstSeatId, 'A game needs players')
+        openShareAuction(state, ShareAuctionKind.Initial, firstRailroadId, firstSeatId)
+        const bidderId = state.bidding().currentBidderId
+        assertExists(bidderId, 'The first opening auction has a bidder')
+        state.activePlayerIds = [bidderId]
     }
 
     private startingRailroad(railroad: RailroadDefinition): RailroadState {

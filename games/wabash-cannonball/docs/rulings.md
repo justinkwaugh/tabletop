@@ -4,7 +4,8 @@ The decisions taken where the printed rules are silent or leave a gap, as implem
 
 ## Setup
 
-- **The game seats 2 to 6 players, each starting with $120 divided by the number of players:** $60, $40, $30, $24 or $20. The rules give the cash formula but no player range. Tests: `components/rules.spec.ts` "give each player $120 divided by the number of players (rulings: player counts and cash)", "have no setup for fewer than 2 or more than 6 players"; `definition/definition.spec.ts` "seats 2 to 6 players, 4 by default".
+- **The game seats 2 to 6 players, each starting with $120 divided by the number of players:** $60, $40, $30, $24 or $20. The rules give the cash formula but no player range. Tests: `components/rules.spec.ts` "give each player $120 divided by the number of players (rulings: player counts and cash)", "have no setup for fewer than 2 or more than 6 players"; `definition/definition.spec.ts` "seats 2 to 6 players, 4 by default"; `definition/setup.spec.ts` "gives each player $60", "$30", "$20".
+- **The first seat opens the PA auction.** The rules have a banker open it; there is no banker here, so the first player in the table's seat order opens it and bids first. Tests: `definition/setup.spec.ts` "opens the PA auction with the first seat (rulings: who opens the first auction)".
 
 ## Money
 

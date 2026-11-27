@@ -5,6 +5,7 @@ import {
     GameState,
     HydratableGameState,
     HydratedTurnManager,
+    PassableBidding,
     PrngState,
     SimpleAuction,
     assertExists,
@@ -129,5 +130,11 @@ export class HydratedWabashGameState
 
     developmentCubesLeft(): number {
         return DEVELOPMENT_CUBES - this.developed.length
+    }
+
+    bidding(): PassableBidding {
+        const auction = this.shareAuction
+        assertExists(auction, 'No share auction in progress')
+        return new PassableBidding(auction.bidding)
     }
 }
