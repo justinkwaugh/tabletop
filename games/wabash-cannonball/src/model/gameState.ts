@@ -6,10 +6,63 @@ import {
     HydratableGameState,
     HydratedTurnManager,
     PrngState,
+    SimpleAuction,
+    assertExists,
     type RandomState
 } from '@tabletop/common'
 import { MachineState } from '../definition/states.js'
+import { DETROIT, PITTSBURGH, WHEELING } from '../components/map.js'
+import { RailroadId } from '../components/railroads.js'
+import {
+    DECISION_STEPS_TO_END,
+    DEVELOPMENT_CUBES,
+    Decision,
+    INDUSTRIAL_CITY_TRACKS,
+    type IndustrialCity
+} from '../components/rules.js'
 import { HydratedWabashPlayerState, WabashPlayerState } from './playerState.js'
+import { RailroadState } from './railroadState.js'
+
+export enum ShareAuctionKind {
+    Initial = 'Initial',
+    Capitalization = 'Capitalization',
+    Wabash = 'Wabash'
+}
+
+export type ShareAuction = Type.Static<typeof ShareAuction>
+export const ShareAuction = Type.Object({
+    kind: Type.Enum(ShareAuctionKind),
+    railroadId: Type.Enum(RailroadId),
+    bidding: SimpleAuction
+})
+
+export type ExpansionInProgress = Type.Static<typeof ExpansionInProgress>
+export const ExpansionInProgress = Type.Object({
+    railroadId: Type.Enum(RailroadId),
+    built: Type.Array(Type.String())
+})
+
+function decisionMarker(decision: Decision) {
+    return Type.Integer({ minimum: 0, maximum: DECISION_STEPS_TO_END[decision] })
+}
+
+function industryMarker(city: IndustrialCity) {
+    return Type.Integer({ minimum: 0, maximum: INDUSTRIAL_CITY_TRACKS[city].length - 1 })
+}
+
+export type DecisionMarkers = Type.Static<typeof DecisionMarkers>
+export const DecisionMarkers = Type.Object({
+    [Decision.Capitalization]: decisionMarker(Decision.Capitalization),
+    [Decision.Development]: decisionMarker(Decision.Development),
+    [Decision.Expansion]: decisionMarker(Decision.Expansion)
+})
+
+export type IndustryMarkers = Type.Static<typeof IndustryMarkers>
+export const IndustryMarkers = Type.Object({
+    [DETROIT]: industryMarker(DETROIT),
+    [WHEELING]: industryMarker(WHEELING),
+    [PITTSBURGH]: industryMarker(PITTSBURGH)
+})
 
 export type WabashGameState = Type.Static<typeof WabashGameState>
 export const WabashGameState = Type.Evaluate(
@@ -17,7 +70,14 @@ export const WabashGameState = Type.Evaluate(
         Type.Omit(GameState, ['players', 'machineState']),
         Type.Object({
             players: Type.Array(WabashPlayerState),
-            machineState: Type.Enum(MachineState)
+            machineState: Type.Enum(MachineState),
+            railroads: Type.Array(RailroadState),
+            decisions: DecisionMarkers,
+            industry: IndustryMarkers,
+            developed: Type.Array(Type.String()),
+            shareAuction: Type.Optional(ShareAuction),
+            expansion: Type.Optional(ExpansionInProgress),
+            generalDividends: Type.Integer({ minimum: 0 })
         })
     ])
 )
@@ -40,9 +100,34 @@ export class HydratedWabashGameState
     declare machineState: MachineState
     declare result?: GameResult
     declare winningPlayerIds: string[]
+    declare railroads: RailroadState[]
+    declare decisions: DecisionMarkers
+    declare industry: IndustryMarkers
+    declare developed: string[]
+    declare shareAuction?: ShareAuction
+    declare expansion?: ExpansionInProgress
+    declare generalDividends: number
 
     constructor(data: WabashGameState) {
         super(data, WabashGameStateValidator)
         this.players = data.players.map((player) => new HydratedWabashPlayerState(player))
+    }
+
+    get seatOrder(): string[] {
+        return this.players.map((player) => player.playerId)
+    }
+
+    railroad(id: RailroadId): RailroadState {
+        const railroad = this.railroads.find((candidate) => candidate.id === id)
+        assertExists(railroad, `No railroad ${id} in the game`)
+        return railroad
+    }
+
+    isOpen(id: RailroadId): boolean {
+        return this.railroad(id).track.length > 0
+    }
+
+    developmentCubesLeft(): number {
+        return DEVELOPMENT_CUBES - this.developed.length
     }
 }
