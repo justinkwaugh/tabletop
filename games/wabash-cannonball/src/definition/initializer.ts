@@ -89,8 +89,7 @@ export class WabashGameInitializer
             id: railroad.id,
             treasury: 0,
             owners: [],
-            track: opensLater ? [] : [railroad.startHexId],
-            income: opensLater ? 0 : railroad.startIncome
+            track: opensLater ? [] : [railroad.startHexId]
         }
     }
 }

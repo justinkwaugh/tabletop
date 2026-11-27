@@ -18,8 +18,7 @@ import {
     RAILROAD_IDS,
     RailroadId,
     buildableCubes,
-    railroadDefinition,
-    wabashOpeningIncome
+    railroadDefinition
 } from './railroads.js'
 import {
     DECISIONS,
@@ -88,11 +87,6 @@ describe('setup incomes (Setup)', () => {
         expect(railroadDefinition(RailroadId.PA).startIncome).toBe(7)
         expect(railroadDefinition(RailroadId.BO).startIncome).toBe(6)
         expect(railroadDefinition(RailroadId.CO).startIncome).toBe(5)
-    })
-
-    it('open the Wabash at 1, or at 3 when Fort Wayne is developed (The Wabash)', () => {
-        expect(wabashOpeningIncome(false)).toBe(1)
-        expect(wabashOpeningIncome(true)).toBe(3)
     })
 
     it('auction the opening shares PA, B&O, C&O, then NYC (Initial auctions)', () => {

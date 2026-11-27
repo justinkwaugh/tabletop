@@ -14,3 +14,11 @@ The decisions taken where the printed rules are silent or leave a gap, as implem
 ## Track
 
 - **A railroad has built all its track when its buildable cubes are gone.** Its start-city cube and its income marker come from the same supply but are never built, so the buildable cubes are PA 19, B&O 21, NYC 23, C&O 25 and Wabash 10. Tests: `components/rules.spec.ts` "build with every cube but the start-city cube and the income marker (rulings: buildable cubes)".
+- **New track connects only through the railroad's own cubes.** Each track goes next to a hex holding that railroad's cube, its start city included; another railroad's cubes never connect it. Tests: `model/expansion.spec.ts` "only next to its own track, its start city included (rulings: connection)".
+- **Chicago is built like a shared city.** It prints a cost and two incomes as a city does (3, 7 and 7), so any number of railroads may enter it, each paying 3 times one more than the railroads already there and each gaining 7 income. Tests: `model/expansion.spec.ts` "multiplies Chicago’s printed 3 like a city’s (rulings: Chicago is a shared city)"; `model/network.spec.ts` "is 7 for Chicago, whoever is there already (rulings: Chicago is a shared city)".
+- **Fort Wayne is an ordinary city, not a start city.** Any railroad may build there. The Wabash's income counts Fort Wayne at its current value like any other hex, so it opens at 1, or at 3 when Fort Wayne is developed. Tests: `components/map.spec.ts` "makes Fort Wayne, the Wabash’s start, an ordinary city that prints 1|1|3"; `model/network.spec.ts` "opens the Wabash at 1, or at 3 when Fort Wayne is developed (The Wabash)".
+
+## Income
+
+- **A mine adds 1 income when a railroad enters it, and 2 more when it is developed.** A mine is developed only once a railroad is in it, so no railroad ever enters a developed mine. Tests: `model/network.spec.ts` "is 1 for a mine (rulings: mine income)".
+- **A railroad entering a developed city gains its developed income.** Tests: `model/network.spec.ts` "is a city’s undeveloped income, or its developed income once it is developed (rulings: entering a developed city)".

@@ -9,6 +9,7 @@ import {
 } from '../components/railroads.js'
 import { DECISIONS, industrialIncome } from '../components/rules.js'
 import { ShareAuctionKind } from '../model/gameState.js'
+import { railroadIncome } from '../model/network.js'
 import { minimumBid } from '../model/shareAuction.js'
 import { Table } from '../testing/table.js'
 import { MachineState } from './states.js'
@@ -45,7 +46,7 @@ describe.each([
         for (const id of EASTERN_RAILROAD_IDS) {
             const railroad = state.railroad(id)
             expect(railroad.track).toEqual([railroadDefinition(id).startHexId])
-            expect(railroad.income).toBe(railroadDefinition(id).startIncome)
+            expect(railroadIncome(state, id)).toBe(railroadDefinition(id).startIncome)
         }
     })
 
@@ -53,7 +54,7 @@ describe.each([
         const wabash = state.railroad(RailroadId.Wabash)
         expect(state.isOpen(RailroadId.Wabash)).toBe(false)
         expect(wabash.track).toEqual([])
-        expect(wabash.income).toBe(0)
+        expect(railroadIncome(state, RailroadId.Wabash)).toBe(0)
     })
 
     it('leaves every share in its railroad’s treasury and every treasury empty', () => {
@@ -96,7 +97,7 @@ describe.each([
     })
 
     it('asks at least $7, the PA’s starting income, for its first share (Initial auctions)', () => {
-        expect(minimumBid(state.railroad(RailroadId.PA))).toBe(7)
+        expect(minimumBid(state, RailroadId.PA)).toBe(7)
     })
 })
 
@@ -116,13 +117,11 @@ describe('seat colours', () => {
 
 describe('the minimum bid (Capitalization)', () => {
     it('is the dividend with the offered share sold, rounded up', () => {
-        const railroad = {
-            id: RailroadId.NYC,
-            treasury: 0,
-            owners: ['dana', 'rhys', 'ann'],
-            track: [],
-            income: 25
-        }
-        expect(minimumBid(railroad)).toBe(7)
+        const state = new Table(4).hydrated
+        const nyc = state.railroad(RailroadId.NYC)
+        nyc.track.push('buffalo')
+        state.developed.push('buffalo')
+        nyc.owners.push('dana', 'rhys', 'ann')
+        expect(minimumBid(state, RailroadId.NYC)).toBe(4)
     })
 })

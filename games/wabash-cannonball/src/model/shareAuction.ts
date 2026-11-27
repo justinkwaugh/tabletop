@@ -1,12 +1,13 @@
 import { PassableBidding, turnOrderFrom } from '@tabletop/common'
 import type { RailroadId } from '../components/railroads.js'
 import type { HydratedWabashGameState, ShareAuctionKind } from './gameState.js'
-import type { RailroadState } from './railroadState.js'
+import { findRailroad, railroadIncome, type BoardState } from './network.js'
 
 // Every auction's minimum is the railroad's dividend as if the offered share were sold,
 // rounded up: for an opening share that is the railroad's income.
-export function minimumBid(railroad: RailroadState): number {
-    return Math.ceil(railroad.income / (railroad.owners.length + 1))
+export function minimumBid(board: BoardState, railroadId: RailroadId): number {
+    const sold = findRailroad(board, railroadId).owners.length
+    return Math.ceil(railroadIncome(board, railroadId) / (sold + 1))
 }
 
 export function openShareAuction(

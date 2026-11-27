@@ -24,7 +24,7 @@ export type RailroadDefinition = {
     abbreviation: string
     color: Color
     startHexId: HexId
-    startIncome: number
+    startIncome?: number
     shares: number
     cubes: number
 }
@@ -32,7 +32,6 @@ export type RailroadDefinition = {
 export const MAX_TRACK_PER_EXPANSION = 3
 
 const START_CUBE_AND_INCOME_MARKER = 2
-const WABASH_INCOME_WITH_FORT_WAYNE_DEVELOPED = 3
 
 export const RAILROADS: readonly RailroadDefinition[] = [
     {
@@ -81,7 +80,6 @@ export const RAILROADS: readonly RailroadDefinition[] = [
         abbreviation: 'Wabash',
         color: Color.Black,
         startHexId: FORT_WAYNE,
-        startIncome: 1,
         shares: 2,
         cubes: 12
     }
@@ -116,10 +114,4 @@ export function startCityRailroad(hexId: HexId): RailroadId | undefined {
 
 export function buildableCubes(id: RailroadId): number {
     return railroadDefinition(id).cubes - START_CUBE_AND_INCOME_MARKER
-}
-
-export function wabashOpeningIncome(fortWayneDeveloped: boolean): number {
-    return fortWayneDeveloped
-        ? WABASH_INCOME_WITH_FORT_WAYNE_DEVELOPED
-        : railroadDefinition(RailroadId.Wabash).startIncome
 }

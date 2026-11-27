@@ -1,5 +1,5 @@
 import { assert, assertExists } from '@tabletop/common'
-import { DETROIT, PITTSBURGH, WHEELING } from './map.js'
+import { DETROIT, PITTSBURGH, WHEELING, type HexId } from './map.js'
 
 export enum Decision {
     Capitalization = 'Capitalization',
@@ -30,6 +30,9 @@ export const INDUSTRIAL_CITY_TRACKS: Readonly<Record<IndustrialCity, readonly nu
 
 export const DEVELOPMENT_CUBES = 20
 
+export const MINE_INCOME = 1
+export const MINE_DEVELOPMENT_GAIN = 2
+
 export const MIN_PLAYERS = 2
 export const MAX_PLAYERS = 6
 const STARTING_CASH_TO_SHARE = 120
@@ -46,4 +49,10 @@ export function industrialIncome(city: IndustrialCity, step: number): number {
     const income = INDUSTRIAL_CITY_TRACKS[city][step]
     assertExists(income, `${city} has no step ${step}`)
     return income
+}
+
+export function industrialCityAt(hexId: HexId): IndustrialCity {
+    const city = INDUSTRIAL_CITIES.find((candidate) => candidate === hexId)
+    assertExists(city, `${hexId} is no industrial city`)
+    return city
 }

@@ -22,6 +22,7 @@ import {
     type IndustrialCity
 } from '../components/rules.js'
 import { HydratedWabashPlayerState, WabashPlayerState } from './playerState.js'
+import { findRailroad } from './network.js'
 import { RailroadState } from './railroadState.js'
 
 export enum ShareAuctionKind {
@@ -119,9 +120,7 @@ export class HydratedWabashGameState
     }
 
     railroad(id: RailroadId): RailroadState {
-        const railroad = this.railroads.find((candidate) => candidate.id === id)
-        assertExists(railroad, `No railroad ${id} in the game`)
-        return railroad
+        return findRailroad(this, id)
     }
 
     isOpen(id: RailroadId): boolean {
