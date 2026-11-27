@@ -41,6 +41,7 @@ import {
     type SpaceId,
     Spaces,
     stackTop,
+    sum,
     type WritId
 } from '@tabletop/feudum'
 import { fillBarrel, holdFood, threePawns } from './followUpTable.js'
@@ -483,10 +484,7 @@ async function charterKept() {
 /** R-3.2 Every card but the last of the round is played out by forfeit. */
 async function forfeitAllButOne(host: FeudumHost) {
     const left = () =>
-        new HydratedFeudumGameState(host.state).players.reduce(
-            (sum, { handCount }) => sum + handCount,
-            0
-        )
+        sum(new HydratedFeudumGameState(host.state).players.map(({ handCount }) => handCount))
     while (left() > 1) {
         const asked = askedSeat(host)
         await host.send(asked, { type: ActionType.ForfeitCard, kind: handOf(host, asked)[0] })

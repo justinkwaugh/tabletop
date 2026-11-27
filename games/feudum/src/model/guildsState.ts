@@ -17,6 +17,7 @@ import {
     VesselTypeSchema
 } from './stateSchemas.js'
 import type { SealId } from '../data/seals.js'
+import { sum } from './collections.js'
 
 /** R-4.5.2 A marker on a rank; R-4.7 the reeve follows it. */
 export type RankHolder = Type.Static<typeof RankHolder>
@@ -46,7 +47,7 @@ export const KnightRow = Type.Object({
     owner: KnightRowOwner,
     markers: Type.Integer({
         minimum: 0,
-        maximum: KnightSections.reduce((sum, section) => sum + section.spaces, 0)
+        maximum: sum(KnightSections.map((section) => section.spaces))
     })
 })
 

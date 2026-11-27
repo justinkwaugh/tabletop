@@ -18,7 +18,7 @@ import { ComponentCount, MandateAlternativeIdSchema, WritIdSchema } from '../mod
 import { putWritsUnderInView } from '../model/writDeck.js'
 import { writRegistry } from '../writs/writRegistry.js'
 import { CombatRecord, conquerVp, resolveCombat, strengthOf } from './combat.js'
-import { priceOfGoods } from '../model/collections.js'
+import { priceOfGoods, sum } from '../model/collections.js'
 
 /** R-4.4-H1 A weapon writ played into the attack, by its printed alternative. */
 const WeaponPlay = Type.Object({
@@ -79,10 +79,10 @@ function commitmentPrice({ saltpeter, weapons }: CommitAttackInput): GoodPrice {
 
 /** R-4.8.2 */
 function weaponsAttack(weapons: CommitAttack['weapons']): number {
-    return weapons.reduce(
-        (sum, { writId, alternative }) =>
-            sum + (writRegistry.weaponBonus(writId, alternative)?.attack ?? 0),
-        0
+    return sum(
+        weapons.map(
+            ({ writId, alternative }) => writRegistry.weaponBonus(writId, alternative)?.attack ?? 0
+        )
     )
 }
 

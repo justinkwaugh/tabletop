@@ -25,6 +25,7 @@ import {
 } from '../model/stateSchemas.js'
 import { writDeckCount } from '../model/writDeck.js'
 import { CompletionCount, GuildFunctionDetails, InventionChoice } from './guildFunctionDetails.js'
+import { sum } from '../model/collections.js'
 
 export const GuildFunctionNames = ['trade', 'pull', 'push'] as const
 export type GuildFunctionName = (typeof GuildFunctionNames)[number]
@@ -302,7 +303,7 @@ export function splitPot(
         state.getPlayerState(playerId).shillings += share
         return [{ playerId, amount: share }]
     })
-    const paid = shares.reduce((sum, share) => sum + share.amount, 0)
+    const paid = sum(shares.map((share) => share.amount))
     return { pot, shares, stays: amount - paid }
 }
 

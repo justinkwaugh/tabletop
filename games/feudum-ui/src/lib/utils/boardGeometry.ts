@@ -29,6 +29,7 @@ import {
     type RouteId,
     type RouteMedium,
     type SpaceId,
+    sum,
     type VesselType
 } from '@tabletop/feudum'
 import { assetUrl, guildPanelAsset } from '$lib/art/assetMap.js'
@@ -960,7 +961,7 @@ function scoreSpacesOf(): readonly ScoreSpace[] {
         const length = Math.hypot(to.x - from.x, to.y - from.y)
         const cell = (length - ScoreBand) / (spaces - 1)
         const upright = side === 'left' || side === 'right'
-        const before = ScoreRun.slice(0, sideIndex).reduce((sum, run) => sum + run.spaces, 0)
+        const before = sum(ScoreRun.slice(0, sideIndex).map((run) => run.spaces))
         return Array.from({ length: spaces }, (_, step) => {
             const along = step === 0 ? 0 : inset + (step - 0.5) * cell
             const corner = step === 0

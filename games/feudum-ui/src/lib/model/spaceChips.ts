@@ -15,6 +15,7 @@ import {
     type BoardTarget
 } from './boardOffer.js'
 import { piecesOn, slottedPieces, type MapPiece } from './mapView.js'
+import { sum } from '@tabletop/feudum'
 
 /** Contract, Pick conventions. */
 export const ChipHeight = 34
@@ -72,7 +73,7 @@ export function chipRow(wanted: readonly Span[]): number[] {
         packed.push(Math.max(wanted[index].x, packed[place - 1] + least))
     })
     const shift =
-        order.reduce((total, index, place) => total + wanted[index].x - packed[place], 0) /
+        sum(order.map((index, place) => wanted[index].x - packed[place])) /
         Math.max(1, order.length)
     const centres = new Array<number>(wanted.length)
     order.forEach((index, place) => {

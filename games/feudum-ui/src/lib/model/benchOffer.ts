@@ -45,6 +45,7 @@ import {
     Seals,
     spaced,
     type SpaceId,
+    sum,
     titled,
     type VesselType
 } from '@tabletop/feudum'
@@ -670,7 +671,7 @@ function beadItems(preview: BenchPreview | undefined): readonly BenchItem[] {
 
 /** R-4.6.2 */
 export function paymentTotal({ members, charity, generalSupply }: PaymentSplit): number {
-    return members.reduce((total, { amount }) => total + amount, 0) + charity.amount + generalSupply
+    return sum(members.map(({ amount }) => amount)) + charity.amount + generalSupply
 }
 
 function priceNote(payment: PaymentSplit): ChipNote {

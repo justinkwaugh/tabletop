@@ -23,6 +23,7 @@ import {
     SpendRegionTile,
     spendRegionTileOffers,
     type StarveRole,
+    sum,
     type TileId,
     type VesselType,
     type WritId
@@ -313,7 +314,7 @@ export class AtWillDraft extends DeciderDraft<AtWillValues, AtWillContext> {
             [
                 'vessels',
                 'Vessels',
-                vesselOffers.reduce((sum, { vesselType }) => sum + vessels[vesselType], 0),
+                sum(vesselOffers.map(({ vesselType }) => vessels[vesselType])),
                 firstVessel && { kind: 'vessel', vessel: firstVessel.vesselType }
             ],
             ['immunity', 'Immunity', this.sealOffers(context).length, { kind: 'seal' }]

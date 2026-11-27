@@ -4,6 +4,7 @@ import { Seals, type BeadValue, type SealId } from '../data/seals.js'
 import type { HydratedFeudumGameState } from './gameState.js'
 import { chickenBeads } from './guildsState.js'
 import { moveBead } from './seals.js'
+import { sum } from './collections.js'
 
 /** R-1.1 */
 export function beadValue(sealId: SealId): BeadValue {
@@ -14,12 +15,12 @@ export function beadValue(sealId: SealId): BeadValue {
 
 /** R-4.6.3, R-4.6.4 */
 export function chickenBeadSum(state: HydratedFeudumGameState): number {
-    return chickenBeads(state.guilds.farmer).reduce((sum, bead) => sum + beadValue(bead), 0)
+    return sum(chickenBeads(state.guilds.farmer).map((bead) => beadValue(bead)))
 }
 
 /** R-4.6.5 */
 export function rosaryBeadSum(state: HydratedFeudumGameState): number {
-    return state.guilds.monk.rosary.reduce((sum, bead) => sum + beadValue(bead), 0)
+    return sum(state.guilds.monk.rosary.map((bead) => beadValue(bead)))
 }
 
 /** R-5-H1, R-4.6.5 Reads no vault: what might be flipped, not what will be. */

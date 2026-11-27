@@ -74,6 +74,7 @@ import {
     spaced,
     type SpaceId,
     type StarveRecord,
+    sum,
     sunray,
     titled,
     type VoyageSpaceId,
@@ -1036,7 +1037,7 @@ function dawnLine(action: GameAction, words: Words): string | undefined {
     }
     const rows = metadata.sheet.map(
         ({ playerId, ranks, landscapes, activeRegions, disloyaltyVp, total }) => {
-            const rankVp = ranks.reduce((sum, { vp }) => sum + vp, 0)
+            const rankVp = sum(ranks.map(({ vp }) => vp))
             return `${words.who(playerId)} ${total >= 0 ? '+' : ''}${total} vp (ranks ${rankVp}, landscapes ${landscapes.vp}, regions ${activeRegions.vp}, disloyalty ${disloyaltyVp})`
         }
     )
@@ -1058,7 +1059,7 @@ function refillLine(action: GameAction): string | undefined {
         ['market good', metadata.market.length],
         ['cart good', metadata.carts.length],
         ['vessel', metadata.vessels.length],
-        ['knight marker', metadata.knightRows.reduce((sum, { added }) => sum + added, 0)],
+        ['knight marker', sum(metadata.knightRows.map(({ added }) => added))],
         ['seal', metadata.scrolls.length],
         ['barn good', metadata.barn.length]
     ]

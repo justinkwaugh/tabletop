@@ -3,6 +3,7 @@ import { RegionIds, type RegionId } from '../data/regionTiles.js'
 import { DisloyaltyDawns, MilitaryServiceTrack, type Epoch } from '../data/tracks.js'
 import type { HydratedFeudumGameState } from './gameState.js'
 import { coveredServiceSpaces } from './tracks.js'
+import { sum } from './collections.js'
 
 /** R-4.12.1 */
 const ActiveRegionScores: readonly number[] = [0, 1, 3, 5, 7, 9, 11]
@@ -31,7 +32,9 @@ export function disloyaltyVp(
         return 0
     }
     const covered = coveredServiceSpaces(state, playerId)
-    return MilitaryServiceTrack.filter(
-        (space) => space.dueFrom <= dawn && !covered.includes(space)
-    ).reduce((sum, space) => sum + space.penalty, 0)
+    return sum(
+        MilitaryServiceTrack.filter(
+            (space) => space.dueFrom <= dawn && !covered.includes(space)
+        ).map((space) => space.penalty)
+    )
 }

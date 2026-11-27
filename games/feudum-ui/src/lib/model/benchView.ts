@@ -13,6 +13,7 @@ import {
     type HydratedFeudumGameState,
     type KnightRowId,
     type MonsterId,
+    sum,
     type VesselType
 } from '@tabletop/feudum'
 import {
@@ -307,7 +308,7 @@ export function stagedMoves(view: BenchView, bench: BenchOffer): StagedMoves | u
             view.tray.find((one) => one.item === item)
         return { to: area ? GuildById[area.guild].name : undefined, piece: ghost?.piece }
     }
-    const moved = bench.staged.reduce((sum, { count }) => sum + count, 0)
+    const moved = sum(bench.staged.map(({ count }) => count))
     return {
         lines: bench.staged.map(({ item, label, count }) => {
             const { to, piece } = landing(item)

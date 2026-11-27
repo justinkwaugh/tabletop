@@ -1,4 +1,4 @@
-import { goodCountsOf, goodsTotal } from '../model/collections.js'
+import { goodCountsOf, goodsTotal, sum } from '../model/collections.js'
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
 import { assertExists, GameAction, HydratableAction, MachineContext } from '@tabletop/common'
@@ -79,9 +79,8 @@ export function harvestTotal(state: HydratedFeudumGameState, playerId: string): 
     const farms = ruled.filter((location) => locationKindOf(location) === 'farm').length
     const feudums = ruled.filter((location) => locationKindOf(location) === 'feudum').length
     const { beads } = state.getPlayerState(playerId)
-    const beadValues = Seals.filter((seal) => beads.includes(seal.id)).reduce(
-        (sum, seal) => sum + seal.beadValue,
-        0
+    const beadValues = sum(
+        Seals.filter((seal) => beads.includes(seal.id)).map((seal) => seal.beadValue)
     )
     const others = Math.max(farms - 1, 0) + feudums
     return Math.min(HarvestBaseGoods + others + beadValues, HarvestMostGoods)

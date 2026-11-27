@@ -17,6 +17,7 @@ import {
 import { landscapeTender } from '../model/locationControl.js'
 import { LandscapeKindSchema, SpaceIdSchema, SulfurToBarrelCount } from '../model/stateSchemas.js'
 import { barrelRoom, putSulfurInBarrel, reasonSulfurCountToBarrelRefused } from '../model/supply.js'
+import { sum } from '../model/collections.js'
 
 /** R-4.3.4 */
 export type CollectedLandscape = Type.Static<typeof CollectedLandscape>
@@ -99,7 +100,7 @@ export function reasonCollectLandscapesRefused(
             return 'That landscape holds nothing.'
         }
     }
-    const gained = spaceIds.reduce((sum, spaceId) => sum + sulfurKeptAt(state, spaceId), 0)
+    const gained = sum(spaceIds.map((spaceId) => sulfurKeptAt(state, spaceId)))
     return reasonSulfurCountToBarrelRefused(state, playerId, gained, sulfurToBarrel)
 }
 
@@ -139,7 +140,7 @@ export function collectLandscapesOffer(
         return undefined
     }
     const spaceIds = tendedLandscapes(state, playerId)
-    const gained = spaceIds.reduce((sum, spaceId) => sum + sulfurKeptAt(state, spaceId), 0)
+    const gained = sum(spaceIds.map((spaceId) => sulfurKeptAt(state, spaceId)))
     return {
         spaces: spaceIds.map((spaceId) => {
             const { landscape } = state.spaces[spaceId]

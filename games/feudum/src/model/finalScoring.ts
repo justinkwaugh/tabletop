@@ -8,6 +8,7 @@ import { moveConcealedSeal } from './seals.js'
 import { ComponentCount, VoyageSpaceIdSchema, WritIdSchema } from './stateSchemas.js'
 import { voyageSpaceOf } from './tracks.js'
 import { locationKindOf } from './locationDiscs.js'
+import { sum } from './collections.js'
 
 /** R-6.2 */
 export type FinalSheetRow = Type.Static<typeof FinalSheetRow>
@@ -65,7 +66,7 @@ export function largeEmpireSets(kinds: readonly LocationKind[]): number {
         .map((left) => LargeEmpireSetSize - left)
         .toSorted((a, b) => a - b)
     let wild = kinds.filter((kind) => kind === 'feudum').length
-    let sets = counts.reduce((sum, count) => sum + Math.floor(count / LargeEmpireSetSize), 0)
+    let sets = sum(counts.map((count) => Math.floor(count / LargeEmpireSetSize)))
     for (const short of shortOf) {
         if (short <= wild) {
             wild -= short
@@ -109,8 +110,7 @@ function scoreFinalRow(state: HydratedFeudumGameState, playerId: string): FinalS
         vp: Math.floor(player.shillings / ShillingsPerVp)
     }
     const charters = writRegistry.sealedCharterScores(state, playerId)
-    const total =
-        voyage.vp + largeEmpire.vp + shillings.vp + charters.reduce((sum, { vp }) => sum + vp, 0)
+    const total = voyage.vp + largeEmpire.vp + shillings.vp + sum(charters.map(({ vp }) => vp))
     player.score += total
     return { playerId, voyage, largeEmpire, shillings, charters, total, score: player.score }
 }

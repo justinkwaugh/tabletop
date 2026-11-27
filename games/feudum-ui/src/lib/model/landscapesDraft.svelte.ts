@@ -2,7 +2,8 @@ import {
     CollectLandscapes,
     collectLandscapesOffer,
     collectLandscapesPreview,
-    type SpaceId
+    type SpaceId,
+    sum
 } from '@tabletop/feudum'
 import { spaceTarget, type BoardTarget, type StagePick } from './boardOffer.js'
 import { spaceLabel, type FlowPick, type FlowPlay } from './cardFlows.js'
@@ -76,9 +77,11 @@ export class LandscapesDraft extends DeciderDraft<LandscapesValues> {
         }
         const picks = this.value('spaces') ?? []
         const barrel = this.value('barrel')
-        const sulfurKept = offer.spaces
-            .filter(({ spaceId, resource }) => picks.includes(spaceId) && resource === 'sulfur')
-            .reduce((sum, { collected }) => sum + collected.kept, 0)
+        const sulfurKept = sum(
+            offer.spaces
+                .filter(({ spaceId, resource }) => picks.includes(spaceId) && resource === 'sulfur')
+                .map(({ collected }) => collected.kept)
+        )
         const mostInBarrel = Math.min(sulfurKept, offer.sulfurToBarrel)
         return {
             spaces: offer.spaces.map(({ spaceId, collected }) => ({

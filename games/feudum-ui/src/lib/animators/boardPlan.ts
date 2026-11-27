@@ -27,6 +27,7 @@ import {
     seatKnightRow,
     type SpaceId,
     Spaces,
+    sum,
     tileById,
     type TileEpoch,
     type TileId,
@@ -251,7 +252,7 @@ function distance(a: Point, b: Point): number {
 }
 
 function pathLength(path: readonly Point[]): number {
-    return path.slice(1).reduce((total, point, index) => total + distance(path[index], point), 0)
+    return sum(path.slice(1).map((point, index) => distance(path[index], point)))
 }
 
 function clamp(value: number, least: number, most: number): number {

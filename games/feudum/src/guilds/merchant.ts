@@ -1,4 +1,4 @@
-import { shillings } from '../model/collections.js'
+import { shillings, sum } from '../model/collections.js'
 import { Goods, type Good } from '../data/components.js'
 import {
     MarketSpaces,
@@ -75,7 +75,7 @@ function spacesBought(state: HydratedFeudumGameState, goods: readonly Good[]): M
 }
 
 function priceOf(spaces: readonly MarketSpace[]): number {
-    return spaces.reduce((sum, space) => sum + space.price, 0)
+    return sum(spaces.map((space) => space.price))
 }
 
 /** R-4.6.3 Picks that could be bought, read on a staged input too: no minimum, and any purse. */
@@ -136,7 +136,7 @@ const MerchantTrade: GuildFunctionRow = {
         if (sulfurToBarrel) {
             putSulfurInBarrel(state, playerId, sulfurToBarrel)
         }
-        const price = bought.reduce((sum, row) => sum + row.price, 0)
+        const price = sum(bought.map((row) => row.price))
         return {
             details: { kind: 'merchant-trade', bought, price },
             payment: payGuild(state, playerId, 'merchant', price)

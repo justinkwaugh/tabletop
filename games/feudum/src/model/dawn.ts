@@ -19,6 +19,7 @@ import {
     SpaceIdSchema
 } from './stateSchemas.js'
 import { sunray } from './tracks.js'
+import { sum } from './collections.js'
 
 /** R-4.12 */
 export type DawnSheetRow = Type.Static<typeof DawnSheetRow>
@@ -97,8 +98,7 @@ function scoreDawnRow(
         vp: activeRegionVp(state, playerId)
     }
     const disloyalty = disloyaltyVp(state, playerId, epoch)
-    const total =
-        ranks.reduce((sum, row) => sum + row.vp, 0) + landscapes.vp + activeRegions.vp + disloyalty
+    const total = sum(ranks.map((row) => row.vp)) + landscapes.vp + activeRegions.vp + disloyalty
     state.getPlayerState(playerId).score += total
     return { playerId, ranks, landscapes, activeRegions, disloyaltyVp: disloyalty, total }
 }

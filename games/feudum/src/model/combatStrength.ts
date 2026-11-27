@@ -2,6 +2,7 @@ import type { SpaceId } from '../data/board.js'
 import { Monsters, type MonsterRow } from '../data/components.js'
 import type { HydratedFeudumGameState } from './gameState.js'
 import type { PawnState } from './playerState.js'
+import { sum } from './collections.js'
 
 /** R-4.8.2 What each thing on the space, or put in, is worth. */
 const Strength = {
@@ -80,14 +81,14 @@ export function combatStrength(state: HydratedFeudumGameState, input: CombatInpu
 
     const attack = {
         pawns: soberPawns(pawnsOn(state, attackerId, spaceId)) * Strength.attackingPawn,
-        monsters: monstersOn(state, attackerId, spaceId).reduce((sum, row) => sum + row.attack, 0),
+        monsters: sum(monstersOn(state, attackerId, spaceId).map((row) => row.attack)),
         saltpeter: input.saltpeter * Strength.saltpeter,
         weapons: input.weapons,
         serf: feudumTarget && space.serf?.playerId === attackerId ? Strength.attackerSerf : 0
     }
     const defence = {
         pawns: soberPawns(pawnsOn(state, defenderId, spaceId)) * Strength.defendingPawn,
-        monsters: monstersOn(state, defenderId, spaceId).reduce((sum, row) => sum + row.defence, 0),
+        monsters: sum(monstersOn(state, defenderId, spaceId).map((row) => row.defence)),
         feudum: feudumTarget ? Strength.feudum : 0,
         subject:
             feudumTarget && space.ruler?.playerId === defenderId && space.ruler.subject
