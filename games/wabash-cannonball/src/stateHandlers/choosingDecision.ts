@@ -9,10 +9,11 @@ import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { HydratedCapitalize, isCapitalize } from '../actions/capitalize.js'
 import { HydratedDevelop, isDevelop } from '../actions/develop.js'
+import { HydratedExpand, isExpand } from '../actions/expand.js'
 import type { HydratedWabashGameState } from '../model/gameState.js'
 import { afterDecision } from './flow.js'
 
-type DecisionAction = HydratedCapitalize | HydratedDevelop
+type DecisionAction = HydratedCapitalize | HydratedDevelop | HydratedExpand
 
 export class ChoosingDecisionStateHandler implements MachineStateHandler<
     DecisionAction,
@@ -22,7 +23,7 @@ export class ChoosingDecisionStateHandler implements MachineStateHandler<
         action: HydratedAction,
         _context: MachineContext<HydratedWabashGameState>
     ): action is DecisionAction {
-        return isCapitalize(action) || isDevelop(action)
+        return isCapitalize(action) || isDevelop(action) || isExpand(action)
     }
 
     validActionsForPlayer(
@@ -32,7 +33,8 @@ export class ChoosingDecisionStateHandler implements MachineStateHandler<
         const state = context.gameState
         const available: [ActionType, boolean][] = [
             [ActionType.Capitalize, HydratedCapitalize.canCapitalize(state, playerId)],
-            [ActionType.Develop, HydratedDevelop.canDevelop(state, playerId)]
+            [ActionType.Develop, HydratedDevelop.canDevelop(state, playerId)],
+            [ActionType.Expand, HydratedExpand.canExpand(state, playerId)]
         ]
         return available.filter(([, allowed]) => allowed).map(([type]) => type)
     }
@@ -57,6 +59,10 @@ export class ChoosingDecisionStateHandler implements MachineStateHandler<
                     : MachineState.ShareBidding
             case isDevelop(action):
                 return afterDecision(state)
+            case isExpand(action):
+                return action.railroadId === undefined
+                    ? afterDecision(state)
+                    : MachineState.Expanding
             default:
                 throw Error('Invalid action type')
         }

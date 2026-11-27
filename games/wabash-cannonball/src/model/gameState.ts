@@ -79,6 +79,7 @@ export const WabashGameState = Type.Evaluate(
             developed: Type.Array(Type.String()),
             shareAuction: Type.Optional(ShareAuction),
             expansion: Type.Optional(ExpansionInProgress),
+            chicagoDividendRailroadId: Type.Optional(Type.Enum(RailroadId)),
             generalDividends: Type.Integer({ minimum: 0 })
         })
     ])
@@ -108,6 +109,7 @@ export class HydratedWabashGameState
     declare developed: string[]
     declare shareAuction?: ShareAuction
     declare expansion?: ExpansionInProgress
+    declare chicagoDividendRailroadId?: RailroadId
     declare generalDividends: number
 
     constructor(data: WabashGameState) {
@@ -146,6 +148,13 @@ export class HydratedWabashGameState
     isTurnPlayer(playerId: string): boolean {
         return (
             this.machineState === MachineState.ChoosingDecision &&
+            this.turnManager.currentTurn()?.playerId === playerId
+        )
+    }
+
+    isExpanding(playerId: string): boolean {
+        return (
+            this.machineState === MachineState.Expanding &&
             this.turnManager.currentTurn()?.playerId === playerId
         )
     }

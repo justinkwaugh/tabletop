@@ -17,37 +17,65 @@ export function buildCost(board: BoardState, railroadId: RailroadId, hexId: HexI
     return printedCost(hexId) * (others.length + 1)
 }
 
-// Expansion: where a railroad may place its next track.
-export function canEnter(board: BoardState, railroadId: RailroadId, hexId: HexId): boolean {
+// Expansion: where a railroad may place its next track (rulings: connection).
+export function entryRefusal(
+    board: BoardState,
+    railroadId: RailroadId,
+    hexId: HexId
+): string | undefined {
     if (!isMapHex(hexId)) {
-        return false
+        return 'There is no such hex'
     }
     const track = findRailroad(board, railroadId).track
-    if (track.includes(hexId) || !neighboringHexes(hexId).some((id) => track.includes(id))) {
-        return false
+    if (track.includes(hexId)) {
+        return 'The railroad is already there'
+    }
+    if (!neighboringHexes(hexId).some((id) => track.includes(id))) {
+        return 'New track must be next to the railroad’s own track'
     }
     const kind = mapHex(hexId).kind
     if (kind === HexKind.StartCity) {
-        return false
+        return 'No railroad may enter another railroad’s start city'
     }
-    return !SINGLE_RAILROAD_KINDS.includes(kind) || occupants(board, hexId).length === 0
+    if (SINGLE_RAILROAD_KINDS.includes(kind) && occupants(board, hexId).length > 0) {
+        return 'Another railroad is already there'
+    }
+    return undefined
+}
+
+export function canEnter(board: BoardState, railroadId: RailroadId, hexId: HexId): boolean {
+    return entryRefusal(board, railroadId, hexId) === undefined
 }
 
 // Expansion: up to three track, paid from the treasury, while cubes last.
+export function buildRefusal(
+    board: BoardState,
+    railroadId: RailroadId,
+    hexId: HexId,
+    builtThisExpansion: number
+): string | undefined {
+    const railroad = findRailroad(board, railroadId)
+    if (builtThisExpansion >= MAX_TRACK_PER_EXPANSION) {
+        return 'An Expansion builds at most three track'
+    }
+    if (cubesLeft(railroad) === 0) {
+        return 'The railroad has no track left to build'
+    }
+    const refusal = entryRefusal(board, railroadId, hexId)
+    if (refusal !== undefined) {
+        return refusal
+    }
+    const cost = buildCost(board, railroadId, hexId)
+    return cost <= railroad.treasury ? undefined : 'The treasury cannot pay $' + cost
+}
+
 export function canBuild(
     board: BoardState,
     railroadId: RailroadId,
     hexId: HexId,
     builtThisExpansion: number
 ): boolean {
-    const railroad = findRailroad(board, railroadId)
-    if (builtThisExpansion >= MAX_TRACK_PER_EXPANSION || cubesLeft(railroad) === 0) {
-        return false
-    }
-    return (
-        canEnter(board, railroadId, hexId) &&
-        buildCost(board, railroadId, hexId) <= railroad.treasury
-    )
+    return buildRefusal(board, railroadId, hexId, builtThisExpansion) === undefined
 }
 
 export function buildChoices(
