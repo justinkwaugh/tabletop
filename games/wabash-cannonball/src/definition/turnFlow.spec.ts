@@ -93,12 +93,10 @@ describe('the machine states (Turn)', () => {
     it('offer nobody anything while the events resolve', () => {
         const table = openedTable()
         table.edit((state) => {
-            state.decisions[Decision.Capitalization] = 3
-            state.decisions[Decision.Development] = 3
+            state.machineState = MachineState.ResolvingEvents
+            state.chicagoDividendRailroadId = RailroadId.PA
+            state.activePlayerIds = []
         })
-        takeDecision(table, ActionType.Develop)
-        expect(table.state.machineState).toBe(MachineState.ResolvingEvents)
-        expect(table.state.activePlayerIds).toEqual([])
         for (const player of table.state.players) {
             expect(validActions(table, player.playerId)).toEqual([])
         }
@@ -117,7 +115,7 @@ describe('the machine states (Turn)', () => {
 })
 
 describe('the turn (Turn)', () => {
-    it('walks one full cycle, clockwise from the PA buyer, to General Dividends', () => {
+    it('walks one full cycle, clockwise from the PA buyer, through General Dividends', () => {
         const table = openedTable()
         const seats = [0, 1, 2, 3].map((index) => table.seat(index))
         const turns: string[] = []
@@ -149,14 +147,14 @@ describe('the turn (Turn)', () => {
         expect(table.state.machineState).toBe(MachineState.ChoosingDecision)
         take(ActionType.Develop)
         expect(turns).toEqual([...seats, ...seats])
+        expect(table.lastAction().type).toBe(ActionType.PayGeneralDividends)
         expect(table.state.decisions).toEqual({
-            [Decision.Capitalization]: 3,
-            [Decision.Development]: 4,
-            [Decision.Expansion]: 1
+            [Decision.Capitalization]: 0,
+            [Decision.Development]: 0,
+            [Decision.Expansion]: 0
         })
-        expect(table.state.machineState).toBe(MachineState.ResolvingEvents)
-        expect(nextTurnEvent(table.state)).toBe(TurnEvent.GeneralDividends)
-        expect(table.state.activePlayerIds).toEqual([])
+        expect(table.state.machineState).toBe(MachineState.ChoosingDecision)
+        expect(table.active).toBe(seats[0])
     })
 
     it('resolves an Expansion into Chicago through the events', () => {
@@ -179,6 +177,35 @@ describe('the turn (Turn)', () => {
             ActionType.OpenWabash
         ])
         expect(table.state.machineState).toBe(MachineState.ShareBidding)
+    })
+
+    it('resolves the Chicago Dividend, the Wabash auction, then General Dividends in one turn', () => {
+        const table = openedTable()
+        const neighbor = neighboringHexes(CHICAGO)[0]
+        assertExists(neighbor, 'Chicago has a neighbour')
+        table.edit((state) => {
+            const pa = state.railroad(RailroadId.PA)
+            pa.track.push(neighbor)
+            pa.treasury = 20
+            state.decisions[Decision.Capitalization] = 3
+            state.decisions[Decision.Expansion] = 4
+        })
+        takeDecision(table, ActionType.Expand, { railroadId: RailroadId.PA })
+        table.act(table.active, { type: ActionType.BuildTrack, hexId: CHICAGO })
+        table.act(table.active, { type: ActionType.EndExpansion })
+        while (table.state.machineState === MachineState.ShareBidding) {
+            table.pass()
+        }
+        const types = table.processed.map((action) => action.type)
+        const events = types.slice(types.indexOf(ActionType.EndExpansion))
+        expect(events.filter((type) => type !== ActionType.PassBid)).toEqual([
+            ActionType.EndExpansion,
+            ActionType.PayChicagoDividend,
+            ActionType.OpenWabash,
+            ActionType.AwardShare,
+            ActionType.PayGeneralDividends
+        ])
+        expect(table.active).toBe(table.seat(1))
     })
 
     it('orders the events Chicago Dividend, the Wabash opening, then General Dividends', () => {

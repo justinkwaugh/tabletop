@@ -9,5 +9,6 @@ export enum ActionType {
     EndExpansion = 'EndExpansion',
     CompleteExpansion = 'CompleteExpansion',
     PayChicagoDividend = 'PayChicagoDividend',
-    OpenWabash = 'OpenWabash'
+    OpenWabash = 'OpenWabash',
+    PayGeneralDividends = 'PayGeneralDividends'
 }

@@ -10,7 +10,7 @@ The decisions taken where the printed rules are silent or leave a gap, as implem
 ## Money
 
 - **The bank never runs out.** The money in the box is finite, but no rule covers the bank running dry, so the game keeps no bank balance: payments from the bank are always made in full. Tests: `model/state.spec.ts` "has no bank balance that could run out (rulings: the bank is unlimited)".
-- **The bank pays every dividend; treasuries are untouched.** Each shareholder is paid for each share held; a railroad's treasury pays only for its track. Tests: `actions/chicagoDividend.spec.ts` "comes from the bank and leaves the treasury alone (rulings: who pays dividends)".
+- **The bank pays every dividend; treasuries are untouched.** Each shareholder is paid for each share held; a railroad's treasury pays only for its track. Tests: `actions/chicagoDividend.spec.ts` "comes from the bank and leaves the treasury alone (rulings: who pays dividends)"; `actions/generalDividends.spec.ts` "come from the bank and leave the treasuries alone (rulings: who pays dividends)".
 
 ## Share auctions
 
@@ -46,4 +46,5 @@ The decisions taken where the printed rules are silent or leave a gap, as implem
 
 ## Ending the game
 
+- **The end is checked right after General Dividends are paid, before the markers go back to Start and Detroit steps.** Detroit steps only when the game goes on, so it is never stepped past its last box; a step that reaches the last box ends the game at the next General Dividends. Tests: `actions/generalDividends.spec.ts` "send the markers back to Start, step Detroit, and pass play on when the game goes on", "leave the markers and Detroit alone when the game ends (rulings: the end check comes before Detroit’s step)", "end the game at the next General Dividends once Detroit steps to its last box (rulings: the end check comes before Detroit’s step)".
 - **The Wabash counts toward three railroads sold out.** Its two shares count like any railroad's. Tests: `model/endCheck.spec.ts` "comes when three railroads have sold all their shares, the Wabash counting (rulings: the Wabash counts as sold out)".
