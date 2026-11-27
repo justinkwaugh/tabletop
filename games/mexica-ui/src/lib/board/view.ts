@@ -13,19 +13,12 @@ export const BRIDGE_RISE = 0.16
 export const PILLI_HEIGHT = pilliHeight() / CELL
 export const PILLI_DEPTH = 0.24 * PILLI.width
 
-// The coordinates' type size, in board units.
-export const LABEL_SIZE = 18
-export const LABEL_WEIGHT = 600
-const LABEL_GAP = 4
-const LABEL_REACH = LABEL_SIZE * 0.9
 const EDGE_MARGIN = 4
 // The lake reaches this far past the printed board's edge all round, so where the island's land
 // runs to the edge its shore meets water, not the table.
 export const LAKE_MARGIN = 14
 
 export type Box = { x: number; y: number; width: number; height: number }
-
-export type Label = { key: string; text: string; at: Point; anchor: 'start' | 'middle' | 'end' }
 
 export type QuarterTurns = 0 | 1 | 2 | 3
 
@@ -48,7 +41,6 @@ export class BoardView {
     readonly depth: number
     readonly frame: Box
     readonly viewBox: string
-    readonly labels: Label[]
     // Steps in plan columns and rows to the neighbouring cell just in front, and just to the
     // right, on screen.
     readonly nearer: PlanStep
@@ -58,9 +50,7 @@ export class BoardView {
 
     constructor(
         readonly tilt: number,
-        readonly quarterTurns: QuarterTurns,
-        // With the coordinates round it; without, the board takes their room.
-        readonly labelled = true
+        readonly quarterTurns: QuarterTurns
     ) {
         this.rise = Math.sqrt(1 - tilt * tilt)
         this.flat = tilt === FLAT
@@ -70,7 +60,6 @@ export class BoardView {
         this.planTransform = this.makePlanTransform()
         this.nearer = this.stepToward((point) => point.y)
         this.rightward = this.stepToward((point) => point.x)
-        this.labels = labelled ? this.makeLabels() : []
         this.frame = this.makeFrame()
         this.viewBox = `${this.frame.x} ${this.frame.y} ${this.frame.width} ${this.frame.height}`
     }
@@ -152,89 +141,13 @@ export class BoardView {
         return `translate(${origin.x} ${origin.y}) matrix(${a} ${b} ${c} ${d} 0 0)`
     }
 
-    // Letters along the columns and numbers along the rows, each on whichever of its two edges
-    // faces the bottom or the left of the screen, so neither has to clear the pieces standing
-    // in the far row.
-    private makeLabels(): Label[] {
-        const screenWay = (plan: Point, outward: Point) => {
-            const at = this.at(plan.x, plan.y)
-            const away = this.at(plan.x + outward.x, plan.y + outward.y)
-            return {
-                dx: Math.sign(Math.round(away.x - at.x)),
-                dy: Math.sign(Math.round(away.y - at.y))
-            }
-        }
-        const nearer = (sides: [Point, Point][]) =>
-            sides.find(([plan, outward]) => {
-                const { dx, dy } = screenWay(plan, outward)
-                return dy > 0 || dx < 0
-            }) ?? sides[0]
-        // Beside the board a label is aligned to its edge, at the gap; above or below it is
-        // centred on its column.
-        const beyond = (plan: Point, outward: Point): Pick<Label, 'at' | 'anchor'> => {
-            const margin = LAKE_MARGIN / CELL
-            const at = this.at(plan.x + outward.x * margin, plan.y + outward.y * margin)
-            const { dx, dy } = screenWay(plan, outward)
-            const reach = LABEL_GAP + (dx === 0 ? LABEL_REACH / 2 : 0)
-            return {
-                at: { x: at.x + dx * reach, y: at.y + dy * reach },
-                anchor: dx < 0 ? 'end' : dx > 0 ? 'start' : 'middle'
-            }
-        }
-        const [columnEdge, columnOut] = nearer([
-            [
-                { x: 0, y: BOARD_HEIGHT },
-                { x: 0, y: 1 }
-            ],
-            [
-                { x: 0, y: 0 },
-                { x: 0, y: -1 }
-            ]
-        ])
-        const [rowEdge, rowOut] = nearer([
-            [
-                { x: 0, y: 0 },
-                { x: -1, y: 0 }
-            ],
-            [
-                { x: BOARD_WIDTH, y: 0 },
-                { x: 1, y: 0 }
-            ]
-        ])
-        const letters = Array.from({ length: BOARD_WIDTH }, (_, column) => ({
-            key: `column-${column}`,
-            text: String.fromCharCode(65 + column),
-            ...beyond({ x: column + 0.5, y: columnEdge.y }, columnOut)
-        }))
-        const numbers = Array.from({ length: BOARD_HEIGHT }, (_, row) => ({
-            key: `row-${row}`,
-            text: String(row + 1),
-            ...beyond({ x: rowEdge.x, y: row + 0.5 }, rowOut)
-        }))
-        return [...letters, ...numbers]
-    }
-
     private makeFrame(): Box {
-        // How far each label reaches across, from where it is anchored.
-        const extents = this.labels.map((label) => {
-            const width = label.text.length * LABEL_SIZE * 0.62
-            const left = label.anchor === 'end' ? width : label.anchor === 'middle' ? width / 2 : 0
-            return { left: label.at.x - left, right: label.at.x - left + width, y: label.at.y }
-        })
         const margin = LAKE_MARGIN / CELL
         const lake = this.planBox(-margin, -margin, BOARD_WIDTH + margin, BOARD_HEIGHT + margin)
-        const left = Math.min(lake.x, ...extents.map((extent) => extent.left)) - EDGE_MARGIN
-        const right =
-            Math.max(lake.x + lake.width, ...extents.map((extent) => extent.right)) + EDGE_MARGIN
-        const top =
-            Math.min(
-                -this.headroom,
-                lake.y,
-                ...extents.map((extent) => extent.y - LABEL_REACH / 2)
-            ) - EDGE_MARGIN
-        const bottom =
-            Math.max(lake.y + lake.height, ...extents.map((extent) => extent.y + LABEL_REACH / 2)) +
-            EDGE_MARGIN
+        const left = lake.x - EDGE_MARGIN
+        const right = lake.x + lake.width + EDGE_MARGIN
+        const top = Math.min(-this.headroom, lake.y) - EDGE_MARGIN
+        const bottom = lake.y + lake.height + EDGE_MARGIN
         return { x: left, y: top, width: right - left, height: bottom - top }
     }
 
@@ -253,11 +166,11 @@ export class BoardView {
 
 const VIEWS = new Map<string, BoardView>()
 
-export function boardView(flat: boolean, quarterTurns: QuarterTurns, labelled = true): BoardView {
-    const key = `${flat}-${quarterTurns}-${labelled}`
+export function boardView(flat: boolean, quarterTurns: QuarterTurns): BoardView {
+    const key = `${flat}-${quarterTurns}`
     let view = VIEWS.get(key)
     if (view === undefined) {
-        view = new BoardView(flat ? FLAT : TILT, quarterTurns, labelled)
+        view = new BoardView(flat ? FLAT : TILT, quarterTurns)
         VIEWS.set(key, view)
     }
     return view

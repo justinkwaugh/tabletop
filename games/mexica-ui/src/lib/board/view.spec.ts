@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { assertExists } from '@tabletop/common'
-import { Axis, BOARD_HEIGHT, BOARD_WIDTH, CELL_COUNT, cellAt } from '@tabletop/mexica'
+import { Axis, CELL_COUNT, cellAt } from '@tabletop/mexica'
 import { boardView, CELL, type QuarterTurns } from './view.js'
 
 const TURNS: readonly QuarterTurns[] = [0, 1, 2, 3]
@@ -38,7 +38,7 @@ describe('BoardView', () => {
         expect(boardView(false, 3).screenAxis(Axis.NorthSouth)).toBe(Axis.EastWest)
     })
 
-    it('frames every cell, the tallest piece and every label in each view', () => {
+    it('frames every cell and the tallest piece in each view', () => {
         for (const flat of [false, true]) {
             for (const turns of TURNS) {
                 const view = boardView(flat, turns)
@@ -53,8 +53,6 @@ describe('BoardView', () => {
                     expect(inside(box.x, box.y - view.headroom)).toBe(true)
                     expect(inside(box.x + box.width, box.y + box.height)).toBe(true)
                 }
-                for (const label of view.labels) expect(inside(label.at.x, label.at.y)).toBe(true)
-                expect(view.labels).toHaveLength(BOARD_WIDTH + BOARD_HEIGHT)
             }
         }
     })

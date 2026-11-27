@@ -23,15 +23,7 @@
         placePoints
     } from '@tabletop/mexica'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import {
-        BRIDGE_RISE,
-        CELL,
-        LABEL_SIZE,
-        LABEL_WEIGHT,
-        LAKE_MARGIN,
-        type Box,
-        type PlanStep
-    } from '$lib/board/view.js'
+    import { BRIDGE_RISE, CELL, LAKE_MARGIN, type Box, type PlanStep } from '$lib/board/view.js'
     import type { Point } from '@tabletop/common'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import {
@@ -953,20 +945,6 @@
             ></image>
         </g>
 
-        {#if session.showCoordinates}
-            {#each view.labels as label (label.key)}
-                <text
-                    class="label"
-                    x={label.at.x}
-                    y={label.at.y}
-                    dy={LABEL_SIZE * 0.35}
-                    font-size={LABEL_SIZE}
-                    font-weight={LABEL_WEIGHT}
-                    text-anchor={label.anchor}>{label.text}</text
-                >
-            {/each}
-        {/if}
-
         {#each drawn.districts as district (district.tokenId)}
             {@const at = view.centre(district.cell)}
             <g transform="translate({at.x} {at.y})">
@@ -1372,12 +1350,6 @@
     .canoe :global(path) {
         stroke-width: 0.3;
         stroke-linejoin: round;
-    }
-
-    .label {
-        fill: var(--mx-table-ink);
-        letter-spacing: 0.5px;
-        pointer-events: none;
     }
 
     .token-size {

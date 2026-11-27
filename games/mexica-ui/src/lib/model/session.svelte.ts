@@ -90,18 +90,13 @@ export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexi
         MexicaPreferenceDefinition
     )
 
-    showCoordinates: boolean = $derived(this.preferences.values.showCoordinates)
     flatBoard: boolean = $derived(this.preferences.values.flatBoard)
     rotatedBoard: boolean = $derived(this.preferences.values.rotatedBoard)
     farSide: boolean = $derived(this.preferences.values.farSide)
     moveCosts: boolean = $derived(this.preferences.values.moveCosts)
 
     view: BoardView = $derived(
-        boardView(
-            this.flatBoard,
-            quarterTurnsOf(this.rotatedBoard, this.farSide),
-            this.showCoordinates
-        )
+        boardView(this.flatBoard, quarterTurnsOf(this.rotatedBoard, this.farSide))
     )
 
     // A player asking for the colourblind palette keeps the site's colours for it.
@@ -113,11 +108,6 @@ export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexi
     playerInk(playerId?: string): string {
         if (this.colors.colorBlind) return this.colors.getPlayerTextColorValue(playerId)
         return PIGMENTS[this.colors.getPlayerColor(playerId)].ink
-    }
-
-    toggleCoordinates() {
-        this.interruptMoves()
-        this.preferences.set({ showCoordinates: !this.showCoordinates })
     }
 
     toggleFlatBoard() {

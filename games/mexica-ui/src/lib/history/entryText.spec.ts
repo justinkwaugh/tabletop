@@ -49,37 +49,62 @@ describe('a turn in words', () => {
             .map((segment) => (segment.kind === 'text' ? segment.text : `@${segment.playerId}`))
             .join('')
 
-    it('reads actions of one kind one after another as one', () => {
-        const canal = (a: string, b: string): Step => ({ kind: 'canal', cells: [cell(a), cell(b)] })
+    const canal = (...at: string[]): Step => ({ kind: 'canal', cells: at.map(cell) })
+    const bridge = (at: string): Step => ({ kind: 'bridge', cell: cell(at), axis: Axis.EastWest })
+    const temple = (at: string, level: 1 | 2 | 3): Step => ({
+        kind: 'temple',
+        cell: cell(at),
+        level
+    })
+
+    it('says whether a canal is single or double, not where it is', () => {
+        expect(words(turn([canal('F1', 'F2')]))).toBe(' dug a double canal')
+        expect(words(turn([canal('F1')]))).toBe(' dug a single canal')
+    })
+
+    it('reads actions of one kind one after another as one, counting each kind', () => {
         expect(
-            words(
-                turn([canal('F1', 'F2'), canal('H1', 'I1'), canal('J3', 'J4'), { kind: 'token' }])
-            )
-        ).toBe(' dug three canals (F1–F2, H1–I1, J3–J4), took an action token')
+            words(turn([canal('F1', 'F2'), canal('H1'), canal('J3', 'J4'), { kind: 'token' }]))
+        ).toBe(' dug two double and a single canal, took an action token')
+        expect(words(turn([canal('F1'), canal('H1', 'I1')]))).toBe(
+            ' dug a single and a double canal'
+        )
+        expect(words(turn([canal('F1'), canal('H1', 'I1'), canal('J3', 'J4')]))).toBe(
+            ' dug a single and two double canals'
+        )
+        expect(words(turn([canal('F1'), canal('H1')]))).toBe(' dug two single canals')
     })
 
     it('keeps actions of one kind apart when another comes between them', () => {
-        const bridge = (at: string): Step => ({
-            kind: 'bridge',
-            cell: cell(at),
-            axis: Axis.EastWest
-        })
         expect(words(turn([bridge('B2'), { kind: 'token' }, bridge('C3')]))).toBe(
-            ' built a bridge at B2, took an action token, built a bridge at C3'
+            ' built a bridge, took an action token, built a bridge'
         )
+        expect(words(turn([bridge('B2'), bridge('C3')]))).toBe(' built two bridges')
     })
 
     it('names the level once when the temples share it', () => {
-        const temple = (at: string, level: 1 | 2 | 3): Step => ({
-            kind: 'temple',
-            cell: cell(at),
-            level
-        })
-        expect(words(turn([temple('D3', 2), temple('E4', 2)]))).toBe(
-            ' built two two-level temples (D3, E4)'
+        expect(words(turn([temple('D3', 2), temple('E4', 2)]))).toBe(' built two two-level temples')
+        expect(words(turn([temple('D3', 3), temple('E4', 2), temple('F5', 2)]))).toBe(
+            ' built two two-level and a three-level temple'
         )
-        expect(words(turn([temple('D3', 2), temple('E4', 3)]))).toBe(
-            ' built two temples (two-level at D3, three-level at E4)'
+    })
+
+    it('gives a move its cost and a founding its points, without the space', () => {
+        expect(words(turn([{ kind: 'move', to: cell('C3'), cost: 3, teleport: false }]))).toBe(
+            ' moved (3 AP)'
         )
+        expect(
+            words(
+                turn([
+                    {
+                        kind: 'found',
+                        tokenId: 0,
+                        cell: cell('C3'),
+                        points: 6,
+                        visitors: [{ playerId: 'p2', points: 2 }]
+                    }
+                ])
+            )
+        ).toMatch(/^ founded a \d+-space district \(\+6\); @p2 \+2$/)
     })
 })

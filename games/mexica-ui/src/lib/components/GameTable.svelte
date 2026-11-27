@@ -143,15 +143,6 @@
                             class="pointer-events-auto absolute right-3 bottom-2 z-10 flex items-center gap-1.5 max-[400px]:right-2 max-[400px]:gap-1"
                         >
                             <OverlayToggle
-                                glyph="A1"
-                                label="Coordinates"
-                                hint={gameSession.showCoordinates
-                                    ? 'Hide the coordinates'
-                                    : 'Show the coordinates round the board'}
-                                pressed={gameSession.showCoordinates}
-                                onToggle={() => gameSession.toggleCoordinates()}
-                            />
-                            <OverlayToggle
                                 label="Flat board"
                                 hint={gameSession.flatBoard
                                     ? 'See the board from the near side of the table'
