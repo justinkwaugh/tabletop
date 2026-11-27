@@ -35,7 +35,7 @@ function offBoard(state: HydratedFeudumGameState, playerId: string): void {
     pawn.character = undefined
 }
 
-/** R-1.1 Every pawn the seat has stands on the map. */
+/** R-1.1 */
 function allOnBoard(state: HydratedFeudumGameState, playerId: string): void {
     for (const pawn of state.getPlayerState(playerId).pawns) {
         pawn.spaceId ??= HOME
@@ -49,7 +49,7 @@ function turnFoodIn(state: HydratedFeudumGameState, playerId: string): void {
     goods.food = 0
 }
 
-/** R-4.3.3 The sea stack's top tile, collected: its landscape is no longer hidden. */
+/** R-4.3.3 */
 function collectTile(state: HydratedFeudumGameState, playerId: string): void {
     const tileId = state.regionStacks.sea.shift()
     assertExists(tileId, 'R-4.3.1 The sea stack holds a tile')

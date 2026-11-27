@@ -9,7 +9,6 @@ import { legalStackRegions } from './regionStacks.js'
 import { epochAt } from '../testing/state.js'
 import { sunray } from './tracks.js'
 
-/** A round of one forfeit each, in this epoch, with these stack tops. */
 function tableShowing(epoch: Epoch, tops: readonly StackShowing[]) {
     const table = tableAtPlayingCards(() => ({ cards: ['move'] }), 3)
     table.moveTo((state) => {
@@ -20,7 +19,7 @@ function tableShowing(epoch: Epoch, tops: readonly StackShowing[]) {
     return table
 }
 
-/** R-4.11.2 What the round's roll triggered. */
+/** R-4.11.2 */
 function triggeredBy(table: Table) {
     const roll = playOutCards(table).find((action) => isRollProgressDie(action))
     const triggered = roll?.metadata?.epochTriggered

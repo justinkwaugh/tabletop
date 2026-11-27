@@ -1,5 +1,6 @@
 import {
     ActionSource,
+    assertExists,
     GameEngine,
     latestPlayerUndoTarget,
     playerUndoRestriction,
@@ -59,7 +60,7 @@ function sealLeftVault(before: FeudumVault, after: FeudumVault): boolean {
     return concealedSeals(before).some((sealId) => !remaining.has(sealId))
 }
 
-/** R-X.2, DM §6 What the table learned from this Action, read from what happened to hidden state. */
+/** R-X.2, DM §6 */
 function revealed({ action, before, after }: Transition): boolean {
     if (AlwaysBarriers.includes(action.type)) {
         return true
@@ -72,7 +73,10 @@ function revealed({ action, before, after }: Transition): boolean {
     ) {
         return true
     }
-    const cursor = ({ protectedPrng }: Transition['before']) => protectedPrng?.invocations ?? 0
+    const cursor = ({ protectedPrng }: Transition['before']) => {
+        assertExists(protectedPrng, 'A full state carries the protected stream')
+        return protectedPrng.invocations
+    }
     return (
         // A draw that reshuffled the discards can leave the deck no shorter: its record says it drew.
         /"drawnWritIds":\["/.test(JSON.stringify(action)) ||
@@ -129,7 +133,6 @@ const findings: Findings = {
     replayed: new Map()
 }
 
-/** What a record tells a table, apart from when it was made. */
 function told(action: GameAction): unknown {
     const { type, playerId, revealsInfo } = action
     return asStored({ type, playerId, revealsInfo, metadata: Reflect.get(action, 'metadata') })
@@ -308,7 +311,7 @@ const OptimisticCardPlays = [
     ActionType.PlayDefend
 ]
 
-/** R-5.1 Every Action type that reveals or conceals something, which a projected history must carry. */
+/** R-5.1 */
 const HiddenInformationActions = [
     ActionType.FinaliseHand,
     ActionType.Explore,
@@ -394,8 +397,9 @@ describe('R-5.1, R-X.2 protected play over whole games at 2 to 5 players', () =>
     it.each([2, 3, 4, 5])(
         'R-5.1 a %i-player history carries the hidden-information Actions',
         (n) => {
-            const replayed = [...(findings.replayed.get(n) ?? [])]
-            expect(replayed).toEqual(expect.arrayContaining(CommonHiddenActions))
+            const replayed = findings.replayed.get(n)
+            assertExists(replayed, `The real games include a ${n}-player game`)
+            expect([...replayed]).toEqual(expect.arrayContaining(CommonHiddenActions))
         }
     )
 
@@ -417,7 +421,8 @@ const AtWillPlays: {
     {
         name: ActionType.ReclaimImmunitySeal,
         edit: (state, playerId) => {
-            const ruler = state.turnManager.turnOrder.find((seat) => seat !== playerId) ?? ''
+            const ruler = state.turnManager.turnOrder.find((seat) => seat !== playerId)
+            assertExists(ruler, 'The table seats another player')
             setPawns(state, playerId, ['knight'])
             buildFeudum(state, ruler)
             placeMarker(state, playerId, Battlefield)

@@ -3,7 +3,6 @@ import { ActionType } from './actions.js'
 import { FeudumApiActions } from './apiActions.js'
 import { markRevealsInfo, RevealingActionTypes } from './revealing.js'
 
-/** The Actions whose schema makes every send reveal. */
 function alwaysRevealing(): ActionType[] {
     return Object.entries(FeudumApiActions)
         .filter(([, schema]) => {

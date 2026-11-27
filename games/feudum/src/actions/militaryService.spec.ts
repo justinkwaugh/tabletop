@@ -18,7 +18,6 @@ import { placeDiscOffer } from './placeDisc.js'
 import { isScoreGame } from './scoreGame.js'
 import type { Epoch } from '../data/tracks.js'
 
-/** The turn player's card has just left a military service offer. */
 function offered(table: Table, covered = 0): string {
     const playerId = table.asked
     table.moveTo((state, context) => {

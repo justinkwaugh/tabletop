@@ -309,7 +309,6 @@ const MerchantTrade = { type: ActionType.GuildAction, guildId: 'merchant', fn: '
 const AlchemistTrade = { type: ActionType.GuildAction, guildId: 'alchemist', fn: 'trade' } as const
 
 describe('GuildAction: R-4.6.3 the Merchant trade', () => {
-    /** A full saltpeter bin but the last space: 2s, 3s and 4s from the right. */
     function buying(shillings: number, edit?: (state: HydratedFeudumGameState) => void) {
         return tableAtGuild((state, seat) => {
             setMarket(state, { saltpeter: 3, iron: 4, food: 1 })

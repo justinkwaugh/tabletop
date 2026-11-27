@@ -23,7 +23,7 @@ function setBarrel(state: HydratedFeudumGameState, playerId: string, barrel: num
     seat.barrel = barrel
 }
 
-/** R-4.6.3 The seat masters the Merchant Guild, with sulfur on sale and a full purse. */
+/** R-4.6.3 */
 function merchant(barrel = 0) {
     return tableAtGuild((state, seat) => {
         setMaster(state, seat, 'merchant')
@@ -76,7 +76,6 @@ describe('R-4.10.2 a Merchant trade', () => {
     })
 })
 
-/** The seat is serf under the next seat, holding a tile whose back is a sulfur mine. */
 function serfOverMine(barrel = 0) {
     const table = tableAtPlayingCards(() => ({ cards: ['improve', 'move', 'tax', 'guild'] }))
     const playerId = table.asked
@@ -138,7 +137,6 @@ describe('R-4.10.2 a sulfur mine tended and collected at once', () => {
 })
 
 describe('R-4.10.2 a sulfur mine collected at a dawn', () => {
-    /** The seat tends a filled sulfur mine and is asked to collect. */
     function dawn(barrel = 0) {
         const start = serfOverMine(barrel)
         start.table.moveTo((state) => {

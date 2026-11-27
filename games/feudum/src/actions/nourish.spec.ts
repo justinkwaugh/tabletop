@@ -24,7 +24,7 @@ import {
     type NourishInput
 } from './nourish.js'
 
-/** R-1.4.4 Moves the seat's food to or from the haversack, keeping totals. */
+/** R-1.4.4 */
 function setFood(state: HydratedFeudumGameState, playerId: string, food: number): void {
     const seat = state.getPlayerState(playerId)
     state.supply.haversack.food += seat.goods.food - food
@@ -44,7 +44,7 @@ interface Larder {
     readonly edit?: (state: HydratedFeudumGameState, playerId: string) => void
 }
 
-/** R-4.10 The asked seat, with these pawns on the board and this to feed them. */
+/** R-4.10 */
 function asking({ pawns = ['farmer', 'monk', 'knight'], food = 0, barrel = 0, edit }: Larder) {
     return tableInWindow('nourishing', (state, playerId) => {
         setPawns(state, playerId, pawns)
@@ -558,10 +558,7 @@ describe('R-4.5-H1 nourishing re-ranks once, from the new totals, when it ends',
     })
 })
 
-/**
- * R-4.10-H4 Two knights of equal stars, each seat's one pawn short and holding a writ, so both are
- * asked; the game feeds the third.
- */
+/** R-4.10-H4 */
 function twoAsked() {
     const knights = tiedKnights((state, [first, second]) => {
         holdWrit(state, first, 'writ.mandate.5')
@@ -694,7 +691,7 @@ describe('R-4.10-H4 every asked seat feeds at once', () => {
     })
 })
 
-/** R-4.10.1 The haversack holds no food: the third seat holds it all and has no pawn to feed. */
+/** R-4.10.1 */
 function emptyLarder(edit: (state: HydratedFeudumGameState, order: readonly string[]) => void) {
     const table = tableAtPlayingCards(undefined, 3)
     const order: string[] = []
@@ -711,10 +708,7 @@ function emptyLarder(edit: (state: HydratedFeudumGameState, order: readonly stri
 }
 
 describe('R-4.10.1, R-4.10-H4 a near-empty haversack: arrival order settles it', () => {
-    /**
-     * R-4.10.1 The haversack holds no food or sulfur. The first seat feeds its pawn with its own
-     * food, which goes to the haversack; the second is short and holds a tile.
-     */
+    /** R-4.10.1 */
     function oneFoodComing() {
         let tileId: TileId | undefined
         const larder = emptyLarder((state, [first, second]) => {

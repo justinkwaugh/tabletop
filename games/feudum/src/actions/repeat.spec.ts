@@ -15,7 +15,6 @@ import {
 const HAND: ActionCardKind[] = ['repeat', 'move', 'explore', 'conquer']
 const OTHER_HAND: ActionCardKind[] = ['move', 'explore', 'conquer', 'tax']
 
-/** The first seat holds HAND and has forfeited the kinds named; the table is asking it again. */
 function afterPlaying(...kinds: ActionCardKind[]): { table: Table; playerId: string } {
     const table = tableAtPlayingCards((id) => ({ cards: id === 'p1' ? HAND : OTHER_HAND }), 2)
     const [first, second] = table.order

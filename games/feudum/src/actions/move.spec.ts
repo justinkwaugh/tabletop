@@ -61,13 +61,13 @@ function standMonster(
     state.getPlayerState(playerId).influenceSupply -= 1
 }
 
-/** R-1.1 A vessel from the general supply into the seat's supply. */
+/** R-1.1 */
 function giveVessel(state: HydratedFeudumGameState, playerId: string, vessel: VesselType) {
     state.supply.vessels[vessel] -= 1
     state.getPlayerState(playerId).vessels[vessel] += 1
 }
 
-/** R-1.1 A vessel from the general supply, abandoned on a space. */
+/** R-1.1 */
 function abandonVessel(state: HydratedFeudumGameState, spaceId: SpaceId, vessel: VesselType) {
     state.supply.vessels[vessel] -= 1
     state.spaces[spaceId].vessels[vessel] += 1
@@ -81,20 +81,20 @@ function sellOut(state: HydratedFeudumGameState) {
     state.guilds.alchemist.vesselsForSale = []
 }
 
-/** R-1.1 The seat's shillings go back to the supply until it holds `amount`. */
+/** R-1.1 */
 function holdShillings(state: HydratedFeudumGameState, playerId: string, amount: number) {
     const player = state.getPlayerState(playerId)
     state.supply.shillings += player.shillings - amount
     player.shillings = amount
 }
 
-/** R-1.4.4 A good from the haversack lies on the space. */
+/** R-1.4.4 */
 function goodOnSpace(state: HydratedFeudumGameState, spaceId: SpaceId) {
     state.supply.haversack.iron -= 1
     state.spaces[spaceId].goods.iron += 1
 }
 
-/** R-4.3.4 A tile of this landscape leaves its stack, shown, on the space, holding `amount`. */
+/** R-4.3.4 */
 function landscapeOn(
     state: HydratedFeudumGameState,
     spaceId: SpaceId,
@@ -116,7 +116,7 @@ function landscapeOn(
     if (kind === 'archery-butt') state.supply.targets -= amount
 }
 
-/** R-4.1.2 The other seat rules the space and this seat is its serf. */
+/** R-4.1.2 */
 function serfOn(state: HydratedFeudumGameState, spaceId: SpaceId, ruler: string, serf: string) {
     placeMarker(state, ruler, spaceId)
     placeMarker(state, serf, spaceId)
@@ -130,7 +130,6 @@ function refused(
     return reasonMoveRefused(table.hydrated(), playerId, { steps: [], ...move })
 }
 
-/** The turn player, its hand as named, and `edit` applied to the table it is asked at. */
 function tableWith(
     edit: (state: HydratedFeudumGameState, playerId: string, other: string) => void = () => {},
     cards: ActionCardKind[] = ['move', 'tax', 'guild', 'explore']
@@ -148,7 +147,6 @@ function send(table: Table, playerId: string, move: Record<string, unknown>) {
     return table.send(playerId, { type: ActionType.Move, steps: [], ...move })
 }
 
-/** The Action the send recorded. */
 function sent(table: Table, playerId: string, move: Record<string, unknown>) {
     return send(table, playerId, move)[0]
 }
@@ -1064,7 +1062,6 @@ describe('Move: pilfer', () => {
 describe('Move: successful moves', () => {
     const Hand: ActionCardKind[] = ['move', 'repeat', 'tax', 'guild']
 
-    /** Both seats pass cards so the turn comes back to the first after its Move. */
     function repeated(steps: (playerId: string) => MoveStep[]) {
         const table = tableAtPlayingCards(() => ({ cards: Hand }), 2)
         const [playerId, other] = table.order

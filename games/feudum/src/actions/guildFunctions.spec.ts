@@ -25,7 +25,6 @@ import {
 const FarmerPush = { type: ActionType.GuildAction, guildId: 'farmer', fn: 'push' } as const
 const FarmerPull = { type: ActionType.GuildAction, guildId: 'farmer', fn: 'pull' } as const
 
-/** Every bin full but the last space of the three named; the barn holds exactly those goods. */
 function threeBinsOpen(state: HydratedFeudumGameState): void {
     setMarket(state, { saltpeter: 3, sulfur: 3, iron: 3, wood: 4, food: 4 })
     setBarn(state, { saltpeter: 1, sulfur: 1, iron: 1 })
@@ -242,7 +241,6 @@ describe('GuildAction: R-4.6.1, R-4.6-H5 moves as many as fit and scores the lev
     it('R-4.6.1 only lines this action completed count', () => {
         const { table, playerId } = tableAtGuild((state, seat) => {
             setMaster(state, seat, 'farmer')
-            // Wood and food are full already, and space 3 of each bin but one is filled.
             setMarket(state, { saltpeter: 2, sulfur: 3, iron: 3, wood: 4, food: 4 })
             setBarn(state, { saltpeter: 1 })
         })
@@ -436,7 +434,6 @@ describe('GuildAction: preview', () => {
             }
         })
         expect(preview?.refused).toBeUndefined()
-        // The preview works on a copy.
         expect(state.dehydrate()).toEqual(before)
     })
 

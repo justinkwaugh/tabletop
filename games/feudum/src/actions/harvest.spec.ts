@@ -33,7 +33,6 @@ function rule(
     placeMarker(state, playerId, spaceId)
 }
 
-/** A bead of this value off the pile, in the seat's hands, so a spec knows the yield. */
 function giveBead(state: HydratedFeudumGameState, playerId: string, value: BeadValue): SealId {
     const pile = state.requireVault().sealPile
     const index = pile.findIndex(
@@ -46,7 +45,6 @@ function giveBead(state: HydratedFeudumGameState, playerId: string, value: BeadV
     return sealId
 }
 
-/** Moves goods out of the haversack onto a space, keeping totals. */
 function goodsOnto(state: HydratedFeudumGameState, spaceId: SpaceId, amount: number): void {
     let left = amount
     for (const good of Goods) {
@@ -57,12 +55,10 @@ function goodsOnto(state: HydratedFeudumGameState, spaceId: SpaceId, amount: num
     }
 }
 
-/** Leaves the haversack holding `left` goods; the rest go beside a far space, keeping totals. */
 function shortHaversack(state: HydratedFeudumGameState, left: number): void {
     goodsOnto(state, 'space.desert.2', goodsTotal(state.supply.haversack) - left)
 }
 
-/** Every good on a space goes back to the haversack, keeping totals. */
 function clearGoods(state: HydratedFeudumGameState, spaceId: SpaceId): void {
     for (const good of Goods) {
         state.supply.haversack[good] += state.spaces[spaceId].goods[good]
@@ -77,7 +73,6 @@ interface Harvesting {
 
 const Cards: ActionCardKind[] = ['harvest', 'tax', 'guild']
 
-/** The seat asked rules an empty farm, and `edit` sets out the rest. */
 function tableHarvesting(
     edit?: (state: HydratedFeudumGameState, playerId: string) => void,
     cards: ActionCardKind[] = Cards,
@@ -115,7 +110,6 @@ function noFarmerPawn(state: HydratedFeudumGameState, playerId: string): void {
     state.getPlayerState(playerId).pawns[0].character = 'knight'
 }
 
-/** A choice of `count` goods from what the Action drew, by the order of `Goods`. */
 function firstOf(drawn: GoodCounts, count: number): GoodCounts {
     const chosen = goodCounts()
     let left = count
@@ -223,7 +217,8 @@ describe('Harvest: R-3.11.1', () => {
 
     it('R-3.2 refuses when it is not your turn or the card is not in the hand', () => {
         const { table, playerId } = tableHarvesting()
-        const other = table.order.find((seat) => seat !== playerId) ?? ''
+        const other = table.order.find((seat) => seat !== playerId)
+        assertExists(other, 'The table seats another player')
         expect(
             reasonHarvestRefused(table.hydrated(), other, { spaceId: Farm, mode: 'plain' })
         ).toBe("It isn't your turn.")
@@ -259,7 +254,8 @@ describe('Harvest: R-3.11.1', () => {
     it('R-5.2 the draw moves the protected cursor and not the public one', () => {
         const { table, playerId } = tableHarvesting()
         const before = table.hydrated()
-        const protectedBefore = before.protectedPrng?.invocations ?? 0
+        assertExists(before.protectedPrng, 'Test tables start the protected stream')
+        const protectedBefore = before.protectedPrng.invocations
         const publicBefore = before.prng.invocations
 
         harvest(table, playerId, 'plain')
@@ -560,7 +556,8 @@ describe('Inspect the Harvest: R-3.11.3', () => {
         harvest(table, playerId, 'inspect')
         const state = table.hydrated()
         const drawn = state.flow.harvest?.drawn ?? goodCounts()
-        const other = table.order.find((seat) => seat !== playerId) ?? ''
+        const other = table.order.find((seat) => seat !== playerId)
+        assertExists(other, 'The table seats another player')
 
         expect(reasonChooseFavoursRefused(state, playerId, firstOf(drawn, 1))).toBe(
             'Take 2 goods as favours, or none.'
@@ -648,12 +645,13 @@ describe('What the panel reads (S20, S21)', () => {
         harvest(table, playerId, 'inspect')
         const state = table.hydrated()
 
+        assertExists(state.flow.harvest, 'Inspect the Harvest opens the harvest flow')
         expect(chooseFavoursOffer(state, playerId)).toEqual({
             spaceId: Farm,
-            drawn: state.flow.harvest?.drawn,
+            drawn: state.flow.harvest.drawn,
             favours: 1,
             beads: 0,
-            sulfurToBarrel: Math.min(state.flow.harvest?.drawn.sulfur ?? 0, 1)
+            sulfurToBarrel: Math.min(state.flow.harvest.drawn.sulfur, 1)
         })
         expect(chooseFavoursOffer(state, 'nobody')).toBeUndefined()
     })

@@ -30,7 +30,6 @@ function assigned(order: readonly string[]): StartingPositionAssignment {
 const byPlayerId = <T extends { playerId: string }>(rows: readonly T[]): T[] =>
     rows.toSorted((left, right) => left.playerId.localeCompare(right.playerId))
 
-/** Everything but the seating: who sits where, who is asked first, and the rows laid out by seat. */
 function withoutSeating(state: FeudumProjectedState) {
     const {
         players,
@@ -53,14 +52,12 @@ function withoutSeating(state: FeudumProjectedState) {
     }
 }
 
-/** The seats asked, in order, while the machine stood in this state. */
 function seatsAskedIn(walk: GameWalk, machineState: MachineState): string[] {
     return walk.steps
         .filter(({ before }) => before.machineState === machineState)
         .map(({ input }) => input.playerId)
 }
 
-/** Who led the cards in each round the walk reached. */
 function firstToPlayByRound(walk: GameWalk): string[] {
     const leaders = new Map<number, string>()
     for (const { before, input } of walk.steps) {

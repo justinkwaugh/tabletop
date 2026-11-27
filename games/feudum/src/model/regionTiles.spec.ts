@@ -193,7 +193,6 @@ describe('R-4.3.3, R-4.4-H1 a collected tile is wild', () => {
 })
 
 describe('R-4.3.2 the tile Improve takes', () => {
-    /** The seat rules a farm and holds an iron; `stacks` then sets the epoch and the tops. */
     function atFarm(stacks: (state: HydratedFeudumGameState, region: RegionId) => void = () => {}) {
         const start = tableImproving('farm')
         setUp(start.table, (state) => {
@@ -202,7 +201,6 @@ describe('R-4.3.2 the tile Improve takes', () => {
         return start
     }
 
-    /** Takes tiles off a stack until the one of this epoch shows. */
     function uncover(state: HydratedFeudumGameState, region: RegionId, epoch: Epoch): void {
         while ((stackTop(state, region)?.epoch ?? epoch) < epoch) {
             const removed = state.regionStacks[region].shift()

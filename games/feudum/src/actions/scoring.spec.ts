@@ -33,7 +33,7 @@ const Monster: CharterId = 'writ.charter.monster-defeat'
 
 const spectator = { kind: 'spectator' } as const
 
-/** R-4.1.4 This seat rules one space of each kind named, on the board as it stands. */
+/** R-4.1.4 */
 function ruleKinds(
     state: HydratedFeudumGameState,
     playerId: string,

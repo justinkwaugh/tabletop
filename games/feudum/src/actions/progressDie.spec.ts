@@ -1,4 +1,4 @@
-import { ActionSource, Visibility, type RandomState } from '@tabletop/common'
+import { ActionSource, assertExists, Visibility, type RandomState } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import { RegionIds, type RegionId } from '../data/regionTiles.js'
 import type { Epoch } from '../data/tracks.js'
@@ -23,7 +23,6 @@ function rollAction(): HydratedRollProgressDie {
     })
 }
 
-/** A state at this epoch, these stack tops, on a protected stream started from `seed`. */
 function stateRolling(epoch: Epoch, tops: readonly StackShowing[], seed: RandomState) {
     const state = initialState()
     showOnStacks(state, tops)
@@ -32,7 +31,7 @@ function stateRolling(epoch: Epoch, tops: readonly StackShowing[], seed: RandomS
     return state
 }
 
-/** R-3.2 A round of one forfeit each, then `edit` before the last card's cascade. */
+/** R-3.2 `edit` runs before the last card's cascade. */
 function tableAtLastCards(edit: (state: HydratedFeudumGameState) => void) {
     const table = tableAtPlayingCards(() => ({ cards: ['move'] }), 3)
     table.moveTo((state) => {
@@ -49,7 +48,6 @@ const chacha = (nibble: string): RandomState => ({
 })
 
 const AllLegal: readonly StackShowing[] = [1, 1, 1, 1, 1, 1]
-/** Epoch I with only the mountain's top legal: every other stack shows epoch II. */
 const MountainOnly: readonly StackShowing[] = [2, 2, 2, 2, 2, 1]
 
 describe('R-4.11.1 golden vectors from seed to faces', () => {
@@ -77,7 +75,8 @@ describe('R-4.11.1 golden vectors from seed to faces', () => {
             const state = stateRolling(1, AllLegal, { ...chacha('5'), invocations: round })
             const action = rollAction()
             action.apply(state)
-            const [face] = action.metadata?.faces ?? []
+            assertExists(action.metadata, 'An applied roll records its faces')
+            const [face] = action.metadata.faces
             counts.set(face, (counts.get(face) ?? 0) + 1)
         }
         expect([...counts.keys()].toSorted()).toEqual([...RegionIds].toSorted())

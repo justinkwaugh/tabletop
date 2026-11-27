@@ -20,7 +20,6 @@ import {
 
 const projector = Visibility.createProjector(FeudumGameState)
 
-/** A table whose turn player's current card has just left these follow-ups. */
 function tableWith(
     followUps: readonly FollowUp[],
     edit?: (state: HydratedFeudumGameState, playerId: string) => void
@@ -146,7 +145,6 @@ describe('PlaceDisc: a reeve', () => {
         expect(reasonPlaceDiscRefused(state, playerId, true)).toBe(
             'You already have a reeve in that guild.'
         )
-        // Keeping the disc is always legal.
         expect(reasonPlaceDiscRefused(state, playerId, false)).toBeUndefined()
     })
 
@@ -263,11 +261,10 @@ describe('PlaceDisc: the epic voyage', () => {
                 shovelsOffered: false
             })
             expect(drawnWrits(state)).toHaveLength(2)
-            // R-3.7.5 The drawer's log names the writs; the state's record is the same two.
+            // R-3.7.5
             expect(action).toMatchObject({
                 metadata: { drawnWritIds: drawnWrits(state) }
             })
-            // The keep comes next, asked of the drawer.
             expect(state.flow.turn?.followUps).toEqual([{ kind: 'keep-writs' }])
             expect(table.state.machineState).toBe(MachineState.KeepingWrits)
             expect(table.asked).toBe(playerId)
@@ -363,7 +360,7 @@ describe('PlaceDisc: the epic voyage', () => {
     })
 })
 
-/** R-5.1 Writs leave the deck as a draw would, for specs of a short deck. */
+/** R-5.1 */
 function shortenDeckTo(state: HydratedFeudumGameState, count: number) {
     const vault = state.requireVault()
     const removed = vault.writDeck.length - count

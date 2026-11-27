@@ -26,7 +26,7 @@ import { MachineState } from './states.js'
 /** A seed whose game goes through every state and ends on a stack emptied mid-round. */
 const WalkSeed = '00000000000000000000000000000036'
 
-/** The Actions that play a card from a hand, for the cards still played after R-6.1-H1. */
+/** R-6.1-H1 */
 const CardPlays: readonly string[] = [
     ActionType.Move,
     ActionType.Migrate,
@@ -157,7 +157,6 @@ describe('R-X.2 Replay from the seed alone', () => {
 })
 
 describe('R-X.2 Undo', () => {
-    /** Every Action newest first, each with the state it was processed on. */
     const backwards = walk.steps
         .flatMap(({ before, processed, after }) =>
             processed.map((action, index) => ({

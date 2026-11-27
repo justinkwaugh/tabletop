@@ -1,3 +1,4 @@
+import { assertExists } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import { ActionCardKinds, type ActionCardKind } from '../data/cards.js'
 import type { Good } from '../data/components.js'
@@ -83,7 +84,7 @@ const Windows: readonly WindowName[] = [
     'writ limit'
 ]
 
-/** R-4.4.4 The writ limit's seat is over it by three charters beside the writ it holds. */
+/** R-4.4.4 */
 function fillTheLimit(state: HydratedFeudumGameState, seat: string, window: WindowName): void {
     if (window === 'writ limit') {
         for (const charter of Charters.slice(0, 3)) {
@@ -236,7 +237,7 @@ describe('corpus reach: the mandates', () => {
 
 const ExploreHand: ActionCardKind[] = ['explore', 'tax', 'guild']
 
-/** R-3.10.1 The seat rules an outpost, holds a seal and an iron, and has Explore's draw before it. */
+/** R-3.10.1 */
 function afterExplore(writId: CharterId, position: number) {
     const table = tableAtPlayingCards(() => ({ cards: ExploreHand }))
     const playerId = table.asked
@@ -251,14 +252,16 @@ function afterExplore(writId: CharterId, position: number) {
     return { table, playerId }
 }
 
-/** R-3.10.1, R-3.10.2, R-3.7.5, R-4.6.4 Each way a writ is drawn, leaving the seat to keep it. */
+/** R-3.10.1, R-3.10.2, R-3.7.5, R-4.6.4 */
 const DrawRoutes: Readonly<
     Record<WritDrawSource, (writId: CharterId) => { table: Table; playerId: string }>
 > = {
     explore: (writId) => afterExplore(writId, 0),
     shovels: (writId) => {
         const { table, playerId } = afterExplore(writId, 2)
-        const [first] = drawnWrits(table.hydrated()) ?? []
+        const drawn = drawnWrits(table.hydrated())
+        assertExists(drawn, 'The explore drew writs')
+        const [first] = drawn
         table.send(playerId, {
             type: ActionType.KeepWrits,
             revealsInfo: true,
@@ -308,7 +311,7 @@ const DrawRoutes: Readonly<
 
 const DrawSources = ['explore', 'shovels', 'voyage', 'pull'] as const
 
-/** R-3.2 Every other seat gives up a card until the turn comes back to this one. */
+/** R-3.2 */
 function untilItsWindow(table: Table, playerId: string): void {
     while (atWillWindow(table.hydrated(), playerId) === undefined) {
         const asked = table.asked

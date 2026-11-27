@@ -18,7 +18,6 @@ interface Tending {
     readonly tileId: TileId
 }
 
-/** The seat asked is serf under the next seat, holding a wood and a collected tile. */
 function tending(landscape: LandscapeKind, wood = 1): Tending {
     const table = tableAtPlayingCards(() => ({ cards: ['improve', 'move', 'tax', 'guild'] }))
     const playerId = table.asked
@@ -350,7 +349,6 @@ describe('R-3.9.3 tend offers', () => {
 })
 
 describe('R-4.3.4, R-4.12.3 CollectLandscapes', () => {
-    /** The seat tends a landscape under the next seat, filled once, and is asked to collect. */
     function asked(kinds: readonly LandscapeKind[]) {
         const table = tableAtPlayingCards(() => ({ cards: ['improve', 'move', 'tax', 'guild'] }))
         const playerId = table.asked

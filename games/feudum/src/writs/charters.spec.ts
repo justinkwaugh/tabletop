@@ -35,7 +35,6 @@ function isKingdom(charter: (typeof Charters)[number]): charter is KingdomCharte
 const Kingdoms = Charters.filter(isKingdom)
 const SharedSpace: SpaceId = 'space.badlands.3'
 
-/** A table past setup: the seat it asks, one other, and a state to edit by hand. */
 function seated() {
     const table = tableAtPlayingCards()
     const playerId = table.asked

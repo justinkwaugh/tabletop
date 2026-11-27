@@ -66,7 +66,6 @@ function initialized(
     )
 }
 
-/** What the protected stream decides, none of it from the public one. */
 function protectedDraws(state: FeudumGameState) {
     return {
         spaces: state.spaces,

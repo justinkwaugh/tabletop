@@ -1,4 +1,4 @@
-import { Visibility } from '@tabletop/common'
+import { assertExists, Visibility } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import type { SpaceId } from '../data/board.js'
 import type { ActionCardKind } from '../data/cards.js'
@@ -38,7 +38,6 @@ const IronWood = ['iron', 'wood', 'iron', 'wood'] as const
 
 type Edit = (state: HydratedFeudumGameState, seat: string, rest: readonly string[]) => void
 
-/** The seat's knight stands on the shared space, with barrel sulfur. */
 function feastTable(edit: Edit, cards?: ActionCardKind[], barrel = 1) {
     return tableAtGuild((state, seat, rest) => {
         setPawns(state, seat, ['knight'])
@@ -48,7 +47,6 @@ function feastTable(edit: Edit, cards?: ActionCardKind[], barrel = 1) {
     }, cards)
 }
 
-/** The first opponent masters the Merchant Guild from the shared space, with a push ready. */
 const merchantMaster: Edit = (state, _seat, rest) => {
     setMaster(state, rest[0], 'merchant')
     setMarket(state, { iron: 2, wood: 3 })
@@ -281,7 +279,8 @@ describe('Feast: R-3.16-H1, R-3.16-H2 what a threshold changes', () => {
     it('R-3.16-H1 after the keep the turn passes, with no reeve asked', () => {
         const { table, playerId, others } = pullTable([4, 4], 3)
         table.send(playerId, monkPull(others[0]))
-        const drawn = drawnWrits(table.hydrated()) ?? []
+        const drawn = drawnWrits(table.hydrated())
+        assertExists(drawn, 'The pull drew writs')
         table.send(playerId, { type: ActionType.KeepWrits, keep: [drawn[0]] })
         const state = table.hydrated()
         expect(state.machineState).toBe(MachineState.PlayingCards)

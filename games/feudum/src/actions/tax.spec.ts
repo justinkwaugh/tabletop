@@ -13,7 +13,6 @@ const SPACES: readonly SpaceId[] = ['space.forest.1', 'space.forest.3', 'space.d
 
 type Kind = 'outpost' | 'farm' | 'town' | 'feudum'
 
-/** The seat rules a space of each kind named, its markers leaving its own supply. */
 function rule(state: HydratedFeudumGameState, playerId: string, kinds: readonly Kind[]): void {
     kinds.forEach((kind, index) => {
         const space = state.spaces[SPACES[index]]
@@ -42,7 +41,6 @@ function knight(state: HydratedFeudumGameState, playerId: string): void {
     state.getPlayerState(playerId).pawns[0].character = 'knight'
 }
 
-/** Moves every marker of the seat's out of the general supply, onto its own supply. */
 function emptyColour(state: HydratedFeudumGameState, playerId: string): void {
     const player = state.getPlayerState(playerId)
     player.influenceSupply += state.supply.influence[playerId]

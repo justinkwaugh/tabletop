@@ -24,7 +24,6 @@ import { tableAtPlayingCards, type Table } from '../testing/table.js'
 import { giveTile } from '../testing/atWill.js'
 import { improveOffers, improveShortSpaces, isImprove, reasonImproveRefused } from './improve.js'
 
-/** Puts a disc of the supply on another space of this kind, whose own disc returns to the supply. */
 function takeOutOfSupply(
     state: HydratedFeudumGameState,
     discId: DiscId,

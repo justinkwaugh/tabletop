@@ -1,4 +1,4 @@
-import { ActionSource, GameEngine, type GameAction } from '@tabletop/common'
+import { ActionSource, assertExists, GameEngine, type GameAction } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import { isAnswerAttack } from '../actions/answerAttack.js'
 import { isAnswerStarve } from '../actions/answerStarve.js'
@@ -38,10 +38,7 @@ import { epochAt } from '../testing/state.js'
 
 const engine = new GameEngine(FeudumRuntime)
 
-/**
- * Pinned to the seats' choices and the rules, so a change to either can drop a case below: its spec
- * then fails by name, and the answer is other seeds, not a weaker spec.
- */
+/** A rules or seat change can drop a case below: the answer is other seeds, not a weaker spec. */
 const Games = [
     { numPlayers: 2, seeds: [3, 4, 6] },
     { numPlayers: 3, seeds: [1, 2, 7] },
@@ -75,10 +72,7 @@ const SystemActions: readonly string[] = [
 const hasEmptyStack = ({ regionStacks }: FeudumProjectedState): boolean =>
     Object.values(regionStacks).some((stack) => stack.length === 0)
 
-/**
- * R-6.1-H1 A stack emptied while cards were still being played: those cards finish, no die is rolled,
- * epoch V's dawn comes next and the game is scored.
- */
+/** R-6.1-H1 */
 function reachedVMidRound(walk: GameWalk): boolean {
     const actions = processedOf(walk)
     const states = walk.steps.flatMap(({ after }) => after)
@@ -101,10 +95,7 @@ function reachedVMidRound(walk: GameWalk): boolean {
     )
 }
 
-/**
- * A record as storage replays it. A stored state keeps no undefined field, so its keys can come in
- * another order, and the patches of a cascade with them: the same operations, listed differently.
- */
+/** A stored state keeps no undefined field, so its keys and a cascade's patches can come in another order. */
 function settled(action: GameAction): GameAction {
     const byPath = (patch: GameAction['undoPatch']) =>
         patch && [...patch].sort((a, b) => a.path.localeCompare(b.path))
@@ -271,9 +262,11 @@ describe.each(Games)(
                             }
                         }
                         if (isRevealPouches(action)) {
-                            const told = (action.metadata?.pouches ?? []).map(
-                                ({ playerId }) => playerId
+                            assertExists(
+                                action.metadata,
+                                'A processed RevealPouches records the pouches'
                             )
+                            const told = action.metadata.pouches.map(({ playerId }) => playerId)
                             for (const row of view.players) {
                                 expect(row.pouch !== undefined).toBe(told.includes(row.playerId))
                                 expect(row.handCount).toBeGreaterThan(0)

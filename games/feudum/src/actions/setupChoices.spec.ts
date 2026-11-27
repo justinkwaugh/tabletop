@@ -165,7 +165,9 @@ describe('PlaceStartingPawn', () => {
     it('R-1.4.9 offers the six printed starting spaces and refuses any other', () => {
         const table = tableAtPawns()
         const [first] = table.order
-        const other = Spaces.find((space) => !space.startingSpace)?.id ?? ''
+        const notStarting = Spaces.find((space) => !space.startingSpace)
+        assertExists(notStarting, 'The board has spaces that are not starting spaces')
+        const other = notStarting.id
 
         expect(StartingSpaceIds).toHaveLength(STARTING_SPACE_COUNT)
         expect(startingPawnOffers(table.hydrated(), first).spaces).toEqual(StartingSpaceIds)

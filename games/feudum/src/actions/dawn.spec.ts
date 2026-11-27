@@ -47,7 +47,7 @@ import { locationKindOf } from '../model/locationDiscs.js'
 
 const SetupChicken = chickenWhere(true)
 
-/** R-1.4-H3 The chicken that takes the setup bead, or one that does not. */
+/** R-1.4-H3 */
 function chickenWhere(setupBead: boolean): ChickenSpaceId {
     const space = ChickenSpaces.find((chicken) => chicken.setupBead === setupBead)
     assertExists(space, 'R-1.4-H3 There is such a chicken')
@@ -465,12 +465,13 @@ describe('R-4.12.4 the map gains goods', () => {
     it('R-5.2 draws from the protected stream, leaving the public stream alone', () => {
         const state = playToDawn(2).table.hydrated()
         const publicCursor = state.prng.invocations
-        const protectedCursor = state.protectedPrng?.invocations ?? 0
+        assertExists(state.protectedPrng, 'Test tables start the protected stream')
+        const protectedCursor = state.protectedPrng.invocations
 
         replenishMap(state)
 
         expect(state.prng.invocations).toBe(publicCursor)
-        expect(state.protectedPrng?.invocations ?? 0).toBeGreaterThan(protectedCursor)
+        expect(state.protectedPrng.invocations).toBeGreaterThan(protectedCursor)
     })
 })
 

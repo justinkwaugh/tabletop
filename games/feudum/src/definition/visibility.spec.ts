@@ -35,7 +35,6 @@ function seat(state: FeudumGameState, playerId: string) {
     return row
 }
 
-/** A table with something in every concealed field: each seat holds its own distinct writs. */
 function tableInPlay(numPlayers = 4): FeudumGameState {
     const state = canonicalState(numPlayers)
     const writIds: WritId[] = [...Mandates, ...Charters].map((writ) => writ.id)
@@ -190,10 +189,12 @@ describe('the projection of a player and a spectator', () => {
             ...row.deckKnowledge.map(({ writId }) => writId)
         ]
         const known: string[] = writsOf(seat(state, 'p1'))
+        const drawn = seat(state, DRAWER).writsDrawn
+        assertExists(drawn, 'tableInPlay leaves the drawer a draw')
         const writs: string[] = [
             ...state.vault.writDeck.map(({ writId }) => writId),
             ...state.players.flatMap(writsOf),
-            ...(seat(state, DRAWER).writsDrawn ?? [])
+            ...drawn
         ]
         const concealed = [
             ...writs.filter((writId) => !known.includes(writId)),

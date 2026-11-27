@@ -31,7 +31,6 @@ const Sword: MandateId = 'writ.mandate.3'
 const GoodsOrCoin: MandateId = 'writ.mandate.6'
 const InfluenceOrSeal: MandateId = 'writ.mandate.8'
 
-/** A seat holding this writ, with exactly these goods, before a card. */
 function holding(writId: MandateId, goods: readonly Good[] = []) {
     return tableInWindow('before a card', (state, seat) => {
         returnAllGoods(state, seat)
@@ -42,7 +41,6 @@ function holding(writId: MandateId, goods: readonly Good[] = []) {
     })
 }
 
-/** A seat holding this writ, with 3 status stars in this guild. */
 function holdingWithStars(writId: MandateId, guild: GuildId, stars = 3) {
     return tableInWindow('before a card', (state, seat) => {
         holdWrit(state, seat, writId)
@@ -96,7 +94,6 @@ describe('R-4.4 the mandates in the registry', () => {
 })
 
 describe('R-4.8.2 mandates 1 and 3 in CommitAttack (S36)', () => {
-    /** A Conquer answered "no", the attacker holding this writ, its goods set by `edit`. */
     function atCommit(
         writId: MandateId,
         edit: (combat: CombatTable) => void = () => {}

@@ -1,3 +1,4 @@
+import { assertExists } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import type { SpaceId } from '../data/board.js'
 import { GuildById } from '../data/guilds.js'
@@ -34,7 +35,6 @@ function tableWith(edit?: (state: HydratedFeudumGameState, playerId: string) => 
     return { table, playerId }
 }
 
-/** The seat's pawns 2 and 3 join the first. */
 function standAt(
     state: HydratedFeudumGameState,
     playerId: string,
@@ -47,7 +47,6 @@ function standAt(
     })
 }
 
-/** The markers leave `playerId`'s own supply, so the totals hold. */
 function rulerOf(
     state: HydratedFeudumGameState,
     playerId: string,
@@ -63,7 +62,6 @@ function serfOf(state: HydratedFeudumGameState, playerId: string, spaceId: Space
     state.getPlayerState(playerId).influenceSupply -= 1
 }
 
-/** Leaves the seat `count` markers, the rest back to the general supply. */
 function markersLeft(state: HydratedFeudumGameState, playerId: string, count: number): void {
     const player = state.getPlayerState(playerId)
     state.supply.influence[player.playerId] += player.influenceSupply - count
@@ -72,6 +70,12 @@ function markersLeft(state: HydratedFeudumGameState, playerId: string, count: nu
 
 function merchant(state: HydratedFeudumGameState, playerId: string): void {
     state.getPlayerState(playerId).pawns[0].character = 'merchant'
+}
+
+function rivalOf(state: HydratedFeudumGameState, playerId: string): string {
+    const rival = state.players.find((player) => player.playerId !== playerId)
+    assertExists(rival, 'The table seats another player')
+    return rival.playerId
 }
 
 function opponentOf(table: Table, playerId: string): string {
@@ -116,7 +120,7 @@ describe('Influence: R-3.8.1, R-4.1', () => {
 
     it('R-4.1.2 a role by what stands there: serf, subject, and the serf’s takeover', () => {
         const { table, playerId } = tableWith((state, id) => {
-            const rival = state.players.find((player) => player.playerId !== id)?.playerId ?? ''
+            const rival = rivalOf(state, id)
             standAt(state, id, SECOND, THIRD)
             rulerOf(state, rival, HOME)
             rulerOf(state, id, SECOND)
@@ -287,11 +291,10 @@ describe('Markers run short: R-1.1, R-3.8-H1', () => {
 })
 
 describe('Money is Influence: R-3.8.3 (S10)', () => {
-    /** An opponent's single marker rules HOME over the seat's Merchant. */
     const underLoneRuler = () =>
         tableWith((state, id) => {
             merchant(state, id)
-            const rival = state.players.find((player) => player.playerId !== id)?.playerId ?? ''
+            const rival = rivalOf(state, id)
             rulerOf(state, rival, HOME)
         })
 
@@ -332,7 +335,7 @@ describe('Money is Influence: R-3.8.3 (S10)', () => {
     it('R-3.8.3, R-3.8-H2 with the seat’s serf there, Money is not offered but accepted at 1s: the serf becomes its subject', () => {
         const { table, playerId } = tableWith((state, id) => {
             merchant(state, id)
-            const rival = state.players.find((player) => player.playerId !== id)?.playerId ?? ''
+            const rival = rivalOf(state, id)
             rulerOf(state, rival, HOME)
             serfOf(state, id, HOME)
         })
@@ -374,7 +377,7 @@ describe('Money is Influence: R-3.8.3 (S10)', () => {
 
     it('R-3.8.3 refuses without the Merchant at the location, with the reason', () => {
         const { table, playerId } = tableWith((state, id) => {
-            const rival = state.players.find((player) => player.playerId !== id)?.playerId ?? ''
+            const rival = rivalOf(state, id)
             rulerOf(state, rival, HOME)
         })
         expect(reasonInfluenceRefused(table.hydrated(), playerId, { moneyIsInfluence: HOME })).toBe(
@@ -384,7 +387,7 @@ describe('Money is Influence: R-3.8.3 (S10)', () => {
 
     it('R-3.8.3 a Merchant elsewhere does not count', () => {
         const { table, playerId } = tableWith((state, id) => {
-            const rival = state.players.find((player) => player.playerId !== id)?.playerId ?? ''
+            const rival = rivalOf(state, id)
             const [, second] = state.getPlayerState(id).pawns
             second.spaceId = SECOND
             second.character = 'merchant'
@@ -398,7 +401,7 @@ describe('Money is Influence: R-3.8.3 (S10)', () => {
     it('R-3.8.3 refuses without a shilling, with the reason', () => {
         const { table, playerId } = tableWith((state, id) => {
             merchant(state, id)
-            const rival = state.players.find((player) => player.playerId !== id)?.playerId ?? ''
+            const rival = rivalOf(state, id)
             rulerOf(state, rival, HOME)
             state.supply.shillings += state.getPlayerState(id).shillings
             state.getPlayerState(id).shillings = 0
@@ -425,7 +428,7 @@ describe('Money is Influence: R-3.8.3 (S10)', () => {
 
         const doubled = tableWith((state, id) => {
             merchant(state, id)
-            const rival = state.players.find((player) => player.playerId !== id)?.playerId ?? ''
+            const rival = rivalOf(state, id)
             rulerOf(state, rival, HOME, true)
         })
         expect(
@@ -453,7 +456,7 @@ describe('Money is Influence: R-3.8.3 (S10)', () => {
     it('R-3.8.3, R-1.1 short of markers, the paid space must be one of those chosen', () => {
         const { table, playerId } = tableWith((state, id) => {
             merchant(state, id)
-            const rival = state.players.find((player) => player.playerId !== id)?.playerId ?? ''
+            const rival = rivalOf(state, id)
             rulerOf(state, rival, HOME)
             standAt(state, id, SECOND)
             state.recomputeRanks()
@@ -510,7 +513,7 @@ describe('R-3.8 the offers and preview (S10)', () => {
     it('R-3.8.3 no Money is Influence is lit with no marker to put on top', () => {
         const { table, playerId } = tableWith((state, id) => {
             merchant(state, id)
-            const rival = state.players.find((player) => player.playerId !== id)?.playerId ?? ''
+            const rival = rivalOf(state, id)
             rulerOf(state, rival, HOME)
             markersLeft(state, id, 0)
         })

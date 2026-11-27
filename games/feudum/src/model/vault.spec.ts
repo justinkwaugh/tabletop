@@ -6,7 +6,6 @@ import { moveConcealedSeal } from './seals.js'
 import { FeudumVault } from './vault.js'
 import { drawWrits, putWritsUnderInView } from './writDeck.js'
 
-/** What the projection leaves: the same table, no vault. */
 function stateWithoutVault() {
     const state = initialState()
     Reflect.deleteProperty(state, 'vault')

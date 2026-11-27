@@ -430,7 +430,6 @@ describe('R-3.14.2, R-3.14-H2 ReclaimImmunitySeal', () => {
         return combat
     }
 
-    /** The owner's own turn, the card still to play. */
     function onOwnersTurn({ table, defenderId }: StarveTable) {
         table.moveTo((state) => {
             giveCardTurn(state, defenderId)

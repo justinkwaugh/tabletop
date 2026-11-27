@@ -20,10 +20,7 @@ import { epochNumber } from '../model/tracks.js'
 const engine = new GameEngine(FeudumRuntime)
 const history = new ExplorationHistory(engine)
 
-/**
- * R-5.1 What the shared client does before population, with the branch's fresh streams pinned so a
- * spec plays the same branch every run.
- */
+/** R-5.1 The branch's fresh streams are pinned so a spec plays the same branch every run. */
 function prepared(state: FeudumProjectedState, stream = 7): FeudumProjectedState {
     const branch = history.prepareState(structuredClone(state))
     branch.prng = { seed: stream, invocations: 0 }
@@ -43,7 +40,7 @@ function sorted<T extends string>(values: readonly T[]): T[] {
     return [...values].sort()
 }
 
-/** R-5.1 Which deck slots this seat, or everyone's own and the table's, can place. */
+/** R-5.1 */
 function knownSlots(state: FeudumGameState, seats: readonly string[]) {
     return [
         ...state.publicDeckWrits,
@@ -53,7 +50,7 @@ function knownSlots(state: FeudumGameState, seats: readonly string[]) {
     ]
 }
 
-/** The states a seat could explore from: a selected cascade always runs to its end first. */
+/** A selected cascade always runs to its end first. */
 function positionsOf(walk: GameWalk): FeudumProjectedState[] {
     return walk.steps.map(({ after }) => after[after.length - 1])
 }
@@ -93,7 +90,6 @@ const Scenes: readonly Scene[] = [
 
 const Games = realGames()
 
-/** The scene in each real game that reaches it, each with the game it came from. */
 function sourcesOf(scene: Scene): { walk: GameWalk; source: FeudumProjectedState }[] {
     return Games.flatMap((walk) => {
         const source = positionsOf(walk).find((state) => scene.at(state))
@@ -101,11 +97,11 @@ function sourcesOf(scene: Scene): { walk: GameWalk; source: FeudumProjectedState
     })
 }
 
-/** A table with a seal in every place one can lie, known writs under the deck and a bead shown. */
 function tableWithEveryPlace() {
     let holder = ''
     const { table, playerId } = tableInWindow('before a card', (state, seat) => {
-        const other = state.turnManager.turnOrder.find((id) => id !== seat) ?? ''
+        const other = state.turnManager.turnOrder.find((id) => id !== seat)
+        assertExists(other, 'The table seats another player')
         holder = other
 
         giveSeal(state, seat)
@@ -137,7 +133,7 @@ function tableWithEveryPlace() {
     return { table, explorer: playerId, holder }
 }
 
-/** R-3.11.2, R-3.13.2 Beads the table saw, flipped back: one as a held seal, one into the pile. */
+/** R-3.11.2, R-3.13.2 */
 function tableWithReturnedBeads() {
     let favoured = ''
     let held: SealId | undefined
@@ -189,7 +185,7 @@ describe('R-5.1 exploring from canonical state', () => {
             expect(() => engine.validateCanonicalState(branch)).not.toThrow()
             expect(branch).not.toHaveProperty('masterSeed')
 
-            // R-5.1 The deck: the same writs in the same slots, anything anyone knows where it was.
+            // R-5.1
             const { vault } = branch
             const everySeat = branch.players.map(({ playerId }) => playerId)
             expect(vault.writDeck.map(({ slot }) => slot)).toEqual(
@@ -209,7 +205,7 @@ describe('R-5.1 exploring from canonical state', () => {
             expect(vault.charterSeals).toEqual(before.vault.charterSeals)
             expect(vault.immunitySeals).toEqual(before.vault.immunitySeals)
 
-            // R-1.4-H2 The same tiles, and within each epoch the same landscapes.
+            // R-1.4-H2
             expect(sorted(Object.keys(vault.tileLandscapes))).toEqual(
                 sorted(Object.keys(before.vault.tileLandscapes))
             )
@@ -223,7 +219,6 @@ describe('R-5.1 exploring from canonical state', () => {
                 expect(inEpoch(vault.tileLandscapes)).toEqual(inEpoch(before.vault.tileLandscapes))
             }
 
-            // Nothing but the vault and the streams moves: hands and writs included.
             const { vault: _vault, prng: _prng, protectedPrng: _stream, ...table } = branch
             const {
                 vault: _sourceVault,

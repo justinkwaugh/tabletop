@@ -9,7 +9,7 @@ import { conservationBreaks } from './conservation.js'
 import type { HydratedFeudumGameState } from './gameState.js'
 import { recomputeRanks, rankOf, RankChange, statusStars } from './guildStatus.js'
 
-/** R-1.4.1 Each player's markers, taken from the general supply so the count stays right. */
+/** R-1.4.1 */
 function dealtState(numPlayers = 4, markers = 7): HydratedFeudumGameState {
     const state = initialState(numPlayers)
     for (const player of state.players) {

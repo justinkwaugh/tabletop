@@ -1,5 +1,5 @@
 import { showLocation } from '../testing/improving.js'
-import { Visibility } from '@tabletop/common'
+import { assertExists, Visibility } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import type { SpaceId } from '../data/board.js'
 import type { ActionCardKind } from '../data/cards.js'
@@ -27,7 +27,6 @@ const spectator = { kind: 'spectator' } as const
 
 type Kind = 'outpost' | 'farm' | 'town' | 'feudum'
 
-/** The seat rules a space of each kind named, its markers leaving its own supply. */
 function rule(state: HydratedFeudumGameState, playerId: string, kinds: readonly Kind[]): void {
     kinds.forEach((kind, index) => {
         const space = state.spaces[SPACES[index]]
@@ -72,11 +71,10 @@ function explore(table: Table, playerId: string) {
 
 function drawnOf(table: Table): WritId[] {
     const drawn = drawnWrits(table.hydrated())
-    expect(drawn).toBeDefined()
-    return drawn ?? []
+    assertExists(drawn, 'The explore drew writs')
+    return drawn
 }
 
-/** Explores, keeps the first writ drawn and turns in the iron. */
 function exploreThenShovels(table: Table, playerId: string) {
     explore(table, playerId)
     const first = drawnOf(table)
@@ -295,7 +293,6 @@ describe('Shovels & Swords', () => {
         expect(player.writs).toEqual([first[0]])
         expect(player.writCount).toBe(1)
         expect(player.played).toEqual([{ kind: 'explore', use: 'special' }])
-        // Two drawn, one under the deck, two more drawn.
         expect(writDeckCount(state)).toBe(deck - 2 + 1 - 2)
         expect(player.deckKnowledge).toEqual([
             { slot: state.writDeck.nextBottom - 1, writId: first[1] }
@@ -409,7 +406,7 @@ describe('Shovels & Swords', () => {
         const state = table.hydrated()
         expect(state.flow.writDraw).toMatchObject({ drawnCount: 1, keep: 1 })
         expect(drawnOf(table)).toEqual([first[1]])
-        // R-5.1 It left the deck, so nobody is told it is still there.
+        // R-5.1
         expect(state.getPlayerState(playerId).deckKnowledge).toEqual([])
     })
 

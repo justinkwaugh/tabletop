@@ -1,4 +1,4 @@
-import { ActionSource } from '@tabletop/common'
+import { ActionSource, assertExists } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import type { PouchGood } from '../actions/finaliseHand.js'
 import { isStartRound } from '../actions/startRound.js'
@@ -123,7 +123,6 @@ describe('Setup states', () => {
     })
 })
 
-/** Everything but `asked` is silent, and `asked` is offered exactly this. */
 function expectAsked(table: Table, asked: string, offers: string[]) {
     expect(table.state.activePlayerIds).toEqual([asked])
     expect(table.offered(asked)).toEqual(offers)
@@ -132,7 +131,7 @@ function expectAsked(table: Table, asked: string, offers: string[]) {
     }
 }
 
-/** R-3.2 The turn is still the attacker's while another seat is asked. */
+/** R-3.2 */
 function expectHeldTurn(table: Table, playerId: string) {
     expect(cardTurnSeat(table.hydrated())).toBe(playerId)
     expect(table.hydrated().turnManager.currentTurn()?.playerId).toBe(playerId)
@@ -297,7 +296,6 @@ describe('R-4.8-H5 CommittingAttack is skipped when the attacker has nothing to 
 })
 
 describe('R-3.2 follow-ups run in order', () => {
-    /** The turn player's card leaves a reeve, a voyage step onto a draw, and a military offer. */
     function afterCard(): { table: Table; playerId: string } {
         const table = tableAtPlayingCards()
         const playerId = table.asked
@@ -330,7 +328,9 @@ describe('R-3.2 follow-ups run in order', () => {
         expect(table.state.flow.turn?.followUps).toEqual(
             expect.arrayContaining([{ kind: 'keep-writs' }, { kind: 'military' }])
         )
-        const [kept] = drawnWrits(table.hydrated()) ?? []
+        const drawn = drawnWrits(table.hydrated())
+        assertExists(drawn, 'The voyage draw is open')
+        const [kept] = drawn
         const keep = table.send(playerId, { type: ActionType.KeepWrits, keep: [kept] })
         expect(keep.map((action) => action.type)).toEqual([ActionType.KeepWrits])
 
@@ -400,7 +400,7 @@ describe('R-4.4.4 DiscardingWrits', () => {
     })
 })
 
-/** A round of one card each. `edit` sets the larders before the cards run out. */
+/** `edit` runs before the cards run out. */
 function tableAtRoundEnd(
     numPlayers: number,
     edit: (state: HydratedFeudumGameState, order: string[]) => void = () => {},
@@ -418,7 +418,7 @@ function tableAtRoundEnd(
     return table
 }
 
-/** R-1.4.4 Moves the seat's food to or from the haversack, keeping totals. */
+/** R-1.4.4 */
 function setFood(state: HydratedFeudumGameState, playerId: string, food: number) {
     const seat = state.getPlayerState(playerId)
     state.supply.haversack.food += seat.goods.food - food
@@ -440,7 +440,6 @@ const RoundCascade = [
 ]
 
 describe('R-4.10, R-4.10-H4 NourishPawns', () => {
-    /** Food for all; food or wine; nothing at all; which pawn goes unfed. */
     function fourLarders() {
         return tableAtRoundEnd(4, (state, [fed, wineOrFood, starved, oneShort]) => {
             setFood(state, fed, 1)

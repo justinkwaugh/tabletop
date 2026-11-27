@@ -1,3 +1,4 @@
+import { assertExists } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import type { WritId } from '../data/writs.js'
 import { MachineState } from '../definition/states.js'
@@ -38,14 +39,12 @@ import { cardTurnSeat } from '../model/turns.js'
 const Bow: WritId = 'writ.mandate.1'
 const Sword: WritId = 'writ.mandate.3'
 
-/** A Conquer of the defender's first pawn, answered "no". */
 function atCommit(combat: CombatTable = tableAtCombat()): CombatTable {
     conquer(combat, PawnOf(combat.defenderId))
     answer(combat)
     return combat
 }
 
-/** The attacker's three pawns on the space outfight one defending pawn. */
 function winning(): CombatTable {
     const combat = tableAtCombat()
     const { table, attackerId } = combat
@@ -471,7 +470,9 @@ describe('R-4.8.3 a win', () => {
         const combat = winningFeudum((state) => {
             state.spaces[Battlefield].goods.iron += 1
             state.supply.haversack.iron -= 1
-            const rulerId = state.spaces[Battlefield].ruler?.playerId ?? ''
+            const { ruler } = state.spaces[Battlefield]
+            assertExists(ruler, 'winningFeudum gives the battlefield a ruler')
+            const rulerId = ruler.playerId
             const { tile } = collectTopTile(state, rulerId, 'desert')
             state.getPlayerState(rulerId).regionTiles.pop()
             state.spaces[Battlefield].landscape = { tileId: tile.id, amount: 0 }

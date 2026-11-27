@@ -1,4 +1,4 @@
-import { ActionSource } from '@tabletop/common'
+import { ActionSource, assertExists } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import { isAdvanceTurn } from '../actions/advanceTurn.js'
 import type { ActionCardKind } from '../data/cards.js'
@@ -174,7 +174,7 @@ describe('SelectingHands', () => {
 
 const Writs = [ShillingMandate, VesselMandate, FarmerMandate, KnightMandate]
 
-/** Each seat, in turn order, holds these cards; the first is on turn. `sulfurSeats` paid the pouch. */
+/** `hands` in turn order, the first on turn; `sulfurSeats` paid the pouch. */
 function dealt(hands: ActionCardKind[][], sulfurSeats: readonly number[] = []): Table {
     const table = tableAtPlayingCards(() => ({ cards: ['move'] }), hands.length)
     table.moveTo((state) => {
@@ -200,7 +200,6 @@ function forfeit(table: Table, playerId: string, kind: ActionCardKind, secondCar
     })
 }
 
-/** The seat holds this many writs off the deck, past the turn it is on. */
 function holdWrits(table: Table, playerId: string, count = 4) {
     table.moveTo((state) => {
         for (const writId of Writs.slice(0, count)) {
@@ -264,7 +263,9 @@ describe('R-3.2-H2 AdvanceTurn', () => {
         const asked: string[] = []
         while (table.state.machineState === MachineState.PlayingCards) {
             asked.push(table.asked)
-            const [kind] = table.seat(table.asked).hand ?? []
+            const { hand } = table.seat(table.asked)
+            assertExists(hand, 'The full state holds the hand of the seat asked')
+            const [kind] = hand
             forfeit(table, table.asked, kind)
         }
         expect(asked).toEqual([first, second, third, first, first])
@@ -322,7 +323,9 @@ describe('R-3.3-H1 a declared second card (S12)', () => {
         ruleOutpost(table, playerId)
 
         table.send(playerId, { type: ActionType.Explore, revealsInfo: true, secondCard: true })
-        const [kept] = drawnWrits(table.hydrated()) ?? []
+        const drawn = drawnWrits(table.hydrated())
+        assertExists(drawn, 'The explore drew writs')
+        const [kept] = drawn
         table.send(playerId, { type: ActionType.KeepWrits, keep: [kept] })
 
         expect(table.seat(playerId).writCount).toBe(4)
@@ -479,7 +482,9 @@ describe('R-4.4.4, R-3.2-H2 the writ limit (S52)', () => {
             queueFollowUp(state, { kind: 'military' })
             return stateAfterCardStep(context)
         })
-        const [kept] = drawnWrits(table.hydrated()) ?? []
+        const drawn = drawnWrits(table.hydrated())
+        assertExists(drawn, 'The explore drew writs')
+        const [kept] = drawn
 
         table.send(playerId, { type: ActionType.KeepWrits, keep: [kept] })
         expect(table.seat(playerId).writCount).toBe(4)

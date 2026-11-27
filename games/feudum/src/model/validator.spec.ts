@@ -14,7 +14,6 @@ function table(numPlayers = 4): FeudumGameState {
     return canonicalState(numPlayers)
 }
 
-/** Lays a tile on a space with its landscape shown. */
 function landscapeOn(
     state: FeudumGameState,
     kind: 'orchard' | 'silver-mine' | 'archery-butt' | 'sulfur-mine',

@@ -1,4 +1,4 @@
-import { Visibility } from '@tabletop/common'
+import { assertExists, Visibility } from '@tabletop/common'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { ActionType } from '../definition/actions.js'
 import { FeudumApiActions } from '../definition/apiActions.js'
@@ -55,7 +55,8 @@ describe('R-4.6-H2 the hidden-bead draw', () => {
         )
         const state = table.hydrated()
         const rosary = [...state.guilds.monk.rosary]
-        const before = state.protectedPrng?.invocations ?? 0
+        assertExists(state.protectedPrng, 'Test tables start the protected stream')
+        const before = state.protectedPrng.invocations
         const values = new Set(
             Array.from({ length: 40 }, () => beadValue(hiddenBeadDraw(state).bead))
         )
@@ -147,7 +148,8 @@ describe('GuildAction: R-4.6.4 the Farmer pull', () => {
             setBeads(state, { rosary: [2, 3], chickens: [3] })
         })
         const [action] = table.send(playerId, FarmerPull)
-        const drawn = drawnWrits(table.hydrated()) ?? []
+        const drawn = drawnWrits(table.hydrated())
+        assertExists(drawn, 'The pull drew writs')
         expect(drawn.length).toBe(2)
         const projector = Visibility.createActionProjector(FeudumApiActions)
         const mine = projector.project(action, { kind: 'player', playerId }, { config: {} })

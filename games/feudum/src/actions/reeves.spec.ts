@@ -1,3 +1,4 @@
+import { assertExists } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
@@ -21,7 +22,6 @@ import { drawnWrits } from '../testing/table.js'
 const FarmerPush = { type: ActionType.GuildAction, guildId: 'farmer', fn: 'push' } as const
 const ScoringPush = { ...FarmerPush, params: { goods: ['wood'] } }
 
-/** One wood completes the wood bin. */
 function oneWoodScores(state: HydratedFeudumGameState): void {
     setMarket(state, { wood: 3 })
     setBarn(state, { wood: 1 })
@@ -267,7 +267,9 @@ describe('R-3.2-H3 a threshold pull keeps its writ before its reeve', () => {
     }
 
     function keepOne(table: Table, playerId: string) {
-        const [kept] = drawnWrits(table.hydrated()) ?? []
+        const drawn = drawnWrits(table.hydrated())
+        assertExists(drawn, 'The draw is open')
+        const [kept] = drawn
         return table.send(playerId, { type: ActionType.KeepWrits, keep: [kept] })
     }
 

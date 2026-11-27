@@ -19,7 +19,7 @@ const SCROLL = 'guild.noble.scroll.r1c2'
 const OTHER_SCROLL = 'guild.noble.scroll.r2c1'
 const SPACE = 'space.sea.1'
 
-/** R-5-H1 The canonical validator agrees on every seal and every public count of one. */
+/** R-5-H1 */
 function expectConsistent(state: HydratedFeudumGameState) {
     const breaks = conservationBreaks(canonicalOf(state))
     expect(breaks.filter((broken) => broken.component === 'seals')).toEqual([])
@@ -31,12 +31,10 @@ function emptyChicken(state: HydratedFeudumGameState): ChickenSpaceId {
     return space.id
 }
 
-/** The first seal of the pile, before it moves. */
 function pileTop(state: HydratedFeudumGameState): SealId {
     return state.requireVault().sealPile[0]
 }
 
-/** A game whose protected stream is live, as the engine starts one. */
 function stateWithProtectedStream(): HydratedFeudumGameState {
     const state = initialState()
     state.systemVersion = 3
@@ -288,7 +286,8 @@ describe('a return to the pile', () => {
         const bead = flipSeal(state, { kind: 'pile' }, { kind: 'rosary' })
         const before = [...state.requireVault().sealPile, bead]
         const publicCursor = state.prng.invocations
-        const protectedCursor = state.protectedPrng?.invocations ?? 0
+        assertExists(state.protectedPrng, 'stateWithProtectedStream starts the protected stream')
+        const protectedCursor = state.protectedPrng.invocations
 
         beadToSeal(state, bead, { kind: 'rosary' }, { kind: 'pile' })
 
@@ -296,18 +295,19 @@ describe('a return to the pile', () => {
         expect(after).not.toEqual(before)
         expect([...after].sort()).toEqual([...before].sort())
         expect(state.prng.invocations).toBe(publicCursor)
-        expect(state.protectedPrng?.invocations ?? 0).toBeGreaterThan(protectedCursor)
+        expect(state.protectedPrng.invocations).toBeGreaterThan(protectedCursor)
     })
 
     it('R-3.9.1 a held seal returning reshuffles too', () => {
         const state = stateWithProtectedStream()
         const count = state.supply.sealPileCount
         moveConcealedSeal(state, { kind: 'pile' }, { kind: 'held', playerId: 'p1' })
-        const protectedCursor = state.protectedPrng?.invocations ?? 0
+        assertExists(state.protectedPrng, 'stateWithProtectedStream starts the protected stream')
+        const protectedCursor = state.protectedPrng.invocations
 
         moveConcealedSeal(state, { kind: 'held', playerId: 'p1' }, { kind: 'pile' })
 
-        expect(state.protectedPrng?.invocations ?? 0).toBeGreaterThan(protectedCursor)
+        expect(state.protectedPrng.invocations).toBeGreaterThan(protectedCursor)
         expect(state.getPlayerState('p1').sealCount).toBe(0)
         expect(state.supply.sealPileCount).toBe(count)
         expectConsistent(state)

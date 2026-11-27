@@ -1,3 +1,4 @@
+import { assertExists } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import type { VesselType } from '../data/components.js'
 import { WineBarrelCapacity } from '../data/components.js'
@@ -76,7 +77,8 @@ function equip(state: HydratedFeudumGameState, playerId: string): void {
     state.supply.vessels.ship -= 1
     player.vessels.ship += 1
     setPawns(state, playerId, ['knight'])
-    const ruler = state.turnManager.turnOrder.find((seat) => seat !== playerId) ?? ''
+    const ruler = state.turnManager.turnOrder.find((seat) => seat !== playerId)
+    assertExists(ruler, 'The table seats another player')
     buildFeudum(state, ruler)
     placeMarker(state, playerId, Battlefield)
     moveConcealedSeal(
@@ -100,24 +102,24 @@ describe('R-4.4-H1 the at-will windows', () => {
             expect(offered).toContain(type)
         }
         const other = table.order.find((seat) => seat !== playerId)
-        expect(other).toBeDefined()
+        assertExists(other, 'The table seats another player')
         if (name === 'hand selection') {
-            // R-3.1-H1 Every seat yet to finalise is in the window; one that has is not.
-            expect(atWillWindow(table.hydrated(), other ?? '')).toBe('hand-selection')
-            table.send(other ?? '', {
+            // R-3.1-H1
+            expect(atWillWindow(table.hydrated(), other)).toBe('hand-selection')
+            table.send(other, {
                 type: ActionType.FinaliseHand,
                 revealsInfo: true,
                 cards: ['move', 'tax', 'guild', 'explore']
             })
         }
         if (name === 'nourishing') {
-            // R-4.10-H4 Every seat yet to feed is in the window; one that has is not.
-            expect(atWillWindow(table.hydrated(), other ?? '')).toBe('nourishing')
-            table.send(other ?? '', { type: ActionType.Nourish, ...feedingOf(table, other ?? '') })
+            // R-4.10-H4
+            expect(atWillWindow(table.hydrated(), other)).toBe('nourishing')
+            table.send(other, { type: ActionType.Nourish, ...feedingOf(table, other) })
         }
-        expect(atWillWindow(table.hydrated(), other ?? '')).toBeUndefined()
+        expect(atWillWindow(table.hydrated(), other)).toBeUndefined()
         for (const type of EveryWindowAction) {
-            expect(table.offered(other ?? '')).not.toContain(type)
+            expect(table.offered(other)).not.toContain(type)
         }
     })
 
@@ -165,7 +167,7 @@ describe('R-4.4-H1 the at-will windows', () => {
             table.send(playerId, move)
             const state = table.hydrated()
             if (name === 'writ limit' && !writsOverLimit(state, playerId)) {
-                // R-4.4.4 Back within the limit, the turn goes on.
+                // R-4.4.4
                 expect(state.machineState).toBe(MachineState.PlayingCards)
                 break
             }
@@ -220,7 +222,7 @@ describe('R-4.4-H1 the at-will windows', () => {
         expect(atWillWindow(state, attackerId)).toBeUndefined()
         expect(atWillWindow(state, defenderId)).toBeUndefined()
         expect(table.offered(defenderId)).not.toContain(ActionType.PlayMandate)
-        // R-4.4-H5 A discard is no at-will action: it is taken now, and the defender is still asked.
+        // R-4.4-H5
         expect(reasonDiscardWritRefused(state, defenderId, VesselMandate)).toBeUndefined()
         table.send(defenderId, { type: ActionType.DiscardWrit, writId: VesselMandate, ...AnyTime })
         expect(table.hydrated().machineState).toBe(MachineState.AwaitingDefence)
@@ -500,7 +502,8 @@ describe('R-4.3-H3 Shovels & Swords, asked with no window, takes its own tile', 
         })
         const [tileId] = table.seat(playerId).regionTiles
         table.send(playerId, { type: ActionType.Explore, revealsInfo: true })
-        const drawn = drawnWrits(table.hydrated()) ?? []
+        const drawn = drawnWrits(table.hydrated())
+        assertExists(drawn, 'The explore drew writs')
         return { table, playerId, tileId, drawn }
     }
 
@@ -618,7 +621,8 @@ describe('PlaceVessel', () => {
 
     it('R-4.2.2 is refused out of turn', () => {
         const { table, playerId } = atVessel()
-        const other = table.order.find((seat) => seat !== playerId) ?? ''
+        const other = table.order.find((seat) => seat !== playerId)
+        assertExists(other, 'The table seats another player')
         expect(
             table.refusal(other, { type: ActionType.PlaceVessel, vesselType: 'ship', pawn: 1 })
         ).toBe(NOT_YOUR_TURN)

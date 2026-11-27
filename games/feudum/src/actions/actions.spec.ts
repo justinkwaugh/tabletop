@@ -48,7 +48,6 @@ describe('ForfeitCard', () => {
         expect(after.hand).toEqual(['tax', 'defend', 'conquer'])
         expect(after.handCount).toBe(3)
         expect(after.played).toEqual([{ kind: 'move', use: 'forfeited' }])
-        // Nothing else the card could do has happened.
         expect(after.score).toBe(before.score)
         expect(after.pawns).toEqual(before.pawns)
         expect(after.shillings).toBe(before.shillings)
@@ -165,7 +164,6 @@ describe('R-3.3, R-3.3-H1 the sequential turn', () => {
             ...(playerId === 'p1' ? { pouchGood: 'sulfur' as const } : {})
         }))
 
-    /** The table moved on until p1 is asked. */
     function untilP1(table: Table) {
         while (table.asked !== 'p1') {
             forfeit(table, table.asked, 'guild')

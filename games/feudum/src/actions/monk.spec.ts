@@ -246,7 +246,6 @@ describe('GuildAction: R-4.6.4 the Monk pull', () => {
         const projected = table.hydrated()
         projected.vault = undefined
         const input = { guildId: 'monk', fn: 'pull', params: {} } as const
-        // Staged with no pick: refused still, but the reach is read. Lowest unseen 2, highest 4.
         expect(guildActionPreview(projected, playerId, input)).toMatchObject({
             revealsInfo: true,
             completions: 1,

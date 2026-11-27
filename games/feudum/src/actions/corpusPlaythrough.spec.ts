@@ -50,7 +50,7 @@ import type { ScoreGameMetadata } from './scoreGame.js'
 const LastRoundTops = ['V', 4, 4, 4, 4, 4] as const
 const LastButOneEpoch = 4
 
-/** R-4.4.2 What a reward says it gave, from the registry's row. */
+/** R-4.4.2 */
 function receivedFrom(reward: TakenReward) {
     switch (reward.kind) {
         case 'goods':
@@ -64,7 +64,7 @@ function receivedFrom(reward: TakenReward) {
     }
 }
 
-/** R-X.2 The effect is undone by its own record, back to the state it fired on, and totals hold. */
+/** R-X.2 */
 function fires(table: Table, effect: () => void): void {
     const before = table.state
     const from = table.processed.length
@@ -77,10 +77,7 @@ function fires(table: Table, effect: () => void): void {
     expect(undone).toEqual(before)
 }
 
-/**
- * R-3.2, R-4.11.2, R-6.1, R-6.2 Whatever the effect left, the game goes on: stacks at the last
- * trigger, every card given up, every other ask answered, through the dawn to `ScoreGame`.
- */
+/** R-3.2, R-4.11.2, R-6.1, R-6.2 */
 function playToTheEnd(table: Table): ScoreGameMetadata {
     table.moveTo((state) => {
         showOnStacks(state, LastRoundTops)
@@ -102,14 +99,13 @@ function playToTheEnd(table: Table): ScoreGameMetadata {
     return scoredIn(table.processed.slice(from))
 }
 
-/** One line of the sweep: the component, the way it is used and the rule that proves. */
 interface SweepEntry {
     readonly componentId: string
     readonly mode: string
     readonly rule: string
 }
 
-/** R-3.5 What each card's plays are called in the sweep's names. */
+/** R-3.5 */
 const CardEntries = CardCases.map((row) => ({
     row,
     componentId: cardOf(row.kind).id,
@@ -154,7 +150,6 @@ const CharterEntries = CharterCases.map((row) => ({
     rule: 'R-4.4.3, R-6.2'
 }))
 
-/** What has no play of its own in the sweep above, with what the rules say instead. */
 const WhyNot = [
     {
         componentId: cardOf('conquer').id,
@@ -419,11 +414,7 @@ describe('corpus playthrough: the charters', () => {
     )
 })
 
-/**
- * Real games, nothing edited, each seat wanting what no earlier game has fired. A change to the
- * rules or to the seats can move a first firing to another seed: a line below then fails by name,
- * and the list is re-pinned, not weakened.
- */
+/** A rules or seat change can move a first firing to another seed: re-pin it, not weaken it. */
 const RealGames: readonly CorpusGame[] = [
     [1, 4],
     [1, 3],
@@ -438,7 +429,7 @@ const RealGames: readonly CorpusGame[] = [
 
 const { fired, walks } = corpusGames(RealGames)
 
-/** Every way to play a card that a real game can reach, R-3.14.2 and R-3.15 included. */
+/** R-3.14.2, R-3.15 */
 const RealCardPlays = [
     ...CardEntries.map(({ row, componentId, mode, rule }) => ({
         componentId,
@@ -501,7 +492,7 @@ const NoWeaponAtAnAttack = 'These games never bring this weapon to its holder’
 const NoCharterScored =
     'Scores only when sealed and met; the seats seal what they can and build to no charter.'
 
-/** What these games do not reach, and why: the fixtures above fire each through the engine. */
+/** The fixtures above fire each of these through the engine. */
 const NotReached: ReadonlyMap<string, string> = new Map([
     ['writ.mandate.1.alt.1', NoWeaponAtAnAttack],
     ['writ.mandate.1.alt.2', NoWeaponAtAnAttack],

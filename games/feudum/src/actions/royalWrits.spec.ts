@@ -1,4 +1,4 @@
-import { Visibility } from '@tabletop/common'
+import { assertExists, Visibility } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import type { SpaceId } from '../data/board.js'
 import type { ActionCardKind } from '../data/cards.js'
@@ -43,7 +43,6 @@ const NOT_HELD = "You don't hold that writ."
 const actionProjector = Visibility.createActionProjector(FeudumApiActions)
 const spectator = { kind: 'spectator' } as const
 
-/** The turn player rules enough to draw `count` with Explore, and has drawn them. */
 function afterDraw(
     count = 2,
     edit?: (state: HydratedFeudumGameState, playerId: string) => void
@@ -65,12 +64,12 @@ function afterDraw(
         return MachineState.PlayingCards
     })
     table.send(playerId, { type: ActionType.Explore, revealsInfo: true })
-    const drawn = drawnWrits(table.hydrated()) ?? []
+    const drawn = drawnWrits(table.hydrated())
+    assertExists(drawn, 'The explore drew writs')
     expect(drawn.length).toBeGreaterThan(0)
     return { table, playerId, drawn }
 }
 
-/** The turn player holds these many writs, off the top of the deck. */
 function holding(count: number): { table: Table; playerId: string; held: WritId[] } {
     const table = tableAtPlayingCards(() => ({ cards: HAND }))
     const playerId = table.asked
@@ -228,7 +227,8 @@ describe('KeepWrits', () => {
             return MachineState.PlayingCards
         })
         table.send(playerId, { type: ActionType.Explore, revealsInfo: true, secondCard: true })
-        const drawn = drawnWrits(table.hydrated()) ?? []
+        const drawn = drawnWrits(table.hydrated())
+        assertExists(drawn, 'The explore drew writs')
 
         table.send(playerId, { type: ActionType.KeepWrits, keep: [drawn[0]] })
 
@@ -248,7 +248,8 @@ describe('KeepWrits', () => {
             return MachineState.PlacingDisc
         })
         table.send(playerId, { type: ActionType.PlaceDisc, place: true })
-        const drawn = drawnWrits(table.hydrated()) ?? []
+        const drawn = drawnWrits(table.hydrated())
+        assertExists(drawn, 'The placed disc drew writs')
         expect(table.hydrated().flow.writDraw).toMatchObject({ source: 'voyage', keep: 1 })
         expect(keepWritsOffer(table.hydrated(), playerId)?.shovelsAndSwords).toBeUndefined()
 
@@ -319,7 +320,8 @@ describe('DiscardWrit', () => {
 
     it('R-4.4-H5 a discard is taken while play waits on another seat, which is still asked', () => {
         const { table, playerId } = afterDraw()
-        const other = table.order.find((seat) => seat !== playerId) ?? ''
+        const other = table.order.find((seat) => seat !== playerId)
+        assertExists(other, 'The table seats another player')
         table.moveTo((state) => {
             holdWrit(state, other, Weapon)
             return MachineState.KeepingWrits
@@ -387,11 +389,11 @@ describe('DiscardWrit', () => {
         expect(player.writCount).toBe(1)
         expect(writDeckCount(state)).toBe(deck + 1)
         expect(state.requireVault().writDeck.at(-1)).toEqual({ slot, writId: held[0] })
-        // R-4.4.4 Face down: the table never sees it go under; the discarder knows its slot.
+        // R-4.4.4
         expect(state.publicDeckWrits).toEqual([])
         expect(player.deckKnowledge).toEqual([{ slot, writId: held[0] }])
         expect(action).toMatchObject({ writId: held[0], metadata: { slot } })
-        // R-3.2-H2 The turn is still this seat's, with no card played.
+        // R-3.2-H2
         expect(state.machineState).toBe(MachineState.PlayingCards)
         expect(table.asked).toBe(playerId)
         expect(cardTurnSeat(state)).toBe(playerId)
@@ -405,7 +407,8 @@ describe('DiscardWrit', () => {
             writId: held[0],
             ...AnyTime
         })
-        const other = table.order.find((seat) => seat !== playerId) ?? ''
+        const other = table.order.find((seat) => seat !== playerId)
+        assertExists(other, 'The table seats another player')
         for (const perspective of [spectator, { kind: 'player', playerId: other } as const]) {
             const projected = actionProjector.project(action, perspective, { config: {} })
             expect(projected).not.toHaveProperty('writId')
@@ -490,7 +493,8 @@ describe('PlayMandate', () => {
     it('R-4.4-H1 refuses a seat out of its window, a writ not held, an unknown alternative', () => {
         const { table, playerId } = holdingMandate(ShillingMandate)
         const state = table.hydrated()
-        const other = table.order.find((seat) => seat !== playerId) ?? ''
+        const other = table.order.find((seat) => seat !== playerId)
+        assertExists(other, 'The table seats another player')
         const input = { writId: ShillingMandate, alternative: alternativeOf(ShillingMandate, 1) }
         expect(reasonPlayMandateRefused(state, other, input)).toBe("It isn't your turn.")
         expect(

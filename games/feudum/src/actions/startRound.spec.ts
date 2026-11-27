@@ -8,7 +8,7 @@ import { playOutCards } from '../testing/roundEnd.js'
 import { tableAtPlayingCards, type Table } from '../testing/table.js'
 import { isStartRound } from './startRound.js'
 
-/** R-2.2 The round plays out to its real end, `edit` setting its traces before the cards run out. */
+/** R-2.2 `edit` runs before the cards run out. */
 function startNextRound(table: Table, edit: (state: HydratedFeudumGameState) => void = () => {}) {
     table.moveTo((state) => {
         edit(state)
@@ -17,7 +17,7 @@ function startNextRound(table: Table, edit: (state: HydratedFeudumGameState) => 
     return playOutCards(table).filter((action) => isStartRound(action))
 }
 
-/** R-4.10.2 A barrel sulfur stands on the pawn: it leaves the personal supply, keeping totals. */
+/** R-4.10.2 */
 function wineOnPawn(state: HydratedFeudumGameState, playerId: string, wine: 'fed' | 'drunk') {
     const player = state.getPlayerState(playerId)
     player.goods.sulfur -= 1

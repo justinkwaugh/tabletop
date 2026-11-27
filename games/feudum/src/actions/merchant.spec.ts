@@ -70,7 +70,6 @@ function journeymanTable(edit: (state: HydratedFeudumGameState) => void) {
     })
 }
 
-/** Space 4 open in iron and wood, nothing else moves. */
 function nearlyFull(state: HydratedFeudumGameState, barn: GoodAmounts): void {
     setMarket(state, { saltpeter: 4, sulfur: 4, iron: 3, wood: 3, food: 4 })
     setBarn(state, barn)

@@ -54,7 +54,6 @@ function schemaOf(value: unknown): Type.TSchema {
 interface Sampling {
     /** Which member of every union this sample takes; sampling each index covers every member. */
     readonly variant: number
-    /** Every protected field the sample filled in. */
     readonly secured: Set<string>
 }
 
@@ -83,7 +82,6 @@ function sampleObject(schema: Type.TSchema, sampling: Sampling, path: string): o
     return {}
 }
 
-/** A value for `schema`, with every optional field present. */
 function sampleAt(schema: Type.TSchema, sampling: Sampling, path: string): unknown {
     if (Reflect.has(schema, Visibility.MetadataKey) && !Patches.includes(path)) {
         sampling.secured.add(path)
@@ -127,7 +125,6 @@ function sampleAt(schema: Type.TSchema, sampling: Sampling, path: string): unkno
     }
 }
 
-/** The most members any union in `schema` has. */
 function variantCount(schema: unknown, seen = new Set<unknown>()): number {
     if (typeof schema !== 'object' || schema === null || seen.has(schema)) {
         return 1
@@ -144,7 +141,6 @@ function variantCount(schema: unknown, seen = new Set<unknown>()): number {
     return Math.max(1, ...own, ...children)
 }
 
-/** What a record of `type` holds with every optional field filled, once per union member. */
 function samplesOf(type: ActionType, schema: Type.TSchema) {
     const validator = Compile(schema)
     return Array.from({ length: variantCount(schema) }, (_, variant) => {
@@ -269,7 +265,7 @@ describe('every registered action, sampled with every optional field', () => {
     })
 })
 
-/** R-4.4.2, R-4.4.3 What a record shows the whole table: writs played; a discard is face down. */
+/** R-4.4.2, R-4.4.3 A discard is face down. */
 function shownToTable(action: GameAction): string[] {
     if (isPlayMandate(action)) {
         return [action.writId]
@@ -285,7 +281,7 @@ function shownToTable(action: GameAction): string[] {
     return []
 }
 
-/** R-4.4.4, R-4.4.1, R-3.10 What a seat has had in its own hand or seen go under the deck. */
+/** R-4.4.4, R-4.4.1, R-3.10 */
 function heldBy({ after }: Transition, playerId?: string): string[] {
     const row = after.players.find((player) => player.playerId === playerId)
     if (!row) {
@@ -299,7 +295,6 @@ function heldBy({ after }: Transition, playerId?: string): string[] {
     ]
 }
 
-/** What scanning real games through every view found; every list should be empty. */
 interface Scan {
     readonly writsUnseen: string[]
     readonly sealsInViews: string[]
