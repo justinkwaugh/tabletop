@@ -4,8 +4,11 @@ The decisions taken where the printed rules are silent or leave a gap, as implem
 
 ## Setup
 
-- **The game seats 2 to 6 players, each starting with $120 divided by the number of players:** $60, $40, $30, $24 or $20. The rules give the cash formula but no player range. Tests: `components/rules.spec.ts` "give each player $120 divided by the number of players (rulings: player counts and cash)", "have no setup for fewer than 2 or more than 6 players"; `definition/definition.spec.ts` "seats 2 to 6 players, 4 by default"; `definition/setup.spec.ts` "gives each player $60", "$30", "$20".
+- **The game seats 2 to 6 players, each starting with $120 divided by the number of players:** $60, $40, $30, $24 or $20. The rules give the cash formula but no player range. Tests: `components/rules.spec.ts` "give each player $120 divided by the number of players (rulings: player counts and cash)", "have no setup for fewer than 2 or more than 6 players"; `definition/definition.spec.ts` "seats 2 to 6 players, 4 by default"; `definition/setup.spec.ts` "gives each player $60", "gives each player $30", "gives each player $20".
 - **The first seat opens the PA auction.** The rules have a banker open it; there is no banker here, so the first player in the table's seat order opens it and bids first. Tests: `definition/setup.spec.ts` "opens the PA auction with the first seat (rulings: who opens the first auction)".
+
+- **The map is read from the printed board.** The rules give no hex data, so each hex's kind, cost and incomes are taken from the printed board and drawn in code. Tests: `components/map.spec.ts` "has 159 hexes, each with one stable id", "has as many hexes of each kind as the printed board", "prints a cost on every hex but the start cities, and two incomes on every city", "gives each hex the neighbours the printed grid shows".
+- **The title credits John Bohrer as designer**, as the rulebook does. Tests: `definition/definition.spec.ts` "is listed as Wabash Cannonball, BGG 31730, from 2007, by John Bohrer".
 
 ## Money
 
@@ -39,6 +42,8 @@ The decisions taken where the printed rules are silent or leave a gap, as implem
 - **A mine adds 1 income when a railroad enters it, and 2 more when it is developed.** A mine is developed only once a railroad is in it, so no railroad ever enters a developed mine. Tests: `model/network.spec.ts` "is 1 for a mine (rulings: mine income)"; `model/development.spec.ts` "gives the railroad in a mine 2 more income (rulings: mine income)"; `actions/develop.spec.ts` "gives the railroad in a developed mine 2 more income (rulings: mine income)".
 - **A railroad entering a developed city gains its developed income.** Tests: `model/network.spec.ts` "is a city’s undeveloped income, or its developed income once it is developed (rulings: entering a developed city)".
 
+- **Income has no cap.** The printed income track is a display; a railroad's income is the sum of its hexes however high it runs, and its dividends follow it. Tests: `model/rules.spec.ts` "put no cap on a railroad’s income (rulings: income has no cap)".
+
 ## Development
 
 - **An industrial city may be developed by a Decision only when a railroad is in it.** Detroit's step after General Dividends needs no railroad there. Tests: `model/development.spec.ts` "is an industrial city only with a railroad in it (rulings: developing an industrial city)", "gives every railroad in Detroit 1 more income".
@@ -50,3 +55,7 @@ The decisions taken where the printed rules are silent or leave a gap, as implem
 - **The game ends only at General Dividends.** An end condition that holds in the middle of a cycle waits for the next General Dividends. Tests: `definition/endOfGame.spec.ts` "waits for General Dividends when met mid-cycle (rulings: the game ends only at General Dividends)", for each of the four conditions.
 - **Players tied on the most cash share the win.** There is no tiebreak; the result is a draw naming every tied player. Tests: `definition/endOfGame.spec.ts` "is a draw naming every player tied on the most cash (rulings: ties share the win)".
 - **The Wabash counts toward three railroads sold out.** Its two shares count like any railroad's. Tests: `model/endCheck.spec.ts` "comes when three railroads have sold all their shares, the Wabash counting (rulings: the Wabash counts as sold out)".
+
+## Information
+
+- **Everything is public.** The rules do not say whether money is hidden, so every player's cash, every share and every treasury is shown to everyone. Tests: `model/rules.spec.ts` "show every player’s cash to everyone (rulings: cash is public)".
