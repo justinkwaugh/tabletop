@@ -1,5 +1,14 @@
 import { Color, assertExists } from '@tabletop/common'
-import { BALTIMORE, FORT_WAYNE, NEW_YORK, PHILADELPHIA, WASHINGTON, type HexId } from './map.js'
+import {
+    BALTIMORE,
+    FORT_WAYNE,
+    HexKind,
+    NEW_YORK,
+    PHILADELPHIA,
+    WASHINGTON,
+    mapHex,
+    type HexId
+} from './map.js'
 
 export enum RailroadId {
     PA = 'PA',
@@ -95,6 +104,14 @@ export function railroadDefinition(id: RailroadId): RailroadDefinition {
     const definition = RAILROADS.find((railroad) => railroad.id === id)
     assertExists(definition, `Unknown railroad ${id}`)
     return definition
+}
+
+// Fort Wayne, where the Wabash opens, is a city any railroad may enter (Wabash opens).
+export function startCityRailroad(hexId: HexId): RailroadId | undefined {
+    if (mapHex(hexId).kind !== HexKind.StartCity) {
+        return undefined
+    }
+    return RAILROADS.find((railroad) => railroad.startHexId === hexId)?.id
 }
 
 export function buildableCubes(id: RailroadId): number {
