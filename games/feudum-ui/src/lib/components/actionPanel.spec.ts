@@ -7,6 +7,7 @@ import type { ActionBlock, ActionRow, LineRole, SeatNames } from '$lib/model/act
 import type { GameEndTie } from '$lib/model/gameEnd.js'
 import type { PanelChoice } from '$lib/model/cardFlows.js'
 import ActionPanelOnTable from '$lib/testing/ActionPanelOnTable.svelte'
+import { assertExists } from '@tabletop/common'
 
 const paint = {
     fill: 'var(--feudum-map-ink)',
@@ -26,7 +27,6 @@ function markupOf(...blocks: readonly ActionBlock[]) {
     return render(ActionPanelOnTable, { props: { view: { blocks }, pointer } }).body
 }
 
-/** A row that presses nothing, as `rows` draws it. */
 function aRow(label: string, more: Partial<PanelChoice> = {}): ActionRow {
     return { choice: { label, picked: false, ...more }, press: nothing }
 }
@@ -35,7 +35,6 @@ function rowsBlock(name: string, rows: readonly ActionRow[], heading?: string): 
     return { kind: 'rows', name, rows, ...(heading ? { heading } : {}) }
 }
 
-/** The element's own text: tags and the markers svelte leaves are dropped. */
 function textOf(markup: string, attribute: string): string | undefined {
     const match = new RegExp(`<[a-z]+[^>]*${attribute}[^>]*>(.*?)</(p|button|span)>`, 's').exec(
         markup
@@ -43,7 +42,6 @@ function textOf(markup: string, attribute: string): string | undefined {
     return match?.[1].replace(/<!--.*?-->|<[^>]+>/gs, '').trim()
 }
 
-/** The markup without each piece's title, so only the words beside the art are left. */
 function untitled(markup: string): string {
     return markup.replace(/<title>.*?<\/title>/gs, '')
 }
@@ -75,7 +73,6 @@ describe('R-3.1 the finalise row', () => {
     it('R-3.1-H1 each seat is its chip and its tick; "(you)", "choosing" and "finalised" are only read out', () => {
         const body = row.slice(0, row.lastIndexOf('</div>'))
         const parts = body.split('data-finalise-seat=').slice(1)
-        // The seat's name, then the words a screen reader hears, each in its own hidden span.
         const spoken = parts.map((chip) =>
             [...chip.matchAll(/<span class="sr-only">([^<]*)<\/span>/g)].map(([, t]) => t.trim())
         )
@@ -151,13 +148,16 @@ describe('R-3.1-H1 the hand once set: tray A shows it and the sealed pouch', () 
         expect(sealed).toContain('aria-label="Your hand and pouch, set"')
         const faces = [...sealed.matchAll(/data-set-card="([^"]+)"/g)].map(([, name]) => name)
         expect(faces).toEqual(['Move', 'Tax', 'Guild', 'Explore'])
-        expect(plain(textOf(sealed, 'data-tray-label="hand"') ?? '')).toBe('Hand')
-        // Nothing to press: the hand is final.
+        const handLabel = textOf(sealed, 'data-tray-label="hand"')
+        assertExists(handLabel, 'The hand tray is labelled')
+        expect(plain(handLabel)).toBe('Hand')
         expect(sealed.slice(sealed.indexOf('data-hand-set'))).not.toContain('<button')
     })
 
     it('S8 R-3.1-H1 the pouch sealed: its good, its short name and a lock that reads out "sealed"', () => {
-        expect(plain(textOf(sealed, 'data-tray-label="pouch"') ?? '')).toBe('Pouch')
+        const pouchLabel = textOf(sealed, 'data-tray-label="pouch"')
+        assertExists(pouchLabel, 'The pouch tray is labelled')
+        expect(plain(pouchLabel)).toBe('Pouch')
         const pouch = sealed.slice(sealed.indexOf('data-set-pouch'))
         expect(sealed).toContain('data-set-pouch="sulfur"')
         expect(pouch).toContain('aria-label="sulfur"')
@@ -170,7 +170,9 @@ describe('R-3.1-H1 the hand once set: tray A shows it and the sealed pouch', () 
     it('S8 without a good the pouch reads none', () => {
         const none = markupOf({ kind: 'hand-set', paint, cards })
         expect(none).toContain('data-set-pouch="none"')
-        expect(plain(textOf(none, 'data-tray-label="pouch"') ?? '')).toBe('Pouch')
+        const pouchLabel = textOf(none, 'data-tray-label="pouch"')
+        assertExists(pouchLabel, 'The pouch tray is labelled')
+        expect(plain(pouchLabel)).toBe('Pouch')
         expect(plain(none.slice(none.indexOf('data-set-pouch')))).toContain('none')
         expect(none).not.toContain('no pouch good')
         expect(none).not.toContain('data-lock')
@@ -266,7 +268,6 @@ describe('R-X.3 the rows of the panel', () => {
         expect(textOf(markup, 'data-badge')).toBe('J')
         expect(textOf(markup, 'data-die-caption')).toBe('Farmer')
         expect(markup).toContain('aria-pressed="true"')
-        // The rank stays in the name only: no rank words, no pawn in the press.
         expect(markup.replace(/"[^"]*"/g, '')).not.toContain('journeyman')
         expect(markup).not.toContain('data-pawn')
     })
@@ -351,7 +352,6 @@ describe('R-X.3 the rows of the panel', () => {
         )
         expect(markup).toContain('aria-label="Badlands I tile: food"')
         expect(markup).toContain('aria-label="orchard"')
-        // The text beside the art says what the row does; the name is no longer written out.
         expect(markup).toContain('<span class="beside-art">for food</span>')
         expect(markup).not.toContain('>Badlands I')
     })
@@ -516,9 +516,7 @@ describe('R-3.1 the hand draft: the eleven, the plan, the pouch and the send', (
         expect(plan).not.toContain('take back')
         expect(markup.match(/data-slot-empty/g)).toHaveLength(3)
         expect(markup).toContain('aria-label="Your hand · play in any order"')
-        // An empty slot is a solid outline: nothing on the panel is dashed.
         expect(markup).not.toContain('border-dashed')
-        // One heading and one caption: the plan has no caption of its own.
         expect(markup).not.toContain('data-plan-caption')
     })
 
@@ -562,7 +560,6 @@ describe('R-3.1 the hand draft: the eleven, the plan, the pouch and the send', (
         const markup = draft()
         const tray = markup.slice(markup.indexOf('data-hand-tray'))
         expect(markup.indexOf('data-hand-draft')).toBeLessThan(markup.indexOf('data-cards="draft"'))
-        // The heading stands over the eleven, outside the tray; the eleven stand before it.
         expect(markup.indexOf('data-finalise-row')).toBeLessThan(
             markup.indexOf('data-cards="draft"')
         )
@@ -643,7 +640,6 @@ describe('R-3.2 the picked card’s tray', () => {
         expect(special).toContain('aria-label="Tend Landscape · 1 wood"')
         expect(special).toContain('aria-label="wood"')
         const cost = special.slice(special.indexOf('data-cost'), special.indexOf('</button>'))
-        // The drawn wood (its title), then its count.
         expect(cost.replace(/<!--.*?-->|<[^>]+>/gs, '')).toMatch(/wood\s*1\b/)
         expect(special).not.toContain('data-reason')
     })
@@ -747,7 +743,6 @@ const seats: SeatNames = {
     paintOf: () => paint
 }
 
-/** What one marked element holds, up to the next of its kind. */
 function partsOf(markup: string, attribute: string): readonly string[] {
     return markup.split(`${attribute}=`).slice(1)
 }
@@ -774,7 +769,6 @@ describe('R-4.10, R-4.12.3 the order row', () => {
         expect(ben).toContain('ring-1')
         expect(ben).not.toContain('✓')
         expect(row).not.toContain('data-next')
-        // The ring's state is read out, not shown.
         expect(ben).toContain('<span class="sr-only"> deciding</span>')
         for (const word of ['next', 'deciding', 'nothing to decide', 'you']) {
             expect(row).not.toContain(`· ${word}`)
@@ -911,12 +905,10 @@ describe('R-6.2, R-6.3 the game-end summary', () => {
         expect(charter).toMatch(/data-charter-score[^>]*>6 vp<\/span>/)
     })
 
-    /** The paragraph marked so. */
     const paragraphOf = (markup: string, attribute: string) => {
         const from = markup.indexOf(attribute)
         return markup.slice(from, markup.indexOf('</p>', from)).replace(/^[^>]*>/, '')
     }
-    /** Its words, its chips read as their names. */
     const wordsOf = (markup: string, attribute: string) =>
         paragraphOf(markup, attribute)
             .replace(/<!--.*?-->|<[^>]+>/gs, '')

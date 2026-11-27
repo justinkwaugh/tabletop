@@ -55,7 +55,6 @@ async function atWill(arrange: Arrange): Promise<SeatTable> {
     return table
 }
 
-/** The seat's press; what the machine plays after it (a turn passing, a dawn) doesn't count. */
 function lastAction(table: SeatTable): GameAction | undefined {
     return table.host.actions.findLast(({ source }) => source === ActionSource.User)
 }
@@ -87,11 +86,15 @@ function chip(session: FeudumGameSession, list: AtWillList) {
 }
 
 function chipLabels(session: FeudumGameSession): readonly string[] {
-    return session.atWillPanel?.chips.map(({ label }) => label) ?? []
+    const chips = session.atWillPanel?.chips
+    assertExists(chips, 'The seat has an at-will panel')
+    return chips.map(({ label }) => label)
 }
 
 function writChoices(session: FeudumGameSession, writId: string): readonly DraftChoice[] {
-    return session.atWillPanel?.writs?.find((writ) => writ.writId === writId)?.choices ?? []
+    const choices = session.atWillPanel?.writs?.find((writ) => writ.writId === writId)?.choices
+    assertExists(choices, `${writId} is offered`)
+    return choices
 }
 
 const Mandate5 = 'writ.mandate.5'
@@ -108,7 +111,7 @@ describe('R-4.4-H1 The at-will row', () => {
             holdWrit(state, seat, Mandate5)
         })
         expect(chipLabels(session)).toEqual(['Writs 1'])
-        // Contract, At-will actions: the chip is its piece and its count; the words its name.
+        // Contract, At-will actions
         expect(chip(session, 'writs')).toMatchObject({ art: { kind: 'writ-back' }, shown: '1' })
     })
 
@@ -123,7 +126,7 @@ describe('R-4.4-H1 The at-will row', () => {
         const choices = writChoices(session, Mandate5)
         expect(choices.map(({ label }) => label)).toContain('A: 1 food → 3s')
         const short = choices.find(({ label }) => label.startsWith('B:'))
-        // R-4.4.2 An alternative the logic refuses is not drawn.
+        // R-4.4.2
         expect(short).toBeUndefined()
         await press(session, choices[0])
         await settled(session)
@@ -257,8 +260,7 @@ describe('R-4.4.2 PlayMandate', () => {
         const submersibles = session.gameState.supply.vessels.submersible
         await open(session, 'writs')
         const choices = writChoices(session, 'writ.mandate.6')
-        // Contract, Supply: a vessel reward says how many the general supply has left.
-        // R-4.4.2 A reward the logic refuses is not drawn: no stars there, or no vessel left.
+        // Contract, Supply; R-4.4.2
         expect(choices.map(({ label, refusal }) => [label, refusal])).toEqual([
             ['Alchemist → ship · 1 left', undefined],
             [`Alchemist → submersible · ${submersibles} left`, undefined],
@@ -481,14 +483,15 @@ describe('R-4.3.3 SpendRegionTile', () => {
         expect(chip(session, 'tiles')).toMatchObject({ art: { kind: 'tile' }, shown: '2' })
         await open(session, 'tiles')
         const tiles = session.atWillPanel?.tiles
-        const [first] = tiles ?? []
+        assertExists(tiles, 'R-4.3.3 The tiles row opens')
+        const [first] = tiles
         assertExists(first, 'R-4.3.3 A held tile is offered')
         expect(first).toMatchObject({ label: `Spend ${tileName(first.tileId)}`, shown: 'Spend' })
         await press(session, tiles?.[0])
         const goods = session.atWillPanel?.goods
         const haversack = session.gameState.supply.haversack
         expect(goods?.map(({ label }) => label)).toContain(`food ${haversack.food}`)
-        // R-4.3.3 Each good is its cube and the haversack's count; the words stay its name.
+        // R-4.3.3
         expect(goods?.find(({ label }) => label.startsWith('food'))?.shown).toBe(
             String(haversack.food)
         )
@@ -572,7 +575,7 @@ describe('R-4.2.2 PlaceVessel', () => {
             shown: '2'
         })
         await open(session, 'vessels')
-        // R-4.2.2 Each vessel row is the vessel; its name stays the row's accessible name.
+        // R-4.2.2
         expect(session.atWillPanel?.vessels?.map(({ label, art }) => ({ label, art }))).toEqual([
             { label: 'ship', art: { kind: 'vessel', vessel: 'ship' } },
             { label: 'flying machine', art: { kind: 'vessel', vessel: 'flying-machine' } }

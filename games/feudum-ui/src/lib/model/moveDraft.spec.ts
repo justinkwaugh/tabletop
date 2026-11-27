@@ -1,6 +1,6 @@
 import { giveTile, holdWrit, showLocation } from '@tabletop/feudum/testing'
 import { flushSync } from 'svelte'
-import type { GameAction } from '@tabletop/common'
+import { assertExists, type GameAction } from '@tabletop/common'
 import {
     ActionType,
     DiscardAnyTime,
@@ -63,7 +63,7 @@ async function table(
     return { ...turn, session: await turn.host.openSeat(turn.seat) }
 }
 
-/** R-3.7.1 Exactly these pawns of the seat stand on the board, in pawn order. */
+/** R-3.7.1 */
 function stand(
     state: HydratedFeudumGameState,
     playerId: string,
@@ -90,7 +90,7 @@ function standMonster(
     state.monsters[monster] = { playerId, spaceId }
 }
 
-/** R-1.4.4 A good from the haversack lies on an outpost. */
+/** R-1.4.4 */
 function goodOnOutpost(state: HydratedFeudumGameState, spaceId: SpaceId, good: Good = 'iron') {
     showLocation(state, spaceId, 'outpost')
     state.supply.haversack[good] -= 1
@@ -197,7 +197,6 @@ describe('S25 R-3.7.1 steps and their trail', () => {
         expect(session.boardOffer.trail).toEqual([
             { n: 1, piece, from: Inland, to: RoadEnd, medium: 'road' }
         ])
-        // The next step lights from where it now stands.
         expect(role(session, spaceTarget(ShipOnly))).toBe('lit')
         expect(chip(session, spaceTarget(ShipOnly))?.label).toBe('place your ship')
 
@@ -246,7 +245,6 @@ describe('S25 R-3.7.1 steps and their trail', () => {
             piece: { kind: 'pawn', playerId: seat, n: 2 }
         })
         expect(role(session, other)).toBe('picked')
-        // Its trail starts from its own space, not the last step's.
         expect(session.boardOffer.trail?.[1].from).toBe(Elsewhere)
     })
 
@@ -266,7 +264,6 @@ describe('S25 R-3.7.1 steps and their trail', () => {
         expect(role(session, pawn)).toBe('picked')
         expect(stepCount(session)).toBe(1)
 
-        // Another piece unpicked falls back to the one that stepped.
         await press(session, other)
         await press(session, other)
         expect(role(session, pawn)).toBe('picked')
@@ -322,7 +319,6 @@ describe('S26 R-4.2.3 ways to one space', () => {
             'Road',
             'Place your flying machine'
         ])
-        // A press outside does nothing and closes nothing; the panel's rows wait for it too.
         await press(session, spaceTarget('space.badlands.2'))
         await press(session, pawnTarget(seat, 1))
         expect(stepCount(session)).toBe(0)
@@ -330,7 +326,6 @@ describe('S26 R-4.2.3 ways to one space', () => {
         expect(session.movePanel?.rows).toEqual([])
         expect(role(session, to)).toBe('lit')
 
-        // Undo removes it, and takes nothing else.
         await undo(session)
         expect(session.movePanel?.popup).toBeUndefined()
         expect(session.move.value('piece')).toBeDefined()
@@ -529,7 +524,6 @@ describe('S28 R-4.2.4 pinned', () => {
         expect(chip(session, pawnTarget(seat, 1))?.label).toBe('pinned')
         expect(session.move.entry('piece')?.source).toBe('auto')
         expect(role(session, pawnTarget(seat, 2))).toBe('picked')
-        // Stop moving keeps the auto pick behind it, and is what Undo takes back.
         await pressRow(session, 'Stop moving')
         expect(session.move.value('stopped')).toBe(true)
         expect(session.movePanel?.stage).toBe('send')
@@ -569,7 +563,6 @@ describe('S29 R-3.7.3, R-3.7.4 Godspeed and pilfer', () => {
 
         await pressRow(session, 'Stop moving')
         expect(session.movePanel?.stage).toBe('godspeed')
-        // The stage names itself: no step count once the steps have ended.
         expect(session.movePanel?.line).toBe('Godspeed.')
         expect(role(session, monk)).toBe('dimmed')
         expect(role(session, pawnTarget(seat, 2))).toBe('dimmed')
@@ -592,7 +585,6 @@ describe('S29 R-3.7.3, R-3.7.4 Godspeed and pilfer', () => {
         })
         expect(session.movePanel?.line).toBe('1 of 3 steps left')
 
-        // The pilfer chips: the farm the seat rules shows none; the landscape shows its target.
         expect(session.movePanel?.stage).toBe('pilfer')
         const iron = pilferTarget(Pilfered, 'space', 'iron')
         expect(role(session, iron)).toBe('lit')
@@ -669,7 +661,6 @@ describe('S29 R-3.7.3, R-3.7.4 Godspeed and pilfer', () => {
             medium: 'flying-machine',
             vessel: 'place'
         })
-        // Undo goes back a press at a time: the popup, then the monk's spaces.
         await undo(session)
         expect(session.move.value('godspeed')).toBeUndefined()
         expect(session.movePanel?.popup?.anchor).toBe(spaceTarget('space.mountain.2'))
@@ -856,7 +847,9 @@ describe('S29 R-3.7.3 Godspeed as a move target', () => {
     const Farmer: SpaceId = 'space.desert.4'
 
     function popupRows(session: FeudumGameSession): readonly string[] {
-        return session.movePanel?.popup?.choices.map(({ label }) => label) ?? []
+        const choices = session.movePanel?.popup?.choices
+        assertExists(choices, 'The move opens a popup')
+        return choices.map(({ label }) => label)
     }
 
     it("a monk's step mid-steps is one press, with its way's chip and no Godspeed chip", async () => {
@@ -1192,7 +1185,9 @@ describe('MoveDraft minimum tests', () => {
             await press(session, pawnTarget(seat, 1))
             await press(session, spaceTarget(RoadEnd))
             session.move.set('stopped', true)
-            const [first] = session.move.value('steps') ?? []
+            const steps = session.move.value('steps')
+            assertExists(steps, 'The step is staged')
+            const [first] = steps
             session.move.push('steps', [first, { ...first, to: Inland }])
             expect(session.move.value('steps')).toHaveLength(2)
             expect(session.move.value('stopped')).toBeUndefined()

@@ -1,8 +1,6 @@
 import { expect, test } from './errorWatch.js'
 import { openFixture } from './scenarioTable.js'
 
-/** Named fixtures, on the dev server: what the scenarios stand on. */
-
 test('a fixture opens by name, its real table on its seat', async ({ page }) => {
     await openFixture(page, 'hands-second-sulfur')
     await expect(page.locator('[data-action-panel] [data-hand-count]')).toHaveText('0 of 4')

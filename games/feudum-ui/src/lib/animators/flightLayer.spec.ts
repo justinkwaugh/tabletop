@@ -96,7 +96,6 @@ function anAction(playerId: string): GameAction {
     }
 }
 
-/** An Action as a seat receives it, with whatever its projection left on it. */
 function actionOf(
     playerId: string,
     type: ActionType,
@@ -113,7 +112,6 @@ function endAt(flight: Flight): FlightEnd {
     return flight.legs[flight.legs.length - 1].to
 }
 
-/** All a piece does when a flight copies it: hide, and come back. */
 class FakeSource implements HideableSource {
     everHidden = false
     readonly style: HideableSource['style'] & { visibility: string }
@@ -167,7 +165,6 @@ class FakeCopy implements CopyElement {
     }
 }
 
-/** Every end has its own place, and its own piece that can be seen to hide. */
 class FakeStage implements FlightStage {
     readonly places = new Map<string, Point>()
     readonly sources = new Map<string, FakeSource>()
@@ -804,7 +801,7 @@ describe('each row of the animation plan that crosses the wrapper', () => {
     })
 })
 
-/** R-3.10.1 A real Explore, as each seat's client hears it: state and Action projected for that seat. */
+/** R-3.10.1 */
 async function realExplore() {
     const table = await seatedAtCards(['explore', 'tax'], (state, { seat }) => {
         placeMarker(state, seat, emptySpace(state, 'outpost'))
@@ -824,7 +821,8 @@ async function realExplore() {
     await table.host.send(seat, { type: ActionType.Explore, revealsInfo: true })
     await settled(session)
     await settled(otherSession)
-    const drawn = hydrated(table.host.state).getPlayerState(seat).writsDrawn ?? []
+    const drawn = hydrated(table.host.state).getPlayerState(seat).writsDrawn
+    assertExists(drawn, 'R-3.10.1 The Explore draws writs')
     return { ...table, otherSession, before, drawer, onlooker, drawn }
 }
 
@@ -852,7 +850,6 @@ describe('R-5.3 what a flying copy shows, seat by seat', () => {
     it('R-3.10.1 R-5.3 a drawn writ flies face up to its drawer alone (S50 row): the plan of another seat holds no id', async () => {
         const { drawer, onlooker, drawn, seat, other } = await realExplore()
         expect(drawn.length).toBeGreaterThan(0)
-        // Each session plans as its own seat, whoever sent the Action.
         expect(drawer.mock.lastCall?.[0].viewerId).toBe(seat)
         expect(onlooker.mock.lastCall?.[0].viewerId).toBe(other)
         const mine = writsIn(planOf(drawer))
@@ -1220,7 +1217,6 @@ describe('a copy on the layer', () => {
         expect(source.style.visibility).toBe('hidden')
         const frozen = copy.style.transform
         animator.settle()
-        // Synchronously: no frame can come between.
         expect(animator.flights).toEqual([])
         expect(source.style.visibility).toBe('')
         timeline.progress(1)
@@ -1249,7 +1245,6 @@ describe('a copy on the layer', () => {
         expect(moving).toEqual([])
         const [flight] = animator.flights
         const copy = copyOf(copies, flight.id)
-        // The table is held for no time: the cinematic length is not waited out.
         expect(plan.seconds).toBeGreaterThan(0)
         expect(duration).toBe(0)
         expect(copy.style.transform).toBe('')
@@ -1307,7 +1302,6 @@ function foodFlight(from: FlightEnd, to: FlightEnd): Flight {
     }
 }
 
-/** One step of a replay: its flights played through, each copy drawn as the layer mounts it. */
 async function playStep(animator: FlightAnimator, copies: Map<string, FakeCopy>, flight: Flight) {
     const context = new AnimationContext()
     await animator.play({ flights: [flight], seconds: 0.4 }, context, 0)
@@ -1470,7 +1464,6 @@ describe('no Action, and nothing at all', () => {
         }
     })
 
-    /** R-3.10.1 A seat about to Explore, its layer's rectangles the spec's own. */
     /** Settles the moment the flights are scheduled, ahead of every timer: no race with a short flight. */
     function whenFlying(animator: FlightAnimator) {
         const play = animator.play.bind(animator)
@@ -1485,6 +1478,7 @@ describe('no Action, and nothing at all', () => {
         return { flying, plays }
     }
 
+    /** R-3.10.1 */
     async function aboutToExplore() {
         const table = await seatedAtCards(['explore', 'tax'], (state, { seat }) => {
             placeMarker(state, seat, emptySpace(state, 'outpost'))
@@ -1571,7 +1565,8 @@ describe('no Action, and nothing at all', () => {
         const first = game.send(seat, { type: ActionType.Explore, revealsInfo: true })
         await flying
         expect(animator.flights.length).toBeGreaterThan(0)
-        const drawn = hydrated(game.state).getPlayerState(seat).writsDrawn ?? []
+        const drawn = hydrated(game.state).getPlayerState(seat).writsDrawn
+        assertExists(drawn, 'R-3.10.1 The Explore draws writs')
         const second = game.send(seat, { type: ActionType.KeepWrits, keep: drawn.slice(0, 1) })
         await Promise.all([first, second])
         await settled(session)
@@ -1586,6 +1581,8 @@ describe('no Action, and nothing at all', () => {
 
     it('S66 R-3.6 the session settles both layers in the stroke that shows the state, a flight running or not', async () => {
         const { session, animator, stage } = await aboutToExplore()
+        const playerId = session.myPlayerId
+        assertExists(playerId, 'The session is a seat')
         const settledBoard = vi.spyOn(session.boardAnimator, 'settle')
         const context = new AnimationContext()
         await animator.play(
@@ -1597,7 +1594,7 @@ describe('no Action, and nothing at all', () => {
                         face: { kind: 'good', good: 'food' },
                         from: {
                             kind: 'seat',
-                            playerId: session.myPlayerId ?? '',
+                            playerId: playerId,
                             part: { part: 'good', good: 'food' },
                             hide: true
                         },

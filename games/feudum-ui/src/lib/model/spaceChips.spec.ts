@@ -20,7 +20,7 @@ import {
     type PlacedChip
 } from './spaceChips.js'
 
-/** Contract, Pick conventions: Migrate's chips, "off" on a pawn and the food on a space. */
+/** Contract, Pick conventions */
 const Off: BoardChip = { kind: 'role', label: 'off', tone: 'amber' }
 const Food: BoardChip = {
     kind: 'cost',
@@ -47,7 +47,6 @@ function bareSpace(state: HydratedFeudumGameState): SpaceId {
     return bare.id
 }
 
-/** The seat's first `count` pawns, all on one bare space, and no monster anywhere. */
 function pawnsSharing(count: number): HydratedFeudumGameState {
     const { host, seat } = table
     host.edit((state) => {
@@ -78,7 +77,6 @@ function pawnsOf(state: HydratedFeudumGameState): readonly BoardTarget[] {
         .map((pawn) => pawnTarget(table.seat, pawn.n))
 }
 
-/** No two chips' boxes meet. */
 function expectClear(placed: readonly PlacedChip[]) {
     const boxes = placed.map(({ chip, at }) => {
         const half = chipLayout(chip).width / 2
@@ -156,7 +154,6 @@ describe('R-3.6 the chips on a space its pawns share', () => {
         const slots = spaceGeometry(spaceId).pieceSlots
         const piecesTop = Math.min(...slots.slice(0, 3).map(({ y }) => y - PieceFrame / 2))
         for (const [slot, { at, chip, target }] of placed.entries()) {
-            // In slot order, each still over its own pawn, all above the pawns.
             expect(target).toBe(pawns[slot])
             expect(Math.abs(at.x - slots[slot].x)).toBeLessThan(chipLayout(chip).width / 2)
             expect(at.y + ChipHeight / 2).toBeLessThanOrEqual(piecesTop)

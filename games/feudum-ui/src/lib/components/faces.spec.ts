@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { render } from 'svelte/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { Color } from '@tabletop/common'
+import { assertExists, Color } from '@tabletop/common'
 import { ActionCardKinds, LandscapeKinds, RoyalWrits } from '@tabletop/feudum'
 import { ReeveAsset, cardAsset, cardBackAsset } from '$lib/art/assetMap.js'
 import { SeatPieceKinds, type SeatPaint, type SeatPieceKind } from '$lib/model/seatPaint.js'
@@ -192,7 +192,6 @@ describe('tiers', () => {
     })
 })
 
-/** A seat whose displayed colour is the publisher's red, so its cards are the printed red cards. */
 const redPaint = { ...paint, printed: Color.Red as const }
 
 function cardAt(props: Record<string, unknown>) {
@@ -222,10 +221,7 @@ describe('printed action cards (R-3.1)', () => {
         [Color.Yellow]: 'var(--feudum-print-frame-yellow)'
     } as const
 
-    /**
-     * Where each kind's art file stands in its print (580 x 938 px), found by matching the art to the
-     * printed card of that kind: 0.9 of the file's size, its top left at these pixels.
-     */
+    /** Each kind's art in its print (580 x 938 px), found by matching it to the printed card: 0.9 of the file's size. */
     const ArtAt: Record<(typeof ActionCardKinds)[number], readonly [number, number]> = {
         conquer: [14, 4],
         defend: [13, -3],
@@ -249,11 +245,13 @@ describe('printed action cards (R-3.1)', () => {
                 const face = cardAt({ kind, paint: { ...paint, printed: colour } })
                 expect(face).toContain(`href="/art/${cardAsset(kind)}.webp"`)
                 expect(face).not.toMatch(/card\.action\.\w+\.(red|blue|yellow|green|purple)/)
-                const band = face.match(/<rect[^>]*data-print-band[^>]*>/)?.[0] ?? ''
+                const band = face.match(/<rect[^>]*data-print-band[^>]*>/)?.[0]
+                assertExists(band, 'The face draws its print band')
                 expect(attr(band, 'fill'), `${kind} ${colour}`).toBe(fill)
                 expect([attr(band, 'width'), attr(band, 'height')]).toEqual(['580', '938'])
                 expect(face).toContain('data-print-frame')
-                const art = face.match(/<image[^>]*>/)?.[0] ?? ''
+                const art = face.match(/<image[^>]*>/)?.[0]
+                assertExists(art, 'The face draws its art')
                 expect([attr(art, 'x'), attr(art, 'y')].map(Number)).toEqual([...ArtAt[kind]])
                 expect([attr(art, 'width'), attr(art, 'height')].map(Number)).toEqual([556.2, 900])
                 expect(art).toMatch(/clip-path="url\(#[^)]+\)"/)

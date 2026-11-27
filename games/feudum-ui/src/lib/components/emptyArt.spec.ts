@@ -10,6 +10,7 @@ import SeatToken from './pieces/SeatToken.svelte'
 import TokenText from './pieces/TokenText.svelte'
 import GuildFaces from './table/GuildFaces.svelte'
 import { GuildIconPaths, PawnCube } from '$lib/utils/pieceShapes.js'
+import { assertExists } from '@tabletop/common'
 
 vi.mock('$lib/art/suppliedFiles.js', () => ({ suppliedFiles: {} }))
 vi.mock('$lib/art/cover.js', () => ({ suppliedCover: undefined }))
@@ -78,7 +79,8 @@ describe('pawns (R-4.5.1)', () => {
 
     it('its character is printed on the front face, pale with a dark outline, and no initial', () => {
         const pawn = render(PawnPiece, { props: { paint, character: 'knight' } }).body
-        const face = /<path[^>]*data-cube-face[^>]*>/.exec(pawn)?.[0] ?? ''
+        const face = /<path[^>]*data-cube-face[^>]*>/.exec(pawn)?.[0]
+        assertExists(face, 'The pawn draws its cube face')
         expect(face).toContain(`d="${GuildIconPaths.knight}"`)
         expect(face).toContain('fill="var(--feudum-parchment)"')
         expect(face).toContain('stroke="var(--feudum-ink)"')

@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
+import { assertExists } from '@tabletop/common'
 import { expect, test } from './errorWatch.js'
 import type { FeudumGameSession } from '../src/lib/model/session.svelte.js'
 
@@ -10,10 +11,7 @@ declare global {
 
 export const Seed = '0123456789abcdef0123456789abcdef'
 
-/**
- * A real hotseat session through the shared harness, its session reachable from the page. The seats
- * after the first are named by `nameOf`, from seat 2.
- */
+/** `nameOf` names the seats after the first, from seat 2. */
 export async function createGame(page: Page, nameOf = (seat: number) => `Seat ${seat}`) {
     await page.route('**/model/sessionContext.svelte.ts*', async (route) => {
         const response = await route.fetch()
@@ -47,7 +45,6 @@ export async function createGame(page: Page, nameOf = (seat: number) => `Seat ${
     await expect.poll(() => page.evaluate(() => !!window.feudumSession)).toBe(true)
 }
 
-/** One seat's setup step by the session's own presses. */
 async function stepSetup(page: Page, stopAtPawn: boolean, stopAtHands = false): Promise<string> {
     return page.evaluate(
         async ([stop, stopHands]) => {
@@ -110,10 +107,7 @@ export async function playToCards(page: Page) {
         .toBe('PlayingCards')
 }
 
-/**
- * A guild area's pick, pressed where it stands: on a phone's board, or on a desk in its side, opened
- * by its button when the pick left it closed (contract: Desk layout).
- */
+/** Contract, Desk layout */
 export async function pressGuildArea(
     page: Page,
     guild: string,
@@ -137,9 +131,14 @@ export async function pressGuildArea(
     )
 }
 
+export async function boxOf(target: Locator) {
+    const box = await target.boundingBox()
+    assertExists(box, 'The element is laid out on the page')
+    return box
+}
+
 export async function settled(page: Page) {
     await page.waitForTimeout(300)
-    // An Action's motion holds the table for as long as it plays.
     await page.waitForFunction(() => !window.feudumSession?.updatingVisibleState)
 }
 
@@ -147,10 +146,7 @@ export async function shot(page: Page, name: string) {
     await page.screenshot({ path: test.info().outputPath(`${name}.png`) })
 }
 
-/**
- * The score track's spaces the zoom row stands over: Key, Supply and the zoom buttons against every
- * space shown in the board's view, each as "space N under ‹what›". Contract, Symbol key and Supply.
- */
+/** Contract, Symbol key and Supply */
 export async function scoreSpacesCovered(page: Page): Promise<string[]> {
     return page.evaluate(() => {
         const view = document.querySelector('[data-board-view]')?.getBoundingClientRect()
@@ -186,16 +182,12 @@ export async function scoreSpacesCovered(page: Page): Promise<string[]> {
     })
 }
 
-/** Zooms in `zooms` presses, then drags the board as far as it goes toward its lower-left corner. */
 export async function zoomToLowerLeft(page: Page, zooms: number) {
     for (let press = 0; press < zooms; press += 1) {
         await page.getByRole('button', { name: 'Zoom in' }).click()
         await page.waitForTimeout(250)
     }
-    const view = await page.locator('[data-board-view]').boundingBox()
-    if (!view) {
-        throw new Error('no board view')
-    }
+    const view = await boxOf(page.locator('[data-board-view]'))
     const from = { x: view.x + view.width * 0.3, y: view.y + view.height * 0.6 }
     for (let drag = 0; drag < 4; drag += 1) {
         await page.mouse.move(from.x, from.y)

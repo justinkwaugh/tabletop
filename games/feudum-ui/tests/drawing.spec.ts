@@ -5,10 +5,7 @@ import { ActionType, MachineState } from '@tabletop/feudum'
 import { realGames } from '@tabletop/feudum/testing'
 import { openFixture, ScenarioTable } from './scenarioTable.js'
 
-/**
- * How the table draws, by the platform's phone-rendering rules: what WebKit pays for on a phone
- * that the other specs cannot see.
- */
+/** Docs phone-rendering: what WebKit pays for on a phone, which the other specs cannot see. */
 
 declare global {
     interface Window {
@@ -19,7 +16,6 @@ declare global {
 const WheelAndTouch = ['wheel', 'mousewheel', 'touchstart', 'touchmove']
 const Pointer = ['pointerenter', 'pointerleave', 'pointerover', 'pointerout']
 
-/** Every listener of these types added or removed on the page, from its first script on. */
 async function logListeners(page: Page, types: readonly string[] = WheelAndTouch) {
     await page.addInitScript((types) => {
         const watched = new Set(types)
@@ -45,7 +41,6 @@ async function logListeners(page: Page, types: readonly string[] = WheelAndTouch
     }, types)
 }
 
-/** The properties each running CSS animation changes, by animation name. */
 async function animatedProperties(page: Page): Promise<Record<string, string[]>> {
     return page.evaluate(() => {
         const timing = new Set(['offset', 'computedOffset', 'easing', 'composite'])
@@ -82,7 +77,6 @@ test('opening and closing the Key and the Supply card adds and removes no wheel 
     await page.keyboard.press('Escape')
     await expect(page.locator('#feudum-supply')).toHaveCount(0)
 
-    // A wheel over an open card still never zooms the board beneath it.
     await page.locator('[data-symbol-key-toggle]').click()
     const before = await page.locator('[data-board-surface]').boundingBox()
     await page.locator('#feudum-symbol-key').hover()
@@ -110,7 +104,6 @@ test('opening, switching and closing the guild sides adds and removes no wheel o
     await page.keyboard.press('Escape')
     await expect(page.locator('[data-guild-view]')).toHaveCount(0)
 
-    // A wheel over an open side still never zooms the board beneath it.
     await page.locator('[data-guild-side="west"]').click()
     await expect(page.locator('[data-guild-view="west"]')).toBeVisible()
     const before = await page.locator('[data-board-surface]').boundingBox()
@@ -165,7 +158,6 @@ test('the desk side column coming and going with the room adds and removes no wh
     await settled(page)
     await expect(page.locator('[data-desk-column]')).toBeVisible()
 
-    // A wheel over the column still never zooms the board beside it.
     const before = await page.locator('[data-board-surface]').boundingBox()
     await page.locator('[data-desk-column]').hover()
     await page.mouse.wheel(0, -400)
@@ -175,7 +167,6 @@ test('the desk side column coming and going with the room adds and removes no wh
     expect(await page.evaluate(() => window.feudumListenerLog)).toEqual([])
 })
 
-/** Every element of the board drawn at an opacity below 1: its box in board units, and the pieces in it. */
 function translucent(page: Page) {
     return page.locator('[data-board-surface]').evaluate((svg) =>
         [...svg.querySelectorAll('*')].flatMap((element) => {
@@ -194,17 +185,13 @@ const LargestPiece = 100
 
 type Dimmed = Awaited<ReturnType<typeof translucent>>[number]
 
-/** Phone rendering, effects stay piece-sized: each fade holds at most one piece, at a piece's size. */
+/** Docs phone-rendering, Effects stay piece-sized */
 function largerThanAPiece(dims: readonly Dimmed[]): Dimmed[] {
     return dims.filter(
         ({ width, height, pieces }) => pieces > 1 || width > LargestPiece || height > LargestPiece
     )
 }
 
-/**
- * A late position of a five-seat game the logic's scripted seats played: the last time a seat held
- * its Move card and played it, as the harness opens a scenario file, with every Action before it.
- */
 function lateFiveSeatMove() {
     const walk = realGames().find(({ game }) => game.players.length === 5)
     if (!walk) throw new Error('The logic plays a five-seat game')
@@ -246,7 +233,6 @@ test.describe('the dims of a pick, on a phone that draws the whole board', () =>
                 page.locator('[data-board-surface] [data-pick-role="lit"]').first()
             ).toBeAttached()
             expect(largerThanAPiece(await translucent(page))).toEqual([])
-            // The map's raster and each dimmed guild area's print stand under a veil, a plain shape.
             expect(
                 await page.locator('[data-board-surface] [data-dim-veil]').count()
             ).toBeGreaterThan(0)
@@ -303,7 +289,6 @@ test.describe('the dims of a pick, on a phone that draws the whole board', () =>
 })
 
 test.describe('waiting seats', () => {
-    /** The ring on a waiting seat, painted and still: no animation runs on the table at rest. */
     async function stillRing(page: Page, seat: string) {
         await expect(page.locator(seat).first()).toBeVisible()
         const ring = await page

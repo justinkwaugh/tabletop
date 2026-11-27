@@ -18,6 +18,7 @@ import { boardFloatOf, TableLayers, type EnlargedFace } from '$lib/model/tableLa
 import { OpenPick } from '$lib/testing/openPick.svelte.js'
 import { FeudumHost, settled } from '$lib/testing/sessionHarness.js'
 import { atPlayingCards, ruleTown } from '$lib/testing/turnTable.js'
+import { assertExists } from '@tabletop/common'
 
 function frameOn(key: string, ...holds: PlacedArea[]): PickFrame {
     return { key, rect: { x: 0, y: 0, width: 1, height: 1 }, holds }
@@ -105,7 +106,6 @@ describe('S59 Enlarge and the layers over the table (contract: Coexistence and p
             kind: 'popup',
             popup: onMap
         })
-        // A desk's popup beside a guild area stands only while its side is open.
         layers.openSite(A)
         expect(boardFloatOf(layers, { ...desk, popup: west })).toEqual({ kind: 'site', spaceId: A })
         expect(boardFloatOf(layers, { ...desk, popup: west, desk: false })).toMatchObject({
@@ -113,7 +113,6 @@ describe('S59 Enlarge and the layers over the table (contract: Coexistence and p
         })
         layers.toggleGuildSide('west')
         expect(boardFloatOf(layers, { ...desk, popup: west })).toMatchObject({ kind: 'popup' })
-        // Under the bench the popup stands where the bench covers the board; the site card never.
         layers.closeGuildSide()
         expect(boardFloatOf(layers, { ...desk, popup: west, benchCovers: true })).toMatchObject({
             kind: 'popup'
@@ -121,7 +120,6 @@ describe('S59 Enlarge and the layers over the table (contract: Coexistence and p
         layers.openSite(A)
         expect(boardFloatOf(layers, { ...desk, bench: true })).toBeUndefined()
         expect(boardFloatOf(layers, desk)).toEqual({ kind: 'site', spaceId: A })
-        // An enlarged piece, a seat, a stack view, a sheet or the writ reference covers both.
         const covers = [
             () => layers.enlarge({}, () => Bead),
             () => layers.openSeat('p1'),
@@ -183,14 +181,11 @@ describe('S59 Enlarge and the layers over the table (contract: Coexistence and p
         const layers = new TableLayers(pick.read)
         pick.frame = frameOn('guild:merchant', 'west')
         expect(layers.guildSide).toBe('west')
-        // Closed by hand, the same pick leaves it closed.
         layers.closeGuildSide()
         pick.frame = frameOn('guild:merchant', 'west')
         expect(layers.guildSide).toBeUndefined()
-        // A new pick on the other side opens that one.
         pick.frame = frameOn('guild:knight', 'east')
         expect(layers.guildSide).toBe('east')
-        // A pick in both sides opens nothing: the side last opened by hand shows, here none.
         pick.frame = frameOn('guild:knight guild:merchant', 'east', 'west')
         expect(layers.guildSide).toBeUndefined()
         layers.toggleGuildSide('east')
@@ -199,14 +194,12 @@ describe('S59 Enlarge and the layers over the table (contract: Coexistence and p
         layers.closeGuildSide()
         pick.frame = frameOn('guild:knight guild:monk', 'east', 'west')
         expect(layers.guildSide).toBeUndefined()
-        // A pick on the map closes it, and so does a pick's end.
         layers.toggleGuildSide('west')
         pick.frame = frameOn('space:a', 'map')
         expect(layers.guildSide).toBeUndefined()
         layers.toggleGuildSide('west')
         pick.frame = undefined
         expect(layers.guildSide).toBeUndefined()
-        // With no pick it is a look, and nothing closes it.
         layers.toggleGuildSide('east')
         pick.frame = undefined
         expect(layers.guildSide).toBe('east')
@@ -259,7 +252,8 @@ describe('S60 Hover on a row (contract: Hover)', () => {
         const { session, space } = await seatAtImprove()
 
         const row = session.turnPanel?.cards.find(({ kind }) => kind === 'improve')
-        const lights = row?.lights() ?? []
+        assertExists(row, 'R-3.9 Improve is offered')
+        const lights = row.lights()
         expect(lights).toContain(spaceTarget(space))
 
         const owner = {}
@@ -280,7 +274,8 @@ describe('S60 Hover on a row (contract: Hover)', () => {
 
         for (const kind of ['improve', 'move'] as const) {
             const row = session.turnPanel?.cards.find((card) => card.kind === kind)
-            const lights = [...(row?.lights() ?? [])].toSorted()
+            assertExists(row, `R-3.2 ${kind} is offered`)
+            const lights = [...row.lights()].toSorted()
             expect(lights.length).toBeGreaterThan(0)
             expect(session.turnPanel?.cards.some(({ picked }) => picked)).toBe(false)
 
@@ -362,11 +357,11 @@ describe('Popups (contract: Popups; R-1.4.9)', () => {
         await session.pressBoardTarget(spaceTarget(A))
         flushSync()
         host.sent.clear()
-        const [first] = session.boardPopup?.choices ?? []
-        expect(first).toBeDefined()
-        if (first) {
-            await session.pressPopupChoice(first)
-        }
+        const choices = session.boardPopup?.choices
+        assertExists(choices, 'R-1.4.9 The space opens its popup')
+        const [first] = choices
+        assertExists(first, 'R-1.4.9 The popup has a row')
+        await session.pressPopupChoice(first)
         flushSync()
         await settled(session)
         expect(session.boardPopup).toBeUndefined()

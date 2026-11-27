@@ -11,7 +11,6 @@ const printsHere = existsSync(
     new URL('../../art/supplied/board.guild.merchant.webp', import.meta.url)
 )
 
-/** Each face drawn, in order: its guild and box, and the print under it with its place and turn. */
 function facesIn(markup: string) {
     const attribute = (tag: string, name: string) =>
         tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1]

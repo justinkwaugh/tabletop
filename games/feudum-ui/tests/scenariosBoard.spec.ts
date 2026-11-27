@@ -2,8 +2,6 @@ import { expect, type Locator } from '@playwright/test'
 import { scenario, type ScenarioTable } from './scenarioTable.js'
 import { expectReplayLands, replayLast } from './replayWatch.js'
 
-/** The contract's Board, panels and history scenarios S59 to S62, on the real table at both widths. */
-
 const Forest2 = 'space:space.forest.2'
 const Badlands1 = 'space:space.badlands.1'
 const Charter = 'writ.charter.central-kingdom'
@@ -27,7 +25,6 @@ const untouched = (table: ScenarioTable) =>
         ])
     )
 
-/** A press that enlarges: it shows, and Escape closes it, leaving what was under it. */
 async function expectEnlarges(table: ScenarioTable, target: Locator, kind: string) {
     await table.press(target)
     await expect(enlarged(table)).toHaveAttribute('data-enlarged', kind)
@@ -35,7 +32,6 @@ async function expectEnlarges(table: ScenarioTable, target: Locator, kind: strin
     await expect(enlarged(table)).toHaveCount(0)
 }
 
-/** A region stack, where the board shows it: the margin under the map, on the phone's Map view too. */
 async function openStack(table: ScenarioTable) {
     await table.boardAtRest()
     await table.press(table.page.locator('[data-open-stack="forest"]'))
@@ -79,8 +75,6 @@ scenario('S60 R-3.9, R-3.2 Hover preview', 'cards-improve-town', async (table) =
             .sort()
 
     if (table.phone) {
-        // No hover on a phone and no preview path: the card's press lights the places, and Undo
-        // takes them away.
         await expect(table.panel().locator('[data-preview="Improve"]')).toBeHidden()
         await table.press(table.card('Improve'))
         await expect.poll(() => table.lit().count()).toBeGreaterThan(0)
@@ -106,8 +100,6 @@ scenario('S61 R-2.2, R-3.7.5 History View', 'voyage-repeat', async (table) => {
     await expect(table.panel()).toContainText('Voyage space 1?')
     await table.press(table.row('Place'))
 
-    // History opens on the latest Action, the disc's; a step back is the Move, and the seat was
-    // then deciding where its voyage disc goes.
     const line = table.page.locator('[data-history-description] [data-action-line]')
     await table.press(stepBack(table))
     await expect(line).toHaveAttribute('data-action-line', /^You took voyage space 1/)
@@ -160,24 +152,19 @@ scenario(
         await expect(table.primary()).toHaveText('Move · 2 steps · pilfer 1 food')
         await expect(trail(table)).toHaveCount(2)
 
-        // The pilfer.
         await table.press(table.undo())
         expect(await table.litChips()).toEqual({ 'pilfer:space.badlands.1:space:food': 'food' })
         await expect(trail(table)).toHaveCount(2)
-        // Step 2.
         await table.press(table.undo())
         await expect(trail(table)).toHaveCount(1)
         await expect(table.row('Stop moving')).toBeVisible()
-        // Step 1.
         await table.press(table.undo())
         await expect(trail(table)).toHaveCount(0)
         expect(await table.litChips()).toEqual({ 'pawn:p1:1': '', 'pawn:p1:2': '' })
-        // The card.
         await table.press(table.undo())
         await expect(table.lit()).toHaveCount(0)
         await expect(handRows(table)).toHaveCount(3)
         await expect(table.turnLine()).toHaveText('2nd card')
-        // The Migrate, the Action before it.
         await table.press(table.undo())
         expect(await table.piecesNamed('pawn:p1')).toEqual(['pawn:p1:1'])
         await expect(handRows(table)).toHaveCount(4)

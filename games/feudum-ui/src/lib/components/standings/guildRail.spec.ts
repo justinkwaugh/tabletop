@@ -7,8 +7,6 @@ import { guildStandingsOf } from '$lib/model/guildStandings.js'
 import { FeudumHost } from '$lib/testing/sessionHarness.js'
 import GuildRail from './GuildRail.svelte'
 
-/** One guild's rail beside its area: only what exists, each place named in words. */
-
 const Names: Readonly<Record<string, string>> = { p1: 'Ana', p2: 'Bram', p3: 'Cleo' }
 
 function paintOf(playerId: string) {
@@ -41,7 +39,6 @@ function railOf(guild: GuildId, spelled = false): string {
     return render(GuildRail, { props: { row, paintOf, spelled } }).body
 }
 
-/** The one button named so: its whole opening tag. */
 function buttonNamed(markup: string, name: string): string {
     const tags = markup.match(/<button[^>]*>/g) ?? []
     const named = tags.filter((tag) => tag.includes(`aria-label="${name}"`))

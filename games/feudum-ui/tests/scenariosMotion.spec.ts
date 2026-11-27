@@ -2,8 +2,6 @@ import { expect } from '@playwright/test'
 import { ActionType } from '@tabletop/feudum'
 import { scenario, type ScenarioTable } from './scenarioTable.js'
 
-/** The contract's motion scenarios S63 to S66, on the real table at both widths. */
-
 const Badlands1 = 'space:space.badlands.1'
 const Pawn = 'pawn:p1:1'
 const Food = '[data-world^="good:space.badlands.1:food"]'
@@ -11,7 +9,6 @@ const Food = '[data-world^="good:space.badlands.1:food"]'
 const FastMs = 200
 const FrameSlackMs = 50
 
-/** One painted frame: what moved, what flew, what was hidden, and where each piece stood. */
 interface Frame {
     readonly at: number
     /** Board pieces with a tween's transform written on them. */
@@ -33,7 +30,6 @@ declare global {
     }
 }
 
-/** Every frame painted from just before `act` until the table has settled. */
 async function framesOf(table: ScenarioTable, act: () => Promise<void>): Promise<Frame[]> {
     await table.page.evaluate(
         ([pawn, food]) => {
@@ -104,10 +100,6 @@ async function framesOf(table: ScenarioTable, act: () => Promise<void>): Promise
     })
 }
 
-/**
- * The frame the farmer first stands where it ends, and the frame the pilfer first shows: its good's token
- * seen, or with no token drawn, the food gone from the space.
- */
 function orderOf(frames: readonly Frame[]) {
     const end = frames.at(-1)?.pawn
     const shown = frames.findIndex(({ good }) => good > 0)
@@ -119,10 +111,11 @@ function orderOf(frames: readonly Frame[]) {
 
 const inMotion = (frame: Frame) => frame.moving.length > 0 || Object.keys(frame.flights).length > 0
 
-/** From the first frame anything moved to the last: how long the table was in motion. */
 function motionSpan(frames: readonly Frame[]): number {
     const moving = frames.filter(inMotion)
-    return moving.length === 0 ? 0 : (moving.at(-1)?.at ?? 0) - (moving[0]?.at ?? 0)
+    const first = moving.at(0)
+    const last = moving.at(-1)
+    return first && last ? last.at - first.at : 0
 }
 
 const standings = (frames: readonly Frame[]) =>
@@ -141,7 +134,7 @@ const worldOf = (table: ScenarioTable) =>
                 .sort()
         )
 
-/** R-3.7.1, R-3.7.4 The farmer walks to the badlands; it pilfers the food there, or not. */
+/** R-3.7.1, R-3.7.4 */
 async function stageMove(table: ScenarioTable, pilfer: boolean) {
     await table.press(table.card('Move'))
     await table.pressPick(Badlands1)
@@ -159,7 +152,6 @@ const stepForward = (table: ScenarioTable) =>
 const viewingHistory = (table: ScenarioTable) =>
     table.page.evaluate(() => window.feudumSession.isViewingHistory)
 
-/** The log's last line for the Move, as the History tab lists it. */
 async function moveLine(table: ScenarioTable): Promise<string> {
     await table.press(table.page.getByRole('tab', { name: 'History' }))
     const lines = await table.page
@@ -179,7 +171,6 @@ scenario(
         const moved = await worldOf(table)
         expect(moved).not.toEqual(home)
 
-        // Undo a sent Move: the pieces interpolate back in the fast fallback, no longer.
         const undone = await framesOf(table, () => table.press(table.undo()))
         expect(undone.filter(inMotion).length).toBeGreaterThan(0)
         expect(motionSpan(undone)).toBeLessThanOrEqual(FastMs + FrameSlackMs)
@@ -188,7 +179,6 @@ scenario(
 
         await stageMove(table, false)
         await table.press(table.primary())
-        // History opens on the latest Action, the Move; the steps from there go back and forth.
         const entered = await framesOf(table, () => table.press(stepBack(table)))
         expect(motionSpan(entered)).toBeLessThanOrEqual(FastMs + FrameSlackMs)
         for (const step of [stepBack, stepForward]) {
@@ -241,7 +231,6 @@ scenario(
             await table.press(replay)
             await expect.poll(() => viewingHistory(table)).toBe(false)
         })
-        // The steps play along the route, then the pilfer: the food goes once the farmer stands there.
         const walk = standings(frames)
         expect(walk.length).toBeGreaterThan(3)
         const { arrived, pilfered } = orderOf(frames)
@@ -274,7 +263,6 @@ scenario(
         expect(await worldOf(table)).toEqual(stillWorld)
         expect(await moveLine(table)).toBe(stillLine)
         expect(stillLine).toMatch(/^You moved .*pilfer/)
-        // The same order: the farmer stands on the badlands no later than the food leaves it.
         for (const run of [orderOf(still), orderOf(moving)]) {
             expect(run.arrived).toBeGreaterThanOrEqual(0)
             expect(run.pilfered).toBeGreaterThanOrEqual(run.arrived)
@@ -330,7 +318,6 @@ scenario(
                 window.feudumFixture.host.state.activePlayerIds
             ])
         ).toEqual([['p3'], ['p3']])
-        // The latest state, as a fresh page would draw it.
         const shown = await worldOf(table)
         await table.showSeat('p1')
         expect(shown).toEqual(await worldOf(table))

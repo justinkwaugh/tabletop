@@ -86,11 +86,9 @@ interface Step {
     readonly index: number | undefined
     readonly fromCount: number | undefined
     readonly toCount: number
-    /** All of it this seat's session held and gave its animators at this step. */
     readonly shown: string
 }
 
-/** What a replay hands the existing animators, step by step, and what it planned from it. */
 function watchSteps(
     session: FeudumGameSession,
     during?: (seen: Parameters<BoardAnimator['onGameStateChange']>[0]) => void
@@ -416,11 +414,7 @@ describe('R-X.1 Neither changes the game or sends anything', () => {
     })
 })
 
-/**
- * R-3.10.1, R-4.4.1, R-3.3 One turn that draws and keeps writs and then plays its second card: 11
- * Explore, 12 KeepWrits, 13 AdvanceTurn with the same seat, 14 Migrate, so it replays. Every seat and
- * a spectator are watching as it's played.
- */
+/** R-3.10.1, R-4.4.1, R-3.3 One turn: 11 Explore, 12 KeepWrits, 13 AdvanceTurn with the same seat, 14 Migrate. */
 async function writTurn() {
     let onto: SpaceId = 'space.desert.1'
     const table = hosted(

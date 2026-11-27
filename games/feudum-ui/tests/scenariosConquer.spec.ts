@@ -2,8 +2,6 @@ import { expect, type Locator } from '@playwright/test'
 import { openFixture, scenario, type ScenarioTable } from './scenarioTable.js'
 import { expectReplayLands, replayLast } from './replayWatch.js'
 
-/** The contract's Conquer and Starve scenarios, on the real table at both widths. */
-
 const AnaKnight = 'pawn:p1:1'
 const AnaFeudum = 'feudum:space.forest.2'
 const BramSerf = 'marker:space.forest.2:p2:serf'
@@ -25,7 +23,6 @@ const addSaltpeter = (table: ScenarioTable) =>
 const tallyTotal = (table: ScenarioTable): Locator =>
     table.panel().locator('[data-combat-tally] tbody tr').filter({ hasText: 'total' }).locator('td')
 
-/** The seat's panel, as another seat's browser shows it: what it may see of a hand. */
 async function defendCardsSeen(table: ScenarioTable, of: string): Promise<number> {
     const panel = await table.seatPanel(of)
     const seen = await panel.locator('[data-seat-card="defend"]').count()
@@ -114,7 +111,7 @@ scenario(
     }
 )
 
-/** The page as a seat that isn't asked sees it: the whole of the markup, and the action area. */
+/** As a seat that isn't asked sees it. */
 async function outwardView(table: ScenarioTable, playerId: string) {
     await table.showSeat(playerId)
     await table.page.evaluate(() => document.fonts.ready)

@@ -2,7 +2,7 @@
 import { buildFeudum } from '@tabletop/feudum/testing'
 import { render } from 'svelte/server'
 import { afterEach, describe, expect, it } from 'vitest'
-import { ActionSource } from '@tabletop/common'
+import { assertExists, ActionSource } from '@tabletop/common'
 import {
     ActionType,
     HydratedFeudumGameState,
@@ -88,7 +88,8 @@ describe('R-5.3 the markup of a flying copy', () => {
         const drawn = new HydratedFeudumGameState(structuredClone(table.host.state)).getPlayerState(
             table.seat
         ).writsDrawn
-        expect(drawn?.length).toBeGreaterThan(0)
+        assertExists(drawn, 'R-3.10.1 The Explore draws writs')
+        expect(drawn.length).toBeGreaterThan(0)
         const received = JSON.stringify({ state: after.currentState, actions: after.actions })
         const markup = markupOf(
             planFlights({
@@ -98,7 +99,7 @@ describe('R-5.3 the markup of a flying copy', () => {
             })
         )
         expect(markup).toContain('data-flight-face="writ"')
-        for (const writId of drawn ?? []) {
+        for (const writId of drawn) {
             expect(received).not.toContain(writId)
             expect(markup).not.toContain(writId)
             expect(markup).not.toContain(writName(writId))

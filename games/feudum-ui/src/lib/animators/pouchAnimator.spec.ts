@@ -26,10 +26,7 @@ afterEach(() => {
 
 const hydrated = (table: FeudumHost) => new HydratedFeudumGameState(structuredClone(table.state))
 
-/**
- * R-3.1-H1 Three seats finalise, the first with saltpeter in its pouch: the states either side of the
- * last finalise, which reveals every pouch, and that Action.
- */
+/** R-3.1-H1 */
 async function aroundTheReveal() {
     host = new FeudumHost(3)
     await host.playStartingGoods()
@@ -104,7 +101,6 @@ describe('R-3.1-H1 the pouches turn over at the reveal, as a motion of the state
         })
         const timeline = context.actionTimeline
         timeline.pause()
-        // Before the state shows, each panel reads the face it is turning to.
         expect([...animator.revealing.keys()]).toEqual([order[0]])
         expect(animator.revealing.get(order[0])).toMatchObject({
             status: 'finalised',

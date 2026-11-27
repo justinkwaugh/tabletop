@@ -15,6 +15,7 @@ import {
     type BoardViewer,
     type MapPick
 } from './boardOffer.js'
+import { assertExists } from '@tabletop/common'
 
 const A: SpaceId = 'space.desert.3'
 const B: SpaceId = 'space.desert.4'
@@ -205,7 +206,8 @@ describe('the board offer on the real session', () => {
 
     it('R-1.4.9 another seat sees the six outlined, and nothing dims', async () => {
         const table = await atPawns()
-        const waiting = table.order.find((id) => id !== table.setupSeat) ?? ''
+        const waiting = table.order.find((id) => id !== table.setupSeat)
+        assertExists(waiting, 'The table has a second seat')
         const session = await table.openSeat(waiting)
         flushSync()
 

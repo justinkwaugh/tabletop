@@ -36,7 +36,7 @@ import { tileName } from './tileName.js'
 import type { ActionPanelView } from './actionPanel.js'
 import type { FeudumGameSession } from './session.svelte.js'
 
-/** R-4.11 Any panel line that tells the roll: what the die took, or the epoch it brought on. */
+/** R-4.11 */
 function rollLinesOf(view: Parameters<typeof linesOf>[0]): readonly string[] {
     return linesOf(view).filter((text) => /removed|dawns/.test(text))
 }
@@ -54,10 +54,7 @@ afterEach(() => {
     }
 })
 
-/**
- * Differ between any two tables, held or not: the checksum hashes only each Action's generated id and
- * index (`calculateActionChecksum`), and a seat's Action takes a fresh id.
- */
+/** Differ between any two tables: the checksum hashes each Action's generated id and index (`calculateActionChecksum`). */
 const Generated = ['id', 'createdAt', 'updatedAt', 'actionChecksum']
 
 function isChecksumPatch(entry: unknown): boolean {
@@ -81,10 +78,6 @@ function plain(value: unknown): unknown {
     )
 }
 
-/**
- * Everything a seat's screen is derived from. Two worlds differing only in the asked seat's concealed
- * hand must agree on all of it for any other seat.
- */
 function seen(session: FeudumGameSession, order: readonly string[]) {
     return plain({
         panel: session.actionPanel,
@@ -108,10 +101,7 @@ const AnyTimeWrit: WritId = 'writ.mandate.1'
 const Held = ['defend', 'tax'] as const
 const NotHeld = ['tax', 'guild'] as const
 
-/**
- * One world at a time, closed before the next opens: the harness's notification service is shared by
- * every session in a spec, so two open tables would hear each other.
- */
+/** One world at a time: the harness's notification service is shared, so two open tables would hear each other. */
 async function worldOf<T extends { host: FeudumHost }, R>(
     build: () => Promise<T>,
     read: (table: T) => R | Promise<R>
@@ -144,7 +134,6 @@ describe('S34, R-3.14-H1 no other seat depends on whether Defend is held', () =>
         const held = await worldOf(() => askedToDefend(Held), read)
         const not = await worldOf(() => askedToDefend(NotHeld), read)
         expect(not.others).toEqual(held.others)
-        // The worlds do differ, for the asked seat alone.
         expect(not.asked).not.toEqual(held.asked)
     })
 
@@ -156,7 +145,6 @@ describe('S34, R-3.14-H1 no other seat depends on whether Defend is held', () =>
             await settled(table.third)
             return others(table)
         }
-        // The Action reaches them with its own input, and the concealed hand nowhere in it.
         const held = await worldOf(() => askedToDefend(Held), read)
         const not = await worldOf(() => askedToDefend(NotHeld), read)
         expect(not).toEqual(held)
@@ -275,7 +263,6 @@ describe('Render ownership: each shared row reads the same for every seat', () =
             done: false
         })
         expect(row?.entries.find(({ playerId }) => playerId === table.other)?.done).toBe(true)
-        // The row is the same for every viewer: no seat's chip reads "you".
         const own = blockOf(table.session.actionPanel, 'order-row')
         expect(plain(own)).toEqual(plain(row))
         const name = other.getPlayerName(table.seat)
@@ -289,7 +276,6 @@ describe('Render ownership: each shared row reads the same for every seat', () =
         await settled(other)
         const row = blockOf(other.actionPanel, 'order-row')
         expect(row?.step).toBe('landscapes')
-        // The row is the same for every viewer: no seat's chip reads "you".
         const own = blockOf(table.session.actionPanel, 'order-row')
         expect(plain(own)).toEqual(plain(row))
     })
@@ -307,7 +293,6 @@ describe('Render ownership: each shared row reads the same for every seat', () =
         await settled(first)
         await settled(second)
         expect(blockOf(first.actionPanel, 'finalise')).toBeDefined()
-        // Only the viewer differs: each seat's chip says "you" on its own seat.
         const yous = (session: typeof first) => {
             const block = blockOf(session.actionPanel, 'finalise')
             return block?.entries.filter((entry) => entry.you).map((entry) => entry.playerId)
@@ -364,7 +349,6 @@ describe('R-X.1 the waiting view names who decides and what', () => {
     })
 })
 
-/** Every seat's view of a shared block: it reads the same for all. */
 function sameForAll(sessions: readonly FeudumGameSession[]) {
     const [first, ...rest] = sessions.map((session) =>
         plain(sharedOf(session.actionPanel).filter(({ kind }) => kind === 'dawn-sheet'))
@@ -507,7 +491,9 @@ describe('S54 R-4.11, R-4.12 the progress line and the dawn sheet', () => {
         const nextId = session.handPanel?.finaliseRow[0]?.playerId
         const next = sessions.find((seat) => seat.myPlayerId === nextId)
         assertExists(next, 'A seat finalises')
-        const kinds = next.handPanel?.drafting?.cards.map(({ kind }) => kind) ?? []
+        const drafting = next.handPanel?.drafting
+        assertExists(drafting, 'R-3.1 The seat drafts its hand')
+        const kinds = drafting.cards.map(({ kind }) => kind)
         for (const seat of sessions) {
             dawnOf(seat)
         }
@@ -555,12 +541,13 @@ describe('S56 R-6.2, R-6.3 the game-end summary', () => {
             expect(seat.actionPanel.blocks.map(({ kind }) => kind)).toEqual(['game-end'])
         }
         const summary = blockOf(session.actionPanel, 'game-end')?.summary
+        assertExists(summary, 'The game-end block sums the game')
         const rows = isScoreGame(score) ? score.metadata?.sheet : undefined
         assertExists(rows, 'ScoreGame carries the sheet')
-        expect(summary?.columns.map(({ playerId }) => playerId)).toEqual(
+        expect(summary.columns.map(({ playerId }) => playerId)).toEqual(
             rows.map(({ playerId }) => playerId)
         )
-        for (const column of summary?.columns ?? []) {
+        for (const column of summary.columns) {
             const row = rows.find(({ playerId }) => playerId === column.playerId)
             expect(column.voyage.vp).toBe(row?.voyage.vp)
             expect(column.largeEmpire.vp).toBe(row?.largeEmpire.vp)
@@ -623,7 +610,9 @@ describe('S56 R-6.2, R-6.3 the game-end summary', () => {
             () => playOutRound(finalEpoch),
             ({ host }) => {
                 const final = host.actions.find((action) => isScoreGame(action))
-                return isScoreGame(final) ? (final.metadata?.sheet ?? []) : []
+                const sheet = isScoreGame(final) ? final.metadata?.sheet : undefined
+                assertExists(sheet, 'ScoreGame carries the sheet')
+                return sheet
             }
         )
         const best = Math.max(...untied.map(({ score }) => score))

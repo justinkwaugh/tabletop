@@ -15,11 +15,7 @@ const paint = {
 }
 const paintOf = () => paint
 
-/**
- * R-1.2.3 The print lies on its side on the board, its top toward the board's nearer edge: west for
- * Alchemist, Merchant and Farmer, east for Knight, Noble and Monk. A quarter turn clockwise stands a
- * west print upright; an east print takes a quarter turn counter-clockwise.
- */
+/** R-1.2.3 The print lies on its side, its top toward the board's nearer edge: west or east by guild. */
 const Upright: Record<GuildId, string> = {
     alchemist: 'rotate(90deg)',
     merchant: 'rotate(90deg)',

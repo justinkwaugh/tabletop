@@ -44,6 +44,7 @@ import {
     type BenchSource,
     type BenchStages
 } from './benchOffer.js'
+import { assertExists } from '@tabletop/common'
 
 const R1C1 = 'guild.noble.scroll.r1c1'
 const R1C2 = 'guild.noble.scroll.r1c2'
@@ -72,7 +73,6 @@ function seatOf({ session, seat }: GuildTable): BenchSeat {
     }
 }
 
-/** Records what a press would do; the staged inputs are the spec's own. */
 function presser(): BenchPresser & { readonly pressed: unknown[] } {
     const pressed: unknown[] = []
     const record = (value: unknown) => {
@@ -472,7 +472,9 @@ describe('R-4.6 per guild and function', () => {
         let price = 0
         const turn = await table((state, { seat }) => {
             setMarket(state, { iron: 4 })
-            price = merchantTradeOffers(state, seat).find(({ good }) => good === 'iron')?.price ?? 0
+            const iron = merchantTradeOffers(state, seat).find(({ good }) => good === 'iron')
+            assertExists(iron, 'Iron is on the market')
+            price = iron.price
             setShillings(state, seat, price)
         })
         const first = item(offerOf(turn, 'merchant', 'trade'), 'Iron')

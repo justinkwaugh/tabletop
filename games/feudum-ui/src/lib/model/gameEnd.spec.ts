@@ -19,7 +19,7 @@ function row(playerId: string, score: number) {
     }
 }
 
-/** R-6.3 A ScoreGame over three seats with these scores, winners and barrel tie-break. */
+/** R-6.3 */
 function scored(
     scores: readonly number[],
     winners: string[],

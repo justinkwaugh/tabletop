@@ -561,7 +561,7 @@ describe('DiscDraft minimum tests', () => {
 })
 
 describe('S61 History View', () => {
-    /** R-3.7.1 One farmer inland, the Move card picked. */
+    /** R-3.7.1 */
     async function pickedMove() {
         const table = hold(
             await seatedAtCards(['move', 'tax'], (state, { seat }) => {
@@ -639,7 +639,6 @@ describe('S61 History View', () => {
         const { session, seat } = table
         await press(session, session.discPanel?.place)
         const sent = table.host.sent.get(seat)?.length
-        // The Place, then whatever the machine played after it.
         for (let steps = 0; steps < 5; steps += 1) {
             if (session.gameState.machineState === MachineState.PlacingDisc) {
                 break

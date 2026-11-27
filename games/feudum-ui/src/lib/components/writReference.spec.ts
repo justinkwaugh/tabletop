@@ -14,7 +14,6 @@ vi.mock('$lib/art/suppliedFiles.js', () => ({
 
 const markup = () => render(WritReferenceLayer, { props: { onClose: () => {} } }).body
 
-/** The markup of one labelled group, up to the next group. */
 function group(html: string, name: string): string {
     const start = html.indexOf(`role="group" aria-label="${name}"`)
     expect(start, name).toBeGreaterThan(-1)

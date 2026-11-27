@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { render } from 'svelte/server'
-import { Color } from '@tabletop/common'
+import { assertExists, Color } from '@tabletop/common'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
     ActionCardKinds,
@@ -146,7 +146,7 @@ const shownBy = new Map<string, () => string>([
     ])
 ])
 
-/** Readiness gate on images; the asset map: every id has a component, a fallback and a file slot. */
+/** Readiness gate on images. */
 describe('image coverage (R-1.1)', () => {
     beforeEach(() => {
         folder.files = {}
@@ -176,14 +176,18 @@ describe('image coverage (R-1.1)', () => {
     })
 
     it.each([...shownBy.keys()])('%s draws a labelled fallback with no file', (id) => {
-        const markup = shownBy.get(id)?.() ?? ''
+        const show = shownBy.get(id)
+        assertExists(show, 'The id has a component')
+        const markup = show()
         expect(markup).toMatch(/aria-label="[^"]+"/)
         expect(markup).not.toContain('<image')
     })
 
     it.each([...shownBy.keys()])('%s shows its file when the folder holds it', (id) => {
         folder.files = everyAssetSupplied()
-        expect(shownBy.get(id)?.() ?? '').toContain(`href="/art/${id}.webp"`)
+        const show = shownBy.get(id)
+        assertExists(show, 'The id has a component')
+        expect(show()).toContain(`href="/art/${id}.webp"`)
     })
 
     it('a file no id asks for is reported', () => {
@@ -223,7 +227,6 @@ function webpSize(file: Buffer): { width: number; height: number; format: string
     }
 }
 
-/** The four-letter names of a WebP's RIFF chunks, in order. */
 function webpChunks(file: Buffer): string[] {
     const chunks: string[] = []
     for (let at = 12; at + 8 <= file.length;) {
@@ -263,11 +266,7 @@ describe('the supplied cover', () => {
 const suppliedFolder = new URL('../art/supplied/', import.meta.url)
 const suppliedHere = existsSync(suppliedFolder)
 
-/**
- * The long side, in CSS px, at which each supplied picture is drawn largest: an enlarged card,
- * writ, tile or bead at 420 px wide; an enlarged guild area at 640 px; the board at its scale cap of 1; a seat
- * panel at its reading scale. The art plan's table gives each.
- */
+/** The long side, in CSS px, at which each supplied picture is drawn largest: the art plan's table gives each. */
 const LargestRender: readonly [prefix: string, px: number][] = [
     ['card.action.', 640],
     ['card.back.', 640],
@@ -297,9 +296,9 @@ describe.skipIf(!suppliedHere)('the supplied pictures', () => {
     it.each(files)('R-1.1 %s is at most 2.5 times its largest render', (file) => {
         const id = file.replace(/\.webp$/, '')
         const largest = LargestRender.find(([prefix]) => id.startsWith(prefix))?.[1]
-        expect(largest, `${id} has a largest render`).toBeDefined()
+        assertExists(largest, `${id} has a largest render`)
         const { width, height } = webpSize(readFileSync(new URL(file, suppliedFolder)))
-        expect(Math.max(width, height)).toBeLessThanOrEqual(2.5 * (largest ?? 0))
+        expect(Math.max(width, height)).toBeLessThanOrEqual(2.5 * largest)
     })
 
     it.each(files.filter((file) => file.startsWith('card.action.')))(
@@ -321,11 +320,7 @@ describe.skipIf(!suppliedHere)('the supplied pictures', () => {
         }
     })
 
-    /**
-     * The publisher's files carry the print's bleed and its cut line: a dashed rectangle on each
-     * printed card back, a die ring round the archery target. Each is cut just inside its line,
-     * every printed back to one size, the proportion of the card art.
-     */
+    /** The publisher's files carry the print's bleed and its cut line; each is cut just inside it, every back to the card art's proportion. */
     type Cut = [id: string, width: number, height: number]
     const cutInsideTheLine: readonly Cut[] = [
         ...PrintedColours.map((colour): Cut => [cardBackAsset(colour), 580, 938]),

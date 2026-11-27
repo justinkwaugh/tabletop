@@ -42,7 +42,6 @@ type GameWalk = ReturnType<typeof realGames>[number]
 
 const Table: HistoryTable = { rounds: [], epoch: 1 }
 
-/** An Action as a seat receives it: the fields grouping may read and nothing else. */
 function act(index: number, type: string, playerId?: string, metadata?: unknown): GameAction {
     return {
         id: `action-${index}`,
@@ -63,7 +62,6 @@ function groupsOf(entries: readonly HistoryEntry[]): HistoryGroup[] {
     return entries.filter(isHistoryGroup)
 }
 
-/** `kind first-last`, the shape every table below states by hand. */
 function spans(entries: readonly HistoryEntry[]): string[] {
     return groupsOf(entries).map(
         ({ kind, firstIndex, lastIndex }) => `${kind} ${firstIndex}-${lastIndex}`
@@ -80,7 +78,7 @@ function onlyGroup(actions: readonly GameAction[], table = Table): HistoryGroup 
     return groups[0]
 }
 
-/** R-3.1, R-3.1-H1 Three finalisers from `start` and the reveal, so what follows is the first turn. */
+/** R-3.1, R-3.1-H1 */
 function selection(start: number): GameAction[] {
     return [
         act(start, ActionType.StartRound),
@@ -225,11 +223,12 @@ describe('R-3.2 One entry per turn, growing', () => {
         for (let length = 1; length <= actions.length; length++) {
             const held = actions.slice(0, length)
             const turn = groupsOf(aggregateHistory([...start, ...held], Table)).at(-1)
-            expect(turn?.kind).toBe('turn')
-            expect(turn?.actions).toEqual(held)
-            expect(turn?.playerId).toBe(P1)
-            expect(turn?.firstIndex).toBe(10)
-            ids.add(turn?.id ?? '')
+            assertExists(turn, 'The held Actions make a turn')
+            expect(turn.kind).toBe('turn')
+            expect(turn.actions).toEqual(held)
+            expect(turn.playerId).toBe(P1)
+            expect(turn.firstIndex).toBe(10)
+            ids.add(turn.id)
         }
         // The id holds still, so the row in the list doesn't restart as it grows.
         expect([...ids]).toEqual(['turn-10'])
@@ -814,7 +813,6 @@ describe('R-5-H1 Pure: only what the seat received', () => {
     })
 })
 
-/** Oldest to newest, as played: the state says what each Action belonged to. */
 function kindByState(state: FeudumGameState): HistoryGroupKind {
     switch (state.machineState) {
         case MachineState.ChoosingStartingGoods:
@@ -839,8 +837,9 @@ function kindByState(state: FeudumGameState): HistoryGroupKind {
 
 function tableOf(walk: GameWalk): HistoryTable {
     const last = walk.steps.at(-1)?.after.at(-1)
+    assertExists(last, 'The walk reaches a state')
     return {
-        rounds: last?.roundManager.series ?? [],
+        rounds: last.roundManager.series,
         epoch: 1
     }
 }
@@ -920,7 +919,8 @@ describe('R-5-H1 Whole games, from every seat and a spectator', () => {
                 )
             )
             for (const action of processed.filter(isAdvanceTurn)) {
-                const index = action.index ?? 0
+                const index = action.index
+                assertExists(index, 'A processed Action has its index')
                 if (action.metadata?.outcome === 'next-seat') {
                     expect(groupOf.get(index + 1)).not.toBe(groupOf.get(index - 1))
                 }
@@ -1009,7 +1009,6 @@ describe('R-5-H1 Whole games, from every seat and a spectator', () => {
             jumpIndex: 119,
             replays: true
         })
-        // A guild function, its follow-ups and an at-will Action make one seat's turn.
         const guildTurn = groupsOf(entries).find(({ firstIndex }) => firstIndex === 55)
         expect(guildTurn).toMatchObject({
             kind: 'turn',

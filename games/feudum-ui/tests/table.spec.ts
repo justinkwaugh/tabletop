@@ -1,6 +1,8 @@
 import type { Locator, Page } from '@playwright/test'
+import { assertExists } from '@tabletop/common'
 import { expect, test } from './errorWatch.js'
 import {
+    boxOf,
     createGame,
     playToCards,
     playToPawn,
@@ -37,7 +39,7 @@ const enlarged = (page: Page) => page.locator('[data-enlarged]')
 const stackLayer = (page: Page) => page.locator('[data-table-layer="stack"]')
 const seatLayer = (page: Page) => page.locator('[data-table-layer="seat"]')
 const popup = (page: Page) => page.locator('[data-board-popup]')
-/** A desk's East guilds button: the Monk's rosary and its beads stand behind it. */
+/** The Monk's rosary and its beads stand behind it. */
 const eastGuilds = (scope: Page | Locator) =>
     scope.getByRole('button', { name: 'East guilds', exact: true })
 
@@ -48,17 +50,16 @@ async function pressRow(page: Page, label: string) {
 test('the board fits the table beside the panel, and scales down with it', async ({ page }) => {
     await createGame(page)
     await settled(page)
-    // The map fills the table's width between the guild buttons; the guild standings stand under it.
-    const row = await page.locator('[data-board-row]').boundingBox()
-    expect(row?.x).toBeGreaterThanOrEqual(330 + 40)
-    expect((row?.x ?? 0) + (row?.width ?? 0)).toBeLessThanOrEqual(1280 - 40)
-    expect(row?.width).toBeGreaterThan(800)
-    expect(row?.width).toBeLessThan(900)
-    const box = await board(page).boundingBox()
-    // R-1.2 Whole: the aspect stands.
+    const row = await boxOf(page.locator('[data-board-row]'))
+    expect(row.x).toBeGreaterThanOrEqual(330 + 40)
+    expect(row.x + row.width).toBeLessThanOrEqual(1280 - 40)
+    expect(row.width).toBeGreaterThan(800)
+    expect(row.width).toBeLessThan(900)
+    const box = await boxOf(board(page))
+    // R-1.2
     // Contract, Supply: nothing under the board, so the surface is the map's own proportions (Desk
     // layout).
-    expect((box?.width ?? 0) / (box?.height ?? 1)).toBeCloseTo(1598 / 833, 1)
+    expect(box.width / box.height).toBeCloseTo(1598 / 833, 1)
     const noPageScroll = await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth
     )
@@ -96,8 +97,7 @@ test('S59 a stack, a tile in it and a bead enlarge; Escape closes one layer at a
     await page.keyboard.press('Escape')
     await expect(stackLayer(page)).toHaveCount(0)
 
-    // Contract, Supply: the deck is a count with no stack view; the writ reference opens from the
-    // Supply card, which closes, and a writ in it enlarges with its rules note.
+    // Contract, Supply
     await page.locator('[data-supply-toggle]').click()
     await expect(page.locator('[data-supply-card] [data-open-stack]')).toHaveCount(0)
     await page.getByRole('button', { name: 'Writ reference', exact: true }).click()
@@ -165,7 +165,6 @@ for (const viewport of [
         await expect(page.locator('[data-board-surface] [data-score-space]')).toHaveCount(0)
         await expect(page.getByRole('list', { name: 'Scores' })).toBeVisible()
         expect(await scoreSpacesCovered(page)).toEqual([])
-        // Each step zooms in further: one press, three in all, then six.
         for (const [more, total] of [
             [1, 1],
             [2, 3],
@@ -190,10 +189,10 @@ test('S59 R-1.3 a press on a guild area behind its desk button enlarges it with 
     await area.click({ position: { x: 12, y: 12 } })
     await expect(enlarged(page)).toHaveAttribute('data-enlarged', 'guild')
     await expect(enlarged(page).locator('[data-guild="merchant"]')).toBeVisible()
-    const box = await enlarged(page).boundingBox()
+    const box = await boxOf(enlarged(page))
     // Upright, as the trade picker shows it: the long side stands, 640 px.
-    expect(box?.height).toBeCloseTo(640, 0)
-    expect(box?.width).toBeCloseTo((640 * 354) / 500, 0)
+    expect(box.height).toBeCloseTo(640, 0)
+    expect(box.width).toBeCloseTo((640 * 354) / 500, 0)
     // No piece inside answers the pointer, so no piece's name (its SVG title) rises over the art.
     const hit = await page.evaluate(
         ({ x, y }) => {
@@ -203,14 +202,14 @@ test('S59 R-1.3 a press on a guild area behind its desk button enlarges it with 
                 close: under?.closest('[data-enlarged]') !== null
             }
         },
-        { x: (box?.x ?? 0) + (box?.width ?? 0) / 2, y: (box?.y ?? 0) + (box?.height ?? 0) / 2 }
+        { x: box.x + box.width / 2, y: box.y + box.height / 2 }
     )
     expect(hit).toEqual({ svg: false, close: true })
-    // R-4.6 Its functions read beside it, and reading them closes nothing.
+    // R-4.6
     const note = page.locator('[data-rules-note]')
     await expect(note).toContainText('Trade (anyone)')
     const beside = await note.boundingBox()
-    expect(beside?.x).toBeGreaterThanOrEqual((box?.x ?? 0) + (box?.width ?? 0))
+    expect(beside?.x).toBeGreaterThanOrEqual(box.x + box.width)
     await note.click()
     await expect(enlarged(page)).toBeVisible()
     await shot(page, 'enlarged-guild')
@@ -235,6 +234,7 @@ test('a popup sits beside its anchor; a press outside does nothing; Undo removes
     await settled(page)
     await shot(page, 'popup')
     const anchorName = await popup(page).getAttribute('data-board-popup')
+    assertExists(anchorName, 'The popup names its anchor')
     const anchor = await page.locator(`[data-pick="${anchorName}"]`).boundingBox()
     const box = await popup(page).boundingBox()
     if (!anchor || !box) {
@@ -244,9 +244,8 @@ test('a popup sits beside its anchor; a press outside does nothing; Undo removes
     expect(beside).toBe(true)
     expect(Math.abs(box.y - anchor.y)).toBeLessThan(anchor.height + box.height)
 
-    // Another lit space, under an open popup.
     await spaces.nth(1).click({ force: true })
-    await expect(popup(page)).toHaveAttribute('data-board-popup', anchorName ?? '')
+    await expect(popup(page)).toHaveAttribute('data-board-popup', anchorName)
 
     await page.getByRole('button', { name: 'Undo', exact: true }).click()
     await expect(popup(page)).toHaveCount(0)
@@ -343,7 +342,7 @@ test('R-X.1 the log has a line for each Action, spoken, with no raw name in it',
     )
     const held = await page.evaluate(() => {
         const session = window.feudumSession
-        // Contract, Grouping: the round's start and a turn's advance are in no entry.
+        // Contract, Grouping
         return session.actions
             .filter(({ type }) => type !== 'StartRound' && type !== 'AdvanceTurn')
             .map((action) => session.actionLine(action) ?? '')

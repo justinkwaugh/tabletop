@@ -27,10 +27,7 @@ function trapTheRest(): string[] {
     return loaded
 }
 
-/**
- * The site loads every title's UI entry on each signed-in page to list its library, so the
- * entry holds the title's info and its cover only, and the game comes through `runtime()`.
- */
+/** The site loads every title's UI entry on each signed-in page: the entry holds its info and cover only, the game comes through `runtime()`. */
 describe('the UI entry', () => {
     it('finds the package modules it sets traps on', () => {
         expect(Modules).toEqual(expect.arrayContaining([Entry, Cover, Runtime]))

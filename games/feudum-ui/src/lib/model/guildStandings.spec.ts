@@ -4,8 +4,6 @@ import { describe, expect, it } from 'vitest'
 import { FeudumHost } from '$lib/testing/sessionHarness.js'
 import { guildStandingsOf, type GuildStandingsView } from './guildStandings.js'
 
-/** The standings table's one derivation: each guild's track places, then who stars without one. */
-
 const Names: Readonly<Record<string, string>> = { p1: 'Ana', p2: 'Bram', p3: 'Cleo', p4: 'Dov' }
 
 function nameOf(playerId: string): string {

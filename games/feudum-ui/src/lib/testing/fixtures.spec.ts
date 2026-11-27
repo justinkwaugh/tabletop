@@ -7,8 +7,6 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fixtureNamed, FixtureNames, SeatNames, type Fixture } from './fixtures.js'
 
-/** The fixtures hold positions a game can hold, under invented names, and reach no production code. */
-
 beforeEach(() => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined)
 })

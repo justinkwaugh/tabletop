@@ -1,8 +1,7 @@
 import { expect, test } from './errorWatch.js'
 import { ActionType } from '@tabletop/feudum'
+import { boxOf } from './helpers.js'
 import { openFixture, scenario, ScenarioTable } from './scenarioTable.js'
-
-/** The contract's hand selection scenarios, on the real table at both widths. */
 
 const FourCards = ['Move', 'Tax', 'Guild', 'Harvest'] as const
 const AnotherHand = ['tax', 'guild', 'harvest', 'migrate']
@@ -38,7 +37,7 @@ scenario('S5 R-3.3 Saltpeter count', 'hands-first-saltpeter', async (table) => {
     await table.pressCards('Migrate')
     await expect(table.count()).toHaveText('5 of 5')
     await expect(table.primary()).toBeEnabled()
-    // R-3.3 A second press on the chosen good clears it.
+    // R-3.3
     await table.press(table.rowStarting('Saltpeter'))
     await expect(table.rowStarting('Saltpeter')).toHaveAttribute('aria-pressed', 'false')
     await expect(table.count()).toHaveText('5 of 4')
@@ -49,8 +48,7 @@ scenario('S5 R-3.3 Saltpeter count', 'hands-first-saltpeter', async (table) => {
 })
 
 scenario('S6 R-3.3 Pouch from barrel refused', 'hands-barrel-sulfur', async (table) => {
-    // Contract, Hand selection: a pouch good the seat can't commit is not drawn, and no line
-    // says why.
+    // Contract, Hand selection
     await expect(table.panel().locator('[data-cards="draft"]')).toBeVisible()
     await expect(table.panel().locator('[data-row^="Sulfur"]')).toHaveCount(0)
     await expect(table.panel().locator('[data-pouch-reason]')).toHaveCount(0)
@@ -75,8 +73,7 @@ scenario(
         await table.press(table.primary())
         await expect(table.undo()).toHaveCount(0)
         await expect(table.waitingLine()).toHaveText('Waiting on Bram and Cleo.')
-        // Contract, Hand selection: tray A holds the hand as set and the pouch sealed; the seats
-        // still choosing are the ones waited on. No seat is next: the header names the step.
+        // Contract, Hand selection
         const set = table.panel().locator('[data-hand-set]')
         await expect(set.locator('[data-set-card]')).toHaveCount(4)
         await expect(set.locator('[data-set-pouch="sulfur"]')).toBeVisible()
@@ -86,10 +83,9 @@ scenario(
         if (table.phone) {
             await expect(table.page.locator('[data-hand-sheet]')).toHaveCount(1)
         } else {
-            // The line stands beside the tray.
-            const tray = await set.boundingBox()
-            const line = await table.waitingLine().boundingBox()
-            expect(line && tray && line.x).toBeGreaterThan((tray?.x ?? 0) + (tray?.width ?? 0))
+            const tray = await boxOf(set)
+            const line = await boxOf(table.waitingLine())
+            expect(line.x).toBeGreaterThan(tray.x + tray.width)
         }
         const own = await table.seatPanel('p1')
         await expect(own.locator('[data-pouch="committed"]')).toHaveAttribute(
@@ -100,7 +96,6 @@ scenario(
         await table.closeSeatPanel()
 
         await table.showSeat('p2')
-        // Another seat, still choosing, sees no seat waited on and no tray set.
         await expect(table.panel().locator('[data-awaited]')).toHaveCount(0)
         await expect(table.panel().locator('[data-hand-set]')).toHaveCount(0)
         await expect(table.page.locator('[data-table-header]')).toHaveText('Your turn')
@@ -125,15 +120,14 @@ scenario(
             'sulfur'
         )
         await table.closeSeatPanel()
-        // R-3.1-H1 One line tells every pouch good, and the seats without one.
+        // R-3.1-H1
         await table.press(table.page.getByRole('tab', { name: 'History' }))
         await expect(table.page.locator('[data-history-list]')).toContainText(
             'All finalised · pouch goods revealed: Ana sulfur 2 in a row · You, Cleo: none'
         )
 
-        // A step back across the reveal shows the pouch sealed at once, and a step forward shows the
-        // good at once: with no Action to tell, nothing turns, either way. (The desk's history
-        // controls stand beside the seat column.)
+        // With no Action to tell, nothing turns either way. The desk's history controls stand beside the
+        // seat column.
         if (table.phone) return
         await table.press(table.page.getByRole('tab', { name: 'Players' }))
         const panel = await table.seatPanel('p1')
@@ -208,9 +202,8 @@ declare global {
 }
 
 /**
- * The rotateY of every style the step writes to the seat's pouch, in order, and its transform once
- * settled. A MutationObserver keeps each write's previous value, so every write is seen whatever
- * the frame timing.
+ * A MutationObserver keeps each write's previous value, so every write is seen whatever the frame
+ * timing.
  */
 async function pouchTurn(table: ScenarioTable, playerId: string, step: () => Promise<void>) {
     await table.page.evaluate((id) => {
@@ -258,7 +251,7 @@ async function pouchTurn(table: ScenarioTable, playerId: string, step: () => Pro
     }, playerId)
 }
 
-/** R-3.1-H1 Every hand final but the last seat's, with this seat's pouch shown. */
+/** R-3.1-H1 */
 async function beforeTheLastFinalise(table: ScenarioTable) {
     await table.pressCards(...FourCards)
     await table.press(table.rowStarting('Sulfur'))
@@ -274,7 +267,6 @@ async function beforeTheLastFinalise(table: ScenarioTable) {
 const lastFinalise = (table: ScenarioTable) =>
     table.another('p3', { type: ActionType.FinaliseHand, revealsInfo: true, cards: AnotherHand })
 
-/** Edge on at the first write, through the turn, flat at the end, and nothing left on the element. */
 function expectTurned({ turns, left }: { turns: number[]; left: string }) {
     expect(turns.length).toBeGreaterThan(3)
     expect(turns[0]).toBe(90)
@@ -310,8 +302,7 @@ for (const [width, use] of Object.entries(Seats)) {
             await expect(panel.locator('[data-pouch="finalised"]')).toHaveCount(1)
             expectTurned(live)
 
-            // A step back across the reveal, then the step forward with its Action, as Shift and the
-            // step forwards button play it: the pouch turns as it did live.
+            // The step forward with its Action, as Shift and the step forwards button play it.
             const control = (label: string) => page.locator(`button[aria-label="${label}"]`).first()
             const shown = panel.locator('[data-pouch="finalised"]')
             for (let steps = 0; steps < 3 && (await shown.count()) > 0; steps += 1) {

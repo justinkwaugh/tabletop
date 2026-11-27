@@ -1,20 +1,19 @@
 import { expect, type Locator } from '@playwright/test'
+import { assertExists } from '@tabletop/common'
+import { boxOf } from './helpers.js'
 import { scenario, type ScenarioTable } from './scenarioTable.js'
 import { expectReplayLands, replayLast } from './replayWatch.js'
-
-/** The contract's Guild scenarios, on the real table at both widths. */
 
 const Desert3 = 'space:space.desert.3'
 
 const bench = (table: ScenarioTable) => table.page.locator('[data-bench]')
 const header = (table: ScenarioTable) => table.page.locator('[data-bench-header]')
 const result = (table: ScenarioTable) => table.page.locator('[data-bench-result]')
-/** The bench's primary: in the panel at the desktop, in the bench's footer on the phone (S68). */
+/** In the panel at a desk, in the bench's footer on a phone (S68). */
 const benchPrimary = (table: ScenarioTable) => table.page.locator('[data-primary]')
 const ghostsIn = (table: ScenarioTable, area: string) =>
     table.page.locator(`[data-bench-area="${area}"] [data-ghost]`)
 
-/** A bench place or button, by its id: what a seat presses on the bench. */
 const benchItem = (table: ScenarioTable, id: string): Locator =>
     table.page
         .locator(`[data-bench-place="${id}"] button, [data-bench-button="${id}"] button`)
@@ -26,7 +25,7 @@ async function pressBench(table: ScenarioTable, ...ids: readonly string[]) {
     }
 }
 
-/** R-3.16 The Guild card, the guild's area on the board, then a function of its popup. */
+/** R-3.16 */
 async function openFunction(table: ScenarioTable, guild: string, fn: string) {
     await table.press(table.card('Guild'))
     await table.pressPick(`guild:${guild}`)
@@ -69,9 +68,8 @@ scenario('S41 R-4.6.4 Merchant pull with count', 'guild-merchant-pull', async (t
     await openFunction(table, 'merchant', 'Pull')
     const barn = table.page.locator('[data-bench-area="farmer"]')
     const market = table.page.locator('[data-bench-area="merchant"]')
-    const [left, right] = [await barn.boundingBox(), await market.boundingBox()]
-    // The two upright areas stand side by side, on a desk and in a phone's sheet.
-    expect((left?.x ?? 0) + (left?.width ?? 0)).toBeLessThanOrEqual(right?.x ?? 0)
+    const [left, right] = [await boxOf(barn), await boxOf(market)]
+    expect(left.x + left.width).toBeLessThanOrEqual(right.x)
 
     await pressBench(table, 'good:iron', 'good:iron', 'good:wood')
     await expect(ghostsIn(table, 'merchant')).toHaveCount(3)
@@ -135,7 +133,8 @@ scenario('S44 R-4.6.3, R-4.2.4 Knight trade and tame', 'guild-knight-trade', asy
     await expect(table.popup()).toBeVisible()
     await table.press(table.popupRowStarting('Tame the behemoth'))
     const [deploy] = Object.keys(await table.litChips())
-    const flights = await table.flightsOf(() => table.pressPick(deploy ?? ''))
+    assertExists(deploy, 'The behemoth lights a space to deploy on')
+    const flights = await table.flightsOf(() => table.pressPick(deploy))
     expect(flights.filter((flight) => flight === "markers: Ana's influence marker")).toHaveLength(3)
     // The Knight's row moves on a phone's board; a desk's stands behind the East guilds button.
     if (table.phone) {
@@ -160,7 +159,6 @@ scenario('S45 R-4.6.5, R-5-H1 Noble pull picks', 'guild-noble-pull', async (tabl
     )
     const seals = ghostsIn(table, 'noble')
     await expect(seals).toHaveCount(2)
-    // A used row stays picked, with no press and no line.
     await expect(bench(table).locator('[data-bench-place="row:knight-row-1"]')).toHaveAttribute(
         'data-bench-role',
         'picked'
@@ -207,7 +205,6 @@ scenario('S48 R-4.4-H1 Short payment covered with a tile', 'short-with-tile', as
 
 scenario('S48 R-3.6, R-4.4-H1 Short payment with no tile', 'short-no-tile', async (table) => {
     await table.press(table.card('Migrate'))
-    // No space can take the pawn in supply, so the line says why; the one on the map may still go off.
     await expect(table.flowLine()).toHaveText('Migrating onto the board needs 1 food.')
     await expect(table.panel().locator('[data-refusal]')).toHaveCount(0)
     expect(Object.values(await table.litChips())).toEqual(['off'])
@@ -242,7 +239,6 @@ async function scoringPush(table: ScenarioTable) {
     await expect(table.panel()).toContainText('Reeve in Merchant?')
 }
 
-/** The guild standings hold every seat's places, reeves too: in the strip at a desk, a phone's chip opens them. */
 const reeveOf = async (table: ScenarioTable) => {
     if (table.phone) {
         await table.press(table.page.locator('[data-guilds-chip]'))
@@ -275,7 +271,7 @@ scenario('S49 R-4.7 Reeve offer: Keep the disc', 'reeve-offer', async (table) =>
     expect(await scoreOf(table, 'p1')).toBe(before)
 })
 
-/** Contract, Desk layout; Phone layout: the replay is watched with the side's areas in view. */
+/** Contract, Desk layout; Phone layout */
 async function watchingSide(table: ScenarioTable, side: 'west' | 'east') {
     // R-4.7 The reeve offer's lit area would set the side again as the replay takes the pick away.
     const keep = table.row('Keep the disc')
@@ -338,7 +334,8 @@ scenario(
         await table.press(table.page.locator('[data-trade-buy="row:seat"] button'))
         await table.press(table.popupRowStarting('Tame the behemoth'))
         const [deploy] = Object.keys(await table.litChips())
-        await table.pressPick(deploy ?? '')
+        assertExists(deploy, 'The behemoth lights a space to deploy on')
+        await table.pressPick(deploy)
         await watchingSide(table, 'east')
         expectReplayLands(await replayLast(table, '[data-world^="knight:"]'))
     }

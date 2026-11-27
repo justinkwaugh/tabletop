@@ -1,13 +1,9 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './errorWatch.js'
-import { pressGuildArea, settled } from './helpers.js'
+import { boxOf, pressGuildArea, settled } from './helpers.js'
 import { openFixture, ScenarioTable } from './scenarioTable.js'
 
-/**
- * Contract, Spacing: a step's prompt, its choices and its send read as one group. The send stands
- * right after the last choice, the group gap from it, or starts a line of its own at the group's
- * left edge; never pushed to a far edge. Checked at the desk's two widths and the phone's.
- */
+/** Contract, Spacing */
 
 const Sizes = {
     '1920 x 1080': { viewport: { width: 1920, height: 1080 } },
@@ -19,7 +15,6 @@ type Size = keyof typeof Sizes
 
 const isPhone = (size: Size) => size === '390 x 844'
 
-/** The group gap: between blocks of a step, and between a choice and its send. */
 const GroupGap = { desk: 8, phone: 4 } as const
 
 const gapAt = (size: Size) => (isPhone(size) ? GroupGap.phone : GroupGap.desk)
@@ -44,7 +39,6 @@ test.afterEach(({ page }) => {
 const panel = (page: Page) => page.locator('[data-action-panel]')
 const popup = (page: Page) => page.locator('[data-board-popup]')
 
-/** A press as a seat makes it at this size, then whatever it set off has finished. */
 async function press(page: Page, target: Locator) {
     const touch = page.viewportSize()?.width === 390
     await (touch ? target.tap() : target.click())
@@ -63,7 +57,7 @@ async function openTablePage(page: Page, module: string, call: string) {
     await settled(page)
 }
 
-/** R-3.16 The Guild card (or a card that replays it), the guild's area, then its Trade. */
+/** R-3.16 */
 async function openTrade(page: Page, scene: string, guild: string, card = /^Guild/) {
     await openTablePage(page, 'benchTablePage.ts', `openBenchTable('${scene}')`)
     await press(page, panel(page).getByRole('button', { name: card }).first())
@@ -84,7 +78,6 @@ async function openTrade(page: Page, scene: string, guild: string, card = /^Guil
 }
 
 interface Placement {
-    /** It stands on a line with the element before it. */
     readonly sameLine: boolean
     /** From the element before it, on its line. */
     readonly gap: number
@@ -92,7 +85,6 @@ interface Placement {
     readonly inset: number
 }
 
-/** Where an element stands in its container's flow against the element before it. */
 async function placementOf(target: Locator): Promise<Placement> {
     return target.evaluate((element) => {
         let before = element.previousElementSibling
@@ -109,7 +101,6 @@ async function placementOf(target: Locator): Promise<Placement> {
         if (!container) {
             throw new Error('it stands in nothing')
         }
-        // First in its container, it stands at the line's start.
         const prior = before?.getBoundingClientRect() ?? new DOMRect(0, 0, 0, 0)
         const style = getComputedStyle(container)
         const contentLeft =
@@ -124,7 +115,6 @@ async function placementOf(target: Locator): Promise<Placement> {
     })
 }
 
-/** The rule: on the line of what it follows, the group gap after it; else at the line's start. */
 function expectGroupedAfter(placement: Placement, size: Size) {
     if (placement.sameLine) {
         expect(placement.gap).toBe(gapAt(size))
@@ -135,7 +125,6 @@ function expectGroupedAfter(placement: Placement, size: Size) {
 
 const sends = (page: Page) => panel(page).locator('.sends').first()
 
-/** The panels whose send follows the step's blocks in the panel's own line. */
 const PanelSteps: readonly [string, (page: Page, phone: boolean) => Promise<void>][] = [
     [
         'R-3.11.3 the favours: Take stands after the goods',
@@ -190,7 +179,6 @@ for (const size of Object.keys(Sizes) as Size[]) {
                 await open(page, isPhone(size))
                 await expect(sends(page)).toBeVisible()
                 expectGroupedAfter(await placementOf(sends(page)), size)
-                // Two sends stand the group gap apart, or each on a line of its own.
                 const each = sends(page).locator('[data-primary]')
                 if ((await each.count()) > 1) {
                     expectGroupedAfter(await placementOf(each.nth(1)), size)
@@ -202,7 +190,7 @@ for (const size of Object.keys(Sizes) as Size[]) {
             await openFixture(page, 'cards-tax-knight')
             const table = new ScenarioTable(page, isPhone(size))
             await table.press(table.card('Tax'))
-            // R-X.2 The send appears once Reinforcements is answered.
+            // R-X.2
             await expect(page.locator('[data-card-tray] .sends')).toHaveCount(0)
             await table.press(table.rowIn('flow', 'Collect Reinforcements · +1 marker'))
             const send = page.locator('[data-card-tray] .sends')
@@ -218,12 +206,10 @@ for (const size of Object.keys(Sizes) as Size[]) {
             await expect(send).toBeVisible()
             await expect(page.locator('[data-nourish-summary]')).toHaveCount(0)
             const [rows, button] = await Promise.all([
-                page.locator('[data-nourish-rows]').boundingBox(),
-                send.boundingBox()
+                boxOf(page.locator('[data-nourish-rows]')),
+                boxOf(send)
             ])
-            expect(Math.round((button?.y ?? 0) - ((rows?.y ?? 0) + (rows?.height ?? 0)))).toBe(
-                gapAt(size)
-            )
+            expect(Math.round(button.y - (rows.y + rows.height))).toBe(gapAt(size))
         })
 
         test('R-4.12 the dawn sheet stands as wide as its columns', async ({ page }) => {
@@ -248,7 +234,7 @@ for (const size of Object.keys(Sizes) as Size[]) {
     })
 }
 
-/** Contract, The trade picker: each guild's, in one reading order. */
+/** Contract, The trade picker */
 const Trades = [
     ['alchemistTrade', 'alchemist'],
     ['knightTrade', 'knight'],
@@ -269,24 +255,17 @@ for (const size of ['1920 x 1080', '1440 x 900'] as const) {
             test(`R-4.6.2, R-4.6.3 the ${guild} trade reads in one order`, async ({ page }) => {
                 await openTrade(page, scene, guild)
                 await expect(picker(page)).toBeVisible()
-                // The control row heads the tray: Forfeit stands above the picker, at its start.
                 const [control, board] = await Promise.all([
-                    forfeit(page).boundingBox(),
-                    picker(page).boundingBox()
+                    boxOf(forfeit(page)),
+                    boxOf(picker(page))
                 ])
-                expect((control?.y ?? 0) + (control?.height ?? 0)).toBeLessThanOrEqual(
-                    (board?.y ?? 0) + 1
-                )
+                expect(control.y + control.height).toBeLessThanOrEqual(board.y + 1)
                 expectGroupedAfter(await placementOf(forfeit(page)), size)
-                // "you have" follows the header's line, the header's gap after it.
                 const purse = await placementOf(picker(page).locator('[data-purse]'))
                 expect(purse.sameLine).toBe(true)
                 expect(purse.gap).toBe(GroupGap.desk)
-                // The picker is the guild's height: nothing wraps under the guild.
-                const upright = await picker(page).locator('[data-upright-guild]').boundingBox()
-                expect(Math.abs((board?.height ?? 0) - (upright?.height ?? 0))).toBeLessThanOrEqual(
-                    1
-                )
+                const upright = await boxOf(picker(page).locator('[data-upright-guild]'))
+                expect(Math.abs(board.height - upright.height)).toBeLessThanOrEqual(1)
             })
         }
 
@@ -296,19 +275,17 @@ for (const size of ['1920 x 1080', '1440 x 900'] as const) {
             await openTrade(page, 'repeatKnightTrade', 'knight', /^Repeat/)
             await expect(picker(page)).toBeVisible()
             const [replays, control, board] = await Promise.all([
-                tray(page).locator('[data-rows="replays"]').boundingBox(),
-                forfeit(page).boundingBox(),
-                picker(page).boundingBox()
+                boxOf(tray(page).locator('[data-rows="replays"]')),
+                boxOf(forfeit(page)),
+                boxOf(picker(page))
             ])
-            // One row: Forfeit's middle on the replays' middle, the group gap after them.
-            const middle = (box: typeof replays) => (box?.y ?? 0) + (box?.height ?? 0) / 2
+            const middle = (box: typeof replays) => box.y + box.height / 2
             expect(Math.abs(middle(control) - middle(replays))).toBeLessThanOrEqual(1)
             const end = await placementOf(forfeit(page))
             expect(end.sameLine).toBe(true)
             expect(end.gap).toBe(GroupGap.desk)
-            // The row stands above the picker.
             for (const box of [replays, control]) {
-                expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual((board?.y ?? 0) + 1)
+                expect(box.y + box.height).toBeLessThanOrEqual(board.y + 1)
             }
         })
     })

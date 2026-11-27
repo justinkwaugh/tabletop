@@ -1,11 +1,8 @@
 import { expect, type Locator } from '@playwright/test'
+import { boxOf } from './helpers.js'
 import { scenario, type ScenarioTable } from './scenarioTable.js'
 
-/**
- * The contract's phone scenarios S67 to S70 and S73, on the real table. A phone's scenario also runs at
- * the desktop, where it proves the desk's counterpart: no chip over the board, the whole board kept
- * by the zoom row's chooser, the bench and the seats in their columns.
- */
+/** A phone's scenario also runs at the desktop, where it proves the desk's counterpart. */
 
 const Badlands1 = 'space:space.badlands.1'
 const Forest2 = 'space:space.forest.2'
@@ -15,7 +12,6 @@ const Target = 44
 const chip = (table: ScenarioTable, area: string) =>
     table.page.locator(`[data-focus-chip="${area}"]`)
 
-/** A desk has no chooser: its one view is the map, its guilds behind the side buttons. */
 async function expectDeskOnMap(table: ScenarioTable) {
     await expect(table.page.locator('[data-focus-chooser]')).toHaveCount(0)
     await expect(table.page.locator('[data-guild-side]')).toHaveCount(2)
@@ -27,23 +23,14 @@ const enlarged = (table: ScenarioTable) => table.page.locator('[data-enlarged]')
 const seatLayer = (table: ScenarioTable) => table.page.locator('[data-table-layer="seat"]')
 const tracksLayer = (table: ScenarioTable) => table.page.locator('[data-table-layer="tracks"]')
 
-async function rect(target: Locator) {
-    const box = await target.boundingBox()
-    if (!box) {
-        throw new Error('not on the page')
-    }
-    return box
-}
+const boardScale = async (table: ScenarioTable) => (await boxOf(surface(table))).width / BoardWidth
 
-const boardScale = async (table: ScenarioTable) => (await rect(surface(table))).width / BoardWidth
-
-/** Each target stands wholly inside the board's view. */
 async function expectInView(table: ScenarioTable, targets: Locator) {
-    const frame = await rect(view(table))
+    const frame = await boxOf(view(table))
     const all = await targets.all()
     expect(all.length).toBeGreaterThan(0)
     for (const target of all) {
-        const box = await rect(target)
+        const box = await boxOf(target)
         expect(box.x).toBeGreaterThanOrEqual(frame.x - 1)
         expect(box.y).toBeGreaterThanOrEqual(frame.y - 1)
         expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width + 1)
@@ -51,7 +38,6 @@ async function expectInView(table: ScenarioTable, targets: Locator) {
     }
 }
 
-/** Nothing in the game column scrolls sideways. */
 async function expectNoSidewaysScroll(table: ScenarioTable) {
     const over = await table.page.evaluate(() =>
         ['[data-action-cap]', '.game-stack', '.feudum-table', '[data-bench]']
@@ -66,9 +52,9 @@ async function expectNoSidewaysScroll(table: ScenarioTable) {
     ).toBeLessThanOrEqual(0)
 }
 
-/** A hand across the board: a real touch, start, moves and end, as a finger sends them. */
+/** A real touch, start, moves and end, as a finger sends them. */
 async function touchPan(table: ScenarioTable, dx: number, dy: number) {
-    const frame = await rect(view(table))
+    const frame = await boxOf(view(table))
     const from = { x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 }
     const touch = await table.page.context().newCDPSession(table.page)
     await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] })
@@ -83,10 +69,7 @@ async function touchPan(table: ScenarioTable, dx: number, dy: number) {
     await table.boardAtRest()
 }
 
-/**
- * Whatever is drawn at a target's middle belongs to its layer: nothing stands over it. The enlarged face
- * takes no presses, so the hit lands on the scrim that holds it.
- */
+/** The enlarged face takes no presses, so the hit lands on the scrim that holds it. */
 const onTop = (target: Locator) =>
     target.evaluate((element) => {
         const { x, y, width, height } = element.getBoundingClientRect()
@@ -102,7 +85,6 @@ scenario(
         await table.boardAtRest()
         const rest = await boardScale(table)
         if (!table.phone) {
-            // The desk shows the map, with no chooser over it.
             await expectDeskOnMap(table)
             await table.press(table.card('Move'))
             await expectInView(table, table.lit())
@@ -115,22 +97,21 @@ scenario(
             .evaluateAll((all) => all.map((one) => one.getAttribute('data-focus-chip')))
         expect(chips).toEqual(['map', 'west', 'east', 'tracks'])
         await expect(chip(table, 'map')).toHaveAttribute('aria-pressed', 'true')
-        const restView = await rect(view(table))
+        const restView = await boxOf(view(table))
 
         await table.press(table.card('Move'))
         await table.boardAtRest()
         await expectInView(table, table.lit())
         // The tray takes room from the view; the frame never zooms out past the cover of what is left.
-        const cover = (rest * (await rect(view(table))).height) / restView.height
+        const cover = (rest * (await boxOf(view(table))).height) / restView.height
         expect(await boardScale(table)).toBeGreaterThanOrEqual(cover - 0.001)
         await expect(chip(table, 'map').locator('[data-lit-dot]')).toHaveCount(1)
 
-        const framed = await rect(surface(table))
+        const framed = await boxOf(surface(table))
         await touchPan(table, 60, 30)
-        const panned = await rect(surface(table))
+        const panned = await boxOf(surface(table))
         expect(panned.x).not.toBeCloseTo(framed.x, 0)
         await expect(chip(table, 'map')).toHaveAttribute('aria-pressed', 'false')
-        // The pick stays open where the hand left the view; the Map chip brings the cover back.
         await expect(table.pick(Badlands1)).toHaveAttribute('data-pick-role', 'lit')
         await table.press(chip(table, 'map'))
         await table.boardAtRest()
@@ -146,7 +127,6 @@ scenario(
         await table.press(table.card('Guild'))
         await table.boardAtRest()
         if (!table.phone) {
-            // Lit in both sides, the guilds open nothing: each side's button carries the dot.
             await expectDeskOnMap(table)
             await expect(table.page.locator('[data-guild-view]')).toHaveCount(0)
             for (const side of ['west', 'east']) {
@@ -179,7 +159,7 @@ scenario(
         await table.press(table.popupRowStarting('Pull'))
         await expect(bench(table)).toBeVisible()
         const footer = bench(table).locator('[data-bench-footer]')
-        // R-X.2 The send appears once the pull's goods are picked.
+        // R-X.2
         await expect(table.page.locator('[data-primary]')).toHaveCount(0)
         for (const id of ['good:iron', 'good:iron', 'good:wood']) {
             await table.press(
@@ -192,7 +172,7 @@ scenario(
         }
         await expect(table.page.locator('[data-primary]')).toHaveCount(1)
         if (table.phone) {
-            const sheet = await rect(bench(table))
+            const sheet = await boxOf(bench(table))
             const screen = table.page.viewportSize() ?? { width: 0, height: 0 }
             expect(sheet.x).toBe(0)
             expect(sheet.width).toBe(screen.width)
@@ -202,15 +182,12 @@ scenario(
             await expect(footer.locator('[data-primary]')).toBeVisible()
             await expect(table.panel().locator('[data-primary]')).toHaveCount(0)
         } else {
-            // At the desk the bench stands over the board, not across the screen as a sheet; its result in
-            // the footer.
-            const over = await rect(bench(table))
-            const board = await rect(view(table))
+            const over = await boxOf(bench(table))
+            const board = await boxOf(view(table))
             expect(over.width).toBeLessThan((table.page.viewportSize() ?? { width: 0 }).width)
             expect(over.x).toBeGreaterThanOrEqual(board.x - 1)
             await expect(bench(table)).not.toHaveClass(/bench-sheet/)
             await expect(footer.locator('[data-bench-result]')).toBeVisible()
-            // Its primary stays the panel's, where the desk's every primary is.
             await expect(footer.locator('[data-primary]')).toHaveCount(0)
             await expect(table.panel().locator('[data-primary]')).toBeVisible()
         }
@@ -224,7 +201,7 @@ scenario(
     async (table) => {
         const cells = table.panel().locator('[data-cards] [data-row]')
         await expect(cells).toHaveCount(11)
-        const boxes = await Promise.all((await cells.all()).map((cell) => rect(cell)))
+        const boxes = await Promise.all((await cells.all()).map((cell) => boxOf(cell)))
         const rows = [...new Set(boxes.map(({ y }) => Math.round(y)))]
         expect(rows.length).toBe(table.phone ? 2 : rows.length)
         expect(rows.length).toBeLessThanOrEqual(2)
@@ -236,7 +213,7 @@ scenario(
                   table.panel().locator('[data-tray-row="send"]')
               ]
             : []) {
-            expect((await rect(line)).y).toBeGreaterThanOrEqual(lowest - 1)
+            expect((await boxOf(line)).y).toBeGreaterThanOrEqual(lowest - 1)
         }
         await expectNoSidewaysScroll(table)
     }
@@ -247,7 +224,6 @@ scenario(
     'move-last-step-farmer',
     async (table) => {
         if (!table.phone) {
-            // The desk holds every seat in its column; a card enlarges above the table.
             await expect(table.page.locator('[data-seat-chip]')).toHaveCount(0)
             await expect(table.page.locator('[data-seat-column] [data-seat-panel]')).toHaveCount(3)
             await table.press(
@@ -265,7 +241,7 @@ scenario(
         await expect(sheet).toBeVisible()
         await expect(sheet.locator('[data-seat-panel="p2"]')).toHaveCount(1)
         const enlarge = sheet.locator('[data-enlarge="card back"]').first()
-        const { width, height } = await rect(enlarge)
+        const { width, height } = await boxOf(enlarge)
         expect(Math.min(width, height)).toBeGreaterThan(0)
         await table.press(enlarge)
         await expect(enlarged(table)).toBeVisible()
@@ -312,7 +288,7 @@ scenario(
         const sent = await table.page.evaluate(() => window.feudumFixture.host.actions.length)
         await table.press(send)
         await expect(dialog.locator('[data-bench]')).toHaveCount(0)
-        // R-4.7-H1 The seat's Action reaches the server, and its pull offers a reeve.
+        // R-4.7-H1
         const by = await table.page.evaluate(
             (from) => window.feudumFixture.host.actions[from]?.playerId ?? 'none',
             sent
@@ -345,7 +321,7 @@ scenario(
         }
         await expectInView(table, table.pick('voyage:1'))
         expect(await boardScale(table)).toBeGreaterThan(rest)
-        const framed = await rect(surface(table))
+        const framed = await boxOf(surface(table))
 
         await table.press(chip(table, 'tracks'))
         const sheet = tracksLayer(table).locator('[data-sheet]')
@@ -393,14 +369,13 @@ scenario(
         expect(across).toBeLessThanOrEqual(0)
         expect(smallest).toBeGreaterThanOrEqual(11)
         await expectNoSidewaysScroll(table)
-        // The sheet is to look at: Escape gives the framed board back, the pick still open.
         await table.page.keyboard.press('Escape')
         await expect(tracksLayer(table)).toHaveCount(0)
         await table.boardAtRest()
-        expect((await rect(surface(table))).width).toBeCloseTo(framed.width, 0)
+        expect((await boxOf(surface(table))).width).toBeCloseTo(framed.width, 0)
         await expect(table.pick('voyage:1')).toHaveAttribute('data-pick-role', 'lit')
         // The pick's row, a phone's reach: the disc goes on the space the sheet showed.
-        const place = await rect(table.row('Place'))
+        const place = await boxOf(table.row('Place'))
         expect(place.height).toBeGreaterThanOrEqual(Target)
     }
 )

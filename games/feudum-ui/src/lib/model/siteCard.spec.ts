@@ -19,7 +19,6 @@ const paintOf = (playerId: string) => ({
     owner: `${nameOf(playerId)}'s`
 })
 
-/** A space with nothing on it, then what each test puts there. */
 function siteWith(edit: (state: HydratedFeudumGameState, spaceId: SpaceId) => void) {
     const host = new FeudumHost(3)
     const spaceId = Spaces[5].id

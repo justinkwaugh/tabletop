@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ActionCards, Charters, GuildById, GuildIds, Mandates, RoyalWrits } from '@tabletop/feudum'
 import { NotedIds, RulesNotes, rulesNoteOf } from './rulesText.js'
+import { assertExists } from '@tabletop/common'
 
 const paint = { fill: '#336699', ink: '#000', edge: '#000', owner: "Ana's" }
 
@@ -13,16 +14,21 @@ const PrintedWording: readonly string[] = [
     )
 ]
 
-const lines = (id: string) => RulesNotes[id]?.lines ?? []
+const lines = (id: string) => {
+    const note = RulesNotes[id]
+    assertExists(note, `${id} has a note`)
+    return note.lines
+}
 
 describe('the rules beside an enlarged piece (contract: Card preview)', () => {
     it('R-3.5, R-4.4, R-4.6 every card, writ and guild that can be enlarged face up reads a note', () => {
         expect(NotedIds).toHaveLength(11 + RoyalWrits.length + GuildIds.length)
         for (const id of NotedIds) {
             const note = RulesNotes[id]
-            expect(note?.title, id).toBeTruthy()
-            expect(note?.lines.length, id).toBeGreaterThan(0)
-            for (const { term, text } of note?.lines ?? []) {
+            assertExists(note, id)
+            expect(note.title, id).toBeTruthy()
+            expect(note.lines.length, id).toBeGreaterThan(0)
+            for (const { term, text } of note.lines) {
                 expect(term.trim(), id).not.toBe('')
                 expect(text.trim(), id).not.toBe('')
             }
@@ -90,7 +96,9 @@ describe('the rules beside an enlarged piece (contract: Card preview)', () => {
     it('R-6.2-H1 a kingdom charter names each space it counts', () => {
         for (const charter of Charters) {
             if (charter.kind === 'kingdom') {
-                const scores = lines(charter.id)[0]?.text ?? ''
+                const [first] = lines(charter.id)
+                assertExists(first, `${charter.id} reads its scores`)
+                const scores = first.text
                 expect(scores).toContain(charter.vpByLocationsRuled.join(' / '))
                 expect(scores.match(/[A-Z][a-z]+ \d/g)).toHaveLength(charter.spaces.length)
             }

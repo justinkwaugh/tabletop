@@ -11,6 +11,7 @@ import EnlargedOnTable from '$lib/testing/EnlargedOnTable.svelte'
 import GuildAreasOnTable from '$lib/testing/GuildAreasOnTable.svelte'
 import { atPlayingCards } from '$lib/testing/turnTable.js'
 import EnlargedLayer from './EnlargedLayer.svelte'
+import { assertExists } from '@tabletop/common'
 
 const paint = {
     fill: '#336699',
@@ -39,7 +40,8 @@ describe('Card preview (contract: Card preview)', () => {
             expect(markup).not.toMatch(/>\s*Close\s*</)
             const presses = markup.match(/<button[^>]*>/g) ?? []
             expect(presses.filter((press) => press.includes('data-close'))).toHaveLength(1)
-            const close = presses.find((press) => press.includes('data-close')) ?? ''
+            const close = presses.find((press) => press.includes('data-close'))
+            assertExists(close, 'The layer draws its close press')
             expect(close).toContain('aria-label="Close"')
             expect(close).toContain(`data-enlarged="${face.kind}"`)
             expect(markup).toContain('data-backdrop')
@@ -53,13 +55,17 @@ describe('The rules beside the enlarged piece (contract: Card preview)', () => {
 
     it('R-3.5 a face-up card reads its action and its special ability beside it, outside the close press', () => {
         const markup = layer(Faces[0])
-        const beside = note(markup) ?? ''
+        const beside = note(markup)
+        assertExists(beside, 'R-3.5 The card reads its rules note')
         expect(beside).toContain('Conquer')
         expect(beside).toContain('Starve the People')
-        for (const { text } of RulesNotes['card.action.conquer']?.lines ?? []) {
+        const conquer = RulesNotes['card.action.conquer']
+        assertExists(conquer, 'R-3.5 Conquer has a rules note')
+        for (const { text } of conquer.lines) {
             expect(beside).toContain(text)
         }
-        const close = /<button[^>]*data-close[^>]*>[\s\S]*?<\/button>/.exec(markup)?.[0] ?? ''
+        const close = /<button[^>]*data-close[^>]*>[\s\S]*?<\/button>/.exec(markup)?.[0]
+        assertExists(close, 'The layer draws its close press')
         expect(close).not.toContain('data-rules-note')
     })
 
@@ -90,7 +96,6 @@ describe('Guild areas enlarge (contract: Card preview)', () => {
         for (const guild of GuildIds) {
             expect(onTable).toContain(`aria-label="Enlarge ${GuildById[guild].name} guild"`)
         }
-        // A bead on the rosary keeps its own press beside the area's.
         expect(onTable).toContain('data-enlarge="bead"')
         const alone = render(GuildAreas, { props: { state, paintOf, colourPaintOf: paintOf } }).body
         expect(alone).not.toContain('data-enlarge=')

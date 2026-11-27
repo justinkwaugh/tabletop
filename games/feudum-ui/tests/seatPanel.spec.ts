@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
+import { assertExists } from '@tabletop/common'
 import { expect, test } from './errorWatch.js'
-import { createGame, playToCards, settled, shot } from './helpers.js'
+import { boxOf, createGame, playToCards, settled, shot } from './helpers.js'
 import { openFixture } from './scenarioTable.js'
 
 /**
@@ -30,8 +31,8 @@ const enlarged = (page: Page) => page.locator('[data-enlarged]')
 const columnPanel = (page: Page, playerId: string) =>
     page.locator(`[data-seat-column] [data-seat-panel="${playerId}"]`)
 
-const seats = (page: Page) =>
-    page.evaluate(() => {
+async function seats(page: Page) {
+    const found = await page.evaluate(() => {
         const session = window.feudumSession
         const me = session.myPlayerId
         const others = session.gameState.players.filter(({ playerId }) => playerId !== me)
@@ -42,10 +43,13 @@ const seats = (page: Page) =>
             handCounts: others.map((player) => player.handCount)
         }
     })
+    assertExists(found.me, 'The hotseat seats a player')
+    return { ...found, me: found.me }
+}
 
 const PrintedNames = ['Migrate', 'Move', 'Influence', 'Improve', 'Explore', 'Harvest', 'Tax']
 
-/** R-3.1, R-4.4.4 What another seat's panel holds at all, visible or not. */
+/** R-3.1, R-4.4.4 */
 async function expectNoFaces(panel: Locator) {
     const html = await panel.innerHTML()
     expect(html).not.toContain('data-seat-card')
@@ -77,7 +81,7 @@ test('S57, S58 a hotseat holds every hand, and another seat is still backs and a
     }
 
     // The seat's own hand stands on the desk: its panel says only how many.
-    const mine = columnPanel(page, me ?? '')
+    const mine = columnPanel(page, me)
     await expect(mine.locator('[data-in-hand]')).toHaveText(/^\d+ in hand$/)
     await expect(mine.locator('[data-seat-card]')).toHaveCount(0)
     await expect(mine.locator('[data-set-aside]')).toHaveCount(0)
@@ -106,9 +110,8 @@ test('S59 a back enlarges as a back; Escape closes one layer at a time', async (
 })
 
 /**
- * A table some way into a game, on the page's displayed state only (no Action is sent, and no rule
- * runs): reaching it through play would take most of an epoch. Each seat holds a writ, a sealed
- * charter, and a little of everything else. Returns each seat's hidden writ ids.
+ * Displayed state only (no Action is sent, and no rule runs): reaching it through play would take
+ * most of an epoch. Returns each seat's hidden writ ids.
  */
 async function midGame(page: Page) {
     return page.evaluate(() => {
@@ -190,8 +193,8 @@ test('R-4.4.4, S59 writs: backs for another seat, faces for their owner; each en
     await page.keyboard.press('Escape')
     await expect(enlarged(page)).toHaveCount(0)
 
-    const own = columnPanel(page, me ?? '')
-    const [writ, sealed] = held[me ?? '']
+    const own = columnPanel(page, me)
+    const [writ, sealed] = held[me]
     await expect(own.locator(`[data-writ-face="${writ}"]`)).toBeVisible()
     await expect(own.locator(`[data-writ-face="${sealed}"][data-writ-sealed]`)).toBeVisible()
     await expect(own.locator('[data-writ-back]')).toHaveCount(0)
@@ -237,9 +240,9 @@ test('the column scrolls to the last seat; an open seat fits a phone and scrolls
     })
     await expect(seatLayer(page)).toBeVisible()
     await settled(page)
-    const roll = await seatLayer(page).locator('[data-seat-panel]').boundingBox()
-    expect(roll?.x ?? -1).toBeGreaterThanOrEqual(0)
-    expect((roll?.x ?? 0) + (roll?.width ?? 999)).toBeLessThanOrEqual(375)
+    const roll = await boxOf(seatLayer(page).locator('[data-seat-panel]'))
+    expect(roll.x).toBeGreaterThanOrEqual(0)
+    expect(roll.x + roll.width).toBeLessThanOrEqual(375)
     await shot(page, 'phone-open-seat')
     const end = seatLayer(page).locator('[data-seat-line="holdings"]')
     await end.scrollIntoViewIfNeeded()
@@ -254,23 +257,20 @@ test('Contract, Seat panel: the ribbon opens the seat at a readable size; three 
     await playToCards(page)
     await settled(page)
     const { me, others } = await seats(page)
-    const ribbon = columnPanel(page, me ?? '').locator('[data-open-seat-of]')
+    const ribbon = columnPanel(page, me).locator('[data-open-seat-of]')
     const columnSize = await ribbon.evaluate((node) => parseFloat(getComputedStyle(node).fontSize))
-    const columnCard = await columnPanel(page, me ?? '')
-        .locator('[data-supply-good] svg')
-        .first()
-        .boundingBox()
+    const columnCard = await boxOf(columnPanel(page, me).locator('[data-supply-good] svg').first())
 
     await ribbon.click()
     await expect(seatLayer(page)).toBeVisible()
     await settled(page)
     const opened = seatLayer(page).locator('[data-open-seat]')
-    const openedCard = await opened.locator('[data-supply-good] svg').first().boundingBox()
+    const openedCard = await boxOf(opened.locator('[data-supply-good] svg').first())
     const openedSize = await opened
         .locator('[data-open-seat-of]')
         .evaluate((node) => parseFloat(getComputedStyle(node).fontSize))
     expect(openedSize).toBeGreaterThan(columnSize)
-    expect(openedCard?.width ?? 0).toBeGreaterThan((columnCard?.width ?? 0) * 1.5)
+    expect(openedCard.width).toBeGreaterThan(columnCard.width * 1.5)
     await shot(page, 'open-seat-own')
 
     await opened.locator('[data-open-seat-of]').click()

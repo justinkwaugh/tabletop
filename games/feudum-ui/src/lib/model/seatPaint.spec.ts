@@ -6,7 +6,6 @@ import { PrintedColours } from '$lib/art/assetMap.js'
 import { FeudumGameColorizer } from '$lib/definitions/colorizer.js'
 import { colourPaint, dummyColourShown, dummyPaint, seatPaint } from './seatPaint.js'
 
-/** A session's colours with one seat in `colour`, shown through `colorizer`. */
 function sessionColours(colour: Color, colorizer = new FeudumGameColorizer()) {
     return {
         getPlayerColor: () => colour,
@@ -15,11 +14,7 @@ function sessionColours(colour: Color, colorizer = new FeudumGameColorizer()) {
     }
 }
 
-/**
- * The publisher printed its cards and pieces in five colours. A paint names the printed colour it
- * shows only while the seat's displayed fill is that colour's own, so a palette that changes the
- * fill (the colour-blind one) keeps the drawn pieces in the colour it chose.
- */
+/** A paint names its printed colour only while the seat's fill is that colour's own: the colour-blind palette keeps its own. */
 describe('a seat paint and the printed colours', () => {
     it('the five printed colours are the seat colours', () => {
         expect([...PrintedColours].sort()).toEqual(
@@ -65,7 +60,6 @@ describe('a seat paint and the printed colours', () => {
     })
 })
 
-/** Two seats in Red and Blue, beside two dummy rows; the viewer at the Red seat prefers Green. */
 function preferringGreen() {
     const colorizer = new FeudumGameColorizer()
     const seats = { viewer: Color.Red, other: Color.Blue }

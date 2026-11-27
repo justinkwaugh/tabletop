@@ -60,7 +60,9 @@ function noteLines(session: FeudumGameSession) {
 }
 
 function lit(row: { choice: { lights?: () => readonly BoardTarget[] } }) {
-    return row.choice.lights?.() ?? []
+    const lights = row.choice.lights
+    assertExists(lights, 'The row lights the board')
+    return lights()
 }
 
 describe('R-3.14.1 S32 to S34 the ask to defend, as drawn', () => {
@@ -115,7 +117,6 @@ describe('R-3.14.1 S32 to S34 the ask to defend, as drawn', () => {
         // R-4.8-H5 The attacker can add nothing here, so the combat has resolved.
         expect(session.gameState.flow.combat).toBeUndefined()
         expect(before).toBeGreaterThan(0)
-        // The card turned face up: every seat reads it among the seat's played cards.
         for (const seen of [asked, session, third]) {
             const played = seen.seatPanel(table.other).cards.played.map(({ kind }) => kind)
             expect(played).toContain('defend')
@@ -129,8 +130,11 @@ describe('R-3.14.1 S32 to S34 the ask to defend, as drawn', () => {
             })
         )
         const { asked, session, third } = table
-        const defence = (seat: FeudumGameSession) =>
-            blockOf(seat.actionPanel, 'tally')?.lines.at(-1)?.defence ?? 0
+        const defence = (seat: FeudumGameSession) => {
+            const value = blockOf(seat.actionPanel, 'tally')?.lines.at(-1)?.defence
+            assertExists(value, 'R-4.8 The tally totals the defence')
+            return value
+        }
         const before = defence(third)
         expect(before).toBeGreaterThan(0)
         expect(defence(asked)).toBe(before)
@@ -220,14 +224,15 @@ describe('R-4.8 the commit, as drawn', () => {
         expect(session.gameState.machineState).toBe(MachineState.CommittingAttack)
         const view = session.actionPanel
         expect(blockOf(view, 'tally')).toBeDefined()
-        // R-4.8.2 "+" is the cube, its words its name.
+        // R-4.8.2
         expect(rowLabels(view, 'saltpeter')).toEqual(['Add saltpeter'])
         expect(rowsOf(view, 'saltpeter')[0]).toMatchObject({
             art: { kind: 'good', good: 'saltpeter' },
             choice: { shown: '+' }
         })
         expect(primaryLabels(view)[0]).toMatch(/^Attack \d+ vs \d+: (fails|wins · \+\d+ vp)$/)
-        const attackBefore = blockOf(view, 'tally')?.lines.at(-1)?.attack ?? 0
+        const attackBefore = blockOf(view, 'tally')?.lines.at(-1)?.attack
+        assertExists(attackBefore, 'R-4.8 The tally totals the attack')
         await pressRow(rowNamed(view, 'Add saltpeter'))
         expect(blockOf(session.actionPanel, 'tally')?.lines.at(-1)?.attack).toBe(attackBefore + 1)
         // docs/user-interactions.md One on: no "−" is drawn; Undo takes it off.
@@ -312,11 +317,12 @@ describe('R-4.4 the at-will row, as drawn', () => {
         )
         const { session } = table
         await pressRow(rowNamed(session.actionPanel, 'Tiles 2'))
-        const tiles = session.atWillPanel?.tiles ?? []
+        const tiles = session.atWillPanel?.tiles
+        assertExists(tiles, 'R-4.3 The tiles row opens')
         expect(tiles).toHaveLength(2)
         const { tileId } = tiles[0]
         const block = rowsOf(session.actionPanel, `tile:${tileId}`)
-        // R-4.3 The tile's art stands where its name stood as text; the name stays the row's name.
+        // R-4.3
         const heading = session.actionPanel.blocks.find(
             (one) => one.kind === 'rows' && one.name === `tile:${tileId}`
         )
@@ -405,7 +411,7 @@ describe('R-4.4.4 S52 the writ limit, as drawn', () => {
         const view = session.actionPanel
         expect(linesOf(view, 'flow')[0]).toBe('Discard 1')
         expect(blockOf(view, 'writs')?.rows.length).toBe(4)
-        // R-X.2 The send appears with the pick.
+        // R-X.2
         expect(primaryLabels(view)).toEqual([])
         expect(rowLabels(view, 'at-will').join()).toContain('Writs')
         const first = blockOf(view, 'writs')?.rows[0]

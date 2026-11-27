@@ -1,11 +1,20 @@
 import { locationKindOf } from '@tabletop/feudum'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './errorWatch.js'
-import { createGame, playToCards, playToHands, playToPawn, settled, shot } from './helpers.js'
+import { assertExists } from '@tabletop/common'
+import {
+    boxOf,
+    createGame,
+    playToCards,
+    playToHands,
+    playToPawn,
+    settled,
+    shot
+} from './helpers.js'
 
 /**
- * A real hotseat game: the panel's rows, faces and lines as a seat presses them. The session specs
- * prove what each says at every moment; this proves they draw, take the press and light the board.
+ * The session specs prove what each says at every moment; this proves they draw, take the press
+ * and light the board.
  */
 
 const problems = new WeakMap<Page, string[]>()
@@ -27,7 +36,7 @@ test.afterEach(({ page }) => {
 
 const panel = (page: Page) => page.locator('[data-action-panel]')
 
-/** Contract, Hand selection: a desk's draft, the eleven beside tray A, stays under about 350 px. */
+/** Contract, Hand selection */
 const DeskDraftHeight = 350
 const lit = (page: Page) => page.locator('[data-pick-role="lit"]')
 const bright = (page: Page) => page.locator('[data-bright]')
@@ -163,39 +172,28 @@ test('R-3.1 the plan: a press fills the next slot and numbers the card; the slot
     const [third, first] = await Promise.all(
         [2, 0].map((index) => faces.nth(index).getAttribute('data-row'))
     )
+    assertExists(third, 'A draft face names its card')
+    assertExists(first, 'A draft face names its card')
     await expect(faces.nth(2).locator('[data-slot-badge]')).toHaveText('1')
     await expect(faces.nth(0).locator('[data-slot-badge]')).toHaveText('2')
-    await expect(slots.nth(0).locator('[data-slot-card]')).toHaveAttribute(
-        'data-slot-card',
-        third ?? ''
-    )
-    await expect(slots.nth(1).locator('[data-slot-card]')).toHaveAttribute(
-        'data-slot-card',
-        first ?? ''
-    )
+    await expect(slots.nth(0).locator('[data-slot-card]')).toHaveAttribute('data-slot-card', third)
+    await expect(slots.nth(1).locator('[data-slot-card]')).toHaveAttribute('data-slot-card', first)
     await expect(panel(page).locator('[data-hand-count]')).toHaveText('2 of 4')
 
-    // Contract, Hand selection: tray A. Right of the eleven, one tray: the slots, the pouch under
-    // them and the send under that, each as wide as the slots and on their left edge.
-    const area = await panel(page).boundingBox()
-    expect(area?.height ?? 0).toBeLessThanOrEqual(DeskDraftHeight)
-    const box = async (locator: Locator) => {
-        const found = await locator.boundingBox()
-        expect(found).not.toBeNull()
-        return found ?? { x: 0, y: 0, width: 0, height: 0 }
-    }
-    const cards = await box(panel(page).locator('[data-cards="draft"]'))
-    const tray = await box(panel(page).locator('[data-hand-tray]'))
-    // The heading runs the panel's width, the seats at its end, over the eleven and the tray.
-    const head = await box(panel(page).locator('[data-finalise-row]'))
-    const chips = await box(panel(page).locator('[data-finalise-seats]'))
+    // Contract, Hand selection
+    const area = await boxOf(panel(page))
+    expect(area.height).toBeLessThanOrEqual(DeskDraftHeight)
+    const cards = await boxOf(panel(page).locator('[data-cards="draft"]'))
+    const tray = await boxOf(panel(page).locator('[data-hand-tray]'))
+    const head = await boxOf(panel(page).locator('[data-finalise-row]'))
+    const chips = await boxOf(panel(page).locator('[data-finalise-seats]'))
     expect(Math.abs(chips.x + chips.width - (head.x + head.width))).toBeLessThan(1)
     expect(head.x + head.width).toBeGreaterThan(tray.x + tray.width)
     expect(chips.y + chips.height).toBeLessThanOrEqual(cards.y)
-    const plan = await box(panel(page).locator('[data-plan] [role="list"]'))
-    const pouch = await box(panel(page).locator('[data-rows="pouch"]'))
-    // R-X.2 The send's row: the send appears there once the hand is picked.
-    const send = await box(panel(page).locator('[data-tray-row="send"]'))
+    const plan = await boxOf(panel(page).locator('[data-plan] [role="list"]'))
+    const pouch = await boxOf(panel(page).locator('[data-rows="pouch"]'))
+    // R-X.2
+    const send = await boxOf(panel(page).locator('[data-tray-row="send"]'))
     expect(tray.x).toBeGreaterThanOrEqual(cards.x + cards.width)
     for (const part of [plan, pouch, send]) {
         expect(part.x).toBeGreaterThanOrEqual(tray.x)
@@ -207,25 +205,23 @@ test('R-3.1 the plan: a press fills the next slot and numbers the card; the slot
         expect(Math.abs(part.x - plan.x)).toBeLessThan(1)
         expect(Math.abs(part.width - plan.width)).toBeLessThan(1)
     }
-    // The labels stand in their own column, level with their rows.
-    const label = await box(panel(page).locator('[data-tray-label="hand"]'))
+    const label = await boxOf(panel(page).locator('[data-tray-label="hand"]'))
     expect(label.x + label.width).toBeLessThanOrEqual(plan.x)
     expect(label.y).toBeGreaterThanOrEqual(plan.y - 1)
     expect(label.y).toBeLessThan(plan.y + plan.height)
-    const pouchLabel = await box(panel(page).locator('[data-tray-label="pouch"]'))
+    const pouchLabel = await boxOf(panel(page).locator('[data-tray-label="pouch"]'))
     expect(pouchLabel.y).toBeGreaterThanOrEqual(pouch.y - 1)
     expect(pouchLabel.y).toBeLessThan(pouch.y + pouch.height)
-    // R-3.3 The choice the seat can commit (saltpeter) is as wide as the slots, its art and short
-    // name with nothing beneath.
+    // R-3.3
     const choices = panel(page).locator('[data-rows="pouch"] [data-pouch-choice]')
     await expect(choices).toHaveCount(1)
-    const choice = await box(choices.first())
+    const choice = await boxOf(choices.first())
     expect(Math.abs(choice.x - plan.x)).toBeLessThan(1)
     expect(Math.abs(choice.width - plan.width)).toBeLessThan(1)
     await expect(choices.locator('[data-pouch-caption]')).toHaveCount(0)
     await shot(page, 'draft-two-picked')
 
-    // docs/user-interactions.md: the slots are display only; the card's re-press takes it back.
+    // docs/user-interactions.md
     await expect(panel(page).locator('[data-plan] button')).toHaveCount(0)
     await faces.nth(2).locator('button').first().click()
     await expect(faces.nth(0).locator('[data-slot-badge]')).toHaveText('1')
@@ -259,7 +255,7 @@ test('S9 S10 S10a S12 R-3.3 the hand is a row of faces; a Move shows its rows, a
     await expect(panel(page).locator('[data-flow-line]')).toBeVisible()
     await expect(move.locator('button').first()).toHaveAttribute('aria-pressed', 'true')
 
-    // R-3.2 The modes stand in a tray right of the picked card, on its line, Forfeit last.
+    // R-3.2
     const tray = panel(page).locator('[data-card-tray="Move"]')
     await expect(tray).toBeVisible()
     const face = await move.locator('button.face').boundingBox()
@@ -271,7 +267,7 @@ test('S9 S10 S10a S12 R-3.3 the hand is a row of faces; a Move shows its rows, a
     await shot(page, 'move-picked')
 })
 
-/** Every seat drafts the same four; the seat that opens the round comes back. */
+/** The seat that opens the round comes back. */
 async function draftForExplore(page: Page) {
     await playToHands(page)
     await page.evaluate(async () => {
@@ -290,7 +286,6 @@ async function draftForExplore(page: Page) {
     return page.evaluate(() => window.feudumSession.myPlayerId)
 }
 
-/** The other seats give up a card each until the table comes back to this one. */
 async function passBackTo(page: Page, playerId: string | undefined) {
     for (let turns = 0; turns < 8; turns++) {
         const here = await page.evaluate(() => window.feudumSession.myPlayerId)

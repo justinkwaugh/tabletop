@@ -1457,7 +1457,8 @@ describe('R-X.1 "You" comes from who looks, not from the actor', () => {
 
         for (const seatId of host.order) {
             const session = await host.openSeat(seatId)
-            const said = session.actionLine(chosen) ?? ''
+            const said = session.actionLine(chosen)
+            assertExists(said, `${seatId} reads the choice`)
             if (seatId === actorId) {
                 expect(said).toMatch(/^You chose /)
             } else {
@@ -1620,7 +1621,8 @@ describe('R-X.1 The waiting view ends with what the previous seat just did', () 
 
     it("From the same line this seat's log reads", async () => {
         const { third, asked, last } = await watching(['defend', 'tax'])
-        const said = third.actionLine(last) ?? ''
+        const said = third.actionLine(last)
+        assertExists(said, 'The third seat reads the attack')
 
         expect(said).toMatch(/^Player \d attacked /)
         expect(linesOf(third.actionPanel, 'previous')).toEqual([said])
@@ -1655,7 +1657,6 @@ describe('R-X.1 The waiting view ends with what the previous seat just did', () 
 
     it('R-4.4-H5 a writ another seat discards at any time does not take its place', async () => {
         const table = await askedToDefend(['defend', 'tax'], (state, seat) => {
-            // Each seat but the attacker holds a writ it may discard at any time.
             state.turnManager.turnOrder
                 .filter((playerId) => playerId !== seat)
                 .forEach((playerId, at) => holdWrit(state, playerId, AnyTimeWrits[at]))
@@ -1801,8 +1802,12 @@ describe('R-X.2 Whole games at 2 to 5 seats, every Action from every perspective
                 if (changes.length === 0) {
                     continue
                 }
-                const said =
-                    describeAction(action, { viewerId: undefined, nameOf, dummyName: String }) ?? ''
+                const said = describeAction(action, {
+                    viewerId: undefined,
+                    nameOf,
+                    dummyName: String
+                })
+                assertExists(said, `${action.type} is described`)
                 for (const change of changes) {
                     expect(said, action.type).toContain(nameOf(change))
                     named += 1

@@ -74,7 +74,6 @@ import { laneOfRow } from '$lib/model/knightLanes.js'
 /** Contract, Fast fallback: stated here apart from the plan's own constant, which it checks. */
 const ContractFastSeconds = 0.2
 
-/** What the board's svg gives the animator, with everything written to it kept in order. */
 class FakeElement implements MotionElement {
     readonly attributes = new Map<string, string>()
     readonly writes: string[] = []
@@ -122,11 +121,6 @@ class FakeElement implements MotionElement {
     }
 }
 
-/**
- * The board's svg as a step finds it: a phone's, with its score ring; the pieces its state draws,
- * each by its key; and the tokens the animator has mounted on its motion layer. A lookup of anything
- * else finds nothing.
- */
 class BoardSurface implements MotionSurface {
     readonly elements = new Map<string, FakeElement>()
     readonly log: string[] = []
@@ -143,7 +137,6 @@ class BoardSurface implements MotionSurface {
         )
     }
 
-    /** As the board's motion layer draws the animator's tokens. */
     mount(animator: BoardAnimator): BoardAnimator {
         this.mounted = () => animator.tokens
         animator.attach(this)
@@ -209,7 +202,7 @@ afterEach(() => {
     host = undefined
 })
 
-/** R-1.4 The table with nothing on the map but what a spec stands there. */
+/** R-1.4 */
 async function emptyTable() {
     const table = await atPlayingCards(['move'], { otherCards: ['move'] })
     host = table.host
@@ -276,12 +269,10 @@ interface Scene extends BoardChange {
     readonly action: GameAction
 }
 
-/** A scene with the keyed pieces its first state's board draws. */
 interface DrawnScene extends Scene {
     readonly drawn: readonly string[]
 }
 
-/** What a phone's board draws whatever the turn: the die, the epoch marker, the score discs, each stack with a tile. */
 function fixedPieces(state: HydratedFeudumGameState): readonly string[] {
     return [
         'progress-die',
@@ -297,7 +288,6 @@ function withFixed(scene: Scene): DrawnScene {
     return { ...scene, drawn: fixedPieces(scene.from) }
 }
 
-/** A pawn walks a road: from one end to the other, in the real states. */
 interface WalkScene extends DrawnScene {
     readonly action: Move
     readonly seat: string
@@ -333,7 +323,6 @@ async function walkScene(): Promise<WalkScene> {
     }
 }
 
-/** What is left of a round: every seat forfeits, so the System Actions run, the seat's session open. */
 async function roundEndScene(arrange?: (state: HydratedFeudumGameState, seat: string) => void) {
     const { host: game, seat, other } = await atPlayingCards(['move'], { otherCards: ['move'] })
     host = game
@@ -465,7 +454,7 @@ function withRemovedTile(die: Scene): Scene {
     return { ...die, action }
 }
 
-/** R-3.14.1 The attack resolved by the answer, seen from the attacker's, asked and third seats. */
+/** R-3.14.1 */
 async function conquerAnswered(cards: Parameters<typeof askedToDefend>[0], flip: boolean) {
     const table: AskTable = await askedToDefend(cards)
     host = table.host
@@ -487,7 +476,6 @@ async function conquerAnswered(cards: Parameters<typeof askedToDefend>[0], flip:
     return { table, heard, answers }
 }
 
-/** A clock of frames through the whole timeline. */
 function play(context: AnimationContext) {
     const timeline = context.actionTimeline
     timeline.pause()
@@ -498,7 +486,6 @@ function play(context: AnimationContext) {
     timeline.progress(1)
 }
 
-/** One step played on a board that draws the scene's pieces, or on the surface a spec mounted. */
 async function animate(
     scene: BoardChange & { readonly action?: GameAction; readonly drawn?: readonly string[] },
     {
@@ -532,7 +519,6 @@ function drawn(motion: BoardMotion): boolean {
 
 const RowNames = Object.keys(Scenes).filter((row): row is PlanRow => row in Scenes)
 
-/** A copy resting on the flight layer, with what the board animator asked of it. */
 class FakeResting implements RestingCopy {
     opacity = 1
     readonly moves: Point[] = []
@@ -570,8 +556,9 @@ describe('Contract, Replay: a piece an earlier Action brought on, not on the boa
         expect(asked).toContain(key)
         expect(carried.length).toBeGreaterThan(5)
         const end = carried.at(-1)
+        assertExists(end, 'The walk ends somewhere')
         const first = carried[0]
-        expect(Math.hypot((end?.x ?? 0) - first.x, (end?.y ?? 0) - first.y)).toBeGreaterThan(5)
+        expect(Math.hypot(end.x - first.x, end.y - first.y)).toBeGreaterThan(5)
     })
 
     it('R-3.7.1 with reduced motion the copy is simply carried to where the walk ends', async () => {
@@ -747,7 +734,6 @@ describe('Contract, Replay: every kind a flight lands on the board rests as the 
     })
 })
 
-/** A state the replay reaches next, edited from one it reached. */
 function copied(
     state: HydratedFeudumGameState,
     edit: (copy: HydratedFeudumGameState) => void = () => {}
@@ -757,7 +743,6 @@ function copied(
     return copy
 }
 
-/** Each step of a replay played through, the state never drawn between them. */
 async function replay(
     animator: BoardAnimator,
     steps: readonly (BoardChange & { readonly action: GameAction })[]
@@ -868,7 +853,6 @@ describe('Contract, Replay: every piece a replay step puts on the board rests as
         const surface = new BoardSurface()
         const animator = surface.mount(new BoardAnimator(() => false))
         await replay(animator, [{ ...fill, action: anAction(table.seat) }, control])
-        // Drawn to the hundredth of a unit, in the board's frame the token stands in.
         const onIcon = guildPoint('knight', monsterIconMarker(icon.id))
         const landed = surface.elements.get(token)?.point
         expect(landed?.x).toBeCloseTo(onIcon.x, 1)
@@ -983,7 +967,6 @@ describe('each row of the animation plan inside the board', () => {
                     .every((one: { duration(): number }) => one.duration() === 0)
             ).toBe(true)
             expect(timeline.getChildren(false, true, true)).toHaveLength(shown.length)
-            // Reduced motion holds the table for no time.
             expect(timeline.duration()).toBe(0)
             play(context)
             const landing = [...shown].sort((a, b) => a.at + a.duration - (b.at + b.duration))
@@ -1008,7 +991,6 @@ function sameTarget(a: MotionTarget, b: MotionTarget): boolean {
     return JSON.stringify(a) === JSON.stringify(b)
 }
 
-/** Each element once, where it first appears. */
 function firstWrites(log: readonly string[]): readonly string[] {
     return [...new Set(log)]
 }
@@ -1125,7 +1107,6 @@ describe('R-3.7.1 pawns and monsters on a Move', () => {
             })
         })
         expect(riding.tokens).toEqual([])
-        // The drawn pawn carries its vessel; a copy an earlier step left riding follows it.
         expect(riding.motions.map(({ target }) => target)).toEqual([
             { piece: keyOfRef(piece), part: 'rides', resting: true },
             { piece: keyOfRef(piece) }
@@ -1357,7 +1338,6 @@ describe('R-4.1.2 markers inside the board', () => {
         }
         const key = `knight:${rowId}:3`
         const marker = `[data-motion="${key}"]`
-        // With the side open the board's svg draws no guild area; the upright one draws it.
         const board = new BoardSurface()
         const area = new BoardSurface([key])
         const animator = board.mount(new BoardAnimator(() => false))
@@ -1366,7 +1346,6 @@ describe('R-4.1.2 markers inside the board', () => {
         play(context)
         expect(area.elements.get(marker)?.writes.length).toBeGreaterThan(0)
         expect(board.elements.get(marker)).toBeUndefined()
-        // Closed again, the board draws the area, and the motion is the board's, as on a phone's.
         open.destroy()
         animator.settle()
         const closed = new BoardSurface([key])
@@ -1407,15 +1386,15 @@ describe('R-4.1.2 markers inside the board', () => {
         timeline.pause()
         timeline.time(duration / 2)
         const drawn = area.elements.get(marker)
-        const written = drawn?.writes.length ?? 0
+        assertExists(drawn, 'The upright area draws the piece')
+        const written = drawn.writes.length
         expect(written).toBeGreaterThan(0)
         open.destroy()
         timeline.progress(1)
-        expect(drawn?.writes.length).toBe(written)
-        // settle() no longer reaches the detached piece either.
-        drawn?.attributes.set('transform', 'kept')
+        expect(drawn.writes.length).toBe(written)
+        drawn.attributes.set('transform', 'kept')
         animator.settle()
-        expect(drawn?.attributes.get('transform')).toBe('kept')
+        expect(drawn.attributes.get('transform')).toBe('kept')
     })
 
     it('S38 R-3.14.2 a crowned seal slides in under the serf', async () => {
@@ -1443,7 +1422,9 @@ describe('R-1.1 goods between spaces and guild areas', () => {
         const { motions, tokens } = planBoardMotion(scene)
         expect(tokens.map(({ face }) => face.kind)).toEqual(['good'])
         const flight = motions.find(({ path }) => path)
-        const [start, ...rest] = flight?.path ?? []
+        const path = flight?.path
+        assertExists(path, 'R-1.1 The good flies')
+        const [start, ...rest] = path
         const end = rest.at(-1)
         const middle = rest[Math.floor(rest.length / 2) - 1]
         if (!end || !middle) {
@@ -1478,7 +1459,6 @@ describe('R-1.1 goods between spaces and guild areas', () => {
         })
         const landing = good.legs.at(-1)?.to
         expect(landing?.kind === 'board' ? guildAreaAt(landing.point) : undefined).toBe('merchant')
-        // With the East open instead, the West's pair stays the board's.
         expect(planBoardMotion({ ...scene, apart: east }).tokens).toHaveLength(1)
         const eastGoods = planFlights({ ...scene, apart: east }).flights
         expect(eastGoods.filter(({ row }) => row === 'goods')).toEqual([])
@@ -1570,13 +1550,15 @@ describe('R-4.11.1 the die, the tile and R-4.12 the dawn', () => {
             throw new Error('A dawn')
         }
         const action: BeginDawn = dawn.action
-        const rows = action.metadata?.sheet ?? []
+        const rows = action.metadata?.sheet
+        assertExists(rows, 'R-4.12 The dawn carries its sheet')
         expect(rows.length).toBeGreaterThan(1)
         const { from, to } = dawn
         expect(to.epoch).not.toBe(from.epoch)
         const { motions, tokens } = planBoardMotion({ from, to, action })
         const epoch = motions.find(({ target }) => sameTarget(target, { piece: 'epoch-marker' }))
-        expect(epoch?.duration).toBeGreaterThan(0)
+        assertExists(epoch, 'R-4.12 The epoch marker moves')
+        expect(epoch.duration).toBeGreaterThan(0)
         expect(tokens.map(({ face }) => face.kind)).toContain('glow')
         const discs = motions.filter(
             ({ target }) => 'piece' in target && target.piece.startsWith('score:')
@@ -1589,7 +1571,7 @@ describe('R-4.11.1 the die, the tile and R-4.12 the dawn', () => {
                 discs[index - 1].at + discs[index - 1].duration
             )
         }
-        expect(discs[0].at).toBeGreaterThanOrEqual((epoch?.at ?? 0) + (epoch?.duration ?? 0))
+        expect(discs[0].at).toBeGreaterThanOrEqual(epoch.at + epoch.duration)
     })
 
     it('R-4.9.2 a disloyal seat slides back from what it gained, with a rose chip', async () => {
@@ -1671,7 +1653,9 @@ describe('R-4.8.2 combat', () => {
         ])
         const rising = motions.filter(({ row, path }) => row === 'combat' && path)
         expect(rising).toHaveLength(3)
-        expect(rising[0].path?.[1].y).toBeLessThan(rising[0].path?.[0].y ?? 0)
+        const lift = rising[0].path
+        assertExists(lift, 'The chip rises along a path')
+        expect(lift[1].y).toBeLessThan(lift[0].y)
         expect(rising[2].at).toBeGreaterThan(rising[0].at)
         const fades = motions.filter(({ row, opacity }) => row === 'combat' && opacity === 0)
         expect(fades).toHaveLength(3)
@@ -1838,7 +1822,6 @@ function walkEnd({ to }: BoardChange, seat: string): Point {
     return restOf(seatScores(to), seat)
 }
 
-/** Where a seat's disc rests among these scores: fanned with any it shares a space with. */
 function restOf(scores: readonly SeatScore[], seat: string): Point {
     const disc = scoreDiscs(scores).find(({ playerId }) => playerId === seat)
     if (!disc) {

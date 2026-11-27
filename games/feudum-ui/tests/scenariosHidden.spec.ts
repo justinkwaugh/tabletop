@@ -3,12 +3,9 @@ import { ActionType, DiscardAnyTime } from '@tabletop/feudum'
 import { scenario, type ScenarioTable } from './scenarioTable.js'
 import { expectReplayLands, replayLast } from './replayWatch.js'
 
-/** The contract's Hidden information scenarios, on the real table at both widths. */
-
 const Charter = 'writ.charter.central-kingdom'
 const enlarged = (table: ScenarioTable) => table.page.locator('[data-enlarged]')
 
-/** The log, as the History tab lists it: every line a seat can read. */
 async function logText(table: ScenarioTable): Promise<string> {
     await table.press(table.page.getByRole('tab', { name: 'History' }))
     const list = table.page.locator('[data-history-list]')
@@ -18,7 +15,6 @@ async function logText(table: ScenarioTable): Promise<string> {
     return text
 }
 
-/** A press that enlarges, read, then Escape: what the enlarged layer showed. */
 async function enlargedBy(table: ScenarioTable, target: string, panelOf: string) {
     const panel = await table.seatPanel(panelOf)
     await table.press(panel.locator(target).first())
@@ -37,7 +33,6 @@ scenario(
     "S57 R-3.1, R-4.4.4, R-5.1 Others' hands and writs",
     'writs-charter-held',
     async (table) => {
-        // The owner's own panel names the kept charter and counts the one card left in hand.
         const own = await table.seatPanel('p1')
         const face = own.locator(`[data-writ-face="${Charter}"]`)
         await expect(face).toBeVisible()
@@ -112,7 +107,6 @@ scenario(
         await table.showSeat('p2')
         expect(await table.writReference()).toEqual(own)
 
-        // A writ in it enlarges with its rules note, and closes back to the reference.
         await table.press(table.page.getByRole('button', { name: 'Supply', exact: true }))
         await table.press(table.page.getByRole('button', { name: 'Writ reference', exact: true }))
         const layer = table.page.locator('[data-table-layer="writs"]')
@@ -161,7 +155,6 @@ scenario('S58 R-5-H1, R-4.6.5 Seals for everyone', 'seals-noble-push', async (ta
     await expect(held.getByRole('img', { name: "king's seal" })).toHaveCount(1)
     expect(await held.innerText()).not.toMatch(/\+\d/)
     await table.closeSeatPanel()
-    // The Noble's scrolls and the Monk's rosary: on a phone's board, behind a desk's East button.
     const sealCount = () => table.countInGuildSide('east', '[data-motion^="seal:"]')
     const beadCount = () => table.countInGuildSide('east', '[data-motion^="bead:"]')
     expect(await sealCount()).toBe(3)
@@ -183,7 +176,6 @@ scenario('S58 R-5-H1, R-4.6.5 Seals for everyone', 'seals-noble-push', async (ta
     const send = table.page.locator('[data-primary]')
     await expect(send).toHaveText("Flip 2 seals · can't be undone")
     const flights = await table.flightsOf(() => table.press(send))
-    // Both seals leave the scrolls in the one Action, and fly to the rosary.
     expect(flights.filter((flight) => flight.startsWith('seals: '))).toHaveLength(2)
     // On a phone's board the seals leave their scrolls; a desk's stand behind its East button.
     if (table.phone) {
@@ -195,7 +187,6 @@ scenario('S58 R-5-H1, R-4.6.5 Seals for everyone', 'seals-noble-push', async (ta
         )
     }
 
-    // One Action names both values; every seat's table reads the same rosary and the same line.
     await expect.poll(beadCount).toBe(before + 2)
     expect(await sealCount()).toBe(1)
     const beads = () =>

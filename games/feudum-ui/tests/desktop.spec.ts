@@ -1,16 +1,11 @@
-import type { Point } from '@tabletop/common'
+import { assertExists, type Point } from '@tabletop/common'
 import { existsSync } from 'node:fs'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './errorWatch.js'
 import { ActionType } from '@tabletop/feudum'
-import { settled } from './helpers.js'
+import { boxOf, settled } from './helpers.js'
 import { StarPath } from '../src/lib/utils/pieceShapes.js'
 import { openFixture } from './scenarioTable.js'
-
-/**
- * A desk at 1440 x 900, and a small laptop at 1280 x 720: where things stand on the real table, read
- * off the page.
- */
 
 const problems = new WeakMap<Page, string[]>()
 
@@ -33,7 +28,6 @@ const panel = (page: Page) => page.locator('[data-action-panel]')
 
 const Target = 44
 
-/** How far a press at a target's middle reaches across and down while still landing on it. */
 async function reach(target: Locator) {
     return target.evaluate((element, wanted) => {
         const { x, y, width, height } = element.getBoundingClientRect()
@@ -56,7 +50,6 @@ async function reach(target: Locator) {
     }, Target)
 }
 
-/** On a desk, opens the side a guild area stands on, unless a pick opened it already. */
 async function openSideOf(page: Page, guild: string) {
     const side = ['alchemist', 'merchant', 'farmer'].includes(guild) ? 'west' : 'east'
     if ((await page.locator(`[data-guild-view="${side}"]`).count()) === 0) {
@@ -89,19 +82,10 @@ async function openFunction(page: Page, scene: string, guild: string, fn: RegExp
     await settled(page)
 }
 
-async function rect(target: Locator) {
-    const box = await target.boundingBox()
-    if (!box) {
-        throw new Error('not on the page')
-    }
-    return box
-}
-
 function holds(box: { x: number; y: number; width: number; height: number }, { x, y }: Point) {
     return x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height
 }
 
-/** The table's first seat, whose turn it is, sends a function of its Guild card. */
 async function sentByTrader(page: Page, guildId: string, params: Record<string, unknown>) {
     await page.evaluate(
         ([type, guild, sent]) => {
@@ -114,11 +98,6 @@ async function sentByTrader(page: Page, guildId: string, params: Record<string, 
     await settled(page)
 }
 
-/**
- * What moved while `act` ran, frame by frame: each flying copy's row and where it stood first and
- * last; where each token or piece stood while it moved inside an open guild side; and how many
- * pieces in that side were hidden at once while their copies flew.
- */
 async function motionWhile(page: Page, act: () => Promise<void>) {
     await page.evaluate(() => {
         const seen = {
@@ -178,10 +157,8 @@ async function motionWhile(page: Page, act: () => Promise<void>) {
     })
 }
 
-/** A desk's guild button: "West guilds" or "East guilds". */
 /** The two guild buttons, 45 px each, and their 4 px gaps to the map: what the map gives up. */
 const Gutters = 2 * (45 + 4)
-/** The guild prints are in the folder, so the buttons carry their faces. */
 const printed = existsSync(
     new URL('../src/lib/art/supplied/board.guild.merchant.webp', import.meta.url)
 )
@@ -189,7 +166,6 @@ const printed = existsSync(
 const sideButton = (page: Page, side: 'West' | 'East') =>
     page.getByRole('button', { name: `${side} guilds`, exact: true })
 
-/** The guilds an open side shows, in order. */
 const openGuilds = (page: Page, side: 'west' | 'east') =>
     page
         .locator(`[data-guild-view="${side}"] [data-open-guild]`)
@@ -208,7 +184,7 @@ test.describe('a 1440 px desk', () => {
         const tray = page.locator('[data-card-tray="Improve"]')
         await expect(tray.locator('[data-row="Forfeit"]')).toBeVisible()
         await expect(tray.locator('[data-row^="Tend Landscape"]')).toHaveCount(0)
-        const boxes = await Promise.all((await tray.getByRole('button').all()).map(rect))
+        const boxes = await Promise.all((await tray.getByRole('button').all()).map(boxOf))
         const band = boxes.reduce((tall, box) => (box.height > tall.height ? box : tall))
         for (const box of boxes) {
             expect(box.y).toBeLessThan(band.y + band.height)
@@ -222,8 +198,8 @@ test.describe('a 1440 px desk', () => {
         await openFixture(page, 'cards-tile-gone-epoch-1')
         const toggle = page.locator('[data-symbol-key-toggle]')
         const controls = page.getByRole('button', { name: 'Enter full screen' })
-        const beside = await rect(controls)
-        const box = await rect(toggle)
+        const beside = await boxOf(controls)
+        const box = await boxOf(toggle)
         expect(box.x).toBeGreaterThanOrEqual(beside.x + beside.width)
         expect(Math.abs(box.y + box.height - (beside.y + beside.height))).toBeLessThan(8)
 
@@ -231,8 +207,8 @@ test.describe('a 1440 px desk', () => {
         const key = page.getByRole('group', { name: 'Symbol key' })
         await expect(key).toBeVisible()
         await expect(key.locator('[data-key-caption]').first()).toHaveText('Farmer')
-        const board = await rect(page.locator('[data-board-view]'))
-        const card = await rect(key)
+        const board = await boxOf(page.locator('[data-board-view]'))
+        const card = await boxOf(key)
         expect(card.y).toBeGreaterThanOrEqual(board.y - 0.5)
         expect(card.x + card.width).toBeLessThanOrEqual(board.x + board.width + 0.5)
         await page.keyboard.press('Escape')
@@ -245,21 +221,19 @@ test.describe('a 1440 px desk', () => {
         await openFixture(page, 'cards-tile-gone-epoch-1')
         await expect(page.locator('[data-margin-layer], [data-layer="margin"]')).toHaveCount(0)
 
-        // The board is its own height: the frame reaches past the surface's foot, the desk drawing the
-        // map inside the board, and the map fills the view between the guild buttons one way.
-        const surface = await rect(page.locator('[data-board-surface]'))
-        const frame = await rect(page.locator('[data-board-surface] > svg').first())
-        const row = await rect(page.locator('[data-board-row]'))
-        const view = await rect(page.locator('[data-board-view]'))
+        const surface = await boxOf(page.locator('[data-board-surface]'))
+        const frame = await boxOf(page.locator('[data-board-surface] > svg').first())
+        const row = await boxOf(page.locator('[data-board-row]'))
+        const view = await boxOf(page.locator('[data-board-view]'))
         expect(frame.y + frame.height).toBeGreaterThanOrEqual(surface.y + surface.height - 1)
         expect(Math.abs(row.height - surface.height)).toBeLessThan(1)
         expect(
             Math.max(row.width / (view.width - Gutters), row.height / view.height)
         ).toBeGreaterThan(0.97)
 
-        const key = await rect(page.locator('[data-symbol-key-toggle]'))
+        const key = await boxOf(page.locator('[data-symbol-key-toggle]'))
         const toggle = page.getByRole('button', { name: 'Supply' })
-        const box = await rect(toggle)
+        const box = await boxOf(toggle)
         expect(box.x).toBeGreaterThanOrEqual(key.x + key.width)
         expect(Math.abs(box.y + box.height - (key.y + key.height))).toBeLessThan(2)
 
@@ -278,7 +252,7 @@ test.describe('a 1440 px desk', () => {
             await expect(card.getByRole('group', { name })).toBeVisible()
         }
         await expect(card.locator('[data-general-count="haversack-iron"]')).toHaveText(/^[0-9]+$/)
-        const open = await rect(card)
+        const open = await boxOf(card)
         expect(open.y).toBeGreaterThanOrEqual(view.y - 0.5)
         expect(open.x + open.width).toBeLessThanOrEqual(view.x + view.width + 0.5)
 
@@ -298,21 +272,18 @@ test.describe('a 1440 px desk', () => {
     }) => {
         await openFixture(page, 'seats-four-mid-game')
         await settled(page)
-        const strip = await rect(page.locator('[data-guild-strip]'))
-        const view = await rect(page.locator('[data-board-view]'))
-        const zoom = await rect(page.getByRole('button', { name: 'Zoom in' }))
-        const key = await rect(page.locator('[data-symbol-key-toggle]'))
+        const strip = await boxOf(page.locator('[data-guild-strip]'))
+        const view = await boxOf(page.locator('[data-board-view]'))
+        const zoom = await boxOf(page.getByRole('button', { name: 'Zoom in' }))
+        const key = await boxOf(page.locator('[data-symbol-key-toggle]'))
         const stripFoot = strip.y + strip.height
-        // The row stands in the band under the strip: below it, and no further down than the band,
-        // 128 board units scaled with the map.
-        const scale = (await rect(page.locator('[data-board-surface]'))).width / 1598
+        // The band under the strip is 128 board units, scaled with the map.
+        const scale = (await boxOf(page.locator('[data-board-surface]'))).width / 1598
         expect(zoom.y).toBeGreaterThanOrEqual(stripFoot)
         expect(key.y + key.height - stripFoot).toBeLessThan(128 * scale + 2)
-        // The board's view ends with the band, so the row is the last thing in it.
         expect(Math.abs(view.y + view.height - (key.y + key.height))).toBeLessThan(8)
-        // The map takes the column's width less the two guild buttons and their gaps, or a few
-        // pixels less where the column's height binds first.
-        const surface = await rect(page.locator('[data-board-surface]'))
+        // A few pixels less where the column's height binds first.
+        const surface = await boxOf(page.locator('[data-board-surface]'))
         expect(surface.width).toBeLessThanOrEqual(view.width - Gutters + 1)
         expect(surface.width).toBeGreaterThan(view.width - Gutters - 12)
     })
@@ -324,13 +295,12 @@ test.describe('a 1440 px desk', () => {
         await settled(page)
         const surface = page.locator('[data-board-surface]')
         expect(await surface.getAttribute('viewBox')).toBe('452 60 1598 833')
-        const map = await rect(surface)
-        const view = await rect(page.locator('[data-board-view]'))
-        // The freed width goes to the map, less the buttons: about 998 x 520 at 1440 x 900.
+        const map = await boxOf(surface)
+        const view = await boxOf(page.locator('[data-board-view]'))
         expect(Math.abs(map.width - 998)).toBeLessThan(2)
         expect(Math.abs(map.height - 520)).toBeLessThan(2)
-        const west = await rect(sideButton(page, 'West'))
-        const east = await rect(sideButton(page, 'East'))
+        const west = await boxOf(sideButton(page, 'West'))
+        const east = await boxOf(sideButton(page, 'East'))
         for (const button of [west, east]) {
             expect(Math.abs(button.width - 45)).toBeLessThan(1)
             expect(Math.abs(button.height - map.height)).toBeLessThan(1.5)
@@ -355,7 +325,6 @@ test.describe('a 1440 px desk', () => {
         for (const side of ['West', 'East'] as const) {
             await expect(sideButton(page, side)).toHaveAttribute('aria-expanded', 'false')
         }
-        // No score track and no ring print: the scores are the seat panels' and the zoom row's.
         await expect(page.locator('[data-score-space], [data-score-ring]')).toHaveCount(0)
         const ringImages = await page.evaluate(
             () =>
@@ -364,22 +333,19 @@ test.describe('a 1440 px desk', () => {
                 ).length
         )
         expect(ringImages).toBe(0)
-        // One view: no guild area on the board and no focus buttons.
         await expect(page.locator('[data-board-surface] [data-guild]')).toHaveCount(0)
         await expect(page.locator('[data-guild-view]')).toHaveCount(0)
         await expect(page.getByRole('group', { name: 'Focus the board' })).toHaveCount(0)
         await expect(page.getByRole('button', { name: 'Whole board', exact: true })).toHaveCount(0)
         await expect(page.getByRole('button', { name: 'Map', exact: true })).toHaveCount(0)
-        // The standings' strip stands under the map, across its width.
-        const strip = await rect(page.locator('[data-guild-strip]'))
+        const strip = await boxOf(page.locator('[data-guild-strip]'))
         expect(Math.abs(strip.x - map.x)).toBeLessThan(2)
         expect(Math.abs(strip.width - map.width)).toBeLessThan(2)
         expect(strip.y).toBeGreaterThanOrEqual(map.y + map.height - 1)
-        // Zoom and pan still work on the map, and the buttons stay at its rest.
         await page.getByRole('button', { name: 'Zoom in' }).click()
         await settled(page)
-        expect((await rect(surface)).width).toBeGreaterThan(map.width)
-        expect(await rect(sideButton(page, 'West'))).toEqual(west)
+        expect((await boxOf(surface)).width).toBeGreaterThan(map.width)
+        expect(await boxOf(sideButton(page, 'West'))).toEqual(west)
     })
 
     test('Contract, Desk layout: each guild button is wood with a gold edge, its label in the title font, and under it its side’s three faces, upright; the label stays its name', async ({
@@ -422,11 +388,10 @@ test.describe('a 1440 px desk', () => {
             expect(look.ink).toBe('rgb(239, 227, 200)')
             expect(look.shadow).not.toBe('none')
 
-            const box = await rect(button)
-            const label = await rect(button.locator('[data-side-label]'))
+            const box = await boxOf(button)
+            const label = await boxOf(button.locator('[data-side-label]'))
             const faces = button.locator('[data-guild-face]')
             if (!printed) {
-                // With no prints the button keeps its wood and label, centred, and draws no face.
                 await expect(faces).toHaveCount(0)
                 const above = label.y - box.y
                 const below = box.y + box.height - (label.y + label.height)
@@ -437,7 +402,6 @@ test.describe('a 1440 px desk', () => {
                 'aria-hidden',
                 'true'
             )
-            // Each face is cropped from its guild's own print.
             expect(
                 await faces.evaluateAll((all) =>
                     all.map((face) => [
@@ -449,11 +413,10 @@ test.describe('a 1440 px desk', () => {
                 )
             ).toEqual(Faces[side].map((guild) => [guild, guild]))
             const rings = await Promise.all(
-                (await button.locator('[data-face-ring]').all()).map((ring) => rect(ring))
+                (await button.locator('[data-face-ring]').all()).map((ring) => boxOf(ring))
             )
             expect(rings).toHaveLength(3)
-            // Each a 36 px face in its 2 px gold ring, centred across the button: 22 px under the
-            // label, 10 px apart.
+            // A 36 px face in its 2 px ring.
             let above = label.y + label.height
             for (const [index, ring] of rings.entries()) {
                 expect(Math.abs(ring.width - 40)).toBeLessThan(1)
@@ -462,13 +425,11 @@ test.describe('a 1440 px desk', () => {
                 expect(Math.abs(ring.y - above - (index === 0 ? 22 : 10))).toBeLessThan(1.5)
                 above = ring.y + ring.height
             }
-            // The label and the faces stand centred down the button as one group.
             const top = label.y - box.y
             const foot = box.y + box.height - above
             expect(Math.abs(top - foot)).toBeLessThan(2)
         }
 
-        // At rest a guild print is drawn only in its button's face: six prints, one file each.
         const drawn = await page.evaluate(() => {
             const images = [...document.querySelectorAll('image, img')].filter((image) =>
                 (image.getAttribute('href') ?? image.getAttribute('src') ?? '').includes(
@@ -484,7 +445,6 @@ test.describe('a 1440 px desk', () => {
             printed ? { drawn: 6, inFaces: 6, fetched: 6 } : { drawn: 0, inFaces: 0, fetched: 0 }
         )
 
-        // Open, the button's edge is light gold and it glows; a keyboard focus ring shows.
         const west = sideButton(page, 'West')
         await west.click()
         await settled(page)
@@ -508,7 +468,7 @@ test.describe('a 1440 px desk', () => {
     }) => {
         await openFixture(page, 'seats-four-mid-game')
         await settled(page)
-        const map = await rect(page.locator('[data-board-surface]'))
+        const map = await boxOf(page.locator('[data-board-surface]'))
         const west = sideButton(page, 'West')
         const east = sideButton(page, 'East')
 
@@ -517,7 +477,7 @@ test.describe('a 1440 px desk', () => {
         await expect(west).toHaveAttribute('aria-expanded', 'true')
         const westView = page.locator('[data-guild-view="west"]')
         await expect(westView).toBeVisible()
-        const view = await rect(westView)
+        const view = await boxOf(westView)
         expect(Math.abs(view.x - map.x)).toBeLessThan(1)
         expect(Math.abs(view.width - map.width)).toBeLessThan(1)
         expect(Math.abs(view.height - map.height)).toBeLessThan(1)
@@ -525,8 +485,8 @@ test.describe('a 1440 px desk', () => {
         let last: { x: number; y: number; width: number; height: number } | undefined
         for (const guild of ['alchemist', 'merchant', 'farmer']) {
             const area = westView.locator(`[data-open-guild="${guild}"]`)
-            const box = await rect(area)
-            // As large as the map's box allows: about 314 x 444 at 1440 x 900, 2.5 times the board's.
+            const box = await boxOf(area)
+            // As large as the map's box allows, 2.5 times the board's.
             expect(Math.abs(box.width - 314)).toBeLessThan(2)
             expect(Math.abs(box.height - 444)).toBeLessThan(2)
             expect(box.x).toBeGreaterThanOrEqual(map.x)
@@ -538,7 +498,6 @@ test.describe('a 1440 px desk', () => {
                 expect(Math.abs(box.y - last.y)).toBeLessThan(1)
             }
             last = box
-            // Upright: a west area turned a quarter clockwise, and live with its state.
             await expect(area.locator('[data-upright-turned]')).toHaveAttribute(
                 'style',
                 /rotate\(90deg\)/
@@ -568,12 +527,10 @@ test.describe('a 1440 px desk', () => {
         await page.locator('[data-guild-scrim]').click({ position: { x: 4, y: 4 } })
         await expect(page.locator('[data-guild-view]')).toHaveCount(0)
 
-        // Keyboard reachable.
         await west.focus()
         await page.keyboard.press('Enter')
         await expect(westView).toBeVisible()
 
-        // A press on a guild's print enlarges it, over the view; Escape closes the card first.
         await westView
             .locator('[data-enlarge="Merchant guild"]')
             .click({ position: { x: 12, y: 12 } })
@@ -628,15 +585,14 @@ test.describe('a 1440 px desk', () => {
         await expect(westView).toHaveCount(0)
         await expect(sideButton(page, 'West').locator('[data-lit-dot]')).toHaveCount(1)
 
-        // Opened again, a lit area is pressed there and its popup stands beside it.
         await sideButton(page, 'West').click()
         await settled(page)
         await westView.locator('[data-pick="guild:merchant"] [role="button"]').click()
         await settled(page)
         const popup = page.locator('[data-board-popup="guild:merchant"]')
         await expect(popup).toBeVisible()
-        const merchant = await rect(westView.locator('[data-open-guild="merchant"]'))
-        expect((await rect(popup)).x).toBeGreaterThanOrEqual(merchant.x + merchant.width - 2)
+        const merchant = await boxOf(westView.locator('[data-open-guild="merchant"]'))
+        expect((await boxOf(popup)).x).toBeGreaterThanOrEqual(merchant.x + merchant.width - 2)
     })
 
     test('Contract, Desk layout: a good leaving an open side flies from its place in the upright area', async ({
@@ -646,7 +602,7 @@ test.describe('a 1440 px desk', () => {
         await settled(page)
         await sideButton(page, 'West').click()
         await settled(page)
-        const area = await rect(page.locator('[data-open-guild="merchant"]'))
+        const area = await boxOf(page.locator('[data-open-guild="merchant"]'))
         const seen = await motionWhile(page, () =>
             sentByTrader(page, 'merchant', { goods: ['iron', 'iron'] })
         )
@@ -655,7 +611,6 @@ test.describe('a 1440 px desk', () => {
         for (const { first } of goods) {
             expect(holds(area, first), JSON.stringify({ area, first })).toBe(true)
         }
-        // Each leaves from its own good, which hides while it flies.
         expect(seen.hiddenInView).toBeGreaterThanOrEqual(2)
     })
 
@@ -664,14 +619,13 @@ test.describe('a 1440 px desk', () => {
     }) => {
         await openFixture(page, 'guild-merchant-trade-watched')
         await settled(page)
-        const button = await rect(sideButton(page, 'West'))
+        const button = await boxOf(sideButton(page, 'West'))
         const seen = await motionWhile(page, () =>
             sentByTrader(page, 'merchant', { goods: ['iron', 'iron'] })
         )
         const goods = seen.flights.filter(({ row }) => row === 'goods')
         expect(goods).toHaveLength(2)
         for (const { first } of goods) {
-            // At the button's outer edge, where the board view ends.
             expect(Math.abs(first.x - button.x), JSON.stringify({ button, first })).toBeLessThan(6)
         }
     })
@@ -683,7 +637,7 @@ test.describe('a 1440 px desk', () => {
         await settled(page)
         await sideButton(page, 'East').click()
         await settled(page)
-        const area = await rect(page.locator('[data-open-guild="knight"]'))
+        const area = await boxOf(page.locator('[data-open-guild="knight"]'))
         const deploy = await page.evaluate(() => {
             const { host } = window.feudumFixture
             const [trader] = host.order
@@ -694,12 +648,10 @@ test.describe('a 1440 px desk', () => {
         const seen = await motionWhile(page, () =>
             sentByTrader(page, 'knight', { monster: 'behemoth', deploySpaceId: deploy })
         )
-        // The board's own motion: the top marker onto the behemoth's icon, inside the open area.
         expect(seen.movingInView.length).toBeGreaterThan(0)
         for (const at of seen.movingInView) {
             expect(holds(area, at), JSON.stringify({ area, at })).toBe(true)
         }
-        // The flight layer's: the rest leave from their places in the upright area, hidden as they go.
         const markers = seen.flights.filter(({ row }) => row === 'markers')
         expect(markers.length).toBeGreaterThan(0)
         for (const { first } of markers) {
@@ -722,12 +674,11 @@ test.describe('a 1440 px desk', () => {
         for (const side of ['West', 'East'] as const) {
             const dot = sideButton(page, side).locator('[data-lit-dot]')
             await expect(dot).toHaveCount(1)
-            // The dot stands clear of the label and of every face.
-            const at = await rect(dot)
+            const at = await boxOf(dot)
             for (const part of await sideButton(page, side)
                 .locator('[data-side-label], [data-face-ring]')
                 .all()) {
-                const box = await rect(part)
+                const box = await boxOf(part)
                 const apart =
                     at.y + at.height <= box.y ||
                     box.y + box.height <= at.y ||
@@ -755,10 +706,9 @@ test.describe('a 1440 px desk', () => {
         expect(
             await entries.evaluateAll((all) => all.map((one) => one.getAttribute('data-score-of')))
         ).toEqual(seats)
-        // In the zoom row, after Supply, inside the view.
-        const lineBox = await rect(line)
-        const supply = await rect(page.locator('[data-supply-toggle]'))
-        const view = await rect(page.locator('[data-board-view]'))
+        const lineBox = await boxOf(line)
+        const supply = await boxOf(page.locator('[data-supply-toggle]'))
+        const view = await boxOf(page.locator('[data-board-view]'))
         expect(lineBox.x).toBeGreaterThan(supply.x + supply.width)
         expect(lineBox.x + lineBox.width).toBeLessThanOrEqual(view.x + view.width)
         expect(
@@ -766,7 +716,8 @@ test.describe('a 1440 px desk', () => {
         ).toBeLessThan(4)
         await expect(page.locator('[data-score-leader]')).toHaveCount(0)
 
-        const seat = seats[0] ?? ''
+        const [seat] = seats
+        assertExists(seat, 'The fixture seats a first player')
         await panel(page).locator('[data-cards] [data-row="Defend"] button').first().click()
         const score = page.locator(`[data-seat-panel="${seat}"] [data-seat-score]`)
         await page.evaluate(() => {
@@ -787,10 +738,11 @@ test.describe('a 1440 px desk', () => {
         await expect(score).toHaveAttribute('data-seat-score', '1')
         const path = await page.evaluate(() => Reflect.get(window, 'scoreFlight') as Point[])
         expect(path.length).toBeGreaterThan(2)
-        const landing = path[path.length - 1]
-        const target = await rect(score)
-        expect(Math.abs((landing?.x ?? 0) - (target.x + target.width / 2))).toBeLessThan(24)
-        expect(Math.abs((landing?.y ?? 0) - (target.y + target.height / 2))).toBeLessThan(24)
+        const landing = path.at(-1)
+        assertExists(landing, 'The score flies')
+        const target = await boxOf(score)
+        expect(Math.abs(landing.x - (target.x + target.width / 2))).toBeLessThan(24)
+        expect(Math.abs(landing.y - (target.y + target.height / 2))).toBeLessThan(24)
 
         const mine = line.locator(`[data-score-of="${seat}"]`)
         await expect(mine).toHaveAttribute('data-score', '1')
@@ -818,10 +770,10 @@ test.describe('a 1440 px desk', () => {
         const rows = panel(page).locator('[data-rows="goods"] [data-row]')
         await expect(rows).toHaveCount(5)
         const view = page.viewportSize()!
-        const area = await rect(panel(page))
+        const area = await boxOf(panel(page))
         for (const row of await rows.all()) {
             await expect(row).toBeVisible()
-            const box = await rect(row)
+            const box = await boxOf(row)
             expect(box.x).toBeGreaterThanOrEqual(Math.max(0, area.x) - 0.5)
             expect(box.x + box.width).toBeLessThanOrEqual(
                 Math.min(view.width, area.x + area.width) + 0.5
@@ -837,8 +789,8 @@ test.describe('a 1440 px desk', () => {
         await expect(charter).toHaveCount(1)
         const score = charter.locator('[data-charter-score]')
         await expect(score).toHaveText('5 vp')
-        const face = await rect(charter.locator('svg').first())
-        expect((await rect(score)).y).toBeGreaterThanOrEqual(face.y + face.height - 1)
+        const face = await boxOf(charter.locator('svg').first())
+        expect((await boxOf(score)).y).toBeGreaterThanOrEqual(face.y + face.height - 1)
     })
 
     test('S68 R-4.6.5 each Knight row press reaches 44 px across, over its printed row', async ({
@@ -851,15 +803,14 @@ test.describe('a 1440 px desk', () => {
             const { across, down } = await reach(press)
             expect(across).toBeGreaterThanOrEqual(Target)
             expect(down).toBeGreaterThanOrEqual(Target)
-            const box = await rect(press)
-            const row = await rect(press.locator('.ring'))
+            const box = await boxOf(press)
+            const row = await boxOf(press.locator('.ring'))
             expect(box.x).toBeLessThanOrEqual(row.x + 0.5)
             expect(box.x + box.width).toBeGreaterThanOrEqual(row.x + row.width - 0.5)
         }
     })
 })
 
-/** The game column holding the board view: how far its content runs past its height, and its foot. */
 async function columnOf(page: Page) {
     return page.locator('[data-board-view]').evaluate((view) => {
         let column = view.parentElement
@@ -893,31 +844,29 @@ for (const { handLayout, ...viewport } of [
             await settled(page)
             const column = await columnOf(page)
             expect(column.over).toBeLessThanOrEqual(1)
-            const zoom = await rect(page.getByRole('button', { name: 'Zoom in' }))
-            const key = await rect(page.locator('[data-symbol-key-toggle]'))
-            // The shrink applies in either layout: the strip under the map, or, where the height
-            // left binds the map, the side column, its six standings over the zoom row.
+            const zoom = await boxOf(page.getByRole('button', { name: 'Zoom in' }))
+            const key = await boxOf(page.locator('[data-symbol-key-toggle]'))
             const side = page.locator('[data-desk-column]')
             await expect(page.locator('[data-board-view]')).toHaveAttribute(
                 'data-desk-layout',
                 handLayout
             )
             if (handLayout === 'column') {
-                const box = await rect(side)
+                const box = await boxOf(side)
                 expect(box.y + box.height).toBeLessThanOrEqual(zoom.y)
                 const rails = await columnRails(page)
                 expect(rails).toHaveLength(6)
                 expect(rails.at(-1)!.box.bottom).toBeLessThanOrEqual(box.y + box.height + 0.5)
                 expect((await overflowOf(page)).side).toBe(0)
             } else {
-                const strip = await rect(page.locator('[data-guild-strip]'))
+                const strip = await boxOf(page.locator('[data-guild-strip]'))
                 expect(strip.y + strip.height).toBeLessThanOrEqual(zoom.y)
             }
             expect(key.y + key.height).toBeLessThanOrEqual(column.foot + 0.5)
-            // R-1.2 Whole: smaller, the map keeps its shape, the guild buttons at its sides.
-            const surface = await rect(page.locator('[data-board-surface]'))
+            // R-1.2
+            const surface = await boxOf(page.locator('[data-board-surface]'))
             expect(surface.width / surface.height).toBeCloseTo(1598 / 833, 1)
-            const east = await rect(page.locator('[data-guild-side="east"]'))
+            const east = await boxOf(page.locator('[data-guild-side="east"]'))
             expect(Math.abs(east.height - surface.height)).toBeLessThan(1.5)
             expect(Math.abs(east.x - (surface.x + surface.width) - 4)).toBeLessThan(1)
         })
@@ -927,15 +876,14 @@ for (const { handLayout, ...viewport } of [
         }) => {
             await openFixture(page, 'seats-four-mid-game')
             await settled(page)
-            const surface = await rect(page.locator('[data-board-surface]'))
-            const view = await rect(page.locator('[data-board-view]'))
+            const surface = await boxOf(page.locator('[data-board-surface]'))
+            const view = await boxOf(page.locator('[data-board-view]'))
             const column = await columnOf(page)
-            // The width binds, or the column's height does and the view reaches its foot.
             const across = Math.abs(surface.width - (view.width - Gutters)) < 2
             const down = Math.abs(view.y + view.height - column.foot) < 2
             expect(across || down).toBe(true)
             expect(column.over).toBeLessThanOrEqual(1)
-            const key = await rect(page.locator('[data-symbol-key-toggle]'))
+            const key = await boxOf(page.locator('[data-symbol-key-toggle]'))
             expect(key.y + key.height).toBeLessThanOrEqual(column.foot + 0.5)
         })
 
@@ -944,12 +892,12 @@ for (const { handLayout, ...viewport } of [
         }) => {
             await openFixture(page, 'cards-migrate')
             await settled(page)
-            const area = await rect(page.locator('[data-action-cap]'))
+            const area = await boxOf(page.locator('[data-action-cap]'))
             expect(area.height).toBeLessThanOrEqual(124)
             const cards = page.locator('[data-cards="hand"] [data-row]')
             await expect(cards).toHaveCount(4)
             for (const card of await cards.all()) {
-                const face = await rect(card.locator('button').first())
+                const face = await boxOf(card.locator('button').first())
                 expect(face.width).toBeGreaterThanOrEqual(Target)
                 expect(face.height).toBeGreaterThanOrEqual(Target)
                 await expect(card.locator('[data-enlarge]')).toHaveCount(1)
@@ -960,14 +908,13 @@ for (const { handLayout, ...viewport } of [
             await openFixture(page, 'hands-first-sulfur')
             await expect(page.locator('[data-hand-tray]')).toBeVisible()
             await settled(page)
-            const tray = await rect(page.locator('[data-hand-tray]'))
+            const tray = await boxOf(page.locator('[data-hand-tray]'))
             expect(Math.abs(tray.height - 206)).toBeLessThanOrEqual(2)
             expect(Math.abs(tray.width - 368)).toBeLessThanOrEqual(2)
         })
     })
 }
 
-/** Whether anything runs past the page, the game column or the side column, which would scroll. */
 async function overflowOf(page: Page) {
     const column = await columnOf(page)
     const rest = await page.evaluate(() => {
@@ -982,7 +929,7 @@ async function overflowOf(page: Page) {
     return { ...rest, column: column.over }
 }
 
-/** Which layout the desk shows, read over several frames so a flicker between the two shows. */
+/** Read over several frames, so a flicker between the two layouts shows. */
 async function layoutsOver(page: Page, frames: number) {
     return page.evaluate(async (count) => {
         const seen = new Set<string>()
@@ -1000,7 +947,6 @@ async function layoutsOver(page: Page, frames: number) {
     }, frames)
 }
 
-/** The standings in the side column, in the page's order, with their boxes. */
 async function columnRails(page: Page) {
     return page.locator('[data-desk-column] [data-guild-rail]').evaluateAll((rails) =>
         rails.map((rail) => ({
@@ -1021,23 +967,20 @@ test.describe('a 1850 x 880 desk, where the map’s height binds', () => {
         await expect(page.locator('[data-guild-strip]')).toHaveCount(0)
         const side = page.locator('[data-desk-column]')
         await expect(side).toBeVisible()
-        const map = await rect(page.locator('[data-board-surface]'))
-        const view = await rect(page.locator('[data-board-view]'))
-        const panelBox = await rect(page.locator('[data-turn-controls]'))
-        const east = await rect(sideButton(page, 'East'))
-        const box = await rect(side)
-        // About 1144 x 596: the room's width less the two buttons, the gap and the column; it would
-        // be 1007 x 525 with the strip under it.
+        const map = await boxOf(page.locator('[data-board-surface]'))
+        const view = await boxOf(page.locator('[data-board-view]'))
+        const panelBox = await boxOf(page.locator('[data-turn-controls]'))
+        const east = await boxOf(sideButton(page, 'East'))
+        const box = await boxOf(side)
+        // The room's width less the two buttons, the gap and the column; 1007 x 525 with the strip.
         expect(Math.abs(map.width - 1144)).toBeLessThan(2)
         expect(Math.abs(map.height - 596)).toBeLessThan(2)
         expect(Math.abs(map.y - view.y)).toBeLessThan(1)
         expect(Math.abs(east.height - map.height)).toBeLessThan(1.5)
-        // The board view stays left-aligned with the panel, and ends with the column.
         expect(Math.abs(view.x - panelBox.x)).toBeLessThan(1)
         expect(Math.abs(box.x - (east.x + east.width) - 8)).toBeLessThan(1.5)
         expect(Math.abs(box.width - 256)).toBeLessThan(1)
         expect(Math.abs(view.x + view.width - (box.x + box.width))).toBeLessThan(1)
-        // Top to bottom: the six standings one a row, West then East, as the strip orders them.
         const rails = await columnRails(page)
         expect(rails.map(({ guild }) => guild)).toEqual([
             'alchemist',
@@ -1054,11 +997,10 @@ test.describe('a 1850 x 880 desk, where the map’s height binds', () => {
                 expect(rail.y).toBeGreaterThanOrEqual(rails[index - 1]!.box.bottom - 0.5)
             }
         }
-        // Then the score line, then Key, Supply and the zoom buttons along the column's foot.
-        const score = await rect(page.locator('[data-score-line]'))
-        const key = await rect(page.locator('[data-symbol-key-toggle]'))
-        const supply = await rect(page.locator('[data-supply-toggle]'))
-        const zoom = await rect(page.getByRole('button', { name: 'Zoom in' }))
+        const score = await boxOf(page.locator('[data-score-line]'))
+        const key = await boxOf(page.locator('[data-symbol-key-toggle]'))
+        const supply = await boxOf(page.locator('[data-supply-toggle]'))
+        const zoom = await boxOf(page.getByRole('button', { name: 'Zoom in' }))
         expect(score.y).toBeGreaterThanOrEqual(rails.at(-1)!.box.bottom - 0.5)
         expect(key.y).toBeGreaterThanOrEqual(score.y + score.height - 0.5)
         for (const part of [score, key, supply, zoom]) {
@@ -1068,7 +1010,6 @@ test.describe('a 1850 x 880 desk, where the map’s height binds', () => {
         expect(supply.x).toBeGreaterThan(key.x)
         expect(zoom.x).toBeGreaterThan(supply.x + supply.width)
         expect(Math.abs(key.y + key.height - (view.y + view.height))).toBeLessThan(1)
-        // Nothing runs past the page, the game column or the side column.
         expect(await overflowOf(page)).toEqual({ down: 0, across: 0, side: 0, column: 0 })
     })
 
@@ -1077,9 +1018,9 @@ test.describe('a 1850 x 880 desk, where the map’s height binds', () => {
     }) => {
         await openFixture(page, 'standings-five-seats')
         await settled(page)
-        const box = await rect(page.locator('[data-desk-column]'))
-        const map = await rect(page.locator('[data-board-surface]'))
-        // About 1056 x 550: a column of two 170 px standings a row is wider.
+        const box = await boxOf(page.locator('[data-desk-column]'))
+        const map = await boxOf(page.locator('[data-board-surface]'))
+        // A column of two 170 px standings a row is wider.
         expect(Math.abs(map.width - 1056)).toBeLessThan(2)
         expect(Math.abs(box.width - 344)).toBeLessThan(1)
         const rails = await columnRails(page)
@@ -1094,9 +1035,8 @@ test.describe('a 1850 x 880 desk, where the map’s height binds', () => {
         }
         expect(at('merchant').y).toBeGreaterThanOrEqual(at('alchemist').bottom - 0.5)
         expect(at('farmer').y).toBeGreaterThanOrEqual(at('merchant').bottom - 0.5)
-        // At their own size, each holding its five seats' lines.
         expect(Math.abs(at('alchemist').width - 170)).toBeLessThan(1)
-        const score = await rect(page.locator('[data-score-line]'))
+        const score = await boxOf(page.locator('[data-score-line]'))
         expect(score.y).toBeGreaterThanOrEqual(at('farmer').bottom - 0.5)
         expect(await page.locator('[data-desk-column] [data-score-of]').count()).toBe(5)
         expect(await overflowOf(page)).toEqual({ down: 0, across: 0, side: 0, column: 0 })
@@ -1121,23 +1061,23 @@ test.describe('a 1850 x 880 desk, where the map’s height binds', () => {
     }) => {
         await openFixture(page, 'guild-pick')
         await settled(page)
-        const map = await rect(page.locator('[data-board-surface]'))
+        const map = await boxOf(page.locator('[data-board-surface]'))
         await sideButton(page, 'West').click()
         await settled(page)
-        const open = await rect(page.locator('[data-guild-view="west"]'))
+        const open = await boxOf(page.locator('[data-guild-view="west"]'))
         expect(Math.abs(open.x - map.x)).toBeLessThan(1)
         expect(Math.abs(open.width - map.width)).toBeLessThan(1)
         await expect(page.locator('[data-desk-column]')).toBeVisible()
         await page.keyboard.press('Escape')
         await settled(page)
         await page.locator('[data-symbol-key-toggle]').click()
-        const card = await rect(page.locator('#feudum-symbol-key'))
-        const view = await rect(page.locator('[data-board-view]'))
+        const card = await boxOf(page.locator('#feudum-symbol-key'))
+        const view = await boxOf(page.locator('[data-board-view]'))
         expect(card.x).toBeGreaterThanOrEqual(view.x - 0.5)
         expect(card.x + card.width).toBeLessThanOrEqual(view.x + view.width + 0.5)
         expect(card.y).toBeGreaterThanOrEqual(view.y - 0.5)
         expect(card.y + card.height).toBeLessThanOrEqual(
-            (await rect(page.locator('[data-symbol-key-toggle]'))).y + 0.5
+            (await boxOf(page.locator('[data-symbol-key-toggle]'))).y + 0.5
         )
     })
 })
@@ -1152,12 +1092,12 @@ test.describe('a 1440 x 900 desk, where the map’s width binds', () => {
         await settled(page)
         await expect(page.locator('[data-desk-column]')).toHaveCount(0)
         await expect(page.locator('[data-guild-strip]')).toBeVisible()
-        const map = await rect(page.locator('[data-board-surface]'))
-        const view = await rect(page.locator('[data-board-view]'))
+        const map = await boxOf(page.locator('[data-board-surface]'))
+        const view = await boxOf(page.locator('[data-board-view]'))
         expect(Math.abs(map.width - 998)).toBeLessThan(2)
         expect(Math.abs(map.height - 520)).toBeLessThan(2)
         expect(Math.abs(view.width - 1096)).toBeLessThan(1)
-        const zoom = await rect(page.getByRole('button', { name: 'Zoom in' }))
+        const zoom = await boxOf(page.getByRole('button', { name: 'Zoom in' }))
         expect(zoom.x).toBeLessThan(view.x + 60)
         expect(await layoutsOver(page, 20)).toEqual(['strip'])
         expect(await overflowOf(page)).toEqual({ down: 0, across: 0, side: 0, column: 0 })

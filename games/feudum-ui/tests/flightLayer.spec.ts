@@ -54,7 +54,6 @@ const boxOf = (page: Page, selector: string) =>
 
 const flying = (frames: readonly FlightFrame[]) => frames.filter(({ copies }) => copies.length > 0)
 
-/** No frame paints a piece gone with nothing in its place, or a piece twice. */
 function expectNothingLost(frames: readonly FlightFrame[]) {
     for (const frame of frames) {
         if (frame.hidden.length > 0) {

@@ -355,7 +355,8 @@ describe('the real session: S1, goods with the sulfur destination (R-1.4.8)', ()
 
     it('another seat sees counts and the waiting line, and has no draft', async () => {
         const table = openTable()
-        const waiting = table.order.find((id) => id !== table.setupSeat) ?? ''
+        const waiting = table.order.find((id) => id !== table.setupSeat)
+        assertExists(waiting, 'The table has a second seat')
         const session = await table.openSeat(waiting)
 
         session.pressStartingGood('iron')
@@ -570,7 +571,8 @@ describe('the real session: S2 and S3, the starting pawn (R-1.4.9, R-4.5)', () =
     it('another seat has no press', async () => {
         const table = openTable()
         await atPawns(table)
-        const waiting = table.order.find((id) => id !== table.setupSeat) ?? ''
+        const waiting = table.order.find((id) => id !== table.setupSeat)
+        assertExists(waiting, 'The table has a second seat')
         const session = await table.openSeat(waiting)
 
         await session.pressStartingSpace(DESERT_3)

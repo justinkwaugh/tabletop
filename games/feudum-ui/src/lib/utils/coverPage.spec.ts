@@ -5,7 +5,6 @@ import { BoxFrontTitle, CoverSize, TitleMargin, coverPlacement, coverSvg } from 
 const token = (name: string) => `#${name.length.toString(16).padStart(6, '0')}`
 const href = 'data:image/png;base64,AAAA'
 
-/** The rulebook's cover page: its printed title lies between 55 % and 68 % down. */
 const RulebookCover = { width: 613, height: 859 }
 const RulebookTitle = { top: 0.55, bottom: 0.68 }
 
@@ -37,13 +36,11 @@ describe('the cover page', () => {
             const [x, y, width, height] = image!.slice(1).map(Number)
             return { x, y, width, height }
         }
-        // Wider than the page: it fills the height and loses equal strips at the sides.
         const wide = placed({ width: 1200, height: 600 })
         expect(wide.y).toBe(0)
         expect(wide.height).toBeCloseTo(CoverSize.height, 9)
         expect(wide.width).toBeCloseTo(CoverSize.height * 2, 9)
         expect(wide.x).toBeCloseTo((CoverSize.width - wide.width) / 2, 9)
-        // Taller than the page: it fills the width and loses equal strips above and below.
         const tall = placed(RulebookCover)
         expect(tall.x).toBe(0)
         expect(tall.width).toBeCloseTo(CoverSize.width, 9)

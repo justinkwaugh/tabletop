@@ -1,4 +1,4 @@
-import type { Point } from '@tabletop/common'
+import { assertExists, type Point } from '@tabletop/common'
 import type { Page } from '@playwright/test'
 import { expect, test } from './errorWatch.js'
 import type {
@@ -10,9 +10,8 @@ import type {
 import { settled } from './helpers.js'
 
 /**
- * Motion on the real table: every animation frame's piece, read back in the board's own coordinates,
- * so a framed phone reads the same as the desk. The session specs prove the plan and its timing; this
- * proves what paints, that the gate is up meanwhile and down after, and that nothing stays behind.
+ * The session specs prove the plan and its timing; these prove what paints, read in board units so a
+ * framed phone reads as the desk.
  */
 
 declare global {
@@ -67,7 +66,6 @@ type Placed = MotionFrame & Point
 const placed = (frames: readonly MotionFrame[]): Placed[] =>
     frames.filter((frame): frame is Placed => frame.x !== undefined && frame.y !== undefined)
 
-/** The distinct places a piece stood, in board units, in the order it stood there. */
 function standings(frames: readonly MotionFrame[]): Placed[] {
     return placed(frames).filter(
         (frame, index, all) =>
@@ -110,7 +108,6 @@ test.describe('on the desk', () => {
         const last = stood[stood.length - 1]
         const whole = Math.hypot(last.x - first.x, last.y - first.y)
         expect(whole).toBeGreaterThan(5)
-        // No jump: the walk's own steps are small against the road, and the end stays where it landed.
         const steps = stood
             .slice(1)
             .map((one, index) => Math.hypot(one.x - stood[index].x, one.y - stood[index].y))
@@ -144,8 +141,8 @@ test('S64 R-3.7.1 a replayed turn walks a pawn its first Action brought on: no j
     await openTable(page, 'openMigrateMoveTable()')
     const frames = await page.evaluate(() => window.motionTable.replayPawn())
     const final = frames.at(-1)
-    expect(final?.drawn).toBe('piece')
-    // Where the Migrate's copy came to rest: the first place it held for three frames.
+    assertExists(final, 'The replay paints the pawn')
+    expect(final.drawn).toBe('piece')
     const rest = frames.findIndex(
         (frame, index) =>
             index + 2 < frames.length &&
@@ -160,10 +157,8 @@ test('S64 R-3.7.1 a replayed turn walks a pawn its first Action brought on: no j
     expect(rest).toBeGreaterThanOrEqual(0)
     const after = frames.slice(rest)
     const landed = after[0]
-    const whole = Math.hypot((final?.x ?? 0) - landed.x, (final?.y ?? 0) - landed.y)
+    const whole = Math.hypot(final.x - landed.x, final.y - landed.y)
     expect(whole).toBeGreaterThan(5)
-    // From there the Move walks it along the road, the copy carried, and the piece shows where the
-    // walk ended: every step small against the road, the copy to the piece included.
     const steps = after
         .slice(1)
         .map((one, index) => Math.hypot(one.x - after[index].x, one.y - after[index].y))
@@ -188,13 +183,13 @@ test('S65 R-3.7.1 reduced motion: the Move lands with no tween, and what the tab
     const still = await walk('reduce')
 
     expect(standings(moving.frames).length).toBeGreaterThan(5)
-    // Where it stood and where it stands, with nothing between and no wait: at most the first
-    // frame still shows it where it stood before it is simply where the Move ends.
+    // At most the first frame still shows it where it stood.
     const stood = standings(still.frames)
     expect(stood.length).toBeLessThanOrEqual(2)
     const from = standings(moving.frames)[0]
     const to = stood.at(-1)
-    expect(Math.hypot((to?.x ?? 0) - from.x, (to?.y ?? 0) - from.y)).toBeGreaterThan(5)
+    assertExists(to, 'The piece stands where the Move ends')
+    expect(Math.hypot(to.x - from.x, to.y - from.y)).toBeGreaterThan(5)
     expect(placed(still.frames).at(-1)).toMatchObject({
         x: placed(moving.frames).at(-1)?.x,
         y: placed(moving.frames).at(-1)?.y
@@ -226,16 +221,12 @@ test.describe('a framed phone', () => {
             .map((one, index) => Math.hypot(one.x - stood[index].x, one.y - stood[index].y))
         expect(Math.max(...steps)).toBeLessThan(whole / 2)
         expectGateAcross(frames)
-        // The view stands where the pick left it for as long as the piece is moving.
         const moving = frames.filter(({ writes }) => writes !== '')
         expect(new Set(moving.map(({ scale }) => Math.round(scale))).size).toBe(1)
     })
 })
 
-/**
- * Contract, Replay: the moving pieces in order of first sight, the frames each is painted in, and
- * how far its last painted place stands from the nearest piece, against its travel.
- */
+/** Contract, Replay */
 function replayedSteps({ frames, pieces }: WatchedReplay) {
     const order = [...new Set(frames.flatMap(({ seen }) => seen.map(({ id }) => id)))]
     const seenIn = (id: string) =>
@@ -271,15 +262,12 @@ for (const side of [undefined, 'west'] as const) {
         await openTable(page, `openGuildRepeatTable(${side ? `'${side}'` : ''})`)
         const watched = await page.evaluate(() => window.motionTable.replayTurn())
         const { order, seenIn, landing } = replayedSteps(watched)
-        // The push's good, then the pull's: one moving good each.
         expect(order).toHaveLength(2)
         const [pushed, pulled] = order
         const taken = firstFrame(watched.frames, [pulled])
         expect(seenIn(pushed)[0]).toBeLessThan(taken)
-        // Never two: once the pull's good is on its way, the push's is gone from the market.
         expect(seenIn(pushed).filter((index) => index >= taken)).toEqual([])
         expect(watched.pieces).toHaveLength(1)
-        // No jump: the last frame painted before the state shows is the flight's last stretch.
         const end = landing(pulled)
         expect(end?.travel).toBeGreaterThan(50)
         expect(end?.off).toBeLessThan(LandingSlack)
@@ -293,19 +281,20 @@ test('S64 R-3.15, R-4.6.4 a replayed turn lifts the bead its first Action laid o
     await openTable(page, `openBeadRepeatTable('east')`)
     const watched = await page.evaluate(() => window.motionTable.replayTurn())
     const { order, seenIn, landing } = replayedSteps(watched)
-    // The flipped seal, then the two beads lifted: the high and the low.
     expect(order).toHaveLength(3)
     const [flipped, ...lifted] = order
     const lift = firstFrame(watched.frames, lifted)
     expect(seenIn(flipped)[0]).toBeLessThan(lift)
-    // Never two: once the lift starts, the first Action's copy is gone from the rosary.
     expect(seenIn(flipped).filter((index) => index >= lift)).toEqual([])
     for (const bead of lifted) {
         expect(seenIn(bead).length).toBeGreaterThan(5)
     }
-    // The rosary stands in the open side, the chicken the drawn bead goes to off it: the bead put
-    // back is drawn where its copy came to rest.
-    const ends = lifted.flatMap((bead) => landing(bead) ?? [])
+    // The drawn bead goes to the chicken, off the open side; only the one put back lands on a piece.
+    const ends = lifted.map((bead) => {
+        const end = landing(bead)
+        assertExists(end, 'A lifted bead is painted, and the table draws its pieces')
+        return end
+    })
     expect(Math.min(...ends.map(({ off }) => off))).toBeLessThan(LandingSlack)
 })
 
@@ -316,7 +305,7 @@ test('S64 R-3.15, R-4.5.3 a replayed turn moves up the rank its first Action bro
     await openTable(page, `openRankRepeatTable('west')`)
     const watched = await page.evaluate(() => window.motionTable.replayTurn())
     const { order, seenIn } = replayedSteps(watched)
-    // The first Migrate's marker, the one copy: the second's is the board's slide of that piece.
+    // The second Migrate slides the board's own piece, not a copy.
     expect(order).toHaveLength(1)
     const [marker] = order
     const places = seenIn(marker).map((index) => {

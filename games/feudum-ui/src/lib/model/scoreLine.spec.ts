@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { FeudumHost } from '$lib/testing/sessionHarness.js'
 import { scoreLineOf, seatOrder, seatPanelOf } from './seatPanel.js'
 
-/** Contract, Seat panel and Supply: the desk's scores, in the seat panels and the zoom row's line. */
+/** Contract, Seat panel and Supply */
 
 let host: FeudumHost
 

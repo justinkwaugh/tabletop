@@ -1,7 +1,6 @@
 import { expect, type Locator } from '@playwright/test'
+import { assertExists } from '@tabletop/common'
 import { scenario, type ScenarioTable } from './scenarioTable.js'
-
-/** The contract's looking layers over the board: the Key and Supply cards, the site card, Escape. */
 
 const keyToggle = (table: ScenarioTable) => table.page.locator('[data-symbol-key-toggle]')
 const supplyToggle = (table: ScenarioTable) => table.page.locator('[data-supply-toggle]')
@@ -9,7 +8,7 @@ const keyCard = (table: ScenarioTable) => table.page.locator('#feudum-symbol-key
 const supplyCard = (table: ScenarioTable) => table.page.locator('#feudum-supply')
 const siteCard = (table: ScenarioTable) => table.page.locator('[data-site-card]')
 
-/** An unlit location disc whose press the view shows whole, so a tap reaches it on a phone. */
+/** Shown whole, so a tap reaches it on a phone. */
 async function siteInView(table: ScenarioTable): Promise<Locator> {
     const view = await table.page.locator('[data-board-view]').boundingBox()
     for (const disc of await table.page.locator('[data-open-site]').all()) {
@@ -89,8 +88,9 @@ scenario(
     async (table) => {
         const disc = await siteInView(table)
         const spaceId = await disc.getAttribute('data-open-site')
+        assertExists(spaceId, 'The disc names its site')
         await table.press(disc)
-        await expect(siteCard(table)).toHaveAttribute('data-site-card', spaceId ?? '')
+        await expect(siteCard(table)).toHaveAttribute('data-site-card', spaceId)
         await table.press(disc)
         if (!table.phone) {
             // The pressed card is closed; the pointer still over the disc shows it until it leaves.
@@ -115,7 +115,6 @@ scenario(
         await expect(siteCard(table)).toHaveCount(0)
 
         if (!table.phone) {
-            // A desk pointer over the disc shows the card while it stays there.
             await disc.hover()
             await expect(siteCard(table)).toBeVisible()
             await table.panel().hover()
@@ -134,7 +133,6 @@ scenario(
         const west = table.page.locator('[data-guild-view="west"]')
         await table.press(table.page.locator('[data-guild-side="west"]'))
         await expect(west).toBeVisible()
-        // A side opening closes the site card.
         await expect(siteCard(table)).toHaveCount(0)
         await table.press(table.page.locator('[data-open-seat-of]').first())
         const seat = table.page.locator('[data-open-seat]')

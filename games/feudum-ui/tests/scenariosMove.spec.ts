@@ -2,8 +2,6 @@ import { expect } from '@playwright/test'
 import { scenario, type ScenarioTable } from './scenarioTable.js'
 import { expectReplayLands, replayLast } from './replayWatch.js'
 
-/** The contract's Move scenarios, on the real table at both widths. */
-
 const Forest1 = 'space:space.forest.1'
 const Forest2 = 'space:space.forest.2'
 const Forest3 = 'space:space.forest.3'
@@ -159,7 +157,7 @@ scenario('S29 R-3.7.3 R-3.7.4 Godspeed and pilfer', 'move-godspeed', async (tabl
     const ironOnTown = table.page.locator('[data-world^="good:space.desert.1:iron"]')
     await expect(ironOnTown).toHaveCount(1)
     await table.press(table.card('Move'))
-    // R-3.7.3 While steps remain a monk's next spaces are its steps: no Godspeed chip lights.
+    // R-3.7.3
     await table.pressPick('pawn:p1:1')
     expect(await table.litChips()).toMatchObject({ [Forest3]: 'road' })
     expect(Object.values(await table.litChips())).not.toContain('Godspeed')
@@ -220,7 +218,6 @@ scenario(
     'move-last-step-monk',
     async (table) => {
         await table.press(table.card('Move'))
-        // The lone monk's last step is one press; its Godspeed follows.
         await table.pressPick(Forest3)
         await expect(table.popup()).toHaveCount(0)
         await expect(table.row('No Godspeed')).toBeVisible()

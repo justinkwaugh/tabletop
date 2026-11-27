@@ -15,7 +15,6 @@ const rules: MarkupRules = {
     drawnBy: (element) => element.getAttribute('data-file') ?? undefined
 }
 
-/** Elements as the scan reads them: a tag and its attributes, from `<tag name="value" …>` lines. */
 function problemsOf(markup: string): string[] {
     const elements = [...markup.matchAll(/<(\w+)((?:\s+[\w-]+="[^"]*")*)\s*\/?>/g)].map(
         ([, localName, attributeText]): MarkupElement => {

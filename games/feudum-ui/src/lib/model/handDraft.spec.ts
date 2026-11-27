@@ -504,7 +504,6 @@ describe('the real session: the hand panel (R-3.1, R-3.3)', () => {
         }
         await settled(session)
 
-        // Back to a hand selection this seat hasn't finalised, where it could still draft.
         await session.history.goToPreviousAction()
         await settled(session)
         expect(session.isViewingHistory).toBe(true)
@@ -527,8 +526,9 @@ describe('the real session: the hand panel (R-3.1, R-3.3)', () => {
         const session = await table.openSeat(table.order[1])
         flushSync()
         const row = session.handPanel?.finaliseRow
-        expect(row?.map(({ playerId }) => playerId)).toEqual(table.order)
-        for (const entry of row ?? []) {
+        assertExists(row, 'R-3.1 The finalise row is drawn')
+        expect(row.map(({ playerId }) => playerId)).toEqual(table.order)
+        for (const entry of row) {
             expect(entry).not.toHaveProperty('next')
         }
     })

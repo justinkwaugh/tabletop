@@ -6,8 +6,6 @@ import { FeudumHost } from '$lib/testing/sessionHarness.js'
 import { atPlayingCards } from '$lib/testing/turnTable.js'
 import { seatPanelOf } from './seatPanel.js'
 
-/** The panel's one derivation, reached through a seat's own session on what that seat was sent. */
-
 let host: FeudumHost | undefined
 
 beforeEach(() => {

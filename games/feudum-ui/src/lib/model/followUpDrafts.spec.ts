@@ -62,7 +62,6 @@ function hold<T extends SeatTable>(table: T): T {
     return table
 }
 
-/** The seat's press; what the machine plays after it (a turn passing, a dawn) doesn't count. */
 function lastAction(table: SeatTable): GameAction | undefined {
     return table.host.actions.findLast(({ source }) => source === ActionSource.User)
 }
@@ -88,7 +87,7 @@ async function sendAndSettle(session: FeudumGameSession) {
     await settled(session)
 }
 
-/** R-3.10.1 A seat ruling an outpost and a feudum sends its Explore, and keeps as asked. */
+/** R-3.10.1 */
 async function explored(arrange?: (state: HydratedFeudumGameState, seat: string) => void) {
     const table = hold(
         await seatedAtCards(['explore', 'tax'] satisfies ActionCardKind[], (state, { seat }) => {
@@ -134,7 +133,9 @@ describe('R-4.4.1 The keep', () => {
             enabled: true
         })
         expect(lastAction(table)?.type).not.toBe(ActionType.KeepWrits)
-        const [kept] = keepWritsOffer(session.gameState, seat)?.drawn ?? []
+        const offer = keepWritsOffer(session.gameState, seat)
+        assertExists(offer, 'R-3.10.1 The seat is asked to keep')
+        const [kept] = offer.drawn
 
         await sendAndSettle(session)
         expect(lastAction(table)).toMatchObject({
@@ -195,7 +196,7 @@ describe('R-4.4.1 The keep', () => {
         await press(session, session.keepWritsPanel?.writs[0])
         const covers = session.keepWritsPanel?.covers
         expect(covers).toHaveLength(2)
-        // R-4.3 A held tile shows its art, turned to its landscape; its name stays the row's name.
+        // R-4.3
         const [first] = session.gameState.getPlayerState(table.seat).regionTiles
         expect(covers?.[0]).toMatchObject({
             label: `${tileName(first)} tile: iron`,
@@ -296,7 +297,6 @@ describe('R-4.4.1 The keep', () => {
             const { session } = await explored()
             const first = session.keepWritsPanel?.writs[0]
             await press(session, first)
-            // The keep full, the other stands dimmed with no line until the pick is pressed off.
             expect(session.keepWritsPanel?.writs[1]).toMatchObject({ spent: true })
             expect(session.keepWritsPanel?.writs[1].refusal).toBeUndefined()
             await press(session, session.keepWritsPanel?.writs[0])
@@ -307,7 +307,7 @@ describe('R-4.4.1 The keep', () => {
     })
 })
 
-/** R-3.11.3 A Farmer's seat inspects the harvest of a farm it rules, and the favours are asked. */
+/** R-3.11.3 */
 async function inspecting(edit?: (state: HydratedFeudumGameState) => void) {
     let spaceId: SpaceId = 'space.desert.1'
     const table = hold(
@@ -415,7 +415,6 @@ describe('R-3.11.3 The favours', () => {
         await press(session, sulfur())
         await press(session, sulfur())
         expect(session.favoursPanel?.primary.enabled).toBe(true)
-        // The favours all picked, the food stands dimmed with no line.
         expect(session.favoursPanel?.goods.find(({ good }) => good === 'food')).toMatchObject({
             spent: true
         })
@@ -498,7 +497,7 @@ describe('R-3.11.3 The favours', () => {
     })
 })
 
-/** R-3.13, R-4.8 The seat sent a Conquer no one may answer, and may add to its attack. */
+/** R-3.13, R-4.8 */
 async function committing(arrange?: (state: HydratedFeudumGameState, seat: string) => void) {
     let spaceId: SpaceId = 'space.desert.1'
     const table = hold(
@@ -532,8 +531,13 @@ describe('R-4.8 The commit', () => {
     it('S36 saltpeter and the free sword raise the tally; Undo removes the sword, then the saltpeter', async () => {
         const table = await committing(swordAndSaltpeter)
         const { session } = table
-        const total = () =>
-            session.commitPanel?.tally.find(({ source }) => source === 'total')?.attack ?? 0
+        const total = () => {
+            const attack = session.commitPanel?.tally.find(
+                ({ source }) => source === 'total'
+            )?.attack
+            assertExists(attack, 'R-4.8 The tally totals the attack')
+            return attack
+        }
         const before = total()
         expect(session.commitPanel?.saltpeter).toMatchObject({ count: 0 })
         await press(session, session.commitPanel?.saltpeter.add)
@@ -544,8 +548,8 @@ describe('R-4.8 The commit', () => {
         )
         await press(session, sword?.alternatives[0])
         expect(total()).toBe(before + 2)
-        const defence =
-            session.commitPanel?.tally.find(({ source }) => source === 'total')?.defence ?? 0
+        const defence = session.commitPanel?.tally.find(({ source }) => source === 'total')?.defence
+        assertExists(defence, 'R-4.8 The tally totals the defence')
         expect(session.commitPanel?.primary.label).toMatch(
             new RegExp(`^Attack ${before + 2} vs ${defence}: (wins · \\+\\d+ vp|fails)$`)
         )
@@ -722,7 +726,7 @@ describe('R-4.8 The commit', () => {
     })
 })
 
-/** R-3.14.1 Ana conquers: the defender is asked, with or without Defend. */
+/** R-3.14.1 */
 async function askedToDefend(
     otherCards: ActionCardKind[],
     before?: (defender: FeudumGameSession) => void
@@ -856,7 +860,7 @@ describe('R-3.14.1 AnswerAttack', () => {
     })
 })
 
-/** R-3.13.2 Ana starves Ben's serf; Ben is asked. */
+/** R-3.13.2 */
 async function askedToAnswerStarve(
     otherCards: ActionCardKind[],
     arrange?: (state: HydratedFeudumGameState, other: string) => void
@@ -991,7 +995,9 @@ describe('R-3.14.2 AnswerStarve', () => {
 
         it('1, 5 pressing a tile again unpicks it, so the other may be picked', async () => {
             const { answerer } = await twoTiles()
-            const [first, second] = answerer.answerStarvePanel?.covers ?? []
+            const covers = answerer.answerStarvePanel?.covers
+            assertExists(covers, 'R-3.13.2 The answer offers two tiles')
+            const [first, second] = covers
             await press(answerer, first)
             expect(answerer.answerStarvePanel?.immunity?.enabled).toBe(true)
             expect(answerer.answerStarvePanel?.covers?.[1]).toMatchObject({ spent: true })
@@ -1031,7 +1037,7 @@ describe('R-3.14.2 AnswerStarve', () => {
     })
 })
 
-/** R-4.4.4 The seat ends a card holding four writs, by forfeiting it. */
+/** R-4.4.4 */
 async function overLimit() {
     const table = hold(
         await seatedAtCards(['tax', 'move'], (state, { seat }) => {
@@ -1119,7 +1125,9 @@ describe('R-4.4.4 The writ limit', () => {
     describe('the five minimum tests', () => {
         it('1, 5 a press on another writ replaces the pick; pressed again it unpicks', async () => {
             const { session } = await overLimit()
-            const [first, second] = session.writLimitPanel?.writs ?? []
+            const writs = session.writLimitPanel?.writs
+            assertExists(writs, 'R-4.4.4 The limit panel lists the writs')
+            const [first, second] = writs
             await press(session, first)
             await press(session, second)
             expect(session.writLimit.value('writ')).toBe(second.writId)
@@ -1163,7 +1171,9 @@ describe('R-4.10 Nourish', () => {
         })
 
     function feeding(session: FeudumGameSession): string[] {
-        return (session.nourishPanel?.pawns ?? []).map(({ feed }) => feed)
+        const pawns = session.nourishPanel?.pawns
+        assertExists(pawns, 'R-4.10 The seat nourishes')
+        return pawns.map(({ feed }) => feed)
     }
 
     it('S53 the preselection feeds food, wine, and leaves the third unfed, in rose; no press sends', async () => {
@@ -1178,7 +1188,7 @@ describe('R-4.10 Nourish', () => {
         expect(third?.choices.map(({ label }) => label)).toEqual(['Food', 'Wine', 'Unfed'])
         expect(row(third?.choices, 'Unfed')).toMatchObject({ shown: 'unfed' })
         expect(row(third?.choices, 'Unfed')).not.toHaveProperty('caption')
-        // R-4.10.1 The food and the wine are taken: pressing one swaps it from the pawn eating it.
+        // R-4.10.1
         expect(row(third?.choices, 'Food')).toMatchObject({ spent: true })
         expect(row(third?.choices, 'Food')).not.toHaveProperty('caption')
         expect(row(third?.choices, 'Food').press).toBeDefined()
@@ -1201,7 +1211,8 @@ describe('R-4.10 Nourish', () => {
             })
         )
         const panel = table.session.nourishPanel
-        const [first] = panel?.pawns ?? []
+        assertExists(panel, 'R-4.10 The seat nourishes')
+        const [first] = panel.pawns
         expect(first.choices.map(({ label }) => label)).toEqual(['Food', 'Wine'])
         expect(row(first.choices, 'Food')).toMatchObject({
             picked: true,
@@ -1217,7 +1228,7 @@ describe('R-4.10 Nourish', () => {
         })
         expect(panel).not.toHaveProperty('summary')
         expect(panel).not.toHaveProperty('rule')
-        expect(panel?.primary.label).toBe('Feed 3 · 3 food')
+        expect(panel.primary.label).toBe('Feed 3 · 3 food')
         expect(panel?.send).toEqual({ fed: 3, food: 3, wine: 0 })
         await press(table.session, row(first.choices, 'Wine'))
         expect(table.session.nourishPanel?.primary.label).toBe('Feed 3 · 2 food · 1 wine')
@@ -1227,7 +1238,9 @@ describe('R-4.10 Nourish', () => {
     it('R-4.10.1 each fed pawn shows its payment on the map; the unfed one, what it loses', async () => {
         const table = hold(await scarce())
         const { session, seat } = table
-        const notes = (session.nourish.pick?.targets ?? []).map(({ notes }) => notes)
+        const targets = session.nourish.pick?.targets
+        assertExists(targets, 'R-4.10.1 The pawns are the pick')
+        const notes = targets.map(({ notes }) => notes)
         expect(notes).toEqual([
             [{ kind: 'role', label: '1 food', art: [{ kind: 'good', good: 'food', count: 1 }] }],
             [{ kind: 'role', label: '1 wine', art: [{ kind: 'good', good: 'sulfur', count: 1 }] }],
@@ -1345,7 +1358,6 @@ describe('R-4.10 Nourish', () => {
     })
 
     describe('R-4.10-H4 two seats at once', () => {
-        /** Both seats short: three pawns, one food and one barrel sulfur each. */
         const together = () =>
             atNourishingTogether((state, { seat, other }) => {
                 for (const playerId of [seat, other]) {
@@ -1355,7 +1367,6 @@ describe('R-4.10 Nourish', () => {
                 }
             })
 
-        /** The seat nourishing doesn't ask. */
         function watcherOf(table: SeatTable): string {
             const watcher = table.host.order.find(
                 (playerId) => playerId !== table.seat && playerId !== table.other
@@ -1401,7 +1412,8 @@ describe('R-4.10 Nourish', () => {
                 (playerId) => playerId === table.seat || playerId === table.other
             )
             expect(watcher.watchingPanel?.waitingOn).toEqual([first, second])
-            const entries = watcher.orderRow?.entries ?? []
+            const entries = watcher.orderRow?.entries
+            assertExists(entries, 'The watcher reads the order row')
             for (const playerId of [first, second]) {
                 expect(entries.find((entry) => entry.playerId === playerId)).toMatchObject({
                     done: false,
@@ -1471,7 +1483,8 @@ describe('R-4.10 Nourish', () => {
         it("R-4.3.3 another seat's tile takes the haversack's last sulfur: this seat's tile offer says so; a good it can't bring isn't drawn", async () => {
             const table = hold(
                 await atNourishingTogether((state, { seat, other, host }) => {
-                    const watcher = host.order.find((id) => id !== seat && id !== other) ?? ''
+                    const watcher = host.order.find((id) => id !== seat && id !== other)
+                    assertExists(watcher, 'A third seat watches')
                     for (const playerId of [seat, other]) {
                         addPawn(state, playerId, 'farmer', emptySpace(state, 'town'))
                         holdFood(state, playerId, 0)

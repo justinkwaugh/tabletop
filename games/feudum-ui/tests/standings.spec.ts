@@ -1,14 +1,9 @@
 import type { Locator } from '@playwright/test'
 import { expect, test } from './errorWatch.js'
+import { boxOf } from './helpers.js'
 import { openFixture, scenario, ScenarioTable } from './scenarioTable.js'
 
-/**
- * The contract's scenario S75 on the real table: the guild standings stand in one strip under the
- * board on a desk, spelled out; on a phone a guild view carries its rails, and the seat strip's
- * Guilds chip opens the table as a bottom sheet.
- */
-
-/** Contract, Phone layout: the seat strip's height. */
+/** Contract, Phone layout */
 const StripHeight = 44
 
 const standingsIn = (scope: Locator) => scope.locator('[data-guild-standings]')
@@ -16,15 +11,6 @@ const railsOf = (table: ScenarioTable) => table.page.locator('[data-guild-rails]
 const stripOf = (table: ScenarioTable) => table.page.locator('[data-guild-strip]')
 const guildsLayer = (table: ScenarioTable) => table.page.locator('[data-table-layer="guilds"]')
 
-async function rect(target: Locator) {
-    const box = await target.boundingBox()
-    if (!box) {
-        throw new Error('not on the page')
-    }
-    return box
-}
-
-/** The standings as a seat reads them: the Merchant's three places and its Others, the Farmer's master. */
 async function expectPlaces(standings: Locator, rows: number) {
     await expect(standings.locator('[data-standing-row]')).toHaveCount(rows)
     const merchant = standings.locator('[data-standing-row="merchant"]')
@@ -48,7 +34,6 @@ async function expectPlaces(standings: Locator, rows: number) {
     await expect(standings.locator('[data-badge]')).toHaveCount(0)
 }
 
-/** The sheet's table: every place has a cell, the Farmer's empty journeyman named "vacant". */
 async function expectStandings(standings: Locator) {
     await expectPlaces(standings, 6)
     await expect(
@@ -56,17 +41,15 @@ async function expectStandings(standings: Locator) {
     ).toHaveAccessibleName('Farmer journeyman: vacant')
 }
 
-/** Each rail stands level with its guild's area, on the side the guild stands. */
 async function expectRailsLevel(table: ScenarioTable, guilds: readonly string[]) {
     for (const guild of guilds) {
-        const rail = await rect(table.page.locator(`[data-guild-rail="${guild}"]`))
-        const area = await rect(table.page.locator(`[data-board-surface] [data-guild="${guild}"]`))
+        const rail = await boxOf(table.page.locator(`[data-guild-rail="${guild}"]`))
+        const area = await boxOf(table.page.locator(`[data-board-surface] [data-guild="${guild}"]`))
         expect(rail.y).toBeGreaterThanOrEqual(area.y - 4)
         expect(rail.y + rail.height).toBeLessThanOrEqual(area.y + area.height + 4)
     }
 }
 
-/** Nothing on the page scrolls sideways, the sheet's body and table least of all. */
 async function expectSheetFits(table: ScenarioTable) {
     const sheet = guildsLayer(table).locator('[data-sheet]')
     await expect(sheet).toBeVisible()
@@ -84,14 +67,13 @@ async function expectSheetFits(table: ScenarioTable) {
     expect(page).toBeLessThanOrEqual(0)
 }
 
-/** The strip's rails left to right, each whole, none clipped. */
 async function expectStripInOrder(table: ScenarioTable) {
     const guilds = ['alchemist', 'merchant', 'farmer', 'knight', 'noble', 'monk']
-    const strip = await rect(stripOf(table))
+    const strip = await boxOf(stripOf(table))
     let left = strip.x - 1
     for (const guild of guilds) {
         const rail = table.page.locator(`[data-guild-rail="${guild}"]`)
-        const box = await rect(rail)
+        const box = await boxOf(rail)
         expect(box.x, guild).toBeGreaterThan(left)
         expect(box.y + box.height, guild).toBeLessThanOrEqual(strip.y + strip.height + 1)
         left = box.x + box.width
@@ -113,11 +95,9 @@ scenario(
             await expect(column.locator('[data-seat-panel]').first()).toBeVisible()
             await expect(railsOf(table)).toHaveCount(0)
             await expectPlaces(stripOf(table), 6)
-            // The map takes the column's width between the guild buttons, or the height it has; the
-            // strip stands under it, as wide.
-            const surface = await rect(table.page.locator('[data-board-surface]'))
-            const view = await rect(table.page.locator('[data-board-view]'))
-            const strip = await rect(stripOf(table))
+            const surface = await boxOf(table.page.locator('[data-board-surface]'))
+            const view = await boxOf(table.page.locator('[data-board-view]'))
+            const strip = await boxOf(stripOf(table))
             expect(surface.width).toBeLessThanOrEqual(view.width - 2 * (45 + 4) + 2)
             expect(Math.abs(surface.x - view.x - (45 + 4))).toBeLessThan(1)
             expect(strip.y).toBeGreaterThanOrEqual(surface.y + surface.height)
@@ -125,7 +105,6 @@ scenario(
             expect(Math.abs(strip.x - surface.x)).toBeLessThan(2)
             expect(Math.abs(strip.width - surface.width)).toBeLessThan(2)
             await expectStripInOrder(table)
-            // Spelled out, no hover: every holder by name, the lower places lettered, the placeless with their reason.
             const merchant = table.page.locator('[data-guild-rail="merchant"]')
             await expect(merchant.locator('[data-standing-name]')).toHaveText([
                 'Ana',
@@ -136,11 +115,9 @@ scenario(
             await expect(merchant.locator('[data-standing-rank]')).toHaveText(['J', 'A'])
             await expect(merchant.locator('[data-standing-reason]')).toHaveText(['outranked'])
             await expect(merchant.locator('[data-standing-name]').first()).toBeVisible()
-            // Only what exists: the Farmer's empty journeyman is not drawn.
             await expect(
                 table.page.locator('[data-guild-rail="farmer"] [data-standing-place="journeyman"]')
             ).toHaveCount(0)
-            // An open master is its empty outline, with no words.
             const open = table.page.locator('[data-guild-rail="knight"] [data-no-master]')
             await expect(open.locator('svg')).toBeVisible()
             await expect(open).not.toContainText('no master yet')
@@ -159,9 +136,8 @@ scenario(
         await expect(railsOf(table)).toHaveCount(0)
         const chip = table.page.locator('[data-seat-strip] > *').last()
         await expect(chip).toHaveAttribute('data-guilds-chip', '')
-        // As tall as a seat's chip: the strip's whole height under its top rule.
-        const seatChip = await rect(table.page.locator('[data-seat-chip]').first())
-        expect((await rect(chip)).height).toBe(seatChip.height)
+        const seatChip = await boxOf(table.page.locator('[data-seat-chip]').first())
+        expect((await boxOf(chip)).height).toBe(seatChip.height)
         expect(seatChip.height).toBeGreaterThanOrEqual(StripHeight - 1)
         await table.press(chip)
         await expectSheetFits(table)

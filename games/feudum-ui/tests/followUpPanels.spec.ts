@@ -2,11 +2,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from './errorWatch.js'
 import { settled, shot } from './helpers.js'
 
-/**
- * The follow-up panels on the real table. The session specs prove what each says and sends; this
- * proves they draw, that another seat's page is the same whichever hand the asked seat holds, and
- * that a row points at what it would touch.
- */
+/** The session specs prove what each says and sends; this proves they draw. */
 
 const problems = new WeakMap<Page, string[]>()
 
@@ -43,8 +39,8 @@ async function openTable(page: Page, call: string) {
 }
 
 /**
- * What the page holds and shows for this seat, in one world. No whole-page picture: scaled art rasters
- * a few pixels differently between any two loads of one world, and the markup names every picture.
+ * No whole-page picture: scaled art rasters a few pixels differently between any two loads of one
+ * world, and the markup names every picture.
  */
 async function worldOf(page: Page, call: string) {
     await openTable(page, call)
@@ -109,7 +105,7 @@ test('R-4.8 the commit: the stepper raises the tally the third seat reads afterw
 }) => {
     await openTable(page, `openCommitTable('attacker')`)
     await expect(panel(page).locator('[data-rows="saltpeter"]')).toContainText('Saltpeter 0')
-    // R-4.8.2 The stepper's press is the saltpeter cube and "+", named in words.
+    // R-4.8.2
     await expect(
         panel(page).getByRole('button', { name: 'Add saltpeter' }).locator('.beside-art')
     ).toHaveText('+')
@@ -132,7 +128,6 @@ test('S50 the at-will row opens its lists; a card pick hides it; S51 no seal dur
 }) => {
     await openTable(page, 'openAtWillTable()')
     const chips = panel(page).locator('[data-rows="at-will"]')
-    // The chips are their pieces with counts; the words are their names.
     await expect(chips.getByRole('button', { name: 'Writs 2' })).toHaveCount(1)
     await expect(chips.getByRole('button', { name: 'Tiles 2' })).toHaveCount(1)
     await chips.getByRole('button', { name: 'Writs 2' }).click()
@@ -141,7 +136,7 @@ test('S50 the at-will row opens its lists; a card pick hides it; S51 no seal dur
     await expect(panel(page)).not.toContainText('Seal · 1 seal')
     await shot(page, 'S50-writs')
     await chips.getByRole('button', { name: 'Tiles 2' }).click()
-    // R-4.3 Each tile is its art, reading "Spend"; its name is the button's name, not its text.
+    // R-4.3
     const tile = panel(page).locator('[data-rows^="tile:"]').first().getByRole('button')
     await expect(tile).toHaveAccessibleName(/^Spend [A-Z][a-z]+ I{1,3}V?$/)
     await expect(tile.locator('svg[role="img"]')).toBeVisible()
@@ -165,7 +160,7 @@ test('S52 the writ limit: faces, the primary and the at-will row', async ({ page
 test('S53 nourish: the order row, the picker, and a feed brightens its pawn', async ({ page }) => {
     await openTable(page, `openNourishTable('seat')`)
     await expect(panel(page).locator('[data-order-row="nourish"]')).toBeVisible()
-    // Contract, Round end: no summary; the send stands under the rows.
+    // Contract, Round end
     const rows = panel(page).locator('[data-nourish-rows]')
     const send = panel(page).locator('[data-nourish-send]')
     await expect(panel(page).locator('[data-nourish-summary]')).toHaveCount(0)

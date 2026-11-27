@@ -6,10 +6,7 @@ declare global {
     }
 }
 
-/**
- * Every browser test fails on an uncaught page error or a window error event: a ResizeObserver
- * loop reaches only the window's error event, never `pageerror`.
- */
+/** A ResizeObserver loop reaches only the window's error event, never `pageerror`. */
 export const test = base.extend<{ failsOnErrors: void }>({
     failsOnErrors: [
         async ({ page }, use) => {

@@ -42,7 +42,6 @@ async function press(session: FeudumGameSession, choice: PanelChoice): Promise<v
     await settled(session)
 }
 
-/** The Guild card, the guild's area unless it is the lone one, then its function's row. */
 async function opened(
     arrange: GuildArrange,
     guildId: GuildId,
@@ -186,7 +185,8 @@ describe('Contract, The trade picker: picks that add up stand in a basket', () =
             { kind: 'good', good: 'iron' }
         ])
         expect(card(after, 'Iron').stock).toBe('2 bought')
-        const total = after.basket?.total ?? 0
+        const total = after.basket?.total
+        assertExists(total, 'The basket totals the buy')
         expect(total).toBeGreaterThan(0)
         expect(turn.session.guildPanel?.primary?.label).toBe(`Buy 2 goods · ${total}s`)
         expect(sentBy(turn)).toEqual([])
@@ -201,7 +201,11 @@ describe('Contract, The trade picker: picks that add up stand in a basket', () =
         assertExists(sulfur, 'The sulfur bin takes a press')
         await press(turn.session, sulfur)
 
-        const benchRows = () => turn.session.guildPanel?.bench?.rows ?? []
+        const benchRows = () => {
+            const rows = turn.session.guildPanel?.bench?.rows
+            assertExists(rows, 'The bench lists its rows')
+            return rows
+        }
         const choices = benchRows()
         expect(choices.map(({ label, picked }) => [label, picked])).toEqual([
             ['Keep it', true],

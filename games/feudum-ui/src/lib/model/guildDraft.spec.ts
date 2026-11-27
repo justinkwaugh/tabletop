@@ -96,7 +96,8 @@ async function undo(session: FeudumGameSession): Promise<void> {
 }
 
 function popupRow(session: FeudumGameSession, label: RegExp): PanelChoice {
-    const rows = session.guildPanel?.popup?.choices ?? []
+    const rows = session.guildPanel?.popup?.choices
+    assertExists(rows, `No popup for ${String(label)}`)
     const row = rows.find((choice) => label.test(choice.label))
     assertExists(row, `No popup row ${String(label)} in ${rows.map((c) => c.label).join()}`)
     return row
@@ -125,7 +126,6 @@ const FunctionWords: Readonly<Record<GuildFunctionName, RegExp>> = {
     push: /^Push/
 }
 
-/** The card, then the guild's area unless it is the lone one, then its function's popup row. */
 async function openFunction(
     session: FeudumGameSession,
     guildId: GuildId,
@@ -169,7 +169,7 @@ const good = (kind: string): BenchPress => ({ item: `good:${kind}` })
 const scroll = (spaceId: string): BenchPress => ({ item: `scroll:${spaceId}` })
 const row = (index: number): BenchPress => ({ item: `row:${KnightRowIds[index]}` })
 
-/** R-4.6, each function of each guild: its arrangement, its presses and what they send. */
+/** R-4.6 */
 const Families: readonly Family[] = [
     {
         guildId: 'farmer',
@@ -361,7 +361,6 @@ const Families: readonly Family[] = [
 
 const familyName = ({ guildId, fn }: Family) => `${guildId} ${fn}`
 
-/** The presses that stage and send nothing. */
 const stagingPresses = ({ presses, sends }: Family) => (sends ? presses.slice(0, -1) : presses)
 
 /** R-3.16, R-4.6 Nothing else open, so a family's own stages are all a spec sees. */
@@ -371,7 +370,6 @@ async function atBench(family: Family) {
     return turn
 }
 
-/** The primary, unless the last press already sent. */
 async function finish(turn: GuildTable): Promise<void> {
     if (sentBy(turn).length === 0) {
         expect(turn.session.guildPanel?.primary?.enabled).toBe(true)
@@ -557,7 +555,8 @@ describe('S40 R-3.16 a guild, then its function', () => {
     it('R-3.16 lights what can be done; a used guild stays unlit', async () => {
         const { session } = await opened()
         expect(session.guildPanel?.stage).toBe('guild')
-        const targets = session.guild.pick?.targets ?? []
+        const targets = session.guild.pick?.targets
+        assertExists(targets, 'R-3.16 The guilds are the pick')
         const lit = targets.filter(({ unlit }) => !unlit).map(({ target }) => target)
         expect(lit).toContain(guildTarget('merchant'))
         expect(lit).toContain(guildTarget('alchemist'))
@@ -792,7 +791,9 @@ describe('S44 R-4.6.3, R-4.2.4 a Knight trade that tames', () => {
         expect(tamed.collapsed).toBe('Pick a space.')
         expect(tamed.items).toEqual([])
         expect(session.guildPanel?.line).toBe('Pick a space.')
-        const lit = (session.guild.pick?.targets ?? []).map(({ target }) => target)
+        const targets = session.guild.pick?.targets
+        assertExists(targets, 'The deploy spaces are the pick')
+        const lit = targets.map(({ target }) => target)
         expect(lit).toEqual(expect.arrayContaining(deploy.map(spaceTarget)))
     })
 

@@ -1,11 +1,8 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './errorWatch.js'
-import { pressGuildArea, settled, shot } from './helpers.js'
+import { boxOf, pressGuildArea, settled, shot } from './helpers.js'
 
-/**
- * Contract, Playing a card: the picked card's tray fits what it holds, and the hand's cards keep
- * their places while the tray's contents change from step to step.
- */
+/** Contract, Playing a card */
 
 async function openTable(page: Page, scene: string) {
     await page.goto('/')
@@ -28,7 +25,6 @@ async function pressCard(page: Page, name: RegExp) {
     await settled(page)
 }
 
-/** Where each card of the hand stands, by its name, but the one named. */
 async function cardsBut(page: Page, picked: string): Promise<Record<string, string>> {
     return hand(page)
         .locator('.hand-card [data-row]')
@@ -49,7 +45,6 @@ async function cardsBut(page: Page, picked: string): Promise<Record<string, stri
         )
 }
 
-/** The tray's width, and what its contents span with its padding and border. */
 async function trayFit(box: Locator) {
     return box.evaluate((node) => {
         const outer = node.getBoundingClientRect()
@@ -75,14 +70,11 @@ test('Playing a card: a tray of mode buttons is as wide as they are, and the car
     await expect(tray(page).getByRole('button', { name: 'Forfeit', exact: true })).toBeVisible()
     const fit = await trayFit(tray(page))
     expect(fit.width).toBeLessThanOrEqual(fit.content + 2)
-    const line = await hand(page).boundingBox()
-    const last = await hand(page).locator('.hand-card').last().boundingBox()
-    expect(
-        Math.abs((last?.x ?? 0) + (last?.width ?? 0) - ((line?.x ?? 0) + (line?.width ?? 0)))
-    ).toBeLessThanOrEqual(1)
+    const line = await boxOf(hand(page))
+    const last = await boxOf(hand(page).locator('.hand-card').last())
+    expect(Math.abs(last.x + last.width - (line.x + line.width))).toBeLessThanOrEqual(1)
     await shot(page, 'tray-two-buttons')
 
-    // Move's tray changes as its steps go by: a pick on the map moves the pawn, and the tray says so.
     await pressCard(page, /^Move/)
     const before = await cardsBut(page, 'Move')
     const step = await tray(page).innerText()
@@ -107,8 +99,8 @@ test('Playing a card: the trade picker’s tray still takes the line’s room', 
         .first()
         .click()
     await settled(page)
-    const box = await tray(page).boundingBox()
-    expect(box?.width ?? 0).toBeGreaterThan(600)
+    const box = await boxOf(tray(page))
+    expect(box.width).toBeGreaterThan(600)
     await shot(page, 'tray-trade-picker')
 })
 
@@ -123,9 +115,9 @@ test.describe('on a phone', () => {
         await pressCard(page, /^Influence/)
         await expect(tray(page)).toBeVisible()
         expect(await cardsBut(page, 'Influence')).toEqual(before)
-        const cards = await hand(page).locator('.hand-card').last().boundingBox()
-        const box = await tray(page).boundingBox()
-        expect(box?.y ?? 0).toBeGreaterThan((cards?.y ?? 0) + (cards?.height ?? 0) - 6)
+        const cards = await boxOf(hand(page).locator('.hand-card').last())
+        const box = await boxOf(tray(page))
+        expect(box.y).toBeGreaterThan(cards.y + cards.height - 6)
         await shot(page, 'tray-two-buttons-phone')
     })
 })

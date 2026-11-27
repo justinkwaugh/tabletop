@@ -1,27 +1,16 @@
-import type { BoundingBox, Point } from '@tabletop/common'
+import { assertExists, type BoundingBox, type Point } from '@tabletop/common'
 import { existsSync } from 'node:fs'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './errorWatch.js'
 import { GuildById, GuildIds, MarketSpaces } from '@tabletop/feudum'
-import { createGame, playToHands, pressGuildArea, settled } from './helpers.js'
+import { boxOf, createGame, playToHands, pressGuildArea, settled } from './helpers.js'
 
-/**
- * The printed board under the pieces and the presses, where the folder holds it: each panel's print
- * fills its area exactly, at board and bench scale, and the presses and rings beside the pieces they
- * move stand on the same printed spaces, on the bench and on the trade picker's upright board. With no files, the drawn board is proved by the other specs, and
- * these skip.
- */
+/** With no printed files the drawn board is proved by the other specs, and these skip. */
 
 const panelImage = (scope: Locator, guild: string) =>
     scope.locator(
         `svg[aria-label="${GuildById[guild as keyof typeof GuildById].name} guild panel"]`
     )
-
-async function boxOf(locator: Locator): Promise<BoundingBox> {
-    const box = await locator.boundingBox()
-    expect(box).not.toBeNull()
-    return box as BoundingBox
-}
 
 function expectSameBox(a: BoundingBox, b: BoundingBox, slack = 1) {
     expect(Math.abs(a.x - b.x)).toBeLessThanOrEqual(slack)
@@ -65,10 +54,7 @@ async function openFunction(page: Page, scene: string, guild: string, fn: RegExp
     await settled(page)
 }
 
-/**
- * Whether the folder holds the printed panels, so their image draws in place of the plate. Read from
- * the folder: a desk draws no guild area at rest, so the page can't say.
- */
+/** A desk draws no guild area at rest, so the folder, not the page, says if panels are printed. */
 function printed(): boolean {
     return existsSync(new URL('../src/lib/art/supplied/board.guild.merchant.webp', import.meta.url))
 }
@@ -91,18 +77,18 @@ test('R-3.1 each printed card fills its face, its art inside the drawn print, an
         const row = rows.nth(index)
         const face = row.locator('svg[role="img"]').first()
         const faceBox = await boxOf(face)
-        // The print's proportion, as tall as the face and centred across it.
+        // 580 x 938 is the print's proportion.
         const band = await boxOf(face.locator('[data-print-band]'))
         expect(Math.abs(band.height - faceBox.height)).toBeLessThanOrEqual(1)
         expect(Math.abs(band.width - (faceBox.height * 580) / 938)).toBeLessThanOrEqual(1)
         expect(Math.abs(centre(band).x - centre(faceBox).x)).toBeLessThanOrEqual(1)
-        // The art stands inside the band, never past it.
         const art = await boxOf(face.locator('g[data-print] > image'))
         expect(art.x).toBeGreaterThanOrEqual(band.x - 1)
         expect(art.x + art.width).toBeLessThanOrEqual(band.x + band.width + 1)
         expect(faceBox.width, `card ${index + 1}`).toBeGreaterThanOrEqual(60)
         await expect(face.locator('> rect'), `card ${index + 1}`).toHaveCount(0)
-        const name = (await row.getAttribute('data-row')) ?? ''
+        const name = await row.getAttribute('data-row')
+        assertExists(name, 'A hand row carries its label')
         await expect(face).toHaveAccessibleName(new RegExp(`'s ${name.split(':')[0]} card$`))
     }
 })
@@ -132,7 +118,6 @@ test('S71 markers and discs are drawn shapes; a reeve’s print stands centred o
             seen.reeve++
         }
     }
-    // On a desk the guild tracks' markers stand behind the side buttons: each side in turn.
     const sides = page.locator('[data-guild-side]')
     if ((await sides.count()) === 0) {
         await check()
@@ -144,7 +129,6 @@ test('S71 markers and discs are drawn shapes; a reeve’s print stands centred o
     }
     expect(seen.marker).toBeGreaterThan(0)
     expect(seen.disc).toBeGreaterThan(0)
-    // Without the supplied art a reeve is drawn, with no print.
     const supplied = await page.locator('[data-board-surface] image[href*="board.map"]').count()
     expect(seen.reeve > 0).toBe(supplied > 0)
 })
@@ -155,7 +139,6 @@ test('R-1.3 each printed panel fills its guild area; a desk draws no ring print'
     await openTable(page, 'guildPick')
     test.skip(!printed(), 'no printed board in the folder')
     const surface = page.locator('[data-board-surface]')
-    // A desk's guild areas stand behind its side buttons: each side in turn.
     for (const guild of GuildIds) {
         const side = ['alchemist', 'merchant', 'farmer'].includes(guild) ? 'west' : 'east'
         if ((await page.locator(`[data-guild-view="${side}"]`).count()) === 0) {
@@ -258,8 +241,6 @@ test('R-1.3 the printed map carries no seam: no one-pixel yellow column stands o
     test.skip((await map.count()) === 0, 'no printed map in the folder')
     const href = await map.first().getAttribute('href')
     expect(href).toBeTruthy()
-    // The columns where, in more than a fifth of the rows, the print is yellow and stands apart from
-    // the columns either side.
     const seams = await page.evaluate(async (url) => {
         const image = new Image()
         image.src = url
@@ -312,7 +293,6 @@ test('the catalog’s cover is the supplied box front where the folder holds it'
     await page.waitForSelector('body[data-thumbnail]')
     const thumbnail = await page.locator('body').getAttribute('data-thumbnail')
     expect(thumbnail).toContain('supplied/cover.webp')
-    // It is the file itself, not a picture drawn in its place.
     const served = await page.evaluate(async (url) => {
         const response = await fetch(url)
         return { ok: response.ok, type: response.headers.get('content-type') }

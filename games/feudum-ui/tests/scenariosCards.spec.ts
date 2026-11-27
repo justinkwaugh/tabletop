@@ -1,9 +1,8 @@
 import { expect, type Locator } from '@playwright/test'
+import { assertExists } from '@tabletop/common'
 import { ActionType } from '@tabletop/feudum'
 import { scenario, type ScenarioTable } from './scenarioTable.js'
 import { expectReplayLands, replayLast } from './replayWatch.js'
-
-/** The contract's card play scenarios, on the real table at both widths. */
 
 const Forest2 = 'space:space.forest.2'
 const Forest3 = 'space:space.forest.3'
@@ -17,7 +16,6 @@ const StartingSpaces = [
     'space:space.badlands.4'
 ]
 
-/** A played card in a seat's panel, which carries its mark. */
 function playedMark(panel: Locator, kind: string): Locator {
     return panel.locator('[data-card-mark]', {
         has: panel.page().locator(`[data-seat-card="${kind}"][data-card-played]`)
@@ -70,8 +68,6 @@ scenario('S12 R-3.3 Two cards', 'cards-sulfur-pouch', async (table) => {
 
 scenario('S13 R-3.6 Migrate onto the board', 'cards-migrate', async (table) => {
     await table.press(table.card('Migrate'))
-    // No row stands for the pawns in supply: every space a pawn may enter lights at once, those
-    // open only by Distant Kin with its chip, beside the pawn that may go off.
     await expect(table.panel().locator('[data-rows="flow"] [data-row]')).toHaveCount(0)
     expect(await table.litChips()).toEqual({
         'pawn:p1:1': 'off',
@@ -112,7 +108,6 @@ scenario(
     'cards-migrate-all-on',
     async (table) => {
         await table.press(table.card('Migrate'))
-        // No pawn waits in supply, so no space lights and the line says so; each pawn may go off.
         await expect(table.flowLine()).toHaveText('No pawn in supply.')
         expect(Object.values(await table.litChips())).toEqual(['off', 'off', 'off'])
         await table.pressPick('pawn:p1:3')
@@ -120,7 +115,6 @@ scenario(
     }
 )
 
-/** Where each chip stands on the page, by its target. */
 async function chipBoxes(table: ScenarioTable, targets: readonly string[]) {
     await table.boardAtRest()
     return Promise.all(
@@ -132,10 +126,7 @@ async function chipBoxes(table: ScenarioTable, targets: readonly string[]) {
     )
 }
 
-/**
- * Each chip whole and on top, none over another, and each target's own press still on top at its
- * centre: so every chip reads, and each pawn takes its press, from its chip or from itself.
- */
+/** Every chip reads, and each pawn takes its press from its chip or from itself. */
 async function expectEachClear(table: ScenarioTable, targets: readonly string[]) {
     const boxes = await chipBoxes(table, targets)
     for (const [index, { target, box }] of boxes.entries()) {
@@ -176,9 +167,8 @@ scenario('S14 R-3.6 Migrate with two pawns on one space', 'cards-migrate-two-on'
     const pawns = Object.keys(chips).filter((target) => target.startsWith('pawn:p1:'))
     expect(pawns.map((pawn) => chips[pawn])).toEqual(['off', 'off'])
     const [shared] = Object.keys(chips).filter((target) => chips[target] === '1 food')
-    expect(shared).toBeDefined()
-    await expectEachClear(table, [...pawns, shared ?? ''])
-    // A press on the second pawn's own chip takes that pawn off.
+    assertExists(shared, 'A space holds both pawns')
+    await expectEachClear(table, [...pawns, shared])
     const [, second = ''] = pawns
     await table.press(table.chip(second))
     expect(await table.piecesNamed('pawn:p1')).toHaveLength(1)
@@ -193,7 +183,6 @@ scenario(
         const pawns = Object.keys(await table.litChips())
         expect(pawns).toHaveLength(3)
         await expectEachClear(table, pawns)
-        // The middle pawn's chip takes the middle pawn off, and no other.
         const [, middle = ''] = pawns
         await table.press(table.chip(middle))
         expect(await table.piecesNamed('pawn:p1')).toHaveLength(2)
@@ -396,7 +385,6 @@ scenario('S20 R-3.11 Harvest with favours', 'cards-harvest-beads', async (table)
     expect(flights.filter((flight) => flight === 'token: good')).toHaveLength(6)
     expect(flights.filter((flight) => /^goods: /.test(flight))).toHaveLength(3)
     expect(flights.filter((flight) => flight === 'seals: bead +2')).toHaveLength(2)
-    // One piece per kind on the plate, its badge counting more than one.
     const left = await table.page
         .locator('[data-world^="good:space.desert.3:"]')
         .evaluateAll((pieces) =>
@@ -444,7 +432,7 @@ scenario(
     'cards-tax-knight',
     async (table) => {
         await table.press(table.card('Tax'))
-        // R-X.2 No send until Reinforcements is answered.
+        // R-X.2
         await expect(table.primary()).toHaveCount(0)
         await expect(table.row('Decline Reinforcements')).toHaveText('Skip')
         await table.press(table.rowIn('flow', 'Collect Reinforcements · +1 marker'))
@@ -467,7 +455,6 @@ scenario('S23 R-3.15 Repeat and Deja Vu', 'cards-repeat', async (table) => {
     await expect(replays.locator('[data-row="Defend"]')).toHaveCount(0)
     await table.press(table.rowIn('replays', 'Move'))
     await expect(table.flowLine().first()).toHaveText('1 of 1 steps left')
-    // The lone monk's next spaces are its steps, one press each: its Godspeed comes after them.
     expect(await table.litChips()).toEqual({ [Forest3]: 'road', [Desert3]: 'road' })
     await table.pressPick(Desert3)
     await expect(table.popup()).toHaveCount(0)

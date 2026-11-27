@@ -19,6 +19,7 @@ import { fillBarrel } from '$lib/testing/followUpTable.js'
 import SeatPanelOnTable from '$lib/testing/SeatPanelOnTable.svelte'
 import { CrownPath, StarPath } from '$lib/utils/pieceShapes.js'
 import SeatPanel from './seat/SeatPanel.svelte'
+import { assertExists } from '@tabletop/common'
 
 const paint = {
     fill: 'var(--feudum-map-ink)',
@@ -201,7 +202,7 @@ describe('Seat panel: the seat itself and Host View (S57)', () => {
         expect(markup).toContain(`data-writ-face="${HeldWrit.id}"`)
         expect(markup).toContain(`data-writ-face="${SealedWrit.id}"`)
         expect(markup).toContain('data-writ-sealed')
-        // R-4.4.1 The deck note is the writs' tooltip.
+        // R-4.4.1
         expect(markup).toContain('data-deck-note="you know 2 under the deck"')
         expect(markup).toContain('title="you know 2 under the deck"')
     })
@@ -279,7 +280,8 @@ describe('One derivation of the seat (contract: Seat panel)', () => {
             startPlayer: false
         })
         expect(viewOf(state, Other, SeatA).ribbon).toMatchObject({ score: 12, deciding: true })
-        const asleep = state.turnManager.turnOrder.find((id) => id !== SeatA) ?? ''
+        const asleep = state.turnManager.turnOrder.find((id) => id !== SeatA)
+        assertExists(asleep, 'The table has a second seat')
         expect(viewOf(state, Other, asleep).ribbon.deciding).toBe(false)
     })
 
@@ -293,11 +295,12 @@ describe('One derivation of the seat (contract: Seat panel)', () => {
         const view = viewOf(state, Other, start)
         expect(view.ribbon).toMatchObject({ startPlayer: true, leading: true, score: 12 })
         // The ribbon alone: a drawn card back below it wears its own crown.
-        const ribbon =
-            /<button[^>]*data-open-seat-of[\s\S]*?<\/button>/.exec(markupOf(view))?.[0] ?? ''
+        const ribbon = /<button[^>]*data-open-seat-of[\s\S]*?<\/button>/.exec(markupOf(view))?.[0]
+        assertExists(ribbon, 'The panel draws its ribbon')
         expect(ribbon.match(new RegExp(CrownPath, 'g'))).toHaveLength(1)
         expect(ribbon).toContain('data-start-player-crown')
-        const leader = /<svg[^>]*data-score-leader[^>]*>[\s\S]*?<\/svg>/.exec(ribbon)?.[0] ?? ''
+        const leader = /<svg[^>]*data-score-leader[^>]*>[\s\S]*?<\/svg>/.exec(ribbon)?.[0]
+        assertExists(leader, 'The ribbon draws the leader star')
         expect(leader).toContain(`d="${StarPath}"`)
         expect(ribbon).toContain('title="12 vp, leading"')
     })
@@ -377,7 +380,6 @@ describe('One derivation of the seat (contract: Seat panel)', () => {
                     draftedPouch: 'saltpeter'
                 }).pouch
             ).toEqual({ status: 'drafted', good: 'saltpeter' })
-            // Another seat's draft stays with that seat's session.
             expect(
                 seatPanelOf({
                     state,
@@ -542,7 +544,6 @@ describe('One derivation of the seat (contract: Seat panel)', () => {
         })
         expect(viewOf(state, Owner, SeatA).service).toMatchObject({ covered: 0, vassal: false })
         expect(viewOf(state, Owner, SeatA).voyage).toBeUndefined()
-        // A small shield on the ribbon, its tooltip the service, vassal and voyage; no line of its own.
         const markup = markupOf(viewOf(state, Other))
         expect(markup).toContain('data-service-shield="2"')
         expect(markup).toContain('Service 2/3 · vassal · voyage 4')
@@ -585,7 +586,6 @@ describe('One derivation of the seat (contract: Seat panel)', () => {
         expect(holdingsLine).toContain(
             `title="${player.influenceSupply} influence markers in supply"`
         )
-        // Optional pieces the seat has none of are not drawn.
         expect(markup).not.toContain('data-supply-vessel')
         expect(markup).not.toContain('data-supply-tile')
         expect(markup).not.toContain('data-supply-bead')

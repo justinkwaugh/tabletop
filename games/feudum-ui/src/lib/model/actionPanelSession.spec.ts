@@ -134,7 +134,6 @@ function hold<T extends SeatTable>(table: T): T {
     return table
 }
 
-/** The seat's press; what the machine plays after it doesn't count. */
 function lastByUser(table: { readonly host: FeudumHost }): GameAction | undefined {
     return table.host.actions.findLast(({ source }) => source === ActionSource.User)
 }
@@ -153,7 +152,6 @@ async function pressPopup(session: FeudumGameSession, label: string | RegExp) {
     flushSync()
 }
 
-/** Press the primary this label names; it must really reveal, and the table goes on. */
 async function sendNamed(session: FeudumGameSession, label: string | RegExp) {
     await primaryNamed(session.actionPanel, label).send()
     await settled(session)
@@ -176,7 +174,6 @@ describe('Setup', () => {
         expect(rowsOf(session.actionPanel, 'goods').map(({ art }) => art)).toEqual(
             ['saltpeter', 'sulfur', 'iron', 'wood', 'food'].map((good) => ({ kind: 'good', good }))
         )
-        // Beside each piece its count alone; the name is the row's accessible name.
         expect(rowsOf(session.actionPanel, 'goods').map(({ choice }) => choice.shown)).toEqual(
             goodsRow.map((label) => label.split(' ')[1])
         )
@@ -209,7 +206,6 @@ describe('Setup', () => {
         await pressRow(rowNamed(session.actionPanel, 'Put the sulfur into the barrel'))
         await pressRow(rowNamed(session.actionPanel, /^Food/))
         expect(blockNames()).toEqual(['goods', 'sulfur'])
-        // Three picked: the two others stand in place, spent (dimmed, with no line).
         expect(rowLabels(session.actionPanel, 'goods')).toEqual(goodsRow)
         expect(
             rowsOf(session.actionPanel, 'goods').map(({ choice }) => [
@@ -257,7 +253,8 @@ describe('Setup', () => {
 
     it('S1 R-1.4.8 others read who chooses, and the haversack counts', async () => {
         const table = openHost()
-        const waiting = table.order.find((id) => id !== table.setupSeat) ?? ''
+        const waiting = table.order.find((id) => id !== table.setupSeat)
+        assertExists(waiting, 'The table has a second seat')
         const session = await table.openSeat(waiting)
         const name = session.getPlayerName(table.setupSeat)
         expect(linesOf(session.actionPanel, 'waiting')).toEqual([`Waiting on ${name}.`])
@@ -316,7 +313,8 @@ describe('Setup', () => {
     it('S2 R-1.4.9 another seat reads who places', async () => {
         const table = openHost()
         await table.playStartingGoods()
-        const waiting = table.order.find((id) => id !== table.setupSeat) ?? ''
+        const waiting = table.order.find((id) => id !== table.setupSeat)
+        assertExists(waiting, 'The table has a second seat')
         const session = await table.openSeat(waiting)
         expect(linesOf(session.actionPanel, 'waiting')).toEqual([
             `Waiting on ${session.getPlayerName(table.setupSeat)}.`
@@ -367,7 +365,7 @@ describe('Hand selection', () => {
         expect(primaryLabels(session.actionPanel)).toEqual(['Long live the king'])
         await sendNamed(session, 'Long live the king')
 
-        // R-3.1-H1 Its own good stands sealed in its tray, not on its chip.
+        // R-3.1-H1
         expect(row()?.[1]).toMatchObject({ finalised: true })
         expect(row()?.[1]).not.toHaveProperty('pouchGood')
         expect(blockOf(session.actionPanel, 'hand-set')).toMatchObject({
@@ -382,7 +380,7 @@ describe('Hand selection', () => {
         expect(freshRow()?.[1].finalised).toBe(true)
         expect(freshRow()?.[1]).not.toHaveProperty('pouchGood')
         expect(blockOf(fresh.actionPanel, 'hand-set')).toBeUndefined()
-        // R-X.2 No send until its hand is picked.
+        // R-X.2
         expect(primaryLabels(fresh.actionPanel)).toEqual([])
 
         for (const kind of [...FourCards, 'harvest'] as const) {
@@ -432,7 +430,7 @@ describe('Hand selection', () => {
         expect(sends()).toEqual(['Long live the king'])
         await pressRow(rowNamed(session.actionPanel, /^Saltpeter/))
         expect(count()).toEqual(['4 of 5'])
-        // R-X.2 The send is not drawn until the hand is complete.
+        // R-X.2
         expect(sends()).toEqual([])
         await pressCard(session.actionPanel, 'harvest')
         expect(count()).toEqual(['5 of 5'])
@@ -498,7 +496,7 @@ describe('Hand selection', () => {
         await pressRow(rowNamed(session.actionPanel, /^Saltpeter/))
         expect(slots()?.slots.map(({ at }) => at)).toEqual([1, 2, 3, 4, 5])
 
-        // docs/user-interactions.md: a slot is display only; nothing there takes a card back.
+        // docs/user-interactions.md
         expect(slots()?.slots[0]?.card).not.toHaveProperty('press')
 
         await pressCard(session.actionPanel, 'tax')
@@ -657,18 +655,15 @@ describe('Hand selection', () => {
         expect(set?.cards.map(({ kind }) => kind)).toEqual(FourCards)
         expect(set?.cards.map(({ label }) => label)).toEqual(['Move', 'Tax', 'Guild', 'Explore'])
         expect(set).not.toHaveProperty('pouch')
-        // The line stands right after the tray.
         const kinds = session.actionPanel.blocks.map(({ kind }) => kind)
         expect(kinds.indexOf('line')).toBe(kinds.indexOf('hand-set') + 1)
 
-        // Watching: the row and the line, no tray and no seat waited on.
         const watching = await table.openSpectator()
         expect(blockOf(watching.actionPanel, 'hand-set')).toBeUndefined()
         expect(blockOf(watching.actionPanel, 'finalise')?.lead).toBeUndefined()
         expect(
             blockOf(watching.actionPanel, 'finalise')?.entries.some(({ awaited }) => awaited)
         ).toBe(false)
-        // A seat still drafting waits on no one.
         const drafting = await table.openSeat(second)
         expect(
             blockOf(drafting.actionPanel, 'finalise')?.entries.some(({ awaited }) => awaited)
@@ -720,7 +715,6 @@ describe('Playing a card', () => {
         expect(cardRows(view()).find(({ kind }) => kind === 'move')?.picked).toBe(true)
         expect(rowLabels(view(), 'second')).toEqual(['Play two cards this turn'])
         expect(rowLabels(view(), 'card')).toEqual(['Forfeit'])
-        // Move's own lines stand under the hand, and the hand stays.
         expect(linesOf(view(), 'turn')[0]).toBe('Card 1 of 3')
         expect(linesOf(view(), 'flow')[0]).toMatch(/^\d+ of \d+ steps left$/)
         expect(cardRows(view())).toHaveLength(3)
@@ -906,7 +900,9 @@ describe('Playing a card', () => {
         const { session } = turn
         await pressCard(session.actionPanel, 'improve')
         expect(linesOf(session.actionPanel, 'flow')).toEqual(['Pick a place.'])
-        const chips = session.turn.flow?.picks.flatMap(({ notes }) => notes ?? []) ?? []
+        const flow = session.turn.flow
+        assertExists(flow, 'R-3.9 Improve opens its flow')
+        const chips = flow.picks.flatMap(({ notes }) => notes ?? [])
         expect(chips.map(({ label }) => label)).toContain('no tile')
     })
 
@@ -934,7 +930,7 @@ describe('Playing a card', () => {
     })
 })
 
-/** R-3.10.1 A seat ruling an outpost and a feudum sends its Explore, and is asked to keep. */
+/** R-3.10.1 */
 async function explored(arrange?: (state: HydratedFeudumGameState, seat: string) => void) {
     const table = hold(
         await seatedAtCards(['explore', 'tax'], (state, { seat }) => {
@@ -1004,9 +1000,9 @@ describe('R-4.6 the staged moves of a guild function, in the tray', () => {
                 piece: { kind: 'good', good: 'iron' }
             }
         ])
-        // Docs user-interactions, Undo: a line has no step-cancel press of its own.
+        // Docs user-interactions, Undo
         expect(block.lines.every((line) => !('takeBack' in line))).toBe(true)
-        // R-X.2 Short of the push's count, the send is not drawn; the draft still names it.
+        // R-X.2
         expect(primaryLabels(session.actionPanel)).toEqual([])
         expect(session.guildPanel?.primary).toEqual({ label: 'Move 3 goods', enabled: false })
     })
@@ -1045,7 +1041,7 @@ describe('Explore, Harvest, Tax, Repeat, Defend', () => {
         expect(linesOf(view())).toEqual(['Keep 1 of 3'])
         const writs = blockOf(view(), 'writs')?.rows
         expect(writs).toHaveLength(3)
-        // R-X.2 No send until a writ is picked.
+        // R-X.2
         expect(primaryLabels(view())).toEqual([])
         await writs?.[0].press()
         flushSync()
@@ -1057,8 +1053,10 @@ describe('Explore, Harvest, Tax, Repeat, Defend', () => {
         expect(session.undoableAction).toBeUndefined()
         const watcher = await table.host.openSeat(other)
         expect(blockOf(watcher.actionPanel, 'writs')).toBeUndefined()
+        const asker = session.myPlayerId
+        assertExists(asker, 'The session is a seat')
         expect(linesOf(watcher.actionPanel, 'waiting')[0]).toBe(
-            `Waiting on ${watcher.getPlayerName(session.myPlayerId ?? '')}.`
+            `Waiting on ${watcher.getPlayerName(asker)}.`
         )
         await sendNamed(session, 'Keep 1 · 2 under the deck')
         expect(lastByUser(table)).toMatchObject({ type: ActionType.KeepWrits })
@@ -1297,7 +1295,6 @@ describe('Move', () => {
     })
 })
 
-/** A row of the list: how a seat comes to the press, and which label it reads there. */
 interface Reveal {
     /** The Action's own file in the logic, which names the row. */
     readonly file: string
@@ -1310,8 +1307,6 @@ interface Reveal {
     }>
 }
 
-/** The press on the primary this panel holds, its label carrying the warning. */
-/** What the send reads: its label, and its second line where it has one. */
 function primaryPress(session: FeudumGameSession, label: RegExp) {
     const primary = primaryNamed(session.actionPanel, label)
     return {
@@ -1753,7 +1748,6 @@ async function starving() {
     return table
 }
 
-/** Ana conquers; Ben is asked, and may flip Defend. */
 async function defended() {
     let spaceId: SpaceId = RoadEnd
     const table = hold(
@@ -1782,7 +1776,6 @@ async function defended() {
     return { table, defender }
 }
 
-/** The revealing Actions no seat's press sends: the machine plays them. */
 const SystemRevealers: readonly ActionType[] = [
     ActionType.ReplenishGuilds,
     ActionType.ReplenishMap,
@@ -1822,7 +1815,9 @@ describe("R-X.2 every send that can't be undone names itself: the list, not a sa
         })
         const { session } = table
         await pressCard(session.actionPanel, 'improve')
-        const [{ target }] = session.turn.flow?.picks ?? []
+        const picks = session.turn.flow?.picks
+        assertExists(picks, 'R-3.9 Improve opens its flow')
+        const [{ target }] = picks
         await pressTarget(session, target)
         await pressPopup(session, 'Monk')
         const [stack] = session.turn.flow?.picks ?? []

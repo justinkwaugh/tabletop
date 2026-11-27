@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs'
-import { Color } from '@tabletop/common'
+import { assertExists, Color } from '@tabletop/common'
 import { Goods, LocationKinds, RegionIds } from '@tabletop/feudum'
 import { ColorblindColorizer } from '@tabletop/frontend-components'
 import { describe, expect, it } from 'vitest'
@@ -56,12 +56,14 @@ describe('palette', () => {
         })
 
         it('no seat reads as danger', () => {
-            const danger = declared.get('feudum-danger') ?? ''
+            const danger = declared.get('feudum-danger')
+            assertExists(danger, 'The danger token is declared')
             expect(fills.filter((fill) => distance(fill, danger) < LeastDifference)).toEqual([])
         })
 
         it('only yellow sits near accent: the lit ring stands over a halo, thicker than the edge', () => {
-            const accent = declared.get('feudum-accent') ?? ''
+            const accent = declared.get('feudum-accent')
+            assertExists(accent, 'The accent token is declared')
             const yellow = colorizer.getUiColor(Color.Yellow)
             const near = fills.filter((fill) => distance(fill, accent) < LeastDifference)
             expect(near).toEqual([yellow])
@@ -70,7 +72,8 @@ describe('palette', () => {
         it('ink on a seat fill has at least 4.5:1, from the seat paint alone', () => {
             const value = (ink: string) => {
                 const hex = declared.get(ink.replace('var(--', '').replace(')', ''))
-                return luminance(hex ?? '')
+                assertExists(hex, `${ink} is declared`)
+                return luminance(hex)
             }
             const poor = SeatColors.filter((color) => {
                 const paint = seatPaint(

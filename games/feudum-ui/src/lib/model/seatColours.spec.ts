@@ -29,14 +29,12 @@ function preferring(colours: readonly Color[], colorBlindPalette = false): UserP
     }
 }
 
-/** Every seat piece the markup names, by its accessible name, with the fill it is drawn in. */
 function namedPieces(html: string): { name: string; fill: string }[] {
     return [...html.matchAll(/aria-label="([^"]+)"[\s\S]*?fill="(#[0-9a-fA-F]+)"/g)].map(
         ([, name, fill]) => ({ name, fill })
     )
 }
 
-/** The Knight rows and the wine barrels as the board draws them for this seat. */
 function drawn(session: FeudumGameSession) {
     const props = {
         state: session.gameState,
@@ -49,7 +47,6 @@ function drawn(session: FeudumGameSession) {
     }
 }
 
-/** Each seat's pieces are named for it and drawn in the fill its paint shows, whatever its lane. */
 function expectSeatsNamed(session: FeudumGameSession) {
     const pieces = drawn(session)
     for (const { playerId } of session.gameState.players) {

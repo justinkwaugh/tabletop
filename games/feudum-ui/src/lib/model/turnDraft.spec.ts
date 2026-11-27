@@ -62,7 +62,7 @@ async function table(
     return { ...turn, session: await turn.host.openSeat(turn.seat) }
 }
 
-/** R-4.3-H1 The stack of the region of the town the seat rules, its last tile on top. */
+/** R-4.3-H1 */
 function reverseHomeStack(state: HydratedFeudumGameState, seat: string): void {
     const town = Spaces.find(
         ({ id }) =>
@@ -137,8 +137,9 @@ async function pressTarget(session: FeudumGameSession, target: BoardTarget) {
 }
 
 function chipLabels(session: FeudumGameSession, target: BoardTarget): readonly string[] {
-    const pick = session.turn.flow?.picks.find((entry) => entry.target === target)
-    return pick?.notes?.map(({ label }) => label) ?? []
+    const notes = session.turn.flow?.picks.find((entry) => entry.target === target)?.notes
+    assertExists(notes, 'The target is a pick with chips')
+    return notes.map(({ label }) => label)
 }
 
 function sentBy(turn: TurnTable, index = 0): GameAction | undefined {
@@ -390,7 +391,7 @@ describe('R-3.6 Migrate', () => {
         const turn = await atMigrate()
         const { session, seat } = turn
         const { pawnsOff, spaces } = migrateOffers(session.gameState, seat)
-        // R-1.1 No row stands for the pawns in supply: the spaces light beside the pawns that may go off.
+        // R-1.1
         expect(session.turn.flow?.rows).toEqual([])
         expect(chipLabels(session, pawnTarget(seat, 1))).toEqual(['off'])
         const [spaceId] = spaces
@@ -401,7 +402,8 @@ describe('R-3.6 Migrate', () => {
         expect(session.turn.flow?.line).toBe('Pick a space.')
 
         await pressTarget(session, target)
-        const choices = session.turn.flow?.popup?.choices ?? []
+        const choices = session.turn.flow?.popup?.choices
+        assertExists(choices, 'The space opens a popup')
         expect(choices.map(({ art }) => art?.kind === 'die' && art.guild)).toEqual([
             'farmer',
             'merchant',
@@ -415,7 +417,6 @@ describe('R-3.6 Migrate', () => {
         expect(monk.label).toMatch(/^Monk, (master|journeyman|apprentice|no rank)$/)
         expect(monk.note).toBeUndefined()
 
-        // The popup holds the board: a press outside does nothing.
         await pressTarget(session, target)
         expect(session.turn.value('space')).toBeDefined()
 
@@ -446,7 +447,6 @@ describe('R-3.6 Migrate', () => {
         for (const spaceId of distantKinSpaces) {
             expect(chipLabels(session, spaceTarget(spaceId))).toEqual(['Distant Kin'])
         }
-        // A starting space the seat may enter anyway keeps its one food chip.
         for (const spaceId of spaces) {
             expect(chipLabels(session, spaceTarget(spaceId))).toEqual(['1 food'])
         }
@@ -512,7 +512,7 @@ describe('S48 R-4.4-H1 a payment short of a good: the tile cover', () => {
         expect(host?.sent.size).toBe(0)
         expect(session.turnPanel?.primary).toEqual({ label: 'Cover with a tile', enabled: false })
 
-        // R-4.3 Each held tile shows its art, turned to its landscape; its name stays the row's name.
+        // R-4.3
         expect(
             row(session.turn.flow?.rows, new RegExp(`^${tileName(held[0])} tile`))
         ).toMatchObject({
@@ -527,7 +527,6 @@ describe('S48 R-4.4-H1 a payment short of a good: the tile cover', () => {
         await pressRow(session, new RegExp(`^${tileName(held[0])} tile`))
         expect(session.turnPanel?.primary?.enabled).toBe(true)
         expect(host?.sent.size).toBe(0)
-        // Spent: every short good has its tile, so the other waits, dimmed, with no line.
         const other = row(session.turn.flow?.rows, new RegExp(`^${tileName(held[1])} tile`))
         expect(other).toMatchObject({ spent: true })
         expect(other.refusal).toBeUndefined()
@@ -599,7 +598,7 @@ describe('R-3.9 Improve', () => {
         const target = spaceTarget(spaceId)
         expect(chipLabels(session, target)[0]).toBe('town to feudum · 1 seal')
         expect(chipOf(session.boardOffer, target)?.tone).toBe('rose')
-        // Contract, Pick conventions: the step and its cost drawn, the words its accessible name.
+        // Contract, Pick conventions
         expect(chipOf(session.boardOffer, target)?.art).toEqual([
             { kind: 'disc', location: 'town' },
             { kind: 'step' },
@@ -709,7 +708,9 @@ describe('R-3.9 Improve', () => {
         await pressTarget(session, spaceTarget(spaceId))
         await pressPopup(session, 'Monk')
         expect(session.turn.flow?.line).toBe('Pick an earlier tile.')
-        const [stackPick] = session.turn.flow?.picks ?? []
+        const picks = session.turn.flow?.picks
+        assertExists(picks, 'The Monk opens the tile pick')
+        const [stackPick] = picks
         expect(stackPick.target.startsWith('stack:')).toBe(true)
         expect(stackPick.notes?.[0].label).toBe('no vp')
         expect(session.turnPanel?.primary).toBeUndefined()
@@ -1109,7 +1110,8 @@ describe('R-3.15 Repeat and Déjà Vu', () => {
     it('S23 x2 lights, Déjà Vu with its saltpeter; Conquer never', async () => {
         const { session } = await afterMoveAndExplore()
         pickCard(session, 'repeat')
-        const replays = session.turnPanel?.replays ?? []
+        const replays = session.turnPanel?.replays
+        assertExists(replays, 'Repeat offers its replays')
         expect(replays.map(({ label }) => label).sort()).toEqual(['Explore', 'Move'])
         expect(row(replays, 'Move').note).toBeUndefined()
         expect(row(replays, 'Explore').note).toEqual({
@@ -1165,7 +1167,6 @@ describe('R-3.15 Repeat and Déjà Vu', () => {
     })
 })
 
-/** Each flow, from its card to a state holding at least two stages past the card, unsent. */
 interface FlowCase {
     readonly name: string
     readonly card: ActionCardKind

@@ -22,6 +22,7 @@ import { PlainChrome, type BoardChrome } from '$lib/model/boardChrome.js'
 import { pawnTarget, spaceTarget, type BoardTarget } from '$lib/model/boardOffer.js'
 import { spaceLabel } from '$lib/model/cardFlows.js'
 import MapLayers from './MapLayers.svelte'
+import { assertExists } from '@tabletop/common'
 
 const folder = vi.hoisted(() => {
     const files: Record<string, string> = {}
@@ -50,7 +51,6 @@ function markup(state: TurnTable['host']['state'], chrome?: BoardChrome) {
     }).body
 }
 
-/** The markup of one placed piece, up to the next piece. */
 function pieceMarkup(html: string, piece: string) {
     const start = html.indexOf(`data-world="${piece}"`)
     expect(start, piece).toBeGreaterThan(-1)
@@ -156,8 +156,8 @@ describe('what lies on a space', () => {
         })
         const html = markup(host.state)
         const { x, y } = spaceGeometry(id).centre
-        const ring =
-            html.match(new RegExp(`<g[^>]*data-ruled-ring="${id}"[\\s\\S]*?</g>`))?.[0] ?? ''
+        const ring = html.match(new RegExp(`<g[^>]*data-ruled-ring="${id}"[\\s\\S]*?</g>`))?.[0]
+        assertExists(ring, 'The ruled space draws its ring')
         expect(ring).toContain(`stroke="seat-${seat}"`)
         expect(ring).toContain('stroke="var(--feudum-map-ink)"')
         expect(ring).toContain(`cx="${x}"`)

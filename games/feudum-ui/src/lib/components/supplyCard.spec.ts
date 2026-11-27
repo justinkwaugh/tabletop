@@ -51,7 +51,6 @@ const card = (state: HydratedFeudumGameState, openWrits?: () => void) =>
         }
     }).body
 
-/** The markup of one labelled group, up to the next group. */
 function group(html: string, name: string): string {
     const start = html.indexOf(`aria-label="${name}"`)
     expect(start, name).toBeGreaterThan(-1)

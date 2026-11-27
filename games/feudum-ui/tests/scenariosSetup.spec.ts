@@ -1,8 +1,6 @@
 import { expect } from '@playwright/test'
-import { shot } from './helpers.js'
+import { boxOf, shot } from './helpers.js'
 import { scenario } from './scenarioTable.js'
-
-/** The contract's setup scenarios, sentence by sentence, on the real table at both widths. */
 
 const StartingSpaces = [
     'space:space.badlands.1',
@@ -21,7 +19,6 @@ scenario('S1 R-1.4.8 ChooseStartingGoods', 'setup-goods', async (table) => {
     const toBarrel = table
         .panel()
         .getByRole('button', { name: 'Put the sulfur into the barrel', exact: true })
-    /** Where each good stands in the goods row. */
     const goodsRow = () =>
         table
             .panel()
@@ -43,9 +40,9 @@ scenario('S1 R-1.4.8 ChooseStartingGoods', 'setup-goods', async (table) => {
     await expect(toBarrel).toHaveText('Into the barrel')
     await expect(toBarrel).toHaveAttribute('aria-pressed', 'false')
     expect(await goodsRow()).toEqual(before)
-    const lineAt = await line.boundingBox()
-    const goodsAt = await table.panel().locator('[data-rows="goods"]').boundingBox()
-    expect(lineAt?.y ?? 0).toBeGreaterThanOrEqual((goodsAt?.y ?? 0) + (goodsAt?.height ?? 0))
+    const lineAt = await boxOf(line)
+    const goodsAt = await boxOf(table.panel().locator('[data-rows="goods"]'))
+    expect(lineAt.y).toBeGreaterThanOrEqual(goodsAt.y + goodsAt.height)
 
     await table.press(toBarrel)
     await table.press(table.rowStarting('Food'))
@@ -90,7 +87,6 @@ scenario('S2 R-1.4.9 PlaceStartingPawn, either order', 'setup-pawn', async (tabl
     await expect(knight).toHaveAttribute('aria-label', 'Knight, master')
     await expect(knight.locator('[data-die="knight"] [data-badge]')).toHaveText('M')
     await expect(knight.locator('[data-die-caption]')).toHaveText('Knight')
-    // The six dice stand in one row, at either width, their previews beneath them on a phone.
     const rows = await table
         .panel()
         .locator('[data-rows="characters"] [data-die]')

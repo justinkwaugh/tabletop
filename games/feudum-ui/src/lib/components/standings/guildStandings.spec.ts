@@ -7,8 +7,6 @@ import { guildStandingsOf } from '$lib/model/guildStandings.js'
 import { FeudumHost } from '$lib/testing/sessionHarness.js'
 import GuildStandings from './GuildStandings.svelte'
 
-/** The standings table's markup: every cell named, the lead outlined, the placeless muted. */
-
 const Names: Readonly<Record<string, string>> = { p1: 'Ana', p2: 'Bram', p3: 'Cleo', p4: 'Dov' }
 
 function paintOf(playerId: string) {
@@ -38,7 +36,6 @@ function markupOn(numPlayers: number): string {
     return render(GuildStandings, { props: { view, paintOf } }).body
 }
 
-/** The one button named so: its whole opening tag. */
 function buttonNamed(markup: string, name: string): string {
     const tags = markup.match(/<button[^>]*>/g) ?? []
     const named = tags.filter((tag) => tag.includes(`aria-label="${name}"`))

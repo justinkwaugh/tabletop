@@ -4,10 +4,7 @@ import { Routes, ScoreTrack, Spaces } from '@tabletop/feudum'
 import { plannedPalette } from '../src/lib/testing/artPlanPalette.js'
 import { scenario, type ScenarioTable } from './scenarioTable.js'
 
-/**
- * The contract's Palette and Geometry scenarios S71 and S72, on the drawn table at both widths. The
- * unit specs prove the tokens and the positions; these prove what reaches the page.
- */
+/** The unit specs prove the tokens and the positions; these prove what reaches the page. */
 
 const Desert5 = 'space:space.desert.5'
 
@@ -15,7 +12,7 @@ const planned = plannedPalette(
     readFileSync(new URL('../docs/art-plan.md', import.meta.url), 'utf8')
 )
 
-/** The colour tokens the title's table sees on the page, by name: the site's dark theme overrides them inside the title's root. */
+/** The site's dark theme overrides the colour tokens inside the title's root. */
 function declaredOnPage(table: ScenarioTable): Promise<Record<string, string>> {
     return table.page.evaluate(() => {
         const root = document.querySelector('[data-game-ui="feudum"] .feudum-table')

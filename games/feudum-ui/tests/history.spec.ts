@@ -4,8 +4,6 @@ import { expect, test } from './errorWatch.js'
 import type { MotionFrame } from '../src/lib/testing/motionTablePage.js'
 import { createGame, playToCards, settled, shot } from './helpers.js'
 
-/** The log on a real table: entries, interstitials, jump and replay, what a watcher would see. */
-
 const problems = new WeakMap<Page, string[]>()
 
 test.beforeEach(({ page }) => {
@@ -89,7 +87,6 @@ test('S61 S64 R-2.2 The hotseat log: grouped, jumped and replayed, and the seat 
     await expect(list(page).locator('[data-history-divider="round"]')).toContainText('Round 1')
     await expect(list(page).locator('[data-history-divider="epoch"]')).toContainText('Epoch I')
 
-    // A replay in the hotseat: the list reads as it did, frame to frame, and the table comes back.
     const seat = await page.evaluate(() => window.feudumSession.myPlayerId)
     const frames = await page.evaluate(async () => {
         const session = window.feudumSession
@@ -127,7 +124,6 @@ test('S61 S64 R-2.2 The hotseat log: grouped, jumped and replayed, and the seat 
     expect(await viewing(page)).toBe(false)
     expect(await page.evaluate(() => window.feudumSession.myPlayerId)).toBe(seat)
 
-    // A jump on the turn: History View on its last Action, the line described, no panel.
     await turn.locator('[data-history-jump]').click()
     await settled(page)
     expect(await viewing(page)).toBe(true)
@@ -139,7 +135,6 @@ test('S61 S64 R-2.2 The hotseat log: grouped, jumped and replayed, and the seat 
     )
     await shot(page, 'jump-turn')
 
-    // A jump on the round: as it began, no hand finalised.
     await list(page).locator('[data-history-divider="round"] [data-history-jump]').click()
     await settled(page)
     expect(await current(page)).toBe(8)
@@ -164,7 +159,7 @@ async function openTable(page: Page, call: string) {
 
 type Placed = MotionFrame & Point
 
-/** The distinct places a piece stood, in board units, in the order it stood there. */
+/** In board units. */
 function standings(frames: readonly MotionFrame[]): Placed[] {
     return frames
         .filter((frame): frame is Placed => frame.x !== undefined && frame.y !== undefined)
@@ -187,7 +182,6 @@ test('S64 R-3.7.1, R-3.7.4 Replaying a Move: the steps along the route, then the
     const last = frames.at(-1)
     expect(last?.updating).toBe(false)
     const [ended] = standings(frames.filter(({ x }) => x !== undefined).slice(-1))
-    // The pilfer follows the walk: nothing shows until the piece has walked to where it ends.
     const firstShown = frames.findIndex(({ shownTokens }) => shownTokens.includes('good'))
     expect(firstShown).toBeGreaterThan(0)
     const farthest = Math.max(
@@ -203,7 +197,6 @@ test('S64 R-3.7.1, R-3.7.4 Replaying a Move: the steps along the route, then the
     expect(await page.evaluate(() => window.motionTable.tableText())).toBe(before)
 })
 
-/** Every score copy that crossed the table while `run` played, by the seat it flew to. */
 async function scoreFlightsDuring(page: Page, run: () => Promise<unknown>): Promise<string[]> {
     await page.evaluate(() => {
         const seen = new Set<string>()

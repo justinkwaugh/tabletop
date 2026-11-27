@@ -8,7 +8,7 @@ import { fillBarrel } from '$lib/testing/followUpTable.js'
 import { seatPanelOf } from './seatPanel.js'
 import { pawnsNoteOf, seatLinesOf, serviceShieldOf } from './seatLines.js'
 
-/** Contract, Seat panel: which line under the ribbon each piece of a seat stands on. */
+/** Contract, Seat panel */
 
 const Owner = 'p2'
 const Other = 'p1'

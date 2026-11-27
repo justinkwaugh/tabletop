@@ -13,7 +13,6 @@ const paint = {
 describe('Contract, Symbol key: the table vocabulary in one compact card', () => {
     const { body } = render(SymbolKeyCard, { props: { paint } })
 
-    /** The caption of each entry, in order. */
     const captions = Array.from(body.matchAll(/data-key-caption[^>]*>([^<]*)</g), ([, text]) =>
         text.trim()
     )

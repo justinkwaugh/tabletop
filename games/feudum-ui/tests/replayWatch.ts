@@ -1,8 +1,7 @@
-import type { Point } from '@tabletop/common'
+import { assertExists, type Point } from '@tabletop/common'
 import { expect } from './errorWatch.js'
 import type { ScenarioTable } from './scenarioTable.js'
 
-/** A piece or a moving copy as one frame painted it: its centre, in the page's pixels. */
 interface Seen extends Readonly<Point> {
     readonly id: string
 }
@@ -11,7 +10,6 @@ interface ReplayFrame {
     readonly replaying: boolean
     /** Board tokens, flight copies and drawn pieces in motion, each while it shows. */
     readonly movers: readonly Seen[]
-    /** The drawn pieces the spec watches. */
     readonly drawn: readonly Seen[]
     /** Elements hidden outside the flight layer: a source waiting for its copy to land. */
     readonly hidden: number
@@ -27,10 +25,7 @@ declare global {
 /** A frame short of the landing, and a piece's box drawn off its centre: a third of a pawn, in board units. */
 const LandingSlack = 20
 
-/**
- * Contract, Replay: the History tab's last entry replayed, every frame painted from the press until
- * the table is at rest, with the drawn pieces `drawn` selects.
- */
+/** Contract, Replay: `drawn` selects the pieces to watch. */
 export async function replayLast(table: ScenarioTable, drawn: string): Promise<ReplayFrame[]> {
     await table.press(table.page.getByRole('tab', { name: 'History' }))
     // The list is newest first: the entry the spec's own Actions made.
@@ -116,18 +111,15 @@ export async function replayLast(table: ScenarioTable, drawn: string): Promise<R
 
 const apart = (a: Seen, b: Seen) => Math.hypot(a.x - b.x, a.y - b.y)
 
-/**
- * Contract, Replay: something moved for the watched pieces; each piece the entry put on the board is
- * drawn where a copy or token last stood, each it took off where one first stood, so nothing jumps;
- * and the table ends at rest, with no token, no copy and no source left hidden.
- */
+/** Contract, Replay */
 export function expectReplayLands(frames: readonly ReplayFrame[]) {
     const replaying = frames.findIndex((frame) => frame.replaying)
     expect(replaying).toBeGreaterThanOrEqual(0)
     const watched = frames.slice(replaying)
     const [start] = watched
     const end = watched.at(-1)
-    expect(end?.replaying).toBe(false)
+    assertExists(end, 'The replay painted a frame')
+    expect(end.replaying).toBe(false)
     const movers = [...new Set(watched.flatMap(({ movers }) => movers.map(({ id }) => id)))]
     expect(movers.length).toBeGreaterThan(0)
     const seenOf = (id: string) =>
@@ -135,8 +127,8 @@ export function expectReplayLands(frames: readonly ReplayFrame[]) {
     const firsts = movers.flatMap((id) => seenOf(id).slice(0, 1))
     const lasts = movers.flatMap((id) => seenOf(id).slice(-1))
     const before = new Set(start.drawn.map(({ id }) => id))
-    const after = new Set(end?.drawn.map(({ id }) => id))
-    const arrived = (end?.drawn ?? []).filter(({ id }) => !before.has(id))
+    const after = new Set(end.drawn.map(({ id }) => id))
+    const arrived = end.drawn.filter(({ id }) => !before.has(id))
     const left = start.drawn.filter(({ id }) => !after.has(id))
     expect(arrived.length + left.length).toBeGreaterThan(0)
     for (const piece of arrived) {
@@ -145,7 +137,7 @@ export function expectReplayLands(frames: readonly ReplayFrame[]) {
     for (const piece of left) {
         expect(Math.min(...firsts.map((first) => apart(first, piece)))).toBeLessThan(LandingSlack)
     }
-    expect(end?.movers).toEqual([])
-    expect(end?.tokens).toBe(0)
-    expect(end?.hidden).toBe(0)
+    expect(end.movers).toEqual([])
+    expect(end.tokens).toBe(0)
+    expect(end.hidden).toBe(0)
 }

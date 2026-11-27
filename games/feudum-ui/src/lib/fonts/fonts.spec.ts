@@ -7,7 +7,7 @@ const folder = new URL('./', import.meta.url)
 const files = readdirSync(folder)
 const fonts = files.filter((name) => /\.(woff2|woff|ttf|otf)$/.test(name))
 
-/** Readiness gate on licences; art plan, "Fonts": each family ships with its OFL text. */
+/** Readiness gate on licences; art plan, "Fonts". */
 describe('fonts', () => {
     it('every font file has its OFL text beside it', () => {
         expect(fonts.length).toBeGreaterThan(0)
