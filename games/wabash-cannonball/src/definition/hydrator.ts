@@ -1,5 +1,6 @@
 import type { GameAction, GameHydrator, HydratedAction } from '@tabletop/common'
 import { HydratedAwardShare, isAwardShare } from '../actions/awardShare.js'
+import { HydratedCapitalize, isCapitalize } from '../actions/capitalize.js'
 import { HydratedPassBid, isPassBid } from '../actions/passBid.js'
 import { HydratedPlaceBid, isPlaceBid } from '../actions/placeBid.js'
 import { HydratedWabashGameState, type WabashGameState } from '../model/gameState.js'
@@ -11,6 +12,8 @@ export class WabashHydrator implements GameHydrator<WabashGameState, HydratedWab
                 return new HydratedPlaceBid(data)
             case isPassBid(data):
                 return new HydratedPassBid(data)
+            case isCapitalize(data):
+                return new HydratedCapitalize(data)
             case isAwardShare(data):
                 return new HydratedAwardShare(data)
             default:

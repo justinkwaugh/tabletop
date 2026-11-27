@@ -1,5 +1,6 @@
 export enum ActionType {
     PlaceBid = 'PlaceBid',
     PassBid = 'PassBid',
-    AwardShare = 'AwardShare'
+    AwardShare = 'AwardShare',
+    Capitalize = 'Capitalize'
 }

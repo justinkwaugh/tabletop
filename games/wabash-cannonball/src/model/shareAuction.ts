@@ -1,6 +1,6 @@
 import * as Type from 'typebox'
 import { PassableBidding, assertExists, turnOrderFrom } from '@tabletop/common'
-import { RailroadId } from '../components/railroads.js'
+import { RAILROAD_IDS, RailroadId, railroadDefinition } from '../components/railroads.js'
 import { ShareAuctionKind, type HydratedWabashGameState } from './gameState.js'
 import { findRailroad, railroadIncome, sharesSold, type BoardState } from './network.js'
 
@@ -100,4 +100,20 @@ export function settleShareAuction(state: HydratedWabashGameState): ShareSale {
     railroad.owners.push(sale.buyerId)
     state.shareAuction = undefined
     return sale
+}
+
+// Capitalization: any unsold share of an open railroad; the Wabash only once it is open.
+export function offerRefusal(board: BoardState, railroadId: RailroadId): string | undefined {
+    const railroad = findRailroad(board, railroadId)
+    if (railroad.track.length === 0) {
+        return 'The Wabash has not opened'
+    }
+    if (sharesSold(railroad) === railroadDefinition(railroadId).shares) {
+        return 'That railroad has no unsold share'
+    }
+    return undefined
+}
+
+export function offerableRailroads(board: BoardState): RailroadId[] {
+    return RAILROAD_IDS.filter((railroadId) => offerRefusal(board, railroadId) === undefined)
 }

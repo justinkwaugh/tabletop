@@ -15,6 +15,12 @@ The decisions taken where the printed rules are silent or leave a gap, as implem
 
 - **Bids are whole dollars, each above the last and at least the minimum, and never more than the bidder’s cash. A player who cannot afford the next legal bid is passed out at once.** The rules say only that bidding goes clockwise from the opener and that a pass is final. When everyone else is passed out, the high bidder buys the share; when nobody can bid at all, the share goes to its opener for nothing, as an unbid share does. Tests: `actions/shareAuction.spec.ts` "goes clockwise from the opener, and a pass is final", "refuses a bid under the minimum, or not above the last bid", "refuses a bid over the bidder’s cash", "refuses a bid in part dollars", "passes out a player who cannot afford the next bid", "sells to the last bidder when nobody else can afford more" (rulings: bidding).
 - **The Wabash's opening share asks at least its opening income, $1 or $3.** The rules give no minimum for it, so it follows every other auction: the dividend with the offered share sold, rounded up. Tests: `model/economy.spec.ts` "is the Wabash’s opening income, $1 or $3, for its first share (rulings: the Wabash’s opening minimum bid)".
+- **The player who takes Capitalization opens its bidding and may pass; if nobody bids, that player takes the share for nothing.** The rules give no outcome for an unbid Capitalization share; this follows their own rule for the opening and Wabash auctions. Tests: `actions/capitalize.spec.ts` "lets the chooser pass, and gives an unbid share to the chooser for nothing", "gives the share to the chooser when nobody can afford the minimum" (rulings: Capitalization opener and no bid).
+- **A player who takes Capitalization may offer no share.** Tests: `actions/capitalize.spec.ts` "may take Capitalization and offer no share" (rulings: taking a Decision and doing nothing).
+
+## Decisions
+
+- **A Decision whose marker is not in End may be taken even when it can do nothing.** Its marker moves one box first; then no share need be offered, no hex developed and no railroad chosen to build. Tests: `actions/capitalize.spec.ts` "may take Capitalization and offer no share" (rulings: taking a Decision and doing nothing).
 
 ## Track
 

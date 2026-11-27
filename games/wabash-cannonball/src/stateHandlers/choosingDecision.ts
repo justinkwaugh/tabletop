@@ -5,26 +5,34 @@ import {
     type MachineStateHandler
 } from '@tabletop/common'
 import { RailroadId } from '../components/railroads.js'
-import type { ActionType } from '../definition/actions.js'
-import type { MachineState } from '../definition/states.js'
+import { ActionType } from '../definition/actions.js'
+import { MachineState } from '../definition/states.js'
+import { HydratedCapitalize, isCapitalize } from '../actions/capitalize.js'
 import type { HydratedWabashGameState } from '../model/gameState.js'
+import { afterDecision } from './flow.js'
+
+type DecisionAction = HydratedCapitalize
 
 export class ChoosingDecisionStateHandler implements MachineStateHandler<
-    HydratedAction,
+    DecisionAction,
     HydratedWabashGameState
 > {
     isValidAction(
-        _action: HydratedAction,
+        action: HydratedAction,
         _context: MachineContext<HydratedWabashGameState>
-    ): _action is HydratedAction {
-        return false
+    ): action is DecisionAction {
+        return isCapitalize(action)
     }
 
     validActionsForPlayer(
-        _playerId: string,
-        _context: MachineContext<HydratedWabashGameState>
+        playerId: string,
+        context: MachineContext<HydratedWabashGameState>
     ): ActionType[] {
-        return []
+        const state = context.gameState
+        const available: [ActionType, boolean][] = [
+            [ActionType.Capitalize, HydratedCapitalize.canCapitalize(state, playerId)]
+        ]
+        return available.filter(([, allowed]) => allowed).map(([type]) => type)
     }
 
     enter(context: MachineContext<HydratedWabashGameState>) {
@@ -36,10 +44,18 @@ export class ChoosingDecisionStateHandler implements MachineStateHandler<
     }
 
     onAction(
-        _action: HydratedAction,
-        _context: MachineContext<HydratedWabashGameState>
+        action: DecisionAction,
+        context: MachineContext<HydratedWabashGameState>
     ): MachineState {
-        throw Error('No Decision is built yet')
+        const state = context.gameState
+        switch (true) {
+            case isCapitalize(action):
+                return action.railroadId === undefined
+                    ? afterDecision(state)
+                    : MachineState.ShareBidding
+            default:
+                throw Error('Invalid action type')
+        }
     }
 
     // Initial auctions: play starts with the PA buyer and goes clockwise.
