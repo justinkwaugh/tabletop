@@ -56,7 +56,7 @@
             id={guideId}
             class="guide-button"
             aria-label="How to play"
-            title="How to play">?</button
+            title="How to play"><span class="mark">?</span></button
         >
         <Popover
             reference="#{headerId}"
@@ -89,6 +89,11 @@
         font-size: 15px;
         font-weight: 700;
         letter-spacing: 0;
+    }
+
+    /* A question mark's ink sits above the middle of its line, with no descender below. */
+    .guide-button .mark {
+        transform: translateY(0.12em);
     }
 
     .header-button {
