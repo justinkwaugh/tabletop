@@ -34,10 +34,10 @@
         ]
     })
 
-    // Seen from straight above, pieces of one size stacked in one spot look like one. Every tower
-    // in the Bank wears its count, as does a homeworld of two stars the same size.
+    // Every tower in the Bank wears its count, nested pyramids being hard to count at a glance.
+    // Seen from straight above, where pieces of one size stacked in one spot look like one, so
+    // does a homeworld of two stars the same size.
     const stackCounts = $derived.by(() => {
-        if (!view.flat) return []
         const stacks = new Map<
             string,
             {
@@ -65,7 +65,7 @@
                 })
         }
         return [...stacks.entries()]
-            .filter(([, stack]) => stack.bank || stack.count > 1)
+            .filter(([, stack]) => stack.bank || (view.flat && stack.count > 1))
             .map(([key, stack]) => {
                 // On the stack's near right corner, where it covers least of the pieces.
                 const reach = PYRAMID_BASE[stack.size] * 0.42
@@ -378,7 +378,7 @@
             </g>
         {/each}
 
-        <!-- How many stand in each stack the top-down view hides. -->
+        <!-- How many stand in each of the Bank's towers, and in each stack the top-down view hides. -->
         {#each stackCounts as stack (stack.key)}
             <g class="stack-count" transform="translate({stack.at.x} {stack.at.y})">
                 <circle r="8.5" stroke={PLASTIC_INK[stack.color]}></circle>
