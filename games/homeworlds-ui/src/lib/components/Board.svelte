@@ -4,13 +4,20 @@
     import { towerKey } from '$lib/model/session.svelte.js'
     import { onTable } from '$lib/board/view.js'
     import { starName } from '$lib/board/starNames.js'
-    import { drawPyramid, PYRAMID_BASE, slantHeight } from '$lib/board/pyramid.js'
-    import type { SystemPlacement } from '$lib/board/layout.js'
+    import { drawPyramid, PYRAMID_BASE } from '$lib/board/pyramid.js'
+    import { BANK_YAW, type SystemPlacement } from '$lib/board/layout.js'
+    import { roundedOutline, shipFootprint, starFootprint } from '$lib/board/marks.js'
+    import type { Point } from '@tabletop/common'
     import Pyramid from './Pyramid.svelte'
     import { BoardAnimator } from '$lib/animators/boardAnimator.svelte.js'
     import { drawOrder, type DrawnPiece } from '$lib/board/pieces.js'
 
     // Bright enough to read on the dark table.
+    // How far each mark stands off its piece's footprint, in table units.
+    const SHIP_MARGIN = 7
+    const TOWER_MARGIN = 7
+    const SYSTEM_MARGIN = 11
+
     const PLASTIC_INK: Record<PyramidColor, string> = {
         [PyramidColor.Red]: '#ff4a3d',
         [PyramidColor.Yellow]: '#ffd52a',
@@ -126,44 +133,50 @@
 
     const selectable = $derived(session.shipPowers)
 
-    // The ring on the table round a lying ship, long along its heading.
+    // Marks lie on the table round the pieces' footprints, seen through the board's view.
+    function onTablePoints(points: readonly Point[]): string {
+        return points
+            .map((point) => {
+                const seen = onTable(view, point.x, point.y)
+                return `${seen.x},${seen.y}`
+            })
+            .join(' ')
+    }
+
+    // A rounded triangle round the face a ship lies on, its tip along the ship's heading.
     function shipRing(piece: number): string | undefined {
         const ship = shipsById.get(piece)
         if (!ship) return undefined
-        const size = pieceSize(piece)
-        const long = slantHeight(size) / 2 + 6
-        const wide = PYRAMID_BASE[size] / 2 + 6
-        const along = { x: Math.sin(ship.heading), y: Math.cos(ship.heading) }
-        return Array.from({ length: 28 }, (_, step) => {
-            const turn = (step / 28) * Math.PI * 2
-            const a = Math.cos(turn) * long
-            const b = Math.sin(turn) * wide
-            const point = onTable(
-                view,
-                ship.x + a * along.x + b * along.y,
-                ship.y + a * along.y - b * along.x
-            )
-            return `${point.x},${point.y}`
-        }).join(' ')
+        return onTablePoints(
+            roundedOutline(shipFootprint(ship, pieceSize(piece), ship.heading), SHIP_MARGIN)
+        )
     }
 
-    function towerRing(kind: PieceKind) {
+    // A rounded square round a tower in the Bank, turned as its pieces stand.
+    function towerRing(kind: PieceKind): string | undefined {
         const tower = layout.towers.find(
             (candidate) => candidate.color === kind.color && candidate.size === kind.size
         )
         if (!tower) return undefined
-        const half = PYRAMID_BASE[tower.size] / 2 + 8
-        return { x: tower.x, y: tower.y, rx: half, ry: half * view.tilt }
+        return onTablePoints(
+            roundedOutline(starFootprint(tower, tower.size, BANK_YAW), TOWER_MARGIN)
+        )
     }
 
     function starHalf(system: SystemPlacement): number {
         return Math.max(0, ...system.stars.map((star) => PYRAMID_BASE[pieceSize(star.piece)])) / 2
     }
 
-    // A move target is marked round its star; the tap area is the whole system.
-    function systemRing(system: SystemPlacement) {
-        const half = starHalf(system) + 12
-        return { x: system.x, y: system.y, rx: half, ry: half * view.tilt }
+    // A move target is marked round its stars; the tap area is the whole system.
+    function systemRing(system: SystemPlacement): string {
+        return onTablePoints(
+            roundedOutline(
+                system.stars.flatMap((star) =>
+                    starFootprint(star, pieceSize(star.piece), star.yaw)
+                ),
+                SYSTEM_MARGIN
+            )
+        )
     }
 
     function outlinePoints(system: SystemPlacement): string {
@@ -323,14 +336,7 @@
         <g class="marks">
             {#each layout.systems as system (system.id)}
                 {#if session.moveTargets.has(system.id)}
-                    {@const ring = systemRing(system)}
-                    <ellipse
-                        class="mark target"
-                        cx={onTable(view, ring.x, ring.y).x}
-                        cy={onTable(view, ring.x, ring.y).y}
-                        rx={ring.rx}
-                        ry={ring.ry}
-                    ></ellipse>
+                    <polygon class="mark target" points={systemRing(system)}></polygon>
                 {/if}
             {/each}
             {#each [...selectable.keys()] as piece (piece)}
@@ -356,14 +362,7 @@
                 {#if tower}
                     {@const ring = towerRing(tower)}
                     {#if ring}
-                        {@const centre = onTable(view, ring.x, ring.y)}
-                        <ellipse
-                            class="mark target"
-                            cx={centre.x}
-                            cy={centre.y}
-                            rx={ring.rx}
-                            ry={ring.ry}
-                        ></ellipse>
+                        <polygon class="mark target" points={ring}></polygon>
                     {/if}
                 {/if}
             {/each}
