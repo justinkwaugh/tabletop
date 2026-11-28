@@ -90,37 +90,40 @@
         align-items: center;
         justify-content: center;
         gap: 4px 8px;
-        min-height: 50px;
-        padding: 4px 16px;
+        min-height: 40px;
+        padding: 0 16px;
         text-align: center;
         font-size: 18px;
         letter-spacing: 0.02em;
-        color: var(--hw-ink);
+        color: var(--hw-table-ink);
     }
 
     .inline {
         padding: 0 8px;
         margin-left: 2px;
+        border: 1px solid rgb(236 230 211 / 0.7);
         border-radius: 8px;
         font-size: inherit;
         font-weight: 600;
-        color: var(--hw-ink);
-        background: var(--hw-panel-inset);
-        box-shadow:
-            inset 0 0 0 1.5px var(--hw-toggle-on),
-            0 1px 2px rgb(0 0 0 / 0.3);
+        color: inherit;
+        background: transparent;
     }
 
+    /* As Sol's Pass: an outline on the table, lit faintly under the pointer. */
     @media (hover: hover) {
         .inline:hover {
-            background: var(--hw-panel-hover);
+            background: rgb(236 230 211 / 0.1);
         }
+    }
+
+    .inline:active {
+        background: rgb(236 230 211 / 0.1);
     }
 
     @media (max-width: 639px) {
         .panel {
             font-size: 15px;
-            padding: 4px 8px;
+            padding: 0 8px;
         }
     }
 </style>

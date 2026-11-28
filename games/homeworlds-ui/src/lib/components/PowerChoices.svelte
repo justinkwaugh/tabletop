@@ -8,7 +8,8 @@
 
     // What the chosen ship can do, in the prompt where it always shows in the same place, each
     // power marked in the colour that grants it; Sacrifice in the ship's own colour, since that
-    // is the colour of the actions it gives.
+    // is the colour of the actions it gives. As Sol's actions: bare icons and words on the table,
+    // outlined only under the pointer.
     const session = getGameSession()
 
     const LABEL: Record<ShipPower, string> = {
@@ -22,7 +23,7 @@
     function inkOf(power: ShipPower): string {
         const ship = session.selectedShip
         const color = SHIP_POWER_COLOR[power] ?? (ship === undefined ? undefined : pieceColor(ship))
-        return color === undefined ? 'currentColor' : plasticColor(color, 'deep')
+        return color === undefined ? 'currentColor' : plasticColor(color, 'lit')
     }
 </script>
 
@@ -32,7 +33,6 @@
             type="button"
             role="menuitem"
             class="power"
-            style:--power-ink={inkOf(power)}
             onclick={() => session.choosePower(power)}
         >
             <PowerIcon {power} color={inkOf(power)} />
@@ -55,25 +55,23 @@
         gap: 6px;
         min-height: 34px;
         padding: 0 10px 0 8px;
+        border: 1px solid transparent;
         border-radius: 8px;
         font-size: 15px;
         font-weight: 600;
-        color: var(--hw-ink);
+        color: inherit;
         white-space: nowrap;
-        background: var(--hw-panel-inset);
-        box-shadow:
-            inset 0 0 0 1.5px var(--power-ink),
-            0 1px 2px rgb(0 0 0 / 0.25);
+        background: transparent;
     }
 
     @media (hover: hover) {
         .power:hover {
-            background: var(--hw-panel-hover);
+            border-color: rgb(236 230 211 / 0.6);
         }
     }
 
     .power:active {
-        background: var(--hw-panel-hover);
+        background: rgb(236 230 211 / 0.1);
     }
 
     /* Five powers on one row of a phone's prompt, inside its 50px, so the board never moves. */

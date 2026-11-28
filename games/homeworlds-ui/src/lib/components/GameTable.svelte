@@ -53,11 +53,10 @@
     }
 </script>
 
+<!-- As Sol's: the status over a rule, and the prompt right on the table, no card around it. -->
 {#snippet turnControls()}
     <Header />
-    <div class="action-card">
-        <ActionPanel />
-    </div>
+    <ActionPanel />
 {/snippet}
 
 <div class="hw-table">
@@ -213,15 +212,6 @@
             width: 260px;
             min-width: 260px;
         }
-    }
-
-    .action-card {
-        margin: 0 8px;
-        border-radius: 12px;
-        background: var(--hw-panel);
-        box-shadow:
-            inset 0 0 0 1px var(--hw-panel-edge),
-            var(--hw-panel-shadow);
     }
 
     /* Two to a row, filled from the bottom right: the top row holds only the top-down chip, so the

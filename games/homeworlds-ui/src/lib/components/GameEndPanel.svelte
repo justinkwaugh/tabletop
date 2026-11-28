@@ -47,6 +47,5 @@
         max-width: 100%;
         overflow: hidden;
         text-overflow: ellipsis;
-        color: var(--hw-ink);
     }
 </style>
