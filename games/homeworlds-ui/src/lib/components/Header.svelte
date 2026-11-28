@@ -56,7 +56,14 @@
             id={guideId}
             class="guide-button"
             aria-label="How to play"
-            title="How to play"><span class="mark">?</span></button
+            title="How to play"
+            ><!-- Drawn, not typed, so every font sees the same mark in the middle of its ring. -->
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+                <circle class="ring" cx="12" cy="12" r="11.25"></circle>
+                <path class="mark" d="M8.9 9.3a3.1 3.1 0 1 1 4.5 2.8c-.9.45-1.4 1.05-1.4 2v.6"
+                ></path>
+                <circle class="dot" cx="12" cy="17.6" r="1.25"></circle>
+            </svg></button
         >
         <Popover
             reference="#{headerId}"
@@ -75,25 +82,41 @@
         grid-area: 1 / 1;
     }
 
-    /* An outline on the table, as the prompt's buttons. */
-    .guide-button {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 24px;
-        height: 24px;
-        border: 1px solid rgb(236 230 211 / 0.7);
-        border-radius: 999px;
-        background: transparent;
-        color: var(--hw-table-ink);
-        font-size: 15px;
-        font-weight: 700;
-        letter-spacing: 0;
+    /* The status is all capitals: trimmed to them, its middle is theirs in any font, so the ring
+       beside it centres on the letters rather than on the line's room for descenders. */
+    .header-grid > * {
+        text-box: trim-both cap alphabetic;
     }
 
-    /* A question mark's ink sits above the middle of its line, with no descender below. */
+    /* An outline on the table, as the prompt's buttons. */
+    .guide-button {
+        display: block;
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        background: transparent;
+    }
+
+    .guide-button svg {
+        display: block;
+    }
+
+    .guide-button .ring {
+        fill: none;
+        stroke: rgb(236 230 211 / 0.7);
+        stroke-width: 1.5;
+    }
+
     .guide-button .mark {
-        transform: translateY(0.12em);
+        fill: none;
+        stroke: var(--hw-table-ink);
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .guide-button .dot {
+        fill: var(--hw-table-ink);
     }
 
     .header-button {
