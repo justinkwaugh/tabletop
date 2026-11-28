@@ -411,6 +411,11 @@ function towerHeight(size: PyramidSize): number {
     return PYRAMID_HEIGHT[size] + 2 * nestLift(size, size)
 }
 
+// The last few tables laid out, by what they were laid out from: a move lays out the table it
+// leaves and the one it makes, which the board has already laid out to show them.
+const LAYOUT_CACHE_SIZE = 8
+const layoutCache = new Map<string, TableLayout>()
+
 export function tableLayout(
     systems: readonly StarSystem[],
     seats: Seats,
@@ -418,6 +423,29 @@ export function tableLayout(
     wide: boolean,
     // The board's box as width over height, once measured.
     box?: number
+): TableLayout {
+    const key = JSON.stringify([systems, seats.nearId, seats.farId, view.flat, wide, box])
+    const cached = layoutCache.get(key)
+    if (cached) {
+        // Most recently used last, so the oldest goes first.
+        layoutCache.delete(key)
+        layoutCache.set(key, cached)
+        return cached
+    }
+    const layout = layTable(systems, seats, view, wide, box)
+    layoutCache.set(key, layout)
+    if (layoutCache.size > LAYOUT_CACHE_SIZE) {
+        layoutCache.delete(layoutCache.keys().next().value as string)
+    }
+    return layout
+}
+
+function layTable(
+    systems: readonly StarSystem[],
+    seats: Seats,
+    view: BoardView,
+    wide: boolean,
+    box: number | undefined
 ): TableLayout {
     const axes = axesFor(wide)
     const homes = {
