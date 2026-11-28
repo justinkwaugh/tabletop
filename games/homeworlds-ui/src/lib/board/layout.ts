@@ -257,6 +257,10 @@ function boxOf(points: readonly Point[]): Box {
 
 const BANK_CORNER = 34
 const BANK_GAP = 10
+// Between the Bank and the systems where the box has the room, and how much of the board's size
+// that room may cost.
+const BANK_ROOM = 44
+const BANK_ROOM_COST = 0.005
 // The board's box, as width over height, when it has not been measured yet: a phone's game
 // column for the upright map, a desktop's for the map turned 45°.
 const TALL_SCREEN = 0.9
@@ -329,7 +333,13 @@ function bankLayout(
         systems.length > 0 ? { left: map.left, near: map.far - depth } : { left: 0, near: 0 }
     const around = boxOf(content)
     const boxes = shapes.map(boxOf)
+    // The best place keeping the least gap, and the best keeping a roomier one.
     let best = { ...start, fit: -1 }
+    let roomy = { ...start, fit: -1 }
+    const clear = (shape: Point[], corner: Box, gap: number) =>
+        !shapes.some(
+            (other, index) => boxesNear(corner, boxes[index], gap) && convexNear(shape, other, gap)
+        )
     for (let across = 0; across < BANK_TRIES; across++) {
         for (let away = 0; away < BANK_TRIES; away++) {
             const left = start.left - across * BANK_STEP
@@ -346,15 +356,18 @@ function bankLayout(
                 { x: corner.left, y: corner.near },
                 { x: Math.max(corner.right, around.right), y: Math.max(corner.far, around.far) }
             ])
-            if (fit <= best.fit + 1e-9) continue
+            if (fit <= Math.min(best.fit, roomy.fit) + 1e-9) continue
             const shape = shapeOf(left, near)
-            const blocked = shapes.some(
-                (other, index) =>
-                    boxesNear(corner, boxes[index], BANK_GAP) && convexNear(shape, other, BANK_GAP)
-            )
-            if (!blocked) best = { left, near, fit }
+            if (fit > roomy.fit + 1e-9 && clear(shape, corner, BANK_ROOM)) {
+                roomy = { left, near, fit }
+                if (fit > best.fit + 1e-9) best = roomy
+            } else if (fit > best.fit + 1e-9 && clear(shape, corner, BANK_GAP)) {
+                best = { left, near, fit }
+            }
         }
     }
+    // Room round the Bank where it costs the board next to nothing, as on a wide screen.
+    if (roomy.fit >= best.fit * (1 - BANK_ROOM_COST)) best = roomy
     return {
         towers: towersAt(best.left, best.near),
         bank: {
