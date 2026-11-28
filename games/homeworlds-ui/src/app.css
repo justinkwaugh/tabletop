@@ -57,6 +57,10 @@
     --hw-control-off: #a9a9bd;
     /* Text standing straight on the table. */
     --hw-table-ink: #ece6d3;
+    --hw-table-ink-quiet: rgb(236 230 211 / 0.62);
+    /* Player cards: dark, a step up from the table. */
+    --hw-card: #24213a;
+    --hw-card-edge: rgb(236 230 211 / 0.14);
     /* The active player's card, in the box's orange. */
     --hw-target: #e8542a;
     /* Marks on the table and pieces. */

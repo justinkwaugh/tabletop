@@ -65,7 +65,7 @@ function yawOf(piece: number): number {
 }
 
 // The bigger star at the bottom, the smaller nested on it, as players stack a binary star.
-function starsOf(system: StarSystem): StarPlacement[] {
+export function starsOf(system: StarSystem): StarPlacement[] {
     const stars = system.stars.toSorted((a, b) => pieceSize(b) - pieceSize(a) || a - b)
     const [bottom, top] = stars
     if (bottom === undefined) return []
