@@ -312,6 +312,7 @@
     "auth_page_title_create_account": "Δημιουργία λογαριασμού — Board Together",
     "auth_page_title_reset_password": "Επαναφορά κωδικού πρόσβασης — Board Together",
     "auth_username": "Όνομα χρήστη",
+    "auth_username_or_email": "Όνομα χρήστη ή email",
     "auth_username_placeholder": "διάλεξε όνομα χρήστη",
     "auth_password": "Κωδικός πρόσβασης",
     "auth_new_password": "Νέος κωδικός πρόσβασης",
@@ -335,6 +336,7 @@
     "auth_age_confirmation": "Είμαι τουλάχιστον 13 ετών και αποδέχομαι τους {#terms}Όρους Χρήσης{/terms}. Δες πώς χρησιμοποιούμε τα δεδομένα σου στην {#privacy}Πολιτική Απορρήτου{/privacy}.",
     "auth_validation_required": "Υποχρεωτικό",
     "auth_validation_invalid_email": "Μη έγκυρο email",
+    "auth_validation_username_no_at": "Τα ονόματα χρήστη δεν μπορούν να περιέχουν @.",
     "auth_validation_min_length": [
         {
             "declarations": ["input length", "local lengthPlural = length: plural"],
@@ -350,7 +352,7 @@
     "auth_unavailable_account": "Μη διαθέσιμος λογαριασμός",
     "auth_login_or": "ή",
     "auth_login_use_username": "Σύνδεση με όνομα χρήστη / κωδικό",
-    "auth_login_failed": "Η σύνδεση απέτυχε. Έλεγξε το όνομα χρήστη και τον κωδικό πρόσβασής σου και δοκίμασε ξανά.",
+    "auth_login_failed": "Η σύνδεση απέτυχε. Έλεγξε το όνομα χρήστη ή το email και τον κωδικό πρόσβασής σου και δοκίμασε ξανά.",
     "auth_login_forgot_password": "Ξέχασες τον κωδικό σου;",
     "auth_login_please_login": "Συνδέσου…",
     "auth_signup_failed": "Δεν μπορέσαμε να δημιουργήσουμε τον λογαριασμό σου. Δοκίμασε ξανά.",
@@ -365,6 +367,8 @@
     "auth_forgot_send_link": "Αποστολή συνδέσμου επαναφοράς",
     "auth_reset_link_rejected": "Αυτός ο σύνδεσμος επαναφοράς έχει λήξει, αντικαταστάθηκε από νεότερο ή έχει ήδη χρησιμοποιηθεί. Ζήτησε νέο παρακάτω.",
     "auth_reset_success": "Ο κωδικός πρόσβασής σου ενημερώθηκε. Συνδέσου με αυτόν για να συνεχίσεις.",
+    "auth_reset_your_username": "Το όνομα χρήστη σου",
+    "auth_reset_sign_in_with_email": "Συνδέσου με τη διεύθυνση email σου και τον νέο κωδικό πρόσβασης.",
     "auth_reset_failed": "Δεν μπορέσαμε να ενημερώσουμε τον κωδικό πρόσβασής σου. Δοκίμασε ξανά.",
     "auth_reset_set_password": "Ορισμός νέου κωδικού",
     "auth_reauth_title": "Επιβεβαίωσε ότι είσαι εσύ",

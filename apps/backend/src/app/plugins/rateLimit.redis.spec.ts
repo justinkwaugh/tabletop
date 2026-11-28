@@ -79,7 +79,10 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST)('request budgets shared thro
             async () => ({ ok: true })
         )
         Reflect.set(server, 'userService', {
-            getUserByUsernameAndPassword: vi.fn(async () => null)
+            findPasswordLogin: vi.fn(async () => ({
+                account: undefined,
+                verifyPassword: async () => undefined
+            }))
         })
         await server.register(loginRoute)
         await server.ready()

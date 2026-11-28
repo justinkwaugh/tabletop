@@ -156,7 +156,7 @@ describe('Set Password through an emailed challenge', () => {
 
         const response = await post('/user/setPassword', { password: NEW_PASSWORD, challenge })
         expect(response.statusCode).toBe(200)
-        expect(response.json()).toEqual({ status: 'ok', payload: {} })
+        expect(response.json()).toEqual({ status: 'ok', payload: { username: 'Person' } })
         expect(sessionCookieHeader(response)).toBeUndefined()
         expect(account().sessionGeneration).toBe(1)
         expect((await post('/user/update', { username: 'X' }, earlier)).statusCode).toBe(401)

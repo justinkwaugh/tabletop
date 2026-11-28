@@ -22,6 +22,7 @@
         requiresRecentAuthentication
     } from '$lib/stores/reauthentication.svelte'
     import { m } from '$lib/paraglide/messages'
+    import { chosenUsernameErrors } from '$lib/utils/accountFormValidation'
 
     let { authorizationService, api } = getAppContext()
 
@@ -81,6 +82,11 @@
             password: result.data.password
         }
         if (!data.username && !data.password) {
+            return
+        }
+        const usernameErrors = chosenUsernameErrors(data.username)
+        if (usernameErrors) {
+            errors = { username: usernameErrors }
             return
         }
         await reauthentication.run({

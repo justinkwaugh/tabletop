@@ -27,6 +27,7 @@
     "email_password_reset_subline": "Új jelszó megadásához nyomd meg az alábbi gombot. A link a kéréstől számítva {minutes} percig érvényes, és mindig csak a legutóbbi link működik.",
     "email_password_reset_footer": "Ha nem te kérted a jelszó visszaállítását, nyugodtan hagyd figyelmen kívül ezt az e-mailt.",
     "email_password_reset_button": "Jelszó visszaállítása",
+    "email_password_reset_username_label": "A felhasználóneved",
     "email_account_change_subject": "Változás a fiókodban",
     "email_account_deleted_preview": "A Board Together fiókodat töröltük",
     "email_account_deleted_heading": "A fiókodat töröltük",

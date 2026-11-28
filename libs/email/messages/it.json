@@ -45,6 +45,7 @@
     ],
     "email_password_reset_footer": "Se non hai richiesto tu la reimpostazione della password, puoi ignorare tranquillamente questa email.",
     "email_password_reset_button": "Reimposta la password",
+    "email_password_reset_username_label": "Il tuo nome utente",
     "email_account_change_subject": "Notifica di modifica dell’account",
     "email_account_deleted_preview": "Il tuo account Board Together è stato eliminato",
     "email_account_deleted_heading": "Il tuo account è stato eliminato",

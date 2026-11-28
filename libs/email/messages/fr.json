@@ -54,6 +54,7 @@
     ],
     "email_password_reset_footer": "Si vous n’avez pas demandé à réinitialiser votre mot de passe, vous pouvez ignorer cet e-mail sans crainte.",
     "email_password_reset_button": "Réinitialiser le mot de passe",
+    "email_password_reset_username_label": "Votre nom d’utilisateur",
     "email_account_change_subject": "Modification de votre compte",
     "email_account_deleted_preview": "Votre compte Board Together a été supprimé",
     "email_account_deleted_heading": "Votre compte a été supprimé",

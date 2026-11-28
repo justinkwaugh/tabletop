@@ -202,6 +202,11 @@ export function isReservedUsername(username: string): boolean {
         .includes('deleted')
 }
 
+// Password sign-in also accepts an Email Address, so no newly chosen Username may contain "@".
+export function isEmailLikeUsername(username: string): boolean {
+    return username.includes('@')
+}
+
 export function deletedAccountRecord(
     existing: Pick<User, 'id' | 'sessionGeneration' | 'createdAt' | 'activatedAt'>,
     now: Date

@@ -13,27 +13,23 @@ const PasswordReauthenticationRequest = Type.Object(
 )
 
 export default async function (fastify: FastifyInstance) {
+    const consumePasswordAttempt = passwordAuthenticationBudget(fastify)
+
     fastify.post<{ Body: PasswordReauthenticationRequest }>(
         '/reauthenticate',
         {
             config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
             schema: { body: PasswordReauthenticationRequest },
-            onRequest: fastify.auth([fastify.verifyUser], { relation: 'and' }),
-            preHandler: passwordAuthenticationBudget(fastify, (request) => {
-                if (!request.user?.username) throw new ReauthenticationFailedError()
-                return request.user.username
-            })
+            onRequest: fastify.auth([fastify.verifyUser], { relation: 'and' })
         },
-        async function (request) {
+        async function (request, reply) {
             const user = request.user
-            if (!user?.username) {
+            if (!user) {
                 throw new ReauthenticationFailedError()
             }
-            const holder = await fastify.userService.getUserByUsernameAndPassword(
-                user.username,
-                request.body.password
-            )
-            if (holder?.id !== user.id) {
+            await consumePasswordAttempt(request, reply, { accountId: user.id })
+            const login = await fastify.userService.findPasswordLoginById(user.id)
+            if (!(await login.verifyPassword(request.body.password))) {
                 throw new ReauthenticationFailedError()
             }
             return reauthenticatedResponse(fastify, request)

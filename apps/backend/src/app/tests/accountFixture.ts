@@ -13,6 +13,7 @@ import {
     UpdateValidationResult,
     type StoredUser,
     type TaskService,
+    type PasswordLogin,
     type UserStore
 } from '@tabletop/backend-services'
 
@@ -57,12 +58,23 @@ export function memoryUserStore(initial: User, initialPassword?: string) {
     store.findById = async (id) => (id === current.id ? current : undefined)
     store.findByEmail = async (email) =>
         current.email === normalizeEmailAddress(email) ? current : undefined
-    store.findByUsernameAndPassword = async (username, candidate) => {
-        const holder = username === current.username && candidate === password ? current : undefined
-        credentialGate.reached()
-        await credentialGate.held
-        return holder
-    }
+    let passwordChecks = 0
+    const passwordLogin = (named: boolean): PasswordLogin => ({
+        account: named ? current : undefined,
+        verifyPassword: async (candidate) => {
+            passwordChecks += 1
+            const holder = named && candidate === password ? current : undefined
+            credentialGate.reached()
+            await credentialGate.held
+            return holder
+        }
+    })
+    const names = (login: string) =>
+        [current.username, current.email].some(
+            (name) => name?.toLowerCase() === login.trim().toLowerCase()
+        )
+    store.findPasswordLogin = async (login) => passwordLogin(names(login))
+    store.findPasswordLoginById = async (userId) => passwordLogin(userId === current.id)
     store.updatePassword = async (_userId, candidate, options) => {
         options?.validate?.(stored())
         await options?.participant?.(transaction, locks)
@@ -130,6 +142,7 @@ export function memoryUserStore(initial: User, initialPassword?: string) {
     return {
         store,
         account: () => current,
+        passwordChecks: () => passwordChecks,
         holdLoginsAfterCredentialCheck: () => {
             let release = () => {}
             let reached = () => {}

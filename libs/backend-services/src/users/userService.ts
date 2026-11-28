@@ -1,4 +1,4 @@
-import { UserStore } from '../persistence/stores/userStore.js'
+import { UserStore, type PasswordLogin } from '../persistence/stores/userStore.js'
 import {
     type AdminAssignableRole,
     assertExists,
@@ -14,6 +14,7 @@ import {
     type LocaleTag,
     UserStatus,
     withAssignedRoles,
+    isEmailLikeUsername,
     isReservedUsername
 } from '@tabletop/common'
 import { TaskService, type AccountChangeNotice } from '../tasks/taskService.js'
@@ -139,11 +140,12 @@ export class UserService {
         return this.userStore.findByExternalId(externalId, service)
     }
 
-    async getUserByUsernameAndPassword(
-        username: string,
-        password: string
-    ): Promise<User | undefined> {
-        return this.userStore.findByUsernameAndPassword(username, password)
+    async findPasswordLogin(login: string): Promise<PasswordLogin> {
+        return this.userStore.findPasswordLogin(login)
+    }
+
+    async findPasswordLoginById(userId: string): Promise<PasswordLogin> {
+        return this.userStore.findPasswordLoginById(userId)
     }
 
     async createUser(
@@ -606,7 +608,7 @@ export class UserService {
             fields: { username },
             validator: (existingUser) => {
                 this.requireNotDeleted(existingUser)
-                if (isReservedUsername(username)) throw new UsernameNotAllowedError()
+                if (this.isUnclaimableUsername(username)) throw new UsernameNotAllowedError()
                 return UpdateValidationResult.Proceed
             }
         })
@@ -696,7 +698,11 @@ export class UserService {
     }
 
     private isDisallowedUsername(username: string): boolean {
-        return isOffensiveUsername(username) || isReservedUsername(username)
+        return isOffensiveUsername(username) || this.isUnclaimableUsername(username)
+    }
+
+    private isUnclaimableUsername(username: string): boolean {
+        return isReservedUsername(username) || isEmailLikeUsername(username)
     }
 
     private requireNotDeleted(user: User): void {

@@ -8,6 +8,11 @@ export type PasswordUpdateOptions = {
     participant?: TransactionParticipant
 }
 
+export type PasswordLogin = {
+    account: User | undefined
+    verifyPassword(password: string): Promise<User | undefined>
+}
+
 export type AbandonedSignUpDeletion = 'deleted' | 'kept' | 'missing'
 
 export interface UserStore {
@@ -16,7 +21,8 @@ export interface UserStore {
     findByExternalId(externalId: string, service: ExternalAuthService): Promise<User | undefined>
     findById(id: string): Promise<User | undefined>
     findByIds(ids: string[]): Promise<(User | undefined)[]>
-    findByUsernameAndPassword(username: string, password: string): Promise<User | undefined>
+    findPasswordLogin(login: string): Promise<PasswordLogin>
+    findPasswordLoginById(userId: string): Promise<PasswordLogin>
     findAllUsernames(): Promise<string[]>
     findActiveUsernames(): Promise<string[]>
 

@@ -72,6 +72,16 @@ export const ChallengeIssuedResponse = Type.Evaluate(
     ])
 )
 
+export type PasswordSetResponse = Static<typeof PasswordSetResponse>
+export const PasswordSetResponse = Type.Evaluate(
+    Type.Intersect([
+        Type.Omit(ApiResponse, ['payload']),
+        Type.Object({
+            payload: Type.Object({ username: Type.Optional(Type.String()) })
+        })
+    ])
+)
+
 export type DiscordAuthorizationStartResponse = Static<typeof DiscordAuthorizationStartResponse>
 export const DiscordAuthorizationStartResponse = Type.Evaluate(
     Type.Intersect([

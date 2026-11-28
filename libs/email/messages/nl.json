@@ -45,6 +45,7 @@
     ],
     "email_password_reset_footer": "Heb je niet gevraagd om je wachtwoord opnieuw in te stellen? Dan kun je deze e-mail gerust negeren.",
     "email_password_reset_button": "Wachtwoord opnieuw instellen",
+    "email_password_reset_username_label": "Je gebruikersnaam",
     "email_account_change_subject": "Wijziging in je account",
     "email_account_deleted_preview": "Je Board Together-account is verwijderd",
     "email_account_deleted_heading": "Je account is verwijderd",

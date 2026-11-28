@@ -16,21 +16,36 @@ export function authenticatedAccountSubject(request: FastifyRequest): string {
     return request.user.id
 }
 
-export function passwordAuthenticationBudget<Route extends RouteGenericInterface>(
-    fastify: FastifyInstance,
-    username: (request: FastifyRequest<Route>) => string
-) {
-    return operationBudget<Route>(fastify, {
+export type PasswordAuthenticationTarget = { accountId: string } | { unknownLogin: string }
+
+export function passwordAuthenticationBudget(fastify: FastifyInstance) {
+    const consume = budgetConsumer(fastify, {
         operation: 'login',
         max: 20,
-        timeWindow: '15 minutes',
-        subject: (request) => caseInsensitiveSubject(username(request))
+        timeWindow: '15 minutes'
     })
+    return (request: FastifyRequest, reply: FastifyReply, target: PasswordAuthenticationTarget) =>
+        consume(
+            request,
+            reply,
+            'accountId' in target
+                ? `account:${target.accountId}`
+                : `unknown:${caseInsensitiveSubject(target.unknownLogin)}`
+        )
 }
 
 export function operationBudget<Route extends RouteGenericInterface>(
     fastify: FastifyInstance,
-    budget: OperationBudget<Route>
+    { subject, ...budget }: OperationBudget<Route>
+) {
+    const consume = budgetConsumer(fastify, budget)
+    return (request: FastifyRequest<Route>, reply: FastifyReply) =>
+        consume(request, reply, subject(request))
+}
+
+function budgetConsumer(
+    fastify: FastifyInstance,
+    budget: Pick<OperationBudget<RouteGenericInterface>, 'operation' | 'max' | 'timeWindow'>
 ) {
     const subjects = new WeakMap<FastifyRequest, string>()
     const consume = fastify.createRateLimit({
@@ -42,8 +57,8 @@ export function operationBudget<Route extends RouteGenericInterface>(
             return `${budget.operation}:${subject}`
         }
     })
-    return async (request: FastifyRequest<Route>, reply: FastifyReply) => {
-        subjects.set(request, budget.subject(request))
+    return async (request: FastifyRequest, reply: FastifyReply, subject: string) => {
+        subjects.set(request, subject)
         rejectWhenExceeded(reply, await consume(request), `${budget.operation} attempts`)
     }
 }

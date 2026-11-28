@@ -93,6 +93,7 @@ import type {
     UsernameSearchResponse,
     UserResponse,
     ChallengeIssuedResponse,
+    PasswordSetResponse,
     PendingEmailChangeResponse,
     EmailChangeRequestedResponse,
     DiscordAuthorizationPurpose,
@@ -468,11 +469,12 @@ export class TabletopApi {
     }: {
         password: string
         challenge: string
-    }): Promise<void> {
-        await this.wretch
+    }): Promise<string | undefined> {
+        const response = await this.wretch
             .post({ password, challenge }, '/user/setPassword')
             .badRequest(this.handleError)
-            .json<void>()
+            .json<PasswordSetResponse>()
+        return response.payload.username
     }
 
     async sendVerificationEmail(): Promise<Date> {

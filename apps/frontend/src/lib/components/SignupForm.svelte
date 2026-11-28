@@ -10,7 +10,7 @@
     import { getLocale } from '$lib/paraglide/runtime'
     import { focusFirstInput } from '$lib/utils/focusFirstInput'
     import { isAlreadyExists, isUsernameNotAllowed } from '$lib/utils/accountErrors'
-    import { emailAddress } from '$lib/utils/accountFormValidation'
+    import { chosenUsernameErrors, emailAddress } from '$lib/utils/accountFormValidation'
 
     let { onsignin }: { onsignin?: () => void } = $props()
     const { authorizationService, api } = getAppContext()
@@ -44,6 +44,11 @@
         const result = createUserSchema.safeParse({ username, password, email, ageConfirmed })
         if (!result.success) {
             errors = z.flattenError(result.error).fieldErrors
+            return
+        }
+        const usernameErrors = chosenUsernameErrors(result.data.username)
+        if (usernameErrors) {
+            errors = { username: usernameErrors }
             return
         }
         submitting = true

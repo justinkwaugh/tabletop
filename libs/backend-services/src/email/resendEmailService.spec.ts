@@ -32,14 +32,15 @@ describe('ResendEmailService', () => {
 
     it('sends a plain-text part alongside the HTML', async () => {
         const { service, send } = await serviceWithSpiedSend()
-        await service.sendPasswordResetEmail(
-            'reset-token',
-            'https://boardtogether.games/email/passwordReset/reset-token',
-            player
-        )
+        await service.sendPasswordResetEmail({
+            url: 'https://boardtogether.games/email/passwordReset/reset-token',
+            username: 'PlayerOne',
+            to: player
+        })
         const [payload] = send.mock.calls[0]
         const text = 'text' in payload ? payload.text : undefined
         expect(text?.startsWith('BOARD TOGETHER\n\nReset your password')).toBe(true)
+        expect(text).toContain('Your username\n\nPlayerOne')
         expect(text).toContain(
             'Reset password https://boardtogether.games/email/passwordReset/reset-token'
         )

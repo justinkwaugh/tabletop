@@ -285,6 +285,7 @@
     "auth_page_title_create_account": "Account aanmaken – Board Together",
     "auth_page_title_reset_password": "Wachtwoord opnieuw instellen – Board Together",
     "auth_username": "Gebruikersnaam",
+    "auth_username_or_email": "Gebruikersnaam of e-mailadres",
     "auth_username_placeholder": "kies een gebruikersnaam",
     "auth_password": "Wachtwoord",
     "auth_new_password": "Nieuw wachtwoord",
@@ -308,6 +309,7 @@
     "auth_age_confirmation": "Ik ben 13 jaar of ouder en ga akkoord met de {#terms}gebruiksvoorwaarden{/terms}. In het {#privacy}privacybeleid{/privacy} lees je hoe we je gegevens gebruiken.",
     "auth_validation_required": "Verplicht",
     "auth_validation_invalid_email": "Ongeldig e-mailadres",
+    "auth_validation_username_no_at": "Gebruikersnamen mogen geen @ bevatten.",
     "auth_validation_min_length": [
         {
             "declarations": ["input length", "local lengthPlural = length: plural"],
@@ -323,7 +325,7 @@
     "auth_unavailable_account": "Account niet beschikbaar",
     "auth_login_or": "of",
     "auth_login_use_username": "Inloggen met gebruikersnaam",
-    "auth_login_failed": "Inloggen is niet gelukt. Controleer je gebruikersnaam en wachtwoord en probeer het opnieuw.",
+    "auth_login_failed": "Inloggen is niet gelukt. Controleer je gebruikersnaam of e-mailadres en je wachtwoord en probeer het opnieuw.",
     "auth_login_forgot_password": "Wachtwoord vergeten?",
     "auth_login_please_login": "Log in…",
     "auth_signup_failed": "We konden je account niet aanmaken. Probeer het opnieuw.",
@@ -338,6 +340,8 @@
     "auth_forgot_send_link": "Resetlink sturen",
     "auth_reset_link_rejected": "Deze resetlink is verlopen, vervangen door een nieuwere of al gebruikt. Vraag hieronder een nieuwe aan.",
     "auth_reset_success": "Je wachtwoord is bijgewerkt. Log ermee in om verder te gaan.",
+    "auth_reset_your_username": "Je gebruikersnaam",
+    "auth_reset_sign_in_with_email": "Log in met je e-mailadres en je nieuwe wachtwoord.",
     "auth_reset_failed": "We konden je wachtwoord niet bijwerken. Probeer het opnieuw.",
     "auth_reset_set_password": "Nieuw wachtwoord instellen",
     "auth_reauth_title": "Bevestig dat jij het bent",

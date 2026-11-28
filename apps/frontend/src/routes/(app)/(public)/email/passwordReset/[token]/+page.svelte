@@ -17,6 +17,7 @@
     let resetFailed = $state(false)
     let linkRejected = $state(false)
     let resetSuccess = $state(false)
+    let accountUsername = $state<string>()
     let passwordError = $state(false)
 
     async function submit(event: SubmitEvent) {
@@ -27,7 +28,10 @@
         submitting = true
         resetFailed = false
         try {
-            await api.setPassword({ password: password.trim(), challenge: data.challenge })
+            accountUsername = await api.setPassword({
+                password: password.trim(),
+                challenge: data.challenge
+            })
             password = ''
             // Set Password ends every session of the Account, including one this browser held
             authorizationService.clearSessionUser()
@@ -41,6 +45,14 @@
         } finally {
             submitting = false
         }
+    }
+
+    function signIn() {
+        goto(
+            accountUsername
+                ? `/login/username?${new URLSearchParams({ username: accountUsername })}`
+                : '/login/username'
+        )
     }
 
     function close() {
@@ -69,8 +81,20 @@
         <p role="status" tabindex="-1" {@attach (node) => node.focus()}>
             {m.auth_reset_success()}
         </p>
+        {#if accountUsername}
+            <div class="mt-4">
+                <p class="text-sm text-gray-600 dark:text-gray-300">
+                    {m.auth_reset_your_username()}
+                </p>
+                <p class="text-lg font-semibold break-all text-gray-900 dark:text-white">
+                    {accountUsername}
+                </p>
+            </div>
+        {:else}
+            <p class="mt-4">{m.auth_reset_sign_in_with_email()}</p>
+        {/if}
         <div class="flex justify-end mt-8">
-            <Button color="blue" onclick={() => goto('/login/username')}>{m.auth_sign_in()}</Button>
+            <Button color="blue" onclick={signIn}>{m.auth_sign_in()}</Button>
         </div>
     {:else}
         {#if resetFailed}
@@ -79,6 +103,9 @@
             </Alert>
         {/if}
         <form class="flex flex-col gap-4" onsubmit={submit}>
+            {#if data.username}
+                <input hidden name="username" autocomplete="username" value={data.username} />
+            {/if}
             <div>
                 <Label for={`${id}-password`} class="mb-2">{m.auth_new_password()}</Label>
                 <PasswordInput

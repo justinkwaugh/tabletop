@@ -29,8 +29,14 @@ async function createServer(status: UserStatus) {
     const server = await sessionServer(sessionService)
     const user = account(status)
     server.decorate('userService', {
-        getUserByUsernameAndPassword: async (username: string, password: string) =>
-            username === 'Person' && password === 'correct-horse-battery' ? user : undefined,
+        findPasswordLogin: async (login: string) => {
+            const named = login === 'Person'
+            return {
+                account: named ? user : undefined,
+                verifyPassword: async (password: string) =>
+                    named && password === 'correct-horse-battery' ? user : undefined
+            }
+        },
         getUser: async (id: string) => (id === user.id ? user : undefined)
     })
     await server.register(login, { prefix: '/auth' })
@@ -109,12 +115,14 @@ describe('login operation budget', () => {
             key: Buffer.alloc(32, 7)
         })
         await server.register(RateLimitPlugin, { service: 'backend' })
-        const getUserByUsernameAndPassword = vi.fn(async () => null)
-        server.decorate('userService', { getUserByUsernameAndPassword })
+        const verifyPassword = vi.fn(async () => undefined)
+        server.decorate('userService', {
+            findPasswordLogin: async () => ({ account: undefined, verifyPassword })
+        })
         await server.register(login)
         await server.ready()
         servers.add(server)
-        return { server, getUserByUsernameAndPassword }
+        return { server, verifyPassword }
     }
 
     let nextAddress = 0
@@ -134,14 +142,14 @@ describe('login operation budget', () => {
     }
 
     it('bounds attempts against one Username across many addresses', async () => {
-        const { server, getUserByUsernameAndPassword } = await createServer()
+        const { server, verifyPassword } = await createServer()
         for (let index = 0; index < 20; index += 1) {
             expect((await attempt(server, 'Victim')).statusCode).toBe(401)
         }
         const exceeded = await attempt(server, ' victim ')
         expect(exceeded.statusCode).toBe(429)
         expect(Number(exceeded.headers['retry-after'])).toBeGreaterThan(0)
-        expect(getUserByUsernameAndPassword).toHaveBeenCalledTimes(20)
+        expect(verifyPassword).toHaveBeenCalledTimes(20)
     })
 
     it('keeps other Usernames unaffected by an exhausted budget', async () => {

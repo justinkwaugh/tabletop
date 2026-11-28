@@ -11,6 +11,7 @@
     } from '$lib/stores/reauthentication.svelte'
     import RichMessage from '$lib/components/RichMessage.svelte'
     import { m } from '$lib/paraglide/messages'
+    import { chosenUsernameErrors } from '$lib/utils/accountFormValidation'
 
     let { authorizationService, api } = getAppContext()
 
@@ -34,6 +35,11 @@
         errors = {}
         if (user && !user.ageConfirmedAt && !ageConfirmed) {
             errors.ageConfirmed = [m.auth_validation_age_confirmation()]
+            return
+        }
+        const usernameErrors = chosenUsernameErrors(username)
+        if (usernameErrors) {
+            errors.username = usernameErrors
             return
         }
 

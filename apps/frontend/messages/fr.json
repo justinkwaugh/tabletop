@@ -303,6 +303,7 @@
     "auth_page_title_create_account": "Créer un compte — Board Together",
     "auth_page_title_reset_password": "Réinitialiser le mot de passe — Board Together",
     "auth_username": "Nom d’utilisateur",
+    "auth_username_or_email": "Nom d’utilisateur ou e-mail",
     "auth_username_placeholder": "choisissez un nom d’utilisateur",
     "auth_password": "Mot de passe",
     "auth_new_password": "Nouveau mot de passe",
@@ -326,6 +327,7 @@
     "auth_age_confirmation": "J’ai 13 ans ou plus et j’accepte les {#terms}Conditions d’utilisation{/terms}. Découvrez comment nous utilisons vos données dans la {#privacy}Politique de confidentialité{/privacy}.",
     "auth_validation_required": "Champ obligatoire",
     "auth_validation_invalid_email": "Adresse e-mail invalide",
+    "auth_validation_username_no_at": "Les noms d’utilisateur ne peuvent pas contenir @.",
     "auth_validation_min_length": [
         {
             "declarations": ["input length", "local lengthPlural = length: plural"],
@@ -341,7 +343,7 @@
     "auth_unavailable_account": "Compte indisponible",
     "auth_login_or": "ou",
     "auth_login_use_username": "Nom d’utilisateur et mot de passe",
-    "auth_login_failed": "Connexion impossible. Vérifiez votre nom d’utilisateur et votre mot de passe, puis réessayez.",
+    "auth_login_failed": "Connexion impossible. Vérifiez votre nom d’utilisateur ou votre e-mail et votre mot de passe, puis réessayez.",
     "auth_login_forgot_password": "Mot de passe oublié ?",
     "auth_login_please_login": "Connectez-vous…",
     "auth_signup_failed": "Nous n’avons pas pu créer votre compte. Veuillez réessayer.",
@@ -356,6 +358,8 @@
     "auth_forgot_send_link": "Envoyer le lien",
     "auth_reset_link_rejected": "Ce lien de réinitialisation a expiré, a été remplacé par un plus récent ou a déjà été utilisé. Demandez-en un nouveau ci-dessous.",
     "auth_reset_success": "Votre mot de passe a été mis à jour. Connectez-vous avec celui-ci pour continuer.",
+    "auth_reset_your_username": "Votre nom d’utilisateur",
+    "auth_reset_sign_in_with_email": "Connectez-vous avec votre adresse e-mail et votre nouveau mot de passe.",
     "auth_reset_failed": "Nous n’avons pas pu mettre à jour votre mot de passe. Veuillez réessayer.",
     "auth_reset_set_password": "Définir le nouveau mot de passe",
     "auth_reauth_title": "Confirmez votre identité",

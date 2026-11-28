@@ -45,6 +45,7 @@
     ],
     "email_password_reset_footer": "Hvis du ikke har bedt om at få nulstillet din adgangskode, kan du roligt se bort fra denne e-mail.",
     "email_password_reset_button": "Nulstil adgangskode",
+    "email_password_reset_username_label": "Dit brugernavn",
     "email_account_change_subject": "Ændring på din konto",
     "email_account_deleted_preview": "Din Board Together-konto er blevet slettet",
     "email_account_deleted_heading": "Din konto er blevet slettet",

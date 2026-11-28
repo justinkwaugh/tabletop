@@ -312,6 +312,7 @@
     "auth_page_title_create_account": "Crea un account — Board Together",
     "auth_page_title_reset_password": "Reimposta la password — Board Together",
     "auth_username": "Nome utente",
+    "auth_username_or_email": "Nome utente o email",
     "auth_username_placeholder": "scegli un nome utente",
     "auth_password": "Password",
     "auth_new_password": "Nuova password",
@@ -335,6 +336,7 @@
     "auth_age_confirmation": "Ho almeno 13 anni e accetto i {#terms}Termini di servizio{/terms}. Scopri come usiamo i tuoi dati nell’{#privacy}Informativa sulla privacy{/privacy}.",
     "auth_validation_required": "Obbligatorio",
     "auth_validation_invalid_email": "Email non valida",
+    "auth_validation_username_no_at": "I nomi utente non possono contenere @.",
     "auth_validation_min_length": [
         {
             "declarations": ["input length", "local lengthPlural = length: plural"],
@@ -350,7 +352,7 @@
     "auth_unavailable_account": "Account non disponibile",
     "auth_login_or": "oppure",
     "auth_login_use_username": "Usa nome utente e password",
-    "auth_login_failed": "Impossibile accedere. Controlla nome utente e password e riprova.",
+    "auth_login_failed": "Impossibile accedere. Controlla nome utente o email e password e riprova.",
     "auth_login_forgot_password": "Password dimenticata?",
     "auth_login_please_login": "Accedi…",
     "auth_signup_failed": "Non siamo riusciti a creare il tuo account. Riprova.",
@@ -365,6 +367,8 @@
     "auth_forgot_send_link": "Invia il link di reimpostazione",
     "auth_reset_link_rejected": "Questo link di reimpostazione è scaduto, è stato sostituito da uno più recente oppure è già stato usato. Richiedine uno nuovo qui sotto.",
     "auth_reset_success": "La tua password è stata aggiornata. Accedi con la nuova password per continuare.",
+    "auth_reset_your_username": "Il tuo nome utente",
+    "auth_reset_sign_in_with_email": "Accedi con il tuo indirizzo email e la nuova password.",
     "auth_reset_failed": "Non siamo riusciti ad aggiornare la tua password. Riprova.",
     "auth_reset_set_password": "Imposta la nuova password",
     "auth_reauth_title": "Conferma la tua identità",

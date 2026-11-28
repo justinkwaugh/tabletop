@@ -312,6 +312,7 @@
     "auth_page_title_create_account": "Criar uma conta — Board Together",
     "auth_page_title_reset_password": "Redefinir senha — Board Together",
     "auth_username": "Nome de jogador",
+    "auth_username_or_email": "Nome de jogador ou e-mail",
     "auth_username_placeholder": "escolha um nome de jogador",
     "auth_password": "Senha",
     "auth_new_password": "Nova senha",
@@ -335,6 +336,7 @@
     "auth_age_confirmation": "Tenho 13 anos ou mais e aceito os {#terms}Termos de Serviço{/terms}. Veja como usamos os seus dados na {#privacy}Política de Privacidade{/privacy}.",
     "auth_validation_required": "Obrigatório",
     "auth_validation_invalid_email": "E-mail inválido",
+    "auth_validation_username_no_at": "Os nomes de jogador não podem conter @.",
     "auth_validation_min_length": [
         {
             "declarations": ["input length"],
@@ -350,7 +352,7 @@
     "auth_unavailable_account": "Conta indisponível",
     "auth_login_or": "ou",
     "auth_login_use_username": "Usar nome de jogador e senha",
-    "auth_login_failed": "Não foi possível entrar. Verifique o nome de jogador e a senha e tente novamente.",
+    "auth_login_failed": "Não foi possível entrar. Verifique o nome de jogador ou o e-mail e a senha e tente novamente.",
     "auth_login_forgot_password": "Esqueceu a senha?",
     "auth_login_please_login": "Entre na sua conta…",
     "auth_signup_failed": "Não conseguimos criar a sua conta. Tente novamente.",
@@ -365,6 +367,8 @@
     "auth_forgot_send_link": "Enviar link",
     "auth_reset_link_rejected": "Este link de redefinição expirou, foi substituído por um mais recente ou já foi usado. Peça um novo abaixo.",
     "auth_reset_success": "A sua senha foi atualizada. Entre com a nova senha para continuar.",
+    "auth_reset_your_username": "O seu nome de jogador",
+    "auth_reset_sign_in_with_email": "Entre com o seu endereço de e-mail e a nova senha.",
     "auth_reset_failed": "Não conseguimos atualizar a sua senha. Tente novamente.",
     "auth_reset_set_password": "Definir nova senha",
     "auth_reauth_title": "Confirme a sua identidade",

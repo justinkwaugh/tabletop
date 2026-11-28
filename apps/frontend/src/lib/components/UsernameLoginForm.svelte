@@ -4,15 +4,17 @@
     import AuthLink from '$lib/components/AuthLink.svelte'
     import RichMessage from '$lib/components/RichMessage.svelte'
     import { m } from '$lib/paraglide/messages'
-    import { focusFirstInput } from '$lib/utils/focusFirstInput'
+    import { focusFirstEmptyInput } from '$lib/utils/focusFirstInput'
     import { isAccountUnavailable } from '$lib/utils/accountErrors'
     import { getAppContext, trim, type Credentials } from '@tabletop/frontend-components'
 
     let {
+        login = $bindable(''),
         onback,
         onforgot,
         onsignup
     }: {
+        login?: string
         onback?: () => void
         onforgot?: () => void
         onsignup?: () => void
@@ -20,7 +22,6 @@
     const { authorizationService, api } = getAppContext()
     const id = $props.id()
 
-    let username = $state('')
     let password = $state('')
     let loginFailed = $state(false)
     let unavailableMessage = $state<string>()
@@ -35,7 +36,7 @@
 
         try {
             const credentials: Credentials = {
-                username: username.trim(),
+                username: login.trim(),
                 password: password.trim()
             }
             const user = await api.login(credentials)
@@ -64,13 +65,13 @@
     </Alert>
 {/if}
 
-<form class="flex flex-col gap-4" onsubmit={submit} {@attach focusFirstInput}>
+<form class="flex flex-col gap-4" onsubmit={submit} {@attach focusFirstEmptyInput}>
     <div>
-        <Label for={`${id}-username`} class="mb-2">{m.auth_username()}</Label>
+        <Label for={`${id}-username`} class="mb-2">{m.auth_username_or_email()}</Label>
         <Input
             class="auth-input"
             id={`${id}-username`}
-            bind:value={username}
+            bind:value={login}
             oninput={trim}
             name="username"
             autocomplete="username"

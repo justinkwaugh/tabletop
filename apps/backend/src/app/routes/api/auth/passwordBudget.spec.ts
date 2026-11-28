@@ -21,7 +21,7 @@ afterEach(() => vi.restoreAllMocks())
 
 describe('the shared password authentication budget', () => {
     it.each(['login', 'reauthenticate'] as const)(
-        'shares the target allowance across routes and sessions, starting with %s',
+        'shares the account allowance across routes, sessions, username and email, starting with %s',
         async (first) => {
             let now = Date.now()
             vi.spyOn(Date, 'now').mockImplementation(() => now)
@@ -36,11 +36,10 @@ describe('the shared password authentication budget', () => {
                 hasPassword: true
             }
             const { sessionService } = memorySessions()
-            const { store } = memoryUserStore(user, 'original-synthetic-password')
+            const { store, passwordChecks } = memoryUserStore(user, 'original-synthetic-password')
             const { tokenService } = memoryTokens()
             const { tasks } = recordingTasks()
             const users = new UserService(store, tokenService, tasks)
-            const checkPassword = vi.spyOn(users, 'getUserByUsernameAndPassword')
             const server = await sessionServer(sessionService)
             try {
                 server.decorate('userService', users)
@@ -62,30 +61,34 @@ describe('the shared password authentication budget', () => {
                 }
                 const one = await signIn()
                 const two = await signIn()
-                const submit = (route: string, cookie = one) =>
+                const loginNames = [' BUDGETACCOUNT ', ' Budget@Example.test ']
+                const submit = (route: string, cookie = one, attempt = 0) =>
                     server.inject({
                         method: 'POST',
                         url: `/auth/${route}`,
                         headers: { cookie },
                         payload:
                             route === 'login'
-                                ? { username: ' BUDGETACCOUNT ', password: 'wrong-password' }
+                                ? {
+                                      username: loginNames[attempt % loginNames.length],
+                                      password: 'wrong-password'
+                                  }
                                 : { password: 'wrong-password' }
                     })
                 const second = first === 'login' ? 'reauthenticate' : 'login'
                 for (let attempt = 0; attempt < 10; attempt++) {
-                    expect((await submit(first)).statusCode).toBe(401)
+                    expect((await submit(first, one, attempt)).statusCode).toBe(401)
                 }
                 now += 60_001
                 for (let attempt = 0; attempt < 10; attempt++) {
-                    expect((await submit(second, two)).statusCode).toBe(401)
+                    expect((await submit(second, two, attempt)).statusCode).toBe(401)
                 }
                 now += 60_001
                 const refused = await submit(first, two)
                 expect(refused.statusCode).toBe(429)
                 expect(refused.headers['retry-after']).toBe('780')
                 expect((await submit(second)).statusCode).toBe(429)
-                expect(checkPassword).toHaveBeenCalledTimes(20)
+                expect(passwordChecks()).toBe(20)
                 expect(
                     (
                         await server.inject({
@@ -97,7 +100,7 @@ describe('the shared password authentication budget', () => {
                 ).toBe(401)
                 now += 15 * 60_000
                 expect((await submit('reauthenticate')).statusCode).toBe(401)
-                expect(checkPassword).toHaveBeenCalledTimes(22)
+                expect(passwordChecks()).toBe(22)
             } finally {
                 await server.close()
             }

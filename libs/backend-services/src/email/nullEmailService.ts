@@ -1,12 +1,12 @@
-import { EmailService, type EmailRecipient } from './emailService.js'
+import { EmailService, type EmailRecipient, type PasswordResetEmail } from './emailService.js'
 
 export class NullEmailService implements EmailService {
     async sendVerificationEmail(token: string, to: EmailRecipient): Promise<void> {
         console.log(`EMAIL NOT CONFIGURED: Verification token: ${token} for email: ${to.email}`)
     }
 
-    async sendPasswordResetEmail(token: string, url: string, to: EmailRecipient): Promise<void> {
-        console.log(`EMAIL NOT CONFIGURED: Password reset token: ${token} for email: ${to.email}`)
+    async sendPasswordResetEmail({ url, to }: PasswordResetEmail): Promise<void> {
+        console.log(`EMAIL NOT CONFIGURED: Password reset link: ${url} for email: ${to.email}`)
     }
 
     async sendAccountChangedNotificationEmail(): Promise<void> {

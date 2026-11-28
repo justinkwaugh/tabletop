@@ -10,19 +10,23 @@ const LoginRequest = Type.Object({
 })
 
 export default async function (fastify: FastifyInstance) {
+    const consumePasswordAttempt = passwordAuthenticationBudget(fastify)
+
     fastify.post<{ Body: LoginRequest }>(
         '/login',
         {
             config: { rateLimit: { max: 50, timeWindow: '1 minute' } },
-            schema: { body: LoginRequest },
-            preHandler: passwordAuthenticationBudget<{ Body: LoginRequest }>(
-                fastify,
-                (request) => request.body.username
-            )
+            schema: { body: LoginRequest }
         },
         async function (request, reply) {
             const { username, password } = request.body
-            const user = await fastify.userService.getUserByUsernameAndPassword(username, password)
+            const login = await fastify.userService.findPasswordLogin(username)
+            await consumePasswordAttempt(
+                request,
+                reply,
+                login.account ? { accountId: login.account.id } : { unknownLogin: username }
+            )
+            const user = await login.verifyPassword(password)
             if (!user) {
                 await reply.code(401).send()
                 return

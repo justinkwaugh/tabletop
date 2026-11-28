@@ -289,7 +289,7 @@ export class DummyRemoteApiService implements RemoteApiService {
     }: {
         password: string
         challenge: string
-    }): Promise<void> {
+    }): Promise<string | undefined> {
         return this.fail('setPassword')
     }
 

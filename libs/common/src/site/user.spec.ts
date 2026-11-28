@@ -7,6 +7,7 @@ import {
     Role,
     UserStatus,
     isReservedUsername,
+    isEmailLikeUsername,
     receivesGameAndCompetitionEmail,
     receivesGameEmail,
     wantsGameAndCompetitionEmails,
@@ -133,6 +134,14 @@ describe('isReservedUsername', () => {
         expect(isReservedUsername('the.dele ted_one')).toBe(true)
         expect(isReservedUsername('Delete')).toBe(false)
         expect(isReservedUsername('Alice')).toBe(false)
+    })
+})
+
+describe('isEmailLikeUsername', () => {
+    it('flags any username containing "@"', () => {
+        expect(isEmailLikeUsername('alice@example.com')).toBe(true)
+        expect(isEmailLikeUsername('@alice')).toBe(true)
+        expect(isEmailLikeUsername('Alice')).toBe(false)
     })
 })
 

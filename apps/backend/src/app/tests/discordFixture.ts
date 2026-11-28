@@ -90,8 +90,16 @@ export async function discordFixture() {
     server.decorate('discordOAuth', discordOAuth)
     Reflect.set(server, 'userService', {
         getUser: async (id: string) => users.get(id),
-        getUserByUsernameAndPassword: async (username: string, password: string) =>
-            password === PASSWORD ? users.get(username) : undefined,
+        findPasswordLogin: async (login: string) => ({
+            account: users.get(login),
+            verifyPassword: async (password: string) =>
+                password === PASSWORD ? users.get(login) : undefined
+        }),
+        findPasswordLoginById: async (userId: string) => ({
+            account: users.get(userId),
+            verifyPassword: async (password: string) =>
+                password === PASSWORD ? users.get(userId) : undefined
+        }),
         linkExternalAccount,
         handleExternalAuth
     })

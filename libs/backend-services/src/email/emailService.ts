@@ -1,5 +1,6 @@
 import type {
     GameStartedProps,
+    PasswordResetProps,
     LeagueSeasonResultsProps,
     LeagueSeasonStartProps,
     LeagueSignUpProps,
@@ -55,9 +56,11 @@ export type LeagueSeasonResultsEmail = RecipientProps<LeagueSeasonResultsProps> 
 
 export type TimeDifferenceNoticeEmail = RecipientProps<TimeDifferenceNoticeProps>
 
+export type PasswordResetEmail = RecipientProps<Omit<PasswordResetProps, 'expiresInMinutes'>>
+
 export interface EmailService {
     sendVerificationEmail(token: string, to: EmailRecipient): Promise<void>
-    sendPasswordResetEmail(token: string, url: string, to: EmailRecipient): Promise<void>
+    sendPasswordResetEmail(email: PasswordResetEmail): Promise<void>
     sendAccountChangedNotificationEmail(
         changeType: AccountChangeType,
         timestamp: Date,

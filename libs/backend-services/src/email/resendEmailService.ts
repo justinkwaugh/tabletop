@@ -19,6 +19,7 @@ import {
     AccountChangeType,
     EmailService,
     type EmailRecipient,
+    type PasswordResetEmail,
     type GameStartedEmail,
     type LeagueSeasonResultsEmail,
     type LeagueSeasonStartEmail,
@@ -93,11 +94,15 @@ export class ResendEmailService implements EmailService {
         await this.send(to.email, templates.m.email_verification_subject({}, { locale }), emailHTML)
     }
 
-    async sendPasswordResetEmail(token: string, url: string, to: EmailRecipient): Promise<void> {
+    async sendPasswordResetEmail({ to, ...props }: PasswordResetEmail): Promise<void> {
         const { render, templates } = await this.loadRendering()
         const { locale } = to
         const emailHTML = await render(
-            templates.PasswordReset({ url, expiresInMinutes: CHALLENGE_LIFETIME_MINUTES, locale })
+            templates.PasswordReset({
+                ...props,
+                expiresInMinutes: CHALLENGE_LIFETIME_MINUTES,
+                locale
+            })
         )
         await this.send(
             to.email,

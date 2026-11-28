@@ -312,6 +312,7 @@
     "auth_page_title_create_account": "Crear una cuenta — Board Together",
     "auth_page_title_reset_password": "Restablecer contraseña — Board Together",
     "auth_username": "Nombre de usuario",
+    "auth_username_or_email": "Nombre de usuario o correo electrónico",
     "auth_username_placeholder": "elige un nombre de usuario",
     "auth_password": "Contraseña",
     "auth_new_password": "Nueva contraseña",
@@ -335,6 +336,7 @@
     "auth_age_confirmation": "Tengo 13 años o más y acepto los {#terms}Términos del servicio{/terms}. Consulta cómo usamos tus datos en la {#privacy}Política de privacidad{/privacy}.",
     "auth_validation_required": "Obligatorio",
     "auth_validation_invalid_email": "Correo electrónico no válido",
+    "auth_validation_username_no_at": "Los nombres de usuario no pueden contener @.",
     "auth_validation_min_length": [
         {
             "declarations": ["input length", "local lengthPlural = length: plural"],
@@ -350,7 +352,7 @@
     "auth_unavailable_account": "Cuenta no disponible",
     "auth_login_or": "o",
     "auth_login_use_username": "Usar nombre de usuario y contraseña",
-    "auth_login_failed": "No se pudo iniciar sesión. Revisa tu nombre de usuario y tu contraseña e inténtalo de nuevo.",
+    "auth_login_failed": "No se pudo iniciar sesión. Revisa tu nombre de usuario o correo electrónico y tu contraseña e inténtalo de nuevo.",
     "auth_login_forgot_password": "¿Olvidaste tu contraseña?",
     "auth_login_please_login": "Inicia sesión…",
     "auth_signup_failed": "No se pudo crear tu cuenta. Inténtalo de nuevo.",
@@ -365,6 +367,8 @@
     "auth_forgot_send_link": "Enviar enlace",
     "auth_reset_link_rejected": "Este enlace de restablecimiento ha expirado, se ha sustituido por uno más reciente o ya se ha usado. Solicita uno nuevo aquí abajo.",
     "auth_reset_success": "Tu contraseña se ha actualizado. Inicia sesión con ella para continuar.",
+    "auth_reset_your_username": "Tu nombre de usuario",
+    "auth_reset_sign_in_with_email": "Inicia sesión con tu correo electrónico y tu nueva contraseña.",
     "auth_reset_failed": "No se pudo actualizar tu contraseña. Inténtalo de nuevo.",
     "auth_reset_set_password": "Guardar nueva contraseña",
     "auth_reauth_title": "Confirma que eres tú",

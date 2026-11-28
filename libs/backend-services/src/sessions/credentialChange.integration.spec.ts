@@ -87,13 +87,17 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST || !process.env.CACHE_TEST_
         }
 
         async function holderOf(username: string, password: string): Promise<User> {
-            const user = await userStore.findByUsernameAndPassword(username, password)
+            const user = await (
+                await userStore.findPasswordLogin(username)
+            ).verifyPassword(password)
             if (!user) throw new Error(`${username} cannot sign in with that password`)
             return user
         }
 
         async function tryLogin(username: string, password: string) {
-            const user = await userStore.findByUsernameAndPassword(username, password)
+            const user = await (
+                await userStore.findPasswordLogin(username)
+            ).verifyPassword(password)
             return user ? sessions.establish(user, 'authentication-method') : undefined
         }
 

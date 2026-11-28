@@ -415,6 +415,25 @@ describe('account moderation', () => {
             ).rejects.toThrow(UsernameNotAllowedError)
             expect(createUser).not.toHaveBeenCalled()
         })
+
+        it('refuses a username that could be taken for an email address at sign-in', async () => {
+            const createUser = vi.fn<UserStore['createUser']>()
+            const store: UserStore = Object.create(null)
+            store.createUser = createUser
+            const service = new UserService(
+                store,
+                TokenService.prototype,
+                LocalTaskService.prototype
+            )
+
+            await expect(
+                service.createUser(
+                    { ...user, username: 'someone@example.test' },
+                    'a long enough password'
+                )
+            ).rejects.toThrow(UsernameNotAllowedError)
+            expect(createUser).not.toHaveBeenCalled()
+        })
     })
 
     describe('renameAccount', () => {
@@ -462,6 +481,13 @@ describe('account moderation', () => {
         it('refuses a deleted account', async () => {
             const { service } = renameFixture({ ...user, status: UserStatus.Deleted })
             await expect(service.renameAccount('a', 'New')).rejects.toThrow(AccountModerationError)
+        })
+
+        it('refuses a username containing "@"', async () => {
+            const { service } = renameFixture({ ...user, username: 'Old' })
+            await expect(service.renameAccount('a', 'new@example.test')).rejects.toThrow(
+                UsernameNotAllowedError
+            )
         })
     })
 

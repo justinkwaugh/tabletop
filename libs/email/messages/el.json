@@ -63,6 +63,7 @@
     ],
     "email_password_reset_footer": "Αν δεν ζήτησες εσύ επαναφορά κωδικού πρόσβασης, μπορείς άφοβα να αγνοήσεις αυτό το email.",
     "email_password_reset_button": "Επαναφορά κωδικού",
+    "email_password_reset_username_label": "Το όνομα χρήστη σου",
     "email_account_change_subject": "Αλλαγή στον λογαριασμό σου",
     "email_account_deleted_preview": "Ο λογαριασμός σου στο Board Together διαγράφηκε",
     "email_account_deleted_heading": "Ο λογαριασμός σου διαγράφηκε",

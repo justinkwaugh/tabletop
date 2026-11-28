@@ -332,6 +332,7 @@
     "auth_page_title_create_account": "Załóż konto – Board Together",
     "auth_page_title_reset_password": "Resetowanie hasła – Board Together",
     "auth_username": "Nazwa użytkownika",
+    "auth_username_or_email": "Nazwa użytkownika lub e-mail",
     "auth_username_placeholder": "wybierz nazwę użytkownika",
     "auth_password": "Hasło",
     "auth_new_password": "Nowe hasło",
@@ -355,6 +356,7 @@
     "auth_age_confirmation": "Mam co najmniej 13 lat i akceptuję {#terms}Regulamin{/terms}. O tym, jak wykorzystujemy Twoje dane, przeczytasz w {#privacy}Polityce prywatności{/privacy}.",
     "auth_validation_required": "Pole wymagane",
     "auth_validation_invalid_email": "Nieprawidłowy adres e-mail",
+    "auth_validation_username_no_at": "Nazwa użytkownika nie może zawierać znaku @.",
     "auth_validation_min_length": [
         {
             "declarations": ["input length", "local lengthPlural = length: plural"],
@@ -372,7 +374,7 @@
     "auth_unavailable_account": "Niedostępne konto",
     "auth_login_or": "lub",
     "auth_login_use_username": "Użyj nazwy użytkownika i hasła",
-    "auth_login_failed": "Nie udało się zalogować. Sprawdź nazwę użytkownika i hasło, a potem spróbuj ponownie.",
+    "auth_login_failed": "Nie udało się zalogować. Sprawdź nazwę użytkownika lub e-mail oraz hasło, a potem spróbuj ponownie.",
     "auth_login_forgot_password": "Nie pamiętasz hasła?",
     "auth_login_please_login": "Zaloguj się…",
     "auth_signup_failed": "Nie udało się założyć konta. Spróbuj ponownie.",
@@ -387,6 +389,8 @@
     "auth_forgot_send_link": "Wyślij link",
     "auth_reset_link_rejected": "Ten link do resetowania hasła wygasł, został zastąpiony nowszym albo został już użyty. Poproś poniżej o nowy.",
     "auth_reset_success": "Hasło zostało zmienione. Zaloguj się nowym hasłem, aby kontynuować.",
+    "auth_reset_your_username": "Twoja nazwa użytkownika",
+    "auth_reset_sign_in_with_email": "Zaloguj się adresem e-mail i nowym hasłem.",
     "auth_reset_failed": "Nie udało się zmienić hasła. Spróbuj ponownie.",
     "auth_reset_set_password": "Ustaw nowe hasło",
     "auth_reauth_title": "Potwierdź, że to Ty",

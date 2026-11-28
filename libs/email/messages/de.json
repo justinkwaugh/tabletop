@@ -45,6 +45,7 @@
     ],
     "email_password_reset_footer": "Falls du das Zurücksetzen deines Passworts nicht angefordert hast, kannst du diese E-Mail einfach ignorieren.",
     "email_password_reset_button": "Passwort zurücksetzen",
+    "email_password_reset_username_label": "Dein Benutzername",
     "email_account_change_subject": "Änderung an deinem Konto",
     "email_account_deleted_preview": "Dein Konto bei Board Together wurde gelöscht",
     "email_account_deleted_heading": "Dein Konto wurde gelöscht",
