@@ -75,18 +75,17 @@
         grid-area: 1 / 1;
     }
 
+    /* An outline on the table, as the prompt's buttons. */
     .guide-button {
         display: flex;
         align-items: center;
         justify-content: center;
         width: 24px;
         height: 24px;
+        border: 1px solid rgb(236 230 211 / 0.7);
         border-radius: 999px;
-        background: var(--hw-panel);
-        box-shadow:
-            inset 0 0 0 1px var(--hw-panel-edge),
-            var(--hw-panel-shadow);
-        color: var(--hw-ink);
+        background: transparent;
+        color: var(--hw-table-ink);
         font-size: 15px;
         font-weight: 700;
         letter-spacing: 0;
@@ -98,29 +97,13 @@
     }
 
     @media (hover: hover) {
+        .guide-button:hover,
         .header-button:hover {
             background: rgb(236 230 211 / 0.1);
         }
     }
 
     @media (max-width: 639px) {
-        .guide-button {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 24px;
-            height: 24px;
-            border-radius: 999px;
-            background: var(--hw-panel);
-            box-shadow:
-                inset 0 0 0 1px var(--hw-panel-edge),
-                var(--hw-panel-shadow);
-            color: var(--hw-ink);
-            font-size: 15px;
-            font-weight: 700;
-            letter-spacing: 0;
-        }
-
         .header-button {
             padding: 0.125rem 0.375rem;
         }
