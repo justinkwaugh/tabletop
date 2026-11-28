@@ -85,6 +85,9 @@ const POWER_ORDER = [
     ShipPower.Sacrifice
 ]
 
+// How finely the board's box is told apart: 5% wider or taller.
+const BOX_STEP = Math.log(1.05)
+
 export class HomeworldsGameSession extends GameSession<
     HomeworldsGameState,
     HydratedHomeworldsGameState
@@ -111,6 +114,18 @@ export class HomeworldsGameSession extends GameSession<
     toggleWideMap() {
         this.moveInterrupter?.interrupt()
         this.preferences.set({ wideMap: !this.wideMap })
+    }
+
+    // The board's box as width over height, in 5% steps so a phone's address bar coming and
+    // going does not move the Bank; undefined until the table measures it.
+    boardBox: number | undefined = $state(undefined)
+
+    setBoardBox(width: number, height: number) {
+        if (width <= 0 || height <= 0) return
+        const box = Math.exp(Math.round(Math.log(width / height) / BOX_STEP) * BOX_STEP)
+        if (box === this.boardBox) return
+        this.moveInterrupter?.interrupt()
+        this.boardBox = box
     }
 
     // The table seen from the other player's side, half a turn round.
@@ -153,7 +168,8 @@ export class HomeworldsGameSession extends GameSession<
             this.shownSystems,
             { nearId: this.nearId, farId: this.farId },
             this.view,
-            this.wideMap
+            this.wideMap,
+            this.boardBox
         )
     )
 

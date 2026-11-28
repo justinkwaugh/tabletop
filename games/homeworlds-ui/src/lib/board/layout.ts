@@ -255,23 +255,25 @@ function boxOf(points: readonly Point[]): Box {
     }
 }
 
-// The screens each lean of the map is laid out for, as width over height: a phone's game column,
-// and a desktop's.
 const BANK_CORNER = 34
 const BANK_GAP = 10
+// The board's box, as width over height, when it has not been measured yet: a phone's game
+// column for the upright map, a desktop's for the map turned 45°.
 const TALL_SCREEN = 0.9
 const WIDE_SCREEN = 1.7
 const BANK_TRIES = 24
+// Around everything on the board, so nothing touches the box's edge.
+const FRAME_MARGIN = 14
 
 // The Bank's board as in the box: a column per colour, Large at the back, Small at the front,
 // each size stacked in a tower, each row only as deep as its size. It stays in the board's top
 // left corner, with nothing further left or higher: in the map's far corner on the viewer's
 // homeworld's side, and where the map leaves no room there, moved left or further away,
-// wherever the board then fits the screen it is laid out for the largest.
+// wherever the board then fits the box it is drawn in the largest.
 function bankLayout(
     systems: readonly SystemPlacement[],
     view: BoardView,
-    wide: boolean,
+    box: number,
     content: readonly Point[],
     shapes: readonly Point[][]
 ) {
@@ -321,7 +323,7 @@ function bankLayout(
             y: point.y + at.y - origin.y
         }))
     }
-    const fitOf = fitter(wide)
+    const fitOf = fitter(box)
     const start = { left: map.left, near: systems.length > 0 ? map.far - depth : 0 }
     const around = boxOf(content)
     const boxes = shapes.map(boxOf)
@@ -375,12 +377,14 @@ function boxesNear(a: Box, b: Box | undefined, gap: number): boolean {
     )
 }
 
-// How large a board holding these screen points is drawn on the screen its map is laid out for.
-function fitter(wide: boolean) {
-    const screen = wide ? WIDE_SCREEN : TALL_SCREEN
+// How large a board holding these screen points, framed, is drawn in a box this wide over tall.
+function fitter(screen: number) {
     return (points: readonly Point[]) => {
         const extent = boxOf(points)
-        return Math.min(screen / (extent.right - extent.left), 1 / (extent.far - extent.near))
+        return Math.min(
+            screen / (extent.right - extent.left + 2 * FRAME_MARGIN),
+            1 / (extent.far - extent.near + 2 * FRAME_MARGIN)
+        )
     }
 }
 
@@ -409,7 +413,9 @@ export function tableLayout(
     systems: readonly StarSystem[],
     seats: Seats,
     view: BoardView,
-    wide: boolean
+    wide: boolean,
+    // The board's box as width over height, once measured.
+    box?: number
 ): TableLayout {
     const axes = axesFor(wide)
     const homes = {
@@ -504,13 +510,16 @@ export function tableLayout(
     const content = mapPoints
     // What the Bank must keep clear of: each system with its pieces and its name.
     const shapes = [...systemShapes, ...labelShapes]
-    const { towers, bank, points: bankPoints } = bankLayout(placed, view, wide, content, shapes)
+    const {
+        towers,
+        bank,
+        points: bankPoints
+    } = bankLayout(placed, view, box ?? (wide ? WIDE_SCREEN : TALL_SCREEN), content, shapes)
     const all = [...content, ...bankPoints]
-    const margin = 14
-    const minX = Math.min(...all.map((point) => point.x)) - margin
-    const maxX = Math.max(...all.map((point) => point.x)) + margin
-    const minY = Math.min(...all.map((point) => point.y)) - margin
-    const maxY = Math.max(...all.map((point) => point.y)) + margin
+    const minX = Math.min(...all.map((point) => point.x)) - FRAME_MARGIN
+    const maxX = Math.max(...all.map((point) => point.x)) + FRAME_MARGIN
+    const minY = Math.min(...all.map((point) => point.y)) - FRAME_MARGIN
+    const maxY = Math.max(...all.map((point) => point.y)) + FRAME_MARGIN
     return {
         systems: placed,
         towers,

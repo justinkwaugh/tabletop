@@ -17,7 +17,7 @@
     import ActionPanel from '$lib/components/ActionPanel.svelte'
     import OverlayToggle from '$lib/components/OverlayToggle.svelte'
     import { HomeworldsGameSession } from '$lib/model/session.svelte.js'
-    import { setGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { getGameSession, setGameSession } from '$lib/model/sessionContext.svelte.js'
 
     let {
         gameSession
@@ -37,6 +37,19 @@
         observer.observe(dialog, { attributes: true, attributeFilter: ['role'] })
         read()
         return () => observer.disconnect()
+    }
+
+    // The Bank takes the corner that lets the board fill the box it is drawn in, so the session
+    // hears the box's shape as it changes: a phone turning, the page resizing, full screen.
+    const session = getGameSession()
+    function watchBox(viewport: HTMLElement): Attachment<HTMLElement> {
+        return () => {
+            const observer = new ResizeObserver(() =>
+                session.setBoardBox(viewport.clientWidth, viewport.clientHeight)
+            )
+            observer.observe(viewport)
+            return () => observer.disconnect()
+        }
     }
 </script>
 
@@ -105,11 +118,12 @@
                     expandable
                 >
                     <Board />
-                    {#snippet overlay()}
+                    {#snippet overlay(viewport)}
                         <!-- Right-aligned rows no wider than the zoom controls below, so they take
                              no more of the board's width; the far side last, by the zoom. -->
                         <div
                             class="board-toggles pointer-events-auto absolute right-0 bottom-11 z-10"
+                            {@attach watchBox(viewport)}
                         >
                             <OverlayToggle
                                 label="Top-down view"

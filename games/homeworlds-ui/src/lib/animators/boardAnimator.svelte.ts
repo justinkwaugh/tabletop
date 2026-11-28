@@ -121,13 +121,14 @@ export class BoardAnimator implements MoveInterrupter {
         const seats = { nearId: this.session.nearId, farId: this.session.farId }
 
         const wide = this.session.wideMap
-        const toLayout = tableLayout(to.starMap.systems, seats, view, wide)
+        const box = this.session.boardBox
+        const toLayout = tableLayout(to.starMap.systems, seats, view, wide, box)
         // Your own move starts from the table as you saw it, with any homeworld you were building.
         const before =
             kind === 'own-action'
                 ? this.pieces
                 : drawnPieces(
-                      tableLayout(from.starMap.systems, seats, view, wide),
+                      tableLayout(from.starMap.systems, seats, view, wide, box),
                       from.starMap.bank()
                   )
         const after = drawnPieces(toLayout, to.starMap.bank())
