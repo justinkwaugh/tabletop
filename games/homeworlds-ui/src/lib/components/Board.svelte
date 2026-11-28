@@ -27,6 +27,9 @@
 
     const SIZE_NAME = ['', 'Small', 'Medium', 'Large']
 
+    // Whether the board fills the screen, in the wrapper's full-screen dialog.
+    let { expanded = false }: { expanded?: boolean } = $props()
+
     const session = getGameSession()
     const animator = new BoardAnimator(session)
     const view = $derived(session.view)
@@ -79,6 +82,15 @@
                 return { key, ...stack, at: onTable(view, stack.x + reach, stack.y - reach) }
             })
     })
+
+    // Full screen centres the board in its box. Where the box is taller than the board, the board
+    // takes the box's shape, empty below, so it stands under the prompt and the spare room falls
+    // by the controls.
+    const frameHeight = $derived(
+        expanded && session.boardBox !== undefined
+            ? Math.max(layout.frame.height, layout.frame.width / session.boardBox)
+            : layout.frame.height
+    )
 
     function at(x: number, y: number): string {
         const point = onTable(view, x, y)
@@ -245,9 +257,9 @@
         {@attach animator.attach}
         class="hw-board"
         class:updating={session.updatingVisibleState}
-        viewBox="{layout.frame.x} {layout.frame.y} {layout.frame.width} {layout.frame.height}"
+        viewBox="{layout.frame.x} {layout.frame.y} {layout.frame.width} {frameHeight}"
         width={layout.frame.width}
-        height={layout.frame.height}
+        height={frameHeight}
         role="group"
         aria-label="Homeworlds star map"
     >

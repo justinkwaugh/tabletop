@@ -116,7 +116,7 @@
                     renderAtViewScale
                     expandable
                 >
-                    <Board />
+                    <Board {expanded} />
                     {#snippet overlay(viewport)}
                         <!-- Right-aligned rows no wider than the zoom controls below, so they take
                              no more of the board's width; the far side last, by the zoom. -->
