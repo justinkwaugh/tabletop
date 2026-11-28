@@ -73,16 +73,14 @@
             <b class="count">{fleet.length}</b>
             {#each fleet as ship (ship)}<PieceIcon piece={ship} ship />{/each}
         </span>
-        <!-- The turn token lies on the card of the player whose turn it is; tapped, it ends
-             the turn. -->
+        <!-- The turn token lies on the card of the player whose turn it is, for the look of the
+             box's token: the prompt holds the turn's ending. -->
         <span class="token-spot">
             {#if isActive && session.gameState.result === undefined}
-                <button
+                <span
                     class="token"
-                    class:live={session.canEndTurn}
-                    disabled={!session.canEndTurn}
-                    aria-label={session.canEndTurn ? 'End your turn' : 'Turn token'}
-                    onclick={() => session.endTurn()}
+                    role="img"
+                    aria-label="Turn token"
                     transition:scale={{ duration: 220, start: 0.6 }}
                 >
                     <svg
@@ -98,7 +96,7 @@
                             uid="{uid}-token"
                         />
                     </svg>
-                </button>
+                </span>
             {/if}
         </span>
     </div>
@@ -148,18 +146,6 @@
 
     .token {
         display: block;
-        border-radius: 50%;
-        cursor: default;
-    }
-
-    .token.live {
-        cursor: pointer;
-        box-shadow: 0 0 0 3px var(--hw-mark);
-    }
-
-    .token:focus-visible {
-        outline: 2px solid var(--hw-mark);
-        outline-offset: 2px;
     }
 
     .gap {

@@ -57,7 +57,7 @@
         <b>Winning.</b> At the end of any turn, a player with no ship at their homeworld, or no homeworld
         left, is out.
     </p>
-    <p class="quiet">Tap the turn token to end your turn when it does not end by itself.</p>
+    <p class="quiet">Tap Pass or End turn in the prompt when your turn does not end by itself.</p>
 </div>
 
 <style>
