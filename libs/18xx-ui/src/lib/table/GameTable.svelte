@@ -1853,7 +1853,7 @@
         display: flex;
         flex-direction: column;
         flex: 1;
-        min-height: 50dvh;
+        min-height: 60dvh;
     }
     .game-heading {
         flex: none;
