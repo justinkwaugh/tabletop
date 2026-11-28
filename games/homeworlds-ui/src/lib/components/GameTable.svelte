@@ -210,12 +210,17 @@
             var(--hw-panel-shadow);
     }
 
+    /* Two to a row, filled from the bottom right: the top row holds only the top-down chip, so the
+       tilted map's far corner keeps the room above the other two. */
     .board-toggles {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: flex-end;
+        display: grid;
+        grid-template-columns: auto auto;
+        justify-items: end;
         gap: 6px;
-        max-width: 112px;
+    }
+
+    .board-toggles > :global(:first-child) {
+        grid-column: 2;
     }
 
     .fullscreen-backdrop {
