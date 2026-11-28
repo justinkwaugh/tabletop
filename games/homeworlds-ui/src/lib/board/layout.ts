@@ -324,7 +324,9 @@ function bankLayout(
         }))
     }
     const fitOf = fitter(box)
-    const start = { left: map.left, near: systems.length > 0 ? map.far - depth : 0 }
+    // Before any homeworld is made the map is empty, and the Bank alone sits at the origin.
+    const start =
+        systems.length > 0 ? { left: map.left, near: map.far - depth } : { left: 0, near: 0 }
     const around = boxOf(content)
     const boxes = shapes.map(boxOf)
     let best = { ...start, fit: -1 }

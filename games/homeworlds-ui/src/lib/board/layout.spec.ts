@@ -18,16 +18,19 @@ const BOXES: [number, number][] = [
     [920, 578]
 ]
 
-const positions: [string, StarSystem[]][] = readdirSync(FOLDER)
-    .filter((name) => name.endsWith('.json'))
-    .flatMap((name) => {
-        const systems: StarSystem[] = JSON.parse(readFileSync(join(FOLDER, name), 'utf8')).state
-            .starMap.systems
-        return [
-            [name, systems],
-            [`${name}, homeworlds only`, systems.filter((system) => system.homeworldOf)]
-        ]
-    })
+const positions: [string, StarSystem[]][] = [
+    ['a table before any homeworld', []],
+    ...readdirSync(FOLDER)
+        .filter((name) => name.endsWith('.json'))
+        .flatMap((name) => {
+            const systems: StarSystem[] = JSON.parse(readFileSync(join(FOLDER, name), 'utf8')).state
+                .starMap.systems
+            return [
+                [name, systems],
+                [`${name}, homeworlds only`, systems.filter((system) => system.homeworldOf)]
+            ] satisfies [string, StarSystem[]][]
+        })
+]
 
 describe("the Bank's corner", () => {
     it.each(positions)(
@@ -44,6 +47,7 @@ describe("the Bank's corner", () => {
                                 wide,
                                 box
                             )
+                            expect(Number.isFinite(frame.width + frame.height)).toBe(true)
                             return Math.min(width / frame.width, height / frame.height)
                         }
                         expect(scaleIn(width / height)).toBeGreaterThanOrEqual(scaleIn() * 0.999)
