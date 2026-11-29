@@ -6,7 +6,6 @@ import {
     LayingHomeTileState,
     PassForChoice,
     PrivateCatalog1860,
-    PrivateSaleCommission,
     ReturnTrain,
     SellPrivateToBank,
     TitleRules1860,
@@ -19,6 +18,7 @@ import {
     lotChoices,
     maximumBid,
     minimumBid,
+    bankSalePrice,
     buyablePrivates,
     privateSaleProceeds,
     sellablePrivates,
@@ -120,7 +120,7 @@ export class Session1860 extends BaseSession {
         this.me && this.can('SellPrivateToBank')
             ? sellablePrivates(this.gameState, this.me).map((privateCompanyId) => ({
                   privateCompanyId,
-                  amount: PrivateCatalog1860.faceValue(privateCompanyId) - PrivateSaleCommission
+                  amount: bankSalePrice(privateCompanyId)
               }))
             : []
     )

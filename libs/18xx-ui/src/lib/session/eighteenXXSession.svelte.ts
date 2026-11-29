@@ -1018,7 +1018,6 @@ export class EighteenXXSession<
             this.titleSaleProceeds(playerId)
         )
     }
-    /** What the player could raise selling to the bank under a title's own rules, beyond shares. */
     protected titleSaleProceeds(_playerId: string): number {
         return 0
     }

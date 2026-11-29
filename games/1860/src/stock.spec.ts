@@ -227,13 +227,12 @@ describe('privates and the bank', () => {
 
     it('counts privates at their sale price toward liquidity once SR1 is over', () => {
         const game = firstStockRound()
-        // p1 holds the BHC (£30, which sells for nothing) and the RPSC (£130).
+        // p1 holds the BHC (£30) and the RPSC (£130).
         expect(privateSaleProceeds(game.state, 'p1')).toBe(0)
         edit(game, (state) => {
             state.stockRound.completed = true
         })
         expect(privateSaleProceeds(game.state, 'p1')).toBe(100)
-        // Out of turn and after the turn's purchase they still count, for the next stock turn.
         edit(game, (state) => {
             state.stockRound = { ...state.stockRound, number: 2, completed: false }
             kit.turnFor(state, 'p2')
