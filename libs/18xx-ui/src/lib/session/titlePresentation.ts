@@ -1,6 +1,6 @@
 import type { CorporateFinanceTerms } from './corporateFinanceModule.svelte.js'
 import type { OperatingStepStatuses } from '../table/operatingStepStatuses.js'
-import type { MarketCellDimensions } from '../stock/marketTokenLayout.js'
+import type { MarketCellDimensions, MarketSide } from '../stock/marketTokenLayout.js'
 import type {
     EighteenXXState,
     RailwayMap,
@@ -401,6 +401,17 @@ export type TitlePresentation<State extends GameState = EighteenXXState> = {
     marketWraps?: readonly number[]
     /** Markers of the title's own on the stock market, beside the companies' tokens. */
     marketMarkers?(state: State): readonly MarketMarker[]
+    /**
+     * Companies drawn in a row beside their space, on the market's nearer side, rather than on
+     * it: such as 1860's started companies, whose price token enters the market as they float.
+     */
+    waitingCompanies?: {
+        /** What the rows hold, said at their start. */
+        label: string
+        /** The sides of the market with a row, kept whether or not a company waits there. */
+        sides: readonly MarketSide[]
+        companyIds(state: State): readonly string[]
+    }
     marketZones?: readonly MarketZone[]
     marketLedge?: MarketLedge
     /** Leaves the zones and ledge out of a legend below the market; each space's tooltip still names its zone. */

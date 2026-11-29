@@ -143,6 +143,17 @@ export const Presentation1860: TitlePresentation<State1860> = {
             : undefined,
     // Fifty-five narrow spaces zig-zagging between two tiers, each half a space on from the last.
     marketCell: { width: 32, height: 72, step: 16 },
+    // A started company's price token enters the market only as it floats (Flotation); until
+    // then it waits beside its par, above the upper tier's pars and below a restart's lower-tier
+    // price (Bankrupt Companies).
+    waitingCompanies: {
+        label: 'Not floated',
+        sides: ['above', 'below'],
+        companyIds: (state) =>
+            state.companies
+                .filter((company) => company.started && !company.floated && !company.closed)
+                .map((company) => company.id)
+    },
     // Share Price Movement; Bankrupt Companies; The End of the Game.
     marketZones: [
         {

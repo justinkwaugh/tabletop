@@ -1,4 +1,4 @@
-import type { StockMarket, StockMarketChart } from '@tabletop/18xx'
+import type { StockMarket, StockMarketChart, StockMarketStack } from '@tabletop/18xx'
 import type { BoundingBox, Point } from '@tabletop/common'
 import type { MarketZone } from '../session/titlePresentation.js'
 
@@ -17,6 +17,12 @@ export const MarketScenePadding = 6
 export const MarketZoneBannerHeight = 24
 /** A title's marker hung as a tab under the market's spaces. */
 export const MarketTabHeight = 14
+/**
+ * A row above or below the market's spaces for companies drawn beside their space rather than on
+ * it, such as those whose token has yet to enter the market.
+ */
+export const MarketWaitingRowHeight = MarketTokenSize + 22
+export type MarketSide = 'above' | 'below'
 /** The space either side of a set-apart zone's columns. */
 export const MarketZoneGap = 8
 // Stacked tokens sit against the cell's right edge, clear of the price at the upper left.
@@ -34,6 +40,10 @@ export interface MarketGeometry {
     readonly width: number
     /** The height of one line's spaces. */
     readonly height: number
+    /** The height of each line's tab row, 0 without one. */
+    readonly tabHeight: number
+    /** Each line's rows of waiting companies, above and below its spaces. */
+    readonly waitingSides: readonly MarketSide[]
     /** The line each column is drawn on, the first unless the market wraps. */
     readonly columnLines: readonly number[]
     /** Whether each line has a row of zone banners above its spaces. */
@@ -49,13 +59,15 @@ export interface MarketLayoutOptions {
     readonly wraps?: readonly number[]
     /** Whether each line has a row of the title's marker tabs below its spaces. */
     readonly tabs?: boolean
+    /** The sides of each line with a row of companies waiting beside their space. */
+    readonly waitingSides?: readonly MarketSide[]
 }
 
 export function marketGeometry(
     chart: StockMarketChart,
     cell = DefaultMarketCell,
     zones: readonly MarketZone[] = [],
-    { wraps = [], tabs = false }: MarketLayoutOptions = {}
+    { wraps = [], tabs = false, waitingSides = [] }: MarketLayoutOptions = {}
 ): MarketGeometry {
     const columns = Math.max(...chart.spaces.map((space) => space.column)) + 1
     const rows = Math.max(...chart.spaces.map((space) => space.row)) + 1
@@ -97,8 +109,10 @@ export function marketGeometry(
     let top = 0
     for (const bannered of linesBannered) {
         top += bannered ? MarketZoneBannerHeight : 0
+        top += waitingSides.includes('above') ? MarketWaitingRowHeight : 0
         lineTops.push(top)
         top += height + (tabs ? MarketTabHeight : 0)
+        top += waitingSides.includes('below') ? MarketWaitingRowHeight : 0
     }
     return {
         cell,
@@ -107,6 +121,8 @@ export function marketGeometry(
         rows,
         width: Math.max(...lineWidths),
         height,
+        tabHeight: tabs ? MarketTabHeight : 0,
+        waitingSides,
         columnLines,
         linesBannered,
         lineTops,
@@ -132,7 +148,7 @@ export function marketLowerRightSpace(
         if (firstEmptyColumn >= columnLefts.length) break
         const space = {
             x: MarketScenePadding + columnLefts[firstEmptyColumn],
-            y: MarketScenePadding + top * cell.height,
+            y: MarketScenePadding + lineTops[0] + top * cell.height,
             width: geometry.width - columnLefts[firstEmptyColumn],
             height: (rows - top) * cell.height
         }
@@ -147,15 +163,68 @@ function stackOffsetX(count: number, cell: MarketCellDimensions) {
         : cell.width / 2
 }
 
+/** The market without the waiting companies, and the waiting companies' stacks. */
+export function splitWaitingCompanies(
+    market: StockMarket,
+    waiting: readonly string[]
+): { onMarket: StockMarket; waitingStacks: StockMarketStack[] } {
+    const part = (keep: (companyId: string) => boolean) =>
+        market.stacks
+            .map((stack) => ({ ...stack, companyIds: stack.companyIds.filter(keep) }))
+            .filter((stack) => stack.companyIds.length > 0)
+    return {
+        onMarket: { stacks: part((companyId) => !waiting.includes(companyId)) },
+        waitingStacks: part((companyId) => waiting.includes(companyId))
+    }
+}
+
+/** The side a company waits on beside its space: the nearer edge with a waiting row. */
+export function waitingSide(geometry: MarketGeometry, row: number): MarketSide {
+    const { waitingSides, rows } = geometry
+    const nearer: MarketSide = row < rows / 2 ? 'above' : 'below'
+    return waitingSides.includes(nearer) ? nearer : (waitingSides[0] ?? 'below')
+}
+
 export function marketTokenLayout(
     chart: StockMarketChart,
     market: StockMarket,
-    geometry = marketGeometry(chart)
+    geometry = marketGeometry(chart),
+    waiting: readonly string[] = []
 ) {
     const { cell, columnLefts, columnLines, lineTops } = geometry
     const topInset = cell.width < 50 ? 20 : MarketStackInset
     const tokenHeight = cell.height - topInset - MarketStackInset
-    return market.stacks.flatMap((stack) => {
+    const { onMarket, waitingStacks } = splitWaitingCompanies(market, waiting)
+    // Stacked in one column beside their space, the first on top, overlapping as the market's
+    // stacks do so that a shared price still reads as one.
+    const rowInset = 4
+    const waitingTokens = waitingStacks.flatMap((stack) => {
+        const space = chart.space(stack.spaceId)
+        const count = stack.companyIds.length
+        const step =
+            count > 1
+                ? Math.min(
+                      MarketTokenSize + 2,
+                      (MarketWaitingRowHeight - 2 * rowInset - MarketTokenSize) / (count - 1)
+                  )
+                : 0
+        const lineTop = lineTops[columnLines[space.column]]
+        const side = waitingSide(geometry, space.row)
+        const rowMiddle =
+            side === 'above'
+                ? lineTop - MarketWaitingRowHeight / 2
+                : lineTop + geometry.height + geometry.tabHeight + MarketWaitingRowHeight / 2
+        return stack.companyIds.map((companyId, index) => ({
+            companyId,
+            spaceId: space.id,
+            x: columnLefts[space.column] + cell.width / 2,
+            y: rowMiddle + (index - (count - 1) / 2) * step,
+            z: count - index,
+            overlapped: false,
+            waiting: side
+        }))
+    })
+    const placed = onMarket.stacks.flatMap((stack) => {
         const space = chart.space(stack.spaceId)
         const step =
             stack.companyIds.length > 1
@@ -176,9 +245,11 @@ export function marketTokenLayout(
                 tokenHeight / 2 +
                 (index - (stack.companyIds.length - 1) / 2) * step,
             z: stack.companyIds.length - index,
-            overlapped: step < MarketTokenSize && stack.companyIds.length > 1
+            overlapped: step < MarketTokenSize && stack.companyIds.length > 1,
+            waiting: undefined as MarketSide | undefined
         }))
     })
+    return [...placed, ...waitingTokens]
 }
 
 /**

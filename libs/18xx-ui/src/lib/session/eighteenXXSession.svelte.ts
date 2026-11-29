@@ -113,6 +113,7 @@ import { CompanyCardStarts } from './companyCardStarts.js'
 import { locationMarkerName, type MapRoute } from '../maps/mapDrawing.js'
 import { privateLocationPowers } from './privateLocationPowers.js'
 import { TableNotices } from './tableNotices.svelte.js'
+import type { MarketSide } from '../stock/marketTokenLayout.js'
 import type {
     MarketMarker,
     TitlePrivateAction,
@@ -240,7 +241,10 @@ export class EighteenXXSession<
             })
         })
     }
-    readonly marketAnimation = createMarketAnimationSource(this, (state) => state.stockMarket)
+    readonly marketAnimation = createMarketAnimationSource(this, (state) => ({
+        stockMarket: state.stockMarket,
+        waiting: this.presentation.waitingCompanies?.companyIds(state) ?? []
+    }))
     readonly preferences: TitlePreferences<typeof EighteenXXPreferences> = this.createPreferences(
         EighteenXXPreferenceDefinition
     )
@@ -766,6 +770,19 @@ export class EighteenXXSession<
     readonly marketMarkers: readonly MarketMarker[] = $derived(
         this.presentation.marketMarkers?.(this.gameState) ?? []
     )
+    /** The companies waiting beside their space, when the title draws them so. */
+    readonly waitingCompanies:
+        { companyIds: readonly string[]; sides: readonly MarketSide[]; label: string } | undefined =
+        $derived.by(() => {
+            const waiting = this.presentation.waitingCompanies
+            return waiting
+                ? {
+                      companyIds: waiting.companyIds(this.gameState),
+                      sides: waiting.sides,
+                      label: waiting.label
+                  }
+                : undefined
+        })
     constructor(
         options: SessionOptions<Schema, State>,
         private readonly rules: EighteenXXSessionRules<Schema, State>,

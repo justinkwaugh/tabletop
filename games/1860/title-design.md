@@ -64,8 +64,9 @@ anticipated consumers of 1862's fleet rules and track stops.
   token enters the market then (Flotation), and after every payout, moved or not (DV-3); 1862
   restacks after every payout and a merger's survivor. The family still places the marker at
   par, which only floated companies' operating order reads; a title whose token enters the
-  market at flotation (also 18India) restacks it there. The market display still draws a
-  started, unfloated company's token.
+  market at flotation (also 18India) restacks it there. The table draws a started, unfloated
+  company beside its par instead, in a row above the market or below it for a lower-tier
+  restart (UI `waitingCompanies`), so the market shows only floated companies.
 - **Tile #115** joins the standard catalogue (a yellow city with one exit; also 1825's).
 - **Exchanges before the turn's purchase** (`PrivateExchangeTerms.timing`
   `own-stock-turn-before-purchase`): an exchange in the owner's stock turn that the turn's purchase

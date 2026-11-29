@@ -165,10 +165,11 @@ export const MapView1860: MapViewDefinition = {
     map: Map1860,
     tileSet: TileSet1860,
     // Fitted at TOP's market scale to keep every market cell and the depot 12 map units clear of
-    // every hex: the zig-zag market across the sea north of the island, the depot in the empty
-    // sea south of Totland and Calbourne.
+    // every hex: the zig-zag market across the sea north of the island, with a row above and
+    // below it for companies not yet floated, the depot in the empty sea south of Totland and
+    // Calbourne.
     boardAreas: {
-        market: { x: -41, y: -214, width: 908, height: 156 },
+        market: { x: -41, y: -262, width: 908, height: 252 },
         depot: { x: -50, y: 362, width: 282, height: 206 },
         // The company layers stand in the sea off Sandown and Shanklin (Major Companies).
         panel: { x: 666, y: 362, width: 236, height: 196 }

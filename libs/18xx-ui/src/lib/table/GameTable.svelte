@@ -1147,7 +1147,10 @@
                           session.stockMarketChart,
                           session.presentation.marketCell,
                           session.presentation.marketZones,
-                          { wraps: session.presentation.marketWraps }
+                          {
+                              wraps: session.presentation.marketWraps,
+                              waitingSides: session.presentation.waitingCompanies?.sides
+                          }
                       )
                   )
                 : undefined}
@@ -1163,6 +1166,7 @@
                     zones={session.presentation.marketZones}
                     ledge={session.presentation.marketLedge}
                     markers={session.marketMarkers}
+                    waiting={session.waitingCompanies}
                 />
                 {#if session.loans.rateTable}<LoanRateTable view={session.loans.rateTable} />{/if}
                 {#if boardInformation && corner}<div
@@ -1684,6 +1688,7 @@
                                             zones={session.presentation.marketZones}
                                             ledge={session.presentation.marketLedge}
                                             markers={session.marketMarkers}
+                                            waiting={session.waitingCompanies}
                                         />
                                         {#if session.loans.rateTable}<LoanRateTable
                                                 view={session.loans.rateTable}

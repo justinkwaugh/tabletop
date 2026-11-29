@@ -222,7 +222,10 @@ export {
     MarketTokenSize,
     MarketZoneBannerHeight,
     MarketTabHeight,
-    marketGeometry
+    MarketWaitingRowHeight,
+    marketGeometry,
+    marketTokenLayout,
+    type MarketSide
 } from './stock/marketTokenLayout.js'
 
 export { LoanRateTableHeight } from './loans/loanRateTable.js'
