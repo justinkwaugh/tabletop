@@ -5,7 +5,7 @@ import {
     type GameEnding
 } from '@tabletop/18xx'
 import { assert, RecordedHistory, type GameAction, type RecordedTransition } from '@tabletop/common'
-import { roundPosition } from './roundHeading.js'
+import { operatingSetUnderway, roundPosition } from './roundHeading.js'
 
 /** Whether the title's own opening round, such as 1860's initial auction, is under way. */
 export type OpeningRoundInProgress = (state: Readonly<EighteenXXState>) => boolean
@@ -28,7 +28,7 @@ function selectHistoryState(
         cash,
         phase: state.phaseId,
         ...roundPosition(state),
-        operating: state.stockRound.completed,
+        operating: operatingSetUnderway(state),
         order: state.operatingSet?.companyOrder ?? [],
         bankBroken: !!state.bank.broken,
         ending: ending ? { lastRound: lastOperatingRound(state, ending) } : undefined,

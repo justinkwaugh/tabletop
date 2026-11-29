@@ -67,7 +67,7 @@ import {
     type AwaitedDecisionNames
 } from '../table/awaitedDecision.js'
 import { shouldContinueHistoryStep } from '../table/historyNavigation.js'
-import { operatingRoundInProgress } from '../table/roundHeading.js'
+import { operatingRoundInProgress, operatingSetUnderway } from '../table/roundHeading.js'
 import type { HistoryWording } from '../table/historyDescription.js'
 import { roundIncomeHistory } from '../table/roundIncomeHistory.js'
 import { wealthHistory } from '../table/wealthHistory.js'
@@ -1065,7 +1065,7 @@ export class EighteenXXSession<
         return this.rules.operatingRules
     }
     get operatingSetUnderway(): boolean {
-        return this.gameState.stockRound.completed && !!this.gameState.operatingSet
+        return operatingSetUnderway(this.gameState)
     }
     get operatingOrder(): readonly string[] {
         const state = this.gameState
