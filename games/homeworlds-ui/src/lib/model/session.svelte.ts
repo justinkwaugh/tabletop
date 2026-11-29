@@ -535,8 +535,16 @@ export class HomeworldsGameSession extends GameSession<
     }
 
     private act(action: Parameters<typeof this.applyAction>[0]) {
-        void this.applyAction(action)
+        this.sending = true
+        void this.applyAction(action).finally(() => {
+            this.sending = false
+        })
     }
+
+    // From the tap that commits an action until its state is shown: the choices it was made
+    // from go at once, before the move starts.
+    private sending = $state(false)
+    choosing: boolean = $derived(!this.sending && !this.updatingVisibleState)
 }
 
 export function towerKey(kind: PieceKind): string {

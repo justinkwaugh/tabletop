@@ -123,7 +123,9 @@
 
     function laneState(from: SystemPlacement, to: SystemPlacement): 'open' | 'quiet' {
         const source = selectedSystem?.id
-        if (source === undefined || session.moveTargets.size === 0) return 'quiet'
+        if (!session.choosing || source === undefined || session.moveTargets.size === 0) {
+            return 'quiet'
+        }
         return (from.id === source && session.moveTargets.has(to.id)) ||
             (to.id === source && session.moveTargets.has(from.id))
             ? 'open'
@@ -243,7 +245,7 @@
     <svg
         {@attach animator.attach}
         class="hw-board"
-        class:updating={session.updatingVisibleState}
+        class:updating={!session.choosing}
         viewBox="{layout.frame.x} {layout.frame.y} {layout.frame.width} {frameHeight}"
         width={layout.frame.width}
         height={frameHeight}
@@ -295,7 +297,7 @@
                     {@attach animator.system(system.id, 'ring')}
                     class="ring"
                     class:home={system.homeworldOf !== undefined}
-                    class:open={session.moveTargets.has(system.id)}
+                    class:open={session.choosing && session.moveTargets.has(system.id)}
                     points={ringPoints(view, system.outline)}
                 ></polygon>
                 {@const label = labelSpot(view, system.outline)}
@@ -604,8 +606,19 @@
         stroke-width: 3;
     }
 
+    /* Once a choice is made, every mark of the choices goes at once, not over the move. */
     .updating .mark {
         opacity: 0;
+        transition: none;
+    }
+
+    .updating .ring,
+    .updating .lane {
+        transition: stroke-opacity 0.2s;
+    }
+
+    .updating .hit:focus-visible {
+        stroke: none;
     }
 
     .mark {

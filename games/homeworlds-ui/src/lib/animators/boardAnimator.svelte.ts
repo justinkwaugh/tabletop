@@ -8,7 +8,12 @@ import type {
     TransitionStep
 } from '@tabletop/frontend-components'
 import type { Point } from '@tabletop/common'
-import { isCatastrophe, type HydratedHomeworldsGameState } from '@tabletop/homeworlds'
+import {
+    isCatastrophe,
+    isDiscover,
+    isMove,
+    type HydratedHomeworldsGameState
+} from '@tabletop/homeworlds'
 import type { HomeworldsGameSession, MoveInterrupter } from '$lib/model/session.svelte.js'
 import { tableLayout, type TableLayout } from '$lib/board/layout.js'
 import { drawnPieces, type DrawnPiece, liftOf, samePose } from '$lib/board/pieces.js'
@@ -49,8 +54,9 @@ const STAGGER = { each: 0.07, most: 0.21 }
 const FLIGHT = { least: 0.36, most: 0.56, perUnit: 1 / 1600, arc: 0.3, highest: 110, lowest: 26 }
 const HOP = { height: 3, duration: 0.15 }
 const RIPPLE = { duration: 0.45, grow: 1.9, opacity: 0.5 }
-// A catastrophe flashes out from the system before its pieces leave for the Bank.
-const BLAST = { duration: 0.5, radius: 120, lead: 0.16 }
+// A catastrophe goes off as two shockwaves in its colour, the second just after the first, and
+// flings its pieces off to the Bank; `lead` is how long they tremble first.
+const BLAST = { duration: 0.5, radius: 120, lead: 0.38, second: 0.08 }
 // The next kind of piece sets off as the last one touches down.
 const CUE = 0.92
 // A step without an action plays everything at once within QUICK.
@@ -81,6 +87,13 @@ const ABANDONED = 4
 const KINDS = [STAR_IN, SHIP_MOVE, TO_BANK, FROM_BANK, ABANDONED]
 
 export type Ripple = { id: number; x: number; y: number; ink: string }
+
+// A move the player taps is acknowledged while the map makes room: the ship rises off the table,
+// ready to fly, and the ring it is bound for lights up in the mark's colour as it grows, then
+// settles back. The ship's flight carries on from where it hovers.
+const ACK = { pulse: 0.5, hover: 16, rise: 0.2 }
+// The pieces a catastrophe destroys tremble harder and harder, side to side, until it goes off.
+const TREMBLE = { amplitude: 2.6, shakes: 7 }
 
 const softly = gsap.parseEase('power1.inOut')
 
@@ -298,7 +311,6 @@ export class BoardAnimator implements MoveInterrupter {
                 ripples.push({ id: -2, ...seen, ink: PLASTIC_INK[action.color] })
             }
         }
-
         this.layout = stage
         this.pieces = before
         this.flying = new Set(
@@ -316,6 +328,8 @@ export class BoardAnimator implements MoveInterrupter {
         this.timeline = timeline
         const touchedPieces: SVGElement[] = []
         const touchedSystems: SVGElement[] = []
+        // Nodes given a passing inline style: the ring a tapped move is bound for.
+        const styled: SVGElement[] = []
 
         const land = () => {
             this.landMove = undefined
@@ -333,6 +347,7 @@ export class BoardAnimator implements MoveInterrupter {
                 parts?.label?.setAttribute('y', String(spot.y))
             }
             for (const node of touchedSystems) node.removeAttribute('opacity')
+            for (const node of styled) node.removeAttribute('style')
             this.bankBoard?.removeAttribute('transform')
             this.layout = endLayout
             this.pieces = after
@@ -426,6 +441,9 @@ export class BoardAnimator implements MoveInterrupter {
               : 0
         const settle = settleFor
         const settleAt = quick ? 0 : lastLanding
+        // The ship a move or discovery of the player's own sends.
+        const acked = own && (isMove(action) || isDiscover(action)) ? action.ship : undefined
+        const ackFor = Math.max(ACK.rise, room)
         for (const track of tracks) {
             const parts = this.parts.get(track.piece)
             if (parts?.body === undefined) throw Error('A piece is drawn before it moves')
@@ -434,6 +452,16 @@ export class BoardAnimator implements MoveInterrupter {
             const flight = flights.get(track.piece)
             const motion = this.pieceMotion(view, parts, track.spots, flight?.arc ?? 0, quick)
             const [first, , third] = track.spots.map((spot) => onTable(view, spot.x, spot.y))
+            if (acked === track.piece) {
+                timeline.to(motion, { hover: 1, duration: ackFor, ease: 'power1.out' }, 0)
+            }
+            if (flight && track.kind === TO_BANK && blastAt) {
+                timeline.to(
+                    motion,
+                    { shake: 1, duration: BLAST.lead - 0.04, ease: 'power1.in' },
+                    flight.start - BLAST.lead
+                )
+            }
             if (room > 0) {
                 timeline.to(
                     motion,
@@ -541,7 +569,8 @@ export class BoardAnimator implements MoveInterrupter {
             if (node === undefined) continue
             if (ripple.id < 0) {
                 const start = (flights.get(this.firstToBank(tracks)) ?? { start: room }).start
-                this.blast(timeline, view, node, start - BLAST.lead + (ripple.id === -2 ? 0.08 : 0))
+                const burst = start - 0.04
+                this.blast(timeline, view, node, burst + (ripple.id === -2 ? BLAST.second : 0))
                 continue
             }
             const track = tracks.find((candidate) => candidate.piece === ripple.id)
@@ -550,9 +579,33 @@ export class BoardAnimator implements MoveInterrupter {
             this.landingRipple(timeline, view, node, track.spots[2], flight.start + flight.duration)
         }
 
+        const bound = tracks.find((track) => track.piece === acked)?.spots[2].systemId
+        const boundRing = bound === undefined ? undefined : this.systemParts.get(bound)?.ring
+        if (boundRing) {
+            styled.push(boundRing)
+            this.pulse(timeline, boundRing, ackFor)
+        }
+
         animationContext.afterAnimations(() => {
             if (this.landMove === land) land()
         })
+    }
+
+    // The ring a ship is bound for lights up in the mark's colour while it grows, then settles back.
+    private pulse(timeline: Timeline, ring: SVGPolygonElement, grows: number) {
+        const state = { u: 0 }
+        const write = () => {
+            ring.style.transition = 'none'
+            ring.style.stroke = 'var(--hw-mark)'
+            ring.style.strokeOpacity = String(1 - 0.68 * state.u)
+            ring.style.strokeWidth = String(3.4 - 2.2 * state.u)
+        }
+        write()
+        timeline.to(
+            this.progress(state, write),
+            { u: 1, duration: ACK.pulse, ease: 'power1.in' },
+            grows
+        )
     }
 
     private firstToBank(tracks: readonly { piece: number; kind: number | undefined }[]): number {
@@ -596,19 +649,31 @@ export class BoardAnimator implements MoveInterrupter {
         const seen = spots.map((spot) => onTable(view, spot.x, spot.y))
         const lifts = spots.map(liftOf)
         const { body, shadow } = parts
-        const state = { g1: 0, f: 0, g3: 0, hop: 0, drawnLift: lifts[0]! }
+        const state = { g1: 0, f: 0, g3: 0, hop: 0, hover: 0, shake: 0, drawnLift: lifts[0]! }
         const write = () => {
             const [p0, p1, p2, p3] = seen as [Point, Point, Point, Point]
             const along = quick ? state.f : softly(state.f)
-            const x = (p1.x - p0.x) * state.g1 + (p2.x - p1.x) * along + (p3.x - p2.x) * state.g3
+            // A doomed piece trembles harder and harder until it is flung away.
+            const tremble =
+                TREMBLE.amplitude *
+                state.shake *
+                Math.sin(state.shake * Math.PI * 2 * TREMBLE.shakes)
+            const x =
+                (p1.x - p0.x) * state.g1 +
+                (p2.x - p1.x) * along +
+                (p3.x - p2.x) * state.g3 +
+                tremble
             const y = (p1.y - p0.y) * state.g1 + (p2.y - p1.y) * along + (p3.y - p2.y) * state.g3
             const lift =
                 lifts[0]! +
                 (lifts[1]! - lifts[0]!) * state.g1 +
                 (lifts[2]! - lifts[1]!) * state.f +
                 (lifts[3]! - lifts[2]!) * state.g3
+            // A chosen ship hovers as its move is taken, and its flight carries on from there.
             const height =
-                arc * 4 * state.f * (1 - state.f) + HOP.height * Math.sin(Math.PI * state.hop)
+                arc * 4 * state.f * (1 - state.f) +
+                HOP.height * Math.sin(Math.PI * state.hop) +
+                ACK.hover * state.hover * (1 - state.f)
             if (body) setPose(body, { x, y: y - (lift - state.drawnLift) * view.rise - height })
             if (shadow) {
                 // A piece high over the table casts a smaller, fainter shadow.
