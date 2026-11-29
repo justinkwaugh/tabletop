@@ -7,6 +7,7 @@ import {
     playerOrderAfterLastTurn,
     playersAfterPresident,
     presidentCertificate,
+    restackStockMarker,
     sharesStillToFloat,
     type CompanyRules,
     type FormationState,
@@ -238,6 +239,9 @@ export function floatCompany1860(state: FormationState, companyId: string): void
     if (title.bankruptIds.includes(companyId))
         title.insolventIds = title.insolventIds.filter((id) => id !== companyId)
     title.bankruptIds = title.bankruptIds.filter((id) => id !== companyId)
+    // The price token goes on the market as the company floats, under any already on its par
+    // (Flotation), so a company that floats first operates first.
+    restackStockMarker(title.stockMarket, companyId)
     placeHomeBase(title, companyId)
     if (homeHexBare(title, companyId) && !title.southernStockRound)
         title.homeTileCompanyId = companyId

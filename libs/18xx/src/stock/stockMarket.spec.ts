@@ -3,6 +3,7 @@ import {
     createRectangularStockMarketSpaces,
     placeStockMarker,
     removeStockMarker,
+    restackStockMarker,
     stockMarkerStackIndex,
     StockMarketChart,
     type StockMarket
@@ -90,6 +91,17 @@ it('reports a marker’s place in its stack, from the top', () => {
     placeStockMarker(market, 'second', '0:1')
     placeStockMarker(market, 'second', '0:0')
     expect(stockMarkerStackIndex(market, 'second')).toBe(2)
+})
+
+it('restacks a marker under the others on its space, leaving other spaces alone', () => {
+    const market: StockMarket = { stacks: [] }
+    for (const id of ['first', 'second', 'third']) placeStockMarker(market, id, '0:0')
+    placeStockMarker(market, 'elsewhere', '0:1')
+    restackStockMarker(market, 'first')
+    expect(market.stacks).toEqual([
+        { spaceId: '0:0', companyIds: ['second', 'third', 'first'] },
+        { spaceId: '0:1', companyIds: ['elsewhere'] }
+    ])
 })
 
 it('records the steps a move took, stopping at the chart’s edge', () => {

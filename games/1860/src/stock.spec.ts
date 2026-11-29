@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
     evaluateSharePurchase,
     evaluateShareSale,
+    floatedCompaniesInMarketOrder,
     getCompany,
     inReceivership,
     presidentCertificate
@@ -116,6 +117,29 @@ describe('companies and layers', () => {
         // Cowes has no track, so the director lays its tile as the company floats (TR-10).
         expect(game.state.machineState).toBe('LayingHomeTile')
         expect(game.valid('p2')).toContain('LayHomeTile')
+    })
+
+    it('places the price token as the company floats, under any already on its par (Flotation)', () => {
+        // The C&N took its par of 74 before the IOW, but the IOW floats first.
+        const game = firstStockRound()
+        const float = (playerId: string, companyId: string) => {
+            for (const share of [1, 2, 3]) {
+                edit(game, (state) => {
+                    kit.turnFor(state, playerId)
+                    state.stockRound.turn = {
+                        acted: false,
+                        bought: false,
+                        soldBeforeBuying: false,
+                        companiesSold: []
+                    }
+                })
+                buy(game, playerId, `${companyId}:share:${share}`)
+            }
+            expect(getCompany(game.state, companyId).floated).toBe(true)
+        }
+        float('p3', 'IOW')
+        float('p2', 'CN')
+        expect(floatedCompaniesInMarketOrder(Market1860, game.state)).toEqual(['IOW', 'CN'])
     })
 })
 
