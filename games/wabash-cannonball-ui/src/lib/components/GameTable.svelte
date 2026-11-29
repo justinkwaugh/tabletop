@@ -14,7 +14,11 @@
     import { setGameSession } from '$lib/model/sessionContext.svelte'
     import Board from './Board.svelte'
     import Header from './Header.svelte'
+    import PlayersPanel from './PlayersPanel.svelte'
+    import RailroadsPanel from './RailroadsPanel.svelte'
+    import TracksStrip from './TracksStrip.svelte'
     import WaitingView from './WaitingView.svelte'
+    import { railroadPaneOnRight } from '$lib/utils/tableLayout.svelte.js'
 
     let { gameSession }: { gameSession: GameSession<WabashGameState, HydratedWabashGameState> } =
         $props()
@@ -55,7 +59,7 @@
                 inactiveTabClass="text-[var(--wc-ink)] py-1 px-3 rounded-lg border-2 border-transparent hover:border-[var(--wc-ink)] font-semibold"
             >
                 {#snippet playersPanel()}
-                    <div class="players"></div>
+                    <PlayersPanel />
                 {/snippet}
                 {#snippet history()}
                     <div class="history"></div>
@@ -75,23 +79,37 @@
             <div class="table-column">
                 <div class="shrink-0">
                     <Header />
-                    <div class="action-area">
-                        <WaitingView />
-                    </div>
                 </div>
-                <div class="board-frame">
-                    <ScalingWrapper
-                        justify="center"
-                        controls="top-left"
-                        insetTop={CONTROLS_INSET}
-                        maxScale={3}
-                        maxFitScale={1.5}
-                        coverBelowScale={0.6}
-                        renderAtViewScale
-                        expandable
-                    >
-                        <Board />
-                    </ScalingWrapper>
+                <div class="split">
+                    <div class="play">
+                        <div class="shrink-0">
+                            <div class="action-area">
+                                <WaitingView />
+                            </div>
+                        </div>
+                        <div class="board-frame">
+                            <ScalingWrapper
+                                justify="center"
+                                controls="top-left"
+                                insetTop={CONTROLS_INSET}
+                                maxScale={3}
+                                maxFitScale={1.5}
+                                coverBelowScale={0.6}
+                                renderAtViewScale
+                                expandable
+                            >
+                                <Board />
+                            </ScalingWrapper>
+                        </div>
+                        <div class="shrink-0">
+                            <TracksStrip />
+                        </div>
+                    </div>
+                    {#if railroadPaneOnRight.current}
+                        <aside class="ledger-pane" aria-label="Railroads">
+                            <RailroadsPanel />
+                        </aside>
+                    {/if}
                 </div>
             </div>
         {/snippet}
@@ -118,6 +136,30 @@
         min-height: 0;
     }
 
+    .split {
+        display: flex;
+        flex: 1;
+        gap: 8px;
+        min-height: 0;
+    }
+
+    .play {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+        overflow-y: auto;
+        padding-bottom: 8px;
+    }
+
+    .ledger-pane {
+        flex: none;
+        width: 280px;
+        overflow-y: auto;
+        padding: 0 8px 8px 0;
+    }
+
     .board-frame {
         position: relative;
         flex: 1;
@@ -131,6 +173,30 @@
     @media (max-width: 639px) {
         .action-area {
             margin: 0 6px;
+        }
+
+        .split {
+            display: flex;
+            flex: 1;
+            gap: 8px;
+            min-height: 0;
+        }
+
+        .play {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            min-width: 0;
+            min-height: 0;
+            overflow-y: auto;
+            padding-bottom: 8px;
+        }
+
+        .ledger-pane {
+            flex: none;
+            width: 280px;
+            overflow-y: auto;
+            padding: 0 8px 8px 0;
         }
 
         .board-frame {
