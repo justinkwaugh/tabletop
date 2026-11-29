@@ -6,6 +6,7 @@
         type StockMenuOption
     } from '../stock/stockActionSelection.js'
     import SlidingToggle from './SlidingToggle.svelte'
+    import { stockStripLayout } from './stockStripLayout.js'
     let {
         session,
         additionalActions = [],
@@ -45,20 +46,17 @@
               ]
     )
     let stripWidth = $state(0)
-    let selectionsWidth = $state(0)
     let turnActionWidth = $state(0)
     let labelsWidth = $state(0)
     let preferredPadding = $state(22)
-    // The room left beside the labels is shared evenly, keeping a gap between neighbours.
-    const pillPadding = $derived(
-        Math.max(
-            4,
-            Math.min(
-                preferredPadding,
-                (stripWidth - turnActionWidth - 8 - 4 - labelsWidth) /
-                    (2 * Math.max(1, selections.length))
-            )
-        )
+    const layout = $derived(
+        stockStripLayout({
+            stripWidth,
+            labelsWidth,
+            turnActionWidth,
+            count: selections.length,
+            preferredPadding
+        })
     )
 
     function measureLabels(element: HTMLElement) {
@@ -78,16 +76,19 @@
         measure()
         return () => observer.disconnect()
     }
-    const compact = $derived(selectionsWidth + 2 * turnActionWidth > stripWidth)
     const selectedIndex = $derived(selections.findIndex((selection) => selection.selected))
 </script>
 
 {#if session.gameState.machineState === 'StockRound' && !session.gameState.result}
-    <nav aria-label="Stock actions" bind:clientWidth={stripWidth} class:compact>
+    <nav
+        aria-label="Stock actions"
+        bind:clientWidth={stripWidth}
+        class:beside={layout.arrangement === 'beside'}
+        class:stacked={layout.arrangement === 'stacked'}
+    >
         {#if selections.length}<div
                 class="selections"
-                bind:offsetWidth={selectionsWidth}
-                style:--pill-padding={`${pillPadding}px`}
+                style:--pill-padding={`${layout.padding}px`}
                 {@attach (node) => {
                     selections
                     return measureLabels(node)
@@ -128,7 +129,8 @@
     .selections {
         --preferred-padding: 22;
         grid-column: 2;
-        justify-self: center;
+        /* Overflowing to the right only, so the first choice is never cut off. */
+        justify-self: safe center;
         width: max-content;
         min-width: 0;
     }
@@ -163,14 +165,22 @@
         justify-self: end;
         display: flex;
     }
-    nav.compact {
+    nav.beside {
         grid-template-columns: minmax(0, 1fr) max-content;
     }
-    .compact .selections {
+    .beside .selections {
         grid-column: 1;
     }
-    .compact .turn-action {
+    .beside .turn-action {
         grid-column: 2;
+    }
+    nav.stacked {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 6px;
+    }
+    .stacked .selections,
+    .stacked .turn-action {
+        grid-column: 1;
     }
     button.commit {
         margin: 0 8px;
