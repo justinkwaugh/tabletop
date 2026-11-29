@@ -31,6 +31,7 @@ import {
     type RailroadId,
     type WabashGameState
 } from '@tabletop/wabash-cannonball'
+import type { BidRange } from '$lib/utils/bidding.js'
 import { TurnStageOrder, stageDecision, type TurnSelection } from './selection.js'
 
 type SessionOptions = ConstructorParameters<
@@ -278,7 +279,7 @@ export class WabashGameSession extends GameSession<WabashGameState, HydratedWaba
     }
 
     // The bidder's stepper runs from the smallest bid to their cash.
-    bidRange: { lowest: number; highest: number } | undefined = $derived.by(() => {
+    bidRange: BidRange | undefined = $derived.by(() => {
         const auction = this.auction
         const playerId = this.myPlayerId
         if (!this.bidding || !auction || !playerId) {
