@@ -1,10 +1,12 @@
 import type {
+    AdminMessageProps,
     GameStartedProps,
     PasswordResetProps,
     LeagueSeasonResultsProps,
     LeagueSeasonStartProps,
     LeagueSignUpProps,
-    TimeDifferenceNoticeProps
+    TimeDifferenceNoticeProps,
+    TurnStalledProps
 } from '@tabletop/email'
 import { messageLocale, type Locale } from '@tabletop/email/i18n'
 import {
@@ -55,6 +57,13 @@ export type LeagueSeasonStartEmail = RecipientProps<LeagueSeasonStartProps> & { 
 export type LeagueSeasonResultsEmail = RecipientProps<LeagueSeasonResultsProps> & { url: string }
 
 export type TimeDifferenceNoticeEmail = RecipientProps<TimeDifferenceNoticeProps>
+
+export type TurnStalledEmail = RecipientProps<Omit<TurnStalledProps, 'replyable'>> & {
+    url: string
+    notificationsUrl: string
+}
+
+export type AdminMessageEmail = RecipientProps<Omit<AdminMessageProps, 'replyable'>>
 
 export type PasswordResetEmail = RecipientProps<Omit<PasswordResetProps, 'expiresInMinutes'>>
 
@@ -120,4 +129,6 @@ export interface EmailService {
     sendLeagueSeasonStartEmail(email: LeagueSeasonStartEmail): Promise<void>
     sendLeagueSeasonResultsEmail(email: LeagueSeasonResultsEmail): Promise<void>
     sendTimeDifferenceNoticeEmail(email: TimeDifferenceNoticeEmail): Promise<void>
+    sendTurnStalledEmail(email: TurnStalledEmail): Promise<void>
+    sendAdminMessageEmail(email: AdminMessageEmail): Promise<void>
 }

@@ -49,6 +49,8 @@ class RecordingEmailService implements EmailService {
     async sendLeagueSeasonStartEmail(): Promise<void> {}
     async sendLeagueSeasonResultsEmail(): Promise<void> {}
     async sendTimeDifferenceNoticeEmail(): Promise<void> {}
+    async sendTurnStalledEmail(): Promise<void> {}
+    async sendAdminMessageEmail(): Promise<void> {}
 
     private deliver(delivery: Delivery) {
         if (this.failure) throw this.failure

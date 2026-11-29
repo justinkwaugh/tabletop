@@ -83,6 +83,7 @@ import {
     TokenService,
     TournamentService,
     TournamentStallAlerts,
+    AdministratorMessages,
     LeagueService,
     SiteStatsService,
     UserService,
@@ -122,6 +123,7 @@ declare module 'fastify' {
         catalogService: CatalogService
         tournamentService: TournamentService
         tournamentStallAlerts: TournamentStallAlerts
+        administratorMessages: AdministratorMessages
         stalledGames: StalledGames
         accountModeration: AccountModeration
         abandonedSignUps: AbandonedSignUps
@@ -152,6 +154,7 @@ const BUG_REPORT_DATA_CHANNEL_ID = process.env['DISCORD_BUG_REPORT_DATA_CHANNEL_
 const LOBBY_CHANNELS = parseLobbyChannels(process.env['DISCORD_LOBBY_CHANNELS'])
 const useLobbyPosts = !!process.env['DISCORD_BOT_TOKEN'] && Object.keys(LOBBY_CHANNELS).length > 0
 const MODERATION_EMAIL = process.env['MODERATION_EMAIL']
+const PLAYER_REPLY_TO_EMAIL = process.env['PLAYER_REPLY_TO_EMAIL']
 const useCharityTally = !!process.env['TILTIFY_CLIENT_ID']
 const useTelegram = !!process.env['TELEGRAM_BOT_TOKEN']
 const TIME_DIFFERENCE_STARTS_AT = parseTimeDifferenceStartDate(
@@ -162,7 +165,9 @@ type ServicesOptions = Pick<LibraryServiceOptions, 'whileLoadingTitle' | 'afterT
 
 export default fp(async (fastify: FastifyInstance, options: ServicesOptions) => {
     const secretsService = new EnvSecretsService()
-    const emailService = await ResendEmailService.createEmailService(secretsService)
+    const emailService = await ResendEmailService.createEmailService(secretsService, {
+        replyTo: PLAYER_REPLY_TO_EMAIL
+    })
     const redisService = await RedisService.createRedisService(secretsService)
     fastify.addHook('onClose', async () => redisService.destroy())
     const redisCacheService = new RedisCacheService(redisService)
@@ -401,6 +406,10 @@ export default fp(async (fastify: FastifyInstance, options: ServicesOptions) => 
             discordTransport,
             FRONTEND_HOST
         )
+    )
+    fastify.decorate(
+        'administratorMessages',
+        new AdministratorMessages(gameService, userService, emailService, FRONTEND_HOST)
     )
     const noticeStore = new FirestoreNoticeStore(fastify.firestore)
     const timeDifferences = new TimeDifferences(userService, noticeStore, TIME_DIFFERENCE_STARTS_AT)

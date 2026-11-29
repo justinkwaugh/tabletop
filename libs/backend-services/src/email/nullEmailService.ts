@@ -52,4 +52,12 @@ export class NullEmailService implements EmailService {
     async sendTimeDifferenceNoticeEmail(): Promise<void> {
         console.log(`EMAIL NOT CONFIGURED: Time Difference Notice Email`)
     }
+
+    async sendTurnStalledEmail(): Promise<void> {
+        console.log(`EMAIL NOT CONFIGURED: Turn Stalled Email`)
+    }
+
+    async sendAdminMessageEmail(): Promise<void> {
+        console.log(`EMAIL NOT CONFIGURED: Administrator Message Email`)
+    }
 }

@@ -5,10 +5,11 @@ import type { EmailRecipient } from './emailService.js'
 
 const player: EmailRecipient = { email: 'player@example.com', locale: 'en' }
 
-async function serviceWithSpiedSend() {
-    const service = await ResendEmailService.createEmailService({
-        getSecret: async () => 're_test_key'
-    })
+async function serviceWithSpiedSend(replyTo?: string) {
+    const service = await ResendEmailService.createEmailService(
+        { getSecret: async () => 're_test_key' },
+        { replyTo }
+    )
     const emails: Resend['emails'] = Reflect.get(Reflect.get(service, 'resend'), 'emails')
     const send = vi.spyOn(emails, 'send').mockResolvedValue({
         data: { id: 'email-1' },
@@ -81,5 +82,88 @@ describe('ResendEmailService', () => {
         expect(payload.subject).toBe('Sign-up for Fresh Fish League Season 2 is open')
         const text = 'text' in payload ? payload.text : undefined
         expect(text).toContain('before sign-up closes on Friday, October 23 at 6:00 PM UTC.')
+    })
+
+    it("sends an administrator's message about a game with a reply address", async () => {
+        const { service, send } = await serviceWithSpiedSend('help@example.test')
+        await service.sendAdminMessageEmail({
+            message: 'Hi Riley,\n\nCan you still play?\nReply if not.',
+            game: {
+                title: 'Fresh Fish',
+                gameName: 'Autumn League · Table 2',
+                url: 'https://boardtogether.games/game/abc'
+            },
+            siteUrl: 'https://boardtogether.games',
+            to: player
+        })
+        const [payload] = send.mock.calls[0]
+        expect(payload.subject).toBe('A message about Autumn League · Table 2')
+        expect(payload.replyTo).toBe('help@example.test')
+        const text = 'text' in payload ? payload.text : undefined
+        expect(text).toContain('Hi Riley,\n\nCan you still play?\nReply if not.')
+        expect(text).toContain('You can reply to this email.')
+        expect(text).toContain('Open the game https://boardtogether.games/game/abc')
+    })
+
+    it("sends an administrator's message about no game", async () => {
+        const { service, send } = await serviceWithSpiedSend()
+        await service.sendAdminMessageEmail({
+            message: 'Hello',
+            siteUrl: 'https://boardtogether.games',
+            to: player
+        })
+        const [payload] = send.mock.calls[0]
+        expect(payload.subject).toBe('A message from Board Together')
+        expect(payload).not.toHaveProperty('replyTo')
+        const text = 'text' in payload ? payload.text : undefined
+        expect(text).toContain('Open Board Together https://boardtogether.games')
+        expect(text).not.toContain('You can reply to this email.')
+    })
+
+    it('sends no reply address on other emails', async () => {
+        const { service, send } = await serviceWithSpiedSend('help@example.test')
+        await service.sendVerificationEmail('verification-token', player)
+        expect(send.mock.calls[0][0]).not.toHaveProperty('replyTo')
+    })
+
+    it('offers no reply when no reply address is set', async () => {
+        const { service, send } = await serviceWithSpiedSend()
+        await service.sendTurnStalledEmail({
+            title: 'Fresh Fish',
+            gameName: 'Autumn League · Table 2',
+            eventName: 'Autumn League',
+            days: 2,
+            turnNotificationsOn: true,
+            url: 'https://boardtogether.games/game/abc',
+            notificationsUrl: 'https://boardtogether.games/notifications',
+            to: player
+        })
+        const [payload] = send.mock.calls[0]
+        expect(payload.subject).toBe('Autumn League · Table 2 is waiting for your move')
+        expect(payload).not.toHaveProperty('replyTo')
+        const text = 'text' in payload ? payload.text : undefined
+        expect(text).toContain('has had no move for 2 days')
+        expect(text).toContain('Let an administrator know')
+        expect(text).not.toContain("You won't hear when it's your turn")
+    })
+
+    it('tells a stalled player without turn notifications how to turn them on', async () => {
+        const { service, send } = await serviceWithSpiedSend('help@example.test')
+        await service.sendTurnStalledEmail({
+            title: 'Fresh Fish',
+            gameName: 'Herbstliga · Tisch 2',
+            eventName: 'Herbstliga',
+            days: 3,
+            turnNotificationsOn: false,
+            url: 'https://boardtogether.games/game/abc',
+            notificationsUrl: 'https://boardtogether.games/notifications',
+            to: { email: 'spieler@example.com', locale: 'de' }
+        })
+        const [payload] = send.mock.calls[0]
+        expect(payload.subject).toBe('„Herbstliga · Tisch 2“ wartet auf deinen Zug')
+        const text = 'text' in payload ? payload.text : undefined
+        expect(text).toContain('seit 3 Tagen')
+        expect(text).toContain('Antworte auf diese E-Mail')
+        expect(text).toContain('https://boardtogether.games/notifications')
     })
 })

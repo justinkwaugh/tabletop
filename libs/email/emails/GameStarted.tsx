@@ -9,6 +9,7 @@ import {
     formatNames,
 } from '../components/darkCard.js'
 import { RichMessage } from '../components/richMessage.js'
+import { TurnNotificationsWarning } from '../components/turnNotificationsWarning.js'
 import { baseLocale, m, type Locale } from '../i18n.js'
 
 export interface GameStartedProps {
@@ -22,30 +23,6 @@ export interface GameStartedProps {
     notificationsUrl?: string
     locale: Locale
 }
-
-const warning = {
-    panel: {
-        ...styles.panel,
-        backgroundColor: darkPalette.warningSurface,
-        border: `1px solid ${darkPalette.gold}`,
-    },
-    heading: {
-        margin: 0,
-        fontSize: '18px',
-        lineHeight: '1.3',
-        fontWeight: 700,
-        color: darkPalette.gold,
-    },
-    body: { margin: '6px 0 0', fontSize: '14px', lineHeight: '1.55', color: darkPalette.bodyText },
-    buttonRow: { textAlign: 'left', padding: '16px 0 0' },
-    button: {
-        ...styles.button,
-        backgroundColor: darkPalette.gold,
-        border: `1px solid ${darkPalette.gold}`,
-        color: darkPalette.card,
-        fontWeight: 700,
-    },
-} satisfies Record<string, CSSProperties>
 
 const secondaryButton = {
     ...styles.button,
@@ -132,19 +109,7 @@ export const GameStarted = ({
             }
         >
             {!turnNotificationsOn && (
-                <Section style={warning.panel}>
-                    <Text style={warning.heading}>
-                        {m.email_game_started_warning_heading({}, { locale })}
-                    </Text>
-                    <Text style={warning.body}>
-                        {m.email_game_started_warning_body({}, { locale })}
-                    </Text>
-                    <Section style={warning.buttonRow}>
-                        <Button href={notificationsUrl} style={warning.button}>
-                            {m.email_game_started_warning_button({}, { locale })}
-                        </Button>
-                    </Section>
-                </Section>
+                <TurnNotificationsWarning notificationsUrl={notificationsUrl} locale={locale} />
             )}
             <Section style={styles.panel}>
                 <Text style={styles.panelValue}>

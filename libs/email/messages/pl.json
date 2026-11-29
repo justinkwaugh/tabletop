@@ -127,9 +127,9 @@
     "email_game_started_eyebrow": "Gra rozpoczęta",
     "email_game_started_subline": "Twoja gra w {#title}{title}{/title} się rozpoczęła.",
     "email_game_started_footer": "Bierzesz udział w tej grze w Board Together. E-maile o grach możesz wyłączyć na stronie powiadomień.",
-    "email_game_started_warning_heading": "Nie dowiesz się, kiedy nadejdzie Twoja tura",
-    "email_game_started_warning_body": "Board Together nigdy nie informuje e-mailem o Twojej turze. Powiadamia o niej przez przeglądarkę lub Discord, a u Ciebie żadne z tych powiadomień nie jest włączone.",
-    "email_game_started_warning_button": "Włącz powiadomienia o turze",
+    "email_turn_notifications_warning_heading": "Nie dowiesz się, kiedy nadejdzie Twoja tura",
+    "email_turn_notifications_warning_body": "Board Together nigdy nie informuje e-mailem o Twojej turze. Powiadamia o niej przez przeglądarkę lub Discord, a u Ciebie żadne z tych powiadomień nie jest włączone.",
+    "email_turn_notifications_warning_button": "Włącz powiadomienia o turze",
     "email_game_started_no_players": "Brak graczy",
     "email_game_started_turns_set_up": "O Twoich turach powiadomimy Cię przez przeglądarkę lub Discord.",
     "email_player_removed_subject_left": "Jeden z graczy opuścił grę „{game}”",
@@ -279,5 +279,46 @@
     "telegram_connected": "Połączono z Twoim kontem w BoardTogether. Będę tu do Ciebie pisać, gdy nadejdzie Twoja tura albo ktoś zaprosi Cię do gry. Wyślij /stop, aby wyłączyć te wiadomości.",
     "telegram_not_linked": "Ten czat nie jest połączony z kontem BoardTogether. Aby go połączyć, naciśnij Połącz na stronie {url}. Każdy link działa tylko raz i tylko przez godzinę.",
     "telegram_stopped": "Gotowe. Nie będę już tu do Ciebie pisać. Aby ponownie włączyć wiadomości, naciśnij Połącz na stronie {url}.",
-    "telegram_help": "Wysyłam tylko powiadomienia z BoardTogether. Wyślij /stop, aby je wyłączyć, albo zarządzaj nimi na stronie {url}."
+    "telegram_help": "Wysyłam tylko powiadomienia z BoardTogether. Wyślij /stop, aby je wyłączyć, albo zarządzaj nimi na stronie {url}.",
+    "email_turn_stalled_subject": "{game} czeka na Twój ruch",
+    "email_turn_stalled_preview": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Od {days} dnia nikt nie wykonał ruchu w {game}. Twoja kolej.",
+                "daysPlural=few": "Od {days} dni nikt nie wykonał ruchu w {game}. Twoja kolej.",
+                "daysPlural=many": "Od {days} dni nikt nie wykonał ruchu w {game}. Twoja kolej.",
+                "daysPlural=*": "Od {days} dnia nikt nie wykonał ruchu w {game}. Twoja kolej."
+            }
+        }
+    ],
+    "email_turn_stalled_eyebrow": "Twoja kolej",
+    "email_turn_stalled_subline": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "W Twojej grze w {title} ({event}) od {days} dnia nikt nie wykonał ruchu, a teraz Twoja kolej. Pozostali gracze na Ciebie czekają.",
+                "daysPlural=few": "W Twojej grze w {title} ({event}) od {days} dni nikt nie wykonał ruchu, a teraz Twoja kolej. Pozostali gracze na Ciebie czekają.",
+                "daysPlural=many": "W Twojej grze w {title} ({event}) od {days} dni nikt nie wykonał ruchu, a teraz Twoja kolej. Pozostali gracze na Ciebie czekają.",
+                "daysPlural=*": "W Twojej grze w {title} ({event}) od {days} dnia nikt nie wykonał ruchu, a teraz Twoja kolej. Pozostali gracze na Ciebie czekają."
+            }
+        }
+    ],
+    "email_turn_stalled_cannot_play": "Nie możesz grać dalej?",
+    "email_turn_stalled_cannot_play_reply": "Odpowiedz na tego e-maila, a administrator znajdzie kogoś, kto zajmie Twoje miejsce, żeby pozostali mogli dokończyć grę.",
+    "email_turn_stalled_cannot_play_admin": "Daj znać administratorowi, żeby ktoś mógł zająć Twoje miejsce, a pozostali dokończyć grę.",
+    "email_turn_stalled_footer": "Bierzesz udział w wydarzeniu {event} w Board Together. E-maile o grach możesz wyłączyć na stronie powiadomień.",
+    "email_admin_message_subject": "Wiadomość w sprawie gry {game}",
+    "email_admin_message_preview": "Administrator Board Together napisał do Ciebie w sprawie gry {game}.",
+    "email_admin_message_eyebrow": "Wiadomość od administratora",
+    "email_admin_message_subline": "Administrator Board Together napisał do Ciebie w sprawie Twojej gry w {title}.",
+    "email_admin_message_reply": "Możesz po prostu odpowiedzieć na tego e-maila.",
+    "email_admin_message_footer": "Otrzymujesz tego e-maila, ponieważ bierzesz udział w tej grze w Board Together.",
+    "email_admin_message_subject_general": "Wiadomość od Board Together",
+    "email_admin_message_subline_general": "Administrator Board Together napisał do Ciebie.",
+    "email_admin_message_heading": "Wiadomość dla Ciebie",
+    "email_admin_message_footer_general": "Otrzymujesz tego e-maila, ponieważ masz konto w Board Together.",
+    "email_admin_message_open_site": "Otwórz Board Together"
 }

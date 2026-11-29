@@ -1,9 +1,17 @@
 <script lang="ts">
     import { LatestRequest } from '$lib/utils/latestRequest'
-    import { ADMIN_ASSIGNABLE_ROLES, Role, UserStatus, type User } from '@tabletop/common'
+    import {
+        ADMIN_ASSIGNABLE_ROLES,
+        Role,
+        UserStatus,
+        type Game,
+        type User
+    } from '@tabletop/common'
+    import { compareFollowedGames } from '$lib/utils/dashboardGames'
     import { getAppContext } from '$lib/stores/appContext.svelte'
     import AdminUserBan from './AdminUserBan.svelte'
     import AdminUserDelete from './AdminUserDelete.svelte'
+    import AdminUserEmail from './AdminUserEmail.svelte'
     import AdminUserGames from './AdminUserGames.svelte'
     import AdminUserLinkedAccounts from './AdminUserLinkedAccounts.svelte'
     import AdminUserNotifications from './AdminUserNotifications.svelte'
@@ -46,9 +54,35 @@
     let error = $state('')
     const requests = new LatestRequest()
 
+    const selectedId = $derived(selected?.id)
+    let games = $state<Game[]>([])
+    let gamesBusy = $state(false)
+    let gamesError = $state('')
+    const gameRequests = new LatestRequest()
+
     $effect(() => {
         void load(searchedQuery)
     })
+
+    $effect(() => {
+        if (selectedId) void loadGames(selectedId)
+    })
+
+    async function loadGames(selectedUserId: string) {
+        const current = gameRequests.begin()
+        games = []
+        gamesError = ''
+        gamesBusy = true
+        try {
+            const results = await api.getUserGamesAsAdministrator(selectedUserId)
+            if (current()) games = results.toSorted(compareFollowedGames)
+        } catch (failure) {
+            if (current())
+                gamesError = failure instanceof Error ? failure.message : 'Could not load games'
+        } finally {
+            if (current()) gamesBusy = false
+        }
+    }
 
     function search(event: SubmitEvent) {
         event.preventDefault()
@@ -144,6 +178,7 @@
                 />
                 <AdminUserLinkedAccounts user={selected} />
                 <AdminUserNotifications user={selected} />
+                {#key selected.id}<AdminUserEmail user={selected} {games} />{/key}
                 <AdminUserBan user={selected} onsaved={replaceUser} />
             {/if}
             <AdminUserDelete user={selected} onsaved={replaceUser} />
@@ -152,7 +187,7 @@
 </div>
 {#if selected}
     <div class="mt-5">
-        <AdminUserGames user={selected} />
+        <AdminUserGames user={selected} {games} busy={gamesBusy} error={gamesError} />
     </div>
 {/if}
 

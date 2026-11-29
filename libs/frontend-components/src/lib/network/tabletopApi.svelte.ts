@@ -1429,6 +1429,21 @@ export class TabletopApi {
         return this.validateGame(response.payload.game)
     }
 
+    async emailUserAsAdministrator(
+        userId: string,
+        message: string,
+        gameId: string | undefined
+    ): Promise<void> {
+        await this.wretch
+            .post(
+                { message, ...(gameId ? { gameId } : {}) },
+                `/admin/users/${encodeURIComponent(userId)}/email`
+            )
+            .unauthorized(this.on401)
+            .badRequest(this.handleError)
+            .json<void>()
+    }
+
     private async moderateUser(userId: string, operation: string, body: object): Promise<User> {
         const response = await this.wretch
             .post(body, `/admin/users/${encodeURIComponent(userId)}/${operation}`)

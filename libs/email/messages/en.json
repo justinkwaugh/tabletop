@@ -130,9 +130,9 @@
     "email_game_started_eyebrow": "Game started",
     "email_game_started_subline": "Your game of {#title}{title}{/title} has started.",
     "email_game_started_footer": "You're playing in this game on Board Together. You can turn off game emails on your notifications page.",
-    "email_game_started_warning_heading": "You won't hear when it's your turn",
-    "email_game_started_warning_body": "Board Together never emails you about turns. It tells you through your browser or Discord, and you have neither turned on.",
-    "email_game_started_warning_button": "Turn on turn notifications",
+    "email_turn_notifications_warning_heading": "You won't hear when it's your turn",
+    "email_turn_notifications_warning_body": "Board Together never emails you about turns. It tells you through your browser or Discord, and you have neither turned on.",
+    "email_turn_notifications_warning_button": "Turn on turn notifications",
     "email_game_started_no_players": "No players",
     "email_game_started_turns_set_up": "We'll tell you about your turns through your browser or Discord.",
     "email_player_removed_subject_left": "A player left {game}",
@@ -274,5 +274,42 @@
     "telegram_connected": "You're connected on BoardTogether. I'll message you here when it's your turn or you're invited to a game. Send /stop to turn these messages off.",
     "telegram_not_linked": "This chat isn't connected to a BoardTogether account. To connect it, press Connect on {url}. Each link works once, for an hour.",
     "telegram_stopped": "Done. I won't message you here any more. To turn messages back on, press Connect on {url}.",
-    "telegram_help": "I only send BoardTogether notifications. Send /stop to turn them off, or manage them on {url}."
+    "telegram_help": "I only send BoardTogether notifications. Send /stop to turn them off, or manage them on {url}.",
+    "email_turn_stalled_subject": "{game} is waiting for your move",
+    "email_turn_stalled_preview": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Nobody has moved in {game} for {days} day. It's your turn.",
+                "daysPlural=*": "Nobody has moved in {game} for {days} days. It's your turn."
+            }
+        }
+    ],
+    "email_turn_stalled_eyebrow": "Your turn",
+    "email_turn_stalled_subline": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Your {title} game in {event} has had no move for {days} day, and it's your turn. The other players are waiting for you.",
+                "daysPlural=*": "Your {title} game in {event} has had no move for {days} days, and it's your turn. The other players are waiting for you."
+            }
+        }
+    ],
+    "email_turn_stalled_cannot_play": "Can't keep playing?",
+    "email_turn_stalled_cannot_play_reply": "Reply to this email and an administrator will find someone to take over your seat, so the others can finish.",
+    "email_turn_stalled_cannot_play_admin": "Let an administrator know, so someone can take over your seat and the others can finish.",
+    "email_turn_stalled_footer": "You're playing in {event} on Board Together. You can turn off game emails on your notifications page.",
+    "email_admin_message_subject": "A message about {game}",
+    "email_admin_message_preview": "A Board Together administrator wrote to you about {game}.",
+    "email_admin_message_eyebrow": "Message from an administrator",
+    "email_admin_message_subline": "A Board Together administrator wrote to you about your {title} game.",
+    "email_admin_message_reply": "You can reply to this email.",
+    "email_admin_message_footer": "You're getting this because you're playing in this game on Board Together.",
+    "email_admin_message_subject_general": "A message from Board Together",
+    "email_admin_message_subline_general": "A Board Together administrator wrote to you.",
+    "email_admin_message_heading": "A message for you",
+    "email_admin_message_footer_general": "You're getting this because you have an account on Board Together.",
+    "email_admin_message_open_site": "Open Board Together"
 }

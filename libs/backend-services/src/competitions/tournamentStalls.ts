@@ -1,9 +1,12 @@
 import {
+    assertExists,
     ExternalAuthService,
     GameStatus,
+    receivesGameEmail,
     type Game,
     type Tournament,
-    type TournamentGameReference
+    type TournamentGameReference,
+    type User
 } from '@tabletop/common'
 import { Type, type Static } from 'typebox'
 import type { RedisCacheService } from '../cache/cacheService.js'
@@ -21,6 +24,18 @@ export const TournamentStallTask = Type.Object(
 )
 export type TournamentStallTask = Static<typeof TournamentStallTask>
 
+export const TurnStalledEmailTask = Type.Object(
+    {
+        userId: Type.String(),
+        gameId: Type.String(),
+        toEmail: Type.String(),
+        eventName: Type.String(),
+        days: Type.Integer({ minimum: 1 })
+    },
+    { additionalProperties: false }
+)
+export type TurnStalledEmailTask = Static<typeof TurnStalledEmailTask>
+
 type StallCache = Pick<RedisCacheService, 'claimOnce' | 'delete' | 'set'>
 type StallTasks = Pick<TaskService, 'createPushTask'>
 type StallGame = Pick<
@@ -35,6 +50,14 @@ type StallGame = Pick<
     | 'createdAt'
     | 'tournament'
 >
+type Stall = {
+    game: StallGame
+    tournament: Pick<Tournament, 'name' | 'league'>
+    waiting: User[]
+    lastMove: number
+    days: number
+}
+
 interface StallDirectMessages {
     sendMessage(direct: { userId: string; message: { content: string } }): Promise<unknown>
 }
@@ -68,8 +91,8 @@ export async function watchTournamentGame(
 }
 
 /**
- * Sends every administrator a Discord DM when a Tournament Game goes two days without a move,
- * once for each stall.
+ * When a Tournament Game goes two days without a move, emails each player it is waiting on and
+ * sends every administrator a Discord DM, once for each stall.
  */
 export class TournamentStallAlerts {
     constructor(
@@ -116,49 +139,123 @@ export class TournamentStallAlerts {
         return (game.lastActionAt ?? game.startedAt ?? game.createdAt).getTime()
     }
 
-    // Each administrator is sent the alert once; a retry sends it only to those it failed for.
     private async alert(
         game: StallGame,
         reference: TournamentGameReference,
         lastMove: number
     ): Promise<void> {
-        const discord = this.discord
-        if (!discord) {
-            console.log(`Tournament game ${game.id} has stalled; Discord is not configured`)
-            return
-        }
         const tournament = await this.tournaments.read(reference.tournamentId)
+        assertExists(
+            tournament,
+            `Tournament ${reference.tournamentId} of game ${game.id} is missing`
+        )
         const waitingIds = game.players
             .filter((player) => game.activePlayerIds?.includes(player.id))
             .flatMap((player) => (player.userId ? [player.userId] : []))
-        const [admins, waiting] = await Promise.all([
-            this.tournaments.administratorIds().then((ids) => this.users.getUsers(ids)),
-            this.users.getUsers(waitingIds)
-        ])
-        const event = tournament?.league
+        const stall: Stall = {
+            game,
+            tournament,
+            waiting: (await this.users.getUsers(waitingIds)).flatMap((user) =>
+                user ? [user] : []
+            ),
+            lastMove,
+            days: Math.floor((this.now() - lastMove) / (DAY_SECONDS * 1000))
+        }
+        const failures = [
+            ...(await this.emailWaitingPlayers(stall)),
+            ...(await this.messageAdministrators(stall))
+        ]
+        if (failures.length) throw new AggregateError(failures, 'Some stall alerts failed to send')
+    }
+
+    private async emailWaitingPlayers({
+        game,
+        tournament,
+        waiting,
+        lastMove,
+        days
+    }: Stall): Promise<unknown[]> {
+        const eventName = tournament.league?.leagueName ?? tournament.name
+        const failures: unknown[] = []
+        for (const user of waiting) {
+            if (!receivesGameEmail(user)) continue
+            const failure = await this.sendOnce(
+                `tournaments:v1:stall-email:${JSON.stringify([game.id, lastMove, user.id])}`,
+                () =>
+                    this.tasks.createPushTask<TurnStalledEmailTask>({
+                        queue: 'game-end-email',
+                        path: '/email/sendTurnStalledEmail',
+                        payload: {
+                            userId: user.id,
+                            gameId: game.id,
+                            toEmail: user.email,
+                            eventName,
+                            days
+                        }
+                    })
+            )
+            if (failure) failures.push(failure.error)
+        }
+        return failures
+    }
+
+    private async messageAdministrators({
+        game,
+        tournament,
+        waiting,
+        lastMove,
+        days
+    }: Stall): Promise<unknown[]> {
+        const discord = this.discord
+        if (!discord) {
+            console.log(`Tournament game ${game.id} has stalled; Discord is not configured`)
+            return []
+        }
+        const admins = await this.tournaments
+            .administratorIds()
+            .then((ids) => this.users.getUsers(ids))
+        const event = tournament.league
             ? `${tournament.league.leagueName} · Group ${tournament.league.groupId}`
-            : (tournament?.name ?? 'A tournament')
-        const days = Math.floor((this.now() - lastMove) / (DAY_SECONDS * 1000))
-        const names = waiting.flatMap((user) => (user?.username ? [user.username] : []))
+            : tournament.name
+        const named = waiting.flatMap((user) => (user.username ? [user] : []))
         const content = [
             `**Tournament game stalled:** no move for ${days} days`,
             `${event}: [${game.name}](${this.frontendHost}/game/${game.id})`,
-            `Waiting on ${names.length ? names.join(', ') : 'nobody listed'}`
+            named.length
+                ? `Waiting on ${named.map((user) => `[${user.username}](${this.adminUserUrl(user)})`).join(', ')}`
+                : 'Waiting on nobody listed'
         ].join('\n')
         const failures: unknown[] = []
         for (const admin of admins) {
             const discordId =
                 admin && this.users.extractExternalId(admin, ExternalAuthService.Discord)
             if (!discordId) continue
-            const claim = `tournaments:v1:stall-alert:${JSON.stringify([game.id, lastMove, discordId])}`
-            if (!(await this.cache.claimOnce(claim, ALERT_CLAIM_SECONDS))) continue
-            try {
-                await discord.sendMessage({ userId: discordId, message: { content } })
-            } catch (error) {
-                await this.cache.delete(claim)
-                failures.push(error)
-            }
+            const failure = await this.sendOnce(
+                `tournaments:v1:stall-alert:${JSON.stringify([game.id, lastMove, discordId])}`,
+                () => discord.sendMessage({ userId: discordId, message: { content } })
+            )
+            if (failure) failures.push(failure.error)
         }
-        if (failures.length) throw new AggregateError(failures, 'Some stall alerts failed to send')
+        return failures
+    }
+
+    private adminUserUrl(user: User): string {
+        const search = new URLSearchParams({ q: user.username ?? user.id, user: user.id })
+        return `${this.frontendHost}/admin/users?${search}`
+    }
+
+    // A failed send releases its claim, so a retry of the check sends it again.
+    private async sendOnce(
+        claim: string,
+        send: () => Promise<unknown>
+    ): Promise<{ error: unknown } | undefined> {
+        if (!(await this.cache.claimOnce(claim, ALERT_CLAIM_SECONDS))) return undefined
+        try {
+            await send()
+            return undefined
+        } catch (error) {
+            await this.cache.delete(claim)
+            return { error }
+        }
     }
 }

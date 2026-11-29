@@ -137,9 +137,9 @@
     "email_game_started_eyebrow": "Partida iniciada",
     "email_game_started_subline": "A sua partida de {#title}{title}{/title} começou.",
     "email_game_started_footer": "Recebeu este e-mail porque joga nesta partida no Board Together. Pode desativar os e-mails sobre partidas na sua página de notificações.",
-    "email_game_started_warning_heading": "Não vai saber quando é a sua vez",
-    "email_game_started_warning_body": "O Board Together nunca avisa por e-mail que é a sua vez. Avisa pelo navegador ou pelo Discord, e nenhum dos dois está ativado.",
-    "email_game_started_warning_button": "Ativar notificações de turno",
+    "email_turn_notifications_warning_heading": "Não vai saber quando é a sua vez",
+    "email_turn_notifications_warning_body": "O Board Together nunca avisa por e-mail que é a sua vez. Avisa pelo navegador ou pelo Discord, e nenhum dos dois está ativado.",
+    "email_turn_notifications_warning_button": "Ativar notificações de turno",
     "email_game_started_no_players": "Sem jogadores",
     "email_game_started_turns_set_up": "Vamos avisar quando for a sua vez, pelo navegador ou pelo Discord.",
     "email_player_removed_subject_left": "Um jogador saiu da partida {game}",
@@ -281,5 +281,42 @@
     "telegram_connected": "Este chat está conectado ao BoardTogether. Vou avisar por aqui quando for a sua vez ou quando chegar um convite para uma partida. Envie /stop para desativar estas mensagens.",
     "telegram_not_linked": "Este chat não está conectado a nenhuma conta do BoardTogether. Para conectar este chat, abra {url} e clique em Conectar. Cada link funciona uma única vez, durante uma hora.",
     "telegram_stopped": "Pronto. Vou deixar de enviar mensagens por aqui. Para voltar a ativar as mensagens, abra {url} e clique em Conectar.",
-    "telegram_help": "Só envio notificações do BoardTogether. Envie /stop para desativar as notificações, ou configure-as em {url}."
+    "telegram_help": "Só envio notificações do BoardTogether. Envie /stop para desativar as notificações, ou configure-as em {url}.",
+    "email_turn_stalled_subject": "{game} está à espera da sua jogada",
+    "email_turn_stalled_preview": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Ninguém joga em {game} há {days} dia. É a sua vez.",
+                "daysPlural=*": "Ninguém joga em {game} há {days} dias. É a sua vez."
+            }
+        }
+    ],
+    "email_turn_stalled_eyebrow": "É a sua vez",
+    "email_turn_stalled_subline": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "A sua partida de {title} em {event} está sem jogadas há {days} dia, e é a sua vez. Os outros jogadores estão à sua espera.",
+                "daysPlural=*": "A sua partida de {title} em {event} está sem jogadas há {days} dias, e é a sua vez. Os outros jogadores estão à sua espera."
+            }
+        }
+    ],
+    "email_turn_stalled_cannot_play": "Não pode continuar a jogar?",
+    "email_turn_stalled_cannot_play_reply": "Responda a este e-mail e um administrador encontrará alguém para ocupar o seu lugar, para que os outros possam terminar.",
+    "email_turn_stalled_cannot_play_admin": "Avise um administrador, para que alguém possa ocupar o seu lugar e os outros possam terminar.",
+    "email_turn_stalled_footer": "Joga em {event} no Board Together. Pode desativar os e-mails sobre partidas na sua página de notificações.",
+    "email_admin_message_subject": "Uma mensagem sobre {game}",
+    "email_admin_message_preview": "Um administrador do Board Together escreveu-lhe sobre {game}.",
+    "email_admin_message_eyebrow": "Mensagem de um administrador",
+    "email_admin_message_subline": "Um administrador do Board Together escreveu-lhe sobre a sua partida de {title}.",
+    "email_admin_message_reply": "Pode responder diretamente a este e-mail.",
+    "email_admin_message_footer": "Recebeu este e-mail porque joga nesta partida no Board Together.",
+    "email_admin_message_subject_general": "Uma mensagem do Board Together",
+    "email_admin_message_subline_general": "Um administrador do Board Together escreveu-lhe.",
+    "email_admin_message_heading": "Uma mensagem para si",
+    "email_admin_message_footer_general": "Recebeu este e-mail porque tem uma conta no Board Together.",
+    "email_admin_message_open_site": "Abrir o Board Together"
 }

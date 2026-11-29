@@ -128,9 +128,9 @@
     "email_game_started_eyebrow": "Partiet har börjat",
     "email_game_started_subline": "Ditt parti {#title}{title}{/title} har börjat.",
     "email_game_started_footer": "Du spelar i det här partiet på Board Together. Du kan stänga av mejl om partier på sidan Aviseringar.",
-    "email_game_started_warning_heading": "Du får inte veta när det är din tur",
-    "email_game_started_warning_body": "Board Together mejlar dig aldrig om att det är din tur. Det får du veta via din webbläsare eller Discord, och du har inte slagit på någon av dem.",
-    "email_game_started_warning_button": "Slå på aviseringar om din tur",
+    "email_turn_notifications_warning_heading": "Du får inte veta när det är din tur",
+    "email_turn_notifications_warning_body": "Board Together mejlar dig aldrig om att det är din tur. Det får du veta via din webbläsare eller Discord, och du har inte slagit på någon av dem.",
+    "email_turn_notifications_warning_button": "Slå på aviseringar om din tur",
     "email_game_started_no_players": "Inga spelare",
     "email_game_started_turns_set_up": "Vi talar om när det är din tur via din webbläsare eller Discord.",
     "email_player_removed_subject_left": "En spelare har lämnat {game}",
@@ -263,5 +263,42 @@
     "telegram_connected": "Du är ansluten till BoardTogether. Jag skriver till dig här när det är din tur eller när du blir inbjuden till ett parti. Skicka /stop för att stänga av meddelandena.",
     "telegram_not_linked": "Den här chatten är inte ansluten till något BoardTogether-konto. Gå till {url} och tryck på Anslut för att ansluta den. Varje länk fungerar bara en gång och gäller i en timme.",
     "telegram_stopped": "Klart. Jag skriver inte till dig här längre. Gå till {url} och tryck på Anslut om du vill slå på meddelandena igen.",
-    "telegram_help": "Jag skickar bara aviseringar från BoardTogether. Skicka /stop för att stänga av dem, eller hantera dem på {url}."
+    "telegram_help": "Jag skickar bara aviseringar från BoardTogether. Skicka /stop för att stänga av dem, eller hantera dem på {url}.",
+    "email_turn_stalled_subject": "{game} väntar på ditt drag",
+    "email_turn_stalled_preview": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Ingen har gjort något drag i {game} på {days} dag. Det är din tur.",
+                "daysPlural=*": "Ingen har gjort något drag i {game} på {days} dagar. Det är din tur."
+            }
+        }
+    ],
+    "email_turn_stalled_eyebrow": "Din tur",
+    "email_turn_stalled_subline": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Ingen har gjort något drag i ditt parti {title} i {event} på {days} dag, och det är din tur. De andra spelarna väntar på dig.",
+                "daysPlural=*": "Ingen har gjort något drag i ditt parti {title} i {event} på {days} dagar, och det är din tur. De andra spelarna väntar på dig."
+            }
+        }
+    ],
+    "email_turn_stalled_cannot_play": "Kan du inte spela vidare?",
+    "email_turn_stalled_cannot_play_reply": "Svara på det här mejlet så hittar en administratör någon som tar över din plats, så att de andra kan spela klart.",
+    "email_turn_stalled_cannot_play_admin": "Säg till en administratör, så att någon kan ta över din plats och de andra kan spela klart.",
+    "email_turn_stalled_footer": "Du spelar i {event} på Board Together. Du kan stänga av mejl om partier på sidan Aviseringar.",
+    "email_admin_message_subject": "Ett meddelande om {game}",
+    "email_admin_message_preview": "En administratör på Board Together har skrivit till dig om {game}.",
+    "email_admin_message_eyebrow": "Meddelande från en administratör",
+    "email_admin_message_subline": "En administratör på Board Together har skrivit till dig om ditt parti {title}.",
+    "email_admin_message_reply": "Du kan svara direkt på det här mejlet.",
+    "email_admin_message_footer": "Du får det här mejlet eftersom du spelar i det här partiet på Board Together.",
+    "email_admin_message_subject_general": "Ett meddelande från Board Together",
+    "email_admin_message_subline_general": "En administratör på Board Together har skrivit till dig.",
+    "email_admin_message_heading": "Ett meddelande till dig",
+    "email_admin_message_footer_general": "Du får det här mejlet eftersom du har ett konto på Board Together.",
+    "email_admin_message_open_site": "Öppna Board Together"
 }

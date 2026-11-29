@@ -119,9 +119,9 @@
     "email_game_started_eyebrow": "Spillet er startet",
     "email_game_started_subline": "Dit spil {#title}{title}{/title} er startet.",
     "email_game_started_footer": "Du deltager i dette spil på Board Together. Du kan slå e-mails om spil fra på siden Notifikationer.",
-    "email_game_started_warning_heading": "Du får ikke besked, når det er din tur",
-    "email_game_started_warning_body": "Board Together sender dig aldrig e-mails om din tur. Du får besked via din browser eller Discord, og du har ikke slået nogen af delene til.",
-    "email_game_started_warning_button": "Slå notifikationer om din tur til",
+    "email_turn_notifications_warning_heading": "Du får ikke besked, når det er din tur",
+    "email_turn_notifications_warning_body": "Board Together sender dig aldrig e-mails om din tur. Du får besked via din browser eller Discord, og du har ikke slået nogen af delene til.",
+    "email_turn_notifications_warning_button": "Slå notifikationer om din tur til",
     "email_game_started_no_players": "Ingen spillere",
     "email_game_started_turns_set_up": "Vi giver dig besked om dine ture via din browser eller Discord.",
     "email_player_removed_subject_left": "En spiller har forladt {game}",
@@ -254,5 +254,42 @@
     "telegram_connected": "Du er tilsluttet BoardTogether. Jeg skriver til dig her, når det er din tur, eller når du bliver inviteret til et spil. Send /stop for at slå disse beskeder fra.",
     "telegram_not_linked": "Denne chat er ikke tilsluttet en BoardTogether-konto. Tryk på Tilslut på {url} for at tilslutte den. Hvert link virker kun én gang og kun i en time.",
     "telegram_stopped": "Så er det gjort. Jeg skriver ikke længere til dig her. Tryk på Tilslut på {url} for at slå beskederne til igen.",
-    "telegram_help": "Jeg sender kun notifikationer fra BoardTogether. Send /stop for at slå dem fra, eller administrer dem på {url}."
+    "telegram_help": "Jeg sender kun notifikationer fra BoardTogether. Send /stop for at slå dem fra, eller administrer dem på {url}.",
+    "email_turn_stalled_subject": "{game} venter på dit træk",
+    "email_turn_stalled_preview": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Ingen har trukket i {game} i {days} dag. Det er din tur.",
+                "daysPlural=*": "Ingen har trukket i {game} i {days} dage. Det er din tur."
+            }
+        }
+    ],
+    "email_turn_stalled_eyebrow": "Din tur",
+    "email_turn_stalled_subline": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Ingen har trukket i dit spil {title} i {event} i {days} dag, og det er din tur. De andre spillere venter på dig.",
+                "daysPlural=*": "Ingen har trukket i dit spil {title} i {event} i {days} dage, og det er din tur. De andre spillere venter på dig."
+            }
+        }
+    ],
+    "email_turn_stalled_cannot_play": "Kan du ikke spille videre?",
+    "email_turn_stalled_cannot_play_reply": "Svar på denne e-mail, så finder en administrator en anden til at overtage din plads, så de andre kan spille færdig.",
+    "email_turn_stalled_cannot_play_admin": "Sig det til en administrator, så en anden kan overtage din plads, og de andre kan spille færdig.",
+    "email_turn_stalled_footer": "Du deltager i {event} på Board Together. Du kan slå e-mails om spil fra på siden Notifikationer.",
+    "email_admin_message_subject": "En besked om {game}",
+    "email_admin_message_preview": "En administrator på Board Together har skrevet til dig om {game}.",
+    "email_admin_message_eyebrow": "Besked fra en administrator",
+    "email_admin_message_subline": "En administrator på Board Together har skrevet til dig om dit spil {title}.",
+    "email_admin_message_reply": "Du kan svare direkte på denne e-mail.",
+    "email_admin_message_footer": "Du får denne e-mail, fordi du deltager i dette spil på Board Together.",
+    "email_admin_message_subject_general": "En besked fra Board Together",
+    "email_admin_message_subline_general": "En administrator på Board Together har skrevet til dig.",
+    "email_admin_message_heading": "En besked til dig",
+    "email_admin_message_footer_general": "Du får denne e-mail, fordi du har en konto på Board Together.",
+    "email_admin_message_open_site": "Åbn Board Together"
 }

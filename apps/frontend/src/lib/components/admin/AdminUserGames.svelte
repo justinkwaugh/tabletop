@@ -3,13 +3,12 @@
     import { getAppContext } from '$lib/stores/appContext.svelte'
     import { getLocale } from '$lib/paraglide/runtime'
     import { adminGameSeatNote, adminGameSeatsLabel } from '$lib/utils/adminUserGames'
-    import { compareFollowedGames, lastGameActivity } from '$lib/utils/dashboardGames'
-    import { LatestRequest } from '$lib/utils/latestRequest'
+    import { lastGameActivity } from '$lib/utils/dashboardGames'
 
-    let { user }: { user: User } = $props()
+    let { user, games, busy, error }: { user: User; games: Game[]; busy: boolean; error: string } =
+        $props()
 
-    const { api, libraryService } = getAppContext()
-    const requests = new LatestRequest()
+    const { libraryService } = getAppContext()
 
     const statusLabels: Record<GameStatus, string> = {
         [GameStatus.WaitingForPlayers]: 'waiting for players',
@@ -20,31 +19,7 @@
         [GameStatus.Archived]: 'archived'
     }
 
-    let games = $state<Game[]>([])
-    let busy = $state(false)
-    let error = $state('')
-
     const activeCount = $derived(games.filter((game) => game.status !== GameStatus.Finished).length)
-
-    $effect(() => {
-        void load(user.id)
-    })
-
-    async function load(userId: string) {
-        const current = requests.begin()
-        games = []
-        error = ''
-        busy = true
-        try {
-            const results = await api.getUserGamesAsAdministrator(userId)
-            if (current()) games = results.toSorted(compareFollowedGames)
-        } catch (failure) {
-            if (current())
-                error = failure instanceof Error ? failure.message : 'Could not load games'
-        } finally {
-            if (current()) busy = false
-        }
-    }
 
     function activityDate(game: Game): string {
         return lastGameActivity(game).toLocaleDateString(getLocale(), {

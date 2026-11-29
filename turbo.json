@@ -16,6 +16,7 @@
                 "DISCORD_LOBBY_CHANNELS",
                 "TIME_DIFFERENCE_STARTS_AT",
                 "MODERATION_EMAIL",
+                "PLAYER_REPLY_TO_EMAIL",
                 "TILTIFY_CLIENT_ID",
                 "TELEGRAM_BOT_TOKEN",
                 "FRONTEND_HOST",

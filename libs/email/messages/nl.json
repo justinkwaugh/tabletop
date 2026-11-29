@@ -119,9 +119,9 @@
     "email_game_started_eyebrow": "Spel begonnen",
     "email_game_started_subline": "Je spel {#title}{title}{/title} is begonnen.",
     "email_game_started_footer": "Je speelt mee in dit spel op Board Together. Op de pagina Meldingen kun je e-mails over spellen uitzetten.",
-    "email_game_started_warning_heading": "Je hoort het niet als je aan de beurt bent",
-    "email_game_started_warning_body": "Board Together stuurt je nooit e-mails over beurten. Dat hoor je via je browser of via Discord, en je hebt geen van beide aangezet.",
-    "email_game_started_warning_button": "Beurtmeldingen aanzetten",
+    "email_turn_notifications_warning_heading": "Je hoort het niet als je aan de beurt bent",
+    "email_turn_notifications_warning_body": "Board Together stuurt je nooit e-mails over beurten. Dat hoor je via je browser of via Discord, en je hebt geen van beide aangezet.",
+    "email_turn_notifications_warning_button": "Beurtmeldingen aanzetten",
     "email_game_started_no_players": "Geen spelers",
     "email_game_started_turns_set_up": "We laten je via je browser of Discord weten wanneer je aan de beurt bent.",
     "email_player_removed_subject_left": "Een speler heeft {game} verlaten",
@@ -263,5 +263,42 @@
     "telegram_connected": "Je bent verbonden met BoardTogether. Ik stuur je hier een bericht wanneer je aan de beurt bent of voor een spel bent uitgenodigd. Stuur /stop om deze berichten uit te zetten.",
     "telegram_not_linked": "Deze chat is niet verbonden met een BoardTogether-account. Ga naar {url} en druk op Verbinden om de chat te verbinden. Elke link werkt één keer en is een uur geldig.",
     "telegram_stopped": "Geregeld. Ik stuur je hier geen berichten meer. Wil je ze weer aanzetten? Ga dan naar {url} en druk op Verbinden.",
-    "telegram_help": "Ik verstuur alleen meldingen van BoardTogether. Stuur /stop om ze uit te zetten, of beheer ze op {url}."
+    "telegram_help": "Ik verstuur alleen meldingen van BoardTogether. Stuur /stop om ze uit te zetten, of beheer ze op {url}.",
+    "email_turn_stalled_subject": "{game} wacht op je zet",
+    "email_turn_stalled_preview": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "In {game} is al {days} dag geen zet gedaan. Jij bent aan de beurt.",
+                "daysPlural=*": "In {game} is al {days} dagen geen zet gedaan. Jij bent aan de beurt."
+            }
+        }
+    ],
+    "email_turn_stalled_eyebrow": "Jij bent aan de beurt",
+    "email_turn_stalled_subline": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "In je spel {title} in {event} is al {days} dag geen zet gedaan, en jij bent aan de beurt. De andere spelers wachten op je.",
+                "daysPlural=*": "In je spel {title} in {event} is al {days} dagen geen zet gedaan, en jij bent aan de beurt. De andere spelers wachten op je."
+            }
+        }
+    ],
+    "email_turn_stalled_cannot_play": "Kun je niet verder spelen?",
+    "email_turn_stalled_cannot_play_reply": "Beantwoord deze e-mail, dan zoekt een beheerder iemand die je plaats overneemt, zodat de anderen kunnen uitspelen.",
+    "email_turn_stalled_cannot_play_admin": "Laat het een beheerder weten, zodat iemand je plaats kan overnemen en de anderen kunnen uitspelen.",
+    "email_turn_stalled_footer": "Je speelt mee in {event} op Board Together. Op de pagina Meldingen kun je e-mails over spellen uitzetten.",
+    "email_admin_message_subject": "Een bericht over {game}",
+    "email_admin_message_preview": "Een beheerder van Board Together heeft je geschreven over {game}.",
+    "email_admin_message_eyebrow": "Bericht van een beheerder",
+    "email_admin_message_subline": "Een beheerder van Board Together heeft je geschreven over je spel {title}.",
+    "email_admin_message_reply": "Je kunt gewoon op deze e-mail antwoorden.",
+    "email_admin_message_footer": "Je krijgt deze e-mail omdat je meespeelt in dit spel op Board Together.",
+    "email_admin_message_subject_general": "Een bericht van Board Together",
+    "email_admin_message_subline_general": "Een beheerder van Board Together heeft je geschreven.",
+    "email_admin_message_heading": "Een bericht voor jou",
+    "email_admin_message_footer_general": "Je krijgt deze e-mail omdat je een account hebt bij Board Together.",
+    "email_admin_message_open_site": "Board Together openen"
 }

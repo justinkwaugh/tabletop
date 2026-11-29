@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { GameStatus, PlayerStatus, Role, UserStatus, type User } from '@tabletop/common'
+import type { CreatePushTaskOptions } from '../tasks/taskService.js'
 import { UserService } from '../users/userService.js'
 import {
     TOURNAMENT_STALL_SECONDS,
@@ -51,10 +52,11 @@ function tournamentGame(lastActionAt: number, status = GameStatus.Started) {
     }
 }
 
-function account(id: string, username: string, discord?: string): User {
+function account(id: string, username: string, discord?: string, email?: string): User {
     return {
         id,
         username,
+        ...(email ? { email } : {}),
         status: UserStatus.Active,
         roles: id === 'admin' ? [Role.Admin] : [Role.User],
         externalIds: discord ? [`discord:${discord}`] : []
@@ -64,10 +66,11 @@ function account(id: string, username: string, discord?: string): User {
 function setup(
     game: ReturnType<typeof tournamentGame>,
     now: number,
-    reads: ReturnType<typeof tournamentGame>[] = []
+    reads: ReturnType<typeof tournamentGame>[] = [],
+    { discord = true, bob = account('bob', 'Bob', undefined, 'bob@example.test') } = {}
 ) {
     const cache = fakeCache()
-    const createPushTask = vi.fn(async () => undefined)
+    const createPushTask = vi.fn(async (_task: CreatePushTaskOptions<unknown>) => undefined)
     const sendMessage = vi.fn(
         async (_direct: { userId: string; message: { content: string } }) => undefined
     )
@@ -75,7 +78,7 @@ function setup(
         account('admin', 'Organizer', 'discord-admin'),
         account('second', 'Second', 'discord-second'),
         account('quiet', 'Quiet'),
-        account('bob', 'Bob')
+        bob
     ]
     const users = {
         getUsers: async (ids: string[]) =>
@@ -91,11 +94,15 @@ function setup(
         users,
         cache,
         { createPushTask },
-        { sendMessage },
+        discord ? { sendMessage } : undefined,
         'https://example.test',
         () => now
     )
-    return { alerts, cache, createPushTask, sendMessage }
+    const stallEmails = () =>
+        createPushTask.mock.calls.flatMap(([task]) =>
+            task.path === '/email/sendTurnStalledEmail' ? [task.payload] : []
+        )
+    return { alerts, cache, createPushTask, sendMessage, stallEmails }
 }
 
 describe('tournament stall alerts', () => {
@@ -153,8 +160,75 @@ describe('tournament stall alerts', () => {
         const content = sendMessage.mock.calls[0][0].message.content
         expect(content).toContain('no move for 2 days')
         expect(content).toContain('Autumn Mini')
-        expect(content).toContain('Waiting on Bob')
+        expect(content).toContain(
+            'Waiting on [Bob](https://example.test/admin/users?q=Bob&user=bob)'
+        )
         expect([...cache.keys].some((key) => key.includes('stall-check'))).toBe(false)
+    })
+
+    it('emails each player the game waits on once per stall', async () => {
+        const { alerts, createPushTask, stallEmails } = setup(
+            tournamentGame(10 * DAY),
+            12 * DAY + 5
+        )
+        await alerts.check({ gameId: 'game-1' })
+        await alerts.check({ gameId: 'game-1' })
+        expect(stallEmails()).toEqual([
+            {
+                userId: 'bob',
+                gameId: 'game-1',
+                toEmail: 'bob@example.test',
+                eventName: 'Autumn Mini',
+                days: 2
+            }
+        ])
+        expect(createPushTask).toHaveBeenCalledWith(
+            expect.objectContaining({ queue: 'game-end-email' })
+        )
+    })
+
+    it('emails the waiting player even without Discord', async () => {
+        const { alerts, sendMessage, stallEmails } = setup(
+            tournamentGame(10 * DAY),
+            12 * DAY + 5,
+            [],
+            { discord: false }
+        )
+        await alerts.check({ gameId: 'game-1' })
+        expect(sendMessage).not.toHaveBeenCalled()
+        expect(stallEmails()).toHaveLength(1)
+    })
+
+    it('sends no stall email to a player who turned off game emails', async () => {
+        const bob = {
+            ...account('bob', 'Bob', undefined, 'bob@example.test'),
+            preferences: {
+                preventWebNotificationPrompt: false,
+                preferredColorsEnabled: false,
+                preferredColors: [],
+                gameAndCompetitionEmails: false
+            }
+        }
+        const { alerts, sendMessage, stallEmails } = setup(
+            tournamentGame(10 * DAY),
+            12 * DAY + 5,
+            [],
+            { bob }
+        )
+        await alerts.check({ gameId: 'game-1' })
+        expect(stallEmails()).toEqual([])
+        expect(sendMessage).toHaveBeenCalledTimes(2)
+    })
+
+    it('queues the stall email again when queueing it failed', async () => {
+        const { alerts, createPushTask, stallEmails } = setup(
+            tournamentGame(10 * DAY),
+            12 * DAY + 5
+        )
+        createPushTask.mockRejectedValueOnce(new Error('Queue unavailable'))
+        await expect(alerts.check({ gameId: 'game-1' })).rejects.toThrow()
+        await alerts.check({ gameId: 'game-1' })
+        expect(stallEmails()).toHaveLength(2)
     })
 
     it('retries an alert only for the administrators it failed for', async () => {

@@ -137,9 +137,9 @@
     "email_game_started_eyebrow": "ΤΟ ΠΑΙΧΝΙΔΙ ΞΕΚΙΝΗΣΕ",
     "email_game_started_subline": "Το παιχνίδι σου {#title}{title}{/title} ξεκίνησε.",
     "email_game_started_footer": "Παίζεις σε αυτό το παιχνίδι στο Board Together. Μπορείς να απενεργοποιήσεις τα email για παιχνίδια από τη σελίδα ειδοποιήσεών σου.",
-    "email_game_started_warning_heading": "Δεν θα μαθαίνεις πότε είναι η σειρά σου",
-    "email_game_started_warning_body": "Το Board Together δεν σου στέλνει ποτέ email για τη σειρά σου. Σε ειδοποιεί μέσω του προγράμματος περιήγησής σου ή του Discord, και δεν έχεις ενεργοποιήσει κανένα από τα δύο.",
-    "email_game_started_warning_button": "Ενεργοποίησε τις ειδοποιήσεις",
+    "email_turn_notifications_warning_heading": "Δεν θα μαθαίνεις πότε είναι η σειρά σου",
+    "email_turn_notifications_warning_body": "Το Board Together δεν σου στέλνει ποτέ email για τη σειρά σου. Σε ειδοποιεί μέσω του προγράμματος περιήγησής σου ή του Discord, και δεν έχεις ενεργοποιήσει κανένα από τα δύο.",
+    "email_turn_notifications_warning_button": "Ενεργοποίησε τις ειδοποιήσεις",
     "email_game_started_no_players": "Κανένας παίκτης",
     "email_game_started_turns_set_up": "Θα σε ειδοποιούμε για τη σειρά σου μέσω του προγράμματος περιήγησής σου ή του Discord.",
     "email_player_removed_subject_left": "Ένας παίκτης αποχώρησε από το παιχνίδι «{game}»",
@@ -281,5 +281,42 @@
     "telegram_connected": "Συνδέθηκες στο BoardTogether. Θα σου στέλνω μήνυμα εδώ όταν είναι η σειρά σου ή όταν σε προσκαλούν σε παιχνίδι. Στείλε /stop για να απενεργοποιήσεις αυτά τα μηνύματα.",
     "telegram_not_linked": "Αυτή η συνομιλία δεν είναι συνδεδεμένη με λογαριασμό στο BoardTogether. Για να τη συνδέσεις, πάτησε «Σύνδεση» στη σελίδα {url}. Κάθε σύνδεσμος λειτουργεί μία φορά, για μία ώρα.",
     "telegram_stopped": "Έγινε. Δεν θα σου στέλνω πια μηνύματα εδώ. Για να ενεργοποιήσεις ξανά τα μηνύματα, πάτησε «Σύνδεση» στη σελίδα {url}.",
-    "telegram_help": "Στέλνω μόνο ειδοποιήσεις του BoardTogether. Στείλε /stop για να τις απενεργοποιήσεις ή ρύθμισέ τες στη σελίδα {url}."
+    "telegram_help": "Στέλνω μόνο ειδοποιήσεις του BoardTogether. Στείλε /stop για να τις απενεργοποιήσεις ή ρύθμισέ τες στη σελίδα {url}.",
+    "email_turn_stalled_subject": "Το {game} περιμένει την κίνησή σου",
+    "email_turn_stalled_preview": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Κανείς δεν έχει κάνει κίνηση στο {game} εδώ και {days} ημέρα. Είναι η σειρά σου.",
+                "daysPlural=*": "Κανείς δεν έχει κάνει κίνηση στο {game} εδώ και {days} ημέρες. Είναι η σειρά σου."
+            }
+        }
+    ],
+    "email_turn_stalled_eyebrow": "Η σειρά σου",
+    "email_turn_stalled_subline": [
+        {
+            "declarations": ["input days", "local daysPlural = days: plural"],
+            "selectors": ["daysPlural"],
+            "match": {
+                "daysPlural=one": "Στο παιχνίδι σου {title} ({event}) δεν έχει γίνει κίνηση εδώ και {days} ημέρα, και είναι η σειρά σου. Οι άλλοι παίκτες σε περιμένουν.",
+                "daysPlural=*": "Στο παιχνίδι σου {title} ({event}) δεν έχει γίνει κίνηση εδώ και {days} ημέρες, και είναι η σειρά σου. Οι άλλοι παίκτες σε περιμένουν."
+            }
+        }
+    ],
+    "email_turn_stalled_cannot_play": "Δεν μπορείς να συνεχίσεις;",
+    "email_turn_stalled_cannot_play_reply": "Απάντησε σε αυτό το email και ένας διαχειριστής θα βρει κάποιον να πάρει τη θέση σου, ώστε οι υπόλοιποι να τελειώσουν το παιχνίδι.",
+    "email_turn_stalled_cannot_play_admin": "Ενημέρωσε έναν διαχειριστή, ώστε κάποιος να πάρει τη θέση σου και οι υπόλοιποι να τελειώσουν το παιχνίδι.",
+    "email_turn_stalled_footer": "Παίζεις στο {event} στο Board Together. Μπορείς να απενεργοποιήσεις τα email για παιχνίδια από τη σελίδα ειδοποιήσεών σου.",
+    "email_admin_message_subject": "Ένα μήνυμα για το {game}",
+    "email_admin_message_preview": "Ένας διαχειριστής του Board Together σού έγραψε για το {game}.",
+    "email_admin_message_eyebrow": "Μήνυμα από διαχειριστή",
+    "email_admin_message_subline": "Ένας διαχειριστής του Board Together σού έγραψε για το παιχνίδι σου {title}.",
+    "email_admin_message_reply": "Μπορείς να απαντήσεις απευθείας σε αυτό το email.",
+    "email_admin_message_footer": "Λαμβάνεις αυτό το email επειδή παίζεις σε αυτό το παιχνίδι στο Board Together.",
+    "email_admin_message_subject_general": "Ένα μήνυμα από το Board Together",
+    "email_admin_message_subline_general": "Ένας διαχειριστής του Board Together σού έγραψε.",
+    "email_admin_message_heading": "Ένα μήνυμα για σένα",
+    "email_admin_message_footer_general": "Λαμβάνεις αυτό το email επειδή έχεις λογαριασμό στο Board Together.",
+    "email_admin_message_open_site": "Άνοιξε το Board Together"
 }
