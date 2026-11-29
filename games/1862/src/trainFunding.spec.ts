@@ -161,6 +161,9 @@ describe('1862 forced train purchases (§7.11)', () => {
         expect(treasurySale(game.state, a)).toBe(1)
         game.act('SellTreasuryShares', { companyId: a, shares: 1 }, 'p1')
         expect(cashOf(game, treasury(a))).toBe(110)
+        expect(
+            game.actions.findLast((action) => action.type === 'SellTreasuryShares')?.metadata
+        ).toMatchObject({ marketSteps: 1 })
         expect(game.state.raisedForTrain).toBe(a)
         expect(offer(game.state).reason).toBe(fromAnotherCompany)
         const { raisedForTrain: _raised, ...unraised } = game.state

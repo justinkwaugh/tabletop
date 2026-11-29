@@ -101,6 +101,8 @@ export function createLinearStockMarketSpaces(
     )
 }
 
+export type MarketWalk = { space: StockMarketSpace; steps: number }
+
 /** A title's printed stock market; the State records only where company markers stand. */
 export class StockMarketChart {
     readonly spaces: readonly StockMarketSpace[]
@@ -127,18 +129,40 @@ export class StockMarketChart {
     }
 
     move(spaceId: string, direction: string, steps: number): StockMarketSpace {
+        return this.walk(spaceId, direction, steps).space
+    }
+
+    walk(spaceId: string, direction: string, steps: number): MarketWalk {
         let space = this.space(spaceId)
-        for (let step = 0; step < steps; step++) {
+        let taken = 0
+        for (; taken < steps; taken++) {
             const next = space.moves[direction]
             if (!next) break
             space = this.space(next)
         }
-        return space
+        return { space, steps: taken }
     }
 
     placeMarker(market: StockMarket, companyId: string, spaceId: string): void {
         this.space(spaceId)
         placeStockMarker(market, companyId, spaceId)
+    }
+
+    /** The move a company's marker would make, leaving it in place. */
+    companyMove(
+        market: StockMarket,
+        companyId: string,
+        direction: string,
+        steps: number
+    ): Required<StockMarketMove> {
+        const from = companyMarketSpaceId(market, companyId)
+        const walked = this.walk(from, direction, steps)
+        return {
+            companyId,
+            fromMarketSpaceId: from,
+            toMarketSpaceId: walked.space.id,
+            steps: walked.steps
+        }
     }
 
     moveCompanyMarker(
@@ -147,18 +171,22 @@ export class StockMarketChart {
         direction: string,
         steps: number
     ): StockMarketMove | undefined {
-        const from = this.companySpace(market, companyId)
-        const to = this.move(from.id, direction, steps)
-        if (to.id === from.id) return undefined
-        this.placeMarker(market, companyId, to.id)
-        return { companyId, fromMarketSpaceId: from.id, toMarketSpaceId: to.id }
+        const move = this.companyMove(market, companyId, direction, steps)
+        if (!move.steps) return undefined
+        this.placeMarker(market, companyId, move.toMarketSpaceId)
+        return move
     }
 
     dividendMove(market: StockMarket, companyId: string, paying: boolean): StockMarketMove {
         const from = this.companySpace(market, companyId)
         const direction = paying ? 'right' : 'left'
         const to = from.moves[direction] ?? from.moves[paying ? 'up' : 'down'] ?? from.id
-        return { companyId, fromMarketSpaceId: from.id, toMarketSpaceId: to }
+        return {
+            companyId,
+            fromMarketSpaceId: from.id,
+            toMarketSpaceId: to,
+            steps: to === from.id ? 0 : 1
+        }
     }
 
     order(market: StockMarket): string[] {
@@ -222,7 +250,13 @@ export function removeStockMarker(market: StockMarket, companyId: string): void 
 }
 
 export const StockMarketMove = Type.Object(
-    { companyId: Type.String(), fromMarketSpaceId: Type.String(), toMarketSpaceId: Type.String() },
+    {
+        companyId: Type.String(),
+        fromMarketSpaceId: Type.String(),
+        toMarketSpaceId: Type.String(),
+        /** Recorded because the chart can't recount them: an 1860 dividend step is two spaces. Absent from older moves. */
+        steps: Type.Optional(Type.Integer({ minimum: 0 }))
+    },
     { additionalProperties: false }
 )
 export type StockMarketMove = Type.Static<typeof StockMarketMove>

@@ -201,6 +201,7 @@ export {
     type ShareActionNames
 } from './stock/shareActions.svelte.js'
 export { describeShareAction } from './stock/shareActionHistory.js'
+export { marketMoveText } from './stock/marketMoveText.js'
 export { default as StockPanelHeading } from './stock/StockPanelHeading.svelte'
 export { default as CompanyActionPanel } from './stock/CompanyActionPanel.svelte'
 

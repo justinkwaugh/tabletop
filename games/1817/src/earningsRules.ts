@@ -19,8 +19,12 @@ function marketMove(market: StockMarket, companyId: string, distributed: number)
     const price = isAcquisitionSpace(from) ? AcquisitionZoneComparisonPrice : from.price
     const steps = distributed >= price * 2 ? 2 : distributed >= price ? 1 : 0
     const direction = distributed === 0 ? 'left' : 'right'
-    const to = EighteenSeventeenMarket.move(from.id, direction, distributed === 0 ? 1 : steps)
-    return { companyId, fromMarketSpaceId: from.id, toMarketSpaceId: to.id }
+    return EighteenSeventeenMarket.companyMove(
+        market,
+        companyId,
+        direction,
+        distributed === 0 ? 1 : steps
+    )
 }
 
 export const EighteenSeventeenEarningsRules: EarningsRules = {

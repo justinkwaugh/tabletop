@@ -12,6 +12,7 @@ import {
 import type { GameAction } from '@tabletop/common'
 import type { MoneyFormat } from '../presentation/money.js'
 import type { HistoryDescription, HistoryNames } from '../table/historyDescription.js'
+import { marketMoveText } from './marketMoveText.js'
 import { redemptionHolderName } from './shareActions.svelte.js'
 
 function marketMoveDetail(
@@ -21,7 +22,6 @@ function marketMoveDetail(
     money: MoneyFormat,
     rowCompanyId?: string
 ): string | undefined {
-    const price = (spaceId: string) => money(market.space(spaceId).price)
     const fell = moves?.filter((move) => move.fromMarketSpaceId !== move.toMarketSpaceId) ?? []
     const label = (companyId: string) =>
         fell.length === 1 && companyId === rowCompanyId
@@ -29,10 +29,7 @@ function marketMoveDetail(
             : `${companyName(companyId)} market`
     return (
         fell
-            .map(
-                (move) =>
-                    `${label(move.companyId)} ${price(move.fromMarketSpaceId)} → ${price(move.toMarketSpaceId)}`
-            )
+            .map((move) => `${label(move.companyId)} ${marketMoveText(market, move, money)}`)
             .join(' · ') || undefined
     )
 }

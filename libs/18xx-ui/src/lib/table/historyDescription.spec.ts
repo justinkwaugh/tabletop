@@ -4,6 +4,7 @@ import type {
     AuctionAwardDetails,
     BuyAuctionLot,
     BuyShares,
+    CompleteStockRound,
     CorporateFinance,
     DeclareBankruptcy,
     DiscardTrain,
@@ -277,6 +278,26 @@ it('treats the stock round opening after an operating set as routine', () => {
         text: 'Started stock round',
         routine: true
     })
+})
+
+it('gives the steps recorded with each market move, none for moves recorded without them', () => {
+    const complete: CompleteStockRound = {
+        id: 'complete',
+        gameId: 'history',
+        source: ActionSource.System,
+        type: 'CompleteStockRound',
+        metadata: {
+            nextPlayerOrder: [],
+            marketMoves: [
+                { companyId: 'R', fromMarketSpaceId: '0:0', toMarketSpaceId: '0:2', steps: 2 },
+                { companyId: 'S', fromMarketSpaceId: '0:1', toMarketSpaceId: '0:2', steps: 1 },
+                { companyId: 'T', fromMarketSpaceId: '0:0', toMarketSpaceId: '0:1' }
+            ]
+        }
+    }
+    expect(historyDescription(complete, historyStateFixture(), TestMarket).detail).toMatch(
+        /^\S+ market 100 → 120 \(2 steps\) · \S+ market 110 → 120 \(1 step\) · \S+ market 100 → 110$/
+    )
 })
 
 it('names who went bankrupt, and for which company’s train', () => {

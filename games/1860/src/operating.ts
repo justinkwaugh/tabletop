@@ -97,14 +97,11 @@ export const EarningsRules1860: EarningsRules = {
         const paid = distribution.revenue - distribution.retained
         const steps = dividendSteps(paid, from.price)
         // Each space on the tier is two places along the zig-zag track.
-        const to =
+        const move =
             steps < 0
-                ? Market1860.move(from.id, 'left', 2)
-                : Market1860.move(from.id, 'right', 2 * steps)
-        return {
-            move: { companyId, fromMarketSpaceId: from.id, toMarketSpaceId: to.id },
-            bonusPerShare: 0
-        }
+                ? Market1860.companyMove(state.stockMarket, companyId, 'left', 2)
+                : Market1860.companyMove(state.stockMarket, companyId, 'right', 2 * steps)
+        return { move: { ...move, steps: Math.ceil(move.steps / 2) }, bonusPerShare: 0 }
     },
     // The marker goes beneath any others in its space, moved or not (Dividends and the Share
     // Price).

@@ -86,11 +86,20 @@ export class HydratedCompleteStockRound
                 ? (this.#rules.soldOutRises?.(state, companyId) ??
                   (this.#rules.squeezed?.(state, companyId) ? 2 : 1))
                 : 0
-            const raised = market.move(from.id, 'up', raises)
+            const raised = market.walk(from.id, 'up', raises)
             const drop = this.#rules.poolDrop?.(state, companyId) ?? 0
-            const to = market.move(raised.id, 'down', drop)
-            return soldOut || to.id !== from.id
-                ? [{ companyId, fromMarketSpaceId: from.id, toMarketSpaceId: to.id }]
+            const dropped = market.walk(raised.space.id, 'down', drop)
+            // A drop undoes a rise, so the move counts their difference.
+            const netSteps = Math.abs(raised.steps - dropped.steps)
+            return soldOut || dropped.space.id !== from.id
+                ? [
+                      {
+                          companyId,
+                          fromMarketSpaceId: from.id,
+                          toMarketSpaceId: dropped.space.id,
+                          steps: netSteps
+                      }
+                  ]
                 : []
         })
         for (const move of marketMoves)

@@ -138,6 +138,8 @@ describe('selling shares', () => {
             'p1'
         )
         expect(Market1860.companySpace(game.state.stockMarket, 'NGStL').price).toBe(150)
+        const sale = game.actions.findLast((action) => action.type === 'SellShares')
+        expect(sale?.metadata).toMatchObject({ sales: [{ marketSteps: 2 }] })
     })
 
     it('puts the company in receivership when its director’s share goes to the pool (SR-11, SR-12)', () => {
