@@ -53,7 +53,7 @@ const STAGGER = { each: 0.07, most: 0.21 }
 // lifting off and setting down softly, and lands with a small hop and a ripple on the table.
 const FLIGHT = { least: 0.36, most: 0.56, perUnit: 1 / 1600, arc: 0.3, highest: 110, lowest: 26 }
 const HOP = { height: 3, duration: 0.15 }
-const RIPPLE = { duration: 0.45, grow: 1.9, opacity: 0.5 }
+const RIPPLE = { duration: 0.3, grow: 1.9, opacity: 0.5 }
 // A catastrophe goes off as two shockwaves in its colour, the second just after the first, and
 // flings its pieces off to the Bank; `lead` is how long they tremble first.
 const BLAST = { duration: 0.5, radius: 120, lead: 0.38, second: 0.08 }
@@ -61,6 +61,8 @@ const BLAST = { duration: 0.5, radius: 120, lead: 0.38, second: 0.08 }
 const CUE = 0.92
 // A ship discovering a new star sets off halfway through the star's flight, landing just after it.
 const STAR_CUE = 0.5
+// The map closes up from halfway through the last flight.
+const SETTLE_CUE = 0.5
 // A step without an action plays everything at once within QUICK.
 const QUICK = 0.18
 const QUICK_ARC = 12
@@ -98,6 +100,7 @@ const ACK = { pulse: 0.5, hover: 16, rise: 0.2 }
 const TREMBLE = { amplitude: 2.6, shakes: 7 }
 
 const softly = gsap.parseEase('power1.inOut')
+const settling = gsap.parseEase('power2.inOut')
 
 export class BoardAnimator implements MoveInterrupter {
     // What the board draws. A move first draws every piece and ring where it stood, then moves
@@ -431,9 +434,11 @@ export class BoardAnimator implements MoveInterrupter {
                 flights.set(track.piece, { start: 0, duration: QUICK, arc: QUICK_ARC })
             }
         }
-        const lastLanding = Math.max(
+        // The map starts closing up halfway through the last flight, so a piece lands on it
+        // as it settles.
+        const lastHalfway = Math.max(
             room,
-            ...[...flights.values()].map((flight) => flight.start + flight.duration)
+            ...[...flights.values()].map((flight) => flight.start + flight.duration * SETTLE_CUE)
         )
         const settleFor = quick
             ? 0
@@ -443,7 +448,7 @@ export class BoardAnimator implements MoveInterrupter {
               ? SETTLE
               : 0
         const settle = settleFor
-        const settleAt = quick ? 0 : lastLanding
+        const settleAt = quick ? 0 : lastHalfway
         // The ship a move or discovery of the player's own sends.
         const acked = own && (isMove(action) || isDiscover(action)) ? action.ship : undefined
         const ackFor = Math.max(ACK.rise, room)
@@ -579,7 +584,25 @@ export class BoardAnimator implements MoveInterrupter {
             const track = tracks.find((candidate) => candidate.piece === ripple.id)
             const flight = flights.get(ripple.id)
             if (track === undefined || flight === undefined) continue
-            this.landingRipple(timeline, view, node, track.spots[2], flight.start + flight.duration)
+            // Where the piece touches down, the map having partly closed up under it.
+            const landsAt = flight.start + flight.duration
+            const [, , goes, rests] = track.spots.map((spot) => onTable(view, spot.x, spot.y))
+            const closing =
+                settle > 0
+                    ? settling(
+                          Math.min(
+                              1,
+                              Math.max(
+                                  0,
+                                  (landsAt - settleAt - wave(departures, rests!)) / settleFor
+                              )
+                          )
+                      )
+                    : 0
+            this.landingRipple(timeline, view, node, track.spots[2], landsAt, {
+                x: goes!.x + (rests!.x - goes!.x) * closing,
+                y: goes!.y + (rests!.y - goes!.y) * closing
+            })
         }
 
         const bound = tracks.find((track) => track.piece === acked)?.spots[2].systemId
@@ -727,8 +750,11 @@ export class BoardAnimator implements MoveInterrupter {
         view: BoardView,
         node: SVGEllipseElement,
         landing: DrawnPiece,
-        at: number
+        at: number,
+        spot: Point
     ) {
+        node.setAttribute('cx', String(spot.x))
+        node.setAttribute('cy', String(spot.y))
         const reach = PYRAMID_BASE[landing.size] * 0.6
         const state = { u: 0 }
         const write = () => {
