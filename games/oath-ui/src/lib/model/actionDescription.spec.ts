@@ -3255,23 +3255,45 @@ describe('R-5.1.4.IV — a Conspiracy row says what it took, and from whom', () 
         return played.dehydrate()
     }
 
-    it('the facedown play: the relic taken and the seat it was taken from', () => {
-        expect(describeAction(flipped(fromBob(relic)), nameOf)).toBe(
-            'played the Conspiracy; took Cursed Cauldron from Bob'
+    it('the facedown play: the secret burned, the relic taken and the seat it was taken from, to every viewer', () => {
+        const took = flipped(fromBob(relic))
+        // The actor, the player taken from, a third player and a spectator.
+        expect(describeAction(took, nameOf, 'p1')).toBe(
+            'played the Conspiracy and burned 1 secret; took Cursed Cauldron from Bob'
         )
-        expect(describeAction(flipped(fromBob(relic)), nameOf, 'p2')).toBe(
-            'played the Conspiracy; took Cursed Cauldron from you'
+        expect(describeAction(took, nameOf, 'p2')).toBe(
+            'played the Conspiracy and burned 1 secret; took Cursed Cauldron from you'
+        )
+        expect(describeAction(took, nameOf, 'p3')).toBe(
+            'played the Conspiracy and burned 1 secret; took Cursed Cauldron from Bob'
+        )
+        expect(describeAction(took, nameOf)).toBe(
+            'played the Conspiracy and burned 1 secret; took Cursed Cauldron from Bob'
         )
     })
 
-    it('the facedown play: a banner taken reads as seized', () => {
-        expect(describeAction(flipped(fromBob(banner)), nameOf)).toBe(
-            'played the Conspiracy; seized the People’s Favor from Bob'
+    it('the facedown play: a banner taken reads as seized, after the secret burned', () => {
+        const seized = flipped(fromBob(banner))
+        expect(describeAction(seized, nameOf, 'p1')).toBe(
+            'played the Conspiracy and burned 1 secret; seized the People’s Favor from Bob'
+        )
+        expect(describeAction(seized, nameOf, 'p2')).toBe(
+            'played the Conspiracy and burned 1 secret; seized the People’s Favor from you'
+        )
+        expect(describeAction(seized, nameOf)).toBe(
+            'played the Conspiracy and burned 1 secret; seized the People’s Favor from Bob'
         )
     })
 
-    it('the facedown play with no take reads as before', () => {
-        expect(describeAction(flipped(), nameOf)).toBe('played the Conspiracy')
+    // The action and the History rows carry no state before the play, so a declined take and
+    // one no one could be the target of read alike: "took nothing".
+    it('the facedown play with no take: "and took nothing", to every viewer', () => {
+        const none = flipped()
+        for (const viewer of ['p1', 'p2', 'p3', undefined]) {
+            expect(describeAction(none, nameOf, viewer)).toBe(
+                'played the Conspiracy and took nothing'
+            )
+        }
     })
 
     it('the Search keep: the take after the play', () => {
@@ -3290,12 +3312,12 @@ describe('R-5.1.4.IV — a Conspiracy row says what it took, and from whom', () 
                 nameOf
             )
         expect(kept(fromBob(relic))).toBe(
-            'kept Conspiracy and played the Conspiracy; took Cursed Cauldron from Bob'
+            'kept Conspiracy and played the Conspiracy and burned 1 secret; took Cursed Cauldron from Bob'
         )
         expect(kept(fromBob(banner))).toBe(
-            'kept Conspiracy and played the Conspiracy; seized the People’s Favor from Bob'
+            'kept Conspiracy and played the Conspiracy and burned 1 secret; seized the People’s Favor from Bob'
         )
-        expect(kept()).toBe('kept Conspiracy and played the Conspiracy')
+        expect(kept()).toBe('kept Conspiracy and played the Conspiracy and took nothing')
     })
 
     it('the Inquisitor answer: what was taken, in place of the bare "took from"', () => {
@@ -3319,13 +3341,13 @@ describe('R-5.1.4.IV — a Conspiracy row says what it took, and from whom', () 
                 'p2'
             )
         expect(answered(fromBob(relic), 'played the Conspiracy and took from p2')).toBe(
-            'Inquisitor: played the Conspiracy; took Cursed Cauldron from you'
+            'Inquisitor: played the Conspiracy and burned 1 secret; took Cursed Cauldron from you'
         )
         expect(answered(fromBob(banner), 'played the Conspiracy and took from p2')).toBe(
-            'Inquisitor: played the Conspiracy; seized the People’s Favor from you'
+            'Inquisitor: played the Conspiracy and burned 1 secret; seized the People’s Favor from you'
         )
         expect(answered(undefined, 'played the Conspiracy')).toBe(
-            'Inquisitor: played the Conspiracy'
+            'Inquisitor: played the Conspiracy and took nothing'
         )
     })
 })

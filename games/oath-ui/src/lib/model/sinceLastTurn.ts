@@ -18,7 +18,7 @@ import {
     isSelfExile,
     isTransferOathkeeper,
     isUseActionPower,
-    type ConspiracyTake,
+    type ConspiracyPlay,
     type HydratedOathGameState,
     type OathProjectedState
 } from '@tabletop/oath'
@@ -64,6 +64,15 @@ export type NewsRow =
           mobSide: boolean
           toMob: boolean
           how?: BannerHow
+      }
+    | {
+          /** R-5.1.4.IV — a relic taken with the Conspiracy, told as a banner taken with it is. */
+          kind: 'relic'
+          actionId: string
+          cardId: string
+          toId: string
+          fromId: string
+          how: { kind: 'conspiracy' }
       }
     | {
           kind: 'title'
@@ -225,6 +234,18 @@ function rowsOf(
     const rows: NewsRow[] = []
     const vision = visionRow(action, transition)
     if (vision) rows.push(vision)
+    // A relic's move is read from the record alone: the table's facts do not follow relics.
+    const conspiracy = conspiracyPlay(action)
+    if (conspiracy?.take.kind === 'relic' && action.playerId) {
+        rows.push({
+            kind: 'relic',
+            actionId: action.id,
+            cardId: conspiracy.take.cardId,
+            toId: action.playerId,
+            fromId: conspiracy.targetPlayerId,
+            how: { kind: 'conspiracy' }
+        })
+    }
     // A row that compares the table needs this action's undo patch; without it only the record speaks.
     if (!transition) return rows
     const { before, after } = transition
@@ -382,7 +403,7 @@ function bannerHow(action: GameAction, banner: Banner, place: Place): BannerHow 
     if (isCampaignResolveVictory(action) && action.metadata?.bannersSeized.includes(banner)) {
         return { kind: 'seized' }
     }
-    const take = conspiracyTake(action)
+    const take = conspiracyPlay(action)?.take
     if (take?.kind === 'banner' && take.banner === banner) return { kind: 'conspiracy' }
     if (isResolveCitizenshipOffer(action)) {
         const offererId = offererOf(action.playerId, place)
@@ -393,16 +414,16 @@ function bannerHow(action: GameAction, banner: Banner, place: Place): BannerHow 
 }
 
 /**
- * R-5.1.4.IV — the Conspiracy's take: on the Search or facedown play that played it, or on the
- * answer that played the one the Inquisitor found.
+ * R-5.1.4.IV — the Conspiracy's take and whom from: on the Search or facedown play that played it,
+ * or on the answer that played the one the Inquisitor found.
  */
-function conspiracyTake(action: GameAction): ConspiracyTake | undefined {
-    if (isSearchResolve(action) || isPlayFacedownAdviser(action)) return action.conspiracy?.take
+function conspiracyPlay(action: GameAction): ConspiracyPlay | undefined {
+    if (isSearchResolve(action) || isPlayFacedownAdviser(action)) return action.conspiracy
     if (
         isAnswerQuestion(action) &&
         action.answer.kind === PowerQuestionKind.PlayOrDiscardConspiracy
     ) {
-        return action.answer.conspiracy?.take
+        return action.answer.conspiracy
     }
     return undefined
 }

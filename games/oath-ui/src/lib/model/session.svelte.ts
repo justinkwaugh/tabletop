@@ -851,6 +851,11 @@ export class OathGameSession extends GameSession<OathProjectedState, HydratedOat
         this.selection.set('option', play)
     }
 
+    /** R-5.1.4.IV — the R-6.1 Conspiracy play's take step is open; its heading heads the panel. */
+    get adviserConspiracyStepOpen(): boolean {
+        return this.adviserCardId !== undefined && this.adviserPlay === SearchPlay.Conspiracy
+    }
+
     /** R-5.1.4.IV — the players an R-6.1 Conspiracy play may take from. */
     get adviserConspiracyTargets(): string[] {
         const playerId = this.liveTurnSeatId

@@ -268,6 +268,13 @@ export type TableName =
     | 'flipConspiracyNoTake'
     | 'conspiracyTiles'
     | 'conspiracyTilesTwo'
+    | 'conspiracyTilesNone'
+    | 'searchConspiracyTiles'
+    | 'searchConspiracyTilesTwo'
+    | 'searchConspiracyTilesNone'
+    | 'askInquisitorTiles'
+    | 'askInquisitorTilesTwo'
+    | 'askInquisitorTilesNone'
     | 'campaignTwoDefenders'
     | 'heldAttack'
     | 'heldAttackKept'
@@ -4477,14 +4484,26 @@ function flipConspiracyTable(): PlayedTable {
     )
 }
 
+/** Where the Conspiracy's take step opens: a facedown adviser played (R-6.1), a Search keep, Inquisitor's find. */
+type TakeEntry = 'facedown' | 'search' | 'inquisitor'
+
 /**
- * R-6.1, R-5.1.4.IV: Dana turns her facedown Conspiracy faceup with 1 secret and a Nomad and an Order
- * adviser faceup. Rhys, an Exile with Nomad and Order advisers, stands at her site holding the Grand
- * Scepter, the People's Favor (3 favor) and the Darkest Secret (3 secrets). With `ann`, Ann, the
- * Chancellor, stands there too with advisers matching two of Dana's, holding the Brass Horse.
+ * R-5.1.4.IV: Dana plays the Conspiracy with 1 secret and a Nomad and an Order adviser faceup:
+ * turned faceup from her advisers (`facedown`), kept from a Search beside Tutor (`search`), or found
+ * by her Inquisitor among Rhys's advisers (`inquisitor`). Rhys, an Exile with Nomad and Order
+ * advisers, stands at her site holding the Grand Scepter, the People's Favor (3 favor) and the
+ * Darkest Secret (3 secrets). Scene `two`: Ann, the Chancellor, stands there too with advisers
+ * matching two of Dana's, holding the Brass Horse. Scene `none`: Dana's second adviser is a Hearth
+ * card, so only one matches Rhys's, and Ann stands there matching two but holding nothing.
  */
-function conspiracyTilesTable(ann: boolean): PlayedTable {
+function conspiracyTilesTable(scene: 'one' | 'two' | 'none', entry: TakeEntry): PlayedTable {
     const [home] = mapSlotsFor(Region.Cradle)
+    const none = scene === 'none'
+    const conspiracy = { cardId: 'vision.conspiracy', faceUp: false }
+    const danaAdvisers = [
+        faceup('denizen.nomad.elders'),
+        faceup(none ? 'denizen.hearth.wayside-inn' : 'denizen.order.longbows')
+    ]
     const state = testState(
         [
             testPlayer({
@@ -4492,30 +4511,41 @@ function conspiracyTilesTable(ann: boolean): PlayedTable {
                 color: Color.Red,
                 siteId: home,
                 secrets: 1,
-                advisers: [
-                    { cardId: 'vision.conspiracy', faceUp: false },
-                    faceup('denizen.nomad.elders'),
-                    faceup('denizen.order.longbows')
-                ]
+                advisers: entry === 'facedown' ? [conspiracy, ...danaAdvisers] : danaAdvisers,
+                ...(entry === 'search'
+                    ? { handIds: ['vision.conspiracy', 'denizen.arcane.tutor'] }
+                    : {})
             }),
             testPlayer({
                 playerId: 'rhys',
                 color: Color.Blue,
                 siteId: home,
                 relicIds: ['relic.grand-scepter'],
-                advisers: [faceup('denizen.nomad.lancers'), faceup('denizen.order.captains')]
+                advisers: [
+                    ...(entry === 'inquisitor' ? [conspiracy] : []),
+                    faceup('denizen.nomad.lancers'),
+                    faceup('denizen.order.captains')
+                ]
             }),
             testPlayer({
                 playerId: 'ann',
                 color: Color.Purple,
                 status: PlayerStatus.Chancellor,
-                siteId: ann ? home : mapSlotId(Region.Provinces, 0),
-                relicIds: ['relic.brass-horse'],
-                advisers: [faceup('denizen.nomad.convoys'), faceup('denizen.order.wrestlers')]
+                siteId: scene === 'one' ? mapSlotId(Region.Provinces, 0) : home,
+                relicIds: none ? [] : ['relic.brass-horse'],
+                advisers: [
+                    faceup('denizen.nomad.convoys'),
+                    faceup(none ? 'denizen.hearth.awaited-return' : 'denizen.order.wrestlers')
+                ]
             })
         ],
         {
-            machineState: MachineState.ActPhase,
+            machineState:
+                entry === 'facedown'
+                    ? MachineState.ActPhase
+                    : entry === 'search'
+                      ? MachineState.Searching
+                      : MachineState.PowerQuestion,
             chancellorPlayerId: 'ann',
             map: allMapSlots(),
             siteCards: fixtureSitesOnTheBoard(),
@@ -4524,6 +4554,23 @@ function conspiracyTilesTable(ann: boolean): PlayedTable {
                 { [Banner.PeoplesFavor]: 'rhys', [Banner.DarkestSecret]: 'rhys' },
                 3
             ),
+            ...(entry === 'inquisitor'
+                ? {
+                      pendingQuestions: {
+                          queue: [
+                              {
+                                  kind: PowerQuestionKind.PlayOrDiscardConspiracy,
+                                  cardId: INQUISITOR,
+                                  askedPlayerId: 'dana',
+                                  holderPlayerId: 'rhys',
+                                  index: 0
+                              }
+                          ],
+                          askingPlayerId: 'dana',
+                          resumeMachineState: MachineState.ActPhase
+                      }
+                  }
+                : {}),
             // R-6.6 — the Reliquary's facedown relics, which the Grand Scepter's holder may peek at.
             vault: testVaultWithRelics(
                 Object.fromEntries(
@@ -5941,8 +5988,15 @@ const TABLES: Record<TableName, () => PlayedTable | Promise<PlayedTable>> = {
     searchTollByRhys: searchTollByRhysTable,
     searchConspiracy: searchConspiracyTable,
     searchConspiracyNoTake: searchConspiracyNoTakeTable,
-    conspiracyTiles: () => conspiracyTilesTable(false),
-    conspiracyTilesTwo: () => conspiracyTilesTable(true),
+    conspiracyTiles: () => conspiracyTilesTable('one', 'facedown'),
+    conspiracyTilesTwo: () => conspiracyTilesTable('two', 'facedown'),
+    conspiracyTilesNone: () => conspiracyTilesTable('none', 'facedown'),
+    searchConspiracyTiles: () => conspiracyTilesTable('one', 'search'),
+    searchConspiracyTilesTwo: () => conspiracyTilesTable('two', 'search'),
+    searchConspiracyTilesNone: () => conspiracyTilesTable('none', 'search'),
+    askInquisitorTiles: () => conspiracyTilesTable('one', 'inquisitor'),
+    askInquisitorTilesTwo: () => conspiracyTilesTable('two', 'inquisitor'),
+    askInquisitorTilesNone: () => conspiracyTilesTable('none', 'inquisitor'),
     searchPlayTo: searchPlayToTable,
     // R-5.1.4.I, Crop Rotation — Dana searched with Crop Rotation at the full Plains, holding the People's Favor.
     searchFullSite: () => searchFullSiteTable(),

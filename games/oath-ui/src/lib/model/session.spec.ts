@@ -520,9 +520,8 @@ describe('R-6.1, R-5.1.4.IV — turning the Conspiracy faceup with no one to tak
             {
                 kind: 'words',
                 parts: [
-                    { kind: 'text', text: 'Needs 2 advisers matching ' },
-                    { kind: 'seat', playerId: 'ann', possessive: true },
-                    { kind: 'text', text: '; you have 1.' }
+                    { kind: 'seat', playerId: 'ann', possessive: false },
+                    { kind: 'text', text: ': you need 2 advisers matching theirs; you have 1.' }
                 ]
             }
         ])

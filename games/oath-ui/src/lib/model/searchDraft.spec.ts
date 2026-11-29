@@ -233,7 +233,7 @@ describe('R-5.1.4.IV — the Conspiracy kept from a Search offers its take', () 
         return { draft: session.search, sent }
     }
 
-    it('with no one to take from, the take step says why, and "Take nothing" plays it with no take', async () => {
+    it('with no one to take from, the take step says why, and "Play it" plays it with no take', async () => {
         const { draft, sent } = await withRival({ relicIds: [] })
         draft.keep(CONSPIRACY)
         await draft.choosePlacement({ play: SearchPlay.Conspiracy })
@@ -244,7 +244,7 @@ describe('R-5.1.4.IV — the Conspiracy kept from a Search offers its take', () 
                 kind: 'words',
                 parts: [
                     { kind: 'seat', playerId: 'ann', possessive: false },
-                    { kind: 'text', text: ' holds no relic or banner.' }
+                    { kind: 'text', text: ': holds no relic or banner.' }
                 ]
             }
         ])

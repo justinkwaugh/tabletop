@@ -2,9 +2,7 @@
     import { CardKind, IMPERIAL_WARBANDS, powerKey, SearchPlay } from '@tabletop/oath'
     import TokenText from '$lib/components/TokenText.svelte'
     import PowerChoicePicker from '$lib/components/PowerChoicePicker.svelte'
-    import ConspiracyTakeButtons from '$lib/components/ConspiracyTakeButtons.svelte'
-    import ConspiracyTakePicker from '$lib/components/ConspiracyTakePicker.svelte'
-    import ConspiracyNoTake from '$lib/components/ConspiracyNoTake.svelte'
+    import ConspiracyTakeStep from '$lib/components/ConspiracyTakeStep.svelte'
     import CardChoiceRow from '$lib/components/CardChoiceRow.svelte'
     import CardImage from '$lib/components/CardImage.svelte'
     import CardLine from '$lib/components/CardLine.svelte'
@@ -35,6 +33,7 @@
     // Rotation lets go first under "Discard first", the Cracked Horn's place and Bracken's piles
     // under "To", and a card that adds to the play (Wild Cry) as a row above the confirm. On a
     // phone Bracken's piles run under the card: the column beside it is too narrow for them.
+    // R-5.1.4.IV — the Conspiracy's play is its take step alone, the small card in its heading.
     let { cardId, placements }: { cardId: string; placements: AdviserPlacement[] } = $props()
 
     let gameSession = getGameSession()
@@ -67,7 +66,7 @@
     let piles = $derived(gameSession.adviserDiscardPiles)
     let pilePicked = $derived(place !== 'pile' && !('cardId' in place) ? place : undefined)
     let pilesUnder = $derived(layout.narrow && piles.length > 0)
-    // R-5.1.4.IV — the Conspiracy's play moves straight to its take, which ends with its own two answers.
+    // R-5.1.4.IV — the Conspiracy's play moves straight to its take step, which has its own answers.
     let conspiracy = $derived(play === SearchPlay.Conspiracy)
 
     const heading = 'text-[11px] font-semibold uppercase tracking-widest text-oath-heading'
@@ -117,18 +116,50 @@
     </div>
 {/snippet}
 
-{#snippet confirm()}
-    {#if conspiracy}
-        <ConspiracyTakeButtons
-            prize={gameSession.adviserConspiracyPrizes[
-                gameSession.adviserConspiracyPrizeIndex ?? -1
-            ]?.prize}
-            takeReason={reason}
-            withoutTakeReason={gameSession.adviserPlayWithoutTakeReason}
-            ontake={() => gameSession.confirmAdviserPlay()}
-            onwithout={() => gameSession.confirmAdviserPlayWithoutTake()}
+<!-- A When Played power's picks, and the cards that add to the play once made (Wild Cry). -->
+{#snippet whenPlayed()}
+    {#if gameSession.adviserPlayChoices.length > 0}
+        <p class="text-xs text-oath-text-muted">Choose for its When Played power.</p>
+        <PowerChoicePicker
+            choices={gameSession.adviserPlayChoices}
+            bind:picks={
+                () => gameSession.adviserPlayPicks,
+                (picks) => gameSession.setAdviserPlayPicks(picks)
+            }
+            words={pickerWords(cardId)}
+            banks={gameSession.adviserPlayBanks}
         />
-    {:else if reason}
+    {/if}
+{/snippet}
+
+{#snippet cardRows()}
+    {#if gameSession.adviserCardRows.length > 0}
+        <div class="text-xs">
+            <h4 class="mb-1 {heading}">Cards</h4>
+            <div class="flex flex-col gap-1.5">
+                {#each gameSession.adviserCardRows as power (powerKey(power.cardId, power.powerIndex))}
+                    <CardToggleRow
+                        cardId={power.cardId}
+                        on={gameSession.adviserRowsInUse.some((use) => samePowerUse(use, power))}
+                        disabled={busy}
+                        width={rowWidth}
+                        tagUnder
+                        onclick={() => gameSession.toggleAdviserCardRow(powerUseKey(power))}
+                    >
+                        {#snippet line()}<CardLine
+                                gives={actionCardLine(power.cardId, gameSession.gameState)}
+                                cost={answerCostText(power.cost)}
+                                {warbandColor}
+                            />{/snippet}
+                    </CardToggleRow>
+                {/each}
+            </div>
+        </div>
+    {/if}
+{/snippet}
+
+{#snippet confirm()}
+    {#if reason}
         <p class="text-[11px] text-oath-danger">
             <TokenText text={gameSession.humanizeReason(reason) ?? ''} />
         </p>
@@ -146,170 +177,142 @@
     {/if}
 {/snippet}
 
-<div class="flex flex-col gap-2" data-facedown-play={cardId}>
-    <div class="flex items-start gap-3 max-sm:gap-2">
-        <div
-            class="relative shrink-0 rounded-[5px] ring-2 ring-oath-accent"
-            data-play-card
-            style:width="{cardWidth}px"
+{#if chosen && conspiracy}
+    <div data-facedown-play={cardId}>
+        <ConspiracyTakeStep
+            targets={gameSession.adviserConspiracyTargets}
+            target={gameSession.adviserConspiracyTarget}
+            prizes={gameSession.adviserConspiracyPrizes}
+            prizeIndex={gameSession.adviserConspiracyPrizeIndex}
+            noTake={gameSession.adviserConspiracyNoTake}
+            takeReason={reason}
+            withoutTakeReason={gameSession.adviserPlayWithoutTakeReason}
+            answers={complete}
+            ontarget={(id) => gameSession.chooseAdviserConspiracyTarget(id)}
+            onprize={(index) => gameSession.chooseAdviserConspiracyPrize(index)}
+            ontake={() => gameSession.confirmAdviserPlay()}
+            onwithout={() => gameSession.confirmAdviserPlayWithoutTake()}
         >
-            <CardImage {cardId} width={cardWidth} label={name} />
-            <Magnifier preview={{ cardId, label: name }} label={name} />
-        </div>
-        <div class="flex min-w-0 flex-col items-start gap-2" data-play-column>
-            {#if !chosen}
-                <div class="flex flex-col gap-1.5">
-                    {#each placements as option (option.label)}
-                        <MenuChoice
-                            label={withSiteGain(`${option.label}: ${name}`, option.gain)}
-                            disabled={busy}
-                            width={playWidth}
-                            onclick={() => gameSession.chooseAdviserPlay(cardId, option.play)}
-                        >
-                            <span class="inline-flex items-center gap-3"
-                                >{option.label}{#if option.gain}<SiteGain
-                                        gain={option.gain}
-                                    />{/if}</span
-                            >
-                        </MenuChoice>
-                    {/each}
+            {#if gameSession.adviserPlayChoices.length > 0 || gameSession.adviserCardRows.length > 0}
+                <div class="flex flex-col items-start gap-2">
+                    {@render whenPlayed()}
+                    {@render cardRows()}
                 </div>
-            {:else}
-                <!-- The play chosen; Undo takes it back. The Conspiracy's take step follows it alone. -->
-                {#if !conspiracy}
+            {/if}
+        </ConspiracyTakeStep>
+    </div>
+{:else}
+    <div class="flex flex-col gap-2" data-facedown-play={cardId}>
+        <div class="flex items-start gap-3 max-sm:gap-2">
+            <div
+                class="relative shrink-0 rounded-[5px] ring-2 ring-oath-accent"
+                data-play-card
+                style:width="{cardWidth}px"
+            >
+                <CardImage {cardId} width={cardWidth} label={name} />
+                <Magnifier preview={{ cardId, label: name }} label={name} />
+            </div>
+            <div class="flex min-w-0 flex-col items-start gap-2" data-play-column>
+                {#if !chosen}
+                    <div class="flex flex-col gap-1.5">
+                        {#each placements as option (option.label)}
+                            <MenuChoice
+                                label={withSiteGain(`${option.label}: ${name}`, option.gain)}
+                                disabled={busy}
+                                width={playWidth}
+                                onclick={() => gameSession.chooseAdviserPlay(cardId, option.play)}
+                            >
+                                <span class="inline-flex items-center gap-3"
+                                    >{option.label}{#if option.gain}<SiteGain
+                                            gain={option.gain}
+                                        />{/if}</span
+                                >
+                            </MenuChoice>
+                        {/each}
+                    </div>
+                {:else}
+                    <!-- The play chosen; Undo takes it back. -->
                     <p
                         class="rounded-md border border-oath-accent bg-oath-accent-soft px-2.5 py-1.5 text-[15px] font-semibold ring-1 ring-oath-accent max-sm:flex max-sm:min-h-11 max-sm:items-center"
                         data-chosen-play
                     >
                         {chosen.label}
                     </p>
-                {/if}
-                {#if gameSession.playTo}
-                    <PlayToSites playTo={gameSession.playTo} />
-                {/if}
-                {#if gameSession.adviserDiscardFirstOptions.length > 0}
-                    <div class="text-xs">
-                        <h4 class="mb-1 {heading}">Discard first</h4>
+                    {#if gameSession.playTo}
+                        <PlayToSites playTo={gameSession.playTo} />
+                    {/if}
+                    {#if gameSession.adviserDiscardFirstOptions.length > 0}
+                        <div class="text-xs">
+                            <h4 class="mb-1 {heading}">Discard first</h4>
+                            <CardChoiceRow
+                                choices={cardChoices(gameSession.adviserDiscardFirstOptions)}
+                                picked={gameSession.adviserDiscardFirsts}
+                                onpick={(first) => gameSession.tapAdviserDiscardFirst(first)}
+                                {busy}
+                                height={72}
+                            />
+                        </div>
+                    {/if}
+                    {#if gameSession.adviserPlayRoom.needed > 0}
+                        <p class="text-xs text-oath-text-muted">
+                            Over the adviser limit: discard {gameSession.adviserPlayRoom.needed}.
+                        </p>
                         <CardChoiceRow
-                            choices={cardChoices(gameSession.adviserDiscardFirstOptions)}
-                            picked={gameSession.adviserDiscardFirsts}
-                            onpick={(first) => gameSession.tapAdviserDiscardFirst(first)}
+                            choices={cardChoices(gameSession.adviserPlayDiscardable)}
+                            picked={gameSession.adviserPlayDiscards}
+                            onpick={(adviserId) => gameSession.toggleAdviserPlayDiscard(adviserId)}
                             {busy}
                             height={72}
                         />
-                    </div>
-                {/if}
-                {#if gameSession.adviserPlayRoom.needed > 0}
-                    <p class="text-xs text-oath-text-muted">
-                        Over the adviser limit: discard {gameSession.adviserPlayRoom.needed}.
-                    </p>
-                    <CardChoiceRow
-                        choices={cardChoices(gameSession.adviserPlayDiscardable)}
-                        picked={gameSession.adviserPlayDiscards}
-                        onpick={(adviserId) => gameSession.toggleAdviserPlayDiscard(adviserId)}
-                        {busy}
-                        height={72}
-                    />
-                {/if}
-                {#if gameSession.adviserConspiracyTargets.length > 0}
-                    <ConspiracyTakePicker
-                        targets={gameSession.adviserConspiracyTargets}
-                        target={gameSession.adviserConspiracyTarget}
-                        prizes={gameSession.adviserConspiracyPrizes}
-                        prizeIndex={gameSession.adviserConspiracyPrizeIndex}
-                        ontarget={(id) => gameSession.chooseAdviserConspiracyTarget(id)}
-                        onprize={(index) => gameSession.chooseAdviserConspiracyPrize(index)}
-                    />
-                {:else}
-                    <!-- No one here can be taken from: why, where the take would be. -->
-                    <ConspiracyNoTake lines={gameSession.adviserConspiracyNoTake} />
-                {/if}
-                {#if gameSession.adviserPlayChoices.length > 0}
-                    <p class="text-xs text-oath-text-muted">Choose for its When Played power.</p>
-                    <PowerChoicePicker
-                        choices={gameSession.adviserPlayChoices}
-                        bind:picks={
-                            () => gameSession.adviserPlayPicks,
-                            (picks) => gameSession.setAdviserPlayPicks(picks)
-                        }
-                        words={pickerWords(cardId)}
-                        banks={gameSession.adviserPlayBanks}
-                    />
-                {/if}
-                {#if piles.length > 0}
-                    {#if !pilesUnder}{@render pileTo()}{/if}
-                {:else if gameSession.adviserDiscardPlaces.length > 0}
-                    <div>
-                        <h4 class="mb-1 {heading}">To</h4>
-                        <div class="flex flex-col gap-1.5">
-                            <MenuChoice
-                                label="The discard pile"
-                                disabled={busy}
-                                width={placeWidth}
-                                picked={place === 'pile'}
-                                onclick={() => gameSession.setAdviserDiscardPlace('pile')}
-                            >
-                                The discard pile
-                            </MenuChoice>
-                            {#each gameSession.adviserDiscardPlaces as card (powerKey(card.cardId, card.powerIndex))}
+                    {/if}
+                    {@render whenPlayed()}
+                    {#if piles.length > 0}
+                        {#if !pilesUnder}{@render pileTo()}{/if}
+                    {:else if gameSession.adviserDiscardPlaces.length > 0}
+                        <div>
+                            <h4 class="mb-1 {heading}">To</h4>
+                            <div class="flex flex-col gap-1.5">
                                 <MenuChoice
-                                    label="Under the world deck"
+                                    label="The discard pile"
                                     disabled={busy}
                                     width={placeWidth}
-                                    picked={place !== 'pile' &&
-                                        'cardId' in place &&
-                                        samePowerUse(place, card)}
-                                    onclick={() =>
-                                        gameSession.setAdviserDiscardPlace(powerUseKey(card))}
+                                    picked={place === 'pile'}
+                                    onclick={() => gameSession.setAdviserDiscardPlace('pile')}
                                 >
-                                    Under the world deck
+                                    The discard pile
                                 </MenuChoice>
-                            {/each}
+                                {#each gameSession.adviserDiscardPlaces as card (powerKey(card.cardId, card.powerIndex))}
+                                    <MenuChoice
+                                        label="Under the world deck"
+                                        disabled={busy}
+                                        width={placeWidth}
+                                        picked={place !== 'pile' &&
+                                            'cardId' in place &&
+                                            samePowerUse(place, card)}
+                                        onclick={() =>
+                                            gameSession.setAdviserDiscardPlace(powerUseKey(card))}
+                                    >
+                                        Under the world deck
+                                    </MenuChoice>
+                                {/each}
+                            </div>
                         </div>
-                    </div>
-                {/if}
-                {#if gameSession.adviserCardRows.length > 0}
-                    <div class="text-xs">
-                        <h4 class="mb-1 {heading}">Cards</h4>
-                        <div class="flex flex-col gap-1.5">
-                            {#each gameSession.adviserCardRows as power (powerKey(power.cardId, power.powerIndex))}
-                                <CardToggleRow
-                                    cardId={power.cardId}
-                                    on={gameSession.adviserRowsInUse.some((use) =>
-                                        samePowerUse(use, power)
-                                    )}
-                                    disabled={busy}
-                                    width={rowWidth}
-                                    tagUnder
-                                    onclick={() =>
-                                        gameSession.toggleAdviserCardRow(powerUseKey(power))}
-                                >
-                                    {#snippet line()}<CardLine
-                                            gives={actionCardLine(
-                                                power.cardId,
-                                                gameSession.gameState
-                                            )}
-                                            cost={answerCostText(power.cost)}
-                                            {warbandColor}
-                                        />{/snippet}
-                                </CardToggleRow>
-                            {/each}
+                    {/if}
+                    {@render cardRows()}
+                    {#if complete}
+                        <div class="flex flex-col items-start gap-1 max-sm:hidden">
+                            {@render confirm()}
                         </div>
-                    </div>
+                    {/if}
                 {/if}
-                {#if complete}
-                    <div class="flex flex-col items-start gap-1 max-sm:hidden">
-                        {@render confirm()}
-                    </div>
-                {/if}
-            {/if}
+            </div>
         </div>
+        {#if chosen && pilesUnder}{@render pileTo()}{/if}
+        {#if chosen && complete}
+            <!-- On a phone the confirm goes under both, as wide as its words. -->
+            <div class="flex flex-col items-start gap-1 sm:hidden">
+                {@render confirm()}
+            </div>
+        {/if}
     </div>
-    {#if chosen && pilesUnder}{@render pileTo()}{/if}
-    {#if chosen && complete}
-        <!-- On a phone the confirm goes under both, as wide as its words. -->
-        <div class="flex flex-col items-start gap-1 sm:hidden">
-            {@render confirm()}
-        </div>
-    {/if}
-</div>
+{/if}

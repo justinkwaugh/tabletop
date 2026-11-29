@@ -77,7 +77,8 @@ export function conspiracyNoTake(
 }
 
 /**
- * Short facts by cause, as the action grid's: "Needs N …; you have M.", a card's name first.
+ * Short facts by cause: a player's own cause begins with their name ("<Rhys>: you need N …; you
+ * have M."), one of yours is said to you ("You need 1 secret; …"), a card's begins with its name.
  * One line, except where different cards guard different prizes: one line per card.
  */
 function noTakeLines(target: string, refusal: ConspiracyTakeRefusal): ConspiracyNoTakeLine[] {
@@ -89,7 +90,7 @@ function noTakeLines(target: string, refusal: ConspiracyTakeRefusal): Conspiracy
     const text = (value: string): ReasonPart => ({ kind: 'text', text: value })
     switch (refusal.cause) {
         case 'secret':
-            return [words(`Needs 1 secret; you have ${refusal.has}.`)]
+            return [words(`You need 1 secret; you have ${refusal.has}.`)]
         case 'secretCost':
             return [words(`${cardName(refusal.cardId)}: no secret costs.`)]
         case 'match':
@@ -97,14 +98,15 @@ function noTakeLines(target: string, refusal: ConspiracyTakeRefusal): Conspiracy
                 {
                     kind: 'words',
                     parts: [
-                        text(`Needs ${refusal.needs} advisers matching `),
-                        seat(true),
-                        text(`; you have ${refusal.has}.`)
+                        seat(false),
+                        text(
+                            `: you need ${refusal.needs} advisers matching theirs; you have ${refusal.has}.`
+                        )
                     ]
                 }
             ]
         case 'nothingHeld':
-            return [{ kind: 'words', parts: [seat(false), text(' holds no relic or banner.')] }]
+            return [{ kind: 'words', parts: [seat(false), text(': holds no relic or banner.')] }]
         case 'guarded': {
             // Lost Tongue refuses all its holder holds, whichever card the engine met first for a prize.
             if (refusal.guards.some((guard) => guard.cardId === LOST_TONGUE)) {
@@ -139,6 +141,16 @@ function guardLine(guard: ConspiracyTakeGuard): ConspiracyNoTakeLine {
 
 function words(text: string): ConspiracyNoTakeLine {
     return { kind: 'words', parts: [{ kind: 'text', text }] }
+}
+
+/**
+ * R-5.1.4.IV — the take step's heading, before the chips of those who can be taken from: the cost
+ * up front, or that there is no one, the reasons under it.
+ */
+export function conspiracyHeading(targets: readonly string[]): string {
+    return targets.length > 0
+        ? 'Conspiracy: burn 1 secret to take from'
+        : 'Conspiracy: no one to take from'
 }
 
 /** The player whose prizes the take step shows: the one tapped, else the first who can be taken from. */

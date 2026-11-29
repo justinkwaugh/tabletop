@@ -395,7 +395,7 @@ describe('Inquisitor — the Conspiracy: three answers, each pick after the answ
         expect(sent).toHaveBeenLastCalledWith(answer({ play: false }))
     })
 
-    it('"Play it" with no one to take from opens the take step, which says why per player; "Take nothing" plays it', async () => {
+    it('"Play it" with no one to take from opens the take step, which says why per player; "Play it" plays it', async () => {
         const { session, draft, sent } = await found(ARCANE)
         expect(draft.takeTargets).toEqual([])
         await draft.chooseConspiracyPlay(SearchPlay.Conspiracy)
@@ -406,15 +406,14 @@ describe('Inquisitor — the Conspiracy: three answers, each pick after the answ
                 kind: 'words',
                 parts: [
                     { kind: 'seat', playerId: 'ann', possessive: false },
-                    { kind: 'text', text: ' holds no relic or banner.' }
+                    { kind: 'text', text: ': holds no relic or banner.' }
                 ]
             },
             {
                 kind: 'words',
                 parts: [
-                    { kind: 'text', text: 'Needs 2 advisers matching ' },
-                    { kind: 'seat', playerId: 'bo', possessive: true },
-                    { kind: 'text', text: '; you have 0.' }
+                    { kind: 'seat', playerId: 'bo', possessive: false },
+                    { kind: 'text', text: ': you need 2 advisers matching theirs; you have 0.' }
                 ]
             }
         ])

@@ -920,7 +920,7 @@ function describeActionCited(
             (facedown ? ', facedown' : '') +
             discardedFirstClause(action.play, discardFirstCardIdsOf(action)) +
             gaining(meta?.secretsGained ?? 0, meta?.favorGained ?? 0, meta?.favorShort) +
-            conspiracyTakeClause(action.conspiracy, action.playerId, names, viewerId) +
+            conspiracyTakeClause(action.play, action.conspiracy, action.playerId, names, viewerId) +
             whenPlayedClause(meta?.whenPlayed, kept, action.playerId, names, viewerId) +
             (action.secondPlay ? secondPlayed(action.secondPlay) : '')
         )
@@ -1029,7 +1029,7 @@ function describeActionCited(
                 meta?.modifiers,
                 new Set([...named, ...grew, ...rotated, ...horn, ...paid.named])
             ) +
-            conspiracyTakeClause(action.conspiracy, action.playerId, names, viewerId) +
+            conspiracyTakeClause(action.play, action.conspiracy, action.playerId, names, viewerId) +
             whenPlayedClause(
                 meta?.whenPlayed,
                 meta?.playedCardId,
@@ -1177,11 +1177,21 @@ function describeActionCited(
                 tollClauses(meta.tollsPaid, nameOf)
             )
         }
-        // Inquisitor — the Conspiracy it found, played faceup with a take: what it took, from the answer.
-        if (answer.kind === PowerQuestionKind.PlayOrDiscardConspiracy && answer.conspiracy) {
+        // Inquisitor — the Conspiracy it found, played faceup: what it took, from the answer.
+        if (
+            answer.kind === PowerQuestionKind.PlayOrDiscardConspiracy &&
+            answer.play &&
+            answer.facedown !== true
+        ) {
             return (
                 `${cardName(meta.cardId)}: ${describePlay(SearchPlay.Conspiracy)}` +
-                conspiracyTakeClause(answer.conspiracy, action.playerId, names, viewerId)
+                conspiracyTakeClause(
+                    SearchPlay.Conspiracy,
+                    answer.conspiracy,
+                    action.playerId,
+                    names,
+                    viewerId
+                )
             )
         }
         const summary = meta.summary + heldAttackClause(meta.heldAttack)
@@ -1602,22 +1612,26 @@ function unreplacedClause(count: number, returned: boolean): string {
 }
 
 /**
- * R-5.1.4.IV — what a Conspiracy took and from whom, as a taken relic and a seized banner read
- * elsewhere; a take is public, so every viewer reads it. No take, no clause.
+ * R-5.1.4.IV — what a Conspiracy play did after "played the Conspiracy": the secret it burned and
+ * what it took from whom, as a taken relic and a seized banner read elsewhere, or that it took
+ * nothing. A take is public, so every viewer reads it. The row holds no state from before the play,
+ * so a take declined and one with no one to take from read alike. Any other play has no clause.
  */
 function conspiracyTakeClause(
+    play: SearchPlay | undefined,
     conspiracy: ConspiracyPlay | undefined,
     actorId: string,
     names: HistoryNames,
     viewerId: string | undefined
 ): string {
-    if (!conspiracy) return ''
+    if (play !== SearchPlay.Conspiracy) return ''
+    if (!conspiracy) return ' and took nothing'
     const { take, targetPlayerId } = conspiracy
     const taken =
         take.kind === 'relic'
             ? `took ${cardName(take.cardId)}`
             : `seized the ${bannerName(take.banner)}`
-    return `; ${namedNote(`${taken} from ${targetPlayerId}`, actorId, names, viewerId)}`
+    return ` and burned 1 secret; ${namedNote(`${taken} from ${targetPlayerId}`, actorId, names, viewerId)}`
 }
 
 function describeAdviserPlay(play: SearchPlay, card: string): string {

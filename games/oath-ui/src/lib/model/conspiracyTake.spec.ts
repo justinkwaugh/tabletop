@@ -3,6 +3,7 @@ import { Color } from '@tabletop/common'
 import { Banner, OathRevision } from '@tabletop/oath'
 import { testBanners, testPlayer, testState } from '@tabletop/oath/testing'
 import {
+    conspiracyHeading,
     conspiracyNoTake,
     conspiracyPlayOf,
     conspiracyPrizes,
@@ -80,10 +81,10 @@ describe('R-5.1.4.IV — why no one at the site can be taken from, one line per 
         expect(lines(state)).toEqual([])
     })
 
-    it('no faceup secret: "Needs 1 secret; you have 0."', () => {
+    it('no faceup secret: "You need 1 secret; you have 0."', () => {
         const state = scene({ secrets: 0, secretsFacedown: 1 })
         expect(conspiracyTargets(state, 'dana')).toEqual([])
-        expect(lines(state)).toEqual([words(text('Needs 1 secret; you have 0.'))])
+        expect(lines(state)).toEqual([words(text('You need 1 secret; you have 0.'))])
     })
 
     it('Spell Breaker: "Spell Breaker: no secret costs."', () => {
@@ -91,17 +92,17 @@ describe('R-5.1.4.IV — why no one at the site can be taken from, one line per 
         expect(lines(state)).toEqual([words(text('Spell Breaker: no secret costs.'))])
     })
 
-    it('the suit match, with the count: "Needs 2 advisers matching <Rhys>\'s; you have 1."', () => {
+    it('the suit match, with the count: "<Rhys>: you need 2 advisers matching theirs; you have 1."', () => {
         const state = scene({ advisers: faceup([ORDER_A, BEAST]) })
         expect(lines(state)).toEqual([
-            words(text('Needs 2 advisers matching '), seat('rhys', true), text('; you have 1.'))
+            words(seat('rhys', false), text(': you need 2 advisers matching theirs; you have 1.'))
         ])
     })
 
-    it('nothing held: "<Rhys> holds no relic or banner."', () => {
+    it('nothing held: "<Rhys>: holds no relic or banner."', () => {
         const state = scene({}, { relicIds: [] })
         expect(lines(state)).toEqual([
-            words(seat('rhys', false), text(' holds no relic or banner.'))
+            words(seat('rhys', false), text(': holds no relic or banner.'))
         ])
     })
 
@@ -137,12 +138,12 @@ describe('R-5.1.4.IV — why no one at the site can be taken from, one line per 
         const state = scene({ advisers: faceup([ORDER_A, BEAST]) })
         state.getPlayerState('ann').siteId = 'c1'
         expect(lines(state)).toEqual([
-            words(text('Needs 2 advisers matching '), seat('rhys', true), text('; you have 1.')),
-            words(text('Needs 2 advisers matching '), seat('ann', true), text('; you have 1.'))
+            words(seat('rhys', false), text(': you need 2 advisers matching theirs; you have 1.')),
+            words(seat('ann', false), text(': you need 2 advisers matching theirs; you have 1.'))
         ])
         const broke = scene({ secrets: 0 })
         broke.getPlayerState('ann').siteId = 'c1'
-        expect(lines(broke)).toEqual([words(text('Needs 1 secret; you have 0.'))])
+        expect(lines(broke)).toEqual([words(text('You need 1 secret; you have 0.'))])
     })
 
     it('when anyone here can be taken from, only they are targets and no line is said', () => {
@@ -217,6 +218,38 @@ describe('R-5.1.4.IV — why no one at the site can be taken from, one line per 
         expect(
             conspiracyTargets(scene({}, { advisers: faceup([ORDER_C, TONGUE]) }), 'dana')
         ).toEqual([])
+    })
+})
+
+describe('R-5.1.4.IV — the take step’s heading: the cost and whom from, or that no one can be', () => {
+    it('one player to take from: "Conspiracy: burn 1 secret to take from", then their chip', () => {
+        const state = scene()
+        expect(conspiracyTargets(state, 'dana')).toEqual(['rhys'])
+        expect(conspiracyHeading(conspiracyTargets(state, 'dana'))).toBe(
+            'Conspiracy: burn 1 secret to take from'
+        )
+    })
+
+    it('two players: the same words, then both chips', () => {
+        const state = scene()
+        state.getPlayerState('ann').siteId = 'c1'
+        expect(conspiracyTargets(state, 'dana')).toEqual(['rhys', 'ann'])
+        expect(conspiracyHeading(conspiracyTargets(state, 'dana'))).toBe(
+            'Conspiracy: burn 1 secret to take from'
+        )
+    })
+
+    it('no one: "Conspiracy: no one to take from", the reasons under it', () => {
+        const state = scene({ advisers: faceup([ORDER_A, BEAST]) })
+        state.getPlayerState('ann').siteId = 'c1'
+        state.getPlayerState('ann').relicIds = []
+        expect(conspiracyHeading(conspiracyTargets(state, 'dana'))).toBe(
+            'Conspiracy: no one to take from'
+        )
+        expect(lines(state)).toEqual([
+            words(seat('rhys', false), text(': you need 2 advisers matching theirs; you have 1.')),
+            words(seat('ann', false), text(': you need 2 advisers matching theirs; you have 1.'))
+        ])
     })
 })
 

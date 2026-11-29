@@ -2,9 +2,7 @@
     import TokenText from '$lib/components/TokenText.svelte'
     import AnswerButton from '$lib/components/AnswerButton.svelte'
     import CardChoiceRow from '$lib/components/CardChoiceRow.svelte'
-    import ConspiracyTakeButtons from '$lib/components/ConspiracyTakeButtons.svelte'
-    import ConspiracyTakePicker from '$lib/components/ConspiracyTakePicker.svelte'
-    import ConspiracyNoTake from '$lib/components/ConspiracyNoTake.svelte'
+    import ConspiracyTakeStep from '$lib/components/ConspiracyTakeStep.svelte'
     import MenuChoice from '$lib/components/MenuChoice.svelte'
     import QuestionForm from '$lib/components/QuestionForm.svelte'
     import { SearchPlay } from '@tabletop/oath'
@@ -33,75 +31,71 @@
 </script>
 
 <!-- The take and the adviser to discard come after the play that needs them, as a Search's do;
-     Undo steps back to the three answers. -->
-<QuestionForm cardId={CONSPIRACY}>
-    {#snippet line()}{#if step === SearchPlay.Conspiracy}The Conspiracy: take a relic or banner?{:else if step === SearchPlay.Adviser}Discard
-            1 adviser.{:else}The Conspiracy: how do you play it?{/if}{/snippet}
-    {#if step === undefined}
-        <div class="flex flex-wrap gap-1.5">
-            {#each draft.conspiracyPlays as play (play)}
-                <MenuChoice
-                    label={LABELS[play]}
-                    disabled={busy}
-                    {width}
-                    onclick={() => draft.chooseConspiracyPlay(play)}
-                >
-                    {LABELS[play]}
-                </MenuChoice>
-            {/each}
-        </div>
-    {:else if step === SearchPlay.Conspiracy}
-        <!-- R-5.1.4.IV — the take, or why there is none; its two answers send the play. -->
-        <div class="mb-2 flex flex-col items-start gap-2">
-            {#if draft.takeTargets.length > 0}
-                <ConspiracyTakePicker
-                    targets={draft.takeTargets}
-                    target={draft.takeTarget}
-                    prizes={draft.takePrizes}
-                    prizeIndex={draft.takePrizeIndex}
-                    ontarget={(id) => draft.chooseTakeTarget(id)}
-                    onprize={(index) => draft.chooseTakePrize(index)}
-                />
-            {:else}
-                <ConspiracyNoTake lines={draft.takeNoTake} />
-            {/if}
-            <ConspiracyTakeButtons
-                prize={draft.takePrize}
-                takeReason={draft.conspiracyRefusedBecause}
-                withoutTakeReason={draft.withoutTakeRefusedBecause}
-                ontake={() => draft.playConspiracy()}
-                onwithout={() => draft.playConspiracyWithoutTake()}
-            />
-        </div>
-    {:else}
-        <!-- R-5.1.4.II — at the adviser limit it goes down over a discarded adviser. -->
-        <div class="mb-2">
-            <CardChoiceRow
-                choices={cardChoices(draft.conspiracyDiscards)}
-                picked={draft.conspiracyDiscard ? [draft.conspiracyDiscard] : []}
-                onpick={(cardId) =>
-                    draft.chooseConspiracyDiscard(toggleSingle(draft.conspiracyDiscard, cardId))}
-                {busy}
-                height={80}
-                discard
-            />
-        </div>
-        <!-- "Play" once the adviser is picked; a red line only when the engine refuses it. -->
-        {#if refused}
-            <p class="mb-2 text-[11px] text-oath-danger">
-                <TokenText text={gameSession.humanizeReason(refused) ?? ''} />
-            </p>
-        {:else if draft.conspiracyStepComplete}
-            <div class="flex flex-wrap gap-2" data-answer-row>
-                <AnswerButton
-                    primary
-                    width={confirmWidth}
-                    disabled={busy}
-                    onclick={() => draft.playConspiracy()}
-                >
-                    Play
-                </AnswerButton>
+     Undo steps back to the three answers. The take is its own step, the small card in its heading. -->
+{#if step === SearchPlay.Conspiracy}
+    <!-- R-5.1.4.IV — the take, or why there is none; its answers send the play. -->
+    <ConspiracyTakeStep
+        targets={draft.takeTargets}
+        target={draft.takeTarget}
+        prizes={draft.takePrizes}
+        prizeIndex={draft.takePrizeIndex}
+        noTake={draft.takeNoTake}
+        takeReason={draft.conspiracyRefusedBecause}
+        withoutTakeReason={draft.withoutTakeRefusedBecause}
+        ontarget={(id) => draft.chooseTakeTarget(id)}
+        onprize={(index) => draft.chooseTakePrize(index)}
+        ontake={() => draft.playConspiracy()}
+        onwithout={() => draft.playConspiracyWithoutTake()}
+    />
+{:else}
+    <QuestionForm cardId={CONSPIRACY}>
+        {#snippet line()}{#if step === SearchPlay.Adviser}Discard 1 adviser.{:else}The Conspiracy:
+                how do you play it?{/if}{/snippet}
+        {#if step === undefined}
+            <div class="flex flex-wrap gap-1.5">
+                {#each draft.conspiracyPlays as play (play)}
+                    <MenuChoice
+                        label={LABELS[play]}
+                        disabled={busy}
+                        {width}
+                        onclick={() => draft.chooseConspiracyPlay(play)}
+                    >
+                        {LABELS[play]}
+                    </MenuChoice>
+                {/each}
             </div>
+        {:else}
+            <!-- R-5.1.4.II — at the adviser limit it goes down over a discarded adviser. -->
+            <div class="mb-2">
+                <CardChoiceRow
+                    choices={cardChoices(draft.conspiracyDiscards)}
+                    picked={draft.conspiracyDiscard ? [draft.conspiracyDiscard] : []}
+                    onpick={(cardId) =>
+                        draft.chooseConspiracyDiscard(
+                            toggleSingle(draft.conspiracyDiscard, cardId)
+                        )}
+                    {busy}
+                    height={80}
+                    discard
+                />
+            </div>
+            <!-- "Play" once the adviser is picked; a red line only when the engine refuses it. -->
+            {#if refused}
+                <p class="mb-2 text-[11px] text-oath-danger">
+                    <TokenText text={gameSession.humanizeReason(refused) ?? ''} />
+                </p>
+            {:else if draft.conspiracyStepComplete}
+                <div class="flex flex-wrap gap-2" data-answer-row>
+                    <AnswerButton
+                        primary
+                        width={confirmWidth}
+                        disabled={busy}
+                        onclick={() => draft.playConspiracy()}
+                    >
+                        Play
+                    </AnswerButton>
+                </div>
+            {/if}
         {/if}
-    {/if}
-</QuestionForm>
+    </QuestionForm>
+{/if}
