@@ -117,7 +117,7 @@ The map layer (fills, costs, names, letters) sits beneath the railroad cubes and
 
 ## Verification scenarios
 
-Each scenario names its starting state, input and expected result. Each is automated as a named fixture at desktop (1440 px) and phone (390 px, touch) unless marked manual.
+Each scenario names its starting state, input and expected result; the figures are examples, not fixtures. Where each runs: 10, 11, 14, 16 and 17 in Playwright on the harness scenarios (`tests/scenarios.spec.ts`), 13 in `tests/history.spec.ts`, 15 in `tests/phone.spec.ts` (390 × 844, touch, and 375 px), 5 to 9 in the smoke test (`tests/play.spec.ts`) and the session specs, and 1 to 4 and 12 in the session and view specs under `src/lib`. The manual parts are marked.
 
 1. **Opening auction.** PA auction opened by Dana: Dana $8, Rhys $10, Ann passed, Tovah to act with $30. Expected: PA certificate; seats Dana, Rhys, Ann, Tovah with Tovah lifted and Ann stamped PASSED; "Opened by Dana · Minimum bid $7"; "Up next" B&O, C&O, NYC; stepper at $11, capped at $30; no Undo; PA ledger gold. Other seats see the panel without stepper or Pass.
 2. **Choose a Decision.** Capitalization at End, Development one short of End, Expansion at 2 of 5. Expected: Capitalization greyed "At End", Development "→ End", Expansion "→ 3 of 5"; no rings.
