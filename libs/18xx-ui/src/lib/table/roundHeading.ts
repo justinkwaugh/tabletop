@@ -134,10 +134,12 @@ export function currentRoundHeading(
     if (!state.stockRound.completed) return stockRoundHeading(state.stockRound.number)
     const titleRound = titleRounds.find((round) => round.inProgress(state))
     const position = roundPosition(state)
+    // A closed stock round heads play until its operating set starts, as it heads the history.
+    if (!titleRound && !position.setUnderWay) return stockRoundHeading(position.stock)
     const heading = titleRound
         ? titleRoundHeading(titleRound, position)
         : operatingRoundHeading(position.set, position.round, undefined, position.part)
-    if (titleRound?.followsStockRound && !position.setUnderWay) return heading
+    if (!position.setUnderWay) return heading
     const set = state.operatingSet
     assertExists(set, 'An operating round belongs to a set')
     return set.roundCount !== undefined && set.roundCount > 1
