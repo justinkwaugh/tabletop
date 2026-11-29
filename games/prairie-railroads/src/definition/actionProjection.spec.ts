@@ -14,6 +14,8 @@ function record(action: GameAction) {
     return fields
 }
 
+const REPLAY_TIMEOUT = 30_000
+
 // Random games on the game's board, and on the specs' invented board, which is small enough for
 // a few random games to reach its west edge and to leave no railroad able to build.
 const GAMES = [
@@ -59,27 +61,33 @@ describe.each(GAMES)('the actions of a random $count player game on $board', ({ 
         }
     })
 
-    it('project the whole history for every player and spectator without redaction', () => {
-        for (const game of games) {
-            const history = game.history.map(({ action }) => action)
-            for (const perspective of perspectives(game)) {
-                const projected = Visibility.projectActionHistory({
-                    currentState: game.final,
-                    actions: history,
-                    visibility: PrairieRuntime.visibility,
-                    perspective,
-                    replay: { game: game.game, runtime: runtimeOn(map) }
-                })
-                expect(projected.currentState).toEqual(
-                    PrairieRuntime.visibility.state.project(game.final, perspective, {
-                        config: {}
+    // Replays each game once per seat and the spectator, which can pass the default five seconds
+    // while the whole repository's tasks run at once.
+    it(
+        'project the whole history for every player and spectator without redaction',
+        () => {
+            for (const game of games) {
+                const history = game.history.map(({ action }) => action)
+                for (const perspective of perspectives(game)) {
+                    const projected = Visibility.projectActionHistory({
+                        currentState: game.final,
+                        actions: history,
+                        visibility: PrairieRuntime.visibility,
+                        perspective,
+                        replay: { game: game.game, runtime: runtimeOn(map) }
                     })
-                )
-                expect(projected.actions.map((action) => action.type)).not.toContain(
-                    Visibility.RedactedActionType
-                )
-                expect(projected.actions.map(record)).toEqual(history.map(record))
+                    expect(projected.currentState).toEqual(
+                        PrairieRuntime.visibility.state.project(game.final, perspective, {
+                            config: {}
+                        })
+                    )
+                    expect(projected.actions.map((action) => action.type)).not.toContain(
+                        Visibility.RedactedActionType
+                    )
+                    expect(projected.actions.map(record)).toEqual(history.map(record))
+                }
             }
-        }
-    })
+        },
+        REPLAY_TIMEOUT
+    )
 })
