@@ -4,10 +4,11 @@ import {
     type HydratedWabashGameState,
     type WabashGameState
 } from '@tabletop/wabash-cannonball'
-import { DefaultColorizer } from '@tabletop/frontend-components'
 import { mountDynamicComponent } from '@tabletop/frontend-components/utils/dynamicComponent'
 import GameTable from '../components/GameTable.svelte'
 import { WabashGameSession } from '$lib/model/session.svelte.js'
+import { WabashColorizer } from './colorizer.js'
+import { WabashSeatPalette } from './seatPalette.js'
 import '../../app.css'
 
 export const WabashUiRuntime: GameUIRuntime<WabashGameState, HydratedWabashGameState> = {
@@ -18,5 +19,6 @@ export const WabashUiRuntime: GameUIRuntime<WabashGameState, HydratedWabashGameS
         mount: mountDynamicComponent
     },
     sessionClass: WabashGameSession,
-    colorizer: new DefaultColorizer()
+    colorizer: new WabashColorizer(),
+    playerColorPalette: WabashSeatPalette
 }

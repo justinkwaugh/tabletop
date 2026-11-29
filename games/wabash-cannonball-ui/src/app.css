@@ -27,6 +27,51 @@
     --color-secondary-900: #0c4a6e;
 }
 
+/* Wabash Cannonball's palette. Components name these tokens, never a raw colour. The scope plugin
+   in postcss.config.js rewrites `:root` to the title root, `[data-game-ui="wabash-cannonball"]`.
+   Gold marks anything selectable. The development cube's purple is kept apart from every seat
+   colour, and the purple seat is drawn lilac. */
+:root {
+    --wc-ink: #1f2a36;
+    --wc-ink-soft: #38424d;
+    --wc-muted: #66717d;
+    --wc-line: #c9d0d6;
+    --wc-table: #e7ebee;
+    --wc-panel: #ffffff;
+    --wc-pill: #f3f5f7;
+    --wc-paper: #f7f6f1;
+    --wc-board-frame: #dde2e6;
+    --wc-disabled: #9aa3ab;
+    --wc-disabled-fill: #f2f4f5;
+    --wc-hex-line: #9aa3ab;
+    --wc-hex-letter: #6b7680;
+    --wc-hex-figure: #7c858d;
+    --wc-hex-divider: #b7bec4;
+    --wc-farm: #efe8d2;
+    --wc-timber: #d5e3cc;
+    --wc-mine: #d3dbe6;
+    --wc-city: #ffffff;
+    --wc-industrial: #e6ddd3;
+    --wc-chicago: #e4e4e4;
+    --wc-gold: #e0a000;
+    --wc-gold-fill: #fff4d6;
+    --wc-stamp: #8a1c12;
+    --wc-tan: #c8a97e;
+    --wc-tan-line: #6e5a3c;
+    --wc-development: #7a1fa2;
+    --wc-on-railroad: #ffffff;
+    --wc-on-co: #1f2a36;
+    --wc-railroad-pa: #c62828;
+    --wc-railroad-bo: #1f4fa8;
+    --wc-railroad-nyc: #2e7d32;
+    --wc-railroad-co: #f5d30f;
+    --wc-railroad-wabash: #1b1b1b;
+    --wc-start-pa: #efc2c2;
+    --wc-start-bo: #c0cde6;
+    --wc-start-nyc: #c4dac5;
+    --wc-start-co: #fcf2bb;
+}
+
 @source "../node_modules/flowbite-svelte/dist";
 @source "../node_modules/flowbite-svelte-icons/dist";
 @source "../../../libs/frontend-components/src/**/*.{html,js,svelte,ts}";

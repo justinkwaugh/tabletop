@@ -15,6 +15,8 @@ export default defineProject(
             alias: { $lib: fileURLToPath(new URL('./src/lib', import.meta.url)) }
         },
         test: {
+            // The palette spec reads the title's tokens from app.css as raw text.
+            css: { include: [/app\.css/] },
             environment: fileURLToPath(
                 new URL('../../config/config-vitest/clientRunesEnvironment.ts', import.meta.url)
             )

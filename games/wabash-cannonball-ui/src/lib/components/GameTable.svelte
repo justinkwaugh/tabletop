@@ -1,10 +1,18 @@
 <script lang="ts">
     import { untrack } from 'svelte'
-    import type { GameSession } from '@tabletop/frontend-components'
+    import {
+        DefaultTableLayout,
+        DefaultTabs,
+        GameChat,
+        HistoryControls,
+        type GameSession
+    } from '@tabletop/frontend-components'
     import { assert } from '@tabletop/common'
     import type { HydratedWabashGameState, WabashGameState } from '@tabletop/wabash-cannonball'
     import { WabashGameSession } from '$lib/model/session.svelte'
     import { setGameSession } from '$lib/model/sessionContext.svelte'
+    import Header from './Header.svelte'
+    import WaitingView from './WaitingView.svelte'
 
     let { gameSession }: { gameSession: GameSession<WabashGameState, HydratedWabashGameState> } =
         $props()
@@ -19,4 +27,96 @@
     )
 </script>
 
-<div class="wabash-table" data-testid="wabash-table"></div>
+<div class="wabash-table" data-testid="wabash-table">
+    <DefaultTableLayout>
+        {#snippet mobileControlsContent()}
+            <HistoryControls
+                enabledColor="text-[var(--wc-ink)]"
+                disabledColor="text-[var(--wc-disabled)]"
+                borderClass="border-[var(--wc-ink)] border-b-2"
+            />
+        {/snippet}
+        {#snippet sideContent()}
+            <div class="max-sm:hidden">
+                <HistoryControls
+                    enabledColor="text-[var(--wc-ink)]"
+                    disabledColor="text-[var(--wc-disabled)]"
+                    borderClass="rounded-lg border-2 border-[var(--wc-ink)]"
+                />
+            </div>
+            <DefaultTabs
+                playersTitle="Players"
+                activeTabClass="py-1 px-3 bg-[var(--wc-ink)] border-2 border-transparent rounded-lg text-[var(--wc-panel)] font-semibold"
+                inactiveTabClass="text-[var(--wc-ink)] py-1 px-3 rounded-lg border-2 border-transparent hover:border-[var(--wc-ink)] font-semibold"
+            >
+                {#snippet playersPanel()}
+                    <div class="players"></div>
+                {/snippet}
+                {#snippet history()}
+                    <div class="history"></div>
+                {/snippet}
+                {#snippet chat()}
+                    <GameChat
+                        timeColor="text-[var(--wc-muted)]"
+                        bgColor="bg-[var(--wc-panel)]"
+                        inputBgColor="bg-[var(--wc-panel)]"
+                        inputBorderColor="border-[var(--wc-line)]"
+                        borderColor="border-[var(--wc-line)]"
+                    />
+                {/snippet}
+            </DefaultTabs>
+        {/snippet}
+        {#snippet gameContent()}
+            <div class="table-column">
+                <div class="shrink-0">
+                    <Header />
+                    <div class="action-area">
+                        <WaitingView />
+                    </div>
+                </div>
+                <div class="board-frame"></div>
+            </div>
+        {/snippet}
+    </DefaultTableLayout>
+</div>
+
+<style>
+    .wabash-table {
+        background: var(--wc-table);
+        color: var(--wc-ink);
+    }
+
+    .action-area {
+        margin: 0 8px;
+        border: 1.5px solid var(--wc-ink);
+        border-radius: 10px;
+        background: var(--wc-panel);
+    }
+
+    .table-column {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+    }
+
+    .board-frame {
+        position: relative;
+        flex: 1;
+        min-height: 40dvh;
+        overflow: hidden;
+        margin: 8px 8px 0;
+        border-radius: 6px;
+        background: var(--wc-board-frame);
+    }
+
+    @media (max-width: 639px) {
+        .action-area {
+            margin: 0 6px;
+        }
+
+        .board-frame {
+            margin: 6px 6px 0;
+        }
+    }
+</style>
