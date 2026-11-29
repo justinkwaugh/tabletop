@@ -28,6 +28,8 @@ export type SystemPlacement = {
     homeworldOf?: string
 }
 
+// The Bank's board's far left corner on the table.
+export type BankSpot = { x: number; y: number }
 export type TowerPlacement = { color: PyramidColor; size: PyramidSize; x: number; y: number }
 
 export type TableLayout = {
@@ -279,7 +281,8 @@ function bankLayout(
     view: BoardView,
     box: number,
     content: readonly Point[],
-    shapes: readonly Point[][]
+    shapes: readonly Point[][],
+    keep: readonly BankSpot[]
 ) {
     const sizes = [PyramidSize.Small, PyramidSize.Medium, PyramidSize.Large]
     // A turned tower's base reaches further than its side.
@@ -333,24 +336,44 @@ function bankLayout(
         systems.length > 0 ? { left: map.left, near: map.far - depth } : { left: 0, near: 0 }
     const around = boxOf(content)
     const boxes = shapes.map(boxOf)
-    // The best place keeping the least gap, and the best keeping a roomier one.
-    let best = { ...start, fit: -1 }
-    let roomy = { ...start, fit: -1 }
     const clear = (shape: Point[], corner: Box, gap: number) =>
         !shapes.some(
             (other, index) => boxesNear(corner, boxes[index], gap) && convexNear(shape, other, gap)
         )
+    const cornerAt = (left: number, near: number): Box => {
+        const at = onTable(view, left, near)
+        return {
+            left: boxHere.left + at.x - origin.x,
+            right: boxHere.right + at.x - origin.x,
+            near: boxHere.near + at.y - origin.y,
+            far: boxHere.far + at.y - origin.y
+        }
+    }
+    const placedAt = (left: number, near: number) => ({
+        towers: towersAt(left, near),
+        bank: {
+            x: left,
+            y: near,
+            width,
+            depth,
+            outline: roundedRect(left, near, width, depth, BANK_CORNER)
+        },
+        points: shapeOf(left, near)
+    })
+    // A place the Bank is asked to keep, while it is still clear there.
+    for (const spot of keep) {
+        if (clear(shapeOf(spot.x, spot.y), cornerAt(spot.x, spot.y), BANK_GAP)) {
+            return placedAt(spot.x, spot.y)
+        }
+    }
+    // The best place keeping the least gap, and the best keeping a roomier one.
+    let best = { ...start, fit: -1 }
+    let roomy = { ...start, fit: -1 }
     for (let across = 0; across < BANK_TRIES; across++) {
         for (let away = 0; away < BANK_TRIES; away++) {
             const left = start.left - across * BANK_STEP
             const near = start.near + away * BANK_STEP
-            const at = onTable(view, left, near)
-            const corner = {
-                left: boxHere.left + at.x - origin.x,
-                right: boxHere.right + at.x - origin.x,
-                near: boxHere.near + at.y - origin.y,
-                far: boxHere.far + at.y - origin.y
-            }
+            const corner = cornerAt(left, near)
             if (corner.left > around.left || corner.near > around.near) continue
             const fit = fitOf([
                 { x: corner.left, y: corner.near },
@@ -368,17 +391,7 @@ function bankLayout(
     }
     // Room round the Bank where it costs the board next to nothing, as on a wide screen.
     if (roomy.fit >= best.fit * (1 - BANK_ROOM_COST)) best = roomy
-    return {
-        towers: towersAt(best.left, best.near),
-        bank: {
-            x: best.left,
-            y: best.near,
-            width,
-            depth,
-            outline: roundedRect(best.left, best.near, width, depth, BANK_CORNER)
-        },
-        points: shapeOf(best.left, best.near)
-    }
+    return placedAt(best.left, best.near)
 }
 
 // Whether two boxes come within `gap` of each other.
@@ -435,9 +448,11 @@ export function tableLayout(
     view: BoardView,
     wide: boolean,
     // The board's box as width over height, once measured.
-    box?: number
+    box?: number,
+    // Where the Bank should stay, first choice first, wherever it is still clear.
+    keepBank: readonly BankSpot[] = []
 ): TableLayout {
-    const key = JSON.stringify([systems, seats.nearId, seats.farId, view.flat, wide, box])
+    const key = JSON.stringify([systems, seats.nearId, seats.farId, view.flat, wide, box, keepBank])
     const cached = layoutCache.get(key)
     if (cached) {
         // Most recently used last, so the oldest goes first.
@@ -445,7 +460,7 @@ export function tableLayout(
         layoutCache.set(key, cached)
         return cached
     }
-    const layout = layTable(systems, seats, view, wide, box)
+    const layout = layTable(systems, seats, view, wide, box, keepBank)
     layoutCache.set(key, layout)
     if (layoutCache.size > LAYOUT_CACHE_SIZE) {
         layoutCache.delete(layoutCache.keys().next().value as string)
@@ -458,7 +473,8 @@ function layTable(
     seats: Seats,
     view: BoardView,
     wide: boolean,
-    box: number | undefined
+    box: number | undefined,
+    keepBank: readonly BankSpot[]
 ): TableLayout {
     const axes = axesFor(wide)
     const homes = {
@@ -557,7 +573,14 @@ function layTable(
         towers,
         bank,
         points: bankPoints
-    } = bankLayout(placed, view, box ?? (wide ? WIDE_SCREEN : TALL_SCREEN), content, shapes)
+    } = bankLayout(
+        placed,
+        view,
+        box ?? (wide ? WIDE_SCREEN : TALL_SCREEN),
+        content,
+        shapes,
+        keepBank
+    )
     const all = [...content, ...bankPoints]
     const minX = Math.min(...all.map((point) => point.x)) - FRAME_MARGIN
     const maxX = Math.max(...all.map((point) => point.x)) + FRAME_MARGIN

@@ -15,7 +15,7 @@ import {
     type HydratedHomeworldsGameState
 } from '@tabletop/homeworlds'
 import type { HomeworldsGameSession, MoveInterrupter } from '$lib/model/session.svelte.js'
-import { tableLayout, type TableLayout } from '$lib/board/layout.js'
+import { tableLayout, type BankSpot, type TableLayout } from '$lib/board/layout.js'
 import { drawnPieces, type DrawnPiece, liftOf, samePose } from '$lib/board/pieces.js'
 import {
     bothMaps,
@@ -248,8 +248,10 @@ export class BoardAnimator implements MoveInterrupter {
         const seats = { nearId: this.session.nearId, farId: this.session.farId }
         const wide = this.session.wideMap
         const box = this.session.boardBox
-        const lay = (systems: HydratedHomeworldsGameState['starMap']['systems']) =>
-            tableLayout(systems, seats, view, wide, box)
+        const lay = (
+            systems: HydratedHomeworldsGameState['starMap']['systems'],
+            keepBank?: readonly BankSpot[]
+        ) => tableLayout(systems, seats, view, wide, box, keepBank)
 
         // Your own move starts from the table as you saw it, with any homeworld you were building.
         const own = kind === 'own-action'
@@ -265,8 +267,10 @@ export class BoardAnimator implements MoveInterrupter {
         const after = drawnPieces(endLayout, toBank)
 
         // The table with room for both: every system of either map, holding what it holds in
-        // either. A step without an action skips it and goes straight to the end.
-        const roomLayout = quick ? endLayout : lay(bothMaps(fromSystems, toSystems))
+        // either. A step without an action skips it and goes straight to the end. The Bank stays
+        // where it was, or goes where it ends, while it is clear there, so it moves once at most.
+        const keepBank = [startLayout.bank, endLayout.bank].map(({ x, y }) => ({ x, y }))
+        const roomLayout = quick ? endLayout : lay(bothMaps(fromSystems, toSystems), keepBank)
         const roomBank = [...new Set([...fromBank, ...toBank])]
         const inRoom = drawnByPlace(roomLayout, quick ? toBank : roomBank)
 
