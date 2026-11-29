@@ -1,6 +1,11 @@
 <script lang="ts">
     import type { MoneyFormat } from '../presentation/money.js'
-    import { isObsoleteTrain, type OperatingResult, type Train } from '@tabletop/18xx'
+    import {
+        isObsoleteTrain,
+        type OperatingResult,
+        type RevenueCenter,
+        type Train
+    } from '@tabletop/18xx'
     import TrainBadge from '../trains/TrainBadge.svelte'
     import SwitchTrack from '../table/SwitchTrack.svelte'
     import { capitalized } from '../presentation/words.js'
@@ -10,7 +15,6 @@
         type PassableStop,
         type RunNames
     } from './routePresentation.js'
-    import type { RevenueCenter } from '@tabletop/18xx'
 
     let {
         money,
@@ -48,7 +52,6 @@
         /** The rolling stock the chosen train could take over, offered under its row. */
         movableAttachments?: readonly Train[]
         onAttach?: (attachmentId: string) => void
-        /** The stops the chosen train's route may run by, each offered under its row. */
         passableStops?: readonly PassableStop[]
         onTogglePass?: (stop: RevenueCenter) => void
         /** What the run's subsidy and its bonus beside its routes are called. */

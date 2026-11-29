@@ -3,6 +3,7 @@ import {
     RouteEvaluation,
     atRunningStep,
     homeStationId,
+    trainRoutesOf,
     type TileRotation,
     type TrainRoute
 } from '@tabletop/18xx'
@@ -112,6 +113,29 @@ describe('runs', () => {
                 .map(({ visit, called }) => [visit.locationId, visit.nodeId, called])
         expect(optional()).toEqual([['K5', 'halt', true]])
         expect(optional([{ locationId: 'K5', nodeId: 'halt' }])).toEqual([['K5', 'halt', false]])
+    })
+
+    it('offers no halt to pass once halts pay nothing (SO-3)', () => {
+        let trainId = ''
+        const game = ryde((state) => {
+            trainId = kit.giveTrain(state, 'IOW', '3+2')
+            state.southernStockRound = true
+        })
+        const evaluation = new RouteEvaluation(atRunningStep(game.state, 'IOW'), RouteRules1860)
+        const route = kit.route(game.state, trainId, home, ['J4', 'K5', 'L6'])
+        expect(evaluation.optionalStops('IOW', route)).toEqual([])
+    })
+
+    it('keeps the stops a recorded run passed in the routes read back from it (RT-2)', () => {
+        let trainId = ''
+        const game = ryde((state) => {
+            trainId = kit.giveTrain(state, 'IOW', '3+2')
+        })
+        const passedStops = [{ locationId: 'K5', nodeId: 'halt' }]
+        const route = { ...kit.route(game.state, trainId, home, ['J4', 'K5', 'L6']), passedStops }
+        const result = evaluate(game.state, [route]).result
+        assertExists(result, 'The run is legal')
+        expect(trainRoutesOf(result)).toEqual([route])
     })
 
     it('passes no large station, and nothing off its route (RT-2)', () => {

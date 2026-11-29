@@ -4,12 +4,12 @@ import {
     type RevenueCenter,
     type RouteBonus,
     type RouteResult,
-    type RouteVisit,
     type RunTrains,
     type TrainRoute
 } from '@tabletop/18xx'
 import type { MapRoute } from '../maps/mapDrawing.js'
 import type { TitlePresentation } from '../session/titlePresentation.js'
+import type { DraftOptionalStop } from '../session/routeEditor.svelte.js'
 
 export const DefaultRouteColors: readonly string[] = [
     '#b24bce',
@@ -101,21 +101,20 @@ export function trainRouteOverlays(
     })
 }
 
-/** A stop the chosen train may run by, as its row in the run table offers the choice. */
 export type PassableStop = {
     stop: RevenueCenter
     label: string
     passed: boolean
-    /** Whether the train calls there; a stop it does not pass may still find no room. */
+    /** A stop it does not pass may still find no room in the train's numbers. */
     called: boolean
 }
 export function passableStops(
-    stops: readonly { visit: RouteVisit; passed: boolean; called: boolean }[],
+    stops: readonly DraftOptionalStop[],
     placeName: (locationId: string) => string,
     townWord: string
 ): PassableStop[] {
     return stops.map(({ visit, passed, called }) => ({
-        stop: { locationId: visit.locationId, nodeId: visit.nodeId },
+        stop: visit,
         label: `${placeName(visit.locationId)} ${isHalt(visit.node) ? 'halt' : townWord}`,
         passed,
         called

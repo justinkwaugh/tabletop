@@ -78,13 +78,16 @@ export const OperatingResult = Type.Object(
 )
 export type OperatingResult = Type.Static<typeof OperatingResult>
 export function trainRoutesOf(result: OperatingResult): TrainRoute[] {
-    return result.routes.map(({ trainId, start, paths, extension, attachmentIds }) => ({
-        trainId,
-        start,
-        paths,
-        ...(extension ? { extension } : {}),
-        ...(attachmentIds ? { attachmentIds } : {})
-    }))
+    return result.routes.map(
+        ({ trainId, start, paths, extension, attachmentIds, passedStops }) => ({
+            trainId,
+            start,
+            paths,
+            ...(extension ? { extension } : {}),
+            ...(attachmentIds ? { attachmentIds } : {}),
+            ...(passedStops ? { passedStops } : {})
+        })
+    )
 }
 export const RouteStep = Type.Object(
     { companyId: Id, result: Type.Optional(OperatingResult) },

@@ -296,6 +296,8 @@ export function exceedsRouteDistance(train: TrainDefinition, trace: MeasuredTrac
     ).length
     return distance > maximum + extraTowns || distance - towns > maximum
 }
+/** A stop along a route its director may choose to pass, and whether the train calls there. */
+export type OptionalStop = { visit: RouteVisit; called: boolean }
 export type RouteEvaluationResult =
     { result: RouteResult; reason?: never } | { result?: never; reason: string }
 export type FleetRouteEvaluation =
@@ -399,14 +401,16 @@ export class RouteEvaluation {
         return typeof definition === 'string' ? { reason: definition } : { definition }
     }
     /**
-     * The stops along a drawn route its train may run by without calling, its director's to
-     * choose, and whether the train calls at each as drawn; none while the route cannot run.
+     * The stops along a drawn route its director may choose to pass, and whether the train calls
+     * at each as drawn; a stop worth nothing to the train is not a choice.
      */
-    optionalStops(companyId: string, route: TrainRoute): { visit: RouteVisit; called: boolean }[] {
+    optionalStops(companyId: string, route: TrainRoute): OptionalStop[] {
         const evaluated = this.evaluateTraced(companyId, route, false)
         if (!evaluated.result) return []
-        const { passable, stops } = evaluated
-        return passable.map((visit) => ({ visit, called: stops.includes(visit) }))
+        const { passable, stops, train } = evaluated
+        return passable
+            .filter((visit) => this.worth(companyId, visit, train).total > 0)
+            .map((visit) => ({ visit, called: stops.includes(visit) }))
     }
     evaluateRoute(companyId: string, route: TrainRoute, complete = true): RouteEvaluationResult {
         const evaluated = this.evaluateTraced(companyId, route, complete)
@@ -440,7 +444,6 @@ export class RouteEvaluation {
               train: TrainDefinition
               /** The stops the train calls at, the optional stops it passes left out. */
               stops: readonly RouteVisit[]
-              /** The stops along the route the train may run by without calling. */
               passable: readonly RouteVisit[]
               /** The tokened-out cities the route runs through. */
               blockedPasses: number
@@ -651,6 +654,10 @@ export class RouteEvaluation {
     private subsidy(companyId: string, visit: RevenueCenter, train: TrainDefinition): number {
         return this.rules.stopSubsidy?.(this.state, companyId, visit, train) ?? 0
     }
+    private worth(companyId: string, visit: RouteVisit, train: TrainDefinition) {
+        const revenue = this.revenue(companyId, visit, train)
+        return { revenue, total: revenue + this.subsidy(companyId, visit, train) }
+    }
     private mayPass(
         companyId: string,
         train: TrainDefinition,
@@ -679,13 +686,9 @@ export class RouteEvaluation {
         const required = visits.filter((visit) => !passable.includes(visit))
         if (exceedsRouteDistance(train, { ...trace, visits: required })) return undefined
         if (required.length === visits.length) return trace
-        const worth = (visit: RouteVisit) => ({
-            revenue: this.revenue(companyId, visit, train),
-            total: this.revenue(companyId, visit, train) + this.subsidy(companyId, visit, train)
-        })
         const candidates = passable
             .filter((visit) => !passed.some((stop) => sameCenter(stop, visit)))
-            .map((visit) => ({ visit, ...worth(visit) }))
+            .map((visit) => ({ visit, ...this.worth(companyId, visit, train) }))
             .filter((candidate) => candidate.total > 0)
             .sort((a, b) => b.total - a.total || b.revenue - a.revenue)
         const chosen = new Set<RouteVisit>(required)
