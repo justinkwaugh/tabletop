@@ -41,7 +41,7 @@ export const TrackRules1846: TrackRules = {
     restriction(state, request) {
         for (const [privateId, locations] of Object.entries(PrivateTrackBlocks))
             if (locations.includes(request.locationId) && privateReservesTrack(state, privateId))
-                return 'This hex is reserved by a player-owned private company.'
+                return 'This hex is reserved by a private company no corporation has bought.'
         return undefined
     },
     borderCost(state, request, edge, cost) {

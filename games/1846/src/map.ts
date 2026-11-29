@@ -66,7 +66,7 @@ for (const [id, hexes] of Object.entries(PrivateTrackBlocks))
             {
                 id,
                 label: id,
-                description: `${id} reserves this hex while player-owned.`,
+                description: `${id} reserves this hex until a corporation buys it.`,
                 privateCompanyId: id
             }
         ]
