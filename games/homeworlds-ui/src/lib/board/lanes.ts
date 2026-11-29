@@ -1,4 +1,7 @@
 import type { Point } from '@tabletop/common'
+import { pieceSize } from '@tabletop/homeworlds'
+import type { SystemPlacement, TableLayout } from './layout.js'
+import { onTable, type BoardView } from './view.js'
 
 // A lane's route on the table: a gentle curve from one system's ring to the other's, bowed round
 // the systems between them and away from the lanes beside it.
@@ -185,4 +188,40 @@ export function laneRoutes(
         placed.add(best.points)
     }
     return routes
+}
+
+// A wormhole between two systems on the table, keyed and run from the lower system id, so the
+// same lane matches between tables laid out in different orders.
+export type Lane = { key: string; from: SystemPlacement; to: SystemPlacement; points: Point[] }
+
+// Systems joined by a wormhole: no star of one the size of a star of the other.
+export function lanesOf(layout: TableLayout): Lane[] {
+    const sizes = (system: SystemPlacement) =>
+        new Set(system.stars.map((star) => pieceSize(star.piece)))
+    const joined: { key: string; from: SystemPlacement; to: SystemPlacement }[] = []
+    layout.systems.forEach((one, index) => {
+        for (const other of layout.systems.slice(index + 1)) {
+            const theirs = sizes(other)
+            if ([...sizes(one)].every((size) => !theirs.has(size))) {
+                const [from, to] = one.id < other.id ? [one, other] : [other, one]
+                joined.push({ key: `${from.id}-${to.id}`, from, to })
+            }
+        }
+    })
+    const routes = laneRoutes(
+        layout.systems,
+        joined.map(({ from, to }) => [from.id, to.id]),
+        [layout.bank.outline]
+    )
+    return joined.map((lane, index) => ({ ...lane, points: routes[index]?.points ?? [] }))
+}
+
+// A lane's route on screen, as an SVG path.
+export function lanePath(view: BoardView, points: readonly Point[]): string {
+    return points
+        .map((point, index) => {
+            const seen = onTable(view, point.x, point.y)
+            return `${index === 0 ? 'M' : 'L'}${seen.x.toFixed(1)} ${seen.y.toFixed(1)}`
+        })
+        .join(' ')
 }

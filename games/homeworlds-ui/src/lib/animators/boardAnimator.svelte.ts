@@ -29,6 +29,7 @@ import {
 import { PYRAMID_BASE } from '$lib/board/pyramid.js'
 import { PLASTIC_INK } from '$lib/board/ink.js'
 import { onTable, type BoardView } from '$lib/board/view.js'
+import { lanePath, lanesOf } from '$lib/board/lanes.js'
 import { setPose } from './svgPose.js'
 
 // A page load, a sync with the server or a switch of view shows the table as it is, unmoved.
@@ -61,6 +62,8 @@ const BLAST = { duration: 0.5, radius: 120, lead: 0.38, second: 0.08 }
 const CUE = 0.92
 // A ship discovering a new star sets off halfway through the star's flight, landing just after it.
 const STAR_CUE = 0.5
+// Pieces set off once the map is halfway through making room for them.
+const ROOM_CUE = 0.5
 // The map closes up from halfway through the last flight.
 const SETTLE_CUE = 0.5
 // A step without an action plays everything at once within QUICK.
@@ -95,7 +98,7 @@ export type Ripple = { id: number; x: number; y: number; ink: string }
 // A move the player taps is acknowledged while the map makes room: the ship rises off the table,
 // ready to fly, and the ring it is bound for lights up in the mark's colour as it grows, then
 // settles back. The ship's flight carries on from where it hovers.
-const ACK = { pulse: 0.5, hover: 16, rise: 0.2 }
+const ACK = { pulse: 0.3, hover: 16, rise: 0.2 }
 // The pieces a catastrophe destroys tremble harder and harder, side to side, until it goes off.
 const TREMBLE = { amplitude: 2.6, shakes: 7 }
 
@@ -114,7 +117,7 @@ export class BoardAnimator implements MoveInterrupter {
         void this.session.gameState
         return new Set<number>()
     })
-    // Whether a move is playing: the lanes and the Bank's counts step aside until it lands.
+    // Whether a move is playing: the Bank's counts step aside until it lands.
     moving = $state(false)
     // The ripples a move's landings leave on the table.
     ripples: readonly Ripple[] = $state([])
@@ -122,6 +125,7 @@ export class BoardAnimator implements MoveInterrupter {
     private readonly parts = new Map<number, Parts>()
     private readonly systemParts = new Map<number, SystemParts>()
     private readonly rippleNodes = new Map<number, SVGEllipseElement>()
+    private readonly laneNodes = new Map<string, SVGGElement>()
     private bankBoard: SVGGElement | undefined
     private readonly listener = (step: Step) => this.onGameStateChange(step)
     private landMove: (() => void) | undefined
@@ -187,6 +191,15 @@ export class BoardAnimator implements MoveInterrupter {
         this.bankBoard = node
         return () => {
             if (this.bankBoard === node) this.bankBoard = undefined
+        }
+    }
+
+    lane(key: string): Attachment<SVGGElement> {
+        return (node) => {
+            this.laneNodes.set(key, node)
+            return () => {
+                if (this.laneNodes.get(key) === node) this.laneNodes.delete(key)
+            }
         }
     }
 
@@ -333,6 +346,7 @@ export class BoardAnimator implements MoveInterrupter {
         this.timeline = timeline
         const touchedPieces: SVGElement[] = []
         const touchedSystems: SVGElement[] = []
+        const touchedLanes: SVGGElement[] = []
         // Nodes given a passing inline style: the ring a tapped move is bound for.
         const styled: SVGElement[] = []
 
@@ -352,6 +366,14 @@ export class BoardAnimator implements MoveInterrupter {
                 parts?.label?.setAttribute('y', String(spot.y))
             }
             for (const node of touchedSystems) node.removeAttribute('opacity')
+            // The lanes as the board draws them at rest.
+            const restingLanes = new Map(lanesOf(endLayout).map((lane) => [lane.key, lane]))
+            for (const node of touchedLanes) {
+                for (const part of node.children) part.removeAttribute('opacity')
+                const key = [...this.laneNodes].find(([, lane]) => lane === node)?.[0]
+                const lane = key === undefined ? undefined : restingLanes.get(key)
+                if (lane) this.writeLane(view, node, lane.points)
+            }
             for (const node of styled) node.removeAttribute('style')
             this.bankBoard?.removeAttribute('transform')
             this.layout = endLayout
@@ -410,7 +432,7 @@ export class BoardAnimator implements MoveInterrupter {
             wave(arrivals, ringCentre(roomLayout.bank.outline))
         )
         const room = roomFor > 0 ? roomFor + latest : 0
-        let cursor = room
+        let cursor = room > 0 ? latest + roomFor * ROOM_CUE : 0
         const flights = new Map<number, { start: number; duration: number; arc: number }>()
         for (const kindOfPiece of quick ? [] : KINDS) {
             const group = tracks.filter((track) => track.kind === kindOfPiece)
@@ -544,6 +566,49 @@ export class BoardAnimator implements MoveInterrupter {
             } else motion.g3 = 1
         }
 
+        // Each lane runs between its rings as they move, fading in to a ring that opens and out
+        // from one that closes.
+        if (this.laneNodes.size > 0) {
+            const routes = [startLayout, roomLayout, endLayout].map(
+                (layout) => new Map(lanesOf(layout).map((lane) => [lane.key, lane.points]))
+            )
+            for (const [key, node] of this.laneNodes) {
+                const [first, middle, last] = routes.map((route) => route.get(key))
+                const a = first ?? middle ?? last
+                if (a === undefined) continue
+                const b = middle ?? a
+                const c = last ?? b
+                const keys = [
+                    { points: a, shown: first ? 1 : 0 },
+                    { points: b, shown: middle ? 1 : 0 },
+                    { points: c, shown: last ? 1 : 0 }
+                ]
+                if (keys.every(({ points }) => points === a) && keys.every(({ shown }) => shown)) {
+                    continue
+                }
+                touchedLanes.push(node)
+                const motion = this.laneMotion(view, node, keys)
+                const middlePoint = a[Math.floor(a.length / 2)]
+                const at = middlePoint
+                    ? onTable(view, middlePoint.x, middlePoint.y)
+                    : { x: 0, y: 0 }
+                if (room > 0) {
+                    timeline.to(
+                        motion,
+                        { g1: 1, duration: roomFor, ease: 'power2.inOut' },
+                        wave(arrivals, at)
+                    )
+                } else motion.g1 = 1
+                if (settle > 0) {
+                    timeline.to(
+                        motion,
+                        { g3: 1, duration: settleFor, ease: 'power2.inOut' },
+                        settleAt + wave(departures, at)
+                    )
+                } else motion.g3 = 1
+            }
+        }
+
         const board = this.bankBoard
         if (board) {
             const write = (g1: number, g3: number) => {
@@ -609,12 +674,66 @@ export class BoardAnimator implements MoveInterrupter {
         const boundRing = bound === undefined ? undefined : this.systemParts.get(bound)?.ring
         if (boundRing) {
             styled.push(boundRing)
-            this.pulse(timeline, boundRing, ackFor)
+            // Bright while the ring grows and until the ship sets off, gone as it lands.
+            const takeoff = acked === undefined ? 0 : (flights.get(acked)?.start ?? 0)
+            this.pulse(timeline, boundRing, Math.max(ackFor, takeoff))
         }
 
         animationContext.afterAnimations(() => {
             if (this.landMove === land) land()
         })
+    }
+
+    // A lane between the three tables, its route moving point by point with the rings it joins.
+    private laneMotion(
+        view: BoardView,
+        node: SVGGElement,
+        keys: { points: readonly Point[]; shown: number }[]
+    ) {
+        const [a, b, c] = keys as [
+            { points: readonly Point[]; shown: number },
+            { points: readonly Point[]; shown: number },
+            { points: readonly Point[]; shown: number }
+        ]
+        const same = a.points.length === b.points.length && b.points.length === c.points.length
+        const state = { g1: 0, g3: 0 }
+        const write = () => {
+            const { g1, g3 } = state
+            const points = same
+                ? a.points.map((point, index) => {
+                      const middle = b.points[index]!
+                      const end = c.points[index]!
+                      return {
+                          x: point.x + (middle.x - point.x) * g1 + (end.x - middle.x) * g3,
+                          y: point.y + (middle.y - point.y) * g1 + (end.y - middle.y) * g3
+                      }
+                  })
+                : g3 > 0.5
+                  ? c.points
+                  : g1 > 0.5
+                    ? b.points
+                    : a.points
+            this.writeLane(view, node, points)
+            const shown = a.shown + (b.shown - a.shown) * g1 + (c.shown - b.shown) * g3
+            // On the path and its dots each, not the group: a group's fade is drawn offscreen.
+            for (const part of node.children) part.setAttribute('opacity', String(shown))
+        }
+        write()
+        return this.progress(state, write)
+    }
+
+    private writeLane(view: BoardView, node: SVGGElement, points: readonly Point[]) {
+        node.querySelector('path')?.setAttribute('d', lanePath(view, points))
+        const ends = node.querySelectorAll('circle')
+        const first = points[0]
+        const last = points.at(-1)
+        for (const [index, end] of [first, last].entries()) {
+            const circle = ends[index]
+            if (circle === undefined || end === undefined) continue
+            const seen = onTable(view, end.x, end.y)
+            circle.setAttribute('cx', String(seen.x))
+            circle.setAttribute('cy', String(seen.y))
+        }
     }
 
     // The ring a ship is bound for lights up in the mark's colour while it grows, then settles back.

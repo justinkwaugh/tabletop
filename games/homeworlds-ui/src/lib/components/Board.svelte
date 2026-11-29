@@ -7,7 +7,7 @@
     import { starName } from '$lib/board/starNames.js'
     import { drawPyramid, PYRAMID_BASE } from '$lib/board/pyramid.js'
     import { BANK_YAW, type SystemPlacement } from '$lib/board/layout.js'
-    import { laneRoutes } from '$lib/board/lanes.js'
+    import { lanePath, lanesOf } from '$lib/board/lanes.js'
     import { roundedOutline, shipFootprint, starFootprint } from '$lib/board/marks.js'
     import type { Point } from '@tabletop/common'
     import Pyramid from './Pyramid.svelte'
@@ -92,26 +92,7 @@
         return `translate(${point.x} ${point.y})`
     }
 
-    // Systems joined by a wormhole: no star of one the size of a star of the other.
-    const lanes = $derived.by(() => {
-        const sizes = (system: SystemPlacement) =>
-            new Set(system.stars.map((star) => pieceSize(star.piece)))
-        const joined: { key: string; from: SystemPlacement; to: SystemPlacement }[] = []
-        layout.systems.forEach((from, index) => {
-            for (const to of layout.systems.slice(index + 1)) {
-                const theirs = sizes(to)
-                if ([...sizes(from)].every((size) => !theirs.has(size))) {
-                    joined.push({ key: `${from.id}-${to.id}`, from, to })
-                }
-            }
-        })
-        const routes = laneRoutes(
-            layout.systems,
-            joined.map(({ from, to }) => [from.id, to.id]),
-            [layout.bank.outline]
-        )
-        return joined.map((lane, index) => ({ ...lane, points: routes[index]?.points ?? [] }))
-    })
+    const lanes = $derived(lanesOf(layout))
 
     const selectedSystem = $derived(
         session.selectedShip === undefined
@@ -130,15 +111,6 @@
             (to.id === source && session.moveTargets.has(from.id))
             ? 'open'
             : 'quiet'
-    }
-
-    function lanePath(points: readonly Point[]): string {
-        return points
-            .map((point, index) => {
-                const seen = onTable(view, point.x, point.y)
-                return `${index === 0 ? 'M' : 'L'}${seen.x.toFixed(1)} ${seen.y.toFixed(1)}`
-            })
-            .join(' ')
     }
 
     const shipsById = $derived(
@@ -314,19 +286,22 @@
         </g>
 
         <!-- Wormholes between connected systems, brightest where the chosen ship can go. -->
-        <g class="lanes" class:away={animator.moving}>
+        <!-- A move carries each lane along with the rings it joins. -->
+        <g class="lanes">
             {#each lanes as lane (lane.key)}
                 {@const mode = laneState(lane.from, lane.to)}
                 {@const ends = [lane.points[0], lane.points.at(-1)]}
-                <path d={lanePath(lane.points)} class="lane {mode}"></path>
-                {#if mode === 'quiet'}
-                    {#each ends as end, index (index)}
-                        {#if end}
-                            {@const seen = onTable(view, end.x, end.y)}
-                            <circle class="lane-end" cx={seen.x} cy={seen.y} r="2.4"></circle>
-                        {/if}
-                    {/each}
-                {/if}
+                <g {@attach animator.lane(lane.key)}>
+                    <path d={lanePath(view, lane.points)} class="lane {mode}"></path>
+                    {#if mode === 'quiet'}
+                        {#each ends as end, index (index)}
+                            {#if end}
+                                {@const seen = onTable(view, end.x, end.y)}
+                                <circle class="lane-end" cx={seen.x} cy={seen.y} r="2.4"></circle>
+                            {/if}
+                        {/each}
+                    {/if}
+                </g>
             {/each}
         </g>
 
@@ -548,19 +523,6 @@
 
     .stack-count.away {
         opacity: 0;
-    }
-
-    /* Each lane fades on its own, a fade of the whole layer being board-sized. */
-    .lanes.away .lane {
-        stroke-opacity: 0;
-    }
-
-    .lanes.away .lane-end {
-        fill-opacity: 0;
-    }
-
-    .lane-end {
-        transition: fill-opacity 0.2s;
     }
 
     .ripples ellipse {
