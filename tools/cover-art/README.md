@@ -1,6 +1,6 @@
 # Cover art
 
-`render-18xx-covers.mjs` renders the catalogue covers of sixteen 18xx titles,
+`render-18xx-covers.mjs` renders the catalogue covers of seventeen 18xx titles,
 `games/<title>-ui/src/lib/images/cover.webp`: a painting, print, map or engraving from Wikimedia
 Commons or the title's public rulebook, under new title lettering. Each cover names the title's
 designers and the artwork.
@@ -17,6 +17,7 @@ source, lettering and colours are in the script's `covers` table.
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1817         | Joseph Pennell, _The Stock Exchange_, etching, 1904 (National Gallery of Art, CC0)                                                                            |
 | 1822         | J. M. W. Turner, _Rain, Steam and Speed – The Great Western Railway_, 1844 (National Gallery, London)                                                         |
+| 1830         | Joseph Keppler, _The Modern Colossus of (Rail) Roads_, _Puck_, 1879, with the fold of the bound volume patched (Library of Congress)                          |
 | 1832         | after an engraving of the _Best Friend of Charleston_, 1830, printed in gilt on cloth (Library of Congress)                                                   |
 | 1833NE       | O. H. Bailey & J. C. Hazen, _City of Fall River, Mass._, 1877, the Fall River Line wharf, with the printed “Mount Hope Bay” painted out (Library of Congress) |
 | 1846         | a letterpress-style poster around a vignette after Currier & Ives, _Lightning Express Trains_, 1874 (Library of Congress)                                     |
@@ -36,6 +37,7 @@ The paintings, prints and map are public domain, and the engravings are as the r
 the script names each source. The fonts are Bodoni Moda, Cinzel, Playfair Display, IM Fell English,
 IM Fell French Canon, Libre Caslon Text, Oswald, Abril Fatface, Alfa Slab One, Rye, Cormorant
 Garamond, Big Shoulders Display, Big Shoulders Stencil Display, Gravitas One, Pinyon Script, Old
-Standard TT, Diplomata SC and Holtwood One SC, all under the SIL Open Font License and taken from
-[google/fonts](https://github.com/google/fonts) at a pinned commit. They are only drawn into the
+Standard TT, Diplomata SC and Holtwood One SC, all under the SIL Open Font License, and Ultra, under
+the Apache License 2.0, all taken from [google/fonts](https://github.com/google/fonts) at a pinned
+commit. They are only drawn into the
 images; none is shipped.

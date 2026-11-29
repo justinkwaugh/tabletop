@@ -51,7 +51,8 @@ const fonts = {
     OldStandardItalic: 'ofl/oldstandardtt/OldStandard-Italic.ttf',
     OldStandardBold: 'ofl/oldstandardtt/OldStandard-Bold.ttf',
     Diplomata: 'ofl/diplomatasc/DiplomataSC-Regular.ttf',
-    Holtwood: 'ofl/holtwoodonesc/HoltwoodOneSC-Regular.ttf'
+    Holtwood: 'ofl/holtwoodonesc/HoltwoodOneSC-Regular.ttf',
+    Ultra: 'apache/ultra/Ultra-Regular.ttf'
 }
 
 /** The cover's CSS size; it is drawn at twice this and saved at `outputWidth`. */
@@ -90,6 +91,48 @@ const covers = {
         html: `<div class="scrim"></div><div class="abs of">The Railways of</div><div class="abs num">1822</div>
 <div class="abs rule"></div><div class="abs gb">Great Britain</div>
 <div class="credit">Simon Cutforth</div><div class="artist">after J. M. W. Turner<br>Rain, Steam and Speed, 1844</div>`
+    },
+    1830: {
+        file: 'File:The modern colossus of (rail) roads - J. Keppler. LCCN2014645351.tif',
+        crop: { left: 0.0586, right: 0.9516, top: 0.1393 },
+        // patches the paper chips along the bound volume's fold, then the fold: a gap between the
+        // pages on the left, filled from above and below, and a crease on the right
+        retouch: [
+            {
+                from: { left: 0.42057, top: 0.49078, width: 0.05208, height: 0.00872 },
+                to: { left: 0.42057, top: 0.49983 }
+            },
+            {
+                from: { left: 0.6901, top: 0.49279, width: 0.01563, height: 0.01006 },
+                to: { left: 0.6901, top: 0.50285 }
+            },
+            {
+                from: { left: 0.59115, top: 0.50218, width: 0.11979, height: 0.00503 },
+                to: { left: 0.59115, top: 0.50754 }
+            },
+            {
+                from: { left: 0.0586, top: 0.50419, width: 0.35807, height: 0.00318 },
+                to: { left: 0.0586, top: 0.50754 }
+            },
+            {
+                from: { left: 0.0586, top: 0.51391, width: 0.35807, height: 0.00318 },
+                to: { left: 0.0586, top: 0.51073 }
+            },
+            {
+                from: { left: 0.41667, top: 0.5052, width: 0.5349, height: 0.00268 },
+                to: { left: 0.41667, top: 0.50788 }
+            }
+        ],
+        css: `
+.frame{position:absolute;inset:0;border:13px solid #1b1714}
+.frame2{position:absolute;inset:13px;border:1px solid #efe5cb}
+.num{left:40px;top:188px;font:400 92px/1 Ultra;color:#efe5cb;letter-spacing:.01em}
+.sub{left:40px;top:292px;font:400 12px/1.5 Ultra;color:#efe5cb;letter-spacing:.16em;padding-left:.16em}
+.credit{left:26px;top:24px;bottom:auto;color:#1b1714}
+.artist{right:24px;top:24px;bottom:auto;color:#1b1714}`,
+        html: `<div class="abs num">1830</div><div class="abs sub">RAILWAYS &amp;<br>ROBBER BARONS</div>
+<div class="credit">Francis<br>Tresham</div><div class="artist">after Joseph Keppler, Puck, 1879<br>The Modern Colossus of (Rail) Roads</div>
+<div class="frame"></div><div class="frame2"></div>`
     },
     1832: {
         file: 'File:The "best friend," the first locomotive built in the United States for actual service on a railroad LCCN96514138.tif',
