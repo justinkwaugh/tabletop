@@ -213,10 +213,14 @@ export class StockMarketChart {
     }
 }
 
-export function companyMarketSpaceId(market: StockMarket, companyId: string): string {
+function companyStack(market: StockMarket, companyId: string): StockMarketStack {
     const stack = market.stacks.find((stack) => stack.companyIds.includes(companyId))
     assertExists(stack, `Company has no stock market marker: ${companyId}`)
-    return stack.spaceId
+    return stack
+}
+
+export function companyMarketSpaceId(market: StockMarket, companyId: string): string {
+    return companyStack(market, companyId).spaceId
 }
 
 /** Moves a company's marker to a space taken from the chart, such as a recorded move's. */
@@ -233,23 +237,16 @@ export function placeStockMarker(market: StockMarket, companyId: string, spaceId
     market.stacks = market.stacks.filter((stack) => stack.companyIds.length > 0)
 }
 
-/**
- * Moves a company's marker under the others on its space, as though it had just arrived there:
- * for a title whose marker enters the market as the company floats, or that restacks a company
- * whose price did not move.
- */
+/** Moves a company's marker under the others on its space, as though it had just arrived. */
 export function restackStockMarker(market: StockMarket, companyId: string): void {
-    const stack = market.stacks.find((stack) => stack.companyIds.includes(companyId))
-    assertExists(stack, `Company has no stock market marker: ${companyId}`)
+    const stack = companyStack(market, companyId)
     stack.companyIds.splice(stack.companyIds.indexOf(companyId), 1)
     stack.companyIds.push(companyId)
 }
 
 /** A company's place in its space's stack, counting from the top. */
 export function stockMarkerStackIndex(market: StockMarket, companyId: string): number {
-    const stack = market.stacks.find((stack) => stack.companyIds.includes(companyId))
-    assertExists(stack, `Company has no stock market marker: ${companyId}`)
-    return stack.companyIds.indexOf(companyId)
+    return companyStack(market, companyId).companyIds.indexOf(companyId)
 }
 
 export function removeStockMarker(market: StockMarket, companyId: string): void {

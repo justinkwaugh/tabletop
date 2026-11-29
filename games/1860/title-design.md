@@ -59,6 +59,13 @@ anticipated consumers of 1862's fleet rules and track stops.
   kinds** (`FleetRules.connectivity.at` as a list; `FleetRoute.stops`).
 - **Inter-company price steps** (`TransferRules.priceRange` `multipleOf`): 1860's trains change
   hands for multiples of £10.
+- **Restacking a price token** (`restackStockMarker`): a company's marker goes under the others
+  on its space as though it had just arrived. 1860 restacks as a company floats, since its
+  token enters the market then (Flotation), and after every payout, moved or not (DV-3); 1862
+  restacks after every payout and a merger's survivor. The family still places the marker at
+  par, which only floated companies' operating order reads; a title whose token enters the
+  market at flotation (also 18India) restacks it there. The market display still draws a
+  started, unfloated company's token.
 - **Tile #115** joins the standard catalogue (a yellow city with one exit; also 1825's).
 - **Exchanges before the turn's purchase** (`PrivateExchangeTerms.timing`
   `own-stock-turn-before-purchase`): an exchange in the owner's stock turn that the turn's purchase

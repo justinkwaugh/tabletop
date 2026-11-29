@@ -11,6 +11,7 @@ import {
     placeStockMarker,
     presidentOf,
     replaceStation,
+    restackStockMarker,
     settleCashPayments,
     stepAction,
     transferCompanyAssets,
@@ -34,7 +35,6 @@ import { isChartered } from './companyRules.js'
 import { resetCompany1862 } from './companyReset.js'
 import { deciderOf } from './receivers.js'
 import { LondonSpacesLocationId, LondonSpacesNodeId, Map1862 } from './map.js'
-import { restackAtBottom } from './operating.js'
 import {
     MergeHolder,
     beginShareMerge,
@@ -231,7 +231,7 @@ function beginMerger(state: HydratedState1862): void {
     const survivor = getCompany(state, survivorId)
     survivor.parPrice = mergedPar(price, chartered)
     placeStockMarker(state.stockMarket, survivorId, marketSpaceIdAt(price))
-    restackAtBottom(state.stockMarket, survivorId)
+    restackStockMarker(state.stockMarket, survivorId)
     if (!chartered) state.chartered = state.chartered.filter((id) => id !== survivorId)
     transferCompanyAssets(state, otherId, survivorId, { loans: false })
     beginShareMerge(state, {

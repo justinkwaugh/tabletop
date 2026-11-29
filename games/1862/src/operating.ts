@@ -6,6 +6,7 @@ import {
     floatedCompaniesInMarketOrder,
     getCompany,
     presidentOf,
+    restackStockMarker,
     trainsOwnedBy,
     type EarningsRules,
     type EndingRules,
@@ -14,7 +15,6 @@ import {
     type PrivatePowerRules,
     type PrivateRules,
     type StationRules,
-    type StockMarket,
     type TrainRules,
     type TransferRules
 } from '@tabletop/18xx'
@@ -44,13 +44,6 @@ export const OperatingRules1862: OperatingRules = {
     roundCount: (state) => Phases1862.phase(state.phaseId).operatingRounds,
     // Descending price, then a stack's order (§7.1).
     companyOrder: (state) => floatedCompaniesInMarketOrder(Market1862, state)
-}
-
-/** Moves a company's market marker to the bottom of its stack (§7.1). */
-export function restackAtBottom(market: StockMarket, companyId: string): void {
-    const stack = market.stacks.find((stack) => stack.companyIds.includes(companyId))
-    if (!stack) return
-    stack.companyIds = [...stack.companyIds.filter((id) => id !== companyId), companyId]
 }
 
 export const StationRules1862: StationRules = {
@@ -123,7 +116,7 @@ export const EarningsRules1862: EarningsRules = {
         }
     },
     // The marker goes to the bottom of its stack, moved or not (§7.1, §7.8.5).
-    afterDistribution: (state, companyId) => restackAtBottom(state.stockMarket, companyId)
+    afterDistribution: (state, companyId) => restackStockMarker(state.stockMarket, companyId)
 }
 
 /** The phase whose start retires a band, if any. */

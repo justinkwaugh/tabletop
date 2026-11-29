@@ -60,6 +60,14 @@ function freshStockTurn(
     })
 }
 
+/** The director buys three more of the company's shares in turns of their own, floating it. */
+function floatBy(game: ReturnType<typeof firstStockRound>, playerId: string, companyId: string) {
+    for (const share of [1, 2, 3]) {
+        freshStockTurn(game, playerId)
+        buy(game, playerId, `${companyId}:share:${share}`)
+    }
+}
+
 describe('companies and layers', () => {
     it('opens the second layer once a first-layer company has operated (LY-2)', () => {
         const game = firstStockRound()
@@ -107,10 +115,7 @@ describe('companies and layers', () => {
     it('floats at half the shares in players’ hands, with ten times its par and its home tile', () => {
         const game = firstStockRound()
         // p2 holds the C&N director’s share; three more shares float it.
-        for (const share of [1, 2, 3]) {
-            freshStockTurn(game, 'p2')
-            buy(game, 'p2', `CN:share:${share}`)
-        }
+        floatBy(game, 'p2', 'CN')
         expect(getCompany(game.state, 'CN').floated).toBe(true)
         expect(companyCash(game.state, 'CN')).toBe(740)
         expect(game.state.stations.find((s) => s.id === 'CN:home')?.status).toBe('placed')
@@ -119,26 +124,12 @@ describe('companies and layers', () => {
         expect(game.valid('p2')).toContain('LayHomeTile')
     })
 
-    it('places the price token as the company floats, under any already on its par (Flotation)', () => {
-        // The C&N took its par of 74 before the IOW, but the IOW floats first.
+    it('stacks a price token as its company floats, not as it takes its par (Flotation)', () => {
         const game = firstStockRound()
-        const float = (playerId: string, companyId: string) => {
-            for (const share of [1, 2, 3]) {
-                edit(game, (state) => {
-                    kit.turnFor(state, playerId)
-                    state.stockRound.turn = {
-                        acted: false,
-                        bought: false,
-                        soldBeforeBuying: false,
-                        companiesSold: []
-                    }
-                })
-                buy(game, playerId, `${companyId}:share:${share}`)
-            }
-            expect(getCompany(game.state, companyId).floated).toBe(true)
-        }
-        float('p3', 'IOW')
-        float('p2', 'CN')
+        const parOrder = Market1860.order(game.state.stockMarket)
+        expect(parOrder).toEqual(['CN', 'IOW'])
+        floatBy(game, 'p3', 'IOW')
+        floatBy(game, 'p2', 'CN')
         expect(floatedCompaniesInMarketOrder(Market1860, game.state)).toEqual(['IOW', 'CN'])
     })
 })
