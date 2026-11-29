@@ -152,6 +152,51 @@ async function sizes(locator: Locator): Promise<{ width: number; top: number; he
     )
 }
 
+/**
+ * Where the heading's player names sit against its words and its strip: the words' top and
+ * bottom, the names' top and middle (their text, not a chip's taller tap area), the space from
+ * the words to the first name, and the names' gaps to the strip's left and right edges.
+ */
+async function namesLine(page: Page, names: readonly string[]) {
+    // One read, so a scroll of the panel between reads cannot shift one box against another.
+    const line = await heading(page).evaluate((element, names) => {
+        const words = [...element.children].find((child) =>
+            child.textContent?.includes('to take from')
+        )
+        const texts: Element[] = []
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (names.includes(node.textContent?.trim() ?? '') && node.parentElement)
+                texts.push(node.parentElement)
+        }
+        const strip = element.getBoundingClientRect()
+        const wordsBox = words?.getBoundingClientRect()
+        const boxes = texts.map((text) => text.getBoundingClientRect())
+        const left = Math.min(...boxes.map((box) => box.left))
+        const right = Math.max(...boxes.map((box) => box.right))
+        const top = Math.min(...boxes.map((box) => box.top))
+        const bottom = Math.max(...boxes.map((box) => box.bottom))
+        return {
+            names: texts.length,
+            wordsTop: wordsBox?.top ?? Number.NaN,
+            wordsBottom: wordsBox?.bottom ?? Number.NaN,
+            namesTop: top,
+            namesMiddle: (top + bottom) / 2,
+            afterWords: left - (wordsBox?.right ?? Number.NaN),
+            leftGap: left - strip.left,
+            rightGap: strip.right - right
+        }
+    }, names)
+    expect(line.names).toBe(names.length)
+    return line
+}
+
+/**
+ * From the words to the first name's text on a desktop, as before the names were grouped: the
+ * strip's 8 px gap and the name's own inner space, and for two the chip's 2 px around its ring.
+ */
+const AFTER_WORDS = { one: 16, two: 18 }
+
 const SIZES = [
     { name: 'short phone', tag: '411x442', viewport: { width: 411, height: 442 }, phone: true },
     { name: 'phone', tag: '375x812', viewport: { width: 375, height: 812 }, phone: true },
@@ -310,6 +355,41 @@ for (const { name, tag, viewport, phone } of SIZES) {
                     .poll(async () => (await call(page, 'tableFacts')).relicsOf.dana)
                     .toEqual(['relic.brass-horse'])
             })
+
+            test(
+                phone
+                    ? 'the names, one or two, wrap to a line of their own below the words, centered in the strip'
+                    : 'the names, one or two, follow the words on their line',
+                async ({ page }) => {
+                    for (const [scene, names] of [
+                        ['one', ['Rhys']],
+                        ['two', ['Rhys', 'Ann']]
+                    ] as const) {
+                        await openTake(page, entry, scene)
+                        await expectShown(heading(page))
+                        if (phone) {
+                            // Read until the strip has settled (a frame or two after it opens).
+                            await expect
+                                .poll(async () => {
+                                    const line = await namesLine(page, names)
+                                    return {
+                                        below: line.namesTop >= line.wordsBottom,
+                                        centered: Math.abs(line.leftGap - line.rightGap) <= 2
+                                    }
+                                }, scene)
+                                .toEqual({ below: true, centered: true })
+                        } else {
+                            const line = await namesLine(page, names)
+                            // On the words' line, as before: the names' middle within the words'
+                            // height, the first name's text where it was after the words.
+                            expect(line.namesMiddle, scene).toBeGreaterThan(line.wordsTop)
+                            expect(line.namesMiddle, scene).toBeLessThan(line.wordsBottom)
+                            expect(line.afterWords, scene).toBeCloseTo(AFTER_WORDS[scene], 0)
+                        }
+                        if (entry === 'facedown') await shot(page, `take-names-${scene}-${tag}`)
+                    }
+                }
+            )
 
             test('no one to take from: the heading says so, a red reason per player at the normal size, and one pinned answer, "Play it"', async ({
                 page

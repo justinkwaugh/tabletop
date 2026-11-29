@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { Snippet } from 'svelte'
+    import type { Attachment } from 'svelte/attachments'
     import type { ConspiracyTake } from '@tabletop/oath'
     import { PlayerName } from '@tabletop/frontend-components'
     import AnswerButton from '$lib/components/AnswerButton.svelte'
@@ -92,6 +93,26 @@
     let offersTake = $derived(canTake && prize !== undefined && takeReason === undefined)
     let offersWithout = $derived(withoutTakeReason === undefined)
 
+    /**
+     * The names follow the words while they fit on the words' line; wrapped to a line of their
+     * own, their auto margins center them in the strip. Read from their top against the words'
+     * bottom, and set only on a change. Auto margins take no room when a line is filled, so
+     * centering never moves the wrap.
+     */
+    const centerWhenWrapped: Attachment<HTMLElement> = (names) => {
+        const words = names.previousElementSibling
+        if (!(words instanceof HTMLElement)) return
+        const place = () => {
+            const wrapped = names.offsetTop >= words.offsetTop + words.offsetHeight
+            if (names.hasAttribute('data-wrapped') !== wrapped)
+                names.toggleAttribute('data-wrapped', wrapped)
+        }
+        const observer = new ResizeObserver(place)
+        observer.observe(names)
+        if (names.parentElement) observer.observe(names.parentElement)
+        return () => observer.disconnect()
+    }
+
     function imageOf(option: TakePrizeOption): string | undefined {
         return option.prize.kind === 'relic'
             ? cardImage(option.prize.cardId)
@@ -122,28 +143,37 @@
                 />
             </span>
             <span><TokenText text={conspiracyHeading(targets)} /></span>
-            {#if targets.length > 1}
-                <!-- On a phone each chip's tap area is 44 px tall, reaching into the strip's edges
-                     and the space under it, so the strip keeps its height. -->
-                {#each targets as id (id)}
-                    <button
-                        type="button"
-                        class="group inline-flex items-center max-sm:-my-[11px] max-sm:py-[11px]"
-                        aria-pressed={target === id}
-                        disabled={busy}
-                        onclick={() => ontarget(id)}
-                    >
-                        <span
-                            class="inline-flex rounded p-0.5 {target === id
-                                ? 'ring-2 ring-oath-accent'
-                                : 'ring-1 ring-transparent group-hover:ring-oath-accent'}"
-                        >
-                            <PlayerName playerId={id} />
-                        </span>
-                    </button>
-                {/each}
-            {:else if target}
-                <PlayerName playerId={target} />
+            {#if targets.length > 1 || target}
+                <!-- The names together: after the words while they fit there, else centered on
+                     their own line, and any that do not fit beside each other centered below. -->
+                <span
+                    class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 data-[wrapped]:mx-auto"
+                    {@attach centerWhenWrapped}
+                >
+                    {#if targets.length > 1}
+                        <!-- On a phone each chip's tap area is 44 px tall, reaching into the strip's
+                             edges and the space under it, so the strip keeps its height. -->
+                        {#each targets as id (id)}
+                            <button
+                                type="button"
+                                class="group inline-flex items-center max-sm:-my-[11px] max-sm:py-[11px]"
+                                aria-pressed={target === id}
+                                disabled={busy}
+                                onclick={() => ontarget(id)}
+                            >
+                                <span
+                                    class="inline-flex rounded p-0.5 {target === id
+                                        ? 'ring-2 ring-oath-accent'
+                                        : 'ring-1 ring-transparent group-hover:ring-oath-accent'}"
+                                >
+                                    <PlayerName playerId={id} />
+                                </span>
+                            </button>
+                        {/each}
+                    {:else if target}
+                        <PlayerName playerId={target} />
+                    {/if}
+                </span>
             {/if}
         </div>
 
