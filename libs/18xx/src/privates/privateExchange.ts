@@ -77,7 +77,7 @@ export function evaluatePrivateExchange(
     )
         return { reason: 'Exchange during your own stock turn.' }
     if (
-        terms.stockAction === 'purchase' &&
+        (terms.stockAction === 'purchase' || terms.closedByPurchase) &&
         state.machineState === 'StockRound' &&
         state.stockRound.turn.bought
     )

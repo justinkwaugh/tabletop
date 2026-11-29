@@ -14,6 +14,8 @@ export type PrivateExchangeTerms = {
      * or the turn's purchase itself, as 1828's M&H is a player's whole stock action (§7.1).
      */
     stockAction: 'additional' | 'none' | 'purchase'
+    /** Whether the turn's purchase ends the exchange's stock-turn window, so the turn can end. */
+    closedByPurchase?: true
     ownershipLimit: 'ordinary' | 'exempt'
 }
 export const PrivateEffect = Type.Union([

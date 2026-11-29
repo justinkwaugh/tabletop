@@ -5,6 +5,7 @@ import {
     markTurnPurchase,
     mustSellShares,
     recordStockAction,
+    recordTurnPurchase,
     recordStockRoundSale,
     soldThisStockRound,
     settleCashPayments,
@@ -23,7 +24,7 @@ import {
 import { BankPrivatesPoolId } from './names.js'
 import type { HydratedState1860 } from './state.js'
 import { StockRules1860 } from './stock.js'
-import { FishbournePhaseId, Phases1860 } from './trains.js'
+import { fishbourneForSale } from './trains.js'
 
 const Id = Type.String({ minLength: 1 })
 const player = (playerId: string) => ({ kind: 'player' as const, playerId })
@@ -74,7 +75,7 @@ export function buyablePrivates(state: HydratedState1860, playerId: string): str
         if (!certificate || certificate.owner.kind !== 'bank') return false
         const forSale =
             certificate.poolId === BankPrivatesPoolId ||
-            (privateId === FishbourneId && Phases1860.isAtLeast(state.phaseId, FishbournePhaseId))
+            (privateId === FishbourneId && fishbourneForSale(state))
         // No buying back a private sold to the bank this round (SR-13).
         return (
             forSale &&
@@ -167,6 +168,10 @@ export class HydratedBuyPrivateFromBank extends BuyAction.Base {
                 : []
         for (const privateId of closedPrivateIds) closePrivate(state, privateId)
         markTurnPurchase(state)
+        recordTurnPurchase(state, StockRules1860, {
+            kind: 'private',
+            companyId: this.privateCompanyId
+        })
         recordStockAction(state, this.playerId, StockRules1860.round)
         this.metadata = { price, closedPrivateIds }
     }

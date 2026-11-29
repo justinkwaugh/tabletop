@@ -8,7 +8,8 @@ import {
 } from '@tabletop/18xx'
 import { buyablePrivates, sellablePrivates } from './bankPrivates.js'
 import { reservedShareId, CompanyRules1860, StockRules1860, openLayer } from './stock.js'
-import { Market1860 } from './stockMarket.js'
+import { Market1860, marketSpaceIdAt } from './stockMarket.js'
+import type { State1860 } from './state.js'
 import { edit, kit } from '../test/kit.js'
 import { companyCash, openedWith, playerCash, running, seated } from '../test/positions.js'
 
@@ -31,6 +32,24 @@ function buy(game: ReturnType<typeof firstStockRound>, playerId: string, certifi
         { buyer: p(playerId), certificateId, expectedPrice: terms.details.price },
         playerId
     )
+}
+
+/** Starts the player's stock turn afresh, after any change to the position. */
+function turnFor(
+    game: ReturnType<typeof firstStockRound>,
+    playerId: string,
+    change: (state: State1860) => void = () => {}
+) {
+    edit(game, (state) => {
+        change(state)
+        kit.turnFor(state, playerId)
+        state.stockRound.turn = {
+            acted: false,
+            bought: false,
+            soldBeforeBuying: false,
+            companiesSold: []
+        }
+    })
 }
 
 describe('companies and layers', () => {
@@ -81,15 +100,7 @@ describe('companies and layers', () => {
         const game = firstStockRound()
         // p2 holds the C&N director’s share; three more shares float it.
         for (const share of [1, 2, 3]) {
-            edit(game, (state) => {
-                kit.turnFor(state, 'p2')
-                state.stockRound.turn = {
-                    acted: false,
-                    bought: false,
-                    soldBeforeBuying: false,
-                    companiesSold: []
-                }
-            })
+            turnFor(game, 'p2')
             buy(game, 'p2', `CN:share:${share}`)
         }
         expect(getCompany(game.state, 'CN').floated).toBe(true)
@@ -212,5 +223,70 @@ describe('privates and the bank', () => {
                 StockRules1860
             ).details?.price
         ).toBe(74)
+    })
+})
+
+describe('a purchase ends the stock turn', () => {
+    /** Opens the second layer, so p2 may start the FYN that the Yarmouth Harbour exchanges for. */
+    function secondLayer(state: State1860) {
+        getCompany(state, 'CN').operated = true
+    }
+    function startFyn(game: ReturnType<typeof firstStockRound>) {
+        game.act(
+            'StartCompany',
+            {
+                buyer: p('p2'),
+                companyId: 'FYN',
+                marketSpaceId: marketSpaceIdAt(62),
+                expectedPrice: 124
+            },
+            'p2'
+        )
+    }
+
+    it('ends the turn on a purchase rather than wait on an exchange that could have come first', () => {
+        const game = firstStockRound()
+        turnFor(game, 'p3')
+        expect(game.valid('p3')).toContain('ExchangePrivate')
+        buy(game, 'p3', 'IOW:share:1')
+        expect(game.state.activePlayerIds).not.toEqual(['p3'])
+        expect(getCompany(game.state, 'CMH').closed).toBeFalsy()
+    })
+
+    it('ends the turn on starting the exchange’s company while the Fishbourne Ferry is not for sale', () => {
+        const game = firstStockRound()
+        turnFor(game, 'p2', secondLayer)
+        startFyn(game)
+        expect(game.state.activePlayerIds).not.toEqual(['p2'])
+    })
+
+    it('keeps the turn open to exchange for the company just started while the ferry is for sale (PV-4)', () => {
+        const game = firstStockRound()
+        turnFor(game, 'p2', (state) => {
+            secondLayer(state)
+            state.phaseId = '6'
+        })
+        startFyn(game)
+        expect(game.state.activePlayerIds).toEqual(['p2'])
+        game.act(
+            'ExchangePrivate',
+            { privateCompanyId: 'YHC', certificateId: reservedShareId('FYN') },
+            'p2'
+        )
+        expect(getCompany(game.state, 'YHC').closed).toBe(true)
+    })
+
+    it('keeps the turn open to exchange a private bought back while the ferry is for sale (PV-4)', () => {
+        const game = firstStockRound()
+        turnFor(game, 'p1', (state) => {
+            state.stockRound.number = 2
+        })
+        game.act('SellPrivateToBank', { privateCompanyId: 'RPSC' }, 'p1')
+        turnFor(game, 'p2', (state) => {
+            state.phaseId = '6'
+        })
+        game.act('BuyPrivateFromBank', { privateCompanyId: 'RPSC' }, 'p2')
+        expect(game.state.activePlayerIds).toEqual(['p2'])
+        expect(game.valid('p2')).toContain('ExchangePrivate')
     })
 })

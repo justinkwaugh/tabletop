@@ -39,7 +39,7 @@ import {
     ignoresFirstSale,
     marketSpaceIdAt
 } from './stockMarket.js'
-import { NoCertificateLimitPhaseId, Phases1860 } from './trains.js'
+import { NoCertificateLimitPhaseId, Phases1860, fishbourneForSale } from './trains.js'
 
 /** The certificate limit by player count (Certificate Limit). */
 export const CertificateLimits1860: Readonly<Record<number, number>> = { 2: 32, 3: 21, 4: 16 }
@@ -187,6 +187,7 @@ export const StockRules1860: StockRules = {
     presidencyCandidates: (state, companyId) =>
         playersAfterPresident(state, companyId, state.turnManager.turnOrder),
     presidencyLapses: true,
+    recordsTurnPurchases: true,
     turnOrder: 'sell-buy'
 }
 
@@ -239,6 +240,28 @@ export function floatCompany1860(state: FormationState, companyId: string): void
         title.homeTileCompanyId = companyId
 }
 
+/**
+ * Whether the turn's purchase is what opened the private's exchange while a sale of the
+ * Fishbourne Ferry could close the private before the owner's next turn (The Fishbourne Ferry
+ * Company). Any other exchange could have come before the purchase, so a purchase ends the turn
+ * rather than leave it open on that exchange.
+ */
+function lastChanceToExchange(
+    state: StockState,
+    privateCompanyId: string,
+    companyId: string
+): boolean {
+    const title = requireState1860(state)
+    return (
+        fishbourneForSale(title) &&
+        (title.stockTurnPurchases ?? []).some(
+            (purchase) =>
+                (purchase.kind === 'start' && purchase.companyId === companyId) ||
+                (purchase.kind === 'private' && purchase.companyId === privateCompanyId)
+        )
+    )
+}
+
 export const PrivateRules1860: PrivateRules = {
     // A ferry company is exchanged, in its owner's stock turn and as no action, for its
     // company's reserved share once that company has a par (Exchanging Private Companies).
@@ -254,6 +277,9 @@ export const PrivateRules1860: PrivateRules = {
             certificateIds: [reserved.id],
             timing: 'own-stock-turn',
             stockAction: 'none',
+            ...(lastChanceToExchange(state, privateCompanyId, companyId)
+                ? {}
+                : { closedByPurchase: true }),
             ownershipLimit: 'ordinary'
         }
     },

@@ -3562,6 +3562,41 @@
         ],
         "type": "object"
       },
+      "stockTurnPurchases": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "companyId": {
+              "type": "string"
+            },
+            "kind": {
+              "anyOf": [
+                {
+                  "const": "share",
+                  "type": "string"
+                },
+                {
+                  "const": "start",
+                  "type": "string"
+                },
+                {
+                  "const": "private",
+                  "type": "string"
+                }
+              ]
+            },
+            "poolId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "companyId",
+            "kind"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
       "systemVersion": {
         "type": "number"
       },

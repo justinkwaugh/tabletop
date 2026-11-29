@@ -75,3 +75,8 @@ export function largeStationAllowance(definitionId: string): number {
     const { maximum } = TrainDepot1860.trainDefinition(definitionId).distance
     return maximum === 'unlimited' ? 0 : maximum
 }
+
+/** Whether the bank offers the Fishbourne Ferry, from the first 6+3 train (Phase 6). */
+export function fishbourneForSale(state: { phaseId: string }): boolean {
+    return Phases1860.isAtLeast(state.phaseId, FishbournePhaseId)
+}
