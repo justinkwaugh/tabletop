@@ -33,7 +33,8 @@
         MarketTabHeight,
         MarketWaitingRowHeight,
         splitWaitingCompanies,
-        type MarketSide
+        type MarketSide,
+        type MarketWaiting
     } from './marketTokenLayout.js'
 
     let {
@@ -66,12 +67,7 @@
          * Companies drawn in a row beside their space, above or below the market, rather than on
          * it; each side's row is kept, empty or not, while this is given.
          */
-        waiting?: {
-            companyIds: readonly string[]
-            sides: readonly MarketSide[]
-            /** What the rows hold, said at their start. */
-            label: string
-        }
+        waiting?: MarketWaiting
         renderScale?: number
     } = $props()
     // Below this width a three-digit price at full size reaches the space's right edge.
@@ -141,6 +137,24 @@
     }
     let tokens = $derived(marketTokenLayout(chart, market, geometry, waiting?.companyIds))
     const onMarket = $derived(splitWaitingCompanies(market, waiting?.companyIds ?? []).onMarket)
+    // Each line's sides holding a waiting company, which say what the row holds.
+    const labelledRows = $derived(
+        new Set(
+            tokens.flatMap((token) =>
+                token.waiting
+                    ? [
+                          `${geometry.columnLines[chart.space(token.spaceId).column]}:${token.waiting}`
+                      ]
+                    : []
+            )
+        )
+    )
+    function tokenName(token: (typeof tokens)[number]): string {
+        const name = companyName(token.companyId)
+        return token.waiting && waiting
+            ? `${name}: ${waiting.label}, ${chart.space(token.spaceId).price}`
+            : name
+    }
     let hoveredSpace: string | undefined = $derived.by(() => {
         market
         animation?.updatingVisibleState
@@ -187,8 +201,14 @@
         if (!activeSession) return
         const listener = async ({ to, from, action, animationContext }: MarketStateChange) => {
             if (!from || !board || getComputedStyle(board).visibility !== 'visible') return
-            const before = marketTokenLayout(chart, from.stockMarket, geometry, from.waiting)
-            const after = marketTokenLayout(chart, to.stockMarket, geometry, to.waiting)
+            // Only a scene given rows draws companies waiting beside the market.
+            const before = marketTokenLayout(
+                chart,
+                from.stockMarket,
+                geometry,
+                waiting && from.waiting
+            )
+            const after = marketTokenLayout(chart, to.stockMarket, geometry, waiting && to.waiting)
             if (JSON.stringify(before) === JSON.stringify(after)) return
             hoveredSpace = undefined
             // The market shown when the run began; a newer one published meanwhile, such as a
@@ -265,14 +285,14 @@
     }
 </script>
 
-{#snippet waitingRow(line: number, columns: readonly number[], side: MarketSide)}
+{#snippet waitingRow(line: number, side: MarketSide)}
     {#if waiting?.sides.includes(side)}<div
             class="waiting-row {side}"
             style:width={`${geometry.width * renderScale}px`}
             style:height={`${MarketWaitingRowHeight * renderScale}px`}
         >
-            {#if tokens.some((token) => token.waiting === side && columns.includes(chart.space(token.spaceId).column))}<span
-                    class="waiting-label">{waiting.label}</span
+            {#if labelledRows.has(`${line}:${side}`)}<span class="waiting-label"
+                    >{waiting.label}</span
                 >{/if}
         </div>{/if}
 {/snippet}
@@ -324,7 +344,7 @@
                                     >{:else}<span class="banner-tick"></span>{/if}
                             </div>{/each}
                     </div>{/if}
-                {@render waitingRow(line, columns, 'above')}
+                {@render waitingRow(line, 'above')}
                 <div
                     class="grid"
                     class:narrow={cell.width < NarrowCellWidth}
@@ -417,7 +437,7 @@
                             >
                         {/each}
                     </div>{/if}
-                {@render waitingRow(line, columns, 'below')}
+                {@render waitingRow(line, 'below')}
             </div>
         {/each}
         {#if hitbox}<div
@@ -449,12 +469,8 @@
                         <div
                             class="token-payload"
                             role="img"
-                            aria-label={token.waiting && waiting
-                                ? `${companyName(token.companyId)}, ${waiting.label.toLowerCase()} at ${chart.space(token.spaceId).price}`
-                                : companyName(token.companyId)}
-                            title={token.waiting && waiting
-                                ? `${companyName(token.companyId)}: ${waiting.label.toLowerCase()}, par ${chart.space(token.spaceId).price}`
-                                : undefined}
+                            aria-label={tokenName(token)}
+                            title={token.waiting ? tokenName(token) : undefined}
                             onpointerenter={() => {
                                 if (!token.waiting) expandStack(token.spaceId)
                             }}

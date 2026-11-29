@@ -319,3 +319,10 @@ it('finds the lower-right corner below a row of waiting companies', () => {
     )
     expect(waiting).toEqual({ ...plain, y: (plain?.y ?? 0) + MarketWaitingRowHeight })
 })
+
+it('refuses a waiting company where the market has no row beside it', () => {
+    const chart = new StockMarketChart(createRectangularStockMarketSpaces([[100]], () => 'white'))
+    const market: StockMarket = { stacks: [] }
+    placeStockMarker(market, 'A', '0:0')
+    expect(() => marketTokenLayout(chart, market, marketGeometry(chart), ['A'])).toThrow()
+})

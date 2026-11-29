@@ -1,5 +1,5 @@
 import type { StockMarket, StockMarketChart, StockMarketStack } from '@tabletop/18xx'
-import type { BoundingBox, Point } from '@tabletop/common'
+import { assert, type BoundingBox, type Point } from '@tabletop/common'
 import type { MarketZone } from '../session/titlePresentation.js'
 
 export const MarketCellWidth = 62
@@ -19,10 +19,30 @@ export const MarketZoneBannerHeight = 24
 export const MarketTabHeight = 14
 /**
  * A row above or below the market's spaces for companies drawn beside their space rather than on
- * it, such as those whose token has yet to enter the market.
+ * it, such as those whose token has yet to enter the market; tall enough to show two tokens
+ * stacked at one price.
  */
 export const MarketWaitingRowHeight = MarketTokenSize + 22
 export type MarketSide = 'above' | 'below'
+/** The companies a table draws beside their space, the sides with a row, and what they hold. */
+export type MarketWaiting = {
+    companyIds: readonly string[]
+    /** The sides of the market with a row, kept whether or not a company waits there. */
+    sides: readonly MarketSide[]
+    /** What the rows hold, said at their start and in each waiting token's name. */
+    label: string
+}
+/** Where a company's token is drawn, in unscaled scene pixels. */
+export type MarketTokenPlacement = {
+    companyId: string
+    spaceId: string
+    x: number
+    y: number
+    z: number
+    overlapped: boolean
+    /** The row beside its space the token waits in, when it is not on the market. */
+    waiting?: MarketSide
+}
 /** The space either side of a set-apart zone's columns. */
 export const MarketZoneGap = 8
 // Stacked tokens sit against the cell's right edge, clear of the price at the upper left.
@@ -181,8 +201,9 @@ export function splitWaitingCompanies(
 /** The side a company waits on beside its space: the nearer edge with a waiting row. */
 export function waitingSide(geometry: MarketGeometry, row: number): MarketSide {
     const { waitingSides, rows } = geometry
+    assert(waitingSides.length > 0, 'Waiting companies need a row beside the market')
     const nearer: MarketSide = row < rows / 2 ? 'above' : 'below'
-    return waitingSides.includes(nearer) ? nearer : (waitingSides[0] ?? 'below')
+    return waitingSides.includes(nearer) ? nearer : waitingSides[0]
 }
 
 export function marketTokenLayout(
@@ -190,14 +211,12 @@ export function marketTokenLayout(
     market: StockMarket,
     geometry = marketGeometry(chart),
     waiting: readonly string[] = []
-) {
+): MarketTokenPlacement[] {
     const { cell, columnLefts, columnLines, lineTops } = geometry
     const topInset = cell.width < 50 ? 20 : MarketStackInset
     const tokenHeight = cell.height - topInset - MarketStackInset
     const { onMarket, waitingStacks } = splitWaitingCompanies(market, waiting)
-    // Stacked in one column beside their space, the first on top, overlapping as the market's
-    // stacks do so that a shared price still reads as one.
-    const rowInset = 4
+    // One column, as on the market: side by side, a shared price read as two.
     const waitingTokens = waitingStacks.flatMap((stack) => {
         const space = chart.space(stack.spaceId)
         const count = stack.companyIds.length
@@ -205,7 +224,8 @@ export function marketTokenLayout(
             count > 1
                 ? Math.min(
                       MarketTokenSize + 2,
-                      (MarketWaitingRowHeight - 2 * rowInset - MarketTokenSize) / (count - 1)
+                      (MarketWaitingRowHeight - 2 * MarketStackInset - MarketTokenSize) /
+                          (count - 1)
                   )
                 : 0
         const lineTop = lineTops[columnLines[space.column]]
@@ -245,8 +265,7 @@ export function marketTokenLayout(
                 tokenHeight / 2 +
                 (index - (stack.companyIds.length - 1) / 2) * step,
             z: stack.companyIds.length - index,
-            overlapped: step < MarketTokenSize && stack.companyIds.length > 1,
-            waiting: undefined as MarketSide | undefined
+            overlapped: step < MarketTokenSize && stack.companyIds.length > 1
         }))
     })
     return [...placed, ...waitingTokens]

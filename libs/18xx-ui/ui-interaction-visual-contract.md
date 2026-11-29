@@ -291,7 +291,16 @@ mobile widths. Market order is listed beneath it. Equal prices retain separate
 spaces and stack identities. Previewing a trade does not move markers. A title's
 own market markers (`marketMarkers`, such as 18RoyalGorge's debt marker) hang as
 flat tabs, rounded at the bottom, under their space below the market, clear of the
-companies' stacks; they never enter market order or any rule.
+companies' stacks; they never enter market order or any rule. A title may draw
+companies waiting beside the market rather than on it (`waitingCompanies`, such as
+1860's started companies that have not floated): each waits in a row above or below
+the market, on the side nearer its space, under or over that space's column, stacked
+in one column with the first to arrive on top. The title chooses the sides with a row,
+kept whether or not anyone waits there, and the label the row shows at its start while
+a company waits on it. A waiting token's name says the label and the price. Waiting
+companies leave their space's stack and hover expansion; when one enters the market,
+its token moves from the row onto its space as any market move does. A title's board
+market area includes the rows, so they never draw the market smaller.
 
 ### Coexistence and precedence
 

@@ -26,6 +26,12 @@ covers what 1860 adds. The map is the generic presentation.
   confirmed lay is one LayHomeTile Action. Other players see who lays the tile.
 - **Train limit.** While a company is over its limit as its turn begins, its director sees one
   button per train it may return, each one ReturnTrain Action.
+- **Unfloated companies.** A started company that has not floated waits beside the market,
+  labelled "Not floated", above its par on the upper tier, or below the market for a restart
+  at a lower-tier price (Flotation; Bankrupt Companies). Companies waiting at one price stack
+  in one column, the first to take its par on top. As a company floats its token moves onto
+  its space, under any already there. The board's market area holds both rows, so the market
+  keeps TOP's scale, and every waiting token stays 12 map units clear of the island.
 - **Halts.** A halt prints as a grey stop outlined in ink, with a £ in a value badge in place of
   a value. A run's halt subsidies show under its income as "Halt subsidy".
 - **Leased train.** An insolvent company's leased train is listed in the run panel with a

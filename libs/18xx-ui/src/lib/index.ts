@@ -225,7 +225,8 @@ export {
     MarketWaitingRowHeight,
     marketGeometry,
     marketTokenLayout,
-    type MarketSide
+    type MarketSide,
+    type MarketWaiting
 } from './stock/marketTokenLayout.js'
 
 export { LoanRateTableHeight } from './loans/loanRateTable.js'

@@ -19,31 +19,20 @@ import { Presentation1860 } from './presentation.js'
 describe('1860 board', () => {
     // A flat hex of radius 50 reaches 50 across and 43.3 up and down from its centre; every
     // area keeps 12 map units clear of it.
-    const hexes = MapView1860.map.definition.locations.map(
-        (location) =>
-            calculateHexGeometry(
-                { orientation: HexOrientation.Flat, dimensions: { radius: 50 } },
-                location.coordinates
-            ).center
+    const hexes = MapView1860.map.definition.locations.map((location) =>
+        calculateHexGeometry(
+            { orientation: HexOrientation.Flat, dimensions: { radius: 50 } },
+            location.coordinates
+        )
     )
     const clear = ({ x, y, width, height }: BoundingBox) =>
         hexes.every(
-            (hex) =>
+            ({ center: hex }) =>
                 x + width < hex.x - 62 ||
                 x > hex.x + 62 ||
                 y + height < hex.y - 55.3 ||
                 y > hex.y + 55.3
         )
-    // A token near a hex's slanted side: 12 map units clear of the hex's own outline, its corners
-    // at 50 across and 25 across by 43.3 up and down from its centre.
-    const corners = [
-        [50, 0],
-        [25, 43.3],
-        [-25, 43.3],
-        [-50, 0],
-        [-25, -43.3],
-        [25, -43.3]
-    ]
     const segmentDistance = (point: Point, from: Point, to: Point) => {
         const dx = to.x - from.x
         const dy = to.y - from.y
@@ -53,31 +42,34 @@ describe('1860 board', () => {
         )
         return Math.hypot(point.x - from.x - along * dx, point.y - from.y - along * dy)
     }
+    const edges = (points: readonly Point[]) =>
+        points.map((point, index) => [point, points[(index + 1) % points.length]] as const)
+    // Whether a point is inside a convex outline, on the inner side of every edge.
+    const within = (point: Point, outline: readonly Point[]) => {
+        const sides = edges(outline).map(
+            ([a, b]) => (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x)
+        )
+        return sides.every((side) => side > 0) || sides.every((side) => side < 0)
+    }
+    // Clear of each hex's own outline rather than its bounding box, so a token may sit beside a
+    // hex's slanted side.
     const outlineClear = ({ x, y, width, height }: BoundingBox) =>
-        hexes.every((hex) => {
-            const outline = corners.map(([dx, dy]) => ({ x: hex.x + dx, y: hex.y + dy }))
+        hexes.every(({ vertices }) => {
             const box = [
                 { x, y },
                 { x: x + width, y },
                 { x: x + width, y: y + height },
                 { x, y: y + height }
             ]
-            const edges = (points: Point[]) =>
-                points.map((point, index) => [point, points[(index + 1) % points.length]] as const)
-            const inside = box.some(
-                (point) =>
-                    Math.abs(point.y - hex.y) < 43.3 &&
-                    Math.abs(point.x - hex.x) < 50 - Math.abs(point.y - hex.y) * (25 / 43.3)
-            )
             const gap = Math.min(
                 ...box.flatMap((point) =>
-                    edges(outline).map(([a, b]) => segmentDistance(point, a, b))
+                    edges(vertices).map(([a, b]) => segmentDistance(point, a, b))
                 ),
-                ...outline.flatMap((point) =>
+                ...vertices.flatMap((point) =>
                     edges(box).map(([a, b]) => segmentDistance(point, a, b))
                 )
             )
-            return !inside && gap >= 12
+            return !box.some((point) => within(point, vertices)) && gap >= 12
         })
     const apart = (first: BoundingBox, second: BoundingBox) =>
         first.x + first.width < second.x ||
