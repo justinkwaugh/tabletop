@@ -51,41 +51,6 @@ enum Freight {
     Optional,
 }
 
-impl Policy {
-    /// The most one chain of freight routes can earn for the distance between its ends.
-    pub(super) fn most_chain_bonus(&self) -> i64 {
-        let rate = self
-            .end_rates
-            .iter()
-            .copied()
-            .fold(self.bonus_per_hex, i32::max);
-        let span = |axis: fn(&Coordinates) -> i32| {
-            let values = self.coordinates.iter().map(axis);
-            values.clone().max().unwrap_or(0) - values.min().unwrap_or(0)
-        };
-        let distance = span(|at| at.q) + span(|at| at.r) + span(|at| at.q + at.r) + 2;
-        i64::from(rate) * i64::from(distance)
-    }
-
-    /// Counts what freight chains earn `weight` times, as every other amount of the run.
-    pub(super) fn weigh(&mut self, weight: i32) {
-        self.bonus_per_hex *= weight;
-        for rate in &mut self.end_rates {
-            *rate *= weight;
-        }
-    }
-}
-
-impl TrainPolicy {
-    pub(super) fn hex_subsidy(&self) -> i32 {
-        self.hex_subsidy
-    }
-
-    pub(super) fn weigh_subsidy(&mut self, weight: i32) {
-        self.hex_subsidy *= weight;
-    }
-}
-
 pub(super) fn validate(problem: &Problem) -> Result<(), String> {
     let Some(policy) = &problem.fleet else {
         return if problem.trains.iter().any(|train| train.fleet.is_some()) {
@@ -124,6 +89,102 @@ pub(super) fn validate(problem: &Problem) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// Room left under `i32::MAX` for the search's sums of bounds over its units.
+const WEIGHED_AMOUNT_LIMIT: i64 = (i32::MAX / 16) as i64;
+
+/// What the search counts a pound of revenue and a pound of subsidy as.
+pub(super) struct Weights {
+    revenue: i32,
+    subsidy: i32,
+}
+
+impl Weights {
+    pub(super) fn unweigh(&self, solution: Solution) -> Solution {
+        debug_assert!(solution.revenue % self.revenue == 0 && solution.subsidy % self.subsidy == 0);
+        Solution {
+            revenue: solution.revenue / self.revenue,
+            subsidy: solution.subsidy / self.subsidy,
+            ..solution
+        }
+    }
+}
+
+/// Of fleets earning the same in all, the search is to keep the one paying more revenue, as a
+/// train's own choice of stops does. A pound of subsidy counts one less than a pound of revenue,
+/// which counts one more than the most subsidy a fleet can earn, so the best total still wins.
+/// Scales every amount `validate` lets a fleet problem carry. None where nothing pays a subsidy,
+/// or where the weighed amounts could overflow.
+pub(super) fn weigh_revenue_over_subsidy(problem: &mut Problem) -> Option<Weights> {
+    let hexes = problem.hex_bonuses.len() as i64;
+    let policy = problem.fleet.as_mut()?;
+    let sum = |amounts: &[i32]| amounts.iter().map(|&amount| i64::from(amount)).sum::<i64>();
+    let hex_subsidy = problem
+        .trains
+        .iter()
+        .filter_map(|train| train.fleet.as_ref())
+        .map(|fleet| i64::from(fleet.hex_subsidy))
+        .max()
+        .unwrap_or(0);
+    let subsidy = problem
+        .trains
+        .iter()
+        .map(|train| sum(&train.subsidies))
+        .sum::<i64>()
+        + hex_subsidy * hexes;
+    if subsidy == 0 {
+        return None;
+    }
+    let revenue = problem
+        .trains
+        .iter()
+        .map(|train| sum(&train.revenues))
+        .sum::<i64>()
+        + problem.trains.len() as i64 * policy.most_chain_bonus();
+    let weight = subsidy + 1;
+    if (revenue + subsidy).saturating_mul(weight) > WEIGHED_AMOUNT_LIMIT {
+        return None;
+    }
+    let weights = Weights {
+        revenue: weight as i32,
+        subsidy: subsidy as i32,
+    };
+    policy.bonus_per_hex *= weights.revenue;
+    for rate in &mut policy.end_rates {
+        *rate *= weights.revenue;
+    }
+    for train in &mut problem.trains {
+        for amount in &mut train.revenues {
+            *amount *= weights.revenue;
+        }
+        for amount in &mut train.subsidies {
+            *amount *= weights.subsidy;
+        }
+        if let Some(fleet) = &mut train.fleet {
+            fleet.hex_subsidy *= weights.subsidy;
+        }
+    }
+    Some(weights)
+}
+
+impl Policy {
+    /// At least what `Fleet::bonus` pays one chain between any two ends.
+    fn most_chain_bonus(&self) -> i64 {
+        let rate = self
+            .end_rates
+            .iter()
+            .copied()
+            .fold(self.bonus_per_hex, i32::max);
+        let span = |axis: fn(&Coordinates) -> i32| {
+            let values = self.coordinates.iter().map(axis);
+            values.clone().max().unwrap_or(0) - values.min().unwrap_or(0)
+        };
+        let distance = span(|at| at.q)
+            .max(span(|at| at.r))
+            .max(span(|at| at.q + at.r));
+        i64::from(rate) * i64::from(distance + 1)
+    }
 }
 
 pub(super) fn allowed_shape(network: Network<'_>, walking: &[usize], start: usize) -> bool {

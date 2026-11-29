@@ -1114,8 +1114,7 @@ fn oracle_called(train: &Value, path: &[usize], crossings: u64) -> Option<Vec<us
     )
 }
 
-/// The most a fleet earns, revenue and subsidy together, and the least subsidy among the runs
-/// earning that much: of runs earning the same, the one paying more revenue.
+/// The best (total, subsidy): ties go to the run paying more revenue.
 fn oracle_fleet(p: &Value, edges: &[(usize, usize)]) -> (i64, i64) {
     let stops = p["stops"].as_array().unwrap();
     let trains = p["trains"].as_array().unwrap();
@@ -1302,7 +1301,6 @@ fn oracle_chain(routes: &[&OracleRoute]) -> Option<(usize, usize)> {
     None
 }
 
-/// What the chosen routes earn together, revenue and subsidy, and the subsidy alone.
 fn oracle_settlement(p: &Value, chosen: &[OracleRoute]) -> Option<(i64, i64)> {
     if chosen.is_empty() {
         return Some((0, 0));
@@ -1570,7 +1568,6 @@ fn oracle_payments(p: &Value, chosen: &[OracleRoute], ends: &[(usize, usize)]) -
     product(p, &alternatives, &mut ends.to_vec())
 }
 
-/// The fleet's revenue and subsidy together, and of runs earning the same, its subsidy.
 fn fleet_value(result: &Value) -> (i64, i64) {
     let subsidy = result["subsidy"].as_i64().unwrap();
     (result["revenue"].as_i64().unwrap() + subsidy, subsidy)

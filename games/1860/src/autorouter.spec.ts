@@ -9,7 +9,7 @@ import {
     type TrainRunningState
 } from '@tabletop/18xx'
 import { Autorouter } from '@tabletop/18xx-autorouter'
-import { exhaustiveSeparateFleetValue } from '@tabletop/18xx-autorouter/testing'
+import { exhaustiveSeparateFleetBest } from '@tabletop/18xx-autorouter/testing'
 import { RouteRules1860 } from './routes.js'
 import { largeStationAllowance } from './trains.js'
 import { Random, botMove } from '../test/bot.js'
@@ -44,7 +44,8 @@ function largestTrain(state: TrainRunningState, companyId: string): number {
 
 /**
  * Solves the company's run and checks that 1860's evaluation accepts it at the value the
- * autorouter found, and, where asked, that no combination of routes does better.
+ * autorouter found, and, where asked, that no combination of routes does better, nor as well
+ * with more of it revenue.
  */
 function check(
     state: TrainRunningState,
@@ -61,7 +62,9 @@ function check(
     expect(evaluated.reason, label).toBeUndefined()
     expect((evaluated.result?.revenue ?? 0) + (evaluated.result?.subsidy ?? 0), label).toBe(found)
     if (tryEvery)
-        expect(found, label).toBe(exhaustiveSeparateFleetValue(state, RouteRules1860, companyId))
+        expect({ value: found, subsidy: solved.result.subsidy ?? 0 }, label).toEqual(
+            exhaustiveSeparateFleetBest(state, RouteRules1860, companyId)
+        )
     const routes = trainRoutesOf(solved.result).map((route) =>
         evaluation.evaluateFleetRoute(companyId, route)
     )

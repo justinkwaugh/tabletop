@@ -138,14 +138,15 @@ function distinctFleetRoutes(
 
 /**
  * The best revenue and subsidy of a fleet whose routes each earn what they would alone, as 1860's
- * do, trying every combination of routes that could still beat the best found. Every combination
- * tried is checked to earn the sum of its routes.
+ * do, and the least subsidy among fleets earning that much, trying every combination of routes
+ * that could still beat the best found. Every combination tried is checked to earn the sum of its
+ * routes.
  */
-export function exhaustiveSeparateFleetValue(
+export function exhaustiveSeparateFleetBest(
     state: TrainRunningState,
     rules: RouteRules,
     companyId: string
-): number {
+): { value: number; subsidy: number } {
     const fleet = rules.fleet
     assert(
         !fleet?.payOnce &&
@@ -165,7 +166,7 @@ export function exhaustiveSeparateFleetValue(
     )
     const passLimit = rules.blockedCityPasses?.(state, companyId) ?? 0
     const most = options.map((list) => Math.max(0, list[0]?.value ?? 0))
-    let best = 0
+    let best = { value: 0, subsidy: 0 }
     const used = new Set<string>()
     // Trains alike take their routes best first and idle last, so no fleet is tried twice over.
     const choose = (
@@ -174,7 +175,8 @@ export function exhaustiveSeparateFleetValue(
         value: number,
         passes: number
     ) => {
-        if (value + most.slice(index).reduce((sum, amount) => sum + amount, 0) <= best) return
+        const bound = value + most.slice(index).reduce((sum, amount) => sum + amount, 0)
+        if (bound < best.value || (bound === best.value && best.subsidy === 0)) return
         if (index === options.length) {
             const chosen = picks.flatMap((pick) => (pick ? [pick.route] : []))
             const result = evaluation.evaluate(companyId, chosen).result
@@ -183,7 +185,9 @@ export function exhaustiveSeparateFleetValue(
                 result.revenue + (result.subsidy ?? 0) === value,
                 'The routes earn together what they earn apart'
             )
-            best = value
+            const subsidy = result.subsidy ?? 0
+            if (value > best.value || (value === best.value && subsidy < best.subsidy))
+                best = { value, subsidy }
             return
         }
         const before = picks[index - 1]

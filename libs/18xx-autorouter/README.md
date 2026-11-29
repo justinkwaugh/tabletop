@@ -191,7 +191,7 @@ fleet selector grows connected partial fleets, uses matching for paid stops and
 branch-and-bound coverage/chain bounds, and permits idle trains. It optimizes
 revenue plus treasury subsidy and reports both separately; of fleets earning the
 same in all, it keeps the one paying more revenue, counting each pound of subsidy
-a little below a pound of revenue. Fleet policies cannot
+a little below a pound of revenue, unless the weighed amounts could overflow. Fleet policies cannot
 yet combine with required-route enumeration, legacy connection/interconnection
 bonuses or a longest-route bonus; these combinations are rejected.
 See the [design review](../../research/18xx/autorouter-design.md).

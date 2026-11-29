@@ -134,58 +134,6 @@ impl Problem {
         }
     }
 
-    /// Counts each pound a run earns `weight` times and each pound of its subsidy `weight - 1`
-    /// times, so that of runs earning the same in all the search keeps the one paying more
-    /// revenue, as a train's own choice of stops does. `weight` is one more than the most subsidy
-    /// a run can earn, so a run earning more in all still counts for more than any other. Returns
-    /// the weight; none where nothing pays a subsidy, or where weighed amounts could overflow and
-    /// runs earning the same are left as the search finds them.
-    fn weigh_revenue_over_subsidy(&mut self) -> Option<i32> {
-        let Some(policy) = &mut self.fleet else {
-            return None;
-        };
-        let hexes = self.hex_bonuses.len() as i64;
-        let sum = |amounts: &[i32]| amounts.iter().map(|&amount| i64::from(amount)).sum::<i64>();
-        let subsidy: i64 = self
-            .trains
-            .iter()
-            .map(|train| {
-                sum(&train.subsidies)
-                    + train
-                        .fleet
-                        .as_ref()
-                        .map_or(0, |fleet| i64::from(fleet.hex_subsidy()) * hexes)
-            })
-            .sum();
-        if subsidy == 0 {
-            return None;
-        }
-        let revenue: i64 = self
-            .trains
-            .iter()
-            .map(|train| sum(&train.revenues))
-            .sum::<i64>()
-            + self.trains.len() as i64 * policy.most_chain_bonus();
-        let weight = subsidy + 1;
-        if (revenue + subsidy).saturating_mul(weight) > i64::from(i32::MAX / 16) {
-            return None;
-        }
-        let weight = weight as i32;
-        policy.weigh(weight);
-        for train in &mut self.trains {
-            for amount in &mut train.revenues {
-                *amount *= weight;
-            }
-            for amount in &mut train.subsidies {
-                *amount *= weight - 1;
-            }
-            if let Some(fleet) = &mut train.fleet {
-                fleet.weigh_subsidy(weight - 1);
-            }
-        }
-        Some(weight)
-    }
-
     /// The first piece that more than one route may run on, where there is one.
     fn shared_from(&self) -> usize {
         self.quotas
@@ -3279,16 +3227,10 @@ pub fn solve(mut problem: Problem) -> Result<Solution, String> {
     validate(&problem)?;
     problem.merge_track();
     problem.limit_groups();
-    let Some(weight) = problem.weigh_revenue_over_subsidy() else {
+    let Some(weights) = fleet::weigh_revenue_over_subsidy(&mut problem) else {
         return Ok(routed(&problem));
     };
-    let solution = routed(&problem);
-    debug_assert!(solution.revenue % weight == 0 && solution.subsidy % (weight - 1) == 0);
-    Ok(Solution {
-        revenue: solution.revenue / weight,
-        subsidy: solution.subsidy / (weight - 1),
-        ..solution
-    })
+    Ok(weights.unweigh(routed(&problem)))
 }
 
 /// The best operation found for a problem that is valid.
