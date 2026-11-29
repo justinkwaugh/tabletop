@@ -94,3 +94,11 @@ it('asks the Vernon River Bridge owner to consent to N18 construction until VR c
     bridge.closed = true
     expect(consent('N18')).toBeUndefined()
 })
+
+it('leaves the shortline exchanges open for the whole stock turn, after its purchase too', () => {
+    const state = opening()
+    for (const privateCompanyId of ['MC', 'SB', 'VR'])
+        expect(TheOldPrincePrivateRules.exchangeTerms(state, privateCompanyId)?.timing).toBe(
+            'own-stock-turn'
+        )
+})

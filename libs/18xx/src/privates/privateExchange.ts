@@ -18,7 +18,7 @@ import { PresidencyChange, evaluatePresidency, applyPresidencyChange } from '../
 import { presidencyExchangeTerms, type StockRules } from '../stock/stockRules.js'
 import type { StockState } from '../stock/stockState.js'
 import { closePrivate } from './privateCompany.js'
-import type { PrivateRules, PrivateState } from './privateRules.js'
+import type { PrivateExchangeTerms, PrivateRules, PrivateState } from './privateRules.js'
 
 export type PrivateExchangeRequest = {
     playerId: string
@@ -44,6 +44,10 @@ export const PrivateExchangeDetails = Type.Object(
 export type PrivateExchangeDetails = Type.Static<typeof PrivateExchangeDetails>
 export type PrivateExchangeResult =
     { details: PrivateExchangeDetails; reason?: never } | { details?: never; reason: string }
+
+function endsAtTurnPurchase(terms: PrivateExchangeTerms): boolean {
+    return terms.stockAction === 'purchase' || terms.timing === 'own-stock-turn-before-purchase'
+}
 
 export function evaluatePrivateExchange(
     state: PrivateState,
@@ -72,12 +76,12 @@ export function evaluatePrivateExchange(
     )
         return { reason: 'The stock round has completed.' }
     if (
-        terms.timing === 'own-stock-turn' &&
+        terms.timing !== 'any-turn' &&
         (state.machineState !== 'StockRound' || state.activePlayerIds[0] !== request.playerId)
     )
         return { reason: 'Exchange during your own stock turn.' }
     if (
-        (terms.stockAction === 'purchase' || terms.closedByPurchase) &&
+        endsAtTurnPurchase(terms) &&
         state.machineState === 'StockRound' &&
         state.stockRound.turn.bought
     )

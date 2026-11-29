@@ -11,7 +11,10 @@ import {
     type CompanyRules,
     type FormationState,
     type Owner,
+    type PhaseState,
+    type PrivateExchangeTerms,
     type PrivateRules,
+    type PrivateState,
     type StockRules,
     type StockState
 } from '@tabletop/18xx'
@@ -30,7 +33,7 @@ import {
 } from './companies.js'
 import { shareValue } from './ending.js'
 import { IpoPoolId, MarketPoolId } from './names.js'
-import { requireState1860 } from './state.js'
+import { requireState1860, type HydratedState1860 } from './state.js'
 import { homeHexBare, placeHomeBase } from './stations.js'
 import {
     Market1860,
@@ -45,7 +48,7 @@ import { NoCertificateLimitPhaseId, Phases1860, fishbourneForSale } from './trai
 export const CertificateLimits1860: Readonly<Record<number, number>> = { 2: 32, 3: 21, 4: 16 }
 
 /** From the first 8+4 train: no certificate limit, and sales no longer move prices (Phase 8). */
-export function stockRestrictionsLifted(state: { phaseId: string }): boolean {
+export function stockRestrictionsLifted(state: Pick<PhaseState, 'phaseId'>): boolean {
     return Phases1860.isAtLeast(state.phaseId, NoCertificateLimitPhaseId)
 }
 
@@ -240,26 +243,29 @@ export function floatCompany1860(state: FormationState, companyId: string): void
         title.homeTileCompanyId = companyId
 }
 
-/**
- * Whether the turn's purchase is what opened the private's exchange while a sale of the
- * Fishbourne Ferry could close the private before the owner's next turn (The Fishbourne Ferry
- * Company). Any other exchange could have come before the purchase, so a purchase ends the turn
- * rather than leave it open on that exchange.
- */
-function lastChanceToExchange(
-    state: StockState,
+function purchaseOpenedExchange(
+    state: HydratedState1860,
     privateCompanyId: string,
     companyId: string
 ): boolean {
-    const title = requireState1860(state)
-    return (
-        fishbourneForSale(title) &&
-        (title.stockTurnPurchases ?? []).some(
-            (purchase) =>
-                (purchase.kind === 'start' && purchase.companyId === companyId) ||
-                (purchase.kind === 'private' && purchase.companyId === privateCompanyId)
-        )
+    return (state.stockTurnPurchases ?? []).some(
+        (purchase) =>
+            (purchase.kind === 'start' && purchase.companyId === companyId) ||
+            (purchase.kind === 'private' && purchase.companyId === privateCompanyId)
     )
+}
+
+// Any other exchange could have preceded the purchase, which therefore ends the turn; one the
+// purchase opened waits while a Ferry sale could close the private (The Fishbourne Ferry Company).
+function exchangeTiming(
+    state: PrivateState,
+    privateCompanyId: string,
+    companyId: string
+): PrivateExchangeTerms['timing'] {
+    const title = requireState1860(state)
+    return fishbourneForSale(title) && purchaseOpenedExchange(title, privateCompanyId, companyId)
+        ? 'own-stock-turn'
+        : 'own-stock-turn-before-purchase'
 }
 
 export const PrivateRules1860: PrivateRules = {
@@ -275,11 +281,8 @@ export const PrivateRules1860: PrivateRules = {
             return undefined
         return {
             certificateIds: [reserved.id],
-            timing: 'own-stock-turn',
+            timing: exchangeTiming(state, privateCompanyId, companyId),
             stockAction: 'none',
-            ...(lastChanceToExchange(state, privateCompanyId, companyId)
-                ? {}
-                : { closedByPurchase: true }),
             ownershipLimit: 'ordinary'
         }
     },

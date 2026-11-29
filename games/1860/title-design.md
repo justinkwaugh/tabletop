@@ -59,6 +59,13 @@ anticipated consumers of 1862's fleet rules and track stops.
 - **Inter-company price steps** (`TransferRules.priceRange` `multipleOf`): 1860's trains change
   hands for multiples of £10.
 - **Tile #115** joins the standard catalogue (a yellow city with one exit; also 1825's).
+- **Exchanges before the turn's purchase** (`PrivateExchangeTerms.timing`
+  `own-stock-turn-before-purchase`): an exchange in the owner's stock turn that the turn's purchase
+  ends, so the purchase can end the turn. Among the implemented titles, only 1860 and TOP exchange
+  in the owner's stock turn alone (1828, 1830 and 1889 exchange in any turn); TOP keeps
+  `own-stock-turn`, its exchange open after the purchase. In the research catalogue, only 1860 has
+  an exchange that a purchase can make newly worthwhile: the one waiting on a Fishbourne Ferry
+  sale (Readings 9).
 
 `RouteResult.subsidy` is an optional field in the canonical state, so every 18xx title's
 runtime-contract snapshot gains it, and each needs a logic major at its next release.
@@ -98,6 +105,12 @@ Where the rules and rulings leave a choice, this is what the code does.
    (AU-6, OQ-14).
 8. **The leased train's £40** is paid at the home station its run must include, so that a run is
    needed to earn it (IN-6).
+9. **A purchase ends the stock turn** (PV-4, PV-5): the rules let a private be exchanged at any
+   point in its owner's stock turn, but one exchanged after the turn's purchase could as well have
+   gone before it, so the purchase ends the turn without waiting on the exchange. An exchange the
+   purchase opened (its company just started or restarted, or the private just bought back from
+   the bank) stays open from phase 6, while a Fishbourne Ferry sale could close the private before
+   the owner's next turn.
 
 ## Limits
 
