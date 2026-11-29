@@ -3,12 +3,17 @@ import type { GameAction } from '@tabletop/common'
 import {
     ActionType,
     CardKind,
+    GameEnd,
     PRAIRIE_MAP,
     isBuildTrack,
     isDrawCard,
     isRollGrowth
 } from '@tabletop/prairie-railroads'
-import { disposeSessions, finishedTable } from '$lib/testing/sessionHarness.js'
+import {
+    disposeSessions,
+    finishedTable,
+    scriptedFinishedTable
+} from '$lib/testing/sessionHarness.js'
 import {
     actionLine,
     actionResults,
@@ -23,8 +28,12 @@ import {
 
 afterEach(() => disposeSessions())
 
-// Every action of three random games played to the end, one of each player count.
-const actions: GameAction[] = [3, 4, 5].flatMap((count) => finishedTable(count).actions)
+// Every action of three random games played to the end, one of each player count, and of a
+// scripted game, which reaches the west edge and runs out of cards.
+const actions: GameAction[] = [
+    ...[3, 4, 5].flatMap((count) => finishedTable(count).actions),
+    ...scriptedFinishedTable(4, GameEnd.OutOfCards).actions
+]
 
 const NAMES: Record<string, string> = {
     dana: 'Dana',

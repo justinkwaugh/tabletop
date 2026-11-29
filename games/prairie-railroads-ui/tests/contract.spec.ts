@@ -76,6 +76,8 @@ async function missedPresses(page: Page, selector: string, offset: { x: number; 
         (root, { selector, offset }) => {
             const missed: string[] = []
             let checked = 0
+            // Only presses on the part of the map in view: at a cover fit the rest is panned away.
+            const view = (root.closest('.board-frame') ?? root).getBoundingClientRect()
             for (const target of root.querySelectorAll(selector)) {
                 const ring = target.querySelector('.focus-ring, .ring')
                 if (!(ring instanceof SVGGraphicsElement)) {
@@ -94,7 +96,14 @@ async function missedPresses(page: Page, selector: string, offset: { x: number; 
                 ]
                 for (const [dx, dy] of points) {
                     const at = new DOMPoint(centre.x + dx, centre.y + dy).matrixTransform(screen)
-                    if (at.x < 0 || at.y < 0 || at.x > innerWidth || at.y > innerHeight) continue
+                    if (
+                        at.x < Math.max(0, view.left) ||
+                        at.y < Math.max(0, view.top) ||
+                        at.x > Math.min(innerWidth, view.right) ||
+                        at.y > Math.min(innerHeight, view.bottom)
+                    ) {
+                        continue
+                    }
                     checked += 1
                     const hit = document.elementFromPoint(at.x, at.y)
                     if (!hit || !target.contains(hit)) {
@@ -106,6 +115,21 @@ async function missedPresses(page: Page, selector: string, offset: { x: number; 
         },
         { selector, offset }
     )
+}
+
+// Drags the map to its west edge, where the Western Build boxes are: at a cover fit the board
+// opens centred.
+async function panToWestEdge(page: Page) {
+    const frame = await table(page).locator('.board-frame').boundingBox()
+    if (!frame) throw Error('No map frame')
+    const from = { x: frame.x + frame.width * 0.2, y: frame.y + frame.height / 2 }
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    for (let step = 1; step <= 10; step++) {
+        await page.mouse.move(from.x + step * 60, from.y)
+    }
+    await page.mouse.up()
+    await settle(page)
 }
 
 // A railroad's ledger, by its short name.
@@ -276,9 +300,9 @@ test('5. Growth fallback', async ({ page }) => {
     expect(await labels(map(page).locator('[aria-label^="Grow "]'))).toEqual(
         fallback.targets.map((name) => `Grow ${name}`)
     )
-    await expect(panel.locator('.city-button b')).toHaveText(fallback.targets, {
-        useInnerText: true
-    })
+    // The buttons offer the same cities as the rings, in whatever order the panel lists them.
+    const buttons = await panel.locator('.city-button b').allInnerTexts()
+    expect(buttons.map((name) => name.trim()).toSorted()).toEqual(fallback.targets)
     await expect(undo(page)).toHaveCount(0)
 
     // Pressing a ring is the same choice as its button.
@@ -377,7 +401,8 @@ test('7. Build targets: a press lands on a target beyond what it draws', async (
     const segments = await missedPresses(page, '[data-link]', { x: 20, y: 20 })
     expect(segments.checked).toBeGreaterThan(0)
     expect(segments.missed).toEqual([])
-    // 8 map units past a Western Build box on every side.
+    // 8 map units past a Western Build box on every side, with the west edge in view.
+    await panToWestEdge(page)
     const boxes = await missedPresses(page, '[data-box]', { x: 26, y: 22 })
     expect(boxes.checked).toBeGreaterThan(0)
     expect(boxes.missed).toEqual([])

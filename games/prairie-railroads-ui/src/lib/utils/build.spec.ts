@@ -4,7 +4,7 @@ import { HydratedDelegateBuild, MachineState } from '@tabletop/prairie-railroads
 import {
     disposeSessions,
     hydrated,
-    tableWhere,
+    scriptedTableWhere,
     westernBuildTable
 } from '$lib/testing/sessionHarness.js'
 import { buildPrices, linkChips, linkName } from './build.js'
@@ -12,8 +12,8 @@ import { buildPrices, linkChips, linkName } from './build.js'
 afterEach(() => disposeSessions())
 
 // A railroad the turn player builds with on a personal card that may lay one segment, two, or
-// make a Western Build.
-const table = tableWhere(
+// make a Western Build, in a scripted game, which reaches the west edge.
+const table = scriptedTableWhere(
     (state) =>
         state.machineState === MachineState.ConstructingTrack &&
         state.isReadyToBuild() &&

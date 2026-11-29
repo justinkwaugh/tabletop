@@ -3,11 +3,13 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import {
         GROWN_RING_GAP,
+        HUB_RADIUS,
         START_HALF_SIZE,
         TARGET_REACH,
         cityRadius,
         type BoardLayout
     } from '$lib/utils/boardLayout.js'
+    import { pointList } from '$lib/utils/mapGeometry.js'
     import { NAME_FONT_SIZE, mapLabels } from '$lib/utils/mapLabels.js'
 
     let { layout }: { layout: BoardLayout } = $props()
@@ -30,6 +32,19 @@
             target: gameSession.growthTargets.includes(city.id)
         }))
     )
+
+    // A hub is a hexagon with its fixed income inside, a corner at the top.
+    function hexagon(at: { x: number; y: number }): string {
+        return pointList(
+            [0, 1, 2, 3, 4, 5].map((corner) => {
+                const angle = (Math.PI / 3) * corner - Math.PI / 2
+                return {
+                    x: at.x + HUB_RADIUS * Math.cos(angle),
+                    y: at.y + HUB_RADIUS * Math.sin(angle)
+                }
+            })
+        )
+    }
 
     // A growth target wears a gold ring where a grown city's ring would be: only cities that
     // have not grown are targets.
@@ -57,6 +72,16 @@
                 stroke="var(--pr-start)"
                 stroke-width="1"
             ></rect>
+        {:else if entry.city.kind === CityKind.Hub}
+            <polygon
+                points={hexagon(entry.at)}
+                fill="var(--pr-panel)"
+                stroke="var(--pr-ink)"
+                stroke-width="1.8"
+            ></polygon>
+            <text class="income" x={entry.at.x} y={entry.at.y} dy={INCOME_SHIFT}
+                >{entry.income}</text
+            >
         {:else}
             {#if entry.grown}
                 <circle

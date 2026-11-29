@@ -1,9 +1,10 @@
 import type { BoundingBox, Point } from '@tabletop/common'
 import { CityKind, type CityDefinition, type PrairieMap } from '@tabletop/prairie-railroads'
 
-// The map is drawn on the board's grid: a city sits at the centre of its square.
-export const CELL_WIDTH = 74
-export const CELL_HEIGHT = 84
+// The map is drawn on the board's grid: a city sits in its square, at the centre or where its
+// offset puts it.
+export const CELL_WIDTH = 150
+export const CELL_HEIGHT = 120
 // The band of grid numbers along the top, and of letters down the right.
 export const GRID_BAND = 26
 // The band down the west edge that holds the Western Build boxes.
@@ -15,6 +16,8 @@ export const TOWN_RADIUS = 11
 export const CITY_RADIUS = 13
 export const GROWN_RING_GAP = 4.5
 export const START_HALF_SIZE = 11
+// A hub's hexagon, from its centre to a corner.
+export const HUB_RADIUS = 16
 export const CUBE_RADIUS = 7.5
 export const WESTERN_BOX_WIDTH = 36
 export const WESTERN_BOX_HEIGHT = 28
@@ -49,20 +52,33 @@ export type LinkLayout = { from: Point; to: Point; cube: Point; reach: { from: P
 
 // The radius a city's icon may reach once grown, so names keep clear of it at every income.
 export function cityReach(city: CityDefinition): number {
-    if (city.kind === CityKind.Start) {
-        return START_HALF_SIZE + 1
+    switch (city.kind) {
+        case CityKind.Start:
+            return START_HALF_SIZE + 1
+        case CityKind.Hub:
+            return HUB_RADIUS + 1.5
+        default:
+            return cityRadius(city) + GROWN_RING_GAP + 1.5
     }
-    return (city.kind === CityKind.City ? CITY_RADIUS : TOWN_RADIUS) + GROWN_RING_GAP + 1.5
 }
 
 export function cityRadius(city: CityDefinition): number {
-    return city.kind === CityKind.City ? CITY_RADIUS : TOWN_RADIUS
+    switch (city.kind) {
+        case CityKind.Hub:
+            return HUB_RADIUS
+        case CityKind.City:
+            return CITY_RADIUS
+        default:
+            return TOWN_RADIUS
+    }
 }
 
 // Every position on the board, worked out once from the map's static data.
 export class BoardLayout {
     readonly rows: readonly string[]
     readonly columns: readonly number[]
+    // The columns the board numbers: those holding a town or city, not the start cities' alone.
+    readonly numberedColumns: readonly number[]
     readonly width: number
     readonly height: number
     readonly cities: Readonly<Record<string, Point>>
@@ -79,12 +95,21 @@ export class BoardLayout {
         const first = Math.min(...columnNumbers)
         const last = Math.max(...columnNumbers)
         this.columns = Array.from({ length: last - first + 1 }, (_, index) => first + index)
+        const growing = map.cities.filter((city) => city.kind !== CityKind.Start)
+        this.numberedColumns = this.columns.filter((column) =>
+            growing.some((city) => city.position.column === column)
+        )
         this.width = WEST_BAND + this.columns.length * CELL_WIDTH + GRID_BAND
         this.height = GRID_BAND + this.rows.length * CELL_HEIGHT + KEY_BAND
         this.cities = Object.fromEntries(
             map.cities.map((city) => [
                 city.id,
-                { x: this.columnX(city.position.column), y: this.rowY(city.position.row) }
+                {
+                    x:
+                        this.columnX(city.position.column) +
+                        (city.position.offset?.x ?? 0) * CELL_WIDTH,
+                    y: this.rowY(city.position.row) + (city.position.offset?.y ?? 0) * CELL_HEIGHT
+                }
             ])
         )
         const clearances = this.cityClearances()

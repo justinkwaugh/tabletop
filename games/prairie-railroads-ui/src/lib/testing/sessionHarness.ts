@@ -27,11 +27,13 @@ import {
     PRAIRIE_MAP,
     PrairieRuntime,
     isFinalPayoff,
-    type PrairieProjectedState
+    type PrairieProjectedState,
+    type RailroadId
 } from '@tabletop/prairie-railroads'
 // The logic package's random legal player and test game, to reach positions on whichever map
 // is wired without naming its cities.
 import { randomAction } from '../../../../prairie-railroads/src/testing/bot.js'
+import { scriptedPlayer } from '../../../../prairie-railroads/src/testing/completeGame.js'
 import { MASTER_SEED, createGame } from '../../../../prairie-railroads/src/testing/game.js'
 import { UiDefinition } from '$lib/definitions/definition.js'
 import { PrairieUiRuntime } from '$lib/definitions/runtime.js'
@@ -115,6 +117,56 @@ export function tableWhere(
     throw Error('No random game reached the position')
 }
 
+// Every position of a game of the scripted player aiming at the end, from the start to the
+// finish. The scripted player heads for the west edge until it makes a Western Build, which
+// random games on the board seldom reach.
+function* scriptedTables(count: number, end: GameEnd): Generator<PlayedTable> {
+    let table = startTable(count, (state) => state)
+    const player = scriptedPlayer(end, table.state.turnManager.turnOrder[0])
+    for (let step = 0; step < STEP_LIMIT && table.state.result === undefined; step++) {
+        yield table
+        const { playerId, input } = player(hydrated(table))
+        table = played(table, {
+            id: `scripted-${step}`,
+            gameId: table.game.id,
+            source: ActionSource.User,
+            playerId,
+            ...input
+        })
+    }
+    yield table
+}
+
+// The first position, in scripted games aiming at either end, where the state holds before a
+// move.
+export function scriptedTableWhere(
+    holds: (state: HydratedPrairieGameState) => boolean,
+    counts: readonly number[] = [3, 4, 5]
+): PlayedTable {
+    for (const count of counts) {
+        for (const end of [GameEnd.EighthPayDividends, GameEnd.OutOfCards]) {
+            for (const table of scriptedTables(count, end)) {
+                if (table.state.result === undefined && holds(hydrated(table))) {
+                    return table
+                }
+            }
+        }
+    }
+    throw Error('No scripted game reached the position')
+}
+
+// A scripted game played to the end it aims at.
+export function scriptedFinishedTable(count: number, end: GameEnd): PlayedTable {
+    let last: PlayedTable | undefined
+    for (const table of scriptedTables(count, end)) {
+        last = table
+    }
+    if (last?.state.result === undefined) {
+        throw Error('The scripted game did not finish')
+    }
+    return last
+}
+
 // The first random game, of the given player counts and from the prepared start, played to an
 // end that holds; more move streams widen the search for a rare end.
 export function finishedTableWhere(
@@ -154,7 +206,7 @@ function lastDividendNext(state: PrairieProjectedState): PrairieProjectedState {
 export function tiedFinishedTable(): PlayedTable {
     return finishedTableWhere((table) => table.state.winningPlayerIds.length > 1, {
         prepare: lastDividendNext,
-        streams: 40
+        streams: 80
     })
 }
 
@@ -165,6 +217,15 @@ export function playedEndTable(): PlayedTable {
         (table) =>
             table.actions.findLast((action) => action.source === ActionSource.User)?.type ===
             ActionType.PlayCard
+    )
+}
+
+// A random game ended by the eighth Pay Dividends drawn from the deck, which no Undo takes back.
+export function drawnEndTable(): PlayedTable {
+    return finishedTableWhere(
+        (table) =>
+            table.actions.findLast((action) => action.source === ActionSource.User)?.type ===
+            ActionType.DrawCard
     )
 }
 
@@ -251,6 +312,30 @@ export function railroadChoiceTable(): PlayedTable {
     })
 }
 
+// The segments the railroad may build that start no double build.
+export function singlesStartingNoDouble(
+    state: HydratedPrairieGameState,
+    railroadId: RailroadId
+): string[] {
+    const starts = state.doubleBuilds(railroadId).map(([start]) => start)
+    return state.singleBuilds(railroadId).filter((linkId) => !starts.includes(linkId))
+}
+
+// The turn player picks among railroads of their own on a personal card, and one of them may
+// build a segment that starts no double build.
+export function singleBuildTable(): PlayedTable {
+    return tableWhere((state) => {
+        if (!buildingOwnCard(state)) {
+            return false
+        }
+        const railroads = state.builderRailroads(state.turnPlayerId(), false)
+        return (
+            railroads.length > 1 &&
+            railroads.some((railroadId) => singlesStartingNoDouble(state, railroadId).length > 0)
+        )
+    })
+}
+
 // The turn player builds from a drawn Construct Track through one railroad of their own that
 // could lay two segments or make a Western Build with a personal card.
 export function drawnBuildTable(): PlayedTable {
@@ -303,11 +388,14 @@ export function tiedDelegationTable(): PlayedTable {
     })
 }
 
-// The turn player may make a Western Build among other builds.
+// The turn player may make a Western Build among other builds, through their one railroad able
+// to build, so the table opens with its targets lit. It comes from a scripted game: random games
+// seldom reach the west edge.
 export function westernBuildTable(): PlayedTable {
-    return tableWhere(
+    return scriptedTableWhere(
         (state) =>
             buildingOwnCard(state) &&
+            state.builderRailroads(state.turnPlayerId(), false).length === 1 &&
             state.westernBuildChoices(state.turnPlayerId()).length > 0 &&
             state.soleBuild(state.turnPlayerId()) === undefined
     )

@@ -5,7 +5,7 @@
 </script>
 
 <g class="grid" aria-hidden="true">
-    {#each layout.columns as column (column)}
+    {#each layout.numberedColumns as column (column)}
         <text x={layout.columnX(column)} y={GRID_BAND / 2} dy="3.5">{column}</text>
     {/each}
     {#each layout.rows as row (row)}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BoundingBox } from '@tabletop/common'
 import { PRAIRIE_MAP } from '@tabletop/prairie-railroads'
-import { boardLayout } from './boardLayout.js'
+import { CELL_HEIGHT, CELL_WIDTH, boardLayout, cityReach } from './boardLayout.js'
 import { boxesOverlap, mapLabels, nameBox, segmentCrossesBox } from './mapLabels.js'
 
 const layout = boardLayout(PRAIRIE_MAP)
@@ -44,6 +44,47 @@ describe('the board layout', () => {
                 .map((other) => `${box.id} on ${other.id}`)
         )
         expect(overlaps).toEqual([])
+    })
+
+    it('puts each Western Build box in the row its letter names', () => {
+        expect(layout.westernBoxes.map((box) => [box.id, box.row])).toEqual(
+            PRAIRIE_MAP.westernBuildBoxes.map((box) => [box.id, box.id.slice(-1).toUpperCase()])
+        )
+    })
+
+    it('numbers the grid’s columns, not the start cities’ column east of it', () => {
+        expect(layout.numberedColumns).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
+        expect(layout.columns).toContain(10)
+    })
+
+    it('draws places that share a grid square apart, inside that square', () => {
+        const cities = PRAIRIE_MAP.cities
+        const close = cities.flatMap((city, index) =>
+            cities
+                .slice(index + 1)
+                .filter(
+                    (other) =>
+                        Math.hypot(
+                            layout.cities[city.id].x - layout.cities[other.id].x,
+                            layout.cities[city.id].y - layout.cities[other.id].y
+                        ) <
+                        2 * (cityReach(city) + 2)
+                )
+                .map((other) => `${city.id} on ${other.id}`)
+        )
+        expect(close).toEqual([])
+        const outside = cities.filter((city) => {
+            const at = layout.cities[city.id]
+            const centre = {
+                x: layout.columnX(city.position.column),
+                y: layout.rowY(city.position.row)
+            }
+            return (
+                Math.abs(at.x - centre.x) > CELL_WIDTH / 2 ||
+                Math.abs(at.y - centre.y) > CELL_HEIGHT / 2
+            )
+        })
+        expect(outside.map((city) => city.id)).toEqual([])
     })
 
     it('keeps everything it draws on the board', () => {

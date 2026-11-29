@@ -154,8 +154,28 @@ test('17. Phone: a double tap on the map opens full screen, but not on a target'
     page
 }) => {
     await openScenario(page, 'Build targets')
-    const target = table(page).locator('[data-link]').first()
-    const box = await target.boundingBox()
+    // A lit segment in the part of the map in view.
+    const surface = await table(page).locator('.board-frame').boundingBox()
+    const targets = await table(page).locator('[data-link]').all()
+    let box: Awaited<ReturnType<(typeof targets)[number]['boundingBox']>> = null
+    for (const target of targets) {
+        const candidate = await target.boundingBox()
+        const centre = candidate && {
+            x: candidate.x + candidate.width / 2,
+            y: candidate.y + candidate.height / 2
+        }
+        if (
+            surface &&
+            centre &&
+            centre.x > surface.x + 20 &&
+            centre.x < surface.x + surface.width - 20 &&
+            centre.y > surface.y + 20 &&
+            centre.y < surface.y + surface.height - 20
+        ) {
+            box = candidate
+            break
+        }
+    }
     expect(box).not.toBeNull()
     await doubleTap(page, {
         x: (box?.x ?? 0) + (box?.width ?? 0) / 2,
@@ -164,11 +184,15 @@ test('17. Phone: a double tap on the map opens full screen, but not on a target'
     await settle(page)
     await expect(page.getByRole('dialog')).toHaveCount(0)
 
-    const surface = await map(page).boundingBox()
-    // The map key's row along the bottom holds no target.
+    const drawn = await map(page).boundingBox()
+    // The map key's row along the bottom holds no target; tap it where it is in view.
     await doubleTap(page, {
-        x: (surface?.x ?? 0) + 8,
-        y: (surface?.y ?? 0) + (surface?.height ?? 0) - 6
+        x: Math.max(drawn?.x ?? 0, surface?.x ?? 0) + 8,
+        y:
+            Math.min(
+                (drawn?.y ?? 0) + (drawn?.height ?? 0),
+                (surface?.y ?? 0) + (surface?.height ?? 0)
+            ) - 6
     })
     await expect(page.getByRole('dialog')).toHaveCount(1)
 })

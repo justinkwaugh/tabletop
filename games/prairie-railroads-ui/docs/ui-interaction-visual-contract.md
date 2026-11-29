@@ -14,14 +14,16 @@ The visual contract this UI keeps, in the sections [`docs/ui-interaction-visual-
 - **Growth result.** After every Construct Track card the panel shows the two dice, tens die first, and "[City] grew". Each railroad that gains income follows as a badge with "+$n". When the chart owes a choice, the panel says which cities have already grown, and the choice follows (see intents).
 - **Map.** A plain node-and-line map built from the board data:
     - a city is a circle with its current income inside, and a grown city gets a grey ring;
-    - a start city is a dark square with no figure;
+    - a start city is a dark square with no figure, and the start cities stand in a column east of the grid;
+    - a city whose income never changes (Topeka, Wichita) is a hexagon with that income inside;
+    - places that share a grid square stand apart within it;
     - a segment is a line with a cube circle at its middle, which fills with the railroad's colour when built;
     - a one-way segment carries an arrow from its tail;
     - the Western Build boxes sit on the west edge, one per grid row, each tied to its segment by a dotted leader, and a built box holds a cube in the railroad's colour;
     - grid numbers run along the top and grid letters down the right;
     - a one-line symbol key (start city, income, grown, one way, Western Build) sits along the bottom, with symbols and nouns only.
 
-    The map carries no controls other than its targets. Zoom and full-screen controls sit in a strip just above it.
+    The map carries no controls other than its targets. Zoom and full-screen controls sit in a strip just above it. The whole board shown at once would be under half size in the game column, so the map opens at a cover fit that pans, at 1280 px as on the phone.
 
 - **Player tickets.** A card per player, with a stripe in the player's colour, holding:
     - the name and "Cash $n";

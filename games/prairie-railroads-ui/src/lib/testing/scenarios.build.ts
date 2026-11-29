@@ -14,7 +14,7 @@ import {
     calledTable,
     cardChoiceTable,
     drawnBuildTable,
-    finishedTable,
+    drawnEndTable,
     freeBuildTable,
     growthChoiceTable,
     loneRailroadTable,
@@ -80,16 +80,25 @@ function cardChoiceWhere(holds: (state: HydratedPrairieGameState) => boolean): P
     )
 }
 
-// A Construct Track's roll grew its primary city, and the player picks the railroad to build.
+// The roll grew the chart row's primary city, and some railroad's income rose with it.
+function grewWithGains(state: HydratedPrairieGameState): boolean {
+    const growth = state.growth
+    if (!growth) {
+        return false
+    }
+    const cityId = state.map.growthRow(growth.dice[0] * 10 + growth.dice[1]).primaryId
+    return state.grown.includes(cityId) && state.growthIncomeGains(cityId).length > 0
+}
+
+// A Construct Track's roll grew its primary city, raising some railroad's income, and the player
+// picks the railroad to build.
 function growthResultTable(): PlayedTable {
     return tableWhere(
         (state) =>
             state.machineState === MachineState.ConstructingTrack &&
             state.isReadyToBuild() &&
             state.growth?.choiceOwed === false &&
-            state.grown.includes(
-                state.map.growthRow(state.growth.dice[0] * 10 + state.growth.dice[1]).primaryId
-            ) &&
+            grewWithGains(state) &&
             !HydratedDelegateBuild.canDelegate(state, state.turnPlayerId()) &&
             state.builderRailroads(state.turnPlayerId(), state.buildsSingleOnly()).length > 1,
         [4]
@@ -180,7 +189,7 @@ describe('the harness scenarios', () => {
         save('offer-stock-drawn-card', drawnOfferTable())
         save('offer-stock-auction', offerAuctionTable(false))
         save('own-share-auction', offerAuctionTable(true))
-        save('game-end', finishedTable())
+        save('game-end', drawnEndTable())
         save('game-end-on-a-played-card', playedEndTable())
         save('game-end-out-of-cards', outOfCardsTable())
         save('game-end-tied', tiedFinishedTable())

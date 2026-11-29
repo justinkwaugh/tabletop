@@ -12,6 +12,8 @@ import {
     loneRailroadTable,
     openSessionOn,
     railroadChoiceTable,
+    singleBuildTable,
+    singlesStartingNoDouble,
     shareOfferTable,
     tiedDelegationTable,
     westernBuildTable
@@ -189,13 +191,16 @@ describe('a double build', () => {
     })
 
     it('builds a segment that starts no double build at once', async () => {
-        const session = openSessionOn(railroadChoiceTable())
+        const session = openSessionOn(singleBuildTable())
         const apply = spyOnApply(session)
-        const railroadId = session.railroadChoices[0]
+        const railroadId = session.railroadChoices.find(
+            (choice) => singlesStartingNoDouble(session.gameState, choice).length > 0
+        )
+        assertExists(railroadId, 'Some railroad may build a segment that starts no double build')
         session.selectRailroad(railroadId)
-        const starts = session.gameState.doubleBuilds(railroadId).map(([start]) => start)
-        const single = session.linkTargets.find((linkId) => !starts.includes(linkId))
-        assertExists(single, 'Some segment starts no double build')
+        const [lone] = singlesStartingNoDouble(session.gameState, railroadId)
+        const single = session.linkTargets.find((linkId) => linkId === lone)
+        assertExists(single, 'The segment is lit')
 
         await session.clickLink(single)
         expect(session.firstLink).toBeUndefined()

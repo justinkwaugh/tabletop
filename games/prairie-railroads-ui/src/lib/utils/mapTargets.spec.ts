@@ -97,7 +97,7 @@ function pairs<T>(items: readonly T[]): [T, T][] {
 
 const linkIds = PRAIRIE_MAP.links.map((trackLink) => trackLink.id)
 
-describe('the map’s targets on the fixture map', () => {
+describe('the map’s targets on the board', () => {
     it('take a press about 24 map units around a segment, wider than its cube circle', () => {
         expect(TARGET_REACH).toBeGreaterThanOrEqual(24)
         expect(TARGET_REACH).toBeGreaterThan(CUBE_RADIUS + 6)
