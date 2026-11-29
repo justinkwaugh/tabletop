@@ -42,7 +42,16 @@ const fonts = {
     AlfaSlab: 'ofl/alfaslabone/AlfaSlabOne-Regular.ttf',
     Rye: 'ofl/rye/Rye-Regular.ttf',
     Cormorant: 'ofl/cormorantgaramond/CormorantGaramond[wght].ttf',
-    CormorantItalic: 'ofl/cormorantgaramond/CormorantGaramond-Italic[wght].ttf'
+    CormorantItalic: 'ofl/cormorantgaramond/CormorantGaramond-Italic[wght].ttf',
+    BigShoulders: 'ofl/bigshouldersdisplay/BigShouldersDisplay[wght].ttf',
+    BigShouldersStencil: 'ofl/bigshouldersstencildisplay/BigShouldersStencilDisplay[wght].ttf',
+    Gravitas: 'ofl/gravitasone/GravitasOne.ttf',
+    Pinyon: 'ofl/pinyonscript/PinyonScript-Regular.ttf',
+    OldStandard: 'ofl/oldstandardtt/OldStandard-Regular.ttf',
+    OldStandardItalic: 'ofl/oldstandardtt/OldStandard-Italic.ttf',
+    OldStandardBold: 'ofl/oldstandardtt/OldStandard-Bold.ttf',
+    Diplomata: 'ofl/diplomatasc/DiplomataSC-Regular.ttf',
+    Holtwood: 'ofl/holtwoodonesc/HoltwoodOneSC-Regular.ttf'
 }
 
 /** The cover's CSS size; it is drawn at twice this and saved at `outputWidth`. */
@@ -81,6 +90,30 @@ const covers = {
         html: `<div class="scrim"></div><div class="abs of">The Railways of</div><div class="abs num">1822</div>
 <div class="abs rule"></div><div class="abs gb">Great Britain</div>
 <div class="credit">Simon Cutforth</div><div class="artist">after J. M. W. Turner<br>Rain, Steam and Speed, 1844</div>`
+    },
+    1832: {
+        file: 'File:The "best friend," the first locomotive built in the United States for actual service on a railroad LCCN96514138.tif',
+        crop: { left: 0.02, right: 0.975, top: 0.2, aspect: 3.85 },
+        tone: { dark: '#d4b062', light: '#1c2922', level: '8%,78%' },
+        css: `
+.cover{background:#1c2922}
+.cloth{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#ffffff07 0 1px,#0000 1px 3px),repeating-linear-gradient(90deg,#0000000f 0 1px,#0000 1px 3px)}
+.f1{position:absolute;inset:16px;border:2px solid #c8a457}
+.f2{position:absolute;inset:22px;border:1px solid #c8a45799}
+.by{top:58px;font:400 17px OldStandardItalic;color:#c8a457;letter-spacing:.03em}
+.num{top:86px;font:400 148px/1 Gravitas;color:#d4b062;letter-spacing:.01em}
+.south{top:246px;font:400 66px/1 Pinyon;color:#d4b062}
+.orn{top:342px;margin:auto;width:120px;border-top:1px solid #c8a457}
+.dot{top:337px;margin:auto;width:9px;height:9px;background:#c8a457;transform:rotate(45deg)}
+.train{position:absolute;left:34px;right:34px;top:404px;height:116px;background:var(--art) center/contain no-repeat}
+.cap{top:540px;font:400 14px OldStandardItalic;color:#c8a457cc;letter-spacing:.02em}
+.credit{left:0;right:0;bottom:40px;text-align:center;color:#c8a457;font-family:OldStandard;letter-spacing:.3em}
+.artist{display:none}`,
+        html: `<div class="f1"></div><div class="f2"></div>
+<div class="abs by">Railways of the American</div><div class="abs num">1832</div><div class="abs south">The South</div>
+<div class="abs orn"></div><div class="abs dot"></div>
+<div class="train"></div><div class="cloth"></div><div class="abs cap">The Best Friend of Charleston, 1830</div>
+<div class="credit">Bill Dixon</div>`
     },
     '1833ne': {
         file: 'File:City of Fall River, Mass. 1877. LOC 75694571.jpg',
@@ -138,6 +171,42 @@ const covers = {
 <div class="abs sub">The Game of</div><div class="abs sub2">Sicilian Railways</div>
 <div class="credit">Federico Vellani</div><div class="artist">after Thomas Cole<br>Mount Etna from Taormina</div>`
     },
+    1850: {
+        file: 'File:Stone bridge over the Mississippi, Minneapolis, Minn. c1905.jpg',
+        sourceWidth: 12000,
+        crop: { left: 0.495, right: 0.71, top: 0 },
+        tone: { dark: '#17202c', light: '#e8d9b0', level: '4%,88%' },
+        css: `
+.scrim{background:linear-gradient(#0000 80%,#17202c99 100%)}
+.num{top:14px;font:900 214px/.86 BigShoulders;color:#17202c;letter-spacing:-.005em}
+.mw{top:212px;font:800 27px BigShoulders;letter-spacing:.62em;padding-left:.62em;color:#a8321f}
+.credit{font:700 13px/1.3 BigShoulders;letter-spacing:.24em;color:#e8d9b0}
+.artist{font:500 11px/1.3 BigShoulders;letter-spacing:.06em;font-style:normal;color:#e8d9b0bb}`,
+        html: `<div class="scrim"></div><div class="abs num">1850</div><div class="abs mw">THE MIDWEST</div>
+<div class="credit">Bill Dixon</div><div class="artist">Detroit Publishing Co.<br>Stone Arch Bridge, Minneapolis, c. 1905</div>`
+    },
+    1856: {
+        file: 'File:The Rail road suspension bridge near Niagara Falls - John A. Roebling, Esq. engineer ; C. Parsons del. LCCN2001703754.jpg',
+        crop: { left: 0.08, right: 0.93, top: 0.21, aspect: 1.75 },
+        css: `
+.cover{--paper:#1d2b3d;--ink:#eadcbd;--text:#d6c8a6;background:var(--paper)}
+.b1{position:absolute;inset:12px;border:3px solid var(--ink)}
+.b2{position:absolute;inset:19px;border:1px solid var(--ink)}
+.c{position:absolute;width:10px;height:10px;background:var(--ink);transform:rotate(45deg)}
+.c1{left:14px;top:14px}.c2{right:14px;top:14px}.c3{left:14px;bottom:14px}.c4{right:14px;bottom:14px}
+.l1{top:40px;font:400 13px Diplomata;letter-spacing:.3em;padding-left:.3em;color:var(--text)}
+.l2{top:62px;font:400 26px Diplomata;color:var(--ink);letter-spacing:0}
+.oval{position:absolute;left:30px;right:30px;top:118px;height:300px;border-radius:50%;background:var(--art) center/cover;box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--ink)}
+.num{top:432px;font:400 118px/1 Holtwood;color:var(--ink)}
+.sub{top:574px;font:italic 500 17px/1.25 CormorantItalic;color:var(--text);letter-spacing:.01em}
+.credit{left:0;right:0;bottom:34px;text-align:center;color:var(--text);font:400 11px Diplomata;letter-spacing:.2em}
+.artist{left:0;right:0;bottom:24px;text-align:center;color:var(--text);display:none}`,
+        html: `<div class="b1"></div><div class="b2"></div><div class="c c1"></div><div class="c c2"></div><div class="c c3"></div><div class="c c4"></div>
+<div class="abs l1">RAILROADING IN</div><div class="abs l2">UPPER CANADA</div>
+<div class="oval"></div><div class="abs num">1856</div>
+<div class="abs sub">The Rail Road Suspension Bridge near Niagara Falls<br>after Charles Parsons, Currier &amp; Ives, 1856</div>
+<div class="credit">Bill Dixon</div>`
+    },
     1862: {
         pdf: {
             url: 'https://gmtwebsiteassets.s3.us-west-2.amazonaws.com/1862/1862_TRAIN_RULES-Final.pdf',
@@ -171,6 +240,22 @@ const covers = {
         html: `<div class="scrim"></div><div class="abs num">1860</div>
 <div class="abs sub">Railways on the Isle of Wight</div>
 <div class="credit">Mike Hutton</div><div class="artist">Photochrom, Detroit Publishing Co.<br>Ventnor from the East Cliff, 1890s</div>`
+    },
+    1870: {
+        file: 'File:Eads Bridge construction. Erection of west and center arches, view looking northeast, September 1873.jpg',
+        crop: { left: 0.02, right: 0.67, top: 0 },
+        tone: { dark: '#0c2546', light: '#dbe5ec', level: '6%,94%' },
+        css: `
+.frame{position:absolute;inset:12px;border:1px solid #e9f0f4}
+.num{left:auto;right:30px;top:24px;font:800 132px/1 BigShouldersStencil;color:#0c2546;text-align:right;letter-spacing:.02em}
+.sub{left:auto;right:32px;top:160px;font:600 12px/1.6 BigShoulders;letter-spacing:.3em;color:#0c2546;text-align:right}
+.block{position:absolute;right:24px;bottom:24px;width:236px;background:#0c2546;border:1px solid #e9f0f4;outline:1px solid #0c2546;color:#e9f0f4;font:600 11px/1.1 BigShoulders;letter-spacing:.16em}
+.block div{padding:7px 10px;border-top:1px solid #e9f0f499}.block div:first-child{border-top:0}
+.block .t{font:800 17px BigShoulders;letter-spacing:.24em}
+.credit,.artist{display:none}`,
+        html: `<div class="frame"></div><div class="abs num">1870</div>
+<div class="abs sub">RAILROADING ACROSS THE<br>TRANS-MISSISSIPPI</div>
+<div class="block"><div class="t">BILL DIXON</div><div>THE ST. LOUIS BRIDGE · SEPT. 1873</div><div>PHOTOGRAPH · MISSOURI HISTORY MUSEUM</div></div>`
     },
     1882: {
         file: 'File:The Prairie section of the Canadian Pacific railway, showing the land Grant along the prairie line in Manitoba and the northwest territories - btv1b530229663 (1 of 2).jpg',
@@ -272,8 +357,8 @@ async function cached(name, url) {
     return path
 }
 
-/** A Commons file scaled to at most 3840 pixels wide, or at its original size when `full`. */
-function commonsImage(title, full) {
+/** A Commons file scaled to at most `sourceWidth` (3840) pixels wide, or at its original size when `full`. */
+function commonsImage(title, full, sourceWidth = 3840) {
     return async () => {
         const query = new URLSearchParams({
             action: 'query',
@@ -281,7 +366,7 @@ function commonsImage(title, full) {
             titles: title,
             prop: 'imageinfo',
             iiprop: 'url',
-            ...(full ? {} : { iiurlwidth: '3840' })
+            ...(full ? {} : { iiurlwidth: `${sourceWidth}` })
         })
         const json = await (
             await fetchOk(`https://commons.wikimedia.org/w/api.php?${query}`)
@@ -302,12 +387,13 @@ async function pdfImage(id, { url, page }) {
 /**
  * Cuts the cover's window out of its source and returns it as a JPEG data URL. A `retouch` copies
  * a strip of the source (`from`, fractions of the image) over another place (`to`), to paint out a
- * printed label with the texture beside it.
+ * printed label with the texture beside it. A `tone` prints the window in two inks, its blacks in
+ * `dark` and its whites in `light`, after an optional ImageMagick `level` stretch.
  */
-async function art(id, { file, full, pdf, crop, retouch }) {
+async function art(id, { file, full, sourceWidth, pdf, crop, retouch, tone }) {
     const source = pdf
         ? await pdfImage(id, pdf)
-        : await cached(`${id}-source`, commonsImage(file, full))
+        : await cached(`${id}-source`, commonsImage(file, full, sourceWidth))
     const [w, h] = execFileSync('identify', ['-format', '%w %h', `${source}[0]`], {
         encoding: 'utf8'
     })
@@ -335,6 +421,17 @@ async function art(id, { file, full, pdf, crop, retouch }) {
         `${cropWidth}x${cropHeight}+${left}+${top}`,
         '+repage',
         ...patches,
+        ...(tone
+            ? [
+                  '-colorspace',
+                  'Gray',
+                  ...(tone.level ? ['-level', tone.level] : []),
+                  '-colorspace',
+                  'sRGB',
+                  '+level-colors',
+                  `${tone.dark},${tone.light}`
+              ]
+            : []),
         '-resize',
         `${width * 2}x`,
         '-quality',
