@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { ms } from '$lib/animators/tempo.js'
     import { fade } from 'svelte/transition'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { historyEntries, turnEntries, type TurnOrCall } from '$lib/history/historyEntries.js'
@@ -37,7 +38,7 @@
                 class:replaying={replaying?.entryId === entry.id}
                 title="Replay on the board"
                 onclick={() => replay(entry)}
-                in:fade={{ duration: 200 }}
+                in:fade={{ duration: ms(200) }}
             >
                 <span class="seat" style:background={seatColor(entry.playerId)}></span>
                 <span class="text-left text-[15px] leading-snug">
@@ -45,7 +46,7 @@
                 </span>
             </button>
         {:else}
-            <div class="entry" in:fade={{ duration: 200 }}>
+            <div class="entry" in:fade={{ duration: ms(200) }}>
                 <span class="seat none"></span>
                 <span class="text-left text-[15px] leading-snug">
                     <HistoryEntryLine {entry} />

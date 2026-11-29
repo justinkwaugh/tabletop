@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { ms } from '$lib/animators/tempo.js'
     import {
         pieceColor,
         pieceSize,
@@ -128,7 +129,7 @@
                     class="token"
                     role="img"
                     aria-label="Turn token"
-                    transition:scale={{ duration: 220, start: 0.6 }}
+                    transition:scale={{ duration: ms(220), start: 0.6 }}
                 >
                     <svg
                         viewBox="{-TOKEN_RADIUS - 4} {-TOKEN_RADIUS - 4} {TOKEN_RADIUS * 2 +

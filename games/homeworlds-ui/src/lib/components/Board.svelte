@@ -483,6 +483,7 @@
 </div>
 
 <style>
+    /* Fades last 0.16 s: 0.2 s at the table's tempo (animators/tempo.ts). */
     .tap-off {
         display: contents;
     }
@@ -495,7 +496,7 @@
         fill: rgb(120 140 255 / 0.05);
         stroke: rgb(170 185 255 / 0.32);
         stroke-width: 1.2;
-        transition: stroke 0.2s;
+        transition: stroke 0.16s;
     }
 
     .ring.home {
@@ -518,7 +519,7 @@
 
     .stack-count {
         pointer-events: none;
-        transition: opacity 0.2s;
+        transition: opacity 0.16s;
     }
 
     .stack-count.away {
@@ -546,8 +547,8 @@
         fill: none;
         stroke-linecap: round;
         transition:
-            stroke 0.2s,
-            stroke-opacity 0.2s;
+            stroke 0.16s,
+            stroke-opacity 0.16s;
     }
 
     /* A fine thread, a dot where it leaves each ring, so a system's lanes can be counted. */
@@ -576,7 +577,7 @@
 
     .updating .ring,
     .updating .lane {
-        transition: stroke-opacity 0.2s;
+        transition: stroke-opacity 0.16s;
     }
 
     .updating .hit:focus-visible {
@@ -586,7 +587,7 @@
     .mark {
         fill: none;
         stroke-width: 2.4;
-        transition: opacity 0.2s;
+        transition: opacity 0.16s;
     }
 
     .mark.target {

@@ -31,6 +31,7 @@ import { PLASTIC_INK } from '$lib/board/ink.js'
 import { onTable, type BoardView } from '$lib/board/view.js'
 import { lanePath, lanesOf } from '$lib/board/lanes.js'
 import { setPose } from './svgPose.js'
+import { TEMPO } from './tempo.js'
 
 // A page load, a sync with the server or a switch of view shows the table as it is, unmoved.
 const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
@@ -43,21 +44,28 @@ const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
 
 // A move plays in turn: the map first makes room for what arrives, a new system's ring opening,
 // then the pieces move, each kind after the one it waits on, then the map closes up behind them.
-const ROOM = 0.28
-const SETTLE = 0.28
+const ROOM = 0.28 * TEMPO
+const SETTLE = 0.28 * TEMPO
 // Room is made, and the map closes up, as a wave: what stands by the system that grows or empties
 // moves first and the rest follow outward, a little later the farther they are, as water runs in
 // from a spring. Pieces of a kind that move together set off one after another.
-const WAVE = { perUnit: 0.16 / 500, most: 0.16 }
-const STAGGER = { each: 0.07, most: 0.21 }
+const WAVE = { perUnit: (0.16 / 500) * TEMPO, most: 0.16 * TEMPO }
+const STAGGER = { each: 0.07 * TEMPO, most: 0.21 * TEMPO }
 // A piece that changes place flies over the table on an arc as high as a share of the distance,
 // lifting off and setting down softly, and lands with a small hop and a ripple on the table.
-const FLIGHT = { least: 0.36, most: 0.56, perUnit: 1 / 1600, arc: 0.3, highest: 110, lowest: 26 }
-const HOP = { height: 3, duration: 0.15 }
-const RIPPLE = { duration: 0.3, grow: 1.9, opacity: 0.5 }
+const FLIGHT = {
+    least: 0.36 * TEMPO,
+    most: 0.56 * TEMPO,
+    perUnit: TEMPO / 1600,
+    arc: 0.3,
+    highest: 110,
+    lowest: 26
+}
+const HOP = { height: 3, duration: 0.15 * TEMPO }
+const RIPPLE = { duration: 0.3 * TEMPO, grow: 1.9, opacity: 0.5 }
 // A catastrophe goes off as two shockwaves in its colour, the second just after the first, and
 // flings its pieces off to the Bank; `lead` is how long they tremble first.
-const BLAST = { duration: 0.5, radius: 120, lead: 0.38, second: 0.08 }
+const BLAST = { duration: 0.5 * TEMPO, radius: 120, lead: 0.38 * TEMPO, second: 0.08 * TEMPO }
 // The next kind of piece sets off as the last one touches down.
 const CUE = 0.92
 // A ship discovering a new star sets off halfway through the star's flight, landing just after it.
@@ -67,7 +75,7 @@ const ROOM_CUE = 0.5
 // The map closes up from halfway through the last flight.
 const SETTLE_CUE = 0.5
 // A step without an action plays everything at once within QUICK.
-const QUICK = 0.18
+const QUICK = 0.18 * TEMPO
 const QUICK_ARC = 12
 // The motion waits for the board to draw what it moves, but never longer than this.
 const DRAW_WAIT = 0.01
@@ -98,7 +106,7 @@ export type Ripple = { id: number; x: number; y: number; ink: string }
 // A move the player taps is acknowledged while the map makes room: the ship rises off the table,
 // ready to fly, and the ring it is bound for lights up in the mark's colour as it grows, then
 // settles back. The ship's flight carries on from where it hovers.
-const ACK = { pulse: 0.3, hover: 16, rise: 0.2 }
+const ACK = { pulse: 0.3 * TEMPO, hover: 16, rise: 0.2 * TEMPO }
 // The pieces a catastrophe destroys tremble harder and harder, side to side, until it goes off.
 const TREMBLE = { amplitude: 2.6, shakes: 7 }
 
@@ -488,7 +496,7 @@ export class BoardAnimator implements MoveInterrupter {
             if (flight && track.kind === TO_BANK && blastAt) {
                 timeline.to(
                     motion,
-                    { shake: 1, duration: BLAST.lead - 0.04, ease: 'power1.in' },
+                    { shake: 1, duration: BLAST.lead - 0.04 * TEMPO, ease: 'power1.in' },
                     flight.start - BLAST.lead
                 )
             }
@@ -642,7 +650,7 @@ export class BoardAnimator implements MoveInterrupter {
             if (node === undefined) continue
             if (ripple.id < 0) {
                 const start = (flights.get(this.firstToBank(tracks)) ?? { start: room }).start
-                const burst = start - 0.04
+                const burst = start - 0.04 * TEMPO
                 this.blast(timeline, view, node, burst + (ripple.id === -2 ? BLAST.second : 0))
                 continue
             }

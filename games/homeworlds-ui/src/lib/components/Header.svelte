@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { ms } from '$lib/animators/tempo.js'
     import { fade } from 'svelte/transition'
     import { Popover } from 'flowbite-svelte'
     import { PlayerName } from '@tabletop/frontend-components'
@@ -20,13 +21,13 @@
 >
     <div class="header-grid grid text-[18px] max-sm:text-[14px]">
         {#if session.isViewingHistory}
-            <div in:fade={{ duration: 200 }} out:fade={{ duration: 120 }}>HISTORY</div>
+            <div in:fade={{ duration: ms(200) }} out:fade={{ duration: ms(120) }}>HISTORY</div>
         {:else if session.gameState.result}
-            <div in:fade={{ duration: 200 }} out:fade={{ duration: 120 }}>END OF GAME</div>
+            <div in:fade={{ duration: ms(200) }} out:fade={{ duration: ms(120) }}>END OF GAME</div>
         {:else if !session.isMyTurn}
             <div
-                in:fade={{ duration: 200 }}
-                out:fade={{ duration: 120 }}
+                in:fade={{ duration: ms(200) }}
+                out:fade={{ duration: ms(120) }}
                 class="inline-flex gap-x-1"
             >
                 <PlayerName
@@ -38,7 +39,7 @@
                 <span>TURN</span>
             </div>
         {:else}
-            <div in:fade={{ duration: 200 }} out:fade={{ duration: 120 }}>YOUR TURN</div>
+            <div in:fade={{ duration: ms(200) }} out:fade={{ duration: ms(120) }}>YOUR TURN</div>
         {/if}
     </div>
 
