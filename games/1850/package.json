@@ -1,6 +1,6 @@
 {
     "name": "@tabletop/1850",
-    "version": "3.5.1",
+    "version": "4.0.0",
     "private": true,
     "type": "module",
     "exports": {
