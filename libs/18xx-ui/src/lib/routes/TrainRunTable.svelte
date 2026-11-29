@@ -2,8 +2,15 @@
     import type { MoneyFormat } from '../presentation/money.js'
     import { isObsoleteTrain, type OperatingResult, type Train } from '@tabletop/18xx'
     import TrainBadge from '../trains/TrainBadge.svelte'
+    import SwitchTrack from '../table/SwitchTrack.svelte'
     import { capitalized } from '../presentation/words.js'
-    import { routeColor, titleRunNames, type RunNames } from './routePresentation.js'
+    import {
+        routeColor,
+        titleRunNames,
+        type PassableStop,
+        type RunNames
+    } from './routePresentation.js'
+    import type { RevenueCenter } from '@tabletop/18xx'
 
     let {
         money,
@@ -19,6 +26,8 @@
         attachments = [],
         movableAttachments = [],
         onAttach,
+        passableStops = [],
+        onTogglePass,
         runNames = titleRunNames({}),
         bonusName,
         colorOffset = 0
@@ -39,6 +48,9 @@
         /** The rolling stock the chosen train could take over, offered under its row. */
         movableAttachments?: readonly Train[]
         onAttach?: (attachmentId: string) => void
+        /** The stops the chosen train's route may run by, each offered under its row. */
+        passableStops?: readonly PassableStop[]
+        onTogglePass?: (stop: RevenueCenter) => void
         /** What the run's subsidy and its bonus beside its routes are called. */
         runNames?: RunNames
         /** Names what earned a route's bonus, so that each train's bonuses are listed under it. */
@@ -118,6 +130,24 @@
                         <td colspan="2"
                             ><button class="attach" onclick={() => onAttach(stock.id)}
                                 >Attach the {trainName(stock.definitionId)} to this train</button
+                            ></td
+                        >
+                    </tr>
+                {/each}
+            {/if}
+            {#if onTogglePass && chosenTrainId === train.id}
+                {#each passableStops as { stop, label, passed, called } (`${stop.locationId}:${stop.nodeId}`)}
+                    <tr class="passable">
+                        <td colspan="2"
+                            ><button
+                                class="pass"
+                                role="switch"
+                                aria-checked={!passed}
+                                aria-label={`Call at ${label}`}
+                                onclick={() => onTogglePass(stop)}
+                                ><SwitchTrack on={!passed} /><span>{label}</span
+                                >{#if !passed && !called}<span class="no-room">no room</span
+                                    >{/if}</button
                             ></td
                         >
                     </tr>
@@ -236,6 +266,26 @@
     }
     .attach:hover {
         border-color: var(--rail-focus, #443e35);
+    }
+    .pass {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 1px 0 1px 18px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-size: 11px;
+        cursor: pointer;
+    }
+    .pass:focus-visible {
+        outline: 2px solid #bd865e;
+        outline-offset: 1px;
+    }
+    .no-room {
+        color: var(--rail-muted, #817565);
     }
     .clear {
         position: absolute;

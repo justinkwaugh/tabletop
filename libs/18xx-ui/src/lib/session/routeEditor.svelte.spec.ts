@@ -8,7 +8,8 @@ import {
     type TileEdge,
     type TileFace,
     type RevenueCenter,
-    type RoutePath
+    type RoutePath,
+    type RouteRules
 } from '@tabletop/18xx'
 import {
     minimalPlayState,
@@ -43,7 +44,7 @@ const depot = new TrainDepot({
     ]
 })
 
-function drawing() {
+function drawing(rules: Partial<RouteRules> = {}) {
     const state = {
         ...minimalPlayState(),
         trainInventory: depot.createInventory(),
@@ -59,7 +60,11 @@ function drawing() {
     const [two, four] = ['2', '4'].map((definitionId) =>
         companyTrain(depot, state.trainInventory, definitionId)
     )
-    return { editor: new RouteEditor(state, { ...minimalRouteRules, map, depot }), two, four }
+    return {
+        editor: new RouteEditor(state, { ...minimalRouteRules, map, depot, ...rules }),
+        two,
+        four
+    }
 }
 
 const center = (row: number): RevenueCenter => ({ locationId: `a${row}`, nodeId: 'city' })
@@ -106,6 +111,41 @@ describe('RouteEditor', () => {
         expect(editor.draft?.routes).toEqual([{ trainId: four, start: center(1), paths: [] }])
         editor.tap(stop(1))
         expect(editor.draft?.routes).toEqual([])
+    })
+
+    it('runs the chosen train by a stop it may pass, while the stop stays along its route', () => {
+        const { editor, four } = drawing({
+            stopOptional: (_state, _companyId, visit) => visit.locationId === 'a2'
+        })
+        editor.selectTrain(four, [{ trainId: four, start: center(1), paths: line(1, 3) }])
+        const offered = () =>
+            editor.optionalStops.map(({ visit, passed, called }) => ({
+                at: visit.locationId,
+                passed,
+                called
+            }))
+        expect(offered()).toEqual([{ at: 'a2', passed: false, called: true }])
+        editor.togglePass(center(2))
+        expect(offered()).toEqual([{ at: 'a2', passed: true, called: false }])
+        expect(editor.routes[0].passedStops).toEqual([center(2)])
+        expect(editor.evaluated?.result?.revenue).toBe(60)
+        editor.tap(stop(4))
+        expect(editor.routes[0].passedStops).toEqual([center(2)])
+        editor.tap(stop(2))
+        expect(editor.routes[0].passedStops).toBeUndefined()
+        expect(offered()).toEqual([])
+    })
+
+    it('calls again at a stop it was passing', () => {
+        const { editor, four } = drawing({
+            stopOptional: (_state, _companyId, visit) => visit.locationId === 'a2'
+        })
+        editor.selectTrain(four, [
+            { trainId: four, start: center(1), paths: line(1, 3), passedStops: [center(2)] }
+        ])
+        editor.togglePass(center(2))
+        expect(editor.routes[0].passedStops).toBeUndefined()
+        expect(editor.evaluated?.result?.revenue).toBe(90)
     })
 
     it('leaves a route alone where no legal track reaches the tapped stop', () => {

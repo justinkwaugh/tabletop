@@ -13,6 +13,7 @@ import {
     type RevenueCenter,
     type RouteResult,
     type RoutePath,
+    type RouteVisit,
     type RouteWalk,
     type Train,
     type TrainRoute,
@@ -159,11 +160,12 @@ export class RouteEditor {
             )
         )
         return {
-            routes: base.map(({ trainId, start, paths, extension }) => ({
+            routes: base.map(({ trainId, start, paths, extension, passedStops }) => ({
                 trainId,
                 start,
                 paths,
-                ...(extension ? { extension } : {})
+                ...(extension ? { extension } : {}),
+                ...(passedStops ? { passedStops } : {})
             })),
             ...(Object.keys(attachedTo).length ? { attachedTo } : {})
         }
@@ -178,9 +180,63 @@ export class RouteEditor {
                 ? route && this.alongTrack(route, selection)
                 : this.toStop(trainId, route, this.stopAt(selection))
         if (next === undefined) return false
+        this.replaceRoute(draft, trainId, next && this.keepingPasses(route, next))
+        return true
+    }
+    /** The stops the chosen train's route may run by, whether it passes each and calls at it. */
+    get optionalStops(): { visit: RouteVisit; passed: boolean; called: boolean }[] {
+        const companyId = this.companyId
+        const route = this.chosenRoute
+        if (!companyId || !route) return []
+        return this.evaluation
+            .optionalStops(companyId, { ...route, paths: [...route.paths] })
+            .map(({ visit, called }) => ({
+                visit,
+                called,
+                passed: !!route.passedStops?.some((stop) => sameCenter(stop, visit))
+            }))
+    }
+    /** Runs the chosen train by a stop it calls at, or calls at one it runs by. */
+    togglePass(stop: RevenueCenter) {
+        const draft = this.draft
+        const route = this.chosenRoute
+        assert(
+            draft?.trainId &&
+                route &&
+                this.optionalStops.some(({ visit }) => sameCenter(visit, stop)),
+            'The chosen train may not run by this stop'
+        )
+        const passing = route.passedStops ?? []
+        const passedStops = passing.some((passed) => sameCenter(passed, stop))
+            ? passing.filter((passed) => !sameCenter(passed, stop))
+            : [...passing, { locationId: stop.locationId, nodeId: stop.nodeId }]
+        const { passedStops: _passing, ...rest } = route
+        this.replaceRoute(draft, draft.trainId, {
+            ...rest,
+            ...(passedStops.length ? { passedStops } : {})
+        })
+    }
+    private get chosenRoute(): DraftRoute | undefined {
+        const draft = this.draft
+        return draft?.routes.find((route) => route.trainId === draft.trainId)
+    }
+    /** The redrawn route keeps passing the stops it still runs by. */
+    private keepingPasses(previous: DraftRoute | undefined, next: DraftRoute): DraftRoute {
+        const companyId = this.companyId
+        const passes = previous?.passedStops ?? []
+        if (!companyId || !passes.length) return next
+        const passable = this.evaluation
+            .optionalStops(companyId, { ...next, paths: [...next.paths] })
+            .map(({ visit }) => visit)
+        const passedStops = passes.filter((stop) =>
+            passable.some((visit) => sameCenter(visit, stop))
+        )
+        return passedStops.length ? { ...next, passedStops } : next
+    }
+    private replaceRoute(draft: RouteDraft, trainId: string, route: DraftRoute | null) {
         const routes = [
             ...draft.routes.filter((candidate) => candidate.trainId !== trainId),
-            ...(next ? [next] : [])
+            ...(route ? [route] : [])
         ]
         const order = this.trains.map((train) => train.id)
         this.push({
@@ -190,7 +246,6 @@ export class RouteEditor {
                 (first, second) => order.indexOf(first.trainId) - order.indexOf(second.trainId)
             )
         })
-        return true
     }
     /** Empties the chosen train's route, keeping the train chosen so the next tap starts it again. */
     clearTrain() {

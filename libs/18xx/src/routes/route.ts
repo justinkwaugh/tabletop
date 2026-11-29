@@ -24,7 +24,9 @@ export const TrainRoute = Type.Object(
         /** Track beyond the route's end, counting no stops, that earns an interconnection. */
         extension: Type.Optional(Type.Array(RoutePath, { minItems: 1 })),
         /** Rolling stock attached to the train for this run, such as a Pullman carriage. */
-        attachmentIds: Type.Optional(Type.Array(Id, { minItems: 1, uniqueItems: true }))
+        attachmentIds: Type.Optional(Type.Array(Id, { minItems: 1, uniqueItems: true })),
+        /** Stops along the route the train runs by without calling, as 1860's halts (RT-2). */
+        passedStops: Type.Optional(Type.Array(RevenueCenter, { minItems: 1, uniqueItems: true }))
     },
     { additionalProperties: false }
 )

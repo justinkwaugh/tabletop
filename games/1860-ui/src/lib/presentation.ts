@@ -111,7 +111,8 @@ export const Presentation1860: TitlePresentation<State1860> = {
         presidency: 'Directorship',
         marketPool: 'Bank Pool',
         stationTokensHeading: 'Bases',
-        stationToken: 'base'
+        stationToken: 'base',
+        town: 'small station'
     },
     openingRound: {
         name: 'Initial auction',

@@ -48,8 +48,9 @@ anticipated consumers of 1862's fleet rules and track stops.
   stations alike (TR-5); titles without halts are unchanged.
 - **Optional stops and stop subsidies** (`RouteRules.stopOptional`, `stopSubsidy`;
   `RouteResult.subsidy`): a train may pass an optional stop without counting it toward its
-  distance or being paid for it; a route calls at the optional stops worth most to it, revenue and
-  subsidy together, while its distance allows. Route subsidies add to the operating result's
+  distance or being paid for it; a route calls at the optional stops its director does not name
+  in `TrainRoute.passedStops` that are worth most to it, revenue and subsidy together, while its
+  distance allows. Route subsidies add to the operating result's
   subsidy, which the family pays to the treasury. 1862's Express trains, which visit and then
   choose paid stops, keep their own policy.
 - **No hex re-entry** (`RouteRules.forbidsHexReentry`), **blocked city passes**
@@ -90,9 +91,10 @@ Where the rules and rulings leave a choice, this is what the code does.
 1. **Insolvency after a refloat** (BK-7, OQ-2): a bankrupt company that floats again starts
    solvent, becoming insolvent only at the end of its first turn, as the rulebook's bankruptcy
    section says and the designer's 2015 answer confirmed. 18xx.games keeps the marker.
-2. **Run choice**: a route calls at the optional stops worth most to it, revenue plus subsidy, ties
-   to revenue. A director cannot choose to call at a halt in place of a better-paying small
-   station (RT-4 allows it); see Limits.
+2. **Run choice**: a director names the small stations and halts a route passes
+   (`TrainRoute.passedStops`; RT-2, RT-4); the route calls at the others worth most to it,
+   revenue plus subsidy, ties to revenue, while the train's numbers allow. The best routes found
+   pass none.
 3. **The bank breaks** when the players' money reaches £10,000, its last note gone (MI-2, OQ-12).
 4. **Nationalisation blocks** on every started, unbankrupt company with a director and no train,
    floated or not (OQ-5), as 18xx.games does.
@@ -119,7 +121,5 @@ Where the rules and rulings leave a choice, this is what the code does.
   subsidies) is not built: it rounds over a whole run, which the per-stop revenue model cannot
   express. The destinations and historical-order variants and the Locomotives expansion are not
   built.
-- A director's run calls at the best-paying optional stops; choosing subsidy over revenue stop by
-  stop is not offered.
 - Several companies sold in one sale action are checked for bankruptcy after the action, not
   share by share (SR-5); a bankruptcy still ends the stock round at once.

@@ -2,7 +2,7 @@
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     import type { PendingRouteAnswer } from './routeSolveQueue.js'
     import { tableRouteSolver } from './tableRouteSolver.js'
-    import { titleRunNames } from './routePresentation.js'
+    import { passableStops, titleRunNames } from './routePresentation.js'
     import TrainRunTable from './TrainRunTable.svelte'
     import { RunStepTimeLimitMs } from '../session/routesModule.svelte.js'
 
@@ -107,6 +107,10 @@
             attachments={routes.editor.attachments}
             movableAttachments={routes.editable ? routes.editor.movableAttachments : []}
             onAttach={(attachmentId) => routes.attach(attachmentId)}
+            passableStops={routes.editable
+                ? passableStops(routes.editor.optionalStops, session.placeName, session.terms.town)
+                : []}
+            onTogglePass={(stop) => routes.togglePass(stop)}
             {runNames}
             bonusName={(sourceId) => session.names.routeBonus(sourceId)}
             trainName={(id) => session.trainDepot.trainDefinition(id).name}

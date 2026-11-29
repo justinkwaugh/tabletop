@@ -6,6 +6,7 @@ import {
     type EighteenXXState,
     type EighteenXXTitleRules,
     type OperatingResult,
+    type RevenueCenter,
     type TrainRoute
 } from '@tabletop/18xx'
 import { trainRouteOverlays } from '../routes/routePresentation.js'
@@ -175,6 +176,10 @@ export class RoutesModule<State extends RoutesState> implements LocalSelection {
     attach(attachmentId: string) {
         assert(this.editable, 'Routes cannot be drawn')
         this.editor.attach(attachmentId)
+    }
+    togglePass(stop: RevenueCenter) {
+        assert(this.editable, 'Routes cannot be drawn')
+        this.editor.togglePass(stop)
     }
     /** Drops the drawn routes, so the best run found runs again. */
     useBestRun() {

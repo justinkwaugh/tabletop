@@ -83,6 +83,53 @@ describe('runs', () => {
         expect(result.result?.subsidy).toBe(10)
     })
 
+    it('passes the halts and small stations its director chooses to pass (RT-2)', () => {
+        let trainId = ''
+        const game = ryde((state) => {
+            trainId = kit.giveTrain(state, 'IOW', '3+2')
+        })
+        const result = evaluate(game.state, [
+            {
+                ...kit.route(game.state, trainId, home, ['J4', 'K5', 'L6']),
+                passedStops: [{ locationId: 'K5', nodeId: 'halt' }]
+            }
+        ])
+        expect(result.reason).toBeUndefined()
+        expect(result.result?.revenue).toBe(30 + 20 + 20)
+        expect(result.result?.subsidy).toBeUndefined()
+    })
+
+    it('offers its director the stops a drawn route may pass, and which it calls at (RT-2)', () => {
+        let trainId = ''
+        const game = ryde((state) => {
+            trainId = kit.giveTrain(state, 'IOW', '3+2')
+        })
+        const evaluation = new RouteEvaluation(atRunningStep(game.state, 'IOW'), RouteRules1860)
+        const route = kit.route(game.state, trainId, home, ['J4', 'K5', 'L6'])
+        const optional = (passedStops?: TrainRoute['passedStops']) =>
+            evaluation
+                .optionalStops('IOW', { ...route, ...(passedStops ? { passedStops } : {}) })
+                .map(({ visit, called }) => [visit.locationId, visit.nodeId, called])
+        expect(optional()).toEqual([['K5', 'halt', true]])
+        expect(optional([{ locationId: 'K5', nodeId: 'halt' }])).toEqual([['K5', 'halt', false]])
+    })
+
+    it('passes no large station, and nothing off its route (RT-2)', () => {
+        let trainId = ''
+        const game = ryde((state) => {
+            trainId = kit.giveTrain(state, 'IOW', '3+2')
+        })
+        const passing = (passedStops: TrainRoute['passedStops']) =>
+            evaluate(game.state, [
+                {
+                    ...kit.route(game.state, trainId, home, ['J4', 'K5', 'L6']),
+                    passedStops
+                }
+            ]).reason
+        expect(passing([{ locationId: 'J4', nodeId: 'city' }])).toMatch(/pass/)
+        expect(passing([{ locationId: 'M7', nodeId: 'halt' }])).toMatch(/pass/)
+    })
+
     it('never ends a run at a halt (RT-1)', () => {
         let trainId = ''
         const game = ryde((state) => {

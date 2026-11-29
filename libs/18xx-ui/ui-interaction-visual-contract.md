@@ -1768,6 +1768,14 @@ train's row empties that train's route alone, keeping the train chosen so the ne
 stop tapped starts its route again; it sits outside the table so the income column
 keeps its alignment.
 
+Where the title lets a train run by a stop (`RouteRules.stopOptional`, 1860's small
+stations and halts), each such stop along the chosen train's route is a switch row under
+the train's row, named for its place and kind ("Cowes halt"), on while the train may call
+there. Turning it off passes the stop (`TrainRoute.passedStops`), leaving its share of the
+train's numbers to the stops it still calls at; a stop left on that the numbers leave no
+room for says "no room". A switch is part of the drawing, so the same single Undo drops
+it; a redrawn route keeps passing the stops it still runs by.
+
 Where routes share a piece of track (1862 trains may share), the piece splits into
 one narrower lane per route across a band a little wider than one route, lanes
 taken in route order so they keep their order from piece to piece. Where a piece

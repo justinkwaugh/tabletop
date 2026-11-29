@@ -168,8 +168,8 @@ export interface RouteRules {
     /**
      * Whether the train may pass the stop without calling at it, as 1860's trains pass small
      * stations and halts. A stop passed by neither counts toward the train's distance nor pays,
-     * and no route ends at one; a route calls at the optional stops worth most to it, revenue
-     * and subsidy together, while its distance allows.
+     * and no route ends at one; a route calls at the optional stops its director does not pass
+     * that are worth most to it, revenue and subsidy together, while its distance allows.
      */
     stopOptional?(
         state: TrainRunningState,
@@ -398,6 +398,16 @@ export class RouteEvaluation {
         if (!definition) return { reason: 'This train carries no attached rolling stock.' }
         return typeof definition === 'string' ? { reason: definition } : { definition }
     }
+    /**
+     * The stops along a drawn route its train may run by without calling, its director's to
+     * choose, and whether the train calls at each as drawn; none while the route cannot run.
+     */
+    optionalStops(companyId: string, route: TrainRoute): { visit: RouteVisit; called: boolean }[] {
+        const evaluated = this.evaluateTraced(companyId, route, false)
+        if (!evaluated.result) return []
+        const { passable, stops } = evaluated
+        return passable.map((visit) => ({ visit, called: stops.includes(visit) }))
+    }
     evaluateRoute(companyId: string, route: TrainRoute, complete = true): RouteEvaluationResult {
         const evaluated = this.evaluateTraced(companyId, route, complete)
         return evaluated.result ? { result: evaluated.result } : { reason: evaluated.reason }
@@ -430,6 +440,8 @@ export class RouteEvaluation {
               train: TrainDefinition
               /** The stops the train calls at, the optional stops it passes left out. */
               stops: readonly RouteVisit[]
+              /** The stops along the route the train may run by without calling. */
+              passable: readonly RouteVisit[]
               /** The tokened-out cities the route runs through. */
               blockedPasses: number
               reason?: never
@@ -498,7 +510,13 @@ export class RouteEvaluation {
             if (new Set(locations).size !== locations.length)
                 return { reason: 'A route may stop only once in each hex.' }
         }
-        const called = this.calledStops(companyId, definition, stopped)
+        const passable = stopped.visits.filter((visit, index) =>
+            this.mayPass(companyId, definition, stopped.visits, index)
+        )
+        const passed = route.passedStops ?? []
+        if (!passed.every((stop) => passable.some((visit) => sameCenter(visit, stop))))
+            return { reason: 'The train may pass only the stops along its route it may run by.' }
+        const called = this.calledStops(companyId, definition, stopped, passable, passed)
         if (!called)
             return { reason: `The route exceeds the ${definition.name} train’s distance limit.` }
         const distance = routeDistance(definition, called)
@@ -626,36 +644,47 @@ export class RouteEvaluation {
             trace,
             train: definition,
             stops: called.visits,
+            passable,
             blockedPasses
         }
     }
     private subsidy(companyId: string, visit: RevenueCenter, train: TrainDefinition): number {
         return this.rules.stopSubsidy?.(this.state, companyId, visit, train) ?? 0
     }
+    private mayPass(
+        companyId: string,
+        train: TrainDefinition,
+        visits: readonly RouteVisit[],
+        index: number
+    ): boolean {
+        return (
+            index > 0 &&
+            index < visits.length - 1 &&
+            !!this.rules.stopOptional?.(this.state, companyId, visits[index], train)
+        )
+    }
     /**
      * The stops the train calls at: every stop it may not pass, its two ends, and the optional
-     * stops worth most to it, revenue and subsidy together, while its distance allows; none if
-     * its required stops alone exceed it.
+     * stops its director does not pass that are worth most to it, revenue and subsidy together,
+     * while its distance allows; none if its required stops alone exceed it.
      */
     private calledStops(
         companyId: string,
         train: TrainDefinition,
-        trace: RouteTrace
+        trace: RouteTrace,
+        passable: readonly RouteVisit[],
+        passed: readonly RevenueCenter[]
     ): RouteTrace | undefined {
         const { visits } = trace
-        const optional = (visit: RouteVisit, index: number) =>
-            index > 0 &&
-            index < visits.length - 1 &&
-            !!this.rules.stopOptional?.(this.state, companyId, visit, train)
-        const required = visits.filter((visit, index) => !optional(visit, index))
+        const required = visits.filter((visit) => !passable.includes(visit))
         if (exceedsRouteDistance(train, { ...trace, visits: required })) return undefined
         if (required.length === visits.length) return trace
         const worth = (visit: RouteVisit) => ({
             revenue: this.revenue(companyId, visit, train),
             total: this.revenue(companyId, visit, train) + this.subsidy(companyId, visit, train)
         })
-        const candidates = visits
-            .filter(optional)
+        const candidates = passable
+            .filter((visit) => !passed.some((stop) => sameCenter(stop, visit)))
             .map((visit) => ({ visit, ...worth(visit) }))
             .filter((candidate) => candidate.total > 0)
             .sort((a, b) => b.total - a.total || b.revenue - a.revenue)
