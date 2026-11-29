@@ -1,5 +1,6 @@
 <script lang="ts">
     import { untrack } from 'svelte'
+    import type { Attachment } from 'svelte/attachments'
     import {
         DefaultTableLayout,
         DefaultTabs,
@@ -20,21 +21,32 @@
     import RailroadsPanel from './RailroadsPanel.svelte'
     import TracksStrip from './TracksStrip.svelte'
     import { railroadPaneOnRight } from '$lib/utils/tableLayout.svelte.js'
+    import { targetsRect } from '$lib/utils/targetFocus.js'
 
     let { gameSession }: { gameSession: GameSession<WabashGameState, HydratedWabashGameState> } =
         $props()
-    setGameSession(
-        untrack(() => {
-            assert(
-                gameSession instanceof WabashGameSession,
-                'Wabash Cannonball needs its own session'
-            )
-            return gameSession
-        })
-    )
+    const session = untrack(() => {
+        assert(gameSession instanceof WabashGameSession, 'Wabash Cannonball needs its own session')
+        return gameSession
+    })
+    setGameSession(session)
 
     // The zoom and full-screen controls sit in a strip above the map, clear of its drawing.
     const CONTROLS_INSET = 44
+
+    let wrapper = $state<ScalingWrapper>()
+
+    // When rings appear, the map pans the least it can to show them all: on a phone it rests at a
+    // cover fit that can leave them off screen. Nothing moves if they are already in view.
+    const revealTargets: Attachment<HTMLElement> = () => {
+        const rect = targetsRect(
+            [...session.buildTargets, ...session.developTargets].map((target) => target.hexId)
+        )
+        const view = wrapper
+        if (rect && view) {
+            untrack(() => view.revealRect(rect, { padding: 10 }))
+        }
+    }
 </script>
 
 <div class="wabash-table" data-testid="wabash-table">
@@ -88,8 +100,9 @@
                                 <ActionArea />
                             </div>
                         </div>
-                        <div class="board-frame">
+                        <div class="board-frame" {@attach revealTargets}>
                             <ScalingWrapper
+                                bind:this={wrapper}
                                 justify="center"
                                 controls="top-left"
                                 insetTop={CONTROLS_INSET}

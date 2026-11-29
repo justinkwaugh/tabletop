@@ -1,0 +1,174 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import {
+    actionArea,
+    createGame,
+    expectNoSidewaysScroll,
+    failOnPageErrors,
+    map,
+    playOpeningsByHand,
+    press,
+    session,
+    table
+} from './table.js'
+
+failOnPageErrors()
+
+// The part of the screen the game column shows, so a control counts as reachable only when it is
+// on screen without scrolling the board away.
+async function expectOnScreen(page: Page, target: Locator) {
+    await expect(target).toBeInViewport({ ratio: 1 })
+    await expectNoSidewaysScroll(page)
+}
+
+// The costliest ring the player can tap where it is: wholly inside the map's frame on screen.
+// Building on the costliest hex reaches timber, a mine or a city, which may then be developed.
+async function ringInView(page: Page): Promise<Locator> {
+    const frame = await table(page).locator('.board-frame').boundingBox()
+    const rings = await map(page).locator('g.ring').all()
+    let best: { ring: Locator; cost: number } | undefined
+    for (const ring of rings) {
+        const box = await ring.boundingBox()
+        const cost = Number(
+            /\$(\d+)$/.exec((await ring.getAttribute('aria-label')) ?? '')?.[1] ?? 0
+        )
+        if (
+            frame &&
+            box &&
+            box.x >= frame.x &&
+            box.y >= frame.y &&
+            box.x + box.width <= frame.x + frame.width &&
+            box.y + box.height <= frame.y + frame.height &&
+            (!best || cost > best.cost)
+        ) {
+            best = { ring, cost }
+        }
+    }
+    if (!best) throw Error('No ring is in view on the map')
+    return best.ring
+}
+
+async function chooseDecision(page: Page, name: string) {
+    const button = actionArea(page).locator('button.decision', { hasText: name })
+    await expectOnScreen(page, button)
+    await press(page, button)
+}
+
+// Bids or passes until the auction under way is settled, every press made on screen.
+async function finishAuction(page: Page) {
+    for (let step = 0; step < 20; step++) {
+        if (!(await session(page, (s) => s.gameState.machineState === 'ShareBidding'))) return
+        const pass = actionArea(page).getByRole('button', { name: 'Pass', exact: true })
+        await expectOnScreen(page, pass)
+        await press(page, pass)
+    }
+    throw Error('The auction did not finish')
+}
+
+function count(page: Page, what: 'track' | 'developed') {
+    return session(
+        page,
+        (s) =>
+            s.gameState.railroads.reduce((sum, railroad) => sum + railroad.track.length, 0) * 1000 +
+            s.gameState.developed.length
+    ).then((value) => (what === 'track' ? Math.floor(value / 1000) : value % 1000))
+}
+
+test('a full turn of each Decision is playable at 390 × 844, every control on screen', async ({
+    page
+}) => {
+    test.setTimeout(120_000)
+    await createGame(page)
+    await expectOnScreen(page, actionArea(page).getByRole('button', { name: /^Bid \$\d+$/ }))
+    await playOpeningsByHand(page)
+
+    // Expansion: a railroad chosen, then rings tapped until the Expansion ends itself.
+    await chooseDecision(page, 'Expansion')
+    const railroad = actionArea(page).locator('button.railroad').first()
+    await expectOnScreen(page, railroad)
+    await press(page, railroad)
+    const built = await count(page, 'track')
+    for (let track = 0; track < 3; track++) {
+        if (!(await session(page, (s) => s.expanding))) break
+        await expectOnScreen(page, actionArea(page).getByRole('button', { name: 'End expansion' }))
+        await press(page, await ringInView(page))
+        expect(await count(page, 'track')).toBe(built + track + 1)
+    }
+    if (await session(page, (s) => s.expanding)) {
+        await press(page, actionArea(page).getByRole('button', { name: 'End expansion' }))
+    }
+    await expect(actionArea(page)).toContainText('Choose a Decision')
+
+    // Development: a ring tapped on the map, with the panel still on screen.
+    await chooseDecision(page, 'Development')
+    await expectOnScreen(page, actionArea(page).getByRole('button', { name: 'Develop nothing' }))
+    const developed = await count(page, 'developed')
+    await press(page, await ringInView(page))
+    expect(await count(page, 'developed')).toBe(developed + 1)
+    await expect(actionArea(page)).toContainText('Choose a Decision')
+
+    // Capitalization: a share offered from the panel, then its auction.
+    await chooseDecision(page, 'Capitalization')
+    const offer = actionArea(page).locator('button.offer').first()
+    await expectOnScreen(page, offer)
+    await press(page, offer)
+    expect(await session(page, (s) => s.gameState.shareAuction?.kind)).toBe('Capitalization')
+    await expectOnScreen(page, actionArea(page).getByRole('button', { name: /^Bid \$\d+$/ }))
+    await finishAuction(page)
+    await expect(actionArea(page)).toContainText('Choose a Decision')
+})
+
+test('opens on the game column with the sidebar a swipe away, nothing scrolling sideways', async ({
+    page
+}) => {
+    await createGame(page)
+    await expectNoSidewaysScroll(page)
+    await expect(table(page).getByRole('tab', { name: 'Players' })).not.toBeInViewport()
+    await expect(actionArea(page)).toBeInViewport()
+    await expect(table(page).locator('.board-frame')).toBeInViewport()
+})
+
+test('the map is drawn as one surface at its displayed size', async ({ page }) => {
+    await createGame(page)
+    await expect(map(page)).toHaveCount(1)
+    // At rest the wrapper lays the map out at the scale it shows, so no transform scales it.
+    await expect
+        .poll(() =>
+            map(page).evaluate((svg) => {
+                let scale = 1
+                for (let node = svg.parentElement; node; node = node.parentElement) {
+                    const transform = getComputedStyle(node).transform
+                    if (transform !== 'none') scale *= new DOMMatrix(transform).a
+                    if (node.matches('.board-frame')) break
+                }
+                return Math.abs(scale - 1) < 0.02
+            })
+        )
+        .toBe(true)
+})
+
+test.describe('on a 375 px phone', () => {
+    test.use({ viewport: { width: 375, height: 812 } })
+
+    // The platform layout opens its sideways scroller at the game column; a player who finds the
+    // sidebar showing swipes back. In the harness at 375 px the scroller is sometimes left short
+    // of its end after the opening auctions (the harness's own top bar is wider than the screen),
+    // so the spec swipes back the same way before judging the column.
+    async function showGameColumn(page: Page) {
+        await page.evaluate(() => {
+            const scroller = document.querySelector('.table-scroller')
+            scroller?.scrollTo({ left: scroller.scrollWidth, behavior: 'instant' })
+        })
+    }
+
+    test('the panel and the map both show, with nothing scrolling sideways', async ({ page }) => {
+        await createGame(page)
+        await expectOnScreen(page, actionArea(page).getByRole('button', { name: /^Bid \$\d+$/ }))
+        await playOpeningsByHand(page)
+        await showGameColumn(page)
+        await chooseDecision(page, 'Expansion')
+        await press(page, actionArea(page).locator('button.railroad').first())
+        await showGameColumn(page)
+        await expectOnScreen(page, actionArea(page).getByRole('button', { name: 'End expansion' }))
+        await press(page, await ringInView(page))
+    })
+})

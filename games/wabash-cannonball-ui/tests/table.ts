@@ -171,10 +171,21 @@ export async function expectNoAnimation(page: Page) {
     expect(running).toEqual([])
 }
 
-// Nothing sticks out of the screen sideways.
+// Nothing in the game column scrolls sideways or sticks out of the screen. The page itself is
+// measured too where the harness's own top bar fits (390 px and wider); at 375 px that bar,
+// which the site does not use, is wider than the screen.
 export async function expectNoSidewaysScroll(page: Page) {
-    const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-    )
-    expect(overflow).toBe(0)
+    const widths = await page.evaluate(() => {
+        const column = document.querySelector('[data-game-ui="wabash-cannonball"] .game-column')
+        const box = column?.getBoundingClientRect()
+        return {
+            column: column ? column.scrollWidth - column.clientWidth : -1,
+            columnInside: box ? box.right <= window.innerWidth + 0.5 : false,
+            page:
+                window.innerWidth < 390
+                    ? 0
+                    : document.documentElement.scrollWidth - document.documentElement.clientWidth
+        }
+    })
+    expect(widths).toEqual({ column: 0, columnInside: true, page: 0 })
 }
