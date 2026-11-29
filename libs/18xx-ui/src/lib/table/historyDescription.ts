@@ -10,6 +10,7 @@ import type {
 import { moneyFormat, type MoneyFormat } from '../presentation/money.js'
 import { capitalized, lowerFirst } from '../presentation/words.js'
 import { numberedPhaseLabel } from '../phases/phaseChart.js'
+import { marketMoveText } from '../stock/marketMoveText.js'
 import { titleRunNames, type RunNames } from '../routes/routePresentation.js'
 import {
     companyShareCount,
@@ -596,7 +597,7 @@ function describeShared(
                     ),
                     details.marketMove &&
                     details.marketMove.fromMarketSpaceId !== details.marketMove.toMarketSpaceId
-                        ? `Market ${marketPrice(details.marketMove.fromMarketSpaceId)} → ${marketPrice(details.marketMove.toMarketSpaceId)}`
+                        ? `Market ${marketMoveText(chart, details.marketMove)}`
                         : ''
                 ]
                     .filter(Boolean)
@@ -618,9 +619,7 @@ function describeShared(
         return {
             text: `${isTakeLoan(action) ? 'Borrowed for' : 'Repaid a loan for'} ${companyName(action.companyId)}`,
             value: money(action.metadata.payment.amount),
-            detail: move
-                ? `Market ${marketPrice(move.fromMarketSpaceId)} → ${marketPrice(move.toMarketSpaceId)}`
-                : undefined
+            detail: move ? `Market ${marketMoveText(chart, move)}` : undefined
         }
     }
     if (isCorporateFinance(action))
@@ -756,7 +755,7 @@ function describeShared(
                     .flatMap((sale) => [
                         ...(sale.fromMarketSpaceId !== sale.toMarketSpaceId
                             ? [
-                                  `${multipleCompanies ? `${companyName(sale.companyId)} market` : 'Market'} ${marketPrice(sale.fromMarketSpaceId)} → ${marketPrice(sale.toMarketSpaceId)}`
+                                  `${multipleCompanies ? `${companyName(sale.companyId)} market` : 'Market'} ${marketMoveText(chart, { ...sale, steps: sale.marketSteps })}`
                               ]
                             : []),
                         ...(sale.presidency ? [presidency(sale.presidency)] : [])
@@ -1046,8 +1045,7 @@ function describeShared(
                 : 'Share prices adjusted',
             detail: moves
                 .map(
-                    (move) =>
-                        `${companyName(move.companyId)} market ${marketPrice(move.fromMarketSpaceId)} → ${marketPrice(move.toMarketSpaceId)}`
+                    (move) => `${companyName(move.companyId)} market ${marketMoveText(chart, move)}`
                 )
                 .join(' · '),
             routine: !moves.length,

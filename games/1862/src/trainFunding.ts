@@ -92,7 +92,13 @@ const SellAction = titleAction('SellTreasuryShares', {
     shares: Type.Integer({ minimum: 1 }),
     metadata: Type.Optional(
         Type.Object(
-            { proceeds: Type.Integer({ minimum: 0 }), toMarketSpaceId: Type.String() },
+            {
+                proceeds: Type.Integer({ minimum: 0 }),
+                toMarketSpaceId: Type.String(),
+                /** Absent, with the steps, from sales recorded before they were kept. */
+                fromMarketSpaceId: Type.Optional(Type.String()),
+                marketSteps: Type.Optional(Type.Integer({ minimum: 0 }))
+            },
             { additionalProperties: false }
         )
     )
@@ -125,14 +131,15 @@ export class HydratedSellTreasuryShares extends SellAction.Base {
             { from: { kind: 'bank' }, to: treasury(this.companyId), amount: proceeds }
         ])
         // Each share moves the price down, as the director's sales do (§7.11.1).
-        const to = Market1862.move(
-            Market1862.companySpace(state.stockMarket, this.companyId).id,
-            'down',
-            this.shares
-        )
-        placeStockMarker(state.stockMarket, this.companyId, to.id)
+        const move = Market1862.companyMove(state.stockMarket, this.companyId, 'down', this.shares)
+        placeStockMarker(state.stockMarket, this.companyId, move.toMarketSpaceId)
         state.raisedForTrain = this.companyId
-        this.metadata = { proceeds, toMarketSpaceId: to.id }
+        this.metadata = {
+            proceeds,
+            fromMarketSpaceId: move.fromMarketSpaceId,
+            toMarketSpaceId: move.toMarketSpaceId,
+            marketSteps: move.steps
+        }
     }
 }
 

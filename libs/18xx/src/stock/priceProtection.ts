@@ -242,17 +242,21 @@ export class PriceProtectionProcedure<State extends ProtectionState> {
         const market = this.rules.market.chart
         return sales.map((sale) => {
             const from = market.companySpace(stockMarket, sale.companyId).id
+            let steps = 0
             for (const shares of saleBlocks(sale)) {
                 const space = market.companySpace(stockMarket, sale.companyId).id
                 const descent = this.rules.market.saleDescent(space, shares)
-                placeStockMarker(
-                    stockMarket,
-                    sale.companyId,
-                    market.move(space, 'down', descent).id
-                )
+                const fell = market.walk(space, 'down', descent)
+                placeStockMarker(stockMarket, sale.companyId, fell.space.id)
+                steps += fell.steps
             }
             const to = market.companySpace(stockMarket, sale.companyId).id
-            return { companyId: sale.companyId, fromMarketSpaceId: from, toMarketSpaceId: to }
+            return {
+                companyId: sale.companyId,
+                fromMarketSpaceId: from,
+                toMarketSpaceId: to,
+                steps
+            }
         })
     }
 

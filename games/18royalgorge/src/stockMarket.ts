@@ -91,7 +91,6 @@ export function companyMove(
     direction: 'left' | 'right',
     steps: number
 ): StockMarketMove | undefined {
-    const from = MarketRoyalGorge.companySpace(market, companyId).id
-    const to = movedSpaceId(from, direction, steps)
-    return to ? { companyId, fromMarketSpaceId: from, toMarketSpaceId: to } : undefined
+    const move = MarketRoyalGorge.companyMove(market, companyId, direction, steps)
+    return move.steps ? move : undefined
 }

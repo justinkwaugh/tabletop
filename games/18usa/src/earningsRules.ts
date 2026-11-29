@@ -23,11 +23,9 @@ function marketMove(market: StockMarket, companyId: string, distributed: number)
     const steps = DividendMultiples.filter(
         (multiple) => distributed >= Math.floor(price * multiple)
     ).length
-    const to =
-        distributed === 0
-            ? EighteenUSAMarket.move(from.id, 'left', 1)
-            : EighteenUSAMarket.move(from.id, 'right', steps)
-    return { companyId, fromMarketSpaceId: from.id, toMarketSpaceId: to.id }
+    return distributed === 0
+        ? EighteenUSAMarket.companyMove(market, companyId, 'left', 1)
+        : EighteenUSAMarket.companyMove(market, companyId, 'right', steps)
 }
 
 export const EighteenUSAEarningsRules: EarningsRules = {

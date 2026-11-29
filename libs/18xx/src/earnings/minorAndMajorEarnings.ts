@@ -61,10 +61,8 @@ export function minorAndMajorEarnings(options: {
             const from = market.companySpace(state.stockMarket, companyId)
             const paid = distribution.revenue - distribution.retained
             const move = (direction: string): StockMarketMove | undefined => {
-                const to = from.moves[direction]
-                return to
-                    ? { companyId, fromMarketSpaceId: from.id, toMarketSpaceId: to }
-                    : undefined
+                const step = market.companyMove(state.stockMarket, companyId, direction, 1)
+                return step.steps ? step : undefined
             }
             let marketMove: StockMarketMove | undefined
             if (distribution.revenue === 0 || paid === 0) marketMove = move(leftMove)

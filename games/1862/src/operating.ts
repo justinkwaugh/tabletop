@@ -114,12 +114,11 @@ export const EarningsRules1862: EarningsRules = {
         const from = Market1862.companySpace(state.stockMarket, companyId)
         const paid = distribution.revenue - distribution.retained
         const steps = dividendSteps(paid, from.price)
-        const to =
-            steps < 0
-                ? Market1862.move(from.id, 'left', 1)
-                : Market1862.move(from.id, 'right', steps)
         return {
-            move: { companyId, fromMarketSpaceId: from.id, toMarketSpaceId: to.id },
+            move:
+                steps < 0
+                    ? Market1862.companyMove(state.stockMarket, companyId, 'left', 1)
+                    : Market1862.companyMove(state.stockMarket, companyId, 'right', steps),
             bonusPerShare: 0
         }
     },
