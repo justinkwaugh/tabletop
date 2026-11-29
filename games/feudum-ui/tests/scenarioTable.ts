@@ -189,15 +189,25 @@ export class ScenarioTable {
         await this.settled()
     }
 
-    /** On the phone a pick frames its target first, so the press waits for the board. */
+    /**
+     * On the phone a pick frames its target first, so the press waits for the board; a guild pick lit
+     * on both sides frames the West, so an East guild waits for its chip (contract: Pick framing).
+     */
     async pressPick(target: string): Promise<void> {
         const side = guildSideOf(target)
         if (!this.phone && side) {
             await this.openGuildSide(side)
         } else {
+            const chip = this.page.locator(`[data-focus-chip="${side}"]`)
+            if (side && (await chip.getAttribute('aria-pressed')) !== 'true') {
+                await this.press(chip)
+            }
             await this.boardAtRest()
         }
-        await this.press(this.pick(target).locator('[role="button"]').first())
+        const button = this.pick(target).locator('[role="button"]').first()
+        // The board's surface clips and never scrolls, so a press reaches only what the view frames.
+        await expect(button).toBeInViewport()
+        await this.press(button)
     }
 
     async boardAtRest(): Promise<void> {

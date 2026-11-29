@@ -121,7 +121,7 @@ scenario(
 )
 
 scenario(
-    'S67 R-3.16 Phone board: a guild pick frames the West, and the East chip carries a lit dot',
+    'S67 R-3.16 Phone board: a guild pick frames the West, and the East chip carries a lit dot and frames the East',
     'guild-pick',
     async (table) => {
         await table.press(table.card('Guild'))
@@ -146,6 +146,16 @@ scenario(
             table,
             table.page.locator('[data-board-surface] [data-guild="merchant"]')
         )
+        // The surface clips and never scrolls: held upright, an East guild is reached through its chip.
+        const monk = table.page.locator('[data-board-surface] [data-guild="monk"]')
+        const size = table.page.viewportSize()
+        if (size && size.height > size.width) {
+            await expect(monk).not.toBeInViewport()
+        }
+        await table.press(chip(table, 'east'))
+        await table.boardAtRest()
+        await expect(chip(table, 'east')).toHaveAttribute('aria-pressed', 'true')
+        await expectInView(table, monk)
     },
     ['desktop', 'phone', 'sideways']
 )

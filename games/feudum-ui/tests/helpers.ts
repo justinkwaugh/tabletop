@@ -107,7 +107,7 @@ export async function playToCards(page: Page) {
         .toBe('PlayingCards')
 }
 
-/** Contract, Desk layout */
+/** Contract, Desk layout; Pick framing */
 export async function pressGuildArea(
     page: Page,
     guild: string,
@@ -116,19 +116,24 @@ export async function pressGuildArea(
     const side = ['alchemist', 'merchant', 'farmer'].includes(guild) ? 'west' : 'east'
     const button = page.locator(`[data-guild-side="${side}"]`)
     const open = page.locator(`[data-guild-view="${side}"]`)
+    const chip = page.locator(`[data-focus-chip="${side}"]`)
     if ((await button.count()) > 0 && (await open.count()) === 0) {
         await press(button)
         await settled(page)
+    } else if ((await chip.count()) > 0 && (await chip.getAttribute('aria-pressed')) !== 'true') {
+        await press(chip)
+        await settled(page)
     }
-    await press(
-        page
-            .locator(
-                [`[data-board-surface]`, `[data-guild-view]`]
-                    .map((holder) => `${holder} [data-pick="guild:${guild}"] [role="button"]`)
-                    .join(', ')
-            )
-            .first()
-    )
+    const target = page
+        .locator(
+            [`[data-board-surface]`, `[data-guild-view]`]
+                .map((holder) => `${holder} [data-pick="guild:${guild}"] [role="button"]`)
+                .join(', ')
+        )
+        .first()
+    // The board's surface clips and never scrolls, so a press reaches only what the view frames.
+    await expect(target).toBeInViewport()
+    await press(target)
 }
 
 export async function boxOf(target: Locator) {

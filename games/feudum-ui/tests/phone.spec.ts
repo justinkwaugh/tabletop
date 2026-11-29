@@ -7,6 +7,7 @@ import {
     createGame as createHarnessGame,
     playToCards,
     playToHands,
+    pressGuildArea,
     scoreSpacesCovered,
     settled,
     shot,
@@ -164,7 +165,7 @@ async function openFunction(page: Page, scene: string, guild: string, fn: RegExp
     await openBench(page, scene)
     await pressGuildCard(page)
     if ((await popup(page).count()) === 0) {
-        await surface(page).locator(`[data-pick="guild:${guild}"]`).click()
+        await pressGuildArea(page, guild)
         await settled(page)
     }
     await popup(page).locator('button').filter({ hasText: fn }).first().tap()
