@@ -5,7 +5,11 @@ import {
     ParPriceRange,
     type EighteenUSAState
 } from '@tabletop/18usa'
-import { moneyFormat, type TitlePresentation } from '@tabletop/18xx-ui'
+import {
+    moneyFormat,
+    NoParCompanyPricePresentation,
+    type TitlePresentation
+} from '@tabletop/18xx-ui'
 import {
     activeAcquisitionRound,
     activeConversionRound,
@@ -33,6 +37,9 @@ export const EighteenUSAPresentation: TitlePresentation<EighteenUSAState> = {
     trainColors: EighteenUSATrainColors,
     phaseColors: EighteenUSAPhaseColors,
     marketPoolId: MarketPoolId,
+    // As in 1817, shares always trade at the share price, and "market value" is the share
+    // price times the shares issued.
+    companyPricePresentation: { ...NoParCompanyPricePresentation, label: 'Price' },
     companyNames: EighteenUSACompanyNames,
     gameFacts: eighteenUSAGameFacts,
     companyColumns: EighteenUSACompanyColumns,

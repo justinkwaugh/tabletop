@@ -14,6 +14,7 @@ describe('company prices', () => {
         const words = (EighteenSeventeenPresentation.marketZones ?? []).flatMap((zone) => [
             zone.name,
             zone.description,
+            zone.label ?? '',
             zone.banner?.label ?? ''
         ])
         expect(words.filter((word) => /\bpar\b/i.test(word))).toEqual([])

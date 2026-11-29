@@ -103,9 +103,9 @@ export const EighteenSeventeenMarketZones: readonly MarketZone[] = [
     },
     {
         color: MarketZoneColors.par,
-        name: 'Starting price',
+        name: 'Start price',
         description: 'A price a company may start at.',
-        banner: { label: 'Starting prices', shape: 'span' }
+        banner: { label: 'Start prices', shape: 'span' }
     },
     {
         color: MarketZoneColors.safe,
