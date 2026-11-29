@@ -11,7 +11,7 @@ declare global {
 export const SCENARIOS = [
     'Opening auction',
     'Shared city',
-    'Chicago and the Wabash auction',
+    'Chicago and the wabash auction',
     'General dividends',
     'Game end track built',
     'Game end shares sold',
