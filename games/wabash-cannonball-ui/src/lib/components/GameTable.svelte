@@ -5,12 +5,14 @@
         DefaultTabs,
         GameChat,
         HistoryControls,
+        ScalingWrapper,
         type GameSession
     } from '@tabletop/frontend-components'
     import { assert } from '@tabletop/common'
     import type { HydratedWabashGameState, WabashGameState } from '@tabletop/wabash-cannonball'
     import { WabashGameSession } from '$lib/model/session.svelte'
     import { setGameSession } from '$lib/model/sessionContext.svelte'
+    import Board from './Board.svelte'
     import Header from './Header.svelte'
     import WaitingView from './WaitingView.svelte'
 
@@ -25,6 +27,9 @@
             return gameSession
         })
     )
+
+    // The zoom and full-screen controls sit in a strip above the map, clear of its drawing.
+    const CONTROLS_INSET = 44
 </script>
 
 <div class="wabash-table" data-testid="wabash-table">
@@ -74,7 +79,20 @@
                         <WaitingView />
                     </div>
                 </div>
-                <div class="board-frame"></div>
+                <div class="board-frame">
+                    <ScalingWrapper
+                        justify="center"
+                        controls="top-left"
+                        insetTop={CONTROLS_INSET}
+                        maxScale={3}
+                        maxFitScale={1.5}
+                        coverBelowScale={0.6}
+                        renderAtViewScale
+                        expandable
+                    >
+                        <Board />
+                    </ScalingWrapper>
+                </div>
             </div>
         {/snippet}
     </DefaultTableLayout>
