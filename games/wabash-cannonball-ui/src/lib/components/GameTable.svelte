@@ -12,12 +12,12 @@
     import type { HydratedWabashGameState, WabashGameState } from '@tabletop/wabash-cannonball'
     import { WabashGameSession } from '$lib/model/session.svelte'
     import { setGameSession } from '$lib/model/sessionContext.svelte'
+    import ActionArea from './ActionArea.svelte'
     import Board from './Board.svelte'
     import Header from './Header.svelte'
     import PlayersPanel from './PlayersPanel.svelte'
     import RailroadsPanel from './RailroadsPanel.svelte'
     import TracksStrip from './TracksStrip.svelte'
-    import WaitingView from './WaitingView.svelte'
     import { railroadPaneOnRight } from '$lib/utils/tableLayout.svelte.js'
 
     let { gameSession }: { gameSession: GameSession<WabashGameState, HydratedWabashGameState> } =
@@ -84,7 +84,7 @@
                     <div class="play">
                         <div class="shrink-0">
                             <div class="action-area">
-                                <WaitingView />
+                                <ActionArea />
                             </div>
                         </div>
                         <div class="board-frame">

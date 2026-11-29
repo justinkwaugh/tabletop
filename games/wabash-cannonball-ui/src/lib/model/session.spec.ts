@@ -318,4 +318,13 @@ describe('buildable hexes', () => {
         const session = openSessionOn(table)
         expect(session.expansion?.tracksLeft).toBe(2)
     })
+
+    it('lets Undo take back the railroad chosen and each track built, within the turn', () => {
+        let table = expandingTable()
+        expect(openSessionOn(table).undoableAction?.type).toBe(ActionType.Expand)
+        const [hexId] = buildChoices(hydrated(table), RailroadId.PA, 0)
+        assertExists(hexId, 'PA can build')
+        table = act(table, { type: ActionType.BuildTrack, hexId })
+        expect(openSessionOn(table).undoableAction?.type).toBe(ActionType.BuildTrack)
+    })
 })
