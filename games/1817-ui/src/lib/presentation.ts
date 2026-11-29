@@ -1,5 +1,9 @@
 import { EighteenSeventeenTitleRules, type EighteenSeventeenState } from '@tabletop/1817'
-import { moneyFormat, type TitlePresentation } from '@tabletop/18xx-ui'
+import {
+    moneyFormat,
+    NoParCompanyPricePresentation,
+    type TitlePresentation
+} from '@tabletop/18xx-ui'
 import { MarketPoolId } from '@tabletop/1817'
 import {
     activeAcquisitionRound,
@@ -25,6 +29,9 @@ export const EighteenSeventeenPresentation: TitlePresentation<EighteenSeventeenS
     trainColors: EighteenSeventeenTrainColors,
     phaseColors: EighteenSeventeenTrainColors,
     marketPoolId: MarketPoolId,
+    // 1817 has no par: shares always trade at the share price, and the rulebook keeps
+    // "market value" for the share price times the shares issued.
+    companyPricePresentation: { ...NoParCompanyPricePresentation, label: 'Price' },
     companyNames: EighteenSeventeenCompanyNames,
     gameFacts: eighteenSeventeenGameFacts,
     companyColumns: EighteenSeventeenCompanyColumns,

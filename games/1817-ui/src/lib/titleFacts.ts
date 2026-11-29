@@ -103,13 +103,13 @@ export const EighteenSeventeenMarketZones: readonly MarketZone[] = [
     },
     {
         color: MarketZoneColors.par,
-        name: 'Par',
+        name: 'Starting price',
         description: 'A price a company may start at.',
-        banner: { label: 'Par values', shape: 'span' }
+        banner: { label: 'Starting prices', shape: 'span' }
     },
     {
         color: MarketZoneColors.safe,
-        name: 'Safe par',
+        name: 'Safe start',
         description:
             'The lowest start for a 2-, 5- or 10-share company ($55, $70, $120) that borrows its full limit without reaching acquisition.'
     }
