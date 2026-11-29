@@ -158,9 +158,9 @@ describe('1846 phase-I construction', () => {
     it('blocks private-reserved track until ownership permits it', () => {
         const table = constructionGame()
         const request = choose(table, 'C13')
-        expect(
-            TrackRules1846.restriction(table.hydrated, { ...request, locationId: 'F14' })
-        ).toBeDefined()
+        expect(TrackRules1846.restriction(table.hydrated, { ...request, locationId: 'F14' })).toBe(
+            'This hex is reserved for the Ohio & Indiana until a corporation buys it.'
+        )
         const certificate = table.state.certificates.find(
             (certificate) => certificate.companyId === 'O&I'
         )

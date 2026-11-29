@@ -15,6 +15,7 @@ import {
 import { EighteenFortySixMap, LandGrantLocations, PrivateTrackBlocks } from './map.js'
 import { EighteenFortySixTileSet } from './tiles.js'
 import { Phases1846 } from './trains.js'
+import { draftCompany } from './catalog.js'
 import { privateInGame, privateReservesTrack } from './privateRules.js'
 
 /** What the Tunnel Blasting Company takes off its owning corporation's mountain costs. */
@@ -41,7 +42,7 @@ export const TrackRules1846: TrackRules = {
     restriction(state, request) {
         for (const [privateId, locations] of Object.entries(PrivateTrackBlocks))
             if (locations.includes(request.locationId) && privateReservesTrack(state, privateId))
-                return 'This hex is reserved by a private company no corporation has bought.'
+                return `This hex is reserved for the ${draftCompany(privateId).name} until a corporation buys it.`
         return undefined
     },
     borderCost(state, request, edge, cost) {
