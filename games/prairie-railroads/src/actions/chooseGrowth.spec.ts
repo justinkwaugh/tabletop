@@ -4,7 +4,7 @@ import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { RailroadId } from '../maps/types.js'
 import { CardKind } from '../model/cards.js'
-import { built } from '../testing/state.js'
+import { built, fixtureMap } from '../testing/state.js'
 import { atFirstTurn, fixNextRoll } from '../testing/table.js'
 
 const { CRIP } = RailroadId
@@ -12,7 +12,7 @@ const PRIMARIES = ['birch', 'cedar', 'elm', 'fir', 'gum', 'hazel']
 
 // A Construct Track whose roll of 13 finds Elm and Fir grown, so its player picks the city.
 function choosing(grown: string[] = ['elm', 'fir']) {
-    const table = atFirstTurn()
+    const table = atFirstTurn(4, fixtureMap)
     table.edit((state) => {
         fixNextRoll(state, 13)
         state.grown.push(...grown)

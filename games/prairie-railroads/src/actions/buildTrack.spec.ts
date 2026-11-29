@@ -3,7 +3,7 @@ import { ActionSource } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { RailroadId } from '../maps/types.js'
-import { built } from '../testing/state.js'
+import { built, fixtureMap } from '../testing/state.js'
 import { Table, atFirstTurn, constructTrack } from '../testing/table.js'
 import type { HydratedPrairieGameState } from '../model/gameState.js'
 
@@ -15,7 +15,7 @@ function constructing(
     treasury: number,
     { drawn = false, change = (_state: HydratedPrairieGameState) => {} } = {}
 ) {
-    const table = atFirstTurn()
+    const table = atFirstTurn(4, fixtureMap)
     table.edit((state) => {
         state.railroad(CRIP).treasury = treasury
         change(state)
@@ -119,7 +119,7 @@ describe('a paid build', () => {
 
 // The CRIP share goes to the player in the given seat for $1, or free to the opener.
 function cripSold(buyerSeat = 0) {
-    const table = new Table(4)
+    const table = new Table(4, { map: fixtureMap })
     const seats = table.state.turnManager.turnOrder
     for (const seat of seats.keys()) {
         table.play(

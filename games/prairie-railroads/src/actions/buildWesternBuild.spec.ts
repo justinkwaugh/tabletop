@@ -5,7 +5,7 @@ import { MachineState } from '../definition/states.js'
 import { RailroadId } from '../maps/types.js'
 import type { HydratedPrairieGameState } from '../model/gameState.js'
 import { westernBuildCost } from '../model/westernBuilds.js'
-import { built } from '../testing/state.js'
+import { built, fixtureMap } from '../testing/state.js'
 import { atFirstTurn, constructTrack } from '../testing/table.js'
 
 const { CRIP, ATSF, KP } = RailroadId
@@ -16,7 +16,7 @@ function constructing(
     treasury: number,
     { drawn = false, change = (_state: HydratedPrairieGameState) => {} } = {}
 ) {
-    const table = atFirstTurn()
+    const table = atFirstTurn(4, fixtureMap)
     table.edit((state) => {
         state.railroad(CRIP).treasury = treasury
         change(state)
@@ -162,7 +162,7 @@ describe('a Western Build', () => {
     })
 
     it('may be made by a delegated builder with a personal Construct Track', () => {
-        const table = atFirstTurn()
+        const table = atFirstTurn(4, fixtureMap)
         const [, builder] = table.state.turnManager.turnOrder
         table.edit((state) => {
             state.railroad(CRIP).owners = [builder]

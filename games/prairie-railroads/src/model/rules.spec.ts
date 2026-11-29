@@ -4,6 +4,7 @@ import { PrairieRuntime } from '../definition/runtime.js'
 import { MachineState } from '../definition/states.js'
 import { FIXTURE_MAP } from '../maps/fixture/data.js'
 import { PrairieMap } from '../maps/prairieMap.js'
+import { PRAIRIE_MAP } from '../maps/maps.js'
 import { CityKind, RailroadId } from '../maps/types.js'
 import { GameEngine, GameResult } from '@tabletop/common'
 import { MASTER_SEED, createGame, startState } from '../testing/game.js'
@@ -24,6 +25,7 @@ import { CardKind, noCards } from './cards.js'
 import { CURRENT_PRAIRIE_REVISION, type HydratedPrairieGameState } from './gameState.js'
 import { CUBES_PER_RAILROAD } from './railroads.js'
 import { freeFirstLinks, isDoubleBuild, railroadLinkIds, westernBuildBoxes } from './track.js'
+import { westernBuildCost } from './westernBuilds.js'
 
 const { CRIP, ATSF, KP, MKT, MP } = RailroadId
 const engine = new GameEngine(PrairieRuntime)
@@ -35,7 +37,7 @@ const OTHER_SEED = 'fedcba9876543210fedcba9876543210'
 describe('rules interpretations', () => {
     describe('the board', () => {
         it('growth raises a city to the grown income printed for it', () => {
-            const state = hydratedState()
+            const state = hydratedState(4, fixtureMap)
             fundRailroad(state, CRIP, { owners: ['dana'], treasury: 0, links: ['cedar-elm'] })
             const elm = fixtureMap.city('elm')
             state.grown.push('elm')
@@ -43,9 +45,33 @@ describe('rules interpretations', () => {
             expect(state.income(CRIP)).toBe(2 + elm.grownIncome)
         })
 
+        it('there are seven Western Build boxes, one for each row of the grid; at most six are built, the sixth for $40', () => {
+            expect(PRAIRIE_MAP.westernBuildBoxes.map((box) => box.id)).toEqual(
+                [...'abcdefg'].map((row) => `west-${row}`)
+            )
+            const kansas = new Table(4)
+            passInitialOffering(kansas)
+            expect(kansas.hydrated.railroads).toHaveLength(6)
+            expect([0, 1, 2, 3, 4, 5].map((builtSoFar) => westernBuildCost(builtSoFar))).toEqual([
+                15, 20, 25, 30, 35, 40
+            ])
+            const state = kansas.hydrated
+            const everyRailroad = state.railroads.map((railroad, index) => ({
+                railroadId: railroad.id,
+                boxId: PRAIRIE_MAP.westernBuildBoxes[index].id
+            }))
+            const track = everyRailroad.flatMap(({ railroadId, boxId }) =>
+                built(railroadId, PRAIRIE_MAP.westernBuildBox(boxId).linkId)
+            )
+            const full = { map: PRAIRIE_MAP, track, westernBuilds: everyRailroad }
+            expect(
+                state.railroads.flatMap((railroad) => westernBuildBoxes(full, railroad.id))
+            ).toEqual([])
+        })
+
         // A printed rule.
         it('start cities have no income', () => {
-            const state = hydratedState()
+            const state = hydratedState(4, fixtureMap)
             const starts = fixtureMap.cities.filter((city) => city.kind === CityKind.Start)
             expect(starts.length).toBeGreaterThan(0)
             state.grown.push(...starts.map((city) => city.id))
@@ -64,14 +90,14 @@ describe('rules interpretations', () => {
         })
 
         it('the smallest bid in an initial auction is $1', () => {
-            const state = hydratedState()
+            const state = hydratedState(4, fixtureMap)
             expect(state.auction?.railroadId).toBe(CRIP)
             expect(state.value(CRIP)).toBe(0)
             expect(state.smallestBid()).toBe(1)
         })
 
         it('the opener of an initial auction may pass without bidding, and takes the share free when every player passes', () => {
-            const table = new Table(4)
+            const table = new Table(4, { map: fixtureMap })
             const [opener, ...others] = table.state.turnManager.turnOrder
             table.play({ type: ActionType.PassBid })
             expect(table.state.activePlayerIds).toEqual([others[0]])
@@ -86,14 +112,16 @@ describe('rules interpretations', () => {
         })
 
         it('the free first segment is chosen by the share’s new owner, must be open, and is built only from the tail of a one-way segment', () => {
-            const table = new Table(4)
+            const table = new Table(4, { map: fixtureMap })
             const [opener] = table.state.turnManager.turnOrder
             table.state.turnManager.turnOrder.forEach(() =>
                 table.play({ type: ActionType.PassBid })
             )
             expect(table.state.activePlayerIds).toEqual([opener])
             expect(table.hydrated.freeFirstLinks(CRIP)).toEqual(['ash-birch', 'ash-hazel'])
-            expect(freeFirstLinks(trackState(built(KP, 'ash-birch')), CRIP)).toEqual(['ash-hazel'])
+            expect(freeFirstLinks(trackState(fixtureMap, built(KP, 'ash-birch')), CRIP)).toEqual([
+                'ash-hazel'
+            ])
 
             const firstFromFir = new PrairieMap({
                 ...FIXTURE_MAP,
@@ -105,7 +133,7 @@ describe('rules interpretations', () => {
         })
 
         it('a railroad with none of its free segments open builds nothing', () => {
-            const table = new Table(4)
+            const table = new Table(4, { map: fixtureMap })
             passInitialOffering(table)
             const state = table.hydrated
             expect(state.freeFirstLinks(MKT)).toEqual([])
@@ -114,7 +142,7 @@ describe('rules interpretations', () => {
         })
 
         it('the MP share’s buyer heads the turn order; seat order is unchanged', () => {
-            const table = new Table(4)
+            const table = new Table(4, { map: fixtureMap })
             const seats = [...table.state.turnManager.turnOrder]
             passInitialOffering(table, { [MP]: seats[2] })
             expect(table.hydrated.railroad(MP).owners).toEqual([seats[2]])
@@ -129,7 +157,7 @@ describe('rules interpretations', () => {
     describe('auctions', () => {
         // A printed rule.
         it('bidding is open and ascending, clockwise from the opener, and a player who passes is out', () => {
-            const table = new Table(4)
+            const table = new Table(4, { map: fixtureMap })
             const seats = table.state.turnManager.turnOrder
             table.play({ type: ActionType.PlaceBid, amount: 1 })
             expect(table.state.activePlayerIds).toEqual([seats[1]])
@@ -141,7 +169,7 @@ describe('rules interpretations', () => {
         })
 
         it('raises are in whole dollars, at least $1 over the high bid', () => {
-            const table = new Table(4)
+            const table = new Table(4, { map: fixtureMap })
             table.play({ type: ActionType.PlaceBid, amount: 5 })
             expect(table.hydrated.smallestBid()).toBe(6)
             expect(() => table.play({ type: ActionType.PlaceBid, amount: 5 })).toThrow()
@@ -151,7 +179,7 @@ describe('rules interpretations', () => {
         })
 
         it('players who cannot afford the next bid drop out automatically', () => {
-            const table = new Table(4)
+            const table = new Table(4, { map: fixtureMap })
             const [first, second, ...rest] = table.state.turnManager.turnOrder
             table.edit((state) => {
                 state.getPlayerState(second).cash = 10
@@ -162,7 +190,7 @@ describe('rules interpretations', () => {
         })
 
         it('the minimum bid for an offered share is a fifth of the railroad’s value, rounded up, and never less than $1', () => {
-            const state = hydratedState()
+            const state = hydratedState(4, fixtureMap)
             fundRailroad(state, CRIP, {
                 owners: ['dana'],
                 treasury: 0,
@@ -176,7 +204,7 @@ describe('rules interpretations', () => {
         })
 
         it('an offered share of a railroad with no value is never sold for nothing', () => {
-            const table = atFirstTurn()
+            const table = atFirstTurn(4, fixtureMap)
             table.edit((state) => {
                 state.track = state.track.filter((link) => link.railroadId !== CRIP)
             })
@@ -195,7 +223,7 @@ describe('rules interpretations', () => {
 
         it('an offered share nobody bids on stays where it was', () => {
             const unbid = (ownShare: boolean) => {
-                const table = atFirstTurn()
+                const table = atFirstTurn(4, fixtureMap)
                 const [player] = table.state.turnManager.turnOrder
                 table.play({ type: ActionType.PlayCard, kind: CardKind.OfferStock })
                 table.play({ type: ActionType.OfferShare, railroadId: CRIP, ownShare })
@@ -211,7 +239,7 @@ describe('rules interpretations', () => {
         })
 
         it('when a player offers their own share, bidding starts with the next player clockwise', () => {
-            const table = atFirstTurn()
+            const table = atFirstTurn(4, fixtureMap)
             const [player, next] = table.state.turnManager.turnOrder
             table.play({ type: ActionType.PlayCard, kind: CardKind.OfferStock })
             table.play({ type: ActionType.OfferShare, railroadId: CRIP, ownShare: true })
@@ -224,7 +252,7 @@ describe('rules interpretations', () => {
         // The turn player holds no share and only the KP has shares left, unless the change
         // says otherwise.
         const offerTable = (change: (state: HydratedPrairieGameState) => void) => {
-            const table = atFirstTurn()
+            const table = atFirstTurn(4, fixtureMap)
             const [player, other] = table.state.turnManager.turnOrder
             table.edit((state) => {
                 for (const railroad of state.railroads) {
@@ -287,7 +315,7 @@ describe('rules interpretations', () => {
 
     describe('construct track', () => {
         it('a player who controls a railroad able to build must build with one they control', () => {
-            const state = hydratedState()
+            const state = hydratedState(4, fixtureMap)
             fundRailroad(state, CRIP, { owners: ['dana'], treasury: 10, links: ['ash-birch'] })
             fundRailroad(state, KP, { owners: ['rhys'], treasury: 10, links: ['gum-juniper'] })
             expect(state.builderRailroads('dana', false)).toEqual([CRIP])
@@ -295,7 +323,7 @@ describe('rules interpretations', () => {
         })
 
         it('a railroad cannot build with less than $5, with no segment it may build, or with no cube left', () => {
-            const state = hydratedState()
+            const state = hydratedState(4, fixtureMap)
             fundRailroad(state, CRIP, { owners: ['dana'], treasury: 4, links: ['ash-birch'] })
             expect(state.canBuild(CRIP, true)).toBe(false)
 
@@ -307,7 +335,7 @@ describe('rules interpretations', () => {
         })
 
         it('each railroad has 31 cubes for its track and its Western Build', () => {
-            const state = hydratedState()
+            const state = hydratedState(4, fixtureMap)
             fundRailroad(state, CRIP, { owners: ['dana'], treasury: 50, links: ['ash-birch'] })
             expect(state.cubesLeft(CRIP)).toBe(CUBES_PER_RAILROAD - 1)
             state.track.push(
@@ -322,15 +350,21 @@ describe('rules interpretations', () => {
 
         it('a double build may include a one-way segment when both arrows are obeyed, the second read from the middle city', () => {
             expect(
-                isDoubleBuild(trackState(built(KP, 'birch-cedar')), KP, ['cedar-elm', 'elm-fir'])
+                isDoubleBuild(trackState(fixtureMap, built(KP, 'birch-cedar')), KP, [
+                    'cedar-elm',
+                    'elm-fir'
+                ])
             ).toBe(true)
             expect(
-                isDoubleBuild(trackState(built(KP, 'gum-juniper')), KP, ['fir-gum', 'elm-fir'])
+                isDoubleBuild(trackState(fixtureMap, built(KP, 'gum-juniper')), KP, [
+                    'fir-gum',
+                    'elm-fir'
+                ])
             ).toBe(false)
         })
 
         it('a double build may pass through or end at a city where another railroad has track', () => {
-            const state = trackState([
+            const state = trackState(fixtureMap, [
                 ...built(CRIP, 'ash-birch', 'birch-cedar'),
                 ...built(ATSF, 'dogwood-elm', 'fir-gum')
             ])
@@ -338,14 +372,16 @@ describe('rules interpretations', () => {
         })
 
         it('a Western Build needs its box’s segment built by that railroad, the free first segment included', () => {
-            expect(westernBuildBoxes(trackState(built(CRIP, 'ash-birch')), CRIP)).toEqual([
-                'west-a'
-            ])
-            expect(westernBuildBoxes(trackState(built(ATSF, 'birch-cedar')), ATSF)).toEqual([])
+            expect(
+                westernBuildBoxes(trackState(fixtureMap, built(CRIP, 'ash-birch')), CRIP)
+            ).toEqual(['west-a'])
+            expect(
+                westernBuildBoxes(trackState(fixtureMap, built(ATSF, 'birch-cedar')), ATSF)
+            ).toEqual([])
         })
 
         it('a Western Build’s dividend pays only that railroad’s shareholders, at its income divided by five, rounded up; it is not one of the eight Pay Dividends', () => {
-            const table = atFirstTurn()
+            const table = atFirstTurn(4, fixtureMap)
             const [player, other] = table.state.turnManager.turnOrder
             table.edit((state) => {
                 state.railroad(CRIP).owners = [player]
@@ -369,7 +405,7 @@ describe('rules interpretations', () => {
 
         it('a player building another player’s card may use every build the card allows', () => {
             const delegated = (drawn: boolean) => {
-                const table = atFirstTurn()
+                const table = atFirstTurn(4, fixtureMap)
                 const [, builder, tied] = table.state.turnManager.turnOrder
                 table.edit((state) => {
                     state.railroad(CRIP).owners = [builder, tied]
@@ -396,7 +432,7 @@ describe('rules interpretations', () => {
         })
 
         it('when the card’s player is one of a railroad’s tied controllers, they build with it themselves', () => {
-            const table = atFirstTurn()
+            const table = atFirstTurn(4, fixtureMap)
             const [player, other] = table.state.turnManager.turnOrder
             table.edit((state) => {
                 state.railroad(CRIP).owners = [player, other]
@@ -413,7 +449,7 @@ describe('rules interpretations', () => {
         })
 
         it('growth is discovered even when no railroad can then build', () => {
-            const table = atFirstTurn()
+            const table = atFirstTurn(4, fixtureMap)
             expect(table.hydrated.buildableRailroads(false)).toEqual([])
             const actions = table.play({ type: ActionType.PlayCard, kind: CardKind.ConstructTrack })
             expect(actions.map((action) => action.type)).toEqual([
@@ -425,7 +461,7 @@ describe('rules interpretations', () => {
         })
 
         it('when every city on the growth chart has grown, growth does nothing', () => {
-            const table = atFirstTurn()
+            const table = atFirstTurn(4, fixtureMap)
             const chartCities = fixtureMap.growthChart.flatMap((row) => [
                 row.primaryId,
                 row.secondaryId
@@ -445,7 +481,7 @@ describe('rules interpretations', () => {
         })
 
         it('when growth falls back to a choice, the card’s player chooses the city', () => {
-            const table = atFirstTurn()
+            const table = atFirstTurn(4, fixtureMap)
             const [drawer, other] = table.state.turnManager.turnOrder
             table.edit((state) => {
                 putOnTop(state, CardKind.ConstructTrack)
@@ -461,7 +497,7 @@ describe('rules interpretations', () => {
         })
 
         it('growth may land on a city no railroad reaches', () => {
-            const table = atFirstTurn()
+            const table = atFirstTurn(4, fixtureMap)
             table.edit((state) => fixNextRoll(state, 12))
             expect(table.hydrated.growthIncomeGains('cedar')).toEqual([])
             const [, roll] = table.play({
@@ -476,7 +512,7 @@ describe('rules interpretations', () => {
     describe('dividends and the end', () => {
         // A printed rule.
         it('a dividend pays income divided by five, rounded up, for each share', () => {
-            const state = hydratedState()
+            const state = hydratedState(4, fixtureMap)
             fundRailroad(state, CRIP, {
                 owners: ['dana'],
                 treasury: 0,
@@ -487,7 +523,7 @@ describe('rules interpretations', () => {
         })
 
         it('in the final payoff, a railroad’s shares sold are its shares held by players', () => {
-            const state = hydratedState()
+            const state = hydratedState(4, fixtureMap)
             fundRailroad(state, CRIP, {
                 owners: ['dana', 'rhys'],
                 treasury: 30,
@@ -500,7 +536,7 @@ describe('rules interpretations', () => {
         // The seventh Pay Dividends card has been played; the eighth comes from the hand or
         // the top of the Draw deck.
         const eighthCard = (drawn: boolean) => {
-            const table = atFirstTurn()
+            const table = atFirstTurn(4, fixtureMap)
             table.edit((state) => {
                 state.dividendsPlayed = 7
                 putOnTop(state, CardKind.PayDividends)
@@ -536,7 +572,7 @@ describe('rules interpretations', () => {
 
         // A printed rule.
         it('the game also ends at the start of a turn when that player holds no cards and the Draw deck is empty; a player who still holds cards plays one', () => {
-            const table = atFirstTurn()
+            const table = atFirstTurn(4, fixtureMap)
             const [first, second, third] = table.state.turnManager.turnOrder
             table.edit((state) => {
                 emptyDrawDeck(state)
@@ -564,7 +600,7 @@ describe('rules interpretations', () => {
 
         // A printed rule.
         it('players tied on the most money share the win', () => {
-            const table = atFirstTurn()
+            const table = atFirstTurn(4, fixtureMap)
             const [first, second] = table.state.turnManager.turnOrder
             table.edit((state) => {
                 state.dividendsPlayed = 7
@@ -580,7 +616,7 @@ describe('rules interpretations', () => {
         })
 
         it('the bank never runs out of money', () => {
-            const table = atFirstTurn()
+            const table = atFirstTurn(4, fixtureMap)
             const [first] = table.state.turnManager.turnOrder
             table.edit((state) => {
                 state.railroad(CRIP).owners = [first, first, first, first, first]
@@ -633,7 +669,7 @@ describe('rules interpretations', () => {
         })
 
         it('growth dice come from the protected random stream and are public once rolled', () => {
-            const table = atFirstTurn()
+            const table = atFirstTurn(4, fixtureMap)
             const dice = nextRoll(table.hydrated)
             const [, roll] = table.play({
                 type: ActionType.PlayCard,
@@ -650,16 +686,16 @@ describe('rules interpretations', () => {
         })
 
         it('undo stops at a draw and at a growth roll', () => {
-            const played = atFirstTurn()
+            const played = atFirstTurn(4, fixtureMap)
             played.play({ type: ActionType.PlayCard, kind: CardKind.OfferStock })
             expect(played.canUndo(played.turnPlayerId)).toBe(true)
 
-            const drawn = atFirstTurn()
+            const drawn = atFirstTurn(4, fixtureMap)
             drawn.edit((state) => putOnTop(state, CardKind.OfferStock))
             drawn.play({ type: ActionType.DrawCard })
             expect(drawn.canUndo(drawn.turnPlayerId)).toBe(false)
 
-            const rolled = atFirstTurn()
+            const rolled = atFirstTurn(4, fixtureMap)
             const player = rolled.turnPlayerId
             rolled.edit((state) => {
                 state.railroad(CRIP).treasury = 10

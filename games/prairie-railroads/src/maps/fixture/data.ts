@@ -1,6 +1,6 @@
 import { CityKind, RailroadId, type MapDefinition } from '../types.js'
 
-// A small invented network for specs, standing in until the Kansas board is transcribed.
+// A small invented network, for the specs that name its cities.
 export const FIXTURE_MAP: MapDefinition = {
     name: 'Fixture',
     cities: [

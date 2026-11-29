@@ -1,5 +1,5 @@
-import { FIXTURE_MAP } from './fixture/data.js'
+import { KANSAS } from './kansas/map.js'
 import { PrairieMap } from './prairieMap.js'
 
-// The board the engine plays on. The fixture stands in until the Kansas board is transcribed.
-export const PRAIRIE_MAP = new PrairieMap(FIXTURE_MAP)
+// The board the engine plays on.
+export const PRAIRIE_MAP = new PrairieMap(KANSAS)

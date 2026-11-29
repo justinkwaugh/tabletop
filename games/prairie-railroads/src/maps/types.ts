@@ -20,16 +20,21 @@ export type FreeFirstBuild = {
     destinationIds?: readonly string[]
 }
 
+// A hub pays a fixed income and never grows: it is not on the growth chart.
 export enum CityKind {
     Start = 'Start',
     Town = 'Town',
-    City = 'City'
+    City = 'City',
+    Hub = 'Hub'
 }
 
-// A square of the board's grid: a lettered row and a numbered column, as in A1.
+// A square of the board's grid: a lettered row and a numbered column, as in A1. The offset says
+// where in the square the place is drawn, as fractions of the square's width and height from its
+// centre, so places sharing a square stand apart; without one it is drawn at the centre.
 export type GridPosition = {
     row: string
     column: number
+    offset?: { x: number; y: number }
 }
 
 export type CityDefinition = {

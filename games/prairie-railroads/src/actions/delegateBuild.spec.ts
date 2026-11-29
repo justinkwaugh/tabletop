@@ -4,6 +4,7 @@ import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { RailroadId } from '../maps/types.js'
 import type { HydratedPrairieGameState } from '../model/gameState.js'
+import { fixtureMap } from '../testing/state.js'
 import { atFirstTurn, constructTrack } from '../testing/table.js'
 
 const { CRIP, KP } = RailroadId
@@ -15,7 +16,7 @@ function delegating(
     cripOwnerSeats: number[],
     { drawn = false, change = (_state: HydratedPrairieGameState) => {} } = {}
 ) {
-    const table = atFirstTurn()
+    const table = atFirstTurn(4, fixtureMap)
     const seats = table.state.turnManager.turnOrder
     table.edit((state) => {
         state.railroad(CRIP).owners = cripOwnerSeats.map((seat) => seats[seat])
@@ -95,7 +96,7 @@ describe('handing the build to another railroad', () => {
     })
 
     it('refuses a player who controls a railroad able to build', () => {
-        const table = atFirstTurn()
+        const table = atFirstTurn(4, fixtureMap)
         const seats = table.state.turnManager.turnOrder
         table.edit((state) => {
             state.railroad(CRIP).treasury = 30

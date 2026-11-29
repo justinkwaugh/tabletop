@@ -12,8 +12,10 @@ import {
 } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import { PrairieRuntime } from '../definition/runtime.js'
+import { PRAIRIE_MAP } from '../maps/maps.js'
+import type { PrairieMap } from '../maps/prairieMap.js'
 import type { HydratedPrairieGameState, PrairieGameState } from '../model/gameState.js'
-import { MASTER_SEED, createGame } from './game.js'
+import { MASTER_SEED, createGame, runtimeOn } from './game.js'
 import type { PlayerInput } from './table.js'
 
 // The largest raise a random bidder makes over the smallest bid, so auctions stay short.
@@ -110,18 +112,21 @@ export type RandomGame = {
 }
 
 // A game of random legal moves from a fixed master seed and move stream, in the given seat
-// order or the seeded one. It must finish: a game with no legal move left, or one running
-// past the step limit, has stalled.
+// order or the seeded one, on the game's board unless another is named. It must finish: a game
+// with no legal move left, or one running past the step limit, has stalled.
 export function playRandomGame({
     count,
     moveSeed,
-    order
+    order,
+    map = PRAIRIE_MAP
 }: {
     count: number
     moveSeed: number
     order?: string[]
+    map?: PrairieMap
 }): RandomGame {
-    const engine = new GameEngine(PrairieRuntime)
+    const runtime = runtimeOn(map)
+    const engine = new GameEngine(runtime)
     const game = createGame(count)
     const initial = engine.startGame(game, {
         masterSeed: MASTER_SEED,
@@ -133,7 +138,7 @@ export function playRandomGame({
     let state = initial
     for (let step = 0; state.result === undefined; step++) {
         assert(step < STEP_LIMIT, `The game stalled in ${state.machineState}`)
-        const hydrated = PrairieRuntime.hydrator.hydrateState(state)
+        const hydrated = runtime.hydrator.hydrateState(state)
         choices.push(legalMoves(hydrated, hydrated.activePlayerIds[0]).length)
         const action = randomAction(hydrated, random, step)
         const result = engine.executeCanonicalAction({ game, state, action })

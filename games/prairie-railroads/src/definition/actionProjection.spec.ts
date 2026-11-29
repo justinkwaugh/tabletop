@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { Visibility, type GameAction } from '@tabletop/common'
+import { PRAIRIE_MAP } from '../maps/maps.js'
 import { playRandomGame } from '../testing/bot.js'
+import { runtimeOn } from '../testing/game.js'
+import { fixtureMap } from '../testing/state.js'
 import { ActionType } from './actions.js'
 import { PrairieRuntime } from './runtime.js'
 
@@ -11,21 +14,30 @@ function record(action: GameAction) {
     return fields
 }
 
-const GAMES = [3, 4, 5].map((count) => ({
-    count,
-    games: [1, 2, 3].map((moveSeed) => playRandomGame({ count, moveSeed }))
-}))
+// Random games on the game's board, and on the specs' invented board, which is small enough for
+// a few random games to reach its west edge and to leave no railroad able to build.
+const GAMES = [
+    { board: 'the board', map: PRAIRIE_MAP },
+    { board: 'the invented board', map: fixtureMap }
+].flatMap(({ board, map }) =>
+    [3, 4, 5].map((count) => ({
+        board,
+        map,
+        count,
+        games: [1, 2, 3].map((moveSeed) => playRandomGame({ count, moveSeed, map }))
+    }))
+)
 
-it('random games for three, four and five players include every kind of action', () => {
+it('random games for three, four and five players on the invented board include every kind of action', () => {
     const kinds = new Set(
-        GAMES.flatMap(({ games }) =>
+        GAMES.filter(({ map }) => map === fixtureMap).flatMap(({ games }) =>
             games.flatMap(({ history }) => history.map(({ action }) => action.type))
         )
     )
     expect([...kinds].toSorted()).toEqual(Object.values(ActionType).toSorted())
 })
 
-describe.each(GAMES)('the actions of a random $count player game', ({ games }) => {
+describe.each(GAMES)('the actions of a random $count player game on $board', ({ map, games }) => {
     const perspectives = (game: (typeof games)[number]): Visibility.Perspective[] => [
         { kind: 'spectator' },
         ...game.final.turnManager.turnOrder.map((playerId) => ({
@@ -56,7 +68,7 @@ describe.each(GAMES)('the actions of a random $count player game', ({ games }) =
                     actions: history,
                     visibility: PrairieRuntime.visibility,
                     perspective,
-                    replay: { game: game.game, runtime: PrairieRuntime }
+                    replay: { game: game.game, runtime: runtimeOn(map) }
                 })
                 expect(projected.currentState).toEqual(
                     PrairieRuntime.visibility.state.project(game.final, perspective, {

@@ -9,6 +9,7 @@ import {
 import { GameEnd } from '../actions/finalPayoff.js'
 import { ActionType } from '../definition/actions.js'
 import { PrairieRuntime } from '../definition/runtime.js'
+import type { PrairieMap } from '../maps/prairieMap.js'
 import { CardKind } from '../model/cards.js'
 import type { HydratedPrairieGameState, PrairieGameState } from '../model/gameState.js'
 import { legalMoves } from './bot.js'
@@ -107,8 +108,49 @@ function firstBest<T>(items: readonly T[], score: (item: T) => number): T {
     return items.reduce((best, item) => (score(item) > score(best) ? item : best))
 }
 
-// The first Western Build and the first double build open in the game are taken; otherwise the
-// build that adds the most income.
+const westDistances = new Map<PrairieMap, Map<string, number>>()
+
+// How many segments each city is from the nearest segment beside a Western Build box.
+function westDistance(map: PrairieMap): Map<string, number> {
+    const known = westDistances.get(map)
+    if (known) {
+        return known
+    }
+    const distances = new Map<string, number>()
+    let frontier = map.westernBuildBoxes.flatMap((box) => map.link(box.linkId).ends)
+    for (let hops = 0; frontier.length > 0; hops++) {
+        const next: string[] = []
+        for (const cityId of frontier.filter((id) => !distances.has(id))) {
+            distances.set(cityId, hops)
+            next.push(
+                ...map.links
+                    .filter((trackLink) => trackLink.ends.includes(cityId))
+                    .map((trackLink) => map.otherEnd(trackLink, cityId))
+            )
+        }
+        frontier = next
+    }
+    westDistances.set(map, distances)
+    return distances
+}
+
+// How near a build takes its railroad to a Western Build box, as segments still to build.
+function westGap(state: HydratedPrairieGameState, move: PlayerInput): number {
+    const distances = westDistance(state.map)
+    const linkIds = Array.isArray(move.linkIds) ? move.linkIds : []
+    return Math.min(
+        ...linkIds.flatMap((linkId) =>
+            typeof linkId === 'string'
+                ? state.map.link(linkId).ends.map((cityId) => distances.get(cityId) ?? Infinity)
+                : []
+        )
+    )
+}
+
+// The first Western Build and the first double build open in the game are taken. Until the first
+// Western Build, the build that comes nearest a Western Build box is taken, the most income
+// first among equals, so some railroad reaches the west edge; after it, the build that adds the
+// most income.
 function chooseBuild(
     state: HydratedPrairieGameState,
     moves: PlayerInput[],
@@ -123,7 +165,17 @@ function chooseBuild(
     if (double && !policy.taken.has('DoubleBuild')) {
         return double
     }
-    return tracks.length > 0 ? firstBest(tracks, (move) => buildGain(state, move)) : moves[0]
+    if (tracks.length === 0) {
+        return moves[0]
+    }
+    if (!policy.taken.has(ActionType.BuildWesternBuild)) {
+        const nearest = Math.min(...tracks.map((move) => westGap(state, move)))
+        return firstBest(
+            tracks.filter((move) => westGap(state, move) === nearest),
+            (move) => buildGain(state, move)
+        )
+    }
+    return firstBest(tracks, (move) => buildGain(state, move))
 }
 
 // The bidder raises to the smallest bid while it stays within a raise over the minimum and
@@ -217,6 +269,22 @@ function takenKinds(input: PlayerInput): string[] {
     return kinds
 }
 
+// The scripted player of one game, aiming at the given end: each call gives the next move of the
+// state's first active player, remembering what it has taken so far.
+export function scriptedPlayer(
+    end: GameEnd,
+    firstPlayerId: string
+): (state: HydratedPrairieGameState) => { playerId: string; input: PlayerInput } {
+    const policy: Policy = { end, firstPlayerId, taken: new Set() }
+    return (state) => {
+        const [playerId] = state.activePlayerIds
+        assertExists(playerId, `No active player in ${state.machineState}`)
+        const input = scriptedMove(state, playerId, policy)
+        for (const kind of takenKinds(input)) policy.taken.add(kind)
+        return { playerId, input }
+    }
+}
+
 // A whole game for the player count from the master seed, played by the scripted player toward
 // the given end through ordinary user actions only.
 export function playCompleteGame({
@@ -235,16 +303,12 @@ export function playCompleteGame({
     })
     const [firstPlayerId] = initial.turnManager.turnOrder
     assertExists(firstPlayerId, 'The game has a turn order')
-    const policy: Policy = { end, firstPlayerId, taken: new Set() }
+    const player = scriptedPlayer(end, firstPlayerId)
     const turns: ScriptedTurn[] = []
     let state = initial
     for (let step = 0; state.result === undefined; step++) {
         assert(step < STEP_LIMIT, `The scripted game stalled in ${state.machineState}`)
-        const hydrated = PrairieRuntime.hydrator.hydrateState(state)
-        const [playerId] = hydrated.activePlayerIds
-        assertExists(playerId, `No active player in ${state.machineState}`)
-        const input = scriptedMove(hydrated, playerId, policy)
-        for (const kind of takenKinds(input)) policy.taken.add(kind)
+        const { playerId, input } = player(PrairieRuntime.hydrator.hydrateState(state))
         const action: GameAction = {
             id: `scripted-${step}`,
             gameId: game.id,

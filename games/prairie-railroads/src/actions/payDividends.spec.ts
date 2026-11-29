@@ -6,7 +6,7 @@ import { MachineState } from '../definition/states.js'
 import { RailroadId } from '../maps/types.js'
 import { CardKind, noCards } from '../model/cards.js'
 import type { HydratedPrairieGameState } from '../model/gameState.js'
-import { built } from '../testing/state.js'
+import { built, fixtureMap } from '../testing/state.js'
 import { type Table, atFirstTurn, emptyDrawDeck, putOnTop } from '../testing/table.js'
 import { GameEnd } from './finalPayoff.js'
 
@@ -17,7 +17,7 @@ const { CRIP, ATSF, KP, MKT, SLSF, MP } = RailroadId
 // Juniper: $1, $5) by the third, and the ATSF (Ash–Hazel: $2, $5), SLSF (Gum–Hazel: $3, $5),
 // MKT and MP (no track) by the fourth. The change runs last.
 function shareholders(change = (_state: HydratedPrairieGameState) => {}): Table {
-    const table = atFirstTurn()
+    const table = atFirstTurn(4, fixtureMap)
     table.edit((state) => {
         const [first, second, third, fourth] = state.turnManager.turnOrder
         state.railroad(CRIP).owners = [first, first, second]

@@ -9,31 +9,41 @@ import {
     type GameAction
 } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
-import { PrairieRuntime } from '../definition/runtime.js'
 import { MachineState } from '../definition/states.js'
+import { PRAIRIE_MAP } from '../maps/maps.js'
+import type { PrairieMap } from '../maps/prairieMap.js'
 import type { RailroadId } from '../maps/types.js'
 import { CardKind } from '../model/cards.js'
 import type { HydratedPrairieGameState, PrairieProjectedState } from '../model/gameState.js'
-import { MASTER_SEED, createGame } from './game.js'
-
-const engine = new GameEngine(PrairieRuntime)
+import { MASTER_SEED, createGame, runtimeOn } from './game.js'
 
 export type PlayerInput = { type: ActionType } & Record<string, unknown>
 
-// A game run through the engine, one canonical action at a time.
+// A game run through the engine, one canonical action at a time, on the game's board unless the
+// spec names another.
 export class Table {
     readonly game: Game
     state: PrairieProjectedState
     readonly history: GameAction[] = []
     private step = 0
+    private readonly runtime: ReturnType<typeof runtimeOn>
+    private readonly engine: GameEngine<PrairieProjectedState, HydratedPrairieGameState>
 
-    constructor(count = 4, masterSeed = MASTER_SEED) {
+    constructor(
+        count = 4,
+        {
+            masterSeed = MASTER_SEED,
+            map = PRAIRIE_MAP
+        }: { masterSeed?: string; map?: PrairieMap } = {}
+    ) {
+        this.runtime = runtimeOn(map)
+        this.engine = new GameEngine(this.runtime)
         this.game = createGame(count)
-        this.state = engine.startGame(this.game, { masterSeed }).initialState
+        this.state = this.engine.startGame(this.game, { masterSeed }).initialState
     }
 
     get hydrated(): HydratedPrairieGameState {
-        return PrairieRuntime.hydrator.hydrateState(structuredClone(this.state))
+        return this.runtime.hydrator.hydrateState(structuredClone(this.state))
     }
 
     get activePlayerId(): string {
@@ -55,7 +65,11 @@ export class Table {
             playerId,
             ...input
         }
-        const result = engine.executeCanonicalAction({ game: this.game, state: this.state, action })
+        const result = this.engine.executeCanonicalAction({
+            game: this.game,
+            state: this.state,
+            action
+        })
         this.state = result.updatedState
         this.history.push(...result.processedActions)
         return result.processedActions
@@ -66,7 +80,7 @@ export class Table {
     }
 
     validActions(playerId: string): string[] {
-        return engine.getValidActionTypesForPlayer(this.game, this.state, playerId)
+        return this.engine.getValidActionTypesForPlayer(this.game, this.state, playerId)
     }
 
     edit(change: (state: HydratedPrairieGameState) => void) {
@@ -109,8 +123,8 @@ export function passInitialOffering(
 
 // A game at its first turn: every initial share went free to the starting player, so every
 // treasury is empty and the starting player takes the first turn.
-export function atFirstTurn(count = 4): Table {
-    const table = new Table(count)
+export function atFirstTurn(count = 4, map = PRAIRIE_MAP): Table {
+    const table = new Table(count, { map })
     passInitialOffering(table)
     return table
 }

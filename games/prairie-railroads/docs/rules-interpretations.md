@@ -4,7 +4,7 @@ Where the rulebook is silent or ambiguous, the implementation makes the choices 
 
 ## The board
 
-- **There are six Western Build boxes, one for each row of the grid.** The cost schedule runs to a sixth Western Build.
+- **There are seven Western Build boxes, one for each row of the grid.** With six railroads and one Western Build each, at most six are built, so the cost schedule ends at the sixth.
 - **Growth raises a city to the grown income printed for it.** The board data holds each city's base and grown income, so no fixed step is assumed.
 
 ## Setup and the initial auctions

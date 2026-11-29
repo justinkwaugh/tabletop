@@ -17,7 +17,7 @@ const CHART_CITIES = [
 
 // A first turn whose next growth roll is fixed, with the given cities already grown.
 function turnRolling(roll: number, grown: string[] = []) {
-    const table = atFirstTurn()
+    const table = atFirstTurn(4, fixtureMap)
     table.edit((state) => {
         fixNextRoll(state, roll)
         state.grown.push(...grown)
@@ -34,7 +34,7 @@ function rollOf(table: Table) {
 
 describe('discovering growth', () => {
     it('rolls two dice from the protected stream at the start of every Construct Track', () => {
-        const table = atFirstTurn()
+        const table = atFirstTurn(4, fixtureMap)
         const player = table.turnPlayerId
         const dice = nextRoll(table.hydrated)
         const invocations = table.state.protectedPrng?.invocations ?? 0
@@ -50,7 +50,7 @@ describe('discovering growth', () => {
     })
 
     it('rolls for a drawn Construct Track too', () => {
-        const table = atFirstTurn()
+        const table = atFirstTurn(4, fixtureMap)
         table.edit((state) => putOnTop(state, ConstructTrack))
         const actions = table.play({ type: ActionType.DrawCard })
         expect(actions.map((action) => action.type)).toEqual([
@@ -128,7 +128,7 @@ describe('discovering growth', () => {
     })
 
     it('shows the dice to every player', () => {
-        const table = atFirstTurn()
+        const table = atFirstTurn(4, fixtureMap)
         const { roll } = rollOf(table)
         for (const player of table.state.players) {
             const shown = PrairieRuntime.visibility.actions.project(
