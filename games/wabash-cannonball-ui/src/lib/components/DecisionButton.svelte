@@ -88,7 +88,7 @@
     }
 
     .pip.on {
-        border-color: var(--wc-tan-line);
+        border-color: var(--wc-ink);
         background: var(--wc-tan);
     }
 

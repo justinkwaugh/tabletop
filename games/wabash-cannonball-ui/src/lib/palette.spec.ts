@@ -62,14 +62,17 @@ const railroadColours: NamedColour[] = RAILROADS.map((railroad) => ({
     value: token(RAILROAD_STYLE[railroad.id].token)
 }))
 
-// Every mark the table draws that belongs to no player: the railroads, the development cube,
-// gold (anything selectable) and the tan markers.
-const nonPlayerMarks: NamedColour[] = [
-    ...railroadColours,
-    { name: 'development', value: token('wc-development') },
-    { name: 'gold', value: token('wc-gold') },
-    { name: 'tan', value: token('wc-tan') }
-]
+// Text inks: type on a panel or a band, never a fill, marker or outline a seat could be read as.
+function isInk(name: string): boolean {
+    return name === 'wc-ink' || name === 'wc-ink-soft' || name.startsWith('wc-on-')
+}
+
+// Every colour the table draws that belongs to no player, read from the declared palette: the
+// railroads, the development cube, gold, the tan markers, the board's fills and figures, and
+// the panels, lines and greys.
+const nonPlayerMarks: NamedColour[] = [...tokens]
+    .filter(([name]) => !isInk(name))
+    .map(([name, value]) => ({ name, value }))
 
 // The platform picks a viewer's preferred colour from the title's seat colours, so these are
 // every colour a seat can be drawn in.
@@ -131,6 +134,15 @@ describe('palette', () => {
         const development = [{ name: 'development', value: token('wc-development') }]
         expect(closePairs(MinColourDifference, development, railroadColours)).toEqual([])
         expect(closePairs(MinColourDifference, development, seatColours)).toEqual([])
+    })
+
+    it('compares the seats with every declared token but the text inks', () => {
+        const compared = nonPlayerMarks.map((mark) => mark.name)
+        expect(compared).toHaveLength(tokens.size - 4)
+        expect(compared).toEqual(
+            expect.arrayContaining(['wc-city', 'wc-panel', 'wc-hex-figure', 'wc-muted', 'wc-gold'])
+        )
+        expect(compared).not.toEqual(expect.arrayContaining(['wc-ink']))
     })
 
     it('draws the six seat colours apart from every non-player mark and one another', () => {

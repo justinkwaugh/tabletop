@@ -2,15 +2,15 @@ import { Color } from '@tabletop/common'
 import { DefaultColorizer } from '@tabletop/frontend-components'
 import { WabashSeatPalette } from './seatPalette.js'
 
-const DARK_INK_COLORS = new Set([Color.Orange, Color.White, Color.Purple])
+const DARK_INK_COLORS = new Set([Color.Orange, Color.Gray, Color.White, Color.Purple])
 
 // Written out whole so Tailwind finds them; each matches its seat palette fill.
 const BG_CLASSES: Partial<Record<Color, string>> = {
     [Color.Orange]: 'bg-[#e8742a]',
     [Color.Pink]: 'bg-[#d63384]',
     [Color.Brown]: 'bg-[#8a5a2b]',
-    [Color.Gray]: 'bg-[#7a838c]',
-    [Color.White]: 'bg-[#ffffff]',
+    [Color.Gray]: 'bg-[#00a6b8]',
+    [Color.White]: 'bg-[#94b83a]',
     [Color.Purple]: 'bg-[#b98ae0]'
 }
 
@@ -18,8 +18,8 @@ const BORDER_CLASSES: Partial<Record<Color, string>> = {
     [Color.Orange]: 'border-[#e8742a]',
     [Color.Pink]: 'border-[#d63384]',
     [Color.Brown]: 'border-[#8a5a2b]',
-    [Color.Gray]: 'border-[#7a838c]',
-    [Color.White]: 'border-[#1f2a36]',
+    [Color.Gray]: 'border-[#00a6b8]',
+    [Color.White]: 'border-[#94b83a]',
     [Color.Purple]: 'border-[#b98ae0]'
 }
 
@@ -27,8 +27,8 @@ const TEXT_CLASSES: Partial<Record<Color, string>> = {
     [Color.Orange]: 'text-[#e8742a]',
     [Color.Pink]: 'text-[#d63384]',
     [Color.Brown]: 'text-[#8a5a2b]',
-    [Color.Gray]: 'text-[#7a838c]',
-    [Color.White]: 'text-[#1f2a36]',
+    [Color.Gray]: 'text-[#00a6b8]',
+    [Color.White]: 'text-[#94b83a]',
     [Color.Purple]: 'text-[#b98ae0]'
 }
 

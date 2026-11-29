@@ -171,7 +171,7 @@
     .marker {
         position: absolute;
         inset: 2px;
-        border: 1.3px solid var(--wc-tan-line);
+        border: 1.3px solid var(--wc-ink);
         border-radius: 2px;
         background: var(--wc-tan);
     }
@@ -183,7 +183,7 @@
     }
 
     .box.num.at {
-        border: 1.6px solid var(--wc-tan-line);
+        border: 1.6px solid var(--wc-ink);
         background: var(--wc-tan);
         color: var(--wc-ink);
         font-weight: 800;
