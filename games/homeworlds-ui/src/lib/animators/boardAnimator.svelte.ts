@@ -7,10 +7,22 @@ import type {
     TransitionKind,
     TransitionStep
 } from '@tabletop/frontend-components'
-import type { HydratedHomeworldsGameState } from '@tabletop/homeworlds'
+import type { Point } from '@tabletop/common'
+import { isCatastrophe, type HydratedHomeworldsGameState } from '@tabletop/homeworlds'
 import type { HomeworldsGameSession, MoveInterrupter } from '$lib/model/session.svelte.js'
 import { tableLayout, type TableLayout } from '$lib/board/layout.js'
-import { drawnPieces, type DrawnPiece, samePose } from '$lib/board/pieces.js'
+import { drawnPieces, type DrawnPiece, liftOf, samePose } from '$lib/board/pieces.js'
+import {
+    bothMaps,
+    drawnByPlace,
+    labelSpot,
+    placeOf,
+    ringPoints,
+    systemById,
+    systemsOf
+} from '$lib/board/stage.js'
+import { PYRAMID_BASE } from '$lib/board/pyramid.js'
+import { PLASTIC_INK } from '$lib/board/ink.js'
 import { onTable, type BoardView } from '$lib/board/view.js'
 import { setPose } from './svgPose.js'
 
@@ -23,22 +35,58 @@ const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
     'exploration'
 ])
 
-// A piece that changes place flies over the table on an arc as high as a share of the distance;
-// one that only shifts with the map glides. A step without an action ends within QUICK.
-const FLIGHT = { least: 0.36, most: 0.6, perUnit: 1 / 1600, arc: 0.3, highest: 120, lowest: 26 }
-const GLIDE = 0.34
+// A move plays in turn: the map first makes room for what arrives, a new system's ring opening,
+// then the pieces move, each kind after the one it waits on, then the map closes up behind them.
+const ROOM = 0.28
+const SETTLE = 0.28
+// Room is made, and the map closes up, as a wave: what stands by the system that grows or empties
+// moves first and the rest follow outward, a little later the farther they are, as water runs in
+// from a spring. Pieces of a kind that move together set off one after another.
+const WAVE = { perUnit: 0.16 / 500, most: 0.16 }
+const STAGGER = { each: 0.07, most: 0.21 }
+// A piece that changes place flies over the table on an arc as high as a share of the distance,
+// lifting off and setting down softly, and lands with a small hop and a ripple on the table.
+const FLIGHT = { least: 0.36, most: 0.56, perUnit: 1 / 1600, arc: 0.3, highest: 110, lowest: 26 }
+const HOP = { height: 3, duration: 0.15 }
+const RIPPLE = { duration: 0.45, grow: 1.9, opacity: 0.5 }
+// A catastrophe flashes out from the system before its pieces leave for the Bank.
+const BLAST = { duration: 0.5, radius: 120, lead: 0.16 }
+// The next kind of piece sets off as the last one touches down.
+const CUE = 0.92
+// A step without an action plays everything at once within QUICK.
 const QUICK = 0.18
 const QUICK_ARC = 12
 // The motion waits for the board to draw what it moves, but never longer than this.
 const DRAW_WAIT = 0.01
+// A ring that opens or closes grows from, or shrinks to, this share of its size.
+const RING_SEED = 0.35
+const LANDING_INK = '#d8deff'
 
 type Timeline = gsap.core.Timeline
 type Step = TransitionStep<HydratedHomeworldsGameState, AnimationContext>
 type Parts = { body?: SVGGElement; shadow?: SVGElement }
+type SystemParts = { ring?: SVGPolygonElement; label?: SVGTextElement }
+// Where a piece stands as the move begins, once room is made, once it has moved, and at the end.
+type Spots = readonly [DrawnPiece, DrawnPiece, DrawnPiece, DrawnPiece]
+type Keys = { at: number; outline: readonly Point[]; shown: number }
+
+// The order kinds of piece move in: a new star first, so a ship has somewhere to go; then ships
+// between systems; then what goes back to the Bank, before what the Bank hands out, so a trade
+// gives up its ship before taking the new one; last the stars of a system left empty.
+const STAR_IN = 0
+const SHIP_MOVE = 1
+const TO_BANK = 2
+const FROM_BANK = 3
+const ABANDONED = 4
+const KINDS = [STAR_IN, SHIP_MOVE, TO_BANK, FROM_BANK, ABANDONED]
+
+export type Ripple = { id: number; x: number; y: number; ink: string }
+
+const softly = gsap.parseEase('power1.inOut')
 
 export class BoardAnimator implements MoveInterrupter {
-    // What the board draws. A move first draws every piece where it stood, then flies it to
-    // where it lands; the state's own drawing takes over once the state is shown.
+    // What the board draws. A move first draws every piece and ring where it stood, then moves
+    // each to where it lands; the state's own drawing takes over once the state is shown.
     layout: TableLayout = $derived.by(() => this.session.layout)
     pieces: ReadonlyMap<number, DrawnPiece> = $derived.by(() =>
         drawnPieces(this.session.layout, this.session.shownBank)
@@ -48,8 +96,15 @@ export class BoardAnimator implements MoveInterrupter {
         void this.session.gameState
         return new Set<number>()
     })
+    // Whether a move is playing: the lanes and the Bank's counts step aside until it lands.
+    moving = $state(false)
+    // The ripples a move's landings leave on the table.
+    ripples: readonly Ripple[] = $state([])
 
     private readonly parts = new Map<number, Parts>()
+    private readonly systemParts = new Map<number, SystemParts>()
+    private readonly rippleNodes = new Map<number, SVGEllipseElement>()
+    private bankBoard: SVGGElement | undefined
     private readonly listener = (step: Step) => this.onGameStateChange(step)
     private landMove: (() => void) | undefined
     private timeline: Timeline | undefined
@@ -93,6 +148,39 @@ export class BoardAnimator implements MoveInterrupter {
         }
     }
 
+    system(id: number, kind: keyof SystemParts): Attachment<SVGPolygonElement | SVGTextElement> {
+        return (node) => {
+            const own = this.systemParts.get(id) ?? {}
+            if (kind === 'ring' && node instanceof SVGPolygonElement) own.ring = node
+            if (kind === 'label' && node instanceof SVGTextElement) own.label = node
+            this.systemParts.set(id, own)
+            return () => {
+                const current = this.systemParts.get(id)
+                if (current?.[kind] !== node) return
+                delete current[kind]
+                if (current.ring === undefined && current.label === undefined) {
+                    this.systemParts.delete(id)
+                }
+            }
+        }
+    }
+
+    readonly bank: Attachment<SVGGElement> = (node) => {
+        this.bankBoard = node
+        return () => {
+            if (this.bankBoard === node) this.bankBoard = undefined
+        }
+    }
+
+    ripple(id: number): Attachment<SVGEllipseElement> {
+        return (node) => {
+            this.rippleNodes.set(id, node)
+            return () => {
+                if (this.rippleNodes.get(id) === node) this.rippleNodes.delete(id)
+            }
+        }
+    }
+
     private stop(): boolean {
         const land = this.landMove
         if (land === undefined) return false
@@ -119,29 +207,105 @@ export class BoardAnimator implements MoveInterrupter {
         const quick = action === undefined
         const view = this.session.view
         const seats = { nearId: this.session.nearId, farId: this.session.farId }
-
         const wide = this.session.wideMap
         const box = this.session.boardBox
-        const toLayout = tableLayout(to.starMap.systems, seats, view, wide, box)
+        const lay = (systems: HydratedHomeworldsGameState['starMap']['systems']) =>
+            tableLayout(systems, seats, view, wide, box)
+
         // Your own move starts from the table as you saw it, with any homeworld you were building.
-        const before =
-            kind === 'own-action'
-                ? this.pieces
-                : drawnPieces(
-                      tableLayout(from.starMap.systems, seats, view, wide, box),
-                      from.starMap.bank()
-                  )
-        const after = drawnPieces(toLayout, to.starMap.bank())
+        const own = kind === 'own-action'
+        const startLayout = own ? this.layout : lay(from.starMap.systems)
+        const before = own ? this.pieces : drawnPieces(startLayout, from.starMap.bank())
+        const fromSystems = own ? systemsOf(startLayout) : from.starMap.systems
+        const fromBank = [...before.values()]
+            .filter((drawn) => drawn.role === 'bank')
+            .map((drawn) => drawn.piece)
+        const toSystems = to.starMap.systems
+        const toBank = to.starMap.bank()
+        const endLayout = lay(toSystems)
+        const after = drawnPieces(endLayout, toBank)
 
-        const moves = [...after.values()].flatMap((landing) => {
+        // The table with room for both: every system of either map, holding what it holds in
+        // either. A step without an action skips it and goes straight to the end.
+        const roomLayout = quick ? endLayout : lay(bothMaps(fromSystems, toSystems))
+        const roomBank = [...new Set([...fromBank, ...toBank])]
+        const inRoom = drawnByPlace(roomLayout, quick ? toBank : roomBank)
+
+        const tracks: {
+            piece: number
+            spots: Spots
+            kind: number | undefined
+        }[] = []
+        for (const landing of after.values()) {
             const start = before.get(landing.piece)
-            return start && !this.resting(start, landing) ? [{ start, landing }] : []
-        })
-        const relocated = moves.filter(({ start, landing }) => this.relocates(start, landing))
+            if (start === undefined) continue
+            const leaves = placeOf(fromSystems, landing.piece)
+            const goes = placeOf(toSystems, landing.piece)
+            const moves = leaves !== goes || this.turns(start, landing)
+            const roomFrom = quick ? undefined : inRoom.get(`${leaves} ${landing.piece}`)
+            const roomTo = quick ? undefined : inRoom.get(`${goes} ${landing.piece}`)
+            const spots: Spots = quick
+                ? [start, moves ? start : landing, landing, landing]
+                : [start, roomFrom ?? start, roomTo ?? landing, landing]
+            if (!moves && spots.every((spot) => this.resting(spot, start))) continue
+            tracks.push({
+                piece: landing.piece,
+                spots,
+                kind: moves ? this.kindOf(leaves, goes, isCatastrophe(action)) : undefined
+            })
+        }
 
-        this.layout = toLayout
+        // The rings drawn: every system the move starts with, and those it opens.
+        const opening = roomLayout.systems.filter(
+            (system) => systemById(startLayout, system.id) === undefined
+        )
+        const stage: TableLayout = {
+            ...startLayout,
+            frame: endLayout.frame,
+            systems: [...startLayout.systems, ...opening]
+        }
+        const rings = stage.systems.map((system) => {
+            const start = systemById(startLayout, system.id)
+            const room = systemById(roomLayout, system.id)
+            const end = systemById(endLayout, system.id)
+            const first = start?.outline ?? seed(room!.outline)
+            const middle = room?.outline ?? seed(first)
+            return {
+                id: system.id,
+                keys: [
+                    { at: 0, outline: first, shown: start ? 1 : 0 },
+                    { at: 1, outline: middle, shown: room ? 1 : 0 },
+                    { at: 2, outline: end?.outline ?? seed(middle), shown: end ? 1 : 0 }
+                ] satisfies Keys[]
+            }
+        })
+        const bankAt = [startLayout, roomLayout, endLayout].map((layout) =>
+            onTable(view, layout.bank.x, layout.bank.y)
+        )
+
+        const blastAt = isCatastrophe(action) ? systemById(startLayout, action.systemId) : undefined
+        const ripples: Ripple[] = []
+        if (!quick) {
+            for (const track of tracks) {
+                const goes = track.spots[2]
+                if (track.kind === undefined || goes.role === 'bank') continue
+                const seen = onTable(view, goes.x, goes.y)
+                ripples.push({ id: track.piece, ...seen, ink: LANDING_INK })
+            }
+            if (blastAt && isCatastrophe(action)) {
+                const seen = onTable(view, blastAt.x, blastAt.y)
+                ripples.push({ id: -1, ...seen, ink: PLASTIC_INK[action.color] })
+                ripples.push({ id: -2, ...seen, ink: PLASTIC_INK[action.color] })
+            }
+        }
+
+        this.layout = stage
         this.pieces = before
-        this.flying = new Set(relocated.map(({ landing }) => landing.piece))
+        this.flying = new Set(
+            tracks.filter((track) => track.kind !== undefined).map((track) => track.piece)
+        )
+        this.moving = !quick
+        this.ripples = ripples
         const drawing = performance.now()
         await tick()
 
@@ -150,23 +314,240 @@ export class BoardAnimator implements MoveInterrupter {
         const wait = Math.min(DRAW_WAIT, (performance.now() - drawing) / 1000)
         animationContext.actionTimeline.add(timeline, wait)
         this.timeline = timeline
-        const touched: SVGElement[] = []
+        const touchedPieces: SVGElement[] = []
+        const touchedSystems: SVGElement[] = []
 
         const land = () => {
             this.landMove = undefined
             this.timeline = undefined
-            for (const node of touched) setPose(node, { x: 0, y: 0, scale: 1 })
+            for (const node of touchedPieces) {
+                setPose(node, { x: 0, y: 0, scale: 1 })
+                node.style.removeProperty('opacity')
+            }
+            // The rings and names as the board draws them at rest, so none keeps a tweened shape.
+            for (const system of endLayout.systems) {
+                const parts = this.systemParts.get(system.id)
+                parts?.ring?.setAttribute('points', ringPoints(view, system.outline))
+                const spot = labelSpot(view, system.outline)
+                parts?.label?.setAttribute('x', String(spot.x))
+                parts?.label?.setAttribute('y', String(spot.y))
+            }
+            for (const node of touchedSystems) node.removeAttribute('opacity')
+            this.bankBoard?.removeAttribute('transform')
+            this.layout = endLayout
             this.pieces = after
             this.flying = new Set()
+            this.moving = false
+            this.ripples = []
         }
         this.landMove = land
 
-        for (const { start, landing } of moves) {
-            const parts = this.parts.get(landing.piece)
+        // When each phase starts and how long it takes.
+        const roomFor = quick
+            ? QUICK
+            : this.differs(tracks, 0, 1) || opening.length > 0 || moved(bankAt[0]!, bankAt[1]!)
+              ? ROOM
+              : 0
+        // Where each wave starts: the systems pieces arrive in, then those they leave.
+        const centreIn = (layout: TableLayout, id: number | undefined) => {
+            const system = id === undefined ? undefined : systemById(layout, id)
+            return system ? onTable(view, system.x, system.y) : undefined
+        }
+        const movers = tracks.filter((track) => track.kind !== undefined)
+        const arrivals = [
+            ...movers.map((track) => centreIn(roomLayout, track.spots[2].systemId)),
+            ...opening.map((system) => centreIn(roomLayout, system.id))
+        ].filter((point) => point !== undefined)
+        const departures = movers
+            .map((track) => centreIn(roomLayout, track.spots[1].systemId))
+            .filter((point) => point !== undefined)
+        const wave = (causes: readonly Point[], at: Point) =>
+            quick || causes.length === 0
+                ? 0
+                : Math.min(
+                      WAVE.most,
+                      Math.min(
+                          ...causes.map((cause) => Math.hypot(cause.x - at.x, cause.y - at.y))
+                      ) * WAVE.perUnit
+                  )
+        // The flights wait for the farthest thing to have made room.
+        const ringCentre = (ring: readonly Point[]) => {
+            const sum = ring.reduce(
+                (total, point) => ({ x: total.x + point.x, y: total.y + point.y }),
+                {
+                    x: 0,
+                    y: 0
+                }
+            )
+            return onTable(view, sum.x / ring.length, sum.y / ring.length)
+        }
+        const latest = Math.max(
+            0,
+            ...tracks.map((track) =>
+                wave(arrivals, onTable(view, track.spots[0].x, track.spots[0].y))
+            ),
+            ...rings.map(({ keys }) => wave(arrivals, ringCentre(keys[1]!.outline))),
+            wave(arrivals, ringCentre(roomLayout.bank.outline))
+        )
+        const room = roomFor > 0 ? roomFor + latest : 0
+        let cursor = room
+        const flights = new Map<number, { start: number; duration: number; arc: number }>()
+        for (const kindOfPiece of quick ? [] : KINDS) {
+            const group = tracks.filter((track) => track.kind === kindOfPiece)
+            if (group.length === 0) continue
+            const start = cursor + (kindOfPiece === TO_BANK && blastAt ? BLAST.lead : 0)
+            const each =
+                group.length > 1 ? Math.min(STAGGER.each, STAGGER.most / (group.length - 1)) : 0
+            let last = 0
+            group.forEach((track, index) => {
+                const flight = this.flightOf(view, track.spots[1], track.spots[2])
+                const own = start + index * each
+                flights.set(track.piece, { start: own, ...flight })
+                last = Math.max(last, own + flight.duration * CUE)
+            })
+            cursor = last
+        }
+        if (quick) {
+            for (const track of tracks) {
+                if (track.kind === undefined) continue
+                flights.set(track.piece, { start: 0, duration: QUICK, arc: QUICK_ARC })
+            }
+        }
+        const lastLanding = Math.max(
+            room,
+            ...[...flights.values()].map((flight) => flight.start + flight.duration)
+        )
+        const settleFor = quick
+            ? 0
+            : this.differs(tracks, 2, 3) ||
+                rings.some(({ keys }) => keys[1]!.shown !== keys[2]!.shown) ||
+                moved(bankAt[1]!, bankAt[2]!)
+              ? SETTLE
+              : 0
+        const settle = settleFor
+        const settleAt = quick ? 0 : lastLanding
+        for (const track of tracks) {
+            const parts = this.parts.get(track.piece)
             if (parts?.body === undefined) throw Error('A piece is drawn before it moves')
-            touched.push(parts.body)
-            if (parts.shadow) touched.push(parts.shadow)
-            this.fly(timeline, view, parts, start, landing, quick)
+            touchedPieces.push(parts.body)
+            if (parts.shadow) touchedPieces.push(parts.shadow)
+            const flight = flights.get(track.piece)
+            const motion = this.pieceMotion(view, parts, track.spots, flight?.arc ?? 0, quick)
+            const [first, , third] = track.spots.map((spot) => onTable(view, spot.x, spot.y))
+            if (room > 0) {
+                timeline.to(
+                    motion,
+                    { g1: 1, duration: roomFor, ease: 'power2.inOut' },
+                    wave(arrivals, first!)
+                )
+            } else motion.g1 = 1
+            if (flight) {
+                timeline.to(motion, { f: 1, duration: flight.duration, ease: 'none' }, flight.start)
+                if (!quick) {
+                    timeline.to(
+                        motion,
+                        { hop: 1, duration: HOP.duration, ease: 'none' },
+                        flight.start + flight.duration
+                    )
+                }
+                // It turns into its new pose at the top of its arc: a ship stands up as a star,
+                // a star lies down as a ship, a captured ship turns round.
+                const [start, , goes] = track.spots
+                if (!samePose(start.pose, goes.pose) || start.role !== goes.role) {
+                    timeline.call(
+                        () => {
+                            motion.drawnLift = liftOf(goes)
+                            this.swapPose(start, goes)
+                            motion.write()
+                        },
+                        undefined,
+                        flight.start + flight.duration / 2
+                    )
+                }
+            } else motion.f = 1
+            if (settle > 0) {
+                timeline.to(
+                    motion,
+                    { g3: 1, duration: settleFor, ease: 'power2.inOut' },
+                    settleAt + wave(departures, third!)
+                )
+            } else motion.g3 = 1
+        }
+
+        for (const { id, keys } of rings) {
+            const parts = this.systemParts.get(id)
+            if (parts === undefined) continue
+            if (parts.ring) touchedSystems.push(parts.ring)
+            if (parts.label) touchedSystems.push(parts.label)
+            const motion = this.ringMotion(view, parts, keys)
+            const middle = ringCentre(keys[1]!.outline)
+            if (room > 0) {
+                timeline.to(
+                    motion,
+                    { g1: 1, duration: roomFor, ease: 'power2.inOut' },
+                    wave(arrivals, middle)
+                )
+            } else motion.g1 = 1
+            // A system left empty closes as its last piece lifts away, not once the rest land.
+            const closes = keys[1]!.shown > 0 && keys[2]!.shown === 0
+            const emptied = Math.max(
+                0,
+                ...tracks
+                    .filter((track) => track.spots[1].systemId === id && flights.has(track.piece))
+                    .map((track) => {
+                        const flight = flights.get(track.piece)!
+                        return flight.start + flight.duration * 0.4
+                    })
+            )
+            if (settle > 0) {
+                timeline.to(
+                    motion,
+                    { g3: 1, duration: settleFor, ease: closes ? 'power2.out' : 'power2.inOut' },
+                    closes ? Math.min(emptied, settleAt) : settleAt + wave(departures, middle)
+                )
+            } else motion.g3 = 1
+        }
+
+        const board = this.bankBoard
+        if (board) {
+            const write = (g1: number, g3: number) => {
+                const [a, b, c] = bankAt as [Point, Point, Point]
+                setPose(board, {
+                    x: (b.x - a.x) * g1 + (c.x - b.x) * g3,
+                    y: (b.y - a.y) * g1 + (c.y - b.y) * g3
+                })
+            }
+            const motion = { g1: room > 0 ? 0 : 1, g3: settle > 0 ? 0 : 1 }
+            const bankMotion = this.progress(motion, () => write(motion.g1, motion.g3))
+            const centre = ringCentre(roomLayout.bank.outline)
+            if (room > 0) {
+                timeline.to(
+                    bankMotion,
+                    { g1: 1, duration: roomFor, ease: 'power2.inOut' },
+                    wave(arrivals, centre)
+                )
+            }
+            if (settle > 0) {
+                timeline.to(
+                    bankMotion,
+                    { g3: 1, duration: settleFor, ease: 'power2.inOut' },
+                    settleAt + wave(departures, centre)
+                )
+            }
+        }
+
+        for (const ripple of ripples) {
+            const node = this.rippleNodes.get(ripple.id)
+            if (node === undefined) continue
+            if (ripple.id < 0) {
+                const start = (flights.get(this.firstToBank(tracks)) ?? { start: room }).start
+                this.blast(timeline, view, node, start - BLAST.lead + (ripple.id === -2 ? 0.08 : 0))
+                continue
+            }
+            const track = tracks.find((candidate) => candidate.piece === ripple.id)
+            const flight = flights.get(ripple.id)
+            if (track === undefined || flight === undefined) continue
+            this.landingRipple(timeline, view, node, track.spots[2], flight.start + flight.duration)
         }
 
         animationContext.afterAnimations(() => {
@@ -174,68 +555,152 @@ export class BoardAnimator implements MoveInterrupter {
         })
     }
 
-    // Whether a piece already stands where it lands, as it is drawn there.
-    private resting(start: DrawnPiece, landing: DrawnPiece): boolean {
-        return start.x === landing.x && start.y === landing.y && samePose(start.pose, landing.pose)
+    private firstToBank(tracks: readonly { piece: number; kind: number | undefined }[]): number {
+        return tracks.find((track) => track.kind === TO_BANK)?.piece ?? -1
     }
 
-    // A piece that changes system, role or owner, or turns, takes off; one that only shifts with
-    // the map or settles in its tower glides.
-    private relocates(start: DrawnPiece, landing: DrawnPiece): boolean {
-        if (start.role !== landing.role || start.systemId !== landing.systemId) return true
-        if (start.ownerId !== landing.ownerId) return true
-        return start.pose.kind === 'ship' && !samePose(start.pose, landing.pose)
+    private kindOf(leaves: string, goes: string, catastrophe: boolean): number {
+        if (leaves === 'bank') return goes.startsWith('star') ? STAR_IN : FROM_BANK
+        if (goes === 'bank') {
+            return leaves.startsWith('ship') || catastrophe ? TO_BANK : ABANDONED
+        }
+        return SHIP_MOVE
     }
 
-    private fly(
-        timeline: Timeline,
-        view: BoardView,
-        parts: Parts,
-        start: DrawnPiece,
-        landing: DrawnPiece,
-        quick: boolean
-    ) {
+    // Whether any piece shifts between two of its spots.
+    private differs(
+        tracks: readonly { spots: Spots; kind: number | undefined }[],
+        a: number,
+        b: number
+    ): boolean {
+        return tracks.some(({ spots }) => !this.resting(spots[a]!, spots[b]!))
+    }
+
+    private flightOf(view: BoardView, start: DrawnPiece, landing: DrawnPiece) {
         const a = onTable(view, start.x, start.y)
         const b = onTable(view, landing.x, landing.y)
-        const dx = b.x - a.x
-        const dy = b.y - a.y
+        const distance = Math.hypot(b.x - a.x, b.y - a.y)
+        return {
+            duration: Math.min(
+                FLIGHT.most,
+                Math.max(FLIGHT.least, FLIGHT.least + distance * FLIGHT.perUnit)
+            ),
+            arc: Math.min(FLIGHT.highest, Math.max(FLIGHT.lowest, distance * FLIGHT.arc))
+        }
+    }
+
+    // A piece's place on screen as a sum of its phases: room made (g1), its flight (f) with the
+    // hop it lands with, and the map closing up (g3). Each progress writes the pose as it is set,
+    // so a seek leaves it right.
+    private pieceMotion(view: BoardView, parts: Parts, spots: Spots, arc: number, quick: boolean) {
+        const seen = spots.map((spot) => onTable(view, spot.x, spot.y))
+        const lifts = spots.map(liftOf)
         const { body, shadow } = parts
-        if (body === undefined) return
-        if (!this.relocates(start, landing)) {
-            // Shifting with the map, or a tower or binary star settling: the pose changes at once
-            // and the piece glides from where it stood, its height kept on screen.
-            const liftFrom = start.pose.kind === 'star' ? start.pose.lift : 0
-            const liftTo = landing.pose.kind === 'star' ? landing.pose.lift : 0
-            const rise = (liftTo - liftFrom) * view.rise
-            this.swapPose(start, landing)
-            const motion = this.motion((u) => {
-                setPose(body, { x: dx * u, y: dy * u + rise * (1 - u) })
-                if (shadow) setPose(shadow, { x: dx * u, y: dy * u })
-            })
-            motion.u = 0
-            timeline.to(motion, { u: 1, duration: quick ? QUICK : GLIDE, ease: 'power2.inOut' }, 0)
-            return
+        const state = { g1: 0, f: 0, g3: 0, hop: 0, drawnLift: lifts[0]! }
+        const write = () => {
+            const [p0, p1, p2, p3] = seen as [Point, Point, Point, Point]
+            const along = quick ? state.f : softly(state.f)
+            const x = (p1.x - p0.x) * state.g1 + (p2.x - p1.x) * along + (p3.x - p2.x) * state.g3
+            const y = (p1.y - p0.y) * state.g1 + (p2.y - p1.y) * along + (p3.y - p2.y) * state.g3
+            const lift =
+                lifts[0]! +
+                (lifts[1]! - lifts[0]!) * state.g1 +
+                (lifts[2]! - lifts[1]!) * state.f +
+                (lifts[3]! - lifts[2]!) * state.g3
+            const height =
+                arc * 4 * state.f * (1 - state.f) + HOP.height * Math.sin(Math.PI * state.hop)
+            if (body) setPose(body, { x, y: y - (lift - state.drawnLift) * view.rise - height })
+            if (shadow) {
+                // A piece high over the table casts a smaller, fainter shadow.
+                const high = Math.min(1, height / 70)
+                setPose(shadow, { x, y, scale: 1 - 0.3 * high })
+                shadow.style.opacity = String(1 - 0.55 * high)
+            }
         }
-        const distance = Math.hypot(dx, dy)
-        const duration = quick
-            ? QUICK
-            : Math.min(
-                  FLIGHT.most,
-                  Math.max(FLIGHT.least, FLIGHT.least + distance * FLIGHT.perUnit)
-              )
-        const arc = quick
-            ? QUICK_ARC
-            : Math.min(FLIGHT.highest, Math.max(FLIGHT.lowest, distance * FLIGHT.arc))
-        const motion = this.motion((u) => {
-            setPose(body, { x: dx * u, y: dy * u - arc * 4 * u * (1 - u) })
-            if (shadow) setPose(shadow, { x: dx * u, y: dy * u })
-        })
-        timeline.to(motion, { u: 1, duration, ease: 'power1.inOut' }, 0)
-        // It turns into its new pose at the top of its arc: a ship stands up as a star, a star lies
-        // down as a ship, a captured ship turns round.
-        if (!samePose(start.pose, landing.pose)) {
-            timeline.call(() => this.swapPose(start, landing), undefined, duration / 2)
+        const motion = this.progress(state, write)
+        return Object.assign(motion, { write })
+    }
+
+    // A ring and its name between the three tables, opening from a seed or closing to one.
+    private ringMotion(view: BoardView, parts: SystemParts, keys: Keys[]) {
+        const [a, b, c] = keys as [Keys, Keys, Keys]
+        const same = a.outline.length === b.outline.length && b.outline.length === c.outline.length
+        const state = { g1: 0, g3: 0 }
+        const write = () => {
+            const { g1, g3 } = state
+            const outline = same
+                ? a.outline.map((point, index) => {
+                      const middle = b.outline[index]!
+                      const end = c.outline[index]!
+                      return {
+                          x: point.x + (middle.x - point.x) * g1 + (end.x - middle.x) * g3,
+                          y: point.y + (middle.y - point.y) * g1 + (end.y - middle.y) * g3
+                      }
+                  })
+                : g3 > 0.5
+                  ? c.outline
+                  : g1 > 0.5
+                    ? b.outline
+                    : a.outline
+            const shown = a.shown + (b.shown - a.shown) * g1 + (c.shown - b.shown) * g3
+            parts.ring?.setAttribute('points', ringPoints(view, outline))
+            parts.ring?.setAttribute('opacity', String(shown))
+            const spot = labelSpot(view, outline)
+            parts.label?.setAttribute('x', String(spot.x))
+            parts.label?.setAttribute('y', String(spot.y))
+            parts.label?.setAttribute('opacity', String(shown))
         }
+        write()
+        return this.progress(state, write)
+    }
+
+    private landingRipple(
+        timeline: Timeline,
+        view: BoardView,
+        node: SVGEllipseElement,
+        landing: DrawnPiece,
+        at: number
+    ) {
+        const reach = PYRAMID_BASE[landing.size] * 0.6
+        const state = { u: 0 }
+        const write = () => {
+            const radius = reach * (1 + (RIPPLE.grow - 1) * state.u)
+            node.setAttribute('rx', String(radius))
+            node.setAttribute('ry', String(radius * view.tilt))
+            node.setAttribute('opacity', String(state.u === 0 ? 0 : RIPPLE.opacity * (1 - state.u)))
+        }
+        const motion = this.progress(state, write)
+        write()
+        timeline.to(motion, { u: 1, duration: RIPPLE.duration, ease: 'power2.out' }, at)
+    }
+
+    private blast(timeline: Timeline, view: BoardView, node: SVGEllipseElement, at: number) {
+        const state = { u: 0 }
+        const write = () => {
+            const radius = BLAST.radius * (0.15 + 0.85 * state.u)
+            node.setAttribute('rx', String(radius))
+            node.setAttribute('ry', String(radius * view.tilt))
+            node.setAttribute('stroke-width', String(6 * (1 - state.u) + 1))
+            node.setAttribute('opacity', String(state.u === 0 ? 0 : 0.85 * (1 - state.u)))
+        }
+        const motion = this.progress(state, write)
+        write()
+        timeline.to(motion, { u: 1, duration: BLAST.duration, ease: 'power2.out' }, Math.max(0, at))
+    }
+
+    // Whether a piece already stands where it lands, as it is drawn there.
+    private resting(start: DrawnPiece, landing: DrawnPiece): boolean {
+        return (
+            start.x === landing.x &&
+            start.y === landing.y &&
+            liftOf(start) === liftOf(landing) &&
+            start.pose.kind === landing.pose.kind
+        )
+    }
+
+    // A ship that turns round where it is: one captured within its system.
+    private turns(start: DrawnPiece, landing: DrawnPiece): boolean {
+        return start.pose.kind === 'ship' && !samePose(start.pose, landing.pose)
     }
 
     // The piece keeps its place while taking its new pose.
@@ -245,17 +710,35 @@ export class BoardAnimator implements MoveInterrupter {
         this.pieces = pieces
     }
 
-    // A progress the timeline tweens; its setter writes the pose, so a seek leaves it right.
-    private motion(write: (u: number) => void): { u: number } {
-        let at = 0
-        return {
-            get u() {
-                return at
-            },
-            set u(u: number) {
-                at = u
-                write(u)
-            }
+    // Progress values a timeline tweens; each setter writes the drawing, so a seek leaves it right.
+    private progress<T extends Record<string, number>>(state: T, write: () => void): T {
+        const motion = {} as T
+        for (const key of Object.keys(state) as (keyof T & string)[]) {
+            Object.defineProperty(motion, key, {
+                enumerable: true,
+                get: () => state[key],
+                set: (value: number) => {
+                    ;(state as Record<string, number>)[key] = value
+                    write()
+                }
+            })
         }
+        return motion
     }
+}
+
+function moved(a: Point, b: Point): boolean {
+    return a.x !== b.x || a.y !== b.y
+}
+
+// A ring shrunk towards its middle, where a new one opens from or a closing one goes.
+function seed(outline: readonly Point[]): Point[] {
+    const centre = {
+        x: outline.reduce((sum, point) => sum + point.x, 0) / outline.length,
+        y: outline.reduce((sum, point) => sum + point.y, 0) / outline.length
+    }
+    return outline.map((point) => ({
+        x: centre.x + (point.x - centre.x) * RING_SEED,
+        y: centre.y + (point.y - centre.y) * RING_SEED
+    }))
 }

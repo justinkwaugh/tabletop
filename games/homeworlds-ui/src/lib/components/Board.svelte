@@ -1,5 +1,6 @@
 <script lang="ts">
     import { pieceSize, type PieceKind, PyramidColor, type PyramidSize } from '@tabletop/homeworlds'
+    import { PLASTIC_INK } from '$lib/board/ink.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { towerKey } from '$lib/model/session.svelte.js'
     import { onTable } from '$lib/board/view.js'
@@ -12,19 +13,12 @@
     import Pyramid from './Pyramid.svelte'
     import { BoardAnimator } from '$lib/animators/boardAnimator.svelte.js'
     import { drawOrder, type DrawnPiece } from '$lib/board/pieces.js'
+    import { labelSpot, ringPoints } from '$lib/board/stage.js'
 
-    // Bright enough to read on the dark table.
     // How far each mark stands off its piece's footprint, in table units.
     const SHIP_MARGIN = 7
     const TOWER_MARGIN = 7
     const SYSTEM_MARGIN = 11
-
-    const PLASTIC_INK: Record<PyramidColor, string> = {
-        [PyramidColor.Red]: '#ff4a3d',
-        [PyramidColor.Yellow]: '#ffd52a',
-        [PyramidColor.Green]: '#36d45e',
-        [PyramidColor.Blue]: '#6f78ff'
-    }
 
     const SIZE_NAME = ['', 'Small', 'Medium', 'Large']
 
@@ -197,20 +191,6 @@
         )
     }
 
-    function outlinePoints(system: SystemPlacement): string {
-        return system.outline
-            .map((point) => onTable(view, point.x, point.y))
-            .map((point) => `${point.x},${point.y}`)
-            .join(' ')
-    }
-
-    // A system's name stands on the table just in front of its ring.
-    function labelSpot(system: SystemPlacement) {
-        const points = system.outline.map((point) => onTable(view, point.x, point.y))
-        const nearest = points.reduce((best, point) => (point.y > best.y ? point : best))
-        return { x: nearest.x, y: nearest.y + 15 }
-    }
-
     function systemName(system: SystemPlacement): string {
         if (system.homeworldOf === undefined) return starName(system.id)
         return system.homeworldOf === session.myPlayer?.id
@@ -218,8 +198,9 @@
             : `${session.getPlayerName(system.homeworldOf)}'s homeworld`
     }
 
+    // Hidden while a move plays, as the system it would blow up may be emptying.
     const catastrophes = $derived(
-        session.overpopulations.flatMap((over) => {
+        (animator.moving ? [] : session.overpopulations).flatMap((over) => {
             const system = layout.systems.find((candidate) => candidate.id === over.systemId)
             return system ? [{ ...over, system }] : []
         })
@@ -277,7 +258,7 @@
         </defs>
 
         <!-- The Bank's board: black, flecked with stars, a little thickness at its near edge. -->
-        <g class="bank-board">
+        <g class="bank-board" {@attach animator.bank}>
             <polygon
                 points={bankCorners
                     .map((corner) => `${corner.x},${corner.y + 5 * view.rise}`)
@@ -311,13 +292,15 @@
         <g class="systems">
             {#each layout.systems as system (system.id)}
                 <polygon
+                    {@attach animator.system(system.id, 'ring')}
                     class="ring"
                     class:home={system.homeworldOf !== undefined}
                     class:open={session.moveTargets.has(system.id)}
-                    points={outlinePoints(system)}
+                    points={ringPoints(view, system.outline)}
                 ></polygon>
-                {@const label = labelSpot(system)}
+                {@const label = labelSpot(view, system.outline)}
                 <text
+                    {@attach animator.system(system.id, 'label')}
                     class="label"
                     x={label.x}
                     y={label.y}
@@ -329,7 +312,7 @@
         </g>
 
         <!-- Wormholes between connected systems, brightest where the chosen ship can go. -->
-        <g class="lanes">
+        <g class="lanes" class:away={animator.moving}>
             {#each lanes as lane (lane.key)}
                 {@const mode = laneState(lane.from, lane.to)}
                 {@const ends = [lane.points[0], lane.points.at(-1)]}
@@ -356,6 +339,21 @@
                         fill-opacity={drawn.role === 'bank' ? 0.25 : 0.32}
                     ></polygon>
                 </g>
+            {/each}
+        </g>
+
+        <!-- Where a piece touches down, a ripple spreading over the table; a catastrophe's flash. -->
+        <g class="ripples">
+            {#each animator.ripples as ripple (ripple.id)}
+                <ellipse
+                    {@attach animator.ripple(ripple.id)}
+                    cx={ripple.x}
+                    cy={ripple.y}
+                    rx="0"
+                    ry="0"
+                    stroke={ripple.ink}
+                    opacity="0"
+                ></ellipse>
             {/each}
         </g>
 
@@ -406,7 +404,11 @@
 
         <!-- How many stand in each of the Bank's towers, and in each stack the top-down view hides. -->
         {#each stackCounts as stack (stack.key)}
-            <g class="stack-count" transform="translate({stack.at.x} {stack.at.y})">
+            <g
+                class="stack-count"
+                class:away={animator.moving}
+                transform="translate({stack.at.x} {stack.at.y})"
+            >
                 <circle r="8.5" stroke={PLASTIC_INK[stack.color]}></circle>
                 <text dy="3.85" text-anchor="middle" font-size="11">{stack.count}</text>
             </g>
@@ -418,7 +420,7 @@
                 {#if session.moveTargets.has(system.id)}
                     <polygon
                         class="hit"
-                        points={outlinePoints(system)}
+                        points={ringPoints(view, system.outline)}
                         role="button"
                         tabindex="0"
                         aria-label="Move to system {system.id}"
@@ -538,6 +540,30 @@
     }
 
     .stack-count {
+        pointer-events: none;
+        transition: opacity 0.2s;
+    }
+
+    .stack-count.away {
+        opacity: 0;
+    }
+
+    /* Each lane fades on its own, a fade of the whole layer being board-sized. */
+    .lanes.away .lane {
+        stroke-opacity: 0;
+    }
+
+    .lanes.away .lane-end {
+        fill-opacity: 0;
+    }
+
+    .lane-end {
+        transition: fill-opacity 0.2s;
+    }
+
+    .ripples ellipse {
+        fill: none;
+        stroke-width: 1.6;
         pointer-events: none;
     }
 

@@ -1,5 +1,11 @@
 import { pieceColor, pieceSize, type PyramidColor, type PyramidSize } from '@tabletop/homeworlds'
-import { BANK_YAW, nestLift, type TableLayout } from './layout.js'
+import {
+    BANK_YAW,
+    nestLift,
+    type SystemPlacement,
+    type TableLayout,
+    type TowerPlacement
+} from './layout.js'
 import type { PyramidPose } from './pyramid.js'
 
 // A pyramid where it stands on the table: a star, a ship, or one of a tower in the Bank.
@@ -20,39 +26,50 @@ export type DrawnPiece = {
 export function drawnPieces(layout: TableLayout, bank: readonly number[]): Map<number, DrawnPiece> {
     const drawn = new Map<number, DrawnPiece>()
     for (const system of layout.systems) {
-        for (const star of system.stars) {
-            drawn.set(star.piece, {
-                piece: star.piece,
-                color: pieceColor(star.piece),
-                size: pieceSize(star.piece),
-                pose: { kind: 'star', yaw: star.yaw, lift: star.lift },
-                x: star.x,
-                y: star.y,
-                role: 'star',
-                systemId: system.id
-            })
-        }
-        for (const ship of system.ships) {
-            drawn.set(ship.piece, {
-                piece: ship.piece,
-                color: pieceColor(ship.piece),
-                size: pieceSize(ship.piece),
-                pose: { kind: 'ship', heading: ship.heading },
-                x: ship.x,
-                y: ship.y,
-                role: 'ship',
-                systemId: system.id,
-                ownerId: ship.ownerId
-            })
-        }
+        for (const piece of systemPieces(system)) drawn.set(piece.piece, piece)
     }
-    for (const tower of layout.towers) {
-        const stack = bank
+    for (const piece of bankPieces(layout.towers, bank)) drawn.set(piece.piece, piece)
+    return drawn
+}
+
+// A system's stars and ships where they stand.
+export function systemPieces(system: SystemPlacement): DrawnPiece[] {
+    return [
+        ...system.stars.map((star): DrawnPiece => ({
+            piece: star.piece,
+            color: pieceColor(star.piece),
+            size: pieceSize(star.piece),
+            pose: { kind: 'star', yaw: star.yaw, lift: star.lift },
+            x: star.x,
+            y: star.y,
+            role: 'star',
+            systemId: system.id
+        })),
+        ...system.ships.map((ship): DrawnPiece => ({
+            piece: ship.piece,
+            color: pieceColor(ship.piece),
+            size: pieceSize(ship.piece),
+            pose: { kind: 'ship', heading: ship.heading },
+            x: ship.x,
+            y: ship.y,
+            role: 'ship',
+            systemId: system.id,
+            ownerId: ship.ownerId
+        }))
+    ]
+}
+
+// The Bank's pieces nested in their towers.
+export function bankPieces(
+    towers: readonly TowerPlacement[],
+    bank: readonly number[]
+): DrawnPiece[] {
+    return towers.flatMap((tower) =>
+        bank
             .filter((piece) => pieceColor(piece) === tower.color && pieceSize(piece) === tower.size)
             // The Bank hands out a kind's lowest id first, so it sits on top of its tower.
             .toSorted((a, b) => b - a)
-        stack.forEach((piece, level) => {
-            drawn.set(piece, {
+            .map((piece, level): DrawnPiece => ({
                 piece,
                 color: tower.color,
                 size: tower.size,
@@ -64,13 +81,11 @@ export function drawnPieces(layout: TableLayout, bank: readonly number[]): Map<n
                 x: tower.x,
                 y: tower.y,
                 role: 'bank'
-            })
-        })
-    }
-    return drawn
+            }))
+    )
 }
 
-function liftOf(drawn: DrawnPiece): number {
+export function liftOf(drawn: DrawnPiece): number {
     return drawn.pose.kind === 'star' ? drawn.pose.lift : 0
 }
 
