@@ -6,6 +6,7 @@
     import { starName } from '$lib/board/starNames.js'
     import { drawPyramid, PYRAMID_BASE } from '$lib/board/pyramid.js'
     import { BANK_YAW, type SystemPlacement } from '$lib/board/layout.js'
+    import { laneRoutes } from '$lib/board/lanes.js'
     import { roundedOutline, shipFootprint, starFootprint } from '$lib/board/marks.js'
     import type { Point } from '@tabletop/common'
     import Pyramid from './Pyramid.svelte'
@@ -101,16 +102,21 @@
     const lanes = $derived.by(() => {
         const sizes = (system: SystemPlacement) =>
             new Set(system.stars.map((star) => pieceSize(star.piece)))
-        const result: { key: string; from: SystemPlacement; to: SystemPlacement }[] = []
+        const joined: { key: string; from: SystemPlacement; to: SystemPlacement }[] = []
         layout.systems.forEach((from, index) => {
             for (const to of layout.systems.slice(index + 1)) {
                 const theirs = sizes(to)
                 if ([...sizes(from)].every((size) => !theirs.has(size))) {
-                    result.push({ key: `${from.id}-${to.id}`, from, to })
+                    joined.push({ key: `${from.id}-${to.id}`, from, to })
                 }
             }
         })
-        return result
+        const routes = laneRoutes(
+            layout.systems,
+            joined.map(({ from, to }) => [from.id, to.id]),
+            [layout.bank.outline]
+        )
+        return joined.map((lane, index) => ({ ...lane, points: routes[index]?.points ?? [] }))
     })
 
     const selectedSystem = $derived(
@@ -130,13 +136,13 @@
             : 'quiet'
     }
 
-    function lanePath(from: SystemPlacement, to: SystemPlacement): string {
-        const a = onTable(view, from.x, from.y)
-        const b = onTable(view, to.x, to.y)
-        // A gentle bow, so lanes between the same rows do not lie on top of one another.
-        const bend = (b.x - a.x) * 0.12
-        const mid = { x: (a.x + b.x) / 2 - (b.y - a.y) * 0.08, y: (a.y + b.y) / 2 + bend * 0.2 }
-        return `M${a.x} ${a.y} Q${mid.x} ${mid.y} ${b.x} ${b.y}`
+    function lanePath(points: readonly Point[]): string {
+        return points
+            .map((point, index) => {
+                const seen = onTable(view, point.x, point.y)
+                return `${index === 0 ? 'M' : 'L'}${seen.x.toFixed(1)} ${seen.y.toFixed(1)}`
+            })
+            .join(' ')
     }
 
     const shipsById = $derived(
@@ -325,8 +331,17 @@
         <!-- Wormholes between connected systems, brightest where the chosen ship can go. -->
         <g class="lanes">
             {#each lanes as lane (lane.key)}
-                <path d={lanePath(lane.from, lane.to)} class="lane {laneState(lane.from, lane.to)}"
-                ></path>
+                {@const mode = laneState(lane.from, lane.to)}
+                {@const ends = [lane.points[0], lane.points.at(-1)]}
+                <path d={lanePath(lane.points)} class="lane {mode}"></path>
+                {#if mode === 'quiet'}
+                    {#each ends as end, index (index)}
+                        {#if end}
+                            {@const seen = onTable(view, end.x, end.y)}
+                            <circle class="lane-end" cx={seen.x} cy={seen.y} r="2.4"></circle>
+                        {/if}
+                    {/each}
+                {/if}
             {/each}
         </g>
 
@@ -545,11 +560,16 @@
             stroke-opacity 0.2s;
     }
 
+    /* A fine thread, a dot where it leaves each ring, so a system's lanes can be counted. */
     .lane.quiet {
-        stroke: #8fa6ff;
-        stroke-opacity: 0.16;
-        stroke-width: 2;
-        stroke-dasharray: 2 6;
+        stroke: #b8c4ff;
+        stroke-opacity: 0.22;
+        stroke-width: 1.4;
+    }
+
+    .lane-end {
+        fill: #b8c4ff;
+        fill-opacity: 0.45;
     }
 
     .lane.open {
