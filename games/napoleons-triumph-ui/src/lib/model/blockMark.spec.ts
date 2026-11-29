@@ -14,7 +14,10 @@ function ownUnits(): { viewerId: string; fresh: ProjectedUnit; moved: ProjectedU
     return { viewerId, fresh, moved: { ...second, movesThisTurn: 1 } }
 }
 
-function commanding(viewerId: string, changes: Partial<BlockMarkContext> = {}): BlockMarkContext {
+function commanding(
+    viewerId: string | undefined,
+    changes: Partial<BlockMarkContext> = {}
+): BlockMarkContext {
     return {
         viewerId,
         viewingHistory: false,
@@ -30,15 +33,16 @@ function commanding(viewerId: string, changes: Partial<BlockMarkContext> = {}): 
 }
 
 describe('the moved mark of a block', () => {
-    it('is on the viewer’s own units that have moved this turn', () => {
+    it('is on the units that have moved this turn, for both players', () => {
         const { viewerId, fresh, moved } = ownUnits()
-        expect(blockMarkOf(moved, GROUP, commanding(viewerId)).moved).toBe(true)
-        expect(blockMarkOf(fresh, GROUP, commanding(viewerId)).moved).toBe(false)
+        for (const viewer of [viewerId, 'the other player', undefined]) {
+            expect(blockMarkOf(moved, GROUP, commanding(viewer)).moved).toBe(true)
+            expect(blockMarkOf(fresh, GROUP, commanding(viewer)).moved).toBe(false)
+        }
     })
 
-    it('is not shown to the other player or in History View', () => {
+    it('is not shown in History View', () => {
         const { viewerId, moved } = ownUnits()
-        expect(blockMarkOf(moved, GROUP, commanding('someone else')).moved).toBe(false)
         expect(
             blockMarkOf(moved, GROUP, commanding(viewerId, { viewingHistory: true })).moved
         ).toBe(false)
@@ -111,6 +115,7 @@ describe('a moved unit in the unit strip', () => {
         const { viewerId, fresh, moved } = ownUnits()
         expect(shownMovedInUnitStrip(moved, commanding(viewerId))).toBe(true)
         expect(shownMovedInUnitStrip(fresh, commanding(viewerId))).toBe(false)
+        expect(shownMovedInUnitStrip(moved, commanding('the other player'))).toBe(false)
         expect(shownMovedInUnitStrip(moved, commanding(viewerId, { riderIds: [moved.id] }))).toBe(
             false
         )

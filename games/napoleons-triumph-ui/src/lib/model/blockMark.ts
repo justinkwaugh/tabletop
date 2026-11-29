@@ -31,12 +31,9 @@ export interface BlockMarkContext {
     stepsLost: Readonly<Record<string, number>>
 }
 
+/** Moves are public: both players see which units the side in its turn has moved (cleared when the turn ends). */
 function carriesMovedMark(unit: ProjectedUnit, context: BlockMarkContext): boolean {
-    return (
-        !context.viewingHistory &&
-        unit.playerId === context.viewerId &&
-        unit.movesThisTurn !== undefined
-    )
+    return !context.viewingHistory && unit.movesThisTurn !== undefined
 }
 
 /**
@@ -75,5 +72,9 @@ export function blockMarkOf(
 }
 
 export function shownMovedInUnitStrip(unit: ProjectedUnit, context: BlockMarkContext): boolean {
-    return carriesMovedMark(unit, context) && !context.riderIds.includes(unit.id)
+    return (
+        unit.playerId === context.viewerId &&
+        carriesMovedMark(unit, context) &&
+        !context.riderIds.includes(unit.id)
+    )
 }
