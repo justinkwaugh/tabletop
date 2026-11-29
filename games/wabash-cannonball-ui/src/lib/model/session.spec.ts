@@ -250,6 +250,33 @@ describe('developable hexes', () => {
         expect(sent(apply)[0]).toMatchObject({ type: ActionType.Develop, hexId: 'albany' })
         expect(sent(apply)[1]).not.toHaveProperty('hexId')
     })
+
+    it('hands the next seat the Development step once an Expansion ends itself on its third track', () => {
+        let table = act(openedTable(), { type: ActionType.Expand, railroadId: RailroadId.PA })
+        // The costliest hex each time, as the table's screenshot does: timber, which may be
+        // developed once PA holds it.
+        for (let built = 0; built < 3; built++) {
+            const state = hydrated(table)
+            const [hexId] = buildChoices(state, RailroadId.PA, built).toSorted(
+                (a, b) => buildCost(state, RailroadId.PA, b) - buildCost(state, RailroadId.PA, a)
+            )
+            assertExists(hexId, 'PA can build')
+            table = act(table, { type: ActionType.BuildTrack, hexId })
+        }
+        expect(table.actions.at(-1)?.type).toBe(ActionType.CompleteExpansion)
+        const next = onTheClock(table)
+        expect(next).not.toBe(seatId('Dana'))
+        const session = decisionSession(table)
+        expect(session.myPlayerId).toBe(next)
+        session.chooseDecision(Decision.Development)
+        expect(session.stagedDecision).toBe(Decision.Development)
+        expect(session.developTargets.map((target) => target.hexId)).toEqual(
+            developableHexes(hydrated(table))
+        )
+        expect(session.developTargets.length).toBeGreaterThan(0)
+        expect(session.choosingDecision).toBe(true)
+        expect(session.expanding).toBe(false)
+    })
 })
 
 describe('buildable hexes', () => {

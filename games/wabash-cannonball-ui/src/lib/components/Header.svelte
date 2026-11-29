@@ -1,26 +1,33 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { turnLabel } from '$lib/utils/turnLabel.js'
     import SeatName from './SeatName.svelte'
 
     const gameSession = getGameSession()
 
     // Bids hand the table to other players within one player's turn.
-    const actingPlayerId = $derived(
-        gameSession.gameState.activePlayerIds[0] ??
-            gameSession.gameState.turnManager.currentTurn()?.playerId
+    const label = $derived(
+        turnLabel({
+            viewingHistory: gameSession.isViewingHistory,
+            ended: gameSession.gameState.result !== undefined,
+            myTurn: gameSession.isMyTurn,
+            actingPlayerId:
+                gameSession.gameState.activePlayerIds[0] ??
+                gameSession.gameState.turnManager.currentTurn()?.playerId
+        })
     )
 </script>
 
 <div class="header">
     <div class="turn">
-        {#if gameSession.isViewingHistory}
+        {#if label.kind === 'history'}
             History
-        {:else if gameSession.gameState.result}
+        {:else if label.kind === 'end'}
             End of game
-        {:else if !gameSession.isMyTurn && actingPlayerId}
-            <SeatName playerId={actingPlayerId} possessive /> turn
-        {:else}
+        {:else if label.kind === 'yours'}
             Your turn
+        {:else if label.kind === 'seat'}
+            <SeatName playerId={label.playerId} possessive /> turn
         {/if}
     </div>
     {#if gameSession.hasLocalSelection || gameSession.undoableAction}

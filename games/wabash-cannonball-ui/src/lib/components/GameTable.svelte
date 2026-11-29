@@ -175,30 +175,6 @@
             margin: 0 6px;
         }
 
-        .split {
-            display: flex;
-            flex: 1;
-            gap: 8px;
-            min-height: 0;
-        }
-
-        .play {
-            display: flex;
-            flex: 1;
-            flex-direction: column;
-            min-width: 0;
-            min-height: 0;
-            overflow-y: auto;
-            padding-bottom: 8px;
-        }
-
-        .ledger-pane {
-            flex: none;
-            width: 280px;
-            overflow-y: auto;
-            padding: 0 8px 8px 0;
-        }
-
         .board-frame {
             margin: 6px 6px 0;
         }
