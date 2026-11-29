@@ -59,6 +59,8 @@ const RIPPLE = { duration: 0.45, grow: 1.9, opacity: 0.5 }
 const BLAST = { duration: 0.5, radius: 120, lead: 0.38, second: 0.08 }
 // The next kind of piece sets off as the last one touches down.
 const CUE = 0.92
+// A ship discovering a new star sets off halfway through the star's flight, landing just after it.
+const STAR_CUE = 0.5
 // A step without an action plays everything at once within QUICK.
 const QUICK = 0.18
 const QUICK_ARC = 12
@@ -418,7 +420,8 @@ export class BoardAnimator implements MoveInterrupter {
                 const flight = this.flightOf(view, track.spots[1], track.spots[2])
                 const own = start + index * each
                 flights.set(track.piece, { start: own, ...flight })
-                last = Math.max(last, own + flight.duration * CUE)
+                const cue = kindOfPiece === STAR_IN ? STAR_CUE : CUE
+                last = Math.max(last, own + flight.duration * cue)
             })
             cursor = last
         }
