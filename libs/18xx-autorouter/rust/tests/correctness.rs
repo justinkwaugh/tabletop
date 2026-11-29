@@ -1114,7 +1114,9 @@ fn oracle_called(train: &Value, path: &[usize], crossings: u64) -> Option<Vec<us
     )
 }
 
-fn oracle_fleet(p: &Value, edges: &[(usize, usize)]) -> i64 {
+/// The most a fleet earns, revenue and subsidy together, and the least subsidy among the runs
+/// earning that much: of runs earning the same, the one paying more revenue.
+fn oracle_fleet(p: &Value, edges: &[(usize, usize)]) -> (i64, i64) {
     let stops = p["stops"].as_array().unwrap();
     let trains = p["trains"].as_array().unwrap();
     let mut paths = vec![];
@@ -1222,9 +1224,9 @@ fn oracle_fleet(p: &Value, edges: &[(usize, usize)]) -> i64 {
         candidates: &[Vec<OracleRoute>],
         position: usize,
         chosen: &mut Vec<OracleRoute>,
-    ) -> i64 {
+    ) -> (i64, i64) {
         if position == candidates.len() {
-            return oracle_settlement(p, chosen).unwrap_or(0);
+            return oracle_settlement(p, chosen).unwrap_or((0, 0));
         }
         let mut best = product(p, candidates, position + 1, chosen);
         for route in &candidates[position] {
@@ -1241,7 +1243,10 @@ fn oracle_fleet(p: &Value, edges: &[(usize, usize)]) -> i64 {
                 continue;
             }
             chosen.push(route.clone());
-            best = best.max(product(p, candidates, position + 1, chosen));
+            let found = product(p, candidates, position + 1, chosen);
+            if (found.0, -found.1) > (best.0, -best.1) {
+                best = found;
+            }
             chosen.pop();
         }
         best
@@ -1297,9 +1302,10 @@ fn oracle_chain(routes: &[&OracleRoute]) -> Option<(usize, usize)> {
     None
 }
 
-fn oracle_settlement(p: &Value, chosen: &[OracleRoute]) -> Option<i64> {
+/// What the chosen routes earn together, revenue and subsidy, and the subsidy alone.
+fn oracle_settlement(p: &Value, chosen: &[OracleRoute]) -> Option<(i64, i64)> {
     if chosen.is_empty() {
-        return Some(0);
+        return Some((0, 0));
     }
     let fleet = &p["fleet"];
     let stops = p["stops"].as_array().unwrap();
@@ -1465,9 +1471,9 @@ fn oracle_settlement(p: &Value, chosen: &[OracleRoute]) -> Option<i64> {
         &mut vec![],
     )
     .map(|value| {
-        value
-            + subsidies.values().sum::<i64>()
-            + chosen.iter().map(|route| route.subsidy).sum::<i64>()
+        let subsidy =
+            subsidies.values().sum::<i64>() + chosen.iter().map(|route| route.subsidy).sum::<i64>();
+        (value + subsidy, subsidy)
     })
 }
 
@@ -1564,13 +1570,14 @@ fn oracle_payments(p: &Value, chosen: &[OracleRoute], ends: &[(usize, usize)]) -
     product(p, &alternatives, &mut ends.to_vec())
 }
 
+/// The fleet's revenue and subsidy together, and of runs earning the same, its subsidy.
+fn fleet_value(result: &Value) -> (i64, i64) {
+    let subsidy = result["subsidy"].as_i64().unwrap();
+    (result["revenue"].as_i64().unwrap() + subsidy, subsidy)
+}
+
 fn assert_fleet_oracle(p: &Value, edges: &[(usize, usize)]) {
-    let result = solve(p);
-    assert_eq!(
-        result["revenue"].as_i64().unwrap() + result["subsidy"].as_i64().unwrap(),
-        oracle_fleet(p, edges),
-        "{p}"
-    );
+    assert_eq!(fleet_value(&solve(p)), oracle_fleet(p, edges), "{p}");
 }
 
 #[test]
@@ -2050,7 +2057,7 @@ fn passed_stops_halts_blocked_passes_and_hex_reentry_match_an_independent_oracle
         }
         let result = solve(&p);
         assert_eq!(
-            result["revenue"].as_i64().unwrap() + result["subsidy"].as_i64().unwrap(),
+            fleet_value(&result),
             oracle_fleet(&p, &edges),
             "case {case}: {result} {p}"
         );
@@ -2103,6 +2110,40 @@ fn a_halt_ends_no_route_and_pays_its_subsidy_only_when_called_at() {
         (json!(40), json!(10))
     );
     assert_fleet_oracle(&p, &edges);
+}
+
+#[test]
+fn of_runs_earning_the_same_the_one_paying_more_revenue_wins() {
+    // From 0, through the blocked city 1 to 2 for 30 + 20 + 60, or by the halt 3 to 4 for
+    // 30 + 70 and the halt's 10: 110 either way, the first all of it revenue.
+    for edges in [
+        [(0, 1), (1, 2), (0, 3), (3, 4)],
+        [(0, 3), (3, 4), (0, 1), (1, 2)],
+    ] {
+        let mut p = fleet_graph(5, &edges, &[3]);
+        p["fleet"]["pay_once"] = json!(false);
+        p["fleet"]["shared_track"] = json!(false);
+        p["fleet"]["minimum_cities"] = json!(0);
+        p["blocked_passes"] = json!(1);
+        for id in 1..5 {
+            p["stops"][id]["token"] = json!(false);
+        }
+        p["stops"][1]["blocked"] = json!(true);
+        p["stops"][1]["endpoint"] = json!(false);
+        p["stops"][3]["endpoint"] = json!(false);
+        p["stops"][3]["town"] = json!(true);
+        p["stops"][3]["city"] = json!(false);
+        p["trains"][0]["optional"] = json!([false, false, false, true, false]);
+        p["trains"][0]["revenues"] = json!([30, 20, 60, 0, 70]);
+        p["trains"][0]["subsidies"] = json!([0, 0, 0, 10, 0]);
+        let result = solve(&p);
+        assert_eq!(
+            (result["revenue"].clone(), result["subsidy"].clone()),
+            (json!(110), json!(0)),
+            "{edges:?}"
+        );
+        assert_fleet_oracle(&p, &edges);
+    }
 }
 
 #[test]

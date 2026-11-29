@@ -51,6 +51,41 @@ enum Freight {
     Optional,
 }
 
+impl Policy {
+    /// The most one chain of freight routes can earn for the distance between its ends.
+    pub(super) fn most_chain_bonus(&self) -> i64 {
+        let rate = self
+            .end_rates
+            .iter()
+            .copied()
+            .fold(self.bonus_per_hex, i32::max);
+        let span = |axis: fn(&Coordinates) -> i32| {
+            let values = self.coordinates.iter().map(axis);
+            values.clone().max().unwrap_or(0) - values.min().unwrap_or(0)
+        };
+        let distance = span(|at| at.q) + span(|at| at.r) + span(|at| at.q + at.r) + 2;
+        i64::from(rate) * i64::from(distance)
+    }
+
+    /// Counts what freight chains earn `weight` times, as every other amount of the run.
+    pub(super) fn weigh(&mut self, weight: i32) {
+        self.bonus_per_hex *= weight;
+        for rate in &mut self.end_rates {
+            *rate *= weight;
+        }
+    }
+}
+
+impl TrainPolicy {
+    pub(super) fn hex_subsidy(&self) -> i32 {
+        self.hex_subsidy
+    }
+
+    pub(super) fn weigh_subsidy(&mut self, weight: i32) {
+        self.hex_subsidy *= weight;
+    }
+}
+
 pub(super) fn validate(problem: &Problem) -> Result<(), String> {
     let Some(policy) = &problem.fleet else {
         return if problem.trains.iter().any(|train| train.fleet.is_some()) {
