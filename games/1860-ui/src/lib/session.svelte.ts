@@ -20,6 +20,7 @@ import {
     maximumBid,
     minimumBid,
     buyablePrivates,
+    privateSaleProceeds,
     sellablePrivates,
     type HydratedState1860,
     type State1860
@@ -140,6 +141,9 @@ export class Session1860 extends BaseSession {
                 (this.privateSales.length > 0 || this.privatePurchases.length > 0)
         }
     ])
+    protected override titleSaleProceeds(playerId: string): number {
+        return privateSaleProceeds(this.gameState, playerId)
+    }
     async sellPrivateToBank(privateCompanyId: string): Promise<void> {
         await this.applyAction(this.createPlayerAction(SellPrivateToBank, { privateCompanyId }))
     }

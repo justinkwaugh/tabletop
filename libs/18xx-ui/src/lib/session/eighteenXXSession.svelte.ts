@@ -1012,7 +1012,15 @@ export class EighteenXXSession<
         const uncommittedCash =
             (auction && !auction.auction.completed ? auction.availableCash(playerId) : cash) -
             draftedCost(this.#draftedBy(playerId))
-        return uncommittedCash + shareSaleValue(this.gameState, owner, this.rules.stockRules)
+        return (
+            uncommittedCash +
+            shareSaleValue(this.gameState, owner, this.rules.stockRules) +
+            this.titleSaleProceeds(playerId)
+        )
+    }
+    /** What the player could raise selling to the bank under a title's own rules, beyond shares. */
+    protected titleSaleProceeds(_playerId: string): number {
+        return 0
     }
     /** The companies this viewer has drafted but not yet paid for; a hidden draft's title supplies them. */
     protected get draftedCompanies(): readonly DraftedCompany[] {

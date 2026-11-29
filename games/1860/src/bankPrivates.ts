@@ -62,6 +62,22 @@ export function sellablePrivates(state: HydratedState1860, playerId: string): st
 }
 
 /**
+ * What selling the player's privates to the bank raises, counted toward their liquidity once the
+ * first stock round is over, whether or not they may sell in this very turn (Selling Private
+ * Companies).
+ */
+export function privateSaleProceeds(state: HydratedState1860, playerId: string): number {
+    const { number, completed } = state.stockRound
+    if (number < 2 && !completed) return 0
+    return PrivateIds1860.reduce((total, privateId) => {
+        const owner = privateCertificate(state, privateId)?.owner
+        const owned = owner?.kind === 'player' && owner.playerId === playerId
+        const proceeds = PrivateCatalog1860.faceValue(privateId) - PrivateSaleCommission
+        return owned && proceeds > 0 ? total + proceeds : total
+    }, 0)
+}
+
+/**
  * The privates the player may buy from the bank at face value as the turn's purchase: those sold
  * to it and not closed, and the Fishbourne Ferry from the first 6+3 train (Selling Private
  * Companies; The Fishbourne Ferry Company).

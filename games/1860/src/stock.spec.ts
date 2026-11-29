@@ -7,7 +7,7 @@ import {
     inReceivership,
     presidentCertificate
 } from '@tabletop/18xx'
-import { buyablePrivates, sellablePrivates } from './bankPrivates.js'
+import { buyablePrivates, privateSaleProceeds, sellablePrivates } from './bankPrivates.js'
 import { reservedShareId, CompanyRules1860, StockRules1860, openLayer } from './stock.js'
 import { Market1860, marketSpaceIdAt } from './stockMarket.js'
 import type { State1860 } from './state.js'
@@ -223,6 +223,26 @@ describe('privates and the bank', () => {
         expect(buyablePrivates(game.state, 'p1')).toEqual([])
         edit(game, (state) => kit.turnFor(state, 'p2'))
         expect(buyablePrivates(game.state, 'p2')).toEqual(['RPSC'])
+    })
+
+    it('counts privates at their sale price toward liquidity once SR1 is over', () => {
+        const game = firstStockRound()
+        // p1 holds the BHC (£30, which sells for nothing) and the RPSC (£130).
+        expect(privateSaleProceeds(game.state, 'p1')).toBe(0)
+        edit(game, (state) => {
+            state.stockRound.completed = true
+        })
+        expect(privateSaleProceeds(game.state, 'p1')).toBe(100)
+        // Out of turn and after the turn's purchase they still count, for the next stock turn.
+        edit(game, (state) => {
+            state.stockRound = { ...state.stockRound, number: 2, completed: false }
+            kit.turnFor(state, 'p2')
+            state.stockRound.turn.bought = true
+        })
+        expect(privateSaleProceeds(game.state, 'p1')).toBe(100)
+        freshStockTurn(game, 'p1')
+        game.act('SellPrivateToBank', { privateCompanyId: 'RPSC' }, 'p1')
+        expect(privateSaleProceeds(game.state, 'p1')).toBe(0)
     })
 
     it('offers the Fishbourne Ferry from phase 6, closing the other privates (PV-3, PV-4)', () => {

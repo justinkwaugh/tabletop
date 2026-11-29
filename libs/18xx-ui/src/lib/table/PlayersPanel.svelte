@@ -321,7 +321,7 @@
                 {#if player.liquidity !== undefined}<span class="stat-divider" aria-hidden="true"
                     ></span>
                     <dl
-                        title="Cash plus available share-sale proceeds at current prices and stock-sale limits. Excludes negotiated private sales and company cash."
+                        title="Cash plus what selling to the bank would raise at current prices and stock-sale limits. Excludes negotiated private sales and company cash."
                     >
                         <dt>Liquidity</dt>
                         <dd>{money(player.liquidity)}</dd>
