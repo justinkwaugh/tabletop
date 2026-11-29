@@ -13,7 +13,7 @@ it.
 - **Bankrupt refloat**: a stock round after a company went bankrupt; its bases lie face down and
   its director's share waits in the IPO to start it again.
 - **Private sale**: a stock turn from the second stock round on, the player holding a private
-  the bank will buy for its face value less £30 (the Privates panel beside Buy and Sell).
+  the bank will buy for its face value less £30 (offered in the Sell menu).
 - **Fishbourne ferry**: a stock turn from phase 6, the Fishbourne Ferry for sale; buying it
   closes the other privates.
 - **Nationalisation**: British Rail has formed and closed companies; the rounds go on.

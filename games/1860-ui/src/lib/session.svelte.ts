@@ -2,6 +2,7 @@ import {
     BidForChoice,
     BuyPrivateFromBank,
     ChooseCertificate,
+    FishbourneId,
     LayHomeTile,
     LayingHomeTileState,
     PassForChoice,
@@ -53,12 +54,30 @@ const BaseSession: ReturnType<
 )
 
 /** A private the bank buys or sells in the stock round, and what it pays or asks. */
-export type BankPrivateOffer = { privateCompanyId: string; amount: number }
+type BankPrivateOffer = { privateCompanyId: string; price: number }
 
 export class Session1860 extends BaseSession {
     constructor(options: ConstructorParameters<typeof BaseSession>[0]) {
         super(options)
         for (const selection of stagedChoices(this)) this.localSelections.register(selection)
+        // A private trades with the bank as an ordinary stock action, so Buy and Sell offer it.
+        this.stock.offerPrivateTrades({
+            purchases: () =>
+                this.privatePurchases.map(({ privateCompanyId, price }) => ({
+                    privateCompanyId,
+                    price,
+                    action: () => this.createPlayerAction(BuyPrivateFromBank, { privateCompanyId }),
+                    ...(privateCompanyId === FishbourneId
+                        ? { note: 'Closes the other privates' }
+                        : {})
+                })),
+            sales: () =>
+                this.privateSales.map(({ privateCompanyId, price }) => ({
+                    privateCompanyId,
+                    price,
+                    action: () => this.createPlayerAction(SellPrivateToBank, { privateCompanyId })
+                }))
+        })
     }
     // Whether the decision is this player's, even while their Action is sent or presented: its
     // panel stays up, its controls disabled by `canChooseAction`.
@@ -116,39 +135,24 @@ export class Session1860 extends BaseSession {
 
     // Privates bought from and sold to the bank in the stock round (Selling Private Companies;
     // The Fishbourne Ferry Company).
-    readonly privateSales = $derived.by((): BankPrivateOffer[] =>
+    private readonly privateSales = $derived.by((): BankPrivateOffer[] =>
         this.me && this.can('SellPrivateToBank')
             ? sellablePrivates(this.gameState, this.me).map((privateCompanyId) => ({
                   privateCompanyId,
-                  amount: bankSalePrice(privateCompanyId)
+                  price: bankSalePrice(privateCompanyId)
               }))
             : []
     )
-    readonly privatePurchases = $derived.by((): BankPrivateOffer[] =>
+    private readonly privatePurchases = $derived.by((): BankPrivateOffer[] =>
         this.me && this.can('BuyPrivateFromBank')
             ? buyablePrivates(this.gameState, this.me).map((privateCompanyId) => ({
                   privateCompanyId,
-                  amount: PrivateCatalog1860.faceValue(privateCompanyId)
+                  price: PrivateCatalog1860.faceValue(privateCompanyId)
               }))
             : []
     )
-    readonly stockPanels = this.titleStockPanels<'privates'>([
-        {
-            id: 'privates',
-            label: 'Privates',
-            available: () =>
-                this.gameState.machineState === 'StockRound' &&
-                (this.privateSales.length > 0 || this.privatePurchases.length > 0)
-        }
-    ])
     protected override titleSaleProceeds(playerId: string): number {
         return privateSaleProceeds(this.gameState, playerId)
-    }
-    async sellPrivateToBank(privateCompanyId: string): Promise<void> {
-        await this.applyAction(this.createPlayerAction(SellPrivateToBank, { privateCompanyId }))
-    }
-    async buyPrivateFromBank(privateCompanyId: string): Promise<void> {
-        await this.applyAction(this.createPlayerAction(BuyPrivateFromBank, { privateCompanyId }))
     }
 
     // A floating company's home tile, laid on the map as any tile is (Flotation & Capitalisation).

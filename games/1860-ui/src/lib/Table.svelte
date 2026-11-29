@@ -2,7 +2,6 @@
     import type { GameSession } from '@tabletop/frontend-components'
     import type { HydratedState1860, State1860 } from '@tabletop/1860'
     import { GameTable, OperatingActions, type TitleActionDescription } from '@tabletop/18xx-ui'
-    import BankPrivates from './BankPrivates.svelte'
     import CompanyLayers from './CompanyLayers.svelte'
     import InitialAuction from './InitialAuction.svelte'
     import TitleDecisions from './TitleDecisions.svelte'
@@ -31,7 +30,6 @@
     {privateOperationDescription}
     {createRouteWorker}
     {historyDescription}
-    additionalStockActions={session.stockPanels.menuOptions}
     boardPanel={{ label: 'Company layers', content: layers }}
 >
     {#snippet actions(_focusLocation, focusRoute)}
@@ -39,8 +37,6 @@
             <InitialAuction {session} />
         {:else if session.homeTileCompanyId || session.trainReturn}
             <TitleDecisions {session} />
-        {:else if session.stockPanels.open === 'privates'}
-            <BankPrivates {session} />
         {:else}
             <OperatingActions {privateOperationDescription} onFocusRoute={focusRoute} {session} />
         {/if}

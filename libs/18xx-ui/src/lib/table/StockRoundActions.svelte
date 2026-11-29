@@ -222,6 +222,32 @@
                             {/if}
                         </div>
                     {/each}
+                    {#if session.stock.menuBuyer?.kind !== 'company'}
+                        {#each session.stock.privatePurchases as trade (trade.privateCompanyId)}
+                            {@const name = session.actionCompanyName(trade.privateCompanyId)}
+                            <div class="share-offer">
+                                <div class="share-pill" aria-label={name}>
+                                    <div class="share-identity">
+                                        <span class="private-name">{name}</span>
+                                        <span class="share-value">{money(trade.price)}</span>
+                                    </div>
+                                    {#if trade.note}<div class="float-band">{trade.note}</div>{/if}
+                                    <div class="share-sources">
+                                        <button
+                                            class="share-source"
+                                            {disabled}
+                                            aria-label={`Buy ${name} from the bank for ${money(trade.price)}`}
+                                            data-purchase-private={trade.privateCompanyId}
+                                            onclick={() => void session.stock.tradePrivate(trade)}
+                                        >
+                                            <span class="source-label">Bank</span>
+                                            <small>Private</small>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        {/each}
+                    {/if}
                 {:else if menu === 'start'}
                     <div class="start-selection">
                         <div class="choices start-choices">
@@ -295,6 +321,22 @@
                                                 ).price
                                         )}</span
                                     >
+                                </button>
+                            {/each}
+                            {#each session.stock.privateSales as trade (trade.privateCompanyId)}
+                                {@const name = session.actionCompanyName(trade.privateCompanyId)}
+                                <button
+                                    class="share-identity sale-company"
+                                    {disabled}
+                                    aria-label={`Sell ${name} to the bank for ${money(trade.price)}`}
+                                    data-sale-private={trade.privateCompanyId}
+                                    onclick={() => {
+                                        session.stock.cancel()
+                                        void session.stock.tradePrivate(trade)
+                                    }}
+                                >
+                                    <span class="private-name">{name}</span>
+                                    <span class="share-value">{money(trade.price)}</span>
                                 </button>
                             {/each}
                         </div>
@@ -477,6 +519,10 @@
         font-size: 30px;
         line-height: 30px;
         font-variant-numeric: tabular-nums;
+    }
+    .private-name {
+        font-size: 13px;
+        white-space: nowrap;
     }
     button.sale-company {
         font-size: 15px;

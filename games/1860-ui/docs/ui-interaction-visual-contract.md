@@ -16,10 +16,10 @@ covers what 1860 adds. The map is the generic presentation.
   affordable certificates become pressable cards: a private is one ChooseCertificate Action; a
   director's share is a manual local selection (`chosenLot`) that opens one button per par, each
   one ChooseCertificate Action. Other players see who the auction waits on.
-- **Bank privates.** In a stock turn with a private to sell to the bank or to buy from it, the
-  stock menu offers a Privates panel beside Buy and Sell. Each offer is one SellPrivateToBank or
-  BuyPrivateFromBank Action, named with its price; the Fishbourne Ferry's purchase states that it
-  closes the other privates.
+- **Bank privates.** A private the player may buy from the bank is offered in the Buy menu beside
+  the shares, and one they may sell to it in the Sell menu, as the rules make either an ordinary
+  stock action. Each offer is one BuyPrivateFromBank or SellPrivateToBank Action, named with its
+  price; the Fishbourne Ferry's purchase states that it closes the other privates.
 - **Home tile.** While a floating company's director lays its home tile (`LayingHomeTile`), the
   action area names the company and its home, and the map offers that hex alone through the
   shared track selection: tiles arc round the hex, rotate and confirm as any lay does, and the
