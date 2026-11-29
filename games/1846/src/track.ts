@@ -15,7 +15,7 @@ import {
 import { EighteenFortySixMap, LandGrantLocations, PrivateTrackBlocks } from './map.js'
 import { EighteenFortySixTileSet } from './tiles.js'
 import { Phases1846 } from './trains.js'
-import { privateReservesTrack } from './privateRules.js'
+import { privateInGame, privateReservesTrack } from './privateRules.js'
 
 /** What the Tunnel Blasting Company takes off its owning corporation's mountain costs. */
 export const TunnelBlastingDiscount = 20
@@ -23,7 +23,7 @@ export function ownsTunnelBlasting(
     state: Pick<ConstructionState, 'companies' | 'certificates'>,
     companyId: string
 ): boolean {
-    if (!state.companies.some((company) => company.id === 'TBC' && !company.closed)) return false
+    if (!privateInGame(state, 'TBC')) return false
     const owner = privateOwner(state, 'TBC')
     return owner?.kind === 'company' && owner.companyId === companyId
 }

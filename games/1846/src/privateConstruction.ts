@@ -29,6 +29,7 @@ import { AcquisitionSteps } from './acquisitions.js'
 import { EighteenFortySixMap, PrivateTrackBlocks } from './map.js'
 import { EighteenFortySixTileSet } from './tiles.js'
 import { TrackRules1846 } from './track.js'
+import { privateInGame } from './privateRules.js'
 import type { RevenueMarkerState } from './revenueMarkers.js'
 import type { HydratedEighteenFortySixState } from './state.js'
 
@@ -62,7 +63,7 @@ export function privatePowerCompany(
         !state.activePlayerIds.includes(playerId) ||
         controllingOwner(state, companyId)?.playerId !== playerId ||
         privatePowerUsed(state, privateId) ||
-        !state.companies.some((company) => company.id === privateId && !company.closed)
+        !privateInGame(state, privateId)
     )
         return undefined
     const owner = privateOwner(state, privateId)

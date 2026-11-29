@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assert, assertExists, ActionSource } from '@tabletop/common'
+import { assertExists, ActionSource } from '@tabletop/common'
 import {
     TrackConstruction,
     closePrivate,
@@ -13,7 +13,7 @@ import { Charters1846 } from './charters.js'
 import { stockGame, start } from '../test/testSupport.js'
 import { TrackRules1846 } from './track.js'
 import { EighteenFortySixMap, PrivateTrackBlocks } from './map.js'
-import { PrivateRules1846 } from './privateRules.js'
+import { PrivateRules1846, privateInGame } from './privateRules.js'
 import { EighteenFortySixTileSet } from './tiles.js'
 import { OperatingRules1846 } from './operating.js'
 
@@ -173,13 +173,13 @@ describe('1846 phase-I construction', () => {
             TrackRules1846.restriction(table.hydrated, { ...request, locationId: 'B10' })
         ).toBeUndefined()
     })
-    // §6.47: the reserved hexes are closed to tiles until the private is bought by a corporation
+    // §6.45: the reserved hexes are closed to tiles until the private is bought by a corporation
     // or removed, so the reservation, and the map marker showing it, stand from setup.
     it('reserves private hexes from setup, before the draft sells the private', () => {
         const { state } = start(4)
         expect(state.draft).toBeDefined()
         const inGame = Object.keys(PrivateTrackBlocks).filter((privateId) =>
-            state.companies.some((company) => company.id === privateId)
+            privateInGame(state, privateId)
         )
         expect(inGame).not.toHaveLength(0)
         for (const privateId of inGame)
@@ -187,8 +187,7 @@ describe('1846 phase-I construction', () => {
     })
     it('lifts a private reservation once the private closes', () => {
         const table = constructionGame()
-        const company = getCompany(table.state, 'O&I')
-        assert(company.kind === 'private', 'O&I is a private')
+        expect(PrivateRules1846.blocking!(table.state, 'O&I')).toBe(true)
         closePrivate(table.state, 'O&I')
         expect(PrivateRules1846.blocking!(table.state, 'O&I')).toBe(false)
     })

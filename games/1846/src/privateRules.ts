@@ -25,13 +25,18 @@ export const PrivateRules1846: PrivateRules = {
     blocking: privateReservesTrack
 }
 
-/**
- * The Michigan Central's and Ohio & Indiana's hexes stay closed to tiles from setup until the
- * private is bought by a corporation or removed: left out at setup, or closed (§6.47).
- */
+/** The private is in this game and has not closed; setup leaves some out. */
+export function privateInGame(
+    state: Pick<PrivateHoldings, 'companies'>,
+    privateCompanyId: string
+): boolean {
+    return state.companies.some((company) => company.id === privateCompanyId && !company.closed)
+}
+
+/** The Michigan Central's and Ohio & Indiana's hexes take no tiles until a corporation buys them (§6.45). */
 export function privateReservesTrack(state: PrivateHoldings, privateCompanyId: string): boolean {
     return (
-        state.companies.some((company) => company.id === privateCompanyId && !company.closed) &&
+        privateInGame(state, privateCompanyId) &&
         privateOwner(state, privateCompanyId)?.kind !== 'company'
     )
 }
