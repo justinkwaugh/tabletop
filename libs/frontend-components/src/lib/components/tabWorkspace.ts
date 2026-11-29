@@ -149,6 +149,38 @@ export function moveTab(
         return { ...pane, tabs, active: tab }
     })
 }
+export function moveTabAcross(
+    root: WorkspaceNode,
+    sides: readonly WorkspacePane[],
+    tab: string,
+    destination: string,
+    beforeTab?: string
+): { root: WorkspaceNode; sides: WorkspacePane[] } {
+    let moved = moveTab(
+        sides.reduce<WorkspaceNode>(
+            (node, side) => ({
+                kind: 'split',
+                id: `across-${side.id}`,
+                axis: 'vertical',
+                ratio: 50,
+                first: node,
+                second: side
+            }),
+            root
+        ),
+        tab,
+        destination,
+        beforeTab
+    )
+    const placed: WorkspacePane[] = []
+    for (let remaining = sides.length; remaining > 0; remaining--) {
+        if (moved.kind !== 'split' || moved.second.kind !== 'pane')
+            throw new Error('moveTab keeps the tree it is given')
+        placed.unshift(moved.second)
+        moved = moved.first
+    }
+    return { root: moved, sides: placed }
+}
 export const minSplitRatio = 5
 export const maxSplitRatio = 95
 export function clampSplitRatio(ratio: number): number {

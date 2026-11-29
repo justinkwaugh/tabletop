@@ -4,6 +4,7 @@ import {
     activateTab,
     deletePane,
     moveTab,
+    moveTabAcross,
     orderPaneTabs,
     tabDragIndex,
     tabDragShift,
@@ -152,4 +153,23 @@ it('previews a tab drag by whole rows, clamped to the list', () => {
     const up = { ...drag, offset: -90 }
     expect(tabDragIndex(up)).toBe(0)
     expect(tabs.map((tab) => tabDragShift(up, tab))).toEqual([20, -20, 0, 0])
+})
+it('moves tabs between the main tree and side panes', () => {
+    const side = (id: string, tabs: string[]) => ({
+        kind: 'pane' as const,
+        id,
+        tabs,
+        active: tabs[0]
+    })
+    const split = splitPane(initial(), 'root', 'vertical')
+    const toEnd = moveTabAcross(split, [side('fixed', ['players']), side('end', [])], 'map', 'end')
+    expect(toEnd.sides.map((pane) => pane.tabs)).toEqual([['players'], ['map']])
+    expect(toEnd.sides[1].active).toBe('map')
+    expect(workspaceLayout(toEnd.root).panes.map((item) => item.pane.tabs)).toEqual([
+        ['market', 'sheet', 'tiles'],
+        []
+    ])
+    const toFixed = moveTabAcross(toEnd.root, toEnd.sides, 'map', 'fixed', 'players')
+    expect(toFixed.sides.map((pane) => pane.tabs)).toEqual([['map', 'players'], []])
+    expect(toFixed.root).toEqual(toEnd.root)
 })

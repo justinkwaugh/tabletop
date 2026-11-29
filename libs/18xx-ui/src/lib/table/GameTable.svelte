@@ -263,6 +263,11 @@
     function showMap() {
         mapBroughtForward = true
         if (!boardWrapper?.isVisible()) selectedView = 'Map'
+        // Selecting the Map tab draws its view only once the update lands.
+        void tick().then(() => {
+            if (mapOffScreenInEndPane())
+                endPane?.scrollIntoView({ inline: 'end', block: 'nearest' })
+        })
     }
     let mapFocus = $derived.by((): MapFocus | undefined => {
         session.gameState
@@ -843,7 +848,8 @@
         if (!reopening) return
         session.cardStarts.open(companyId)
         cardStartOpenings += 1
-        const boardInView = mapViewers().some(({ wrapper }) => wrapper.isVisible())
+        const boardInView =
+            mapViewers().some(({ wrapper }) => wrapper.isVisible()) && !mapOffScreenInEndPane()
         cardStartOpening =
             session.cardStarts.awaitingHome && !boardInView
                 ? { number: cardStartOpenings, companyId, place: 'action-area' }
@@ -883,6 +889,34 @@
     let sidebarPane: HTMLDivElement | undefined = $state()
     let sidebarDeleted = $state(false)
     const tabbedSidebarShown = $derived(!paneLayout.current && !sidebarDeleted)
+    let endPane: HTMLDivElement | undefined = $state()
+
+    // iOS gives a whole swipe to one scroller. A tab view that can scroll would take the swipe while
+    // its bottom is still below the screen, so on a phone the views hold still until the stacked
+    // body has scrolled to its end.
+    let stackedBodyShortOfEnd = $state(false)
+    function watchStackedBodyEnd(body: HTMLDivElement) {
+        const update = () => {
+            stackedBodyShortOfEnd = body.scrollHeight - body.clientHeight - body.scrollTop > 1
+        }
+        const resizes = new ResizeObserver(update)
+        resizes.observe(body)
+        for (const child of body.children) resizes.observe(child)
+        body.addEventListener('scroll', update, { passive: true })
+        update()
+        return () => {
+            resizes.disconnect()
+            body.removeEventListener('scroll', update)
+        }
+    }
+    let endPaneShown = $state(false)
+    const tabbedEndShown = $derived(phoneLayout.current && endPaneShown)
+    let mapView: HTMLDivElement | undefined = $state()
+    function mapOffScreenInEndPane() {
+        if (!endPane || !mapView || !endPane.contains(mapView)) return false
+        const rect = endPane.getBoundingClientRect()
+        return Math.round(rect.left) < 0 || Math.round(rect.right) > window.innerWidth
+    }
     let chatShown = $state(false)
     function trackChatShown(active: boolean) {
         chatShown = active
@@ -1302,6 +1336,8 @@
                 ? 0
                 : 8}
             showSidebar={tabbedSidebarShown}
+            showEndSidebar={tabbedEndShown}
+            phoneColumns={{ sidePeekVw: 5, paged: true, sideWidth: '90dvw' }}
         >
             {#snippet mobileControlsContent()}
                 {@render historyControls()}
@@ -1309,6 +1345,9 @@
             {#snippet sideContent()}
                 <div class="max-sm:hidden">{@render historyControls()}</div>
                 <div class="sidebar-pane" bind:this={sidebarPane}></div>
+            {/snippet}
+            {#snippet endContent()}
+                <div class="sidebar-pane" bind:this={endPane}></div>
             {/snippet}
             {#snippet gameContent()}
                 <div
@@ -1531,6 +1570,7 @@
                     {:else if id === 'Actions'}<div class="workspace-view actions-area">
                             {@render actionContent()}
                         </div>{:else if id === 'Map'}<div
+                            bind:this={mapView}
                             class="workspace-view map-area"
                             class:board-area={boardMode}
                         >
@@ -1734,9 +1774,13 @@
                         />
                     </div>
                 {:else}
-                    <div class="stacked-body">
+                    <div class="stacked-body" {@attach watchStackedBodyEnd}>
                         <div class="original-actions">{@render actionContent()}</div>
-                        <div class="stacked-workspace" {@attach preferFirstTabbedView}>
+                        <div
+                            class="stacked-workspace"
+                            class:views-held={phoneLayout.current && stackedBodyShortOfEnd}
+                            {@attach preferFirstTabbedView}
+                        >
                             <TabWorkspace
                                 tabs={tabbedLayout.tabs}
                                 fixedPane={{
@@ -1746,6 +1790,14 @@
                                     deletable: true
                                 }}
                                 bind:fixedPaneDeleted={sidebarDeleted}
+                                endPane={{
+                                    target: endPane,
+                                    tabs: tabbedLayout.endAccepts,
+                                    label: 'Right',
+                                    deletable: true
+                                }}
+                                bind:endPaneShown
+                                foldEndPane={!phoneLayout.current}
                                 initialLayout={tabbedLayout.initial}
                                 tabTitle={sidebarTabIcon}
                                 savedLayout={session.preferences.values.tabbedLayout}
@@ -1914,6 +1966,10 @@
         min-height: 0;
         min-width: 0;
         overflow: auto;
+    }
+    /* Until the stacked body has scrolled the whole pane into view, swipes on a view scroll the body. */
+    .stacked-workspace.views-held .workspace-view {
+        overflow-y: hidden;
     }
     /* iOS Safari rubber-bands an overflow: auto box sideways even when nothing overflows. */
     .self-scrolling {

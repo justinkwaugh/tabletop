@@ -16,6 +16,8 @@ export interface SavedWorkspace {
     main: SavedPane
     closed?: string[]
     sidebarDeleted?: true
+    /** Tabs of the end pane, beside the main pane on the far side from the sidebar; absent when it isn't shown. */
+    end?: string[]
 }
 export type InitialWorkspace = Pick<SavedWorkspace, 'main' | 'closed'> &
     Partial<Pick<SavedWorkspace, 'sidebar'>>
@@ -30,7 +32,8 @@ export function initialSidebarTabs(
 export function saveWorkspace(
     root: WorkspaceNode,
     fixed: WorkspacePane | undefined,
-    closableTabs: readonly string[] = []
+    closableTabs: readonly string[] = [],
+    end?: WorkspacePane
 ): SavedWorkspace {
     function encode(node: WorkspaceNode): SavedPane {
         return node.kind === 'pane'
@@ -44,6 +47,7 @@ export function saveWorkspace(
     }
     const present = new Set([
         ...(fixed?.tabs ?? []),
+        ...(end?.tabs ?? []),
         ...workspaceLayout(root).panes.flatMap((item) => item.pane.tabs)
     ])
     const closed = closableTabs.filter((id) => !present.has(id))
@@ -52,47 +56,67 @@ export function saveWorkspace(
         ...(fixed ? {} : { sidebarDeleted: true as const }),
         v: 1,
         sidebar: [...(fixed?.tabs ?? [])],
-        main: encode(root)
+        main: encode(root),
+        ...(end ? { end: [...end.tabs] } : {})
     }
+}
+
+export interface RestoreOptions {
+    /** Tabs the fixed sidebar pane accepts. */
+    sidebar?: readonly string[]
+    initialSplit?: WorkspaceInitialSplit
+    initialLayout?: InitialWorkspace
+    /** Tabs the end pane accepts; without them a saved end pane is ignored. */
+    end?: readonly string[]
 }
 
 export function restoreWorkspaceTabs(
     value: unknown,
     tabs: readonly WorkspaceTab[],
-    sidebar: readonly string[] = [],
-    initialSplit?: WorkspaceInitialSplit,
-    initialLayout?: InitialWorkspace
+    options: RestoreOptions = {}
 ) {
     return restoreWorkspace(
         value,
         tabs.map((tab) => tab.id),
-        sidebar,
-        initialSplit,
-        tabs.filter((tab) => tab.optional).map((tab) => tab.id),
-        tabs.filter((tab) => tab.closable !== false).map((tab) => tab.id),
-        initialLayout
+        {
+            ...options,
+            optionalTabs: tabs.filter((tab) => tab.optional).map((tab) => tab.id),
+            closableTabs: tabs.filter((tab) => tab.closable !== false).map((tab) => tab.id)
+        }
     )
+}
+
+export interface RestoredWorkspace {
+    root: WorkspaceNode
+    fixed: WorkspacePane
+    fixedPaneDeleted: boolean
+    end?: WorkspacePane
 }
 
 export function restoreWorkspace(
     value: unknown,
     tabs: readonly string[],
-    sidebar: readonly string[],
-    initialSplit?: WorkspaceInitialSplit,
-    optionalTabs: readonly string[] = [],
-    closableTabs: readonly string[] = [],
-    initialLayout?: InitialWorkspace
-): { root: WorkspaceNode; fixed: WorkspacePane; fixedPaneDeleted: boolean } {
-    const fallback = () =>
+    options: RestoreOptions & {
+        optionalTabs?: readonly string[]
+        closableTabs?: readonly string[]
+    } = {}
+): RestoredWorkspace {
+    const {
+        sidebar = [],
+        initialSplit,
+        initialLayout,
+        end,
+        optionalTabs = [],
+        closableTabs = []
+    } = options
+    const fallback = (): RestoredWorkspace =>
         initialLayout
-            ? restoreWorkspace(
-                  { v: 1, sidebar, ...initialLayout },
-                  tabs,
+            ? restoreWorkspace({ v: 1, sidebar, ...initialLayout }, tabs, {
                   sidebar,
                   initialSplit,
                   optionalTabs,
                   closableTabs
-              )
+              })
             : {
                   root: createWorkspace(
                       tabs.filter((id) => !sidebar.includes(id) && !optionalTabs.includes(id)),
@@ -137,6 +161,8 @@ export function restoreWorkspace(
             : [],
         sidebar
     )
+    const endTabs =
+        end && 'end' in value && Array.isArray(value.end) ? clean(value.end, end) : undefined
     function decode(node: unknown, depth: number): WorkspaceNode {
         if (!Array.isArray(node) || depth > 12) throw new Error('Invalid pane')
         const id = `restored-${serial++}`
@@ -173,7 +199,10 @@ export function restoreWorkspace(
         return {
             root,
             fixed: { kind: 'pane' as const, id: 'fixed', tabs: fixedTabs, active: fixedTabs[0] },
-            fixedPaneDeleted
+            fixedPaneDeleted,
+            ...(endTabs
+                ? { end: { kind: 'pane' as const, id: 'end', tabs: endTabs, active: endTabs[0] } }
+                : {})
         }
     } catch {
         return fallback()

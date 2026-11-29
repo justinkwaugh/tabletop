@@ -6,6 +6,8 @@ The default table layout for a Game Client. Start every new game UI from it. A t
 
 `DefaultTableLayout` splits the table into a left **sidebar** (`sideContent`) and a right **game column** (`gameContent`).
 
+A title may add an **end column** after the game column (`endContent`, shown while `showEndSidebar`), the same width as the sidebar. The 18xx table uses it on phones for a Right pane that `TabWorkspace` mounts there through `endPane`.
+
 ### Sidebar
 
 Top to bottom:
@@ -77,7 +79,7 @@ Full screen is a modal dialog, so everything outside the wrapper sits behind it 
 
 A large share of players play on phones with very small screens. Treat every region as a phone design too, and check each change at a phone-sized viewport before calling it done. The right answer differs by title, so this section names where the work lands rather than a recipe.
 
-Below the `sm` breakpoint, `DefaultTableLayout` moves the history controls above the table, lays the sidebar and game column side by side wider than the screen, and opens scrolled to the game column (`scrollToRight`); players swipe sideways to reach the sidebar.
+Below the `sm` breakpoint, `DefaultTableLayout` moves the history controls above the table, lays the sidebar, game column and any end column side by side wider than the screen, and opens scrolled to the game column; players swipe sideways to reach the side columns. The `phoneColumns` option tunes this (the 18xx table sets all of it). Each side column leaves the game column `sidePeekVw` less of the screen (10vw by default; 18xx uses 5vw), so the side columns peek in at its edges. Side columns are 320px wide unless `sideWidth` gives another CSS width (18xx uses 90dvw). The table opens with the game column centred between a sidebar and an end column, against the end of the row beside a sidebar alone, or at the start beside an end column alone. With `paged` each column is a page: one swipe moves one column, from a side column to the game column and never past it. CSS snapping pages native swipes; swipes the board or an inner scroller carries on to the table go through `pageSideways` (`utils/sidewaysPages.ts`), which turns them at most one page and glides onto it.
 
 The **turn header** and **action area** need the most attention. Both sit in the `shrink-0` container, so every pixel of height they take comes out of the board. Compact the header on small screens (`games/magna-grecia-ui` shrinks its height and text under `max-sm:`). Keep the action area to the decision at hand: short prompts, button rows that wrap, targets large enough to tap, and secondary detail collapsed or moved elsewhere. Size these regions to fit the column width so they never force sideways scrolling inside the game column.
 

@@ -23,15 +23,10 @@ const tabs = [
 
 it('starts with Players beside the play area and the reference tabs closed', () => {
     const ids = [...tabs.map((tab) => tab.id), 'Companies', 'Player Aid']
-    const restored = restoreWorkspace(
-        null,
-        ids,
-        [],
-        undefined,
-        [],
-        ids.filter((id) => id !== 'Actions'),
-        initialTableLayout(tabs)
-    )
+    const restored = restoreWorkspace(null, ids, {
+        closableTabs: ids.filter((id) => id !== 'Actions'),
+        initialLayout: initialTableLayout(tabs)
+    })
     expect(workspaceLayout(restored.root).panes.map((item) => item.pane.tabs)).toEqual([
         ['Players'],
         ['History', 'Chat'],
@@ -65,8 +60,7 @@ it('never exceeds eight panes when promoting a full legacy layout', () => {
         )
         const restored = restoreWorkspace(
             migrated,
-            tabs.map((tab) => tab.id),
-            []
+            tabs.map((tab) => tab.id)
         )
         const panes = workspaceLayout(restored.root).panes
         expect(panes).toHaveLength(8)

@@ -1,5 +1,6 @@
 import type { Point } from '@tabletop/common'
 import { fling, fingerVelocity, type Fling } from './touchFling.js'
+import { sidewaysPagesOf } from './sidewaysPages.js'
 
 export type ScrollAxis = 'x' | 'y'
 
@@ -44,6 +45,8 @@ function canScrollWithFinger(element: HTMLElement, axis: ScrollAxis, fingerDelta
 }
 
 function scrollWithFinger(element: HTMLElement, axis: ScrollAxis, fingerDelta: number) {
+    const pages = axis === 'x' ? sidewaysPagesOf(element) : undefined
+    if (pages) return pages.scrollWithFinger(fingerDelta)
     const position = SCROLL_AXES[axis].position
     const start = element[position]
     element[position] -= fingerDelta

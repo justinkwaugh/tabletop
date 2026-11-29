@@ -49,10 +49,12 @@ export function restoreTableWorkspace(value: unknown, tabs: readonly WorkspaceTa
     const restored = restoreWorkspace(
         value,
         legacyTabs.map((tab) => tab.id),
-        sidebar,
-        { axis: 'horizontal', first: ['Actions'] },
-        legacyTabs.filter((tab) => tab.optional).map((tab) => tab.id),
-        closable
+        {
+            sidebar,
+            initialSplit: { axis: 'horizontal', first: ['Actions'] },
+            optionalTabs: legacyTabs.filter((tab) => tab.optional).map((tab) => tab.id),
+            closableTabs: closable
+        }
     )
     const layout = workspaceLayout(restored.root)
     const saved = saveWorkspace(restored.root, restored.fixed, closable)
@@ -71,6 +73,7 @@ export function restoreTableWorkspace(value: unknown, tabs: readonly WorkspaceTa
 export interface TabbedTableLayout {
     tabs: WorkspaceTab[]
     sidebarAccepts: string[]
+    endAccepts: string[]
     initial: InitialWorkspace
 }
 
@@ -107,6 +110,7 @@ export function tabbedTableLayout(title: {
     return {
         tabs,
         sidebarAccepts: tabs.filter((tab) => tab.id !== 'Map').map((tab) => tab.id),
+        endAccepts: tabs.map((tab) => tab.id),
         initial: {
             main: tabs
                 .filter((tab) => !tab.optional && !sidebarTabs.includes(tab.id))
@@ -117,15 +121,13 @@ export function tabbedTableLayout(title: {
 }
 
 export function firstTabbedView(savedLayout: unknown, layout: TabbedTableLayout): string {
-    const { root } = restoreWorkspaceTabs(
-        savedLayout,
-        layout.tabs,
-        layout.sidebarAccepts,
-        undefined,
-        layout.initial
-    )
-    const first = workspaceLayout(root).panes[0].pane.tabs[0]
-    assertExists(first, 'The tabbed view pane always holds Map, which cannot close')
+    const { root, end } = restoreWorkspaceTabs(savedLayout, layout.tabs, {
+        sidebar: layout.sidebarAccepts,
+        initialLayout: layout.initial,
+        end: layout.endAccepts
+    })
+    const first = workspaceLayout(root).panes[0].pane.tabs[0] ?? end?.tabs[0]
+    assertExists(first, 'Map cannot close, so the main or end pane holds a tab')
     return first
 }
 
@@ -133,13 +135,9 @@ export function defaultTableView(
     savedLayout: unknown,
     tabs: readonly WorkspaceTab[]
 ): 'Board' | 'Map' {
-    const { root } = restoreWorkspaceTabs(
-        savedLayout,
-        tabs,
-        [],
-        undefined,
-        initialTableLayout(tabs)
-    )
+    const { root } = restoreWorkspaceTabs(savedLayout, tabs, {
+        initialLayout: initialTableLayout(tabs)
+    })
     const panes = workspaceLayout(root).panes.map(({ pane }) => pane.tabs)
     const boardPane = panes.find((tabs) => tabs.includes('Board'))
     const mapPane = panes.find((tabs) => tabs.includes('Map'))
