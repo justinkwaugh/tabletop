@@ -431,14 +431,10 @@ export class EighteenXXSession<
         (companyId) => this.presentation.manualRoutes?.(this.gameState, companyId) ?? false,
         () => this.presentation.drawnRunsEarnMost
     )
-    readonly stock = new StockModule(
-        this.moduleSession,
-        () => {
-            this.companyAuction.clearOpening()
-            this.onStockSelectionCancelled()
-        },
-        () => this.privates.exchangeOffers.length > 0
-    )
+    readonly stock = new StockModule(this.moduleSession, () => {
+        this.companyAuction.clearOpening()
+        this.onStockSelectionCancelled()
+    })
     readonly cardStarts = new CompanyCardStarts(this.stock, this.companyAuction)
     readonly map: MapModule = new MapModule(
         this.moduleSession,

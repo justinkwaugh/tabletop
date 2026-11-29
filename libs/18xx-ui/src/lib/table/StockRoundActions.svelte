@@ -103,9 +103,7 @@
                           ? 'Available Sales'
                           : menu === 'start' || menu === 'auction'
                             ? 'Available Companies'
-                            : menu === 'privates'
-                              ? 'Players’ Privates'
-                              : 'Available Exchanges'}</span
+                            : 'Players’ Privates'}</span
                 >
             </div>
             {#if (menu === 'buy' && buyers.length > 1) || (menu === 'start' && startBuyers.length > 1)}
@@ -128,12 +126,7 @@
                     </SlidingToggle>
                 </div>
             {/if}
-            <div
-                class="choices"
-                class:buy-choices={menu === 'buy'}
-                class:exchange-list={menu === 'exchange'}
-                {@attach chainSidewaysScroll}
-            >
+            <div class="choices" class:buy-choices={menu === 'buy'} {@attach chainSidewaysScroll}>
                 {#if menu === 'buy'}
                     {#each purchaseCompanies as company (company.id)}
                         {@const ownership = companyOwnership(session.gameState, company.id)}
@@ -339,26 +332,6 @@
                             </div>
                         {/if}
                     </div>
-                {:else if menu === 'exchange'}
-                    {#each session.privates.exchangeOptions as offer, index (index)}
-                        {@const company = session.privates.exchangeCompany(offer.certificateId)}
-                        <button
-                            class="exchange-choice"
-                            aria-label={`Exchange ${session.actionCompanyName(offer.privateCompanyId)} for ${session.actionCompanyName(company.id)}`}
-                            {disabled}
-                            onclick={() => void session.privates.exchange(offer)}
-                        >
-                            <span class="exchange-private"
-                                >{session.actionCompanyName(offer.privateCompanyId)}</span
-                            >
-                            <span class="exchange-arrow" aria-hidden="true">→</span>
-                            <span class="exchange-company">
-                                <CompanyToken
-                                    appearance={session.mapView.stations[company.id]}
-                                    size={28}
-                                />
-                            </span>
-                        </button>{/each}
                 {:else if menu === 'privates'}
                     <PrivatePurchaseOffers {session} {disabled} />
                 {/if}
@@ -413,40 +386,6 @@
         .sales-sidebar .sales-summary {
             margin-top: 0;
         }
-    }
-    .choices.exchange-list {
-        flex-direction: column;
-        align-items: stretch;
-        width: fit-content;
-        max-width: 100%;
-        margin-inline: auto;
-        gap: 4px;
-    }
-    button.exchange-choice {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 4px 8px;
-        border: 0;
-        background: var(--rail-surface-raised, #eee6da);
-        text-align: left;
-    }
-    button.exchange-choice:hover:not(:disabled) {
-        background: var(--rail-surface-selected, #dfd1be);
-        color: var(--rail-text, #352b21);
-    }
-    .exchange-private {
-        flex: 1;
-        font-weight: 400;
-    }
-    .exchange-arrow {
-        color: var(--rail-muted, #95816a);
-        font-size: 16px;
-    }
-    .exchange-company {
-        display: flex;
-        align-items: center;
-        flex-shrink: 0;
     }
     .share-offer {
         flex: none;

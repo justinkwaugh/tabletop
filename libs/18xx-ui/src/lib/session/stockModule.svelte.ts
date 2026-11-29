@@ -111,8 +111,7 @@ export class StockModule implements LocalSelection {
     readonly par = new StagedSelection<ParStages>(ParStageOrder, 'pop-stage')
     constructor(
         private readonly session: StockSession,
-        private readonly onCancel: () => void,
-        private readonly exchangeAvailable: () => boolean = () => false
+        private readonly onCancel: () => void
     ) {}
 
     private trading = $derived.by(
@@ -132,7 +131,6 @@ export class StockModule implements LocalSelection {
         if (start) choices.push({ menu: 'start', buyer: start.request.buyer })
         if (this.trading && this.session.validActionTypes.includes('AuctionCompany'))
             choices.push({ menu: 'auction' })
-        if (this.exchangeAvailable()) choices.push({ menu: 'exchange' })
         if (this.privateChoices.length) choices.push({ menu: 'privates' })
         return choices
     })

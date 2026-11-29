@@ -85,16 +85,11 @@ describe('StockModule', () => {
         })
     })
     it('leaves a sole menu closed until the player chooses it', async () => {
-        const { session, applied } = trading(['FinishStockTurn'])
-        const module = new StockModule(
-            session,
-            () => {},
-            () => true
-        )
-        expect(module.availableMenus.map((choice) => choice.menu)).toEqual(['exchange'])
+        const { module, applied } = trading(['FinishStockTurn', 'AuctionCompany'])
+        expect(module.availableMenus.map((choice) => choice.menu)).toEqual(['auction'])
         expect(module.openMenu).toBeUndefined()
-        module.chooseMenu('exchange')
-        expect(module.openMenu).toBe('exchange')
+        module.chooseMenu('auction')
+        expect(module.openMenu).toBe('auction')
         expect(module.hasManual()).toBe(true)
         expect(module.undo()).toBe(true)
         expect(module.openMenu).toBeUndefined()
