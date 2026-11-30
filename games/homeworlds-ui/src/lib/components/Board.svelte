@@ -12,6 +12,7 @@
     import type { Point } from '@tabletop/common'
     import Pyramid from './Pyramid.svelte'
     import { BoardAnimator } from '$lib/animators/boardAnimator.svelte.js'
+    import { ms } from '$lib/animators/tempo.js'
     import { drawOrder, type DrawnPiece } from '$lib/board/pieces.js'
     import { labelSpot, ringPoints } from '$lib/board/stage.js'
 
@@ -218,6 +219,7 @@
         {@attach animator.attach}
         class="hw-board"
         class:updating={!session.choosing}
+        style:--fade="{ms(200)}ms"
         viewBox="{layout.frame.x} {layout.frame.y} {layout.frame.width} {frameHeight}"
         width={layout.frame.width}
         height={frameHeight}
@@ -496,7 +498,7 @@
         fill: rgb(120 140 255 / 0.05);
         stroke: rgb(170 185 255 / 0.32);
         stroke-width: 1.2;
-        transition: stroke 0.16s;
+        transition: stroke var(--fade);
     }
 
     .ring.home {
@@ -519,7 +521,7 @@
 
     .stack-count {
         pointer-events: none;
-        transition: opacity 0.16s;
+        transition: opacity var(--fade);
     }
 
     .stack-count.away {
@@ -547,8 +549,8 @@
         fill: none;
         stroke-linecap: round;
         transition:
-            stroke 0.16s,
-            stroke-opacity 0.16s;
+            stroke var(--fade),
+            stroke-opacity var(--fade);
     }
 
     /* A fine thread, a dot where it leaves each ring, so a system's lanes can be counted. */
@@ -577,7 +579,7 @@
 
     .updating .ring,
     .updating .lane {
-        transition: stroke-opacity 0.16s;
+        transition: stroke-opacity var(--fade);
     }
 
     .updating .hit:focus-visible {
@@ -587,7 +589,7 @@
     .mark {
         fill: none;
         stroke-width: 2.4;
-        transition: opacity 0.16s;
+        transition: opacity var(--fade);
     }
 
     .mark.target {
