@@ -113,9 +113,33 @@ export async function openScenario(page: Page, name: string) {
     await settle(page)
 }
 
+// Waits until a finger could tap the target where it is: enabled, wholly on screen, the game
+// column scrolled to its rest at the end of the sideways scroller, and the target the element
+// found at its centre. Just after a press the page can find nothing but the document there for a
+// frame or two; a tap then makes Playwright retry with a forced scroll that pushes the scroller
+// off the game column, which no finger does.
+async function expectTappable(target: Locator) {
+    await expect(target).toBeEnabled()
+    await expect(target).toBeInViewport({ ratio: 1 })
+    await expect
+        .poll(() =>
+            target.evaluate((element) => {
+                const scroller = element.closest('.table-scroller')
+                const atColumn =
+                    !scroller ||
+                    scroller.scrollWidth - scroller.clientWidth - scroller.scrollLeft < 1
+                const box = element.getBoundingClientRect()
+                const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+                return atColumn && hit !== null && element.contains(hit)
+            })
+        )
+        .toBe(true)
+}
+
 // Presses a control the way the device would: a tap on a touch screen, a click otherwise.
 export async function press(page: Page, target: Locator) {
     if (test.info().project.use.hasTouch) {
+        await expectTappable(target)
         await target.tap()
     } else {
         await target.click()

@@ -157,25 +157,12 @@ test('the map is drawn as one surface at its displayed size', async ({ page }) =
 test.describe('on a 375 px phone', () => {
     test.use({ viewport: { width: 375, height: 812 } })
 
-    // The platform layout opens its sideways scroller at the game column; a player who finds the
-    // sidebar showing swipes back. In the harness at 375 px the scroller is sometimes left short
-    // of its end after the opening auctions (the harness's own top bar is wider than the screen),
-    // so the spec swipes back the same way before judging the column.
-    async function showGameColumn(page: Page) {
-        await page.evaluate(() => {
-            const scroller = document.querySelector('.table-scroller')
-            scroller?.scrollTo({ left: scroller.scrollWidth, behavior: 'instant' })
-        })
-    }
-
     test('the panel and the map both show, with nothing scrolling sideways', async ({ page }) => {
         await createGame(page)
         await expectOnScreen(page, actionArea(page).getByRole('button', { name: /^Bid \$\d+$/ }))
         await playOpeningsByHand(page)
-        await showGameColumn(page)
         await chooseDecision(page, 'Expansion')
         await press(page, actionArea(page).locator('button.railroad').first())
-        await showGameColumn(page)
         await tapRing(page, actionArea(page).getByRole('button', { name: 'End expansion' }))
     })
 })
