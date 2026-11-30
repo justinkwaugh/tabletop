@@ -321,14 +321,20 @@ impl Choice {
     }
 }
 
-/// Drops every choice another one covers.
-fn prune(mut choices: Vec<Choice>) -> Vec<Choice> {
+/// Puts the choices worth most first, and of those the ones that reach most: one choice covers
+/// another only from before it.
+fn ranked(mut choices: Vec<Choice>) -> Vec<Choice> {
     choices.sort_by_cached_key(|choice| {
         let reach: u32 = choice.reach.iter().map(|word| word.count_ones()).sum();
         std::cmp::Reverse((choice.weight(), reach))
     });
+    choices
+}
+
+/// Drops every choice another one covers.
+fn prune(choices: Vec<Choice>) -> Vec<Choice> {
     let mut kept: Vec<Choice> = vec![];
-    for choice in choices {
+    for choice in ranked(choices) {
         if !kept.iter().any(|other| other.covers(&choice)) {
             kept.push(choice);
         }
@@ -491,7 +497,13 @@ impl<'a> Fleet<'a> {
             // only borrow the memory the kept ones then take.
             let (routes, cut) = fleet.routes(profile, source, only, &path_hex);
             fleet.limited |= cut;
-            let mut routes = prune(routes);
+            // A lone train runs the best route that holds as a fleet, covered by another or not.
+            let cleared = if problem.trains.len() == 1 {
+                ranked
+            } else {
+                prune
+            };
+            let mut routes = cleared(routes);
             let policy = fleet.train_policy(profile);
             let ways = |route: &Choice| match policy.freight {
                 // A freight route is kept as a link for chains and as a run of its own.
@@ -538,7 +550,7 @@ impl<'a> Fleet<'a> {
                 fleet.sketches[profile] = sketches;
                 fleet.ending[profile] = ends_at(&routes, problem.stops.len());
                 fleet.runs[profile] = routes;
-                prune(singles)
+                cleared(singles)
             } else if routes.iter().all(|route| route.offers.is_empty()) {
                 // With nothing to settle these are the routes as they stand, the covered ones
                 // already dropped.
@@ -548,7 +560,7 @@ impl<'a> Fleet<'a> {
                 for route in &routes {
                     settled(route, policy.paying_limit, &mut singles);
                 }
-                prune(singles)
+                cleared(singles)
             };
             fleet.classes.push(singles);
         }
