@@ -43,3 +43,16 @@ export function popoverBelowEnd(anchor: HTMLElement, width = 0, margin = 8): Pop
         top: bounds.bottom + 6
     }
 }
+
+export type PopoverNear = { left: number; top?: number; bottom?: number; maxHeight: number }
+
+/** Below the anchor where there is more room there, else above it, as tall as that room allows. */
+export function popoverBelowOrAbove(anchor: HTMLElement, width = 0, margin = 8): PopoverNear {
+    const bounds = anchor.getBoundingClientRect()
+    const left = Math.max(margin, Math.min(bounds.left, window.innerWidth - width - margin))
+    const below = window.innerHeight - bounds.bottom - 6 - margin
+    const above = bounds.top - 6 - margin
+    return below >= above
+        ? { left, top: bounds.bottom + 6, maxHeight: below }
+        : { left, bottom: window.innerHeight - bounds.top + 6, maxHeight: above }
+}

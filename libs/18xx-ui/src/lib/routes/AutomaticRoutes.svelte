@@ -193,7 +193,7 @@
                 >{target.label}: {money(routes.revenueToReach)}.</small
             >{/if}
         {#if !drawn && !routes.proven}<small>Best routes found within the search time.</small>{/if}
-        <!-- Below the buttons, so Run trains stays where it is however many levels there are. -->
+        <!-- One line under the buttons; its levels open over the panel, so they take no room in it. -->
         {#if routes.levels && levelsPresentation && routes.solved}<SubsidyLevels
                 levels={routes.levels.levels}
                 complete={routes.levels.complete}

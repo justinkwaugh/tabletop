@@ -10,9 +10,9 @@ it.
 - **Home tile**: a company has floated on a bare home hex; its director lays the home tile.
 - **Halts**: a company's run with several halts laid on the map.
 - **Halt levels**: the NGStL's run with a 5+3 in phase 7, the first run in the seeded games with
-  five halt levels or more, some earning less in all than the best. Under Auto and Run trains
-  the run panel lists 0 to 4 halts, at £210 in all to 2 halts, then £10 and £20 less: choosing 3
-  draws a run of £170 and £30 of halt subsidy on the map. One Undo, or choosing 0, goes back to
+  five halt levels or more, some earning less in all than the best. The Halts button under Auto
+  and Run trains opens 0 to 4 halts, at £210 in all to 2 halts, then £10 and £20 less: choosing 3
+  closes the list and draws a run of £170 and £30 of halt subsidy on the map. One Undo, or choosing 0, goes back to
   the best run.
 - **Insolvent lease**: an insolvent company runs the bank's smallest train, leased.
 - **Bankrupt refloat**: a stock round after a company went bankrupt; its bases lie face down and
