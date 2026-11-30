@@ -114,7 +114,7 @@
 
         .head > span {
             padding: 4px 3px;
-            font-size: 9.5px;
+            font-size: 9px;
             letter-spacing: 0;
         }
 
