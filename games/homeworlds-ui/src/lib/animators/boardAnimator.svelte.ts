@@ -24,7 +24,8 @@ import {
     placeOf,
     ringPoints,
     systemById,
-    systemsOf
+    systemsOf,
+    tradesSwapped
 } from '$lib/board/stage.js'
 import { PYRAMID_BASE } from '$lib/board/pyramid.js'
 import { PLASTIC_INK } from '$lib/board/ink.js'
@@ -68,6 +69,8 @@ const RIPPLE = { duration: 0.3 * TEMPO, grow: 1.9, opacity: 0.5 }
 const BLAST = { duration: 0.5 * TEMPO, radius: 120, lead: 0.38 * TEMPO, second: 0.08 * TEMPO }
 // The next kind of piece sets off as the last one touches down.
 const CUE = 0.92
+// In a trade the new ship sets off from the Bank this far through the old ship's flight to it.
+const TRADE_CUE = 0.25
 // A ship discovering a new star sets off halfway through the star's flight, landing just after it.
 const STAR_CUE = 0.5
 // Pieces set off once the map is halfway through making room for them.
@@ -273,9 +276,28 @@ export class BoardAnimator implements MoveInterrupter {
             from: { x: startLayout.bank.x, y: startLayout.bank.y },
             to: { x: endLayout.bank.x, y: endLayout.bank.y }
         }
-        const roomLayout = quick ? endLayout : lay(bothMaps(fromSystems, toSystems), bankWay)
         const roomBank = [...new Set([...fromBank, ...toBank])]
-        const inRoom = drawnByPlace(roomLayout, quick ? toBank : roomBank)
+        const bothSystems = bothMaps(fromSystems, toSystems)
+        let roomLayout = quick ? endLayout : lay(bothSystems, bankWay)
+        let inRoom = drawnByPlace(roomLayout, quick ? toBank : roomBank)
+        // A ship traded at the Bank lands where the one it is traded for stood, which is gone by
+        // then, so the system needs no room for it; unless the trade shifts the system's other
+        // pieces, which would then run into the ship still to leave.
+        const swapped = quick ? bothSystems : tradesSwapped(fromSystems, toSystems, bothSystems)
+        if (swapped.some((system, index) => system !== bothSystems[index])) {
+            const swappedLayout = lay(swapped, bankWay)
+            const inSwapped = drawnByPlace(swappedLayout, roomBank)
+            const staysPut = [...before.values()].every((start) => {
+                const place = placeOf(fromSystems, start.piece)
+                if (place !== placeOf(toSystems, start.piece)) return true
+                const room = inSwapped.get(`${place} ${start.piece}`)
+                return room !== undefined && this.resting(start, room)
+            })
+            if (staysPut) {
+                roomLayout = swappedLayout
+                inRoom = inSwapped
+            }
+        }
 
         const tracks: {
             piece: number
@@ -449,9 +471,12 @@ export class BoardAnimator implements MoveInterrupter {
         const room = roomFor > 0 ? roomFor + latest : 0
         let cursor = room > 0 ? latest + roomFor * ROOM_CUE : 0
         const flights = new Map<number, { start: number; duration: number; arc: number }>()
-        for (const kindOfPiece of quick ? [] : KINDS) {
+        const present = KINDS.filter((kindOfPiece) =>
+            tracks.some((track) => track.kind === kindOfPiece)
+        )
+        for (const kindOfPiece of quick ? [] : present) {
             const group = tracks.filter((track) => track.kind === kindOfPiece)
-            if (group.length === 0) continue
+            const next = present[present.indexOf(kindOfPiece) + 1]
             const start = cursor + (kindOfPiece === TO_BANK && blastAt ? BLAST.lead : 0)
             const each =
                 group.length > 1 ? Math.min(STAGGER.each, STAGGER.most / (group.length - 1)) : 0
@@ -460,7 +485,12 @@ export class BoardAnimator implements MoveInterrupter {
                 const flight = this.flightOf(view, track.spots[1], track.spots[2])
                 const own = start + index * each
                 flights.set(track.piece, { start: own, ...flight })
-                const cue = kindOfPiece === STAR_IN ? STAR_CUE : CUE
+                const cue =
+                    kindOfPiece === STAR_IN
+                        ? STAR_CUE
+                        : kindOfPiece === TO_BANK && next === FROM_BANK
+                          ? TRADE_CUE
+                          : CUE
                 last = Math.max(last, own + flight.duration * cue)
             })
             cursor = last

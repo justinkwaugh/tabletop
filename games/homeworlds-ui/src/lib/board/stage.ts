@@ -1,4 +1,4 @@
-import type { StarSystem } from '@tabletop/homeworlds'
+import { pieceSize, type StarSystem } from '@tabletop/homeworlds'
 import type { Point } from '@tabletop/common'
 import type { SystemPlacement, TableLayout } from './layout.js'
 import { bankPieces, systemPieces, type DrawnPiece } from './pieces.js'
@@ -44,6 +44,40 @@ export function bothMaps(
         }
     }
     return [...byId.values()]
+}
+
+// The table with room made, but each ship traded at the Bank standing in for the one it is traded
+// for, which goes before it comes: a ship that leaves a system for the Bank, and one of its owner's
+// of the same size that comes from the Bank to that system.
+export function tradesSwapped(
+    before: readonly StarSystem[],
+    after: readonly StarSystem[],
+    room: readonly StarSystem[]
+): StarSystem[] {
+    const onMap = (systems: readonly StarSystem[], piece: number) =>
+        systems.some((system) => system.ships.some((ship) => ship.piece === piece))
+    return room.map((system) => {
+        const was = before.find((candidate) => candidate.id === system.id)
+        const will = after.find((candidate) => candidate.id === system.id)
+        if (was === undefined || will === undefined) return system
+        const coming = will.ships.filter((ship) => !onMap(before, ship.piece))
+        const traded = was.ships.filter((ship) => {
+            if (onMap(after, ship.piece)) return false
+            const index = coming.findIndex(
+                (other) =>
+                    other.ownerId === ship.ownerId &&
+                    pieceSize(other.piece) === pieceSize(ship.piece)
+            )
+            if (index < 0) return false
+            coming.splice(index, 1)
+            return true
+        })
+        if (traded.length === 0) return system
+        return {
+            ...system,
+            ships: system.ships.filter((ship) => !traded.some((gone) => gone.piece === ship.piece))
+        }
+    })
 }
 
 // Where a piece stands on a map: a star or a ship of one owner in a system, or the Bank.
