@@ -1418,8 +1418,15 @@ below it.
 - **Each route's ways of calling.** A route's passable stops may be called in many ways. Every
   passable stop of an additive fleet's train takes one place of its distance (`validate`
   refuses others), so a table by stops called and subsidy gives the most each subsidy can be
-  worth; the ways that no other betters in both are the route's choices, each naming the
+  worth; the ways that no other betters in both are the route's options, each naming the
   passable stops it passes, so the game calls exactly those (`Train::call_levels`).
+- **A route kept once for all its ways.** A route's choice (its track, the stops it reaches,
+  its members) is stored once, and each way of calling at it as a `Way` of 24 bytes: what it
+  adds and pays, the choice, and the stops it passes as bits of the route's passable stops. The
+  search takes a slot's ways as its options where it has them, through one accessor, and its
+  hottest loops, the gains refreshed at each depth and the walk's options, take each slot's
+  choices and ways apart once so a fleet without ways runs the plain loop. Routes are not held
+  against each other in this mode: one would have to cover each of another's ways.
 - **The floor in the selection.** The search tracks the subsidy the choices taken pay. A table,
   by depth and subsidy still wanted, of the most the units left could add while paying it (each
   unit's best choice paying each amount, track left out) bounds every branch and every choice
@@ -1432,15 +1439,17 @@ below it.
   less the most the other trains' routes could pay, the higher levels build only the routes that
   pay enough.
 - **Domination.** One choice covers another only if it also pays the treasury at least as much.
+  Ordinary searches take the same choices as before.
 
 ### Verification
 
 - An oracle tries every way of calling at every route of every fleet on generated 1860-shaped
   networks (halts, small stations, station allowances, roots), and the solver's levels must equal
   its frontier; each level's routes, called as the game calls them once told the stops passed,
-  must earn what the level says. Four seeds of 1,500 cases agree; the test catches a dominance
-  that ignores subsidy, a fleet kept below its floor, a route offered only its best way, routes
-  that do not name their passed stops, and a subsidy bound one stop short.
+  must earn what the level says, and run again short of memory, every level it calls proved must
+  be the oracle's. Four seeds of 1,500 cases agree; the test catches a dominance that ignores
+  subsidy, a fleet kept below its floor, a route offered only its best way, routes that do not
+  name their passed stops or name the wrong ones, and a subsidy bound one stop short.
 - `passingStops.spec.ts` holds `Autorouter.subsidyLevels` to every combination of routes and
   passed stops in the game's own evaluation on generated maps, and 1860's bot-game spec checks the
   levels at every run it plays.
@@ -1449,15 +1458,21 @@ below it.
 
 The 5,882 recorded positions, in WebAssembly with a 5 s limit:
 
-| Measure                                                                     | Result                                                                                                                                                                                                                                                                                  |
-| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Levels where the prototype of the research report and this both proved them | the same at every position                                                                                                                                                                                                                                                              |
-| Time                                                                        | median 0.4 ms, p90 9 ms, p99 218 ms, max 2.2 s; 55 s in all                                                                                                                                                                                                                             |
-| Not proved                                                                  | 10, late two-train fleets. Their listings fit; the selection does not: a route is a choice for each way of calling, about 400 bytes each, and the higher levels need more of each train's routes, beyond the 40 MiB the selection may take. Every level shown before the last is proved |
+| Measure                                                                     | Result                                                                                                                                                                                                                                                      |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Levels where the prototype of the research report and this both proved them | the same at every position                                                                                                                                                                                                                                  |
+| Time                                                                        | median 0.4 ms, p90 8 ms, p99 157 ms, max 5 s (one position at the limit); 53 s in all                                                                                                                                                                       |
+| Not proved                                                                  | 4, late two-train fleets with an 8+4 or 9+5. In three the selection outgrows its 40 MiB; in the fourth (257966 run 66) all six levels shown are proved and the limit came while settling that no run pays more. Every level shown before the last is proved |
+| Instance memory                                                             | at most 52 MiB of the 64 MiB the instance may grow to                                                                                                                                                                                                       |
 
-Ordinary solves are unchanged: the 1860 and 1862 sets give the same answers at the same speed.
+When a route was a choice for each way of calling, about 400 bytes each, ten positions were
+not proved: the higher levels need more of each train's routes, and their choices outgrew the
+memory. Natively with more memory the ten then settled 1 at 64 MiB, 5 at 96 MiB and 7 at
+160 MiB. Keeping a route once for all its ways settles six of the ten within 40 MiB. Listing
+each train again with only the routes paying its share of a level's subsidy was built and
+measured first, and dropped: the lists were never what memory cut, and at the levels that fail
+the shares are still at or below nothing.
 
-Natively with more memory the ten settle more levels: proved in full, 1 at 64 MiB, 5 at 96 MiB
-and 7 at 160 MiB. Listing each train again with only the routes paying its share of a level's
-subsidy was built and measured, and dropped: the lists were never what memory cut, and at the
-levels that fail the shares are still at or below nothing.
+Ordinary solves give the same answers: all 5,882 1860 runs and all 5,263 1862 runs. Taken turn
+about in WebAssembly, the 1860 set takes 14.0 to 14.4 s against 13.9 s, and 1862 7.6 to 7.9 s
+against the same.

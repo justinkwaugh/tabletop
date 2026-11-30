@@ -518,35 +518,41 @@ impl Train {
         called
     }
 
+    /// The stops between the route's ends that the train may pass, in the order it runs them.
+    fn passable(&self, stops: &[usize]) -> Vec<usize> {
+        stops[1..stops.len() - 1]
+            .iter()
+            .copied()
+            .filter(|&stop| self.optional(stop))
+            .collect()
+    }
+
     /// The ways the train may call at the route's passable stops, given the distance its required
     /// stops and both ends use, that no other way betters in both what the calls pay the
     /// treasury and what they are worth in all: each as that subsidy, that worth and the passable
-    /// stops it passes, the least subsidy first. Every passable stop takes one place of the
-    /// distance and no major stop's (`validate` holds a problem asking for levels to that). None
-    /// where more stops pay than the search can tell apart.
-    fn call_levels(&self, stops: &[usize], cost: u32) -> Option<Vec<(i32, i32, Vec<usize>)>> {
-        let last = stops.len() - 1;
-        let passable: Vec<usize> = (1..last)
-            .map(|index| stops[index])
-            .filter(|&stop| self.optional(stop))
-            .collect();
-        let worth = |stop: usize| self.revenues[stop] + self.subsidy(stop);
-        let paying: Vec<usize> = passable
-            .iter()
-            .copied()
-            .filter(|&stop| worth(stop) > 0)
-            .collect();
-        if paying.len() > 128 {
+    /// stops it passes (bit `i` for the `i`th of `Train::passable`), the least subsidy first.
+    /// Every passable stop takes one place of the distance and no major stop's (`validate` holds
+    /// a problem asking for levels to that). None where the route has more passable stops than a
+    /// way can name.
+    fn call_levels(&self, stops: &[usize], cost: u32) -> Option<Vec<(i32, i32, u64)>> {
+        let passable = self.passable(stops);
+        if passable.len() > 64 {
             return None;
         }
+        let worth = |stop: usize| self.revenues[stop] + self.subsidy(stop);
+        let paying: Vec<usize> = (0..passable.len())
+            .filter(|&bit| worth(passable[bit]) > 0)
+            .collect();
         let room = (self.distance.saturating_sub(cost) as usize).min(paying.len());
-        // By how many stops are called, and then by their subsidy, the most they are worth.
-        let mut best: Vec<std::collections::BTreeMap<i32, (i32, u128)>> =
+        // By how many stops are called, and then by their subsidy, the most they are worth and
+        // the stops called.
+        let mut best: Vec<std::collections::BTreeMap<i32, (i32, u64)>> =
             vec![std::collections::BTreeMap::new(); room + 1];
         best[0].insert(0, (0, 0));
-        for (bit, &stop) in paying.iter().enumerate() {
+        for &bit in &paying {
+            let stop = passable[bit];
             for count in (0..room).rev() {
-                let from: Vec<(i32, (i32, u128))> =
+                let from: Vec<(i32, (i32, u64))> =
                     best[count].iter().map(|(&s, &entry)| (s, entry)).collect();
                 for (subsidy, (value, calls)) in from {
                     let entry = best[count + 1]
@@ -558,7 +564,7 @@ impl Train {
                 }
             }
         }
-        let mut ways: Vec<(i32, i32, u128)> = best
+        let mut ways: Vec<(i32, i32, u64)> = best
             .iter()
             .flat_map(|by_subsidy| {
                 by_subsidy
@@ -567,23 +573,17 @@ impl Train {
             })
             .collect();
         ways.sort_unstable_by_key(|&(subsidy, value, _)| std::cmp::Reverse((subsidy, value)));
+        let every = if passable.len() == 64 {
+            u64::MAX
+        } else {
+            (1 << passable.len()) - 1
+        };
         let mut kept = vec![];
         let mut most = i32::MIN;
         for (subsidy, value, calls) in ways {
             if value > most {
                 most = value;
-                let called = |stop: &usize| {
-                    paying
-                        .iter()
-                        .position(|paid| paid == stop)
-                        .is_some_and(|bit| calls >> bit & 1 == 1)
-                };
-                let passed = passable
-                    .iter()
-                    .copied()
-                    .filter(|stop| !called(stop))
-                    .collect();
-                kept.push((subsidy, value, passed));
+                kept.push((subsidy, value, every & !calls));
             }
         }
         kept.reverse();
