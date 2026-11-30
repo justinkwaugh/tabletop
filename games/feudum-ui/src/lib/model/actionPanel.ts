@@ -188,6 +188,7 @@ type PanelBlock =
           readonly summary: GameEndSummaryView
           readonly seats: SeatNames
       }
+    | { readonly kind: 'called-game' }
     | {
           readonly kind: 'rows'
           readonly name: string
@@ -262,6 +263,7 @@ export type PanelSession = Pick<
     | 'combatTally'
     | 'roundEnd'
     | 'gameEnd'
+    | 'gameCall'
     | 'turnPanel'
     | 'movePanel'
     | 'guildPanel'
@@ -1014,6 +1016,9 @@ function roundEndBlocks(session: PanelSession): readonly ActionBlock[] {
 }
 
 export function actionPanelOf(session: PanelSession): ActionPanelView {
+    if (session.gameCall) {
+        return { blocks: [{ kind: 'called-game' }] }
+    }
     const { gameEnd } = session
     if (gameEnd) {
         return { blocks: [{ kind: 'game-end', summary: gameEnd, seats: seatNames(session) }] }
