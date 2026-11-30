@@ -24,7 +24,8 @@ import {
     holdFood,
     seatedAtCards,
     sealMarker,
-    threePawns
+    threePawns,
+    atScarceNourishing
 } from '$lib/testing/followUpTable.js'
 import { settled, type FeudumHost } from '$lib/testing/sessionHarness.js'
 import { emptySpaces, giveGood, returnGoods } from '$lib/testing/turnTable.js'
@@ -433,15 +434,8 @@ describe('R-4.4.4 S52 the writ limit, as drawn', () => {
 })
 
 describe('R-4.10 S53 nourish, as drawn', () => {
-    const scarce = () =>
-        atNourishing((state, { seat }) => {
-            threePawns(state, seat)
-            holdFood(state, seat, 1)
-            fillBarrel(state, seat, 1)
-        })
-
     it('S53 the picker: a row per pawn as its cube, place and feeds lighting it, then the send', async () => {
-        const table = hold(await scarce())
+        const table = hold(await atScarceNourishing())
         const { session, seat } = table
         const view = session.actionPanel
         const picker = blockOf(view, 'nourish-picker')

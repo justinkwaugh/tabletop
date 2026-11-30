@@ -24,7 +24,8 @@ import {
     holdFood,
     seatedAtCards,
     threePawns,
-    type SeatTable
+    type SeatTable,
+    atScarceNourishing
 } from '$lib/testing/followUpTable.js'
 import { settled, type FeudumHost } from '$lib/testing/sessionHarness.js'
 import { emptySpace, giveGood, returnGoods } from '$lib/testing/turnTable.js'
@@ -1147,13 +1148,6 @@ describe('R-4.4.4 The writ limit', () => {
 })
 
 describe('R-4.10 Nourish', () => {
-    const scarce = () =>
-        atNourishing((state, { seat }) => {
-            threePawns(state, seat)
-            holdFood(state, seat, 1)
-            fillBarrel(state, seat, 1)
-        })
-
     function feeding(session: FeudumGameSession): string[] {
         const pawns = session.nourishPanel?.pawns
         assertExists(pawns, 'R-4.10 The seat nourishes')
@@ -1161,7 +1155,7 @@ describe('R-4.10 Nourish', () => {
     }
 
     it('S53 the preselection feeds food, wine, and leaves the third unfed, in rose; no press sends', async () => {
-        const table = hold(await scarce())
+        const table = hold(await atScarceNourishing())
         const { session, seat } = table
         expect(session.gameState.machineState).toBe(MachineState.Nourishing)
         expect(session.nourish.entry('feeding')?.source).toBe('auto')
@@ -1220,7 +1214,7 @@ describe('R-4.10 Nourish', () => {
     })
 
     it('R-4.10.1 each fed pawn shows its payment on the map; the unfed one, what it loses', async () => {
-        const table = hold(await scarce())
+        const table = hold(await atScarceNourishing())
         const { session, seat } = table
         const targets = session.nourish.pick?.targets
         assertExists(targets, 'R-4.10.1 The pawns are the pick')
@@ -1234,7 +1228,7 @@ describe('R-4.10 Nourish', () => {
     })
 
     it('S53 the seat picks which pawn goes unfed, and can never leave one it could feed', async () => {
-        const table = hold(await scarce())
+        const table = hold(await atScarceNourishing())
         const { session } = table
         await pressDraft(session, rowLabelled(session.nourishPanel?.pawns[0].choices, 'Unfed'))
         expect(feeding(session)).toEqual(['unfed', 'wine', 'food'])
@@ -1287,7 +1281,7 @@ describe('R-4.10 Nourish', () => {
     })
 
     it('R-4.10.1 a pawn press on the map moves it to the next feed', async () => {
-        const table = hold(await scarce())
+        const table = hold(await atScarceNourishing())
         const { session, seat } = table
         const [first] = session.gameState.getPlayerState(seat).pawns.filter((pawn) => pawn.spaceId)
         await session.pressTurnTarget(pawnTarget(seat, first.n))
@@ -1324,7 +1318,7 @@ describe('R-4.10 Nourish', () => {
     })
 
     it('S53 another seat sees the row and its ticks; History View no panel', async () => {
-        const table = hold(await scarce())
+        const table = hold(await atScarceNourishing())
         const other = await table.host.openSeat(table.other)
         await settled(other)
         expect(other.nourishPanel).toBeUndefined()
@@ -1528,7 +1522,7 @@ describe('R-4.10 Nourish', () => {
         })
 
         it('2, 6 Undo pops the latest press and undoes no action', async () => {
-            const table = hold(await scarce())
+            const table = hold(await atScarceNourishing())
             const { session } = table
             const count = table.host.actions.length
             await pressDraft(session, rowLabelled(session.nourishPanel?.pawns[0].choices, 'Unfed'))
@@ -1539,7 +1533,7 @@ describe('R-4.10 Nourish', () => {
         })
 
         it('3 back at the preselection, nothing is manual: Undo never returns to it', async () => {
-            const { session } = hold(await scarce())
+            const { session } = hold(await atScarceNourishing())
             await pressDraft(session, rowLabelled(session.nourishPanel?.pawns[0].choices, 'Unfed'))
             expect(session.nourish.hasManual).toBe(true)
             await session.undo()
@@ -1559,7 +1553,7 @@ describe('R-4.10 Nourish', () => {
         })
 
         it("5 a press on the pawn's own feed changes nothing", async () => {
-            const { session } = hold(await scarce())
+            const { session } = hold(await atScarceNourishing())
             await pressDraft(session, rowLabelled(session.nourishPanel?.pawns[0].choices, 'Food'))
             expect(feeding(session)).toEqual(['food', 'wine', 'unfed'])
             expect(session.nourish.hasManual).toBe(false)

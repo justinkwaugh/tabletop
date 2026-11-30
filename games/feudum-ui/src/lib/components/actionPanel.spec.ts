@@ -8,6 +8,7 @@ import type { GameEndTie } from '$lib/model/gameEnd.js'
 import type { PanelChoice } from '$lib/model/cardFlows.js'
 import ActionPanelOnTable from '$lib/testing/ActionPanelOnTable.svelte'
 import { assertExists } from '@tabletop/common'
+import { plainText } from '$lib/testing/markupReads.js'
 
 const paint = {
     fill: 'var(--feudum-map-ink)',
@@ -137,12 +138,6 @@ describe('R-3.1-H1 the hand once set: tray A shows it and the sealed pouch', () 
         { kind: 'hand-set', paint, cards, pouch: { good: 'sulfur', title: '2 in a row' } },
         waiting
     )
-    const plain = (markup: string) =>
-        markup
-            .replace(/<title>.*?<\/title>|<!--.*?-->|<[^>]+>/gs, ' ')
-            .replace(/\s+/g, ' ')
-            .trim()
-
     it('S8 the hand as its four faces, in the order chosen, under "Hand"', () => {
         expect(sealed).toContain('data-hand-set')
         expect(sealed).toContain('aria-label="Your hand and pouch, set"')
@@ -150,20 +145,20 @@ describe('R-3.1-H1 the hand once set: tray A shows it and the sealed pouch', () 
         expect(faces).toEqual(['Move', 'Tax', 'Guild', 'Explore'])
         const handLabel = textOf(sealed, 'data-tray-label="hand"')
         assertExists(handLabel, 'The hand tray is labelled')
-        expect(plain(handLabel)).toBe('Hand')
+        expect(plainText(handLabel)).toBe('Hand')
         expect(sealed.slice(sealed.indexOf('data-hand-set'))).not.toContain('<button')
     })
 
     it('S8 R-3.1-H1 the pouch sealed: its good, its short name and a lock that reads out "sealed"', () => {
         const pouchLabel = textOf(sealed, 'data-tray-label="pouch"')
         assertExists(pouchLabel, 'The pouch tray is labelled')
-        expect(plain(pouchLabel)).toBe('Pouch')
+        expect(plainText(pouchLabel)).toBe('Pouch')
         const pouch = sealed.slice(sealed.indexOf('data-set-pouch'))
         expect(sealed).toContain('data-set-pouch="sulfur"')
         expect(pouch).toContain('aria-label="sulfur"')
         expect(pouch).toMatch(/<svg[^>]*role="img"[^>]*aria-label="sealed"[^>]*data-lock/)
         const drawn = pouch.slice(pouch.indexOf('>') + 1, pouch.indexOf('</div>'))
-        expect(plain(untitled(drawn))).toBe('2 in a row')
+        expect(plainText(untitled(drawn))).toBe('2 in a row')
         expect(sealed).not.toContain('hidden from the others')
     })
 
@@ -172,8 +167,8 @@ describe('R-3.1-H1 the hand once set: tray A shows it and the sealed pouch', () 
         expect(none).toContain('data-set-pouch="none"')
         const pouchLabel = textOf(none, 'data-tray-label="pouch"')
         assertExists(pouchLabel, 'The pouch tray is labelled')
-        expect(plain(pouchLabel)).toBe('Pouch')
-        expect(plain(none.slice(none.indexOf('data-set-pouch')))).toContain('none')
+        expect(plainText(pouchLabel)).toBe('Pouch')
+        expect(plainText(none.slice(none.indexOf('data-set-pouch')))).toContain('none')
         expect(none).not.toContain('no pouch good')
         expect(none).not.toContain('data-lock')
     })

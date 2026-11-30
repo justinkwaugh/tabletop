@@ -82,6 +82,15 @@ export async function atNourishing(arrange: Arrange): Promise<SeatTable> {
     return { ...turn, session: await turn.host.openSeat(turn.seat) }
 }
 
+/** R-4.10 */
+export function atScarceNourishing(): Promise<SeatTable> {
+    return atNourishing((state, { seat }) => {
+        threePawns(state, seat)
+        holdFood(state, seat, 1)
+        fillBarrel(state, seat, 1)
+    })
+}
+
 /** R-4.10-H4 The seat and the next are asked at once; the third seat watches. */
 export async function atNourishingTogether(arrange: Arrange): Promise<SeatTable> {
     const turn = await atPlayingCards(['move', 'tax', 'guild'])

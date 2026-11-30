@@ -21,6 +21,7 @@ import { CrownPath, StarPath } from '$lib/utils/pieceShapes.js'
 import SeatPanel from './seat/SeatPanel.svelte'
 import { assertExists } from '@tabletop/common'
 import { nameOf } from '$lib/testing/fakePaint.js'
+import { plainText } from '$lib/testing/markupReads.js'
 
 const paint = {
     fill: 'var(--feudum-map-ink)',
@@ -412,11 +413,6 @@ describe('One derivation of the seat (contract: Seat panel)', () => {
                 row.flow.selection = { finalised: [Owner] }
                 row.getPlayerState(Owner).committedPouch = 'sulfur'
             })
-            const words = (markup: string) =>
-                markup
-                    .replace(/<title>.*?<\/title>|<!--.*?-->|<[^>]+>/gs, ' ')
-                    .replace(/\s+/g, ' ')
-                    .trim()
             const own = markupOf(viewOf(state, Owner))
             const within = (markup: string, from: string) => {
                 const rest = markup.slice(markup.indexOf(from))
@@ -425,13 +421,13 @@ describe('One derivation of the seat (contract: Seat panel)', () => {
             const ownPouch = within(own, 'data-pouch="committed"')
             expect(own).toContain('data-pouch-good="sulfur"')
             expect(ownPouch).toMatch(/aria-label="sealed"[^>]*data-lock/)
-            expect(words(ownPouch.slice(ownPouch.indexOf('>') + 1))).toBe('')
+            expect(plainText(ownPouch.slice(ownPouch.indexOf('>') + 1))).toBe('')
             const other = markupOf(viewOf(state, Other))
             expect(other).toContain('data-pouch="sealed"')
             expect(other).not.toContain('data-pouch-good')
             const otherPouch = within(other, 'data-pouch="sealed"')
             expect(otherPouch).toMatch(/aria-label="sealed"[^>]*data-lock/)
-            expect(words(otherPouch.slice(otherPouch.indexOf('>') + 1))).toBe('')
+            expect(plainText(otherPouch.slice(otherPouch.indexOf('>') + 1))).toBe('')
             expect(other).not.toContain('hidden until all finalise')
         })
 

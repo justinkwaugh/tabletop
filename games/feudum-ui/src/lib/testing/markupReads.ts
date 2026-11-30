@@ -4,6 +4,13 @@ export function count(html: string, text: string): number {
     return html.split(text).length - 1
 }
 
+export function plainText(markup: string): string {
+    return markup
+        .replace(/<title>.*?<\/title>|<!--.*?-->|<[^>]+>/gs, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+}
+
 export function pieceMarkup(html: string, piece: string): string {
     const start = html.indexOf(`data-world="${piece}"`)
     expect(start, piece).toBeGreaterThan(-1)
