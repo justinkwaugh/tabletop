@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { CalledGameEnding } from '@tabletop/frontend-components'
     import type { RowPointer } from '$lib/components/table/PanelRow.svelte'
     import type { ActionBlock, ActionPanelView, CardRow, LineRole } from '$lib/model/actionPanel.js'
     import { PhoneLayout } from '$lib/model/phoneLayout.svelte.js'
@@ -181,6 +182,8 @@
         <DawnSheet sheet={block.sheet} seats={block.seats} />
     {:else if block.kind === 'game-end'}
         <GameEndSummary summary={block.summary} seats={block.seats} />
+    {:else if block.kind === 'called-game'}
+        <CalledGameEnding class="w-full text-feudum-text" />
     {:else if block.kind === 'rows' && block.name === 'pouch'}
         <div class="pouch-rows" role="group" aria-label="Pouch" data-rows="pouch">
             <div class="pouch-choices">
