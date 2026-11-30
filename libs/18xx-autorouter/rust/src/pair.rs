@@ -722,6 +722,7 @@ impl<'a> Pair<'a> {
             compile_ms: self.clock.compile_ms,
             path_ms: milliseconds() - self.clock.started - self.clock.compile_ms,
             combination_ms: 0.0,
+            levels: vec![],
         }
     }
 }

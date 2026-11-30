@@ -43,6 +43,10 @@ pub struct Problem {
     /// The stop groups that only so many of the run's routes may stop in.
     #[serde(default)]
     group_route_limits: Vec<GroupRouteLimit>,
+    /// Asks for every level of subsidy a run can earn: from the run that earns most revenue, each
+    /// run earning most revenue with more subsidy than the last, and so on while one is found.
+    #[serde(default)]
+    subsidy_levels: bool,
     /// The limits that fewer routes may reach than there are trains, once each has its piece.
     #[serde(skip)]
     quotas: Vec<Quota>,
@@ -514,6 +518,78 @@ impl Train {
         called
     }
 
+    /// The ways the train may call at the route's passable stops, given the distance its required
+    /// stops and both ends use, that no other way betters in both what the calls pay the
+    /// treasury and what they are worth in all: each as that subsidy, that worth and the passable
+    /// stops it passes, the least subsidy first. Every passable stop takes one place of the
+    /// distance and no major stop's (`validate` holds a problem asking for levels to that). None
+    /// where more stops pay than the search can tell apart.
+    fn call_levels(&self, stops: &[usize], cost: u32) -> Option<Vec<(i32, i32, Vec<usize>)>> {
+        let last = stops.len() - 1;
+        let passable: Vec<usize> = (1..last)
+            .map(|index| stops[index])
+            .filter(|&stop| self.optional(stop))
+            .collect();
+        let worth = |stop: usize| self.revenues[stop] + self.subsidy(stop);
+        let paying: Vec<usize> = passable
+            .iter()
+            .copied()
+            .filter(|&stop| worth(stop) > 0)
+            .collect();
+        if paying.len() > 128 {
+            return None;
+        }
+        let room = (self.distance.saturating_sub(cost) as usize).min(paying.len());
+        // By how many stops are called, and then by their subsidy, the most they are worth.
+        let mut best: Vec<std::collections::BTreeMap<i32, (i32, u128)>> =
+            vec![std::collections::BTreeMap::new(); room + 1];
+        best[0].insert(0, (0, 0));
+        for (bit, &stop) in paying.iter().enumerate() {
+            for count in (0..room).rev() {
+                let from: Vec<(i32, (i32, u128))> =
+                    best[count].iter().map(|(&s, &entry)| (s, entry)).collect();
+                for (subsidy, (value, calls)) in from {
+                    let entry = best[count + 1]
+                        .entry(subsidy + self.subsidy(stop))
+                        .or_insert((i32::MIN, 0));
+                    if value + worth(stop) > entry.0 {
+                        *entry = (value + worth(stop), calls | 1 << bit);
+                    }
+                }
+            }
+        }
+        let mut ways: Vec<(i32, i32, u128)> = best
+            .iter()
+            .flat_map(|by_subsidy| {
+                by_subsidy
+                    .iter()
+                    .map(|(&s, &(value, calls))| (s, value, calls))
+            })
+            .collect();
+        ways.sort_unstable_by_key(|&(subsidy, value, _)| std::cmp::Reverse((subsidy, value)));
+        let mut kept = vec![];
+        let mut most = i32::MIN;
+        for (subsidy, value, calls) in ways {
+            if value > most {
+                most = value;
+                let called = |stop: &usize| {
+                    paying
+                        .iter()
+                        .position(|paid| paid == stop)
+                        .is_some_and(|bit| calls >> bit & 1 == 1)
+                };
+                let passed = passable
+                    .iter()
+                    .copied()
+                    .filter(|stop| !called(stop))
+                    .collect();
+                kept.push((subsidy, value, passed));
+            }
+        }
+        kept.reverse();
+        Some(kept)
+    }
+
     fn crossing_cost(&self, connection: &Connection) -> u32 {
         self.crossing_costs[connection.gauge as usize].saturating_mul(connection.crossings)
     }
@@ -968,6 +1044,10 @@ pub struct Solution {
     revenue: i32,
     subsidy: i32,
     routes: Vec<Route>,
+    /// Where subsidy levels were asked for, each run found, the least subsidy first. The run
+    /// above is the first of them.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    levels: Vec<Level>,
     exhaustive: bool,
     path_exhaustive: bool,
     combination_exhaustive: bool,
@@ -985,6 +1065,19 @@ struct Route {
     train: usize,
     connections: Vec<RouteConnection>,
     extension: Vec<usize>,
+    /// The stops along the route the train may pass that it does not call at, where the run is
+    /// one subsidy level of several and the game's own choice of stops would differ.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    passed: Vec<usize>,
+}
+
+/// One subsidy level's run, and whether no run with that much subsidy earns more revenue.
+#[derive(Serialize)]
+struct Level {
+    revenue: i32,
+    subsidy: i32,
+    routes: Vec<Route>,
+    exhaustive: bool,
 }
 
 #[derive(Serialize, Clone)]
@@ -1131,7 +1224,22 @@ fn validate(problem: &Problem) -> Result<(), String> {
     {
         return Err("Stop subsidies and shared blocked passes require a fleet policy".into());
     }
-    fleet::validate(problem)
+    fleet::validate(problem)?;
+    // Levels are searched where a fleet earns what its routes earn each alone and each passable
+    // stop takes one place of a train's distance, which the search for each route's ways of
+    // calling relies on.
+    if problem.subsidy_levels
+        && (!fleet::additive(problem)
+            || problem.trains.iter().any(|train| {
+                (0..problem.stops.len()).any(|stop| {
+                    train.optional(stop)
+                        && (train.visit_costs[stop] != 1 || train.majors(&problem.stops[stop]) != 0)
+                })
+            }))
+    {
+        return Err("Subsidy levels need a fleet that earns what its routes earn, whose passable stops each take one place".into());
+    }
+    Ok(())
 }
 
 /// How far a search may go: to a time, and to a count of the steps the solve's searches have
@@ -3257,6 +3365,9 @@ pub fn solve(mut problem: Problem) -> Result<Solution, String> {
     problem.merge_track();
     problem.limit_groups();
     let Some(weights) = fleet::weigh_revenue_over_subsidy(&mut problem) else {
+        if problem.subsidy_levels && problem.trains.iter().any(Train::subsidizes) {
+            return Err("Subsidy levels too large to weigh".into());
+        }
         return Ok(routed(&problem));
     };
     Ok(weights.unweigh(routed(&problem)))
@@ -3376,7 +3487,9 @@ fn operate(
         .collect();
     let fleet = problem.trains.len() > 1 || problem.fleet.is_some();
     // A lone train's best route that stands as a fleet is the whole of an additive fleet.
-    let lone = problem.trains.len() == 1 && fleet::additive(problem);
+    // Asked for subsidy levels, it lists every route, as a fleet's trains do, for each level's
+    // selection.
+    let lone = problem.trains.len() == 1 && fleet::additive(problem) && !problem.subsidy_levels;
     let root = if lone { fleet::root(problem) } else { None };
     let mut profiles: Vec<Rc<Profile>> = vec![];
     for (train_id, train) in problem.trains.iter().enumerate() {
@@ -3432,6 +3545,7 @@ fn operate(
             compile_ms,
             path_ms: milliseconds() - started - compile_ms,
             combination_ms: 0.0,
+            levels: vec![],
         };
         return (solution, vec![]);
     }
@@ -3484,30 +3598,47 @@ fn operate(
     }
     let path_finished = milliseconds();
     if problem.fleet.is_some() {
-        let (revenue, subsidy, routes, combination_exhaustive, limited, visits, counts) =
-            fleet::solve(
-                network,
-                &candidates,
-                &kept_above,
-                limit.deadline,
-                row_budget + candidate_budget,
-            );
+        let budget = row_budget + candidate_budget;
+        let (runs, complete) = if problem.subsidy_levels {
+            fleet::levels(network, &candidates, &kept_above, limit.deadline, budget)
+        } else {
+            let run = fleet::solve(network, &candidates, &kept_above, limit.deadline, budget);
+            (vec![run], true)
+        };
+        let limited = runs.iter().any(|run| run.limited);
         path_exhaustive &= !(limited && kept_above.iter().any(Option::is_some));
+        let proved =
+            |run: &fleet::Run| path_exhaustive && run.finished && !run.limited && !memory_limited;
+        let levels = if problem.subsidy_levels {
+            runs.iter()
+                .map(|run| Level {
+                    revenue: run.revenue,
+                    subsidy: run.subsidy,
+                    routes: run.routes.clone(),
+                    exhaustive: proved(run),
+                })
+                .collect()
+        } else {
+            vec![]
+        };
+        let exhaustive = complete && runs.iter().all(proved);
         memory_limited |= limited;
+        let first = &runs[0];
         let solution = Solution {
-            revenue,
-            subsidy,
-            routes,
-            exhaustive: path_exhaustive && combination_exhaustive && !memory_limited,
+            revenue: first.revenue,
+            subsidy: first.subsidy,
+            routes: first.routes.clone(),
+            exhaustive,
             path_exhaustive,
-            combination_exhaustive,
-            candidates: counts,
+            combination_exhaustive: runs.iter().all(|run| run.finished),
+            candidates: first.counts.clone(),
             memory_limited,
-            expansions: expansions + visits,
+            expansions: expansions + runs.iter().map(|run| run.expansions).sum::<u64>(),
             connections: connections.len(),
             compile_ms,
             path_ms: path_finished - started - compile_ms,
             combination_ms: milliseconds() - path_finished,
+            levels,
         };
         return (solution, vec![]);
     }
@@ -3552,6 +3683,7 @@ fn operate(
         compile_ms,
         path_ms: path_finished - started - compile_ms,
         combination_ms: milliseconds() - path_finished,
+        levels: vec![],
     };
     (solution, routes)
 }
@@ -3848,6 +3980,7 @@ impl<'a> Network<'a> {
             train,
             connections,
             extension: extension.map(|arc| self.problem.arcs[arc].path).collect(),
+            passed: vec![],
         }
     }
 

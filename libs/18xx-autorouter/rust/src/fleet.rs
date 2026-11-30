@@ -102,10 +102,26 @@ pub(super) struct Weights {
 
 impl Weights {
     pub(super) fn unweigh(&self, solution: Solution) -> Solution {
-        debug_assert!(solution.revenue % self.revenue == 0 && solution.subsidy % self.subsidy == 0);
+        let unweigh = |revenue: i32, subsidy: i32| {
+            debug_assert!(revenue % self.revenue == 0 && subsidy % self.subsidy == 0);
+            (revenue / self.revenue, subsidy / self.subsidy)
+        };
+        let (revenue, subsidy) = unweigh(solution.revenue, solution.subsidy);
         Solution {
-            revenue: solution.revenue / self.revenue,
-            subsidy: solution.subsidy / self.subsidy,
+            revenue,
+            subsidy,
+            levels: solution
+                .levels
+                .into_iter()
+                .map(|level| {
+                    let (revenue, subsidy) = unweigh(level.revenue, level.subsidy);
+                    Level {
+                        revenue,
+                        subsidy,
+                        ..level
+                    }
+                })
+                .collect(),
             ..solution
         }
     }
@@ -114,6 +130,8 @@ impl Weights {
 /// Of fleets earning the same in all, the search is to keep the one paying more revenue, as a
 /// train's own choice of stops does. A pound of subsidy counts one less than a pound of revenue,
 /// which counts one more than the most subsidy a fleet can earn, so the best total still wins.
+/// Where subsidy levels are asked for, revenue comes first: a pound of subsidy counts one, so it
+/// only settles ties, and the floor on a level's subsidy is in pounds.
 /// Scales every amount `validate` lets a fleet problem carry. None where nothing pays a subsidy,
 /// or where the weighed amounts could overflow.
 pub(super) fn weigh_revenue_over_subsidy(problem: &mut Problem) -> Option<Weights> {
@@ -148,7 +166,11 @@ pub(super) fn weigh_revenue_over_subsidy(problem: &mut Problem) -> Option<Weight
     }
     let weights = Weights {
         revenue: weight as i32,
-        subsidy: subsidy as i32,
+        subsidy: if problem.subsidy_levels {
+            1
+        } else {
+            subsidy as i32
+        },
     };
     policy.bonus_per_hex *= weights.revenue;
     for rate in &mut policy.end_rates {
@@ -309,6 +331,8 @@ struct Choice {
     passes: u32,
     /// The (profile, source candidate) of each route.
     members: Vec<(usize, usize)>,
+    /// The passable stops the route passes, where it is one way of several to call at them.
+    passed: Vec<usize>,
 }
 
 impl Choice {
@@ -323,15 +347,16 @@ impl Choice {
         let words = self.reach.len() * (1 + self.parts.len()) + self.resources.len();
         std::mem::size_of::<Choice>()
             + 16 * (self.cover.len() + self.offers.len() + self.members.len())
-            + 8 * words
-            + (5 + self.parts.len()) * ALLOCATION
+            + 8 * (words + self.passed.len())
+            + (5 + self.parts.len() + usize::from(!self.passed.is_empty())) * ALLOCATION
     }
 
     /// Whether running `self` in place of `other` can never score less or break a fleet: it pays
-    /// at least as much everywhere, reaches every stop `other` connects through, and uses no
-    /// track `other` leaves free.
+    /// at least as much everywhere, the treasury too (which a floor on a run's subsidy weighs
+    /// apart), reaches every stop `other` connects through, and uses no track `other` leaves free.
     fn covers(&self, other: &Choice) -> bool {
         self.add >= other.add
+            && self.subsidy >= other.subsidy
             && self.passes <= other.passes
             && self.ends == other.ends
             && (self.root || !other.root)
@@ -484,7 +509,12 @@ struct Fleet<'a> {
     pairs: RefCell<HashMap<[usize; 2], usize>>,
     /// The connectivity stops, as bits.
     flagged: Bits,
+    /// Where subsidy levels are asked for, the least subsidy the fleet's stops must pay; each
+    /// route is then a choice for each way of calling at its passable stops.
+    minimum: Option<i32>,
     best: Vec<(usize, usize)>,
+    /// The stops each route of `best` passes, in the same order.
+    best_passed: Vec<Vec<usize>>,
     score: Score,
     deadline: f64,
     expansions: u64,
@@ -519,6 +549,8 @@ impl<'a> Fleet<'a> {
         network: Network<'a>,
         sources: &[Rc<Candidates>],
         runnable: Runnable<'_>,
+        minimum: Option<i32>,
+        subsidy_floors: &[i32],
         deadline: f64,
         budget: usize,
     ) -> Self {
@@ -554,7 +586,9 @@ impl<'a> Fleet<'a> {
             outlines: HashMap::new(),
             pairs: RefCell::new(HashMap::new()),
             flagged,
+            minimum,
             best: vec![],
+            best_passed: vec![],
             score: Score::default(),
             deadline,
             expansions: 0,
@@ -572,7 +606,11 @@ impl<'a> Fleet<'a> {
             let source = &sources[fleet.profiles[profile][0]];
             // Every candidate becomes a choice before the covered ones are dropped, so those
             // only borrow the memory the kept ones then take.
-            let (routes, cut) = fleet.routes(profile, source, runnable, &path_hex);
+            let subsidy_floor = subsidy_floors
+                .get(fleet.profiles[profile][0])
+                .copied()
+                .unwrap_or(i32::MIN);
+            let (routes, cut) = fleet.routes(profile, source, runnable, subsidy_floor, &path_hex);
             fleet.limited |= cut;
             // A lone train runs the best route that holds as a fleet, covered by another or not.
             let lone = problem.trains.len() == 1;
@@ -667,13 +705,23 @@ impl<'a> Fleet<'a> {
         true
     }
 
-    /// What each source candidate of a profile offers the fleet, and whether the memory left ran
-    /// out before the last of them.
+    /// Searches again for the best fleet of the same choices, paying at least `minimum`.
+    fn restart(&mut self, minimum: Option<i32>) {
+        self.minimum = minimum;
+        self.score = Score::default();
+        self.best.clear();
+        self.best_passed.clear();
+    }
+
+    /// What each source candidate of a profile offers the fleet, of the ways of calling those
+    /// that pay at least `subsidy_floor`, and whether the memory left ran out before the last of
+    /// them.
     fn routes(
         &self,
         profile: usize,
         source: &Candidates,
         runnable: Runnable<'_>,
+        subsidy_floor: i32,
         path_hex: &[usize],
     ) -> (Vec<Choice>, bool) {
         let network = self.network;
@@ -688,6 +736,9 @@ impl<'a> Fleet<'a> {
             fleet.hex_subsidy > 0 || fleet.freight.is_some() && policy.offboard_distance;
         let mut routes = vec![];
         let mut left = self.budget;
+        // A route with more paying passable stops than its ways of calling can be told apart by
+        // runs as the game would call it, and the levels found are then not proved.
+        let mut unweighed = false;
         let mut stops: Vec<usize> = vec![];
         let mut hexes: Vec<usize> = vec![];
         let (leading, only) = match runnable {
@@ -710,6 +761,7 @@ impl<'a> Fleet<'a> {
             stops.clear();
             stops.extend(connections().take(1).map(|edge| edge.from));
             stops.extend(connections().map(|edge| edge.to));
+            let mut levels = None;
             let called: Vec<usize> = if train.calls_selectively() {
                 let required = |(index, &stop): (usize, &usize)| {
                     index == 0 || index == stops.len() - 1 || !train.optional(stop)
@@ -730,6 +782,10 @@ impl<'a> Fleet<'a> {
                     .map(|(_, &stop)| train.majors(&problem.stops[stop]))
                     .sum();
                 let calls = train.called(problem, &stops, cost, majors);
+                if self.minimum.is_some() {
+                    levels = train.call_levels(&stops, cost);
+                    unweighed |= levels.is_none();
+                }
                 stops
                     .iter()
                     .zip(calls)
@@ -847,15 +903,57 @@ impl<'a> Fleet<'a> {
                 subsidy,
                 passes,
                 members: vec![(profile, source_id)],
+                passed: vec![],
             };
             debug_assert!(!additive(problem) || route.add == candidate.revenue);
-            if route.bytes() > left {
-                return (routes, true);
+            let Some(levels) = levels else {
+                if route.subsidy < subsidy_floor {
+                    continue;
+                }
+                if route.bytes() > left {
+                    return (routes, true);
+                }
+                left -= route.bytes();
+                routes.push(route);
+                continue;
+            };
+            // Each way of calling at the passable stops is a choice of its own, on the same
+            // track; what the stops it must call at pay is the same in each.
+            let passable =
+                |stop: &usize| stops[1..stops.len() - 1].contains(stop) && train.optional(*stop);
+            let (required_add, required_subsidy) = called
+                .iter()
+                .filter(|stop| !passable(stop))
+                .fold((0, 0), |(add, subsidy), &stop| {
+                    let paid = train.subsidy(stop);
+                    (add + train.revenues[stop] + paid, subsidy + paid)
+                });
+            debug_assert_eq!(
+                levels
+                    .iter()
+                    .map(|level| level.1)
+                    .max()
+                    .map(|most| required_add + most),
+                Some(route.add)
+            );
+            for (subsidy, value, passed) in levels {
+                if required_subsidy + subsidy < subsidy_floor {
+                    continue;
+                }
+                let way = Choice {
+                    add: required_add + value,
+                    subsidy: required_subsidy + subsidy,
+                    passed,
+                    ..route.clone()
+                };
+                if way.bytes() > left {
+                    return (routes, true);
+                }
+                left -= way.bytes();
+                routes.push(way);
             }
-            left -= route.bytes();
-            routes.push(route);
         }
-        (routes, false)
+        (routes, unweighed)
     }
 
     /// The item that pays for the distance between the payment groups `a` and `z`.
@@ -896,6 +994,7 @@ impl<'a> Fleet<'a> {
             subsidy: 0,
             passes: 0,
             members: vec![],
+            passed: vec![],
         };
         let pays = ends.map(|(profile, end)| {
             (
@@ -1134,6 +1233,7 @@ impl<'a> Fleet<'a> {
                 subsidy: 0,
                 passes: 0,
                 members: vec![],
+                passed: vec![],
             });
         }
         let class = self.classes.len();
@@ -1299,9 +1399,10 @@ impl<'a> Fleet<'a> {
         } = search;
         self.expansions += expansions;
         self.exhausted |= exhausted;
-        if let Some((score, best)) = found {
-            self.score = score;
-            self.best = best;
+        if let Some(found) = found {
+            self.score = found.score;
+            self.best = found.members;
+            self.best_passed = found.passed;
         }
     }
 }
@@ -1391,7 +1492,21 @@ struct Search<'s> {
     barred: Vec<Vec<bool>>,
     /// The score to beat.
     total: i32,
-    found: Option<(Score, Vec<(usize, usize)>)>,
+    /// The least subsidy a fleet's stops must pay, what the choices taken pay, and the most any
+    /// choice of each slot does.
+    need: i32,
+    subsidy: i32,
+    most: Vec<i32>,
+    /// Where a floor asks for subsidy, by depth and by the subsidy still wanted, the most the
+    /// units from that depth on could add while paying it: each unit's best choice paying each
+    /// amount, or none, their track and blocked passes left out. `i32::MIN` where they cannot
+    /// pay it; empty where the floor is too high to tabulate.
+    paying: Vec<Vec<i32>>,
+    /// Where a floor asks for subsidy, by slot, its choices by what they pay, the most first,
+    /// each as (worth, choice) the most valuable first: the last unit looks only at those paying
+    /// what is still wanted.
+    by_subsidy: Vec<Groups>,
+    found: Option<Found>,
     deadline: f64,
     expansions: u64,
     exhausted: bool,
@@ -1399,6 +1514,73 @@ struct Search<'s> {
     /// exist, and whether one could.
     relaxed: bool,
     beaten: bool,
+}
+
+/// The most subsidy floor tabulated, past which the search bounds a fleet's subsidy by each
+/// unit's most alone.
+const PAYING_TABLE_LIMIT: i32 = 4096;
+
+/// For a search under a subsidy floor, by depth and by the subsidy still wanted up to the floor,
+/// the most the units from that depth on could add while paying it, their track and blocked
+/// passes left out: each takes the best choice paying each amount it can, or none. Empty without
+/// a floor, or with one too high to tabulate.
+fn paying_table(fleet: &Fleet<'_>, units: &[usize], slots: &[usize]) -> Vec<Vec<i32>> {
+    let need = fleet.minimum.unwrap_or(0);
+    if need <= 0 || need > PAYING_TABLE_LIMIT {
+        return vec![];
+    }
+    let need = need as usize;
+    let mut table = vec![vec![i32::MIN; need + 1]; units.len() + 1];
+    table[units.len()][0] = 0;
+    for depth in (0..units.len()).rev() {
+        // The most a choice paying each amount is worth.
+        let mut by_subsidy: Vec<(usize, i32)> = vec![];
+        for choice in &fleet.classes[slots[units[depth]]] {
+            let paid = choice.subsidy.max(0) as usize;
+            match by_subsidy.iter_mut().find(|(amount, _)| *amount == paid) {
+                Some((_, worth)) => *worth = (*worth).max(choice.weight()),
+                None => by_subsidy.push((paid, choice.weight())),
+            }
+        }
+        for wanted in 0..=need {
+            let mut most = table[depth + 1][wanted];
+            for &(paid, worth) in &by_subsidy {
+                let rest = table[depth + 1][wanted.saturating_sub(paid)];
+                if rest != i32::MIN {
+                    most = most.max(worth.saturating_add(rest));
+                }
+            }
+            table[depth][wanted] = most;
+        }
+    }
+    table
+}
+
+/// A class's choices by what they pay the treasury, the most first, each as (worth, choice) the
+/// most valuable first.
+type Groups = Vec<(i32, Vec<(i32, u32)>)>;
+
+fn by_subsidy(class: &[Choice]) -> Groups {
+    let mut groups: Vec<(i32, Vec<(i32, u32)>)> = vec![];
+    for (option, choice) in class.iter().enumerate() {
+        let entry = (choice.weight(), option as u32);
+        match groups.iter_mut().find(|(paid, _)| *paid == choice.subsidy) {
+            Some((_, options)) => options.push(entry),
+            None => groups.push((choice.subsidy, vec![entry])),
+        }
+    }
+    groups.sort_unstable_by_key(|&(paid, _)| std::cmp::Reverse(paid));
+    for (_, options) in &mut groups {
+        options.sort_unstable_by(|a, b| b.cmp(a));
+    }
+    groups
+}
+
+/// A fleet a search found: its score, its routes, and the stops each passes.
+struct Found {
+    score: Score,
+    members: Vec<(usize, usize)>,
+    passed: Vec<Vec<usize>>,
 }
 
 impl<'s> Search<'s> {
@@ -1472,6 +1654,27 @@ impl<'s> Search<'s> {
                 .map(|&class| vec![false; fleet.classes[class].len()])
                 .collect(),
             total: fleet.score.total(),
+            need: fleet.minimum.unwrap_or(0),
+            subsidy: 0,
+            most: slots
+                .iter()
+                .map(|&class| {
+                    fleet.classes[class]
+                        .iter()
+                        .map(|choice| choice.subsidy)
+                        .max()
+                        .unwrap_or(0)
+                })
+                .collect(),
+            paying: paying_table(fleet, &units, &slots),
+            by_subsidy: if fleet.minimum.is_some_and(|need| need > 0) {
+                slots
+                    .iter()
+                    .map(|&class| by_subsidy(&fleet.classes[class]))
+                    .collect()
+            } else {
+                vec![]
+            },
             found: None,
             deadline: fleet.deadline,
             expansions: 0,
@@ -1480,6 +1683,27 @@ impl<'s> Search<'s> {
             beaten: false,
             units,
             slots,
+        }
+    }
+
+    /// The most the units from `depth` on could add once the choices taken pay `subsidy`:
+    /// `i32::MIN` where they cannot make up the floor, and `i32::MAX` where it is not tabulated.
+    fn paying(&self, depth: usize, subsidy: i32) -> i32 {
+        if self.paying.is_empty() {
+            return i32::MAX;
+        }
+        self.paying[depth][(self.need - subsidy).max(0) as usize]
+    }
+
+    /// Whether the units from `depth` on could pay what the floor still asks and lift the fleet
+    /// above the score to beat, its value being `value` once the choices taken pay `subsidy`.
+    fn could_pay(&self, depth: usize, value: i32, subsidy: i32) -> bool {
+        match self.paying(depth, subsidy) {
+            i32::MIN => false,
+            i32::MAX => true,
+            rest => {
+                i64::from(value) + i64::from(self.slack) + i64::from(rest) > i64::from(self.total)
+            }
         }
     }
 
@@ -1509,6 +1733,7 @@ impl<'s> Search<'s> {
 
     fn take(&mut self, choice: &Choice) {
         self.value += choice.add;
+        self.subsidy += choice.subsidy;
         self.passes += choice.passes;
         for &(item, amount) in &choice.cover {
             let paid = self.paid[item];
@@ -1530,6 +1755,7 @@ impl<'s> Search<'s> {
             *used &= !resources;
         }
         self.passes -= choice.passes;
+        self.subsidy -= choice.subsidy;
         self.value = value;
         self.slack = slack;
     }
@@ -1604,6 +1830,7 @@ impl<'s> Search<'s> {
         self.paid.fill(0);
         self.used.fill(0);
         self.passes = 0;
+        self.subsidy = 0;
         self.trail.clear();
         self.chosen.fill(None);
         self.value = 0;
@@ -1685,7 +1912,11 @@ impl<'s> Search<'s> {
         // The last unit takes its choices from the list above it: those gains are from before the
         // unit above chose, so they only overstate, and most are never looked at.
         let last = depth + 1 == count;
-        let from = if last && depth > 0 {
+        // Under a subsidy floor the last unit looks only at the choices paying what is wanted.
+        let grouped = last && !self.by_subsidy.is_empty();
+        let from = if grouped {
+            depth
+        } else if last && depth > 0 {
             depth - 1
         } else if self.refresh(depth) {
             depth
@@ -1699,16 +1930,41 @@ impl<'s> Search<'s> {
             .iter()
             .map(|&slot| self.tops[depth][slot])
             .sum();
+        // The most subsidy the units after this one could add, where a floor asks for some.
+        let subsidy_after: i32 = if self.need > 0 {
+            self.units[depth + 1..]
+                .iter()
+                .map(|&slot| self.most[slot])
+                .sum()
+        } else {
+            0
+        };
+        if self.subsidy + self.most[slot] + subsidy_after < self.need
+            || !self.could_pay(depth, self.value, self.subsidy)
+        {
+            return;
+        }
         let mut tried = vec![];
         let mut explored = false;
-        for index in 0..self.lists[from][slot].len() {
+        if grouped {
+            explored = self.walk_paying(depth, slot);
+        }
+        for index in 0..if grouped {
+            0
+        } else {
+            self.lists[from][slot].len()
+        } {
             let (gain, option) = self.lists[from][slot][index];
             if self.value + self.slack + gain + after <= self.total {
                 break;
             }
             let option = option as usize;
             let choice = &class[option];
-            if self.barred[slot][option] || !self.fits(choice) {
+            if self.barred[slot][option]
+                || !self.fits(choice)
+                || self.subsidy + choice.subsidy + subsidy_after < self.need
+                || !self.could_pay(depth + 1, self.value + gain, self.subsidy + choice.subsidy)
+            {
                 continue;
             }
             let (mark, value, slack) = (self.trail.len(), self.value, self.slack);
@@ -1735,12 +1991,54 @@ impl<'s> Search<'s> {
         if (!explored || self.contended)
             && !self.exhausted
             && self.value + self.slack + after > self.total
+            && self.subsidy + subsidy_after >= self.need
+            && self.could_pay(depth + 1, self.value, self.subsidy)
         {
             self.walk(depth + 1);
         }
         for option in tried {
             self.barred[slot][option] = false;
         }
+    }
+
+    /// Takes, as the last unit, each choice of the slot that pays what the floor still wants
+    /// and could lift the fleet above the score to beat; whether any was taken.
+    fn walk_paying(&mut self, depth: usize, slot: usize) -> bool {
+        let classes = self.classes;
+        let class = &classes[self.slots[slot]];
+        let groups = std::mem::take(&mut self.by_subsidy[slot]);
+        let wanted = self.need - self.subsidy;
+        let mut explored = false;
+        'groups: for (paid, options) in &groups {
+            if *paid < wanted {
+                break;
+            }
+            for &(worth, option) in options {
+                // A choice's worth is at least what it adds, and the rest are worth less.
+                if self.value + self.slack + worth <= self.total {
+                    break;
+                }
+                let option = option as usize;
+                let choice = &class[option];
+                if self.barred[slot][option] || !self.fits(choice) {
+                    continue;
+                }
+                let (mark, value, slack) = (self.trail.len(), self.value, self.slack);
+                self.take(choice);
+                if self.value > self.total {
+                    self.chosen[depth] = Some(option);
+                    self.walk(depth + 1);
+                    self.chosen[depth] = None;
+                    explored = true;
+                }
+                self.release(choice, mark, value, slack);
+                if self.exhausted {
+                    break 'groups;
+                }
+            }
+        }
+        self.by_subsidy[slot] = groups;
+        explored
     }
 
     /// Scores the choices taken as a fleet, or the parts of them that hold together as one.
@@ -1829,18 +2127,26 @@ impl<'s> Search<'s> {
                 }
             }
         }
+        if stop_subsidy < self.need {
+            return;
+        }
         if total > self.total {
             let subsidy = paid[self.hexes..self.pairs].iter().sum::<i32>() + stop_subsidy;
             self.total = total;
-            self.found = Some((
-                Score {
+            self.found = Some(Found {
+                score: Score {
                     revenue: total - subsidy,
                     subsidy,
                 },
-                kept.iter()
+                members: kept
+                    .iter()
                     .flat_map(|choice| choice.members.iter().copied())
                     .collect(),
-            ));
+                passed: kept
+                    .iter()
+                    .flat_map(|choice| choice.members.iter().map(|_| choice.passed.clone()))
+                    .collect(),
+            });
         }
     }
 }
@@ -1852,6 +2158,19 @@ const FIRST_LEADING: usize = 4;
 const LEADING_GROWTH: usize = 4;
 const LEADING_REACH: usize = 16;
 
+/// A fleet's best run: what it earns, its routes, whether the search for it finished, whether
+/// memory cut it or the listings short of what a better fleet could run, the search's expansions
+/// and each train's count of choices.
+pub(super) struct Run {
+    pub(super) revenue: i32,
+    pub(super) subsidy: i32,
+    pub(super) routes: Vec<Route>,
+    pub(super) finished: bool,
+    pub(super) limited: bool,
+    pub(super) expansions: u64,
+    pub(super) counts: Vec<usize>,
+}
+
 /// The best fleet of the trains' candidates, each train's listed the most valuable first.
 /// `kept_above` is, by train, what its listing kept only the routes worth more than, if memory
 /// made it drop any: whether a better fleet could need those decides whether the answer stands.
@@ -1861,114 +2180,303 @@ pub(super) fn solve(
     kept_above: &[Option<i32>],
     deadline: f64,
     memory_budget: usize,
-) -> (i32, i32, Vec<Route>, bool, bool, u64, Vec<usize>) {
-    // An additive fleet better than one found needs of each train a route worth more than that
-    // fleet less the other trains' best routes: no train's lesser routes are looked at before a
-    // fleet is found that could need them.
-    let additive = additive(network.problem);
-    let best = |list: &Rc<Candidates>| {
-        list.first()
-            .map_or(0, |best| i64::from(best.revenue.max(0)))
-    };
-    let most: i64 = candidates.iter().map(best).sum();
-    let floor = |train: usize, score: i32| i64::from(score) - (most - best(&candidates[train]));
-    let needed = |train: usize, score: i32| {
-        let floor = floor(train, score);
-        candidates[train].partition_point(|candidate| i64::from(candidate.revenue) > floor)
-    };
-    debug_assert!(candidates.iter().all(|list| {
-        !additive || list.is_sorted_by(|better, lesser| better.revenue >= lesser.revenue)
-    }));
-    let mut leading: Vec<usize> = if additive {
-        candidates
-            .iter()
-            .map(|list| list.len().min(FIRST_LEADING))
-            .collect()
-    } else {
-        vec![]
-    };
-    let mut expansions = 0;
-    let mut fleet = loop {
-        let mut fleet = Fleet::new(
+) -> Run {
+    Selector::new(
+        network,
+        candidates,
+        kept_above,
+        false,
+        deadline,
+        memory_budget,
+    )
+    .best(None)
+}
+
+/// Every subsidy level of an additive fleet: the run earning most revenue, then each earning
+/// most revenue with more subsidy than the last, the ε-constraint method on revenue and subsidy.
+/// The listings are made once and each level is a selection among them, from choices kept from
+/// one level to the next. Ends where no run has more subsidy, or once a level's search does not
+/// finish; the second is then reported as unfinished.
+pub(super) fn levels(
+    network: Network<'_>,
+    candidates: &[Rc<Candidates>],
+    kept_above: &[Option<i32>],
+    deadline: f64,
+    memory_budget: usize,
+) -> (Vec<Run>, bool) {
+    let mut selector = Selector::new(
+        network,
+        candidates,
+        kept_above,
+        true,
+        deadline,
+        memory_budget,
+    );
+    let mut runs: Vec<Run> = vec![];
+    let mut need = 0;
+    loop {
+        // No fleet pays more than its trains' best-paying routes together.
+        if need > 0 && selector.subsidies.iter().sum::<i32>() < need {
+            return (runs, true);
+        }
+        let run = selector.best(Some(need));
+        let settled = run.finished && !run.limited;
+        if need > 0 && run.routes.is_empty() {
+            return (runs, settled);
+        }
+        assert!(
+            run.subsidy >= need,
+            "a level's run pays the subsidy asked for"
+        );
+        need = run.subsidy + 1;
+        runs.push(run);
+        if !settled {
+            return (runs, false);
+        }
+    }
+}
+
+/// The selection of a fleet among the trains' candidates. An additive fleet's is first made
+/// among each train's most valuable routes, and among more of them only as a better fleet could
+/// need them; asked for subsidy levels, among those too that pay enough, and the choices made are
+/// kept for the next level while it needs no more routes.
+struct Selector<'a, 'c> {
+    network: Network<'a>,
+    candidates: &'c [Rc<Candidates>],
+    kept_above: &'c [Option<i32>],
+    deadline: f64,
+    memory_budget: usize,
+    additive: bool,
+    /// By train, how many of its routes the selection is made among, where the fleet is additive.
+    leading: Vec<usize>,
+    /// By train, at least the most subsidy any of its routes pays, where levels are asked for.
+    subsidies: Vec<i32>,
+    fleet: Option<Fleet<'a>>,
+    expansions: u64,
+}
+
+impl<'a, 'c> Selector<'a, 'c> {
+    fn new(
+        network: Network<'a>,
+        candidates: &'c [Rc<Candidates>],
+        kept_above: &'c [Option<i32>],
+        levels: bool,
+        deadline: f64,
+        memory_budget: usize,
+    ) -> Self {
+        let additive = additive(network.problem);
+        debug_assert!(candidates.iter().all(|list| {
+            !additive || list.is_sorted_by(|better, lesser| better.revenue >= lesser.revenue)
+        }));
+        let leading = if additive {
+            candidates
+                .iter()
+                .map(|list| list.len().min(FIRST_LEADING))
+                .collect()
+        } else {
+            vec![]
+        };
+        let subsidies = if levels {
+            (0..candidates.len())
+                .map(|train| most_subsidy(network, train, &candidates[train]))
+                .collect()
+        } else {
+            vec![]
+        };
+        Self {
             network,
             candidates,
-            Runnable::Leading(&leading),
+            kept_above,
             deadline,
             memory_budget,
-        );
-        fleet.run();
-        fleet.expansions += expansions;
-        expansions = fleet.expansions;
-        let needed: Vec<usize> = (0..leading.len())
-            .map(|train| needed(train, fleet.score.total()))
-            .collect();
-        let searched = |(needed, leading): (&usize, &usize)| needed <= leading;
-        if fleet.exhausted || fleet.limited || needed.iter().zip(&leading).all(searched) {
-            break fleet;
+            additive,
+            leading,
+            subsidies,
+            fleet: None,
+            expansions: 0,
         }
-        let within_reach =
-            needed.iter().sum::<usize>() <= LEADING_REACH * leading.iter().sum::<usize>();
-        for (leading, needed) in leading.iter_mut().zip(needed) {
-            *leading = if within_reach {
-                needed.max(*leading)
-            } else {
-                *leading * LEADING_GROWTH
+    }
+
+    /// What the train's best route is worth, or nothing when it has none.
+    fn best_route(&self, train: usize) -> i64 {
+        self.candidates[train]
+            .first()
+            .map_or(0, |best| i64::from(best.revenue.max(0)))
+    }
+
+    /// An additive fleet better than `score` needs of the train a route worth more than that
+    /// fleet less the other trains' best routes.
+    fn floor(&self, train: usize, score: i32) -> i64 {
+        let most: i64 = (0..self.candidates.len())
+            .map(|train| self.best_route(train))
+            .sum();
+        i64::from(score) - (most - self.best_route(train))
+    }
+
+    /// By train, the least subsidy a route of a fleet paying `need` pays: `need` less what the
+    /// other trains' routes could pay at most.
+    fn subsidy_floors(&self, need: i32) -> Vec<i32> {
+        let most: i32 = self.subsidies.iter().sum();
+        self.subsidies
+            .iter()
+            .map(|&own| need - (most - own))
+            .collect()
+    }
+
+    /// The best fleet, or the best paying at least `minimum` in subsidy.
+    fn best(&mut self, minimum: Option<i32>) -> Run {
+        let network = self.network;
+        let floors = minimum.map_or(vec![], |need| self.subsidy_floors(need));
+        let fleet = loop {
+            let mut fleet = match self.fleet.take() {
+                Some(mut fleet) => {
+                    fleet.restart(minimum);
+                    fleet
+                }
+                None => Fleet::new(
+                    network,
+                    self.candidates,
+                    Runnable::Leading(&self.leading),
+                    minimum,
+                    &floors,
+                    self.deadline,
+                    self.memory_budget,
+                ),
             };
+            fleet.run();
+            self.expansions += fleet.expansions;
+            fleet.expansions = 0;
+            let score = fleet.score.total();
+            let needed: Vec<usize> = (0..self.leading.len())
+                .map(|train| {
+                    let floor = self.floor(train, score);
+                    self.candidates[train]
+                        .partition_point(|candidate| i64::from(candidate.revenue) > floor)
+                })
+                .collect();
+            let searched = needed
+                .iter()
+                .zip(&self.leading)
+                .all(|(needed, leading)| needed <= leading);
+            if fleet.exhausted || fleet.limited || searched {
+                break fleet;
+            }
+            let within_reach =
+                needed.iter().sum::<usize>() <= LEADING_REACH * self.leading.iter().sum::<usize>();
+            for (leading, needed) in self.leading.iter_mut().zip(needed) {
+                *leading = if within_reach {
+                    needed.max(*leading)
+                } else {
+                    *leading * LEADING_GROWTH
+                };
+            }
+        };
+        // A listing that kept only its better routes dropped none a better fleet could run when
+        // those begin above what it kept.
+        let score = fleet.score.total();
+        let mut limited = fleet.limited;
+        if self.additive {
+            limited |= (0..self.candidates.len()).any(|train| {
+                self.kept_above[train]
+                    .is_some_and(|kept| self.floor(train, score) < i64::from(kept))
+            });
+        } else {
+            limited |= self.kept_above.iter().any(Option::is_some);
         }
-    };
-    // A listing that kept only its better routes dropped none a better fleet could run when
-    // those begin above what it kept.
-    if additive {
-        fleet.limited |= (0..candidates.len()).any(|train| {
-            kept_above[train]
-                .is_some_and(|kept| floor(train, fleet.score.total()) < i64::from(kept))
-        });
-    } else {
-        fleet.limited |= kept_above.iter().any(Option::is_some);
-    }
-    // A search cut short scored its routes the way it came to them, and the same routes can be
-    // worth more paid at other stops or chained another way. They are few, so a search of those
-    // alone runs to its end, and the fleet is then worth what the game will pay for it.
-    if (fleet.exhausted || fleet.limited) && !fleet.best.is_empty() {
-        let mut settled = Fleet::new(
-            network,
-            candidates,
-            Runnable::Only(&fleet.best),
-            f64::INFINITY,
-            memory_budget,
-        );
-        settled.run();
-        fleet.expansions += settled.expansions;
-        if settled.score.total() > fleet.score.total() {
-            fleet.best = settled.best;
-            fleet.score = settled.score;
+        // A search cut short scored its routes the way it came to them, and the same routes can be
+        // worth more paid at other stops or chained another way. They are few, so a search of those
+        // alone runs to its end, and the fleet is then worth what the game will pay for it.
+        let (mut score, mut best, mut best_passed) =
+            (fleet.score, fleet.best.clone(), fleet.best_passed.clone());
+        if (fleet.exhausted || limited) && !best.is_empty() {
+            let mut settled = Fleet::new(
+                network,
+                self.candidates,
+                Runnable::Only(&best),
+                minimum,
+                &[],
+                f64::INFINITY,
+                self.memory_budget,
+            );
+            settled.run();
+            self.expansions += settled.expansions;
+            if settled.score.total() > score.total() {
+                (score, best, best_passed) = (settled.score, settled.best, settled.best_passed);
+            }
         }
-    }
-    let mut assigned = vec![0; fleet.profiles.len()];
-    let mut routes = vec![];
-    fleet.best.sort_unstable();
-    for &(profile, source) in &fleet.best {
-        let trains = &fleet.profiles[profile];
-        let train = trains[assigned[profile]];
-        assigned[profile] += 1;
-        routes.push(candidates[trains[0]].route(source, train, network));
-    }
-    routes.sort_unstable_by_key(|route| route.train);
-    let mut counts = vec![0; candidates.len()];
-    for (profile, trains) in fleet.profiles.iter().enumerate() {
-        for &train in trains {
-            counts[train] = fleet.classes[profile].len();
+        let mut assigned = vec![0; fleet.profiles.len()];
+        let mut routes = vec![];
+        let mut members: Vec<_> = best.into_iter().zip(best_passed).collect();
+        members.sort_unstable();
+        for ((profile, source), passed) in members {
+            let trains = &fleet.profiles[profile];
+            let train = trains[assigned[profile]];
+            assigned[profile] += 1;
+            routes.push(Route {
+                passed,
+                ..self.candidates[trains[0]].route(source, train, network)
+            });
         }
+        routes.sort_unstable_by_key(|route| route.train);
+        let mut counts = vec![0; self.candidates.len()];
+        for (profile, trains) in fleet.profiles.iter().enumerate() {
+            for &train in trains {
+                counts[train] = fleet.classes[profile].len();
+            }
+        }
+        let run = Run {
+            revenue: score.revenue,
+            subsidy: score.subsidy,
+            routes,
+            finished: !fleet.exhausted,
+            limited,
+            expansions: std::mem::take(&mut self.expansions),
+            counts,
+        };
+        // The next level asks the same of more routes or of the same ones, and takes these
+        // choices up again unless more routes are needed.
+        if minimum.is_some() && !fleet.exhausted {
+            self.fleet = Some(fleet);
+        }
+        run
     }
-    (
-        fleet.score.revenue,
-        fleet.score.subsidy,
-        routes,
-        !fleet.exhausted,
-        fleet.limited,
-        fleet.expansions,
-        counts,
-    )
+}
+
+/// At least the most subsidy any of the train's candidates pays: what the stops it must call at
+/// pay, and the best-paying of its passable stops for which its distance leaves room.
+fn most_subsidy(network: Network<'_>, train: usize, source: &Candidates) -> i32 {
+    let problem = network.problem;
+    let train = &problem.trains[train];
+    let mut stops: Vec<usize> = vec![];
+    let mut passable: Vec<i32> = vec![];
+    let mut most = 0;
+    for candidate in source.iter() {
+        let connections = || {
+            source
+                .connection_ids(candidate)
+                .map(|id| &network.connections[id])
+        };
+        stops.clear();
+        stops.extend(connections().take(1).map(|edge| edge.from));
+        stops.extend(connections().map(|edge| edge.to));
+        let last = stops.len() - 1;
+        let mut cost: u32 = connections().map(|edge| train.crossing_cost(edge)).sum();
+        let mut subsidy = 0;
+        passable.clear();
+        for (index, &stop) in stops.iter().enumerate() {
+            if index == 0 || index == last || !train.optional(stop) {
+                cost += train.visit_costs[stop];
+                subsidy += train.subsidy(stop);
+            } else if train.subsidy(stop) > 0 {
+                passable.push(train.subsidy(stop));
+            }
+        }
+        passable.sort_unstable_by(|a, b| b.cmp(a));
+        let room = train.distance.saturating_sub(cost) as usize;
+        subsidy += passable.iter().take(room).sum::<i32>();
+        most = most.max(subsidy);
+    }
+    most
 }
 
 #[cfg(test)]
@@ -2081,16 +2589,16 @@ mod tests {
         let candidates: Vec<_> = (0..lone + 2)
             .map(|train| listed(network, &[(train.saturating_sub(1), 0)]))
             .collect();
-        let (revenue, subsidy, routes, proved, ..) = solve(
+        let run = solve(
             network,
             &candidates,
             &vec![None; lone + 2],
             -1.0,
             usize::MAX,
         );
-        assert!(!proved);
-        assert_eq!(routes.len(), lone + 2);
-        assert_eq!((revenue, subsidy), (lone as i32 * 200 + 90, 0));
+        assert!(!run.finished);
+        assert_eq!(run.routes.len(), lone + 2);
+        assert_eq!((run.revenue, run.subsidy), (lone as i32 * 200 + 90, 0));
     }
 
     #[test]
@@ -2124,15 +2632,18 @@ mod tests {
             ([Some(61), None], true),
             ([None, Some(51)], true),
         ] {
-            let (revenue, _, routes, proved, limited, ..) = solve(
+            let run = solve(
                 network,
                 &candidates,
                 &listed_above,
                 f64::INFINITY,
                 usize::MAX,
             );
-            assert_eq!((revenue, routes.len(), proved), (150, 2, true));
-            assert_eq!(limited, cut, "{listed_above:?}");
+            assert_eq!(
+                (run.revenue, run.routes.len(), run.finished),
+                (150, 2, true)
+            );
+            assert_eq!(run.limited, cut, "{listed_above:?}");
         }
     }
 }
