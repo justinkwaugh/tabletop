@@ -31,14 +31,17 @@
     const view = $derived(session.view)
     const layout = $derived(animator.layout)
 
-    // Still pieces far first; pieces in flight over everything, so they pass over what they cross.
-    const pieces: DrawnPiece[] = $derived.by(() => {
-        const all = [...animator.pieces.values()]
-        return [
-            ...drawOrder(all.filter((drawn) => !animator.flying.has(drawn.piece))),
-            ...drawOrder(all.filter((drawn) => animator.flying.has(drawn.piece)))
-        ]
-    })
+    // Still pieces far first; pieces in flight over everything, the Bank's counts too, so they pass
+    // over what they cross.
+    const stillPieces: DrawnPiece[] = $derived(
+        drawOrder(
+            [...animator.pieces.values()].filter((drawn) => !animator.flying.has(drawn.piece))
+        )
+    )
+    const flyingPieces: DrawnPiece[] = $derived(
+        drawOrder([...animator.pieces.values()].filter((drawn) => animator.flying.has(drawn.piece)))
+    )
+    const pieces: DrawnPiece[] = $derived([...stillPieces, ...flyingPieces])
 
     // On a stack's near right corner, where it covers least of the pieces.
     const cornerOf = (x: number, y: number, size: PyramidSize) => {
@@ -234,6 +237,14 @@
     )
 </script>
 
+{#snippet piece(drawn: DrawnPiece)}
+    <g transform={at(drawn.x, drawn.y)}>
+        <g {@attach animator.part(drawn.piece, 'body')}>
+            <Pyramid color={drawn.color} size={drawn.size} pose={drawn.pose} {view} />
+        </g>
+    </g>
+{/snippet}
+
 <div class="tap-off" role="presentation" onclick={tapOff}>
     <svg
         {@attach animator.attach}
@@ -392,13 +403,9 @@
             {/each}
         </g>
 
-        <!-- The pieces. -->
-        {#each pieces as drawn (drawn.piece)}
-            <g transform={at(drawn.x, drawn.y)}>
-                <g {@attach animator.part(drawn.piece, 'body')}>
-                    <Pyramid color={drawn.color} size={drawn.size} pose={drawn.pose} {view} />
-                </g>
-            </g>
+        <!-- The pieces standing still. -->
+        {#each stillPieces as drawn (drawn.piece)}
+            {@render piece(drawn)}
         {/each}
 
         <!-- How many stand in each of the Bank's towers, moving with the Bank. -->
@@ -421,6 +428,11 @@
                 <circle r="8.5" stroke={PLASTIC_INK[stack.color]}></circle>
                 <text dy="3.85" text-anchor="middle" font-size="11">{stack.count}</text>
             </g>
+        {/each}
+
+        <!-- The pieces in flight. -->
+        {#each flyingPieces as drawn (drawn.piece)}
+            {@render piece(drawn)}
         {/each}
 
         <!-- Hit areas over the pieces, nearest last so it takes the overlap. -->
