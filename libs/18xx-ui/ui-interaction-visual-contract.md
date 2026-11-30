@@ -1793,17 +1793,18 @@ popover over the panel, below the button where there is more room and above it o
 the list takes no room in the panel however long it runs. The popover is a menu
 (`role="menu"`) of one row per level, each a `menuitemradio`: the count the title names
 (halts), the revenue, the subsidy, and what it costs against the best run in all: "Best"
-with that total, "Same", or "£10 less". The first row earns most revenue and each next one
-most revenue with more subsidy than the last; the shown run's row is checked, marked ✓ and
-bold, and the menu opens with focus on it; arrow keys, Home and End move between rows, Enter
-or a tap chooses, and Escape closes. The button says "Choose a level" for a drawn run that
-is none of them. Choosing a row closes the popover and draws that level's run, its routes
-and the stops they pass, as the drawing, so one Undo drops it and the best run shows again,
-as does choosing the best run's row; the pass switches then refine it. A position with one
-level shows no list. A level the search could not prove says "best found", and a list the
-search could not finish, for time or memory, says a run paying more may exist. The levels
-come from a second request to the table's solver worker, sent after the best run's and
-dropped with it on a visible-state change; a failed one leaves the list out.
+with that total, "Same", "£10 less", or "£10 more" where the best run was not proved. The
+first row earns most revenue and each next one most revenue with more subsidy than the last;
+the shown run's row is checked, marked ✓ and bold, and the menu opens with focus on it;
+arrow keys, Home and End move between rows, Enter or a tap chooses, and Escape closes. The
+button says "Choose a level" for a drawn run that is none of them. Choosing a row closes the
+popover and draws that level's run, its routes and the stops they pass, as the drawing, so
+one Undo drops it and the best run shows again, as does choosing the best run's row; the
+pass switches then refine it. A position with one level shows no list. A level the search
+could not prove says "best found", and a list the search could not finish, for time or
+memory, says a run paying more may exist. The levels come from a second request to the
+table's solver worker, sent after the best run's and dropped with it on a visible-state
+change; a failed one leaves the list out.
 
 Where routes share a piece of track (1862 trains may share), the piece splits into
 one narrower lane per route across a band a little wider than one route, lanes

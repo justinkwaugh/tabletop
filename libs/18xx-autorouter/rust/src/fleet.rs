@@ -338,11 +338,11 @@ struct Choice {
 /// (bit `i` for the `i`th of `Train::passable`). The route's own choice is kept once for all its
 /// ways, which is what lets a long listing's ways fit the memory.
 #[derive(Clone, Copy)]
-struct Way {
-    add: i32,
-    subsidy: i32,
-    choice: u32,
-    passed: u64,
+pub(super) struct Way {
+    pub(super) add: i32,
+    pub(super) subsidy: i32,
+    pub(super) choice: u32,
+    pub(super) passed: u64,
 }
 
 /// The memory a way takes beside its route's choice.
@@ -365,11 +365,10 @@ impl Choice {
     }
 
     /// Whether running `self` in place of `other` can never score less or break a fleet: it pays
-    /// at least as much everywhere, the treasury too (which a floor on a run's subsidy weighs
-    /// apart), reaches every stop `other` connects through, and uses no track `other` leaves free.
+    /// at least as much everywhere, reaches every stop `other` connects through, and uses no
+    /// track `other` leaves free.
     fn covers(&self, other: &Choice) -> bool {
         self.add >= other.add
-            && self.subsidy >= other.subsidy
             && self.passes <= other.passes
             && self.ends == other.ends
             && (self.root || !other.root)
@@ -974,7 +973,7 @@ impl<'a> Fleet<'a> {
             debug_assert_eq!(
                 levels
                     .iter()
-                    .map(|level| level.1)
+                    .map(|way| way.add)
                     .max()
                     .map(|most| required_add + most),
                 Some(route.add)
@@ -982,11 +981,11 @@ impl<'a> Fleet<'a> {
             let index = routes.len() as u32;
             let kept: Vec<Way> = levels
                 .into_iter()
-                .map(|(subsidy, value, passed)| Way {
-                    add: required_add + value,
-                    subsidy: required_subsidy + subsidy,
+                .map(|way| Way {
+                    add: required_add + way.add,
+                    subsidy: required_subsidy + way.subsidy,
                     choice: index,
-                    passed,
+                    ..way
                 })
                 .filter(|way| way.subsidy >= subsidy_floor)
                 .collect();
@@ -1905,7 +1904,8 @@ impl<'s> Search<'s> {
             }
             let mut list = std::mem::take(&mut self.lists[depth][slot]);
             list.clear();
-            // Apart for a slot with ways and one without, so each loop is the plain one.
+            // Apart for a slot with ways and one without: a branch inside the loop made 1860's
+            // heaviest searches a third slower.
             let (choices, ways) = (self.slot_choices[slot], self.slot_ways[slot]);
             let gain = |option: usize| match ways {
                 [] => self.gain_of(&choices[option], choices[option].add),
@@ -2091,7 +2091,8 @@ impl<'s> Search<'s> {
         }
         let mut tried = vec![];
         let mut explored = false;
-        // The slot's options, loaded once: the loop takes and releases them.
+        // Loaded before the loop, which changes the search and would have them loaded again for
+        // each option.
         let (choices, ways) = (self.slot_choices[slot], self.slot_ways[slot]);
         if grouped {
             explored = self.walk_paying(depth, slot);

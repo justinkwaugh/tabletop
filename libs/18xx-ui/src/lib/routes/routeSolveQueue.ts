@@ -27,6 +27,19 @@ type Asked = {
 }
 
 const Cancelled = { error: 'The route calculation was cancelled.' } as const
+const Mismatched = { error: 'The route solver answered another question.' } as const
+
+/** The worker's answer to a request for the best run: its run, or why there is none. */
+function bestRun(response: WorkerResponse): AutoroutingResponse {
+    if (response.error !== undefined) return { error: response.error }
+    return 'result' in response && response.result ? { result: response.result } : Mismatched
+}
+
+/** The worker's answer to a request for subsidy levels: the levels, or why there are none. */
+function subsidyLevels(response: WorkerResponse): SubsidyLevelsResponse {
+    if (response.error !== undefined) return { error: response.error }
+    return 'levels' in response && response.levels ? { levels: response.levels } : Mismatched
+}
 
 // Every request is answered, in order, by one worker that is kept between them; a failed worker
 // is replaced for the next. A search under way can only be stopped with its worker, so that is
@@ -42,21 +55,22 @@ export class RouteSolveQueue {
     }
 
     ask(request: AutoroutingRequest): PendingRouteAnswer {
-        return this.enqueue<AutoroutingResponse>(request)
+        return this.enqueue(request, bestRun)
     }
 
     /** Asks for every subsidy level of the run instead of its best. */
     askLevels(request: AutoroutingRequest): PendingAnswer<SubsidyLevelsResponse> {
-        return this.enqueue<SubsidyLevelsResponse>({ ...request, subsidyLevels: true })
+        return this.enqueue({ ...request, subsidyLevels: true }, subsidyLevels)
     }
 
-    // The worker answers each request with the response of its kind, or with an error.
-    private enqueue<Response extends WorkerResponse>(
-        request: WorkerRequest
+    /** Queues the request, its answer read from the worker's by `read`. */
+    private enqueue<Response>(
+        request: WorkerRequest,
+        read: (response: WorkerResponse) => Response
     ): PendingAnswer<Response> {
         const asked: Asked = { request, settle: () => undefined, settled: false }
         const answer = new Promise<Response>((resolve) => {
-            asked.settle = (response) => resolve(response as Response)
+            asked.settle = (response) => resolve(read(response))
         })
         this.waiting.push(asked)
         this.searchNext()

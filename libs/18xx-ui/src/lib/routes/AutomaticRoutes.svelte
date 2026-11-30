@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
-    import type { PendingRouteAnswer } from './routeSolveQueue.js'
+    import type { PendingAnswer, PendingRouteAnswer } from './routeSolveQueue.js'
     import { tableRouteSolver } from './tableRouteSolver.js'
     import { passableStops, titleRunNames } from './routePresentation.js'
     import TrainRunTable from './TrainRunTable.svelte'
@@ -43,12 +43,10 @@
     })
     const levelsPresentation = $derived(session.presentation.subsidyLevels)
     function solveRoutes(_section: HTMLElement, initial: RouteSolve) {
-        let pending: { cancel(): void } | undefined
-        // A director who may draw routes is offered the run's subsidy levels once the best run is
-        // found, where the title offers them; they are not needed for the run, so a failed search
-        // only leaves them out.
+        let pending: PendingAnswer<unknown> | undefined
+        // The levels are no part of the run, so a failed search for them only leaves them out.
         function askLevels(gameState: RouteSolve['gameState'], companyId: string) {
-            if (!session.presentation.subsidyLevels || !session.routes.editable) return
+            if (!session.presentation.subsidyLevels || !session.routes.offersLevels) return
             const asked = solver.askLevels({
                 state: gameState.dehydrate(),
                 companyId,
@@ -58,18 +56,13 @@
             void asked.answer.then((response) => {
                 if (pending !== asked) return
                 pending = undefined
-                if (response.levels)
-                    session.routes.setLevels(
-                        gameState,
-                        response.levels.levels,
-                        response.levels.complete
-                    )
+                if (response.levels) session.routes.setLevels(gameState, response.levels)
             })
         }
         let asking: RouteSolve | undefined
         function start(solve: RouteSolve) {
             const { gameState, companyId } = solve
-            // The same request again leaves the answers on their way to it, the levels too.
+            // The action is updated whenever its parameter is made again, though unchanged.
             if (
                 asking?.gameState === gameState &&
                 asking.companyId === companyId &&
@@ -193,12 +186,10 @@
                 >{target.label}: {money(routes.revenueToReach)}.</small
             >{/if}
         {#if !drawn && !routes.proven}<small>Best routes found within the search time.</small>{/if}
-        <!-- One line under the buttons; its levels open over the panel, so they take no room in it. -->
-        {#if routes.levels && levelsPresentation && routes.solved}<SubsidyLevels
-                levels={routes.levels.levels}
-                complete={routes.levels.complete}
+        {#if routes.levels && levelsPresentation}<SubsidyLevels
+                found={routes.levels}
                 chosen={routes.shownLevel}
-                best={routes.solved.result}
+                compare={(result) => routes.againstBest(result)}
                 presentation={levelsPresentation}
                 subsidyName={runNames.subsidy}
                 {money}

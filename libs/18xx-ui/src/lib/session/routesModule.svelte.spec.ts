@@ -181,7 +181,7 @@ describe('RoutesModule', () => {
     })
 
     it('offers the subsidy levels of a run its director may draw, and draws the one chosen', () => {
-        const { state, session, run } = lineOfCities()
+        const { state, session, run, train } = lineOfCities()
         const module = new RoutesModule(
             session,
             () => networkRoutes,
@@ -192,19 +192,29 @@ describe('RoutesModule', () => {
         assertExists(best)
         assertExists(more)
         module.setSolved(state, best, true)
-        const levels = [
-            { result: best, exhaustive: true },
-            { result: more, exhaustive: true }
-        ]
-        module.setLevels({ ...state }, levels, true)
+        const levels = {
+            levels: [
+                { result: best, exhaustive: true },
+                { result: more, exhaustive: true }
+            ],
+            complete: true
+        }
+        module.setLevels({ ...state }, levels)
         expect(module.levels).toBeUndefined()
-        module.setLevels(state, levels, true)
+        module.setLevels(state, levels)
         expect(module.levels?.levels.map(({ result }) => result.subsidy)).toEqual([10, 50])
         expect(module.shownLevel).toBe(0)
+        expect(module.againstBest(best)).toEqual({ kind: 'best', total: 130 })
+        expect(module.againstBest(more)).toEqual({ kind: 'less', amount: 20 })
         module.useLevel(1)
         expect(module.shown).toMatchObject({ revenue: 60, subsidy: 50 })
         expect(module.shownLevel).toBe(1)
         expect(module.hasManual()).toBe(true)
+        // A run drawn on from a level is none of them.
+        module.selectTrain(train)
+        module.tap({ kind: 'node', locationId: 'a2', nodeId: 'city' })
+        expect(module.shown).toMatchObject({ revenue: 90, subsidy: 10 })
+        expect(module.shownLevel).toBeUndefined()
         // One Undo drops the drawing, and the best run shows again.
         expect(module.undo()).toBe(true)
         expect(module.shownLevel).toBe(0)
@@ -222,15 +232,18 @@ describe('RoutesModule', () => {
             () => networkRoutes,
             () => false
         )
-        fixed.setSolved(state, best, true)
-        fixed.setLevels(
-            state,
-            [
+        const two = {
+            levels: [
                 { result: best, exhaustive: true },
                 { result: best, exhaustive: true }
             ],
-            true
-        )
+            complete: true
+        }
+        // A receiver whose best run was not proved may draw it, but not run for less.
+        fixed.setSolved(state, best, false)
+        expect(fixed.editable).toBe(true)
+        fixed.setLevels(state, two)
+        expect(fixed.offersLevels).toBe(false)
         expect(fixed.levels).toBeUndefined()
         const drawn = new RoutesModule(
             session,
@@ -238,7 +251,7 @@ describe('RoutesModule', () => {
             () => true
         )
         drawn.setSolved(state, best, true)
-        drawn.setLevels(state, [{ result: best, exhaustive: true }], true)
+        drawn.setLevels(state, { levels: [{ result: best, exhaustive: true }], complete: true })
         expect(drawn.levels).toBeUndefined()
     })
 

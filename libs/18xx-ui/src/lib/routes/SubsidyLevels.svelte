@@ -1,24 +1,26 @@
 <script lang="ts">
     import type { OperatingResult } from '@tabletop/18xx'
-    import type { RunLevel } from '../session/routesModule.svelte.js'
+    import type { SubsidyLevels } from '@tabletop/18xx-autorouter'
+    import type { AgainstBest } from '../session/routesModule.svelte.js'
     import type { SubsidyLevelsPresentation } from '../session/titlePresentation.js'
     import { capitalized } from '../presentation/words.js'
-    import { popoverBelowOrAbove, type PopoverNear } from '../presentation/popoverPlacement.js'
+    import {
+        popoverBelowOrAbove,
+        type PopoverBelowOrAbove
+    } from '../presentation/popoverPlacement.js'
 
     let {
-        levels,
-        complete,
+        found,
         chosen,
-        best,
+        compare,
         presentation,
         subsidyName,
         money,
         onChoose
     }: {
-        levels: readonly RunLevel[]
-        complete: boolean
+        found: SubsidyLevels
         chosen: number | undefined
-        best: OperatingResult
+        compare: (result: OperatingResult) => AgainstBest
         presentation: SubsidyLevelsPresentation
         subsidyName: string
         money: (amount: number) => string
@@ -30,29 +32,32 @@
     let panel: HTMLDivElement | undefined = $state()
     let menu: HTMLDivElement | undefined = $state()
     let open = $state(false)
-    let bounds = $state<PopoverNear>({ left: 0, maxHeight: 0 })
-    const total = (result: OperatingResult) => result.revenue + (result.subsidy ?? 0)
-    const bestTotal = $derived(total(best))
-    const shown = $derived(chosen === undefined ? undefined : levels[chosen])
-    function againstBest(result: OperatingResult): string {
-        if (result.revenue === best.revenue && (result.subsidy ?? 0) === (best.subsidy ?? 0))
-            return `Best (${money(bestTotal)})`
-        const less = bestTotal - total(result)
-        return less ? `${money(less)} less` : 'Same'
+    let bounds = $state<PopoverBelowOrAbove>({ left: 0, maxHeight: 0 })
+    const shown = $derived(chosen === undefined ? undefined : found.levels[chosen])
+    function describe(against: AgainstBest): string {
+        switch (against.kind) {
+            case 'best':
+                return `Best (${money(against.total)})`
+            case 'same':
+                return 'Same'
+            case 'less':
+                return `${money(against.amount)} less`
+            case 'more':
+                return `${money(against.amount)} more`
+        }
     }
     function prepare(event: ToggleEvent) {
         open = event.newState === 'open'
         if (open && button) bounds = popoverBelowOrAbove(button, Width)
     }
     const items = () => [...(menu?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? [])]
-    // The menu opens on the level shown, as a menu of choices does.
     function focusChosen(event: ToggleEvent) {
         if (event.newState !== 'open') return
         items()[chosen ?? 0]?.focus()
     }
     function move(event: KeyboardEvent) {
         const all = items()
-        const at = all.indexOf(document.activeElement as HTMLElement)
+        const at = all.findIndex((item) => item === document.activeElement)
         const to =
             event.key === 'ArrowDown'
                 ? (at + 1) % all.length
@@ -74,7 +79,6 @@
     }
 </script>
 
-<!-- One line while closed; the levels open over the panel, so they take no room in it. -->
 <button
     class="summary"
     bind:this={button}
@@ -86,11 +90,10 @@
     <span class="heading">{presentation.heading}</span>
     {#if shown}
         {@const subsidy = shown.result.subsidy ?? 0}
+        {@const against = compare(shown.result)}
         <span>{presentation.count(subsidy)}</span>
         <span class="amounts">{money(shown.result.revenue)} + {money(subsidy)}</span>
-        <span class="against" class:costs={total(shown.result) < bestTotal}
-            >{againstBest(shown.result)}</span
-        >
+        <span class="against" class:costs={against.kind === 'less'}>{describe(against)}</span>
     {:else}
         <span class="amounts">Choose a level</span>
     {/if}
@@ -122,8 +125,9 @@
         tabindex="-1"
         onkeydown={move}
     >
-        {#each levels as level, index (index)}
+        {#each found.levels as level, index (index)}
             {@const subsidy = level.result.subsidy ?? 0}
+            {@const against = compare(level.result)}
             <button
                 class="row"
                 role="menuitemradio"
@@ -134,13 +138,13 @@
                     >{presentation.count(subsidy)}</span
                 ><span class="amount">{money(level.result.revenue)}</span><span class="amount"
                     >{money(subsidy)}</span
-                ><span class="against" class:costs={total(level.result) < bestTotal}
-                    >{againstBest(level.result)}{level.exhaustive ? '' : ' (best found)'}</span
+                ><span class="against" class:costs={against.kind === 'less'}
+                    >{describe(against)}{level.exhaustive ? '' : ' (best found)'}</span
                 ></button
             >
         {/each}
     </div>
-    {#if !complete}<small
+    {#if !found.complete}<small
             >The search could not finish; a run paying more {subsidyName} may exist.</small
         >{/if}
 </div>

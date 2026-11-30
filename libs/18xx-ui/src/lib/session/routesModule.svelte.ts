@@ -15,6 +15,7 @@ import { RouteEditor } from './routeEditor.svelte.js'
 import type { DrawnRunStandard } from './titlePresentation.js'
 import type { ModuleSession } from './moduleSession.js'
 import type { LocalSelection } from '@tabletop/frontend-components'
+import type { SubsidyLevels } from '@tabletop/18xx-autorouter'
 
 type RoutesState = ConstructorParameters<typeof RouteEvaluation>[0] &
     Pick<EighteenXXState, 'machineState'>
@@ -32,9 +33,14 @@ export type RoutesSession<State extends RoutesState = RoutesState> = Pick<
 export type RouteOverlay = MapRoute
 export const RunStepTimeLimitMs = 5000
 type SolvedRoutes<State> = { state: State; result: OperatingResult; exhaustive: boolean }
-/** One subsidy level's run, and whether no run paying that much subsidy earns more revenue. */
-export type RunLevel = { result: OperatingResult; exhaustive: boolean }
-type SolvedLevels<State> = { state: State; levels: readonly RunLevel[]; complete: boolean }
+type SolvedLevels<State> = { state: State; levels: SubsidyLevels }
+/** How a run compares in all with the best run found. */
+export type AgainstBest =
+    { kind: 'best'; total: number } | { kind: 'same' } | { kind: 'less' | 'more'; amount: number }
+
+const total = (result: OperatingResult) => result.revenue + (result.subsidy ?? 0)
+const sameEarnings = (a: OperatingResult, b: OperatingResult) =>
+    a.revenue === b.revenue && (a.subsidy ?? 0) === (b.subsidy ?? 0)
 
 export class RoutesModule<State extends RoutesState> implements LocalSelection {
     #solved: SolvedRoutes<State> | undefined = $state.raw()
@@ -80,26 +86,25 @@ export class RoutesModule<State extends RoutesState> implements LocalSelection {
     shown = $derived.by(() => (this.editor.draft ? this.editor.result : this.solved?.result))
     drawnReason = $derived.by(() => this.editor.evaluated?.reason)
     /**
-     * The run's subsidy levels, the least subsidy first, where the director may draw routes and
-     * there is more than one; `complete` where no run pays more subsidy than the last.
+     * Whether the run may be any of its subsidy levels: the title lets this director run for less
+     * than the most. A receiver's run that could not be proved may be drawn, but not for less.
      */
-    levels = $derived.by((): Omit<SolvedLevels<State>, 'state'> | undefined => {
-        const levels = this.#levels
-        if (!this.editable || levels?.state !== this.session.state || levels.levels.length < 2)
-            return undefined
-        return { levels: levels.levels, complete: levels.complete }
+    offersLevels = $derived.by(() => this.editable && this.titleDraws)
+    /** The run's subsidy levels where they are offered and there is more than one. */
+    levels = $derived.by((): SubsidyLevels | undefined => {
+        const found = this.#levels
+        if (!this.offersLevels || found?.state !== this.session.state) return undefined
+        return found.levels.levels.length > 1 ? found.levels : undefined
     })
     /** Whether the run's subsidy levels were found for this position, however many there are. */
     levelsFound = $derived.by(() => this.#levels?.state === this.session.state)
-    /** The level the shown run is, by what it earns and pays. */
+    /** The level the shown run is, by what it earns and pays, if it is one. */
     shownLevel = $derived.by(() => {
         const shown = this.shown
-        return this.levels?.levels.findIndex(
-            ({ result }) =>
-                !!shown &&
-                result.revenue === shown.revenue &&
-                (result.subsidy ?? 0) === (shown.subsidy ?? 0)
-        )
+        const index = shown
+            ? (this.levels?.levels.findIndex(({ result }) => sameEarnings(result, shown)) ?? -1)
+            : -1
+        return index < 0 ? undefined : index
     })
     /** The best run found, which a drawn run is held to where the title holds it so. */
     private standard = $derived.by(() =>
@@ -178,7 +183,7 @@ export class RoutesModule<State extends RoutesState> implements LocalSelection {
         assertExists(checked.result, checked.reason ?? 'Invalid automatic routes')
         this.#solved = { state, result: checked.result, exhaustive }
     }
-    setLevels(state: State, levels: readonly RunLevel[], complete: boolean) {
+    setLevels(state: State, { levels, complete }: SubsidyLevels) {
         if (state !== this.session.state || !this.canRun) return
         const companyId = state.routeStep?.companyId
         assert(companyId, 'Subsidy levels require the operating company')
@@ -187,18 +192,23 @@ export class RoutesModule<State extends RoutesState> implements LocalSelection {
             assertExists(evaluated.result, evaluated.reason ?? 'Invalid subsidy level')
             return { result: evaluated.result, exhaustive }
         })
-        this.#levels = { state, levels: checked, complete }
+        this.#levels = { state, levels: { levels: checked, complete } }
+    }
+    /** How the run compares in all with the best run found. */
+    againstBest(result: OperatingResult): AgainstBest {
+        const best = this.solved?.result
+        assert(best, 'There is no best run to compare with')
+        if (sameEarnings(result, best)) return { kind: 'best', total: total(best) }
+        const less = total(best) - total(result)
+        if (less > 0) return { kind: 'less', amount: less }
+        return less < 0 ? { kind: 'more', amount: -less } : { kind: 'same' }
     }
     /** Draws the level's run, or drops the drawing where the level is the best run found. */
     useLevel(index: number) {
         const level = this.levels?.levels[index]
         const best = this.solved?.result
-        assert(this.editable && level && best, 'Subsidy levels cannot be chosen')
-        if (
-            level.result.revenue === best.revenue &&
-            (level.result.subsidy ?? 0) === (best.subsidy ?? 0)
-        )
-            this.useBestRun()
+        assert(this.offersLevels && level && best, 'Subsidy levels cannot be chosen')
+        if (sameEarnings(level.result, best)) this.useBestRun()
         else this.editor.useRun(trainRoutesOf(level.result))
     }
     selectTrain(trainId: string) {

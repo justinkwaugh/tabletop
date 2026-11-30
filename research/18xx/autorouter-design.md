@@ -1401,6 +1401,19 @@ runs in 67 games) took more halt subsidy than the run earning most in all, and h
 (434) took less revenue than the same subsidy allowed. The run panel offers the choice as a list
 of levels; this section is how the solver finds them.
 
+### Across the family
+
+Of the researched titles, eleven pay a subsidy that depends on the run. Per stop called: 1860's
+halts, 18ESP's mines and harbours, 1837's coal mines, 18ZOO's towns. Once for a route meeting a
+condition: 1888, 18VA, 18Mag. Per run from its routes: 1822's mail, 1866. Per hex covered once
+across the fleet: 1862's Locals. Only the first kind is a sum over each route's own calls, which
+is what lets a route's ways of calling be listed apart and a floor be tracked as a sum; the
+solver refuses levels for any other fleet (`validate`), and `Autorouter.subsidyLevels` returns
+none where the rules pay a run subsidy. `TitlePresentation.subsidyLevels` names the levels in the
+title's own words, so another per-stop title opts in with its own count and heading. 1822 already
+lets a drawn run earn less where its subsidy rises (`drawnRunsEarnMost`), the same choice made
+by drawing.
+
 ### Problem class
 
 Revenue and subsidy are two objectives, and the levels are their Pareto frontier: each run
@@ -1438,8 +1451,6 @@ below it.
   leading routes than it has; and since a fleet paying £S needs of each train a route paying £S
   less the most the other trains' routes could pay, the higher levels build only the routes that
   pay enough.
-- **Domination.** One choice covers another only if it also pays the treasury at least as much.
-  Ordinary searches take the same choices as before.
 
 ### Verification
 
@@ -1447,8 +1458,7 @@ below it.
   networks (halts, small stations, station allowances, roots), and the solver's levels must equal
   its frontier; each level's routes, called as the game calls them once told the stops passed,
   must earn what the level says, and run again short of memory, every level it calls proved must
-  be the oracle's. Four seeds of 1,500 cases agree; the test catches a dominance that ignores
-  subsidy, a fleet kept below its floor, a route offered only its best way, routes that do not
+  be the oracle's. Four seeds of 1,500 cases agree; the test catches a fleet kept below its floor, a route offered only its best way, routes that do not
   name their passed stops or name the wrong ones, and a subsidy bound one stop short.
 - `passingStops.spec.ts` holds `Autorouter.subsidyLevels` to every combination of routes and
   passed stops in the game's own evaluation on generated maps, and 1860's bot-game spec checks the

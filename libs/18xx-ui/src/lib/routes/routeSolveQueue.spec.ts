@@ -89,6 +89,17 @@ describe('RouteSolveQueue', () => {
         await expect(levels).resolves.toEqual(answer)
     })
 
+    it('turns an answer of the wrong kind into an error', async () => {
+        const worker = new FakeWorker()
+        const queue = new RouteSolveQueue(() => worker)
+        const levels = queue.askLevels(request).answer
+        await Promise.resolve()
+        worker.dispatchEvent(new MessageEvent('message', { data: { result: {} } }))
+        await expect(levels).resolves.toEqual({
+            error: 'The route solver answered another question.'
+        })
+    })
+
     it('drops a cancelled request that was still waiting, keeping the worker', async () => {
         const workers: FakeWorker[] = []
         const queue = new RouteSolveQueue(() => {

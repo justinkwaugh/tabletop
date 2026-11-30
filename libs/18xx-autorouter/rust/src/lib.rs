@@ -529,12 +529,12 @@ impl Train {
 
     /// The ways the train may call at the route's passable stops, given the distance its required
     /// stops and both ends use, that no other way betters in both what the calls pay the
-    /// treasury and what they are worth in all: each as that subsidy, that worth and the passable
-    /// stops it passes (bit `i` for the `i`th of `Train::passable`), the least subsidy first.
+    /// treasury and what they are worth in all: each a way of what those calls add and pay and
+    /// the passable stops it passes (its `choice` left for the caller), the least subsidy first.
     /// Every passable stop takes one place of the distance and no major stop's (`validate` holds
     /// a problem asking for levels to that). None where the route has more passable stops than a
     /// way can name.
-    fn call_levels(&self, stops: &[usize], cost: u32) -> Option<Vec<(i32, i32, u64)>> {
+    fn call_levels(&self, stops: &[usize], cost: u32) -> Option<Vec<fleet::Way>> {
         let passable = self.passable(stops);
         if passable.len() > 64 {
             return None;
@@ -583,7 +583,12 @@ impl Train {
         for (subsidy, value, calls) in ways {
             if value > most {
                 most = value;
-                kept.push((subsidy, value, every & !calls));
+                kept.push(fleet::Way {
+                    add: value,
+                    subsidy,
+                    choice: 0,
+                    passed: every & !calls,
+                });
             }
         }
         kept.reverse();
