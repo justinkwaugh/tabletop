@@ -29,7 +29,13 @@ vi.mock('$lib/art/suppliedFiles.js', () => ({
 }))
 
 const tracks = (state: HydratedFeudumGameState) =>
-    render(TrackLayers, { props: { state, paintOf } }).body
+    render(TrackLayers, {
+        props: {
+            state,
+            paintOf,
+            colourOf: (playerId: string) => state.getPlayerState(playerId).color
+        }
+    }).body
 
 function emptyTheFolder() {
     for (const key of Object.keys(folder.files)) {
