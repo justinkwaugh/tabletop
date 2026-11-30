@@ -1,4 +1,5 @@
 // @vitest-environment node
+import type { RectangleDimensions } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import { BoxFrontTitle, CoverSize, TitleMargin, coverPlacement, coverSvg } from './coverPage.js'
 
@@ -25,7 +26,7 @@ describe('the cover page', () => {
 
     it('a scene without a title covers the page at the scale the page sets, not by slice fitting', () => {
         // Browsers disagree on preserveAspectRatio="slice": the cover is sized here and the page's edge crops it.
-        const placed = (size: { width: number; height: number }) => {
+        const placed = (size: RectangleDimensions) => {
             const svg = coverSvg({ href, titled: false, size }, token)
             expect(svg).not.toContain('slice')
             const image = svg.match(

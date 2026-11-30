@@ -1,4 +1,4 @@
-import { assertExists, type BoundingBox } from '@tabletop/common'
+import { assertExists, type BoundingBox, type RectangleDimensions } from '@tabletop/common'
 import { GuildIds, HydratedFeudumGameState } from '@tabletop/feudum'
 import { flushSync } from 'svelte'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -232,7 +232,7 @@ describe('Contract, Desk layout: where the map’s height binds, the standings a
     const tall = { width: 1576, height: 902 }
     const besideWidth = 1506 - 2 * SideGutter - DeskColumnGap - DeskColumnWidth
 
-    function stripMap(room: { width: number; height: number }, seats: number) {
+    function stripMap(room: RectangleDimensions, seats: number) {
         const height = Math.min(deskViewHeight(room.width, seats), room.height)
         return deskMapAtRest({ width: room.width, height }, seats, false)
     }

@@ -1,4 +1,4 @@
-import { assertExists, type Point } from '@tabletop/common'
+import { assertExists, type BoundingBox, type Point } from '@tabletop/common'
 import { existsSync } from 'node:fs'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './errorWatch.js'
@@ -57,7 +57,7 @@ async function openFunction(page: Page, scene: string, guild: string, fn: RegExp
     await settled(page)
 }
 
-function holds(box: { x: number; y: number; width: number; height: number }, { x, y }: Point) {
+function holds(box: BoundingBox, { x, y }: Point) {
     return x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height
 }
 
@@ -461,7 +461,7 @@ test.describe('a 1440 px desk', () => {
         expect(Math.abs(view.width - map.width)).toBeLessThan(1)
         expect(Math.abs(view.height - map.height)).toBeLessThan(1)
         expect(await openGuilds(page, 'west')).toEqual(['alchemist', 'merchant', 'farmer'])
-        let last: { x: number; y: number; width: number; height: number } | undefined
+        let last: BoundingBox | undefined
         for (const guild of ['alchemist', 'merchant', 'farmer']) {
             const area = westView.locator(`[data-open-guild="${guild}"]`)
             const box = await boxOf(area)

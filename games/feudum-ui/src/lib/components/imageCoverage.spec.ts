@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { render } from 'svelte/server'
-import { assertExists, Color } from '@tabletop/common'
+import { assertExists, Color, type RectangleDimensions } from '@tabletop/common'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
     ActionCardKinds,
@@ -211,7 +211,7 @@ describe('image coverage (R-1.1)', () => {
 })
 
 /** A lossy WebP's frame header: 14 bit dimensions after the start code. */
-function webpSize(file: Buffer): { width: number; height: number; format: string } {
+function webpSize(file: Buffer): RectangleDimensions & { format: string } {
     const chunk = file.toString('latin1', 12, 16)
     if (chunk === 'VP8 ') {
         return {

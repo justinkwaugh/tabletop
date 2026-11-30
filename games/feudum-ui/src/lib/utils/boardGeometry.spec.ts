@@ -1,4 +1,4 @@
-import type { BoundingBox, Point } from '@tabletop/common'
+import type { BoundingBox, Point, RectangleDimensions } from '@tabletop/common'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { guildPanelAsset } from '$lib/art/assetMap.js'
 import { everyAssetSupplied } from '$lib/testing/fakeArt.js'
@@ -339,7 +339,7 @@ describe('the routes (S72)', () => {
     })
 })
 
-function within(point: Point, box: { width: number; height: number }, margin = 0) {
+function within(point: Point, box: RectangleDimensions, margin = 0) {
     return (
         point.x >= margin &&
         point.x <= box.width - margin &&
