@@ -264,265 +264,270 @@
             </radialGradient>
         </defs>
 
-        <!-- The Bank's board: black, flecked with stars, a little thickness at its near edge. -->
-        <g class="bank-board" {@attach animator.bank}>
-            <polygon
-                points={bankCorners
-                    .map((corner) => `${corner.x},${corner.y + 5 * view.rise}`)
-                    .join(' ')}
-                fill="#030304"
-            ></polygon>
-            <polygon
-                points={bankCorners.map((corner) => `${corner.x},${corner.y}`).join(' ')}
-                fill="#0d0d12"
-                stroke="#2a2a33"
-                stroke-width="1"
-            ></polygon>
-            {#each BANK_SPECKS as speck, index (index)}
-                {@const point = onTable(
-                    view,
-                    layout.bank.x + speck.u * layout.bank.width,
-                    layout.bank.y + speck.v * layout.bank.depth
-                )}
-                <ellipse
-                    cx={point.x}
-                    cy={point.y}
-                    rx={speck.r}
-                    ry={speck.r * view.tilt}
-                    fill="#e9e6f5"
-                    fill-opacity="0.75"
-                ></ellipse>
-            {/each}
-        </g>
-
-        <!-- Each system ringed on the table, its name in front. -->
-        <g class="systems">
-            {#each layout.systems as system (system.id)}
+        <!-- Everything on the board, which a move holds steady as it frames the board anew. -->
+        <g {@attach animator.camera}>
+            <!-- The Bank's board: black, flecked with stars, a little thickness at its near edge. -->
+            <g class="bank-board" {@attach animator.bank}>
                 <polygon
-                    {@attach animator.system(system.id, 'ring')}
-                    class="ring"
-                    class:home={system.homeworldOf !== undefined}
-                    class:open={session.choosing && session.moveTargets.has(system.id)}
-                    points={ringPoints(view, system.outline)}
+                    points={bankCorners
+                        .map((corner) => `${corner.x},${corner.y + 5 * view.rise}`)
+                        .join(' ')}
+                    fill="#030304"
                 ></polygon>
-                {@const label = labelSpot(view, system.outline)}
-                <text
-                    {@attach animator.system(system.id, 'label')}
-                    class="label"
-                    x={label.x}
-                    y={label.y}
-                    dy="4.2"
-                    text-anchor="middle"
-                    font-size="12">{systemName(system)}</text
-                >
-            {/each}
-        </g>
+                <polygon
+                    points={bankCorners.map((corner) => `${corner.x},${corner.y}`).join(' ')}
+                    fill="#0d0d12"
+                    stroke="#2a2a33"
+                    stroke-width="1"
+                ></polygon>
+                {#each BANK_SPECKS as speck, index (index)}
+                    {@const point = onTable(
+                        view,
+                        layout.bank.x + speck.u * layout.bank.width,
+                        layout.bank.y + speck.v * layout.bank.depth
+                    )}
+                    <ellipse
+                        cx={point.x}
+                        cy={point.y}
+                        rx={speck.r}
+                        ry={speck.r * view.tilt}
+                        fill="#e9e6f5"
+                        fill-opacity="0.75"
+                    ></ellipse>
+                {/each}
+            </g>
 
-        <!-- Wormholes between connected systems, brightest where the chosen ship can go. -->
-        <!-- A move carries each lane along with the rings it joins. -->
-        <g class="lanes">
-            {#each lanes as lane (lane.key)}
-                {@const mode = laneState(lane.from, lane.to)}
-                {@const ends = [lane.points[0], lane.points.at(-1)]}
-                <g {@attach animator.lane(lane.key)}>
-                    <path d={lanePath(view, lane.points)} class="lane {mode}"></path>
-                    {#if mode === 'quiet'}
-                        {#each ends as end, index (index)}
-                            {#if end}
-                                {@const seen = onTable(view, end.x, end.y)}
-                                <circle class="lane-end" cx={seen.x} cy={seen.y} r="2.4"></circle>
-                            {/if}
-                        {/each}
+            <!-- Each system ringed on the table, its name in front. -->
+            <g class="systems">
+                {#each layout.systems as system (system.id)}
+                    <polygon
+                        {@attach animator.system(system.id, 'ring')}
+                        class="ring"
+                        class:home={system.homeworldOf !== undefined}
+                        class:open={session.choosing && session.moveTargets.has(system.id)}
+                        points={ringPoints(view, system.outline)}
+                    ></polygon>
+                    {@const label = labelSpot(view, system.outline)}
+                    <text
+                        {@attach animator.system(system.id, 'label')}
+                        class="label"
+                        x={label.x}
+                        y={label.y}
+                        dy="4.2"
+                        text-anchor="middle"
+                        font-size="12">{systemName(system)}</text
+                    >
+                {/each}
+            </g>
+
+            <!-- Wormholes between connected systems, brightest where the chosen ship can go. -->
+            <!-- A move carries each lane along with the rings it joins. -->
+            <g class="lanes">
+                {#each lanes as lane (lane.key)}
+                    {@const mode = laneState(lane.from, lane.to)}
+                    {@const ends = [lane.points[0], lane.points.at(-1)]}
+                    <g {@attach animator.lane(lane.key)}>
+                        <path d={lanePath(view, lane.points)} class="lane {mode}"></path>
+                        {#if mode === 'quiet'}
+                            {#each ends as end, index (index)}
+                                {#if end}
+                                    {@const seen = onTable(view, end.x, end.y)}
+                                    <circle class="lane-end" cx={seen.x} cy={seen.y} r="2.4"
+                                    ></circle>
+                                {/if}
+                            {/each}
+                        {/if}
+                    </g>
+                {/each}
+            </g>
+
+            <!-- Shadows on the table, under every piece. -->
+            <g class="shadows">
+                {#each pieces as drawn (drawn.piece)}
+                    <g transform={at(drawn.x, drawn.y)}>
+                        <polygon
+                            {@attach animator.part(drawn.piece, 'shadow')}
+                            points={drawPyramid(view, drawn.color, drawn.size, drawn.pose).shadow}
+                            fill="#000"
+                            fill-opacity={drawn.role === 'bank' ? 0.25 : 0.32}
+                        ></polygon>
+                    </g>
+                {/each}
+            </g>
+
+            <!-- Where a piece touches down, a ripple spreading over the table; a catastrophe's flash. -->
+            <g class="ripples">
+                {#each animator.ripples as ripple (ripple.id)}
+                    <ellipse
+                        {@attach animator.ripple(ripple.id)}
+                        cx={ripple.x}
+                        cy={ripple.y}
+                        rx="0"
+                        ry="0"
+                        stroke={ripple.ink}
+                        opacity="0"
+                    ></ellipse>
+                {/each}
+            </g>
+
+            <!-- Marks on the table round the pieces that can be chosen. -->
+            <g class="marks">
+                {#each layout.systems as system (system.id)}
+                    {#if session.moveTargets.has(system.id)}
+                        <polygon class="mark target" points={systemRing(system)}></polygon>
                     {/if}
-                </g>
-            {/each}
-        </g>
-
-        <!-- Shadows on the table, under every piece. -->
-        <g class="shadows">
-            {#each pieces as drawn (drawn.piece)}
-                <g transform={at(drawn.x, drawn.y)}>
-                    <polygon
-                        {@attach animator.part(drawn.piece, 'shadow')}
-                        points={drawPyramid(view, drawn.color, drawn.size, drawn.pose).shadow}
-                        fill="#000"
-                        fill-opacity={drawn.role === 'bank' ? 0.25 : 0.32}
-                    ></polygon>
-                </g>
-            {/each}
-        </g>
-
-        <!-- Where a piece touches down, a ripple spreading over the table; a catastrophe's flash. -->
-        <g class="ripples">
-            {#each animator.ripples as ripple (ripple.id)}
-                <ellipse
-                    {@attach animator.ripple(ripple.id)}
-                    cx={ripple.x}
-                    cy={ripple.y}
-                    rx="0"
-                    ry="0"
-                    stroke={ripple.ink}
-                    opacity="0"
-                ></ellipse>
-            {/each}
-        </g>
-
-        <!-- Marks on the table round the pieces that can be chosen. -->
-        <g class="marks">
-            {#each layout.systems as system (system.id)}
-                {#if session.moveTargets.has(system.id)}
-                    <polygon class="mark target" points={systemRing(system)}></polygon>
-                {/if}
-            {/each}
-            {#each [...selectable.keys()] as piece (piece)}
-                {@const ring = shipRing(piece)}
-                {#if ring}
-                    <polygon
-                        class="mark ship"
-                        class:chosen={session.selectedShip === piece}
-                        class:faded={session.selectedShip !== undefined &&
-                            session.selectedShip !== piece}
-                        points={ring}
-                    ></polygon>
-                {/if}
-            {/each}
-            {#each [...session.captureTargets] as piece (piece)}
-                {@const ring = shipRing(piece)}
-                {#if ring}
-                    <polygon class="mark capture" points={ring}></polygon>
-                {/if}
-            {/each}
-            {#each [...session.towerTargets.keys()] as key (key)}
-                {@const tower = layout.towers.find((candidate) => towerKey(candidate) === key)}
-                {#if tower}
-                    {@const ring = towerRing(tower)}
+                {/each}
+                {#each [...selectable.keys()] as piece (piece)}
+                    {@const ring = shipRing(piece)}
                     {#if ring}
-                        <polygon class="mark target" points={ring}></polygon>
+                        <polygon
+                            class="mark ship"
+                            class:chosen={session.selectedShip === piece}
+                            class:faded={session.selectedShip !== undefined &&
+                                session.selectedShip !== piece}
+                            points={ring}
+                        ></polygon>
                     {/if}
-                {/if}
+                {/each}
+                {#each [...session.captureTargets] as piece (piece)}
+                    {@const ring = shipRing(piece)}
+                    {#if ring}
+                        <polygon class="mark capture" points={ring}></polygon>
+                    {/if}
+                {/each}
+                {#each [...session.towerTargets.keys()] as key (key)}
+                    {@const tower = layout.towers.find((candidate) => towerKey(candidate) === key)}
+                    {#if tower}
+                        {@const ring = towerRing(tower)}
+                        {#if ring}
+                            <polygon class="mark target" points={ring}></polygon>
+                        {/if}
+                    {/if}
+                {/each}
+            </g>
+
+            <!-- The pieces standing still. -->
+            {#each stillPieces as drawn (drawn.piece)}
+                {@render piece(drawn)}
             {/each}
-        </g>
 
-        <!-- The pieces standing still. -->
-        {#each stillPieces as drawn (drawn.piece)}
-            {@render piece(drawn)}
-        {/each}
+            <!-- How many stand in each of the Bank's towers, moving with the Bank. -->
+            <g {@attach animator.bank}>
+                {#each bankCounts as stack (stack.key)}
+                    <g class="stack-count" transform="translate({stack.at.x} {stack.at.y})">
+                        <circle r="8.5" stroke={PLASTIC_INK[stack.color]}></circle>
+                        <text dy="3.85" text-anchor="middle" font-size="11">{stack.count}</text>
+                    </g>
+                {/each}
+            </g>
 
-        <!-- How many stand in each of the Bank's towers, moving with the Bank. -->
-        <g {@attach animator.bank}>
-            {#each bankCounts as stack (stack.key)}
-                <g class="stack-count" transform="translate({stack.at.x} {stack.at.y})">
+            <!-- How many stand in each stack of stars the top-down view hides. -->
+            {#each stackCounts as stack (stack.key)}
+                <g
+                    class="stack-count"
+                    class:away={animator.moving}
+                    transform="translate({stack.at.x} {stack.at.y})"
+                >
                     <circle r="8.5" stroke={PLASTIC_INK[stack.color]}></circle>
                     <text dy="3.85" text-anchor="middle" font-size="11">{stack.count}</text>
                 </g>
             {/each}
-        </g>
 
-        <!-- How many stand in each stack of stars the top-down view hides. -->
-        {#each stackCounts as stack (stack.key)}
-            <g
-                class="stack-count"
-                class:away={animator.moving}
-                transform="translate({stack.at.x} {stack.at.y})"
-            >
-                <circle r="8.5" stroke={PLASTIC_INK[stack.color]}></circle>
-                <text dy="3.85" text-anchor="middle" font-size="11">{stack.count}</text>
-            </g>
-        {/each}
-
-        <!-- The pieces in flight. -->
-        {#each flyingPieces as drawn (drawn.piece)}
-            {@render piece(drawn)}
-        {/each}
-
-        <!-- Hit areas over the pieces, nearest last so it takes the overlap. -->
-        <g class="hits">
-            {#each layout.systems as system (system.id)}
-                {#if session.moveTargets.has(system.id)}
-                    <polygon
-                        class="hit"
-                        points={ringPoints(view, system.outline)}
-                        role="button"
-                        tabindex="0"
-                        aria-label="Move to system {system.id}"
-                        onclick={() => session.moveTo(system.id)}
-                        onkeydown={(event) => onKey(event, () => session.moveTo(system.id))}
-                    ></polygon>
-                {/if}
+            <!-- The pieces in flight. -->
+            {#each flyingPieces as drawn (drawn.piece)}
+                {@render piece(drawn)}
             {/each}
-            {#each pieces as drawn (drawn.piece)}
-                {#if drawn.role === 'ship' && (selectable.has(drawn.piece) || session.captureTargets.has(drawn.piece))}
-                    {@const capture = session.captureTargets.has(drawn.piece)}
-                    <g transform={at(drawn.x, drawn.y)}>
+
+            <!-- Hit areas over the pieces, nearest last so it takes the overlap. -->
+            <g class="hits">
+                {#each layout.systems as system (system.id)}
+                    {#if session.moveTargets.has(system.id)}
                         <polygon
                             class="hit"
-                            points={drawPyramid(view, drawn.color, drawn.size, drawn.pose).outline}
+                            points={ringPoints(view, system.outline)}
                             role="button"
                             tabindex="0"
-                            aria-label="{capture ? 'Capture' : 'Ship'} {SIZE_NAME[
-                                drawn.size
-                            ]} {drawn.color}{drawn.ownerId === session.homeId ? '' : ' enemy'}"
-                            onclick={() =>
-                                capture
-                                    ? session.capture(drawn.piece)
-                                    : session.selectShip(drawn.piece)}
-                            onkeydown={(event) =>
-                                onKey(event, () =>
+                            aria-label="Move to system {system.id}"
+                            onclick={() => session.moveTo(system.id)}
+                            onkeydown={(event) => onKey(event, () => session.moveTo(system.id))}
+                        ></polygon>
+                    {/if}
+                {/each}
+                {#each pieces as drawn (drawn.piece)}
+                    {#if drawn.role === 'ship' && (selectable.has(drawn.piece) || session.captureTargets.has(drawn.piece))}
+                        {@const capture = session.captureTargets.has(drawn.piece)}
+                        <g transform={at(drawn.x, drawn.y)}>
+                            <polygon
+                                class="hit"
+                                points={drawPyramid(view, drawn.color, drawn.size, drawn.pose)
+                                    .outline}
+                                role="button"
+                                tabindex="0"
+                                aria-label="{capture ? 'Capture' : 'Ship'} {SIZE_NAME[
+                                    drawn.size
+                                ]} {drawn.color}{drawn.ownerId === session.homeId ? '' : ' enemy'}"
+                                onclick={() =>
                                     capture
                                         ? session.capture(drawn.piece)
-                                        : session.selectShip(drawn.piece)
-                                )}
-                        ></polygon>
-                    </g>
-                {/if}
-            {/each}
-            {#each layout.towers as tower (towerKey(tower))}
-                {#if session.towerTargets.has(towerKey(tower))}
-                    {@const centre = onTable(view, tower.x, tower.y)}
-                    <rect
-                        class="hit"
-                        x={centre.x - PYRAMID_BASE[tower.size] / 2 - 8}
-                        y={centre.y - 150 * view.rise - 10}
-                        width={PYRAMID_BASE[tower.size] + 16}
-                        height={150 * view.rise + 30}
-                        role="button"
-                        tabindex="0"
-                        aria-label="Bank {SIZE_NAME[tower.size]} {tower.color}"
-                        onclick={() => session.tapTower(tower)}
-                        onkeydown={(event) => onKey(event, () => session.tapTower(tower))}
-                    ></rect>
-                {/if}
+                                        : session.selectShip(drawn.piece)}
+                                onkeydown={(event) =>
+                                    onKey(event, () =>
+                                        capture
+                                            ? session.capture(drawn.piece)
+                                            : session.selectShip(drawn.piece)
+                                    )}
+                            ></polygon>
+                        </g>
+                    {/if}
+                {/each}
+                {#each layout.towers as tower (towerKey(tower))}
+                    {#if session.towerTargets.has(towerKey(tower))}
+                        {@const centre = onTable(view, tower.x, tower.y)}
+                        <rect
+                            class="hit"
+                            x={centre.x - PYRAMID_BASE[tower.size] / 2 - 8}
+                            y={centre.y - 150 * view.rise - 10}
+                            width={PYRAMID_BASE[tower.size] + 16}
+                            height={150 * view.rise + 30}
+                            role="button"
+                            tabindex="0"
+                            aria-label="Bank {SIZE_NAME[tower.size]} {tower.color}"
+                            onclick={() => session.tapTower(tower)}
+                            onkeydown={(event) => onKey(event, () => session.tapTower(tower))}
+                        ></rect>
+                    {/if}
+                {/each}
+            </g>
+
+            <!-- Overpopulated systems the player may blow up. -->
+            {#each catastrophes as over (`${over.systemId}-${over.color}`)}
+                {@const index = catastrophes
+                    .filter((other) => other.systemId === over.systemId)
+                    .indexOf(over)}
+                {@const centre = onTable(
+                    view,
+                    over.system.x - starHalf(over.system) - 22,
+                    over.system.y
+                )}
+                <g
+                    class="catastrophe"
+                    transform="translate({centre.x} {centre.y - 30 * view.rise - index * 32})"
+                    role="button"
+                    tabindex="0"
+                    aria-label="Blow up {over.color} in system {over.systemId}"
+                    onclick={() => session.declareCatastrophe(over.systemId, over.color)}
+                    onkeydown={(event) =>
+                        onKey(event, () => session.declareCatastrophe(over.systemId, over.color))}
+                >
+                    <circle r="14" fill="#101018" stroke={PLASTIC_INK[over.color]} stroke-width="3"
+                    ></circle>
+                    <path
+                        d="M0 -9 L2.6 -3 L9 -3.5 L4 1 L6.5 7.5 L0 4 L-6.5 7.5 L-4 1 L-9 -3.5 L-2.6 -3 Z"
+                        fill={PLASTIC_INK[over.color]}
+                    ></path>
+                </g>
             {/each}
         </g>
-
-        <!-- Overpopulated systems the player may blow up. -->
-        {#each catastrophes as over (`${over.systemId}-${over.color}`)}
-            {@const index = catastrophes
-                .filter((other) => other.systemId === over.systemId)
-                .indexOf(over)}
-            {@const centre = onTable(
-                view,
-                over.system.x - starHalf(over.system) - 22,
-                over.system.y
-            )}
-            <g
-                class="catastrophe"
-                transform="translate({centre.x} {centre.y - 30 * view.rise - index * 32})"
-                role="button"
-                tabindex="0"
-                aria-label="Blow up {over.color} in system {over.systemId}"
-                onclick={() => session.declareCatastrophe(over.systemId, over.color)}
-                onkeydown={(event) =>
-                    onKey(event, () => session.declareCatastrophe(over.systemId, over.color))}
-            >
-                <circle r="14" fill="#101018" stroke={PLASTIC_INK[over.color]} stroke-width="3"
-                ></circle>
-                <path
-                    d="M0 -9 L2.6 -3 L9 -3.5 L4 1 L6.5 7.5 L0 4 L-6.5 7.5 L-4 1 L-9 -3.5 L-2.6 -3 Z"
-                    fill={PLASTIC_INK[over.color]}
-                ></path>
-            </g>
-        {/each}
     </svg>
 </div>
 

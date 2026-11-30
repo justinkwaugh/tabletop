@@ -151,6 +151,11 @@ export class BoardAnimator implements MoveInterrupter {
     private readonly laneNodes = new Map<string, SVGGElement>()
     // The Bank's board and its counts, which move with it.
     private readonly bankNodes = new Set<SVGGElement>()
+    // Everything on the board, held where it stood on screen when a move frames the board anew,
+    // then eased into the new framing as room is made.
+    private cameraNode: SVGGElement | undefined
+    // Watches the view that holds the board while a move reframes it.
+    private reframeWatch: MutationObserver | undefined
     private readonly listener = (step: Step) => this.onGameStateChange(step)
     private landMove: (() => void) | undefined
     private timeline: Timeline | undefined
@@ -215,6 +220,13 @@ export class BoardAnimator implements MoveInterrupter {
         this.bankNodes.add(node)
         return () => {
             this.bankNodes.delete(node)
+        }
+    }
+
+    readonly camera: Attachment<SVGGElement> = (node) => {
+        this.cameraNode = node
+        return () => {
+            if (this.cameraNode === node) this.cameraNode = undefined
         }
     }
 
@@ -378,6 +390,9 @@ export class BoardAnimator implements MoveInterrupter {
                 ripples.push({ id: -2, ...seen, ink: PLASTIC_INK[action.color] })
             }
         }
+        // Where the board stood on screen before the move frames it anew.
+        const reframes = !sameFrame(this.layout.frame, stage.frame)
+        const shownBefore = reframes ? this.cameraNode?.ownerSVGElement?.getScreenCTM() : null
         this.layout = stage
         this.pieces = before
         this.leavingBank = new Set(
@@ -393,6 +408,30 @@ export class BoardAnimator implements MoveInterrupter {
         this.ripples = ripples
         const drawing = performance.now()
         await tick()
+        // The board as it now stands on screen is read afresh each frame, so the shared view
+        // fitting the new frame whenever it does leaves it held.
+        const camera = this.cameraNode
+        const reframe = { u: 0 }
+        const writeCamera = () => {
+            const shown = camera?.ownerSVGElement?.getScreenCTM()
+            if (!camera || !shown || !shownBefore) return
+            const toward = (from: number, to: number) => from + (to - from) * reframe.u
+            setPose(camera, {
+                x: (toward(shownBefore.e, shown.e) - shown.e) / shown.a,
+                y: (toward(shownBefore.f, shown.f) - shown.f) / shown.d,
+                scale: toward(shownBefore.a, shown.a) / shown.a
+            })
+        }
+        writeCamera()
+        // The shared view applies its fit as a style on an element round the board; this runs
+        // before the frame it changes is drawn, so the board never shows framed anew too soon.
+        const svg = camera?.ownerSVGElement
+        if (shownBefore && svg) {
+            this.reframeWatch = new MutationObserver(writeCamera)
+            for (let node = svg.parentElement; node; node = node.parentElement) {
+                this.reframeWatch.observe(node, { attributes: true, attributeFilter: ['style'] })
+            }
+        }
 
         // The context's timelines run from the moment it is made, just before this listener.
         const timeline = gsap.timeline()
@@ -431,6 +470,9 @@ export class BoardAnimator implements MoveInterrupter {
             }
             for (const node of styled) node.removeAttribute('style')
             for (const node of this.bankNodes) node.removeAttribute('transform')
+            this.reframeWatch?.disconnect()
+            this.reframeWatch = undefined
+            if (this.cameraNode) setPose(this.cameraNode, { x: 0, y: 0, scale: 1 })
             this.layout = endLayout
             this.pieces = after
             this.flying = new Set()
@@ -542,6 +584,27 @@ export class BoardAnimator implements MoveInterrupter {
         const settleAt = quick ? 0 : lastHalfway
         // The ship a move or discovery of the player's own sends.
         const acked = own && (isMove(action) || isDiscover(action)) ? action.ship : undefined
+        // When a system's last piece has lifted away.
+        const emptiedAt = (id: number) =>
+            Math.max(
+                0,
+                ...tracks
+                    .filter((track) => track.spots[1].systemId === id && flights.has(track.piece))
+                    .map((track) => {
+                        const flight = flights.get(track.piece)!
+                        return flight.start + flight.duration * 0.4
+                    })
+            )
+        // The Bank, its towers and its counts move together: room is made round it from its
+        // centre, and it closes up with the map, or sooner, as soon as every system closing is
+        // empty, so it moves while the pieces still fly rather than after them.
+        const bankCentre = ringCentre(roomLayout.bank.outline)
+        const bankRoomAt = wave(arrivals, bankCentre)
+        const closing = rings.filter(({ keys }) => keys[1]!.shown > 0 && keys[2]!.shown === 0)
+        const bankSettleAt = Math.min(
+            settleAt + wave(departures, bankCentre),
+            closing.length > 0 ? Math.max(...closing.map(({ id }) => emptiedAt(id))) : Infinity
+        )
         const ackFor = Math.max(ACK.rise, room)
         for (const track of tracks) {
             const parts = this.parts.get(track.piece)
@@ -565,7 +628,7 @@ export class BoardAnimator implements MoveInterrupter {
                 timeline.to(
                     motion,
                     { g1: 1, duration: roomFor, ease: 'power2.inOut' },
-                    wave(arrivals, first!)
+                    track.spots[1].role === 'bank' ? bankRoomAt : wave(arrivals, first!)
                 )
             } else motion.g1 = 1
             if (flight) {
@@ -614,7 +677,9 @@ export class BoardAnimator implements MoveInterrupter {
                 timeline.to(
                     motion,
                     { g3: 1, duration: settleFor, ease: 'power2.inOut' },
-                    settleAt + wave(departures, third!)
+                    track.spots[2].role === 'bank'
+                        ? bankSettleAt
+                        : settleAt + wave(departures, third!)
                 )
             } else motion.g3 = 1
         }
@@ -635,15 +700,7 @@ export class BoardAnimator implements MoveInterrupter {
             } else motion.g1 = 1
             // A system left empty closes as its last piece lifts away, not once the rest land.
             const closes = keys[1]!.shown > 0 && keys[2]!.shown === 0
-            const emptied = Math.max(
-                0,
-                ...tracks
-                    .filter((track) => track.spots[1].systemId === id && flights.has(track.piece))
-                    .map((track) => {
-                        const flight = flights.get(track.piece)!
-                        return flight.start + flight.duration * 0.4
-                    })
-            )
+            const emptied = emptiedAt(id)
             if (settle > 0) {
                 timeline.to(
                     motion,
@@ -696,6 +753,28 @@ export class BoardAnimator implements MoveInterrupter {
             }
         }
 
+        // The board eases into its new framing with the Bank, so the Bank moves on screen in one
+        // line: as room is made when the map grows, else as it closes up.
+        const grows = mapGrows(fromSystems, systemsOf(roomLayout))
+        const reframeAt =
+            room > 0 && (grows || settle === 0)
+                ? { start: bankRoomAt, duration: roomFor }
+                : settle > 0
+                  ? { start: bankSettleAt, duration: settleFor }
+                  : undefined
+        if (shownBefore) {
+            if (reframeAt) {
+                timeline.to(
+                    this.progress(reframe, writeCamera),
+                    { u: 1, duration: reframeAt.duration, ease: 'power2.inOut' },
+                    reframeAt.start
+                )
+            } else {
+                reframe.u = 1
+                writeCamera()
+            }
+        }
+
         if (this.bankNodes.size > 0) {
             const write = (g1: number, g3: number) => {
                 const [a, b, c] = bankAt as [Point, Point, Point]
@@ -708,19 +787,18 @@ export class BoardAnimator implements MoveInterrupter {
             }
             const motion = { g1: room > 0 ? 0 : 1, g3: settle > 0 ? 0 : 1 }
             const bankMotion = this.progress(motion, () => write(motion.g1, motion.g3))
-            const centre = ringCentre(roomLayout.bank.outline)
             if (room > 0) {
                 timeline.to(
                     bankMotion,
                     { g1: 1, duration: roomFor, ease: 'power2.inOut' },
-                    wave(arrivals, centre)
+                    bankRoomAt
                 )
             }
             if (settle > 0) {
                 timeline.to(
                     bankMotion,
                     { g3: 1, duration: settleFor, ease: 'power2.inOut' },
-                    settleAt + wave(departures, centre)
+                    bankSettleAt
                 )
             }
         }
@@ -1039,4 +1117,8 @@ function seed(outline: readonly Point[]): Point[] {
         x: centre.x + (point.x - centre.x) * RING_SEED,
         y: centre.y + (point.y - centre.y) * RING_SEED
     }))
+}
+
+function sameFrame(a: TableLayout['frame'], b: TableLayout['frame']): boolean {
+    return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
 }
