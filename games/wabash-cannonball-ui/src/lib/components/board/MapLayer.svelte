@@ -93,22 +93,25 @@
     const GROUNDS = MAP_HEXES.map((hex) => ({ hex, center: hexCenter(hex), look: ground(hex) }))
     const HATCH = industrialHatchPath()
 
+    const wabashOpen = $derived(gameSession.gameState.isOpen(RailroadId.Wabash))
+
     // Every hex top to bottom: coins, value row (the railroad cubes are the track layer's).
     const marks = $derived(
         MAP_HEXES.map((hex) => {
-            const layout = hexLayout(hex, hexCubes(gameSession.gameState, hex).length)
+            const wabashTag = hex.id === FORT_WAYNE && !wabashOpen
+            const layout = hexLayout(hex, hexCubes(gameSession.gameState, hex).length, wabashTag)
+            const row = valueRow(gameSession.gameState, hex)
             return {
                 hex,
                 center: hexCenter(hex),
                 coins: coinCentres(coinCount(hex)),
                 name: layout.name,
                 short: shortName(hex),
-                values: valueRowLayout(valueRow(gameSession.gameState, hex), layout.valueY)
+                values: valueRowLayout(row, layout.valueY, layout.valueX),
+                wabashTag
             }
         })
     )
-
-    const wabashOpen = $derived(gameSession.gameState.isOpen(RailroadId.Wabash))
 
     // Each target ring's pale gold fill, beneath the hex's coins, value row and railroad cubes so
     // they keep their own colours; the ring's outline and tag are the target layer's.
@@ -198,7 +201,7 @@
                 fill={line.payment ? 'var(--wc-timber-pay)' : 'var(--wc-ink)'}>{line.text}</text
             >
         {/each}
-        {#if mark.hex.id === FORT_WAYNE && !wabashOpen}
+        {#if mark.wabashTag}
             <rect
                 x={center.x + WABASH_TAG.x}
                 y={center.y + WABASH_TAG.y}
@@ -209,8 +212,11 @@
             ></rect>
             <text
                 x={center.x + WABASH_TAG.x + WABASH_TAG.width / 2}
-                y={centredBaseline(center.y + WABASH_TAG.y + WABASH_TAG.height / 2, 6.5)}
-                font-size="6.5"
+                y={centredBaseline(
+                    center.y + WABASH_TAG.y + WABASH_TAG.height / 2,
+                    WABASH_TAG.size
+                )}
+                font-size={WABASH_TAG.size}
                 font-weight="800"
                 text-anchor="middle"
                 fill="var(--wc-on-railroad)">W</text

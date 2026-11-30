@@ -15,8 +15,10 @@ export type TextLine = { y: number; size: number; maxWidth: number }
 export type HexLayout = {
     // Only start cities, industrial cities, Chicago and Fort Wayne print their names.
     name?: TextLine
-    // The value row's baseline.
+    // The value row's baseline, and its middle: left of the hex's when Fort Wayne carries the
+    // Wabash tag.
     valueY: number
+    valueX: number
     cubes: Box[]
 }
 
@@ -54,8 +56,17 @@ const CROWDED = 4
 const MOST_RAILROADS = 5
 const START_CUBES_Y = 16
 
-// The small Wabash tag Fort Wayne carries until the Wabash opens, right of its coin.
-export const WABASH_TAG: Band = { x: 6, y: -22, width: 11, height: 8 }
+// The small Wabash tag Fort Wayne carries until the Wabash opens: in the hex's right corner,
+// at the end of its value row (moved left to make room), where a ring's tag at the top never
+// covers it and a ring's line never reaches it.
+export const WABASH_TAG: Band & { size: number; rowShift: number } = {
+    x: 16.6,
+    y: -3.4,
+    width: 6,
+    height: 6.8,
+    size: 5.6,
+    rowShift: -2
+}
 
 // A target ring: gold dashes over an ink line, so it never reads as the map's gold coins, round
 // a pale gold fill that sits beneath the hex's coins, value row and cubes.
@@ -101,9 +112,15 @@ function cubeBoxes(count: number, middle: number): Box[] {
     })
 }
 
-export function hexLayout(hex: MapHex, cubeCount: number): HexLayout {
+export function hexLayout(hex: MapHex, cubeCount: number, wabashTag = false): HexLayout {
+    assert(!wabashTag || hex.id === FORT_WAYNE, 'Only Fort Wayne carries the Wabash tag')
     if (hex.kind === HexKind.StartCity) {
-        return { name: START_LABELS.name, valueY: 0, cubes: cubeBoxes(cubeCount, START_CUBES_Y) }
+        return {
+            name: START_LABELS.name,
+            valueY: 0,
+            valueX: 0,
+            cubes: cubeBoxes(cubeCount, START_CUBES_Y)
+        }
     }
     const crowded = cubeCount >= CROWDED ? 'crowded' : 'roomy'
     const named = isNamedHex(hex)
@@ -111,6 +128,7 @@ export function hexLayout(hex: MapHex, cubeCount: number): HexLayout {
     return {
         name: named ? NAME[crowded] : undefined,
         valueY: rows.value,
+        valueX: wabashTag ? WABASH_TAG.rowShift : 0,
         cubes: cubeBoxes(cubeCount, rows.cubes)
     }
 }
@@ -188,18 +206,18 @@ function valueCube(item: ValueItem, centre: number, y: number): ValueCube {
     }
 }
 
-export function valueRowLayout(items: readonly ValueItem[], y: number): ValueRowLayout {
+export function valueRowLayout(items: readonly ValueItem[], y: number, x = 0): ValueRowLayout {
     const [first, second] = items
     if (!first) return { cubes: [], texts: [] }
-    if (!second) return { cubes: [valueCube(first, 0, y)], texts: [] }
+    if (!second) return { cubes: [valueCube(first, x, y)], texts: [] }
     if (second.mark === ValueMark.Payment) {
-        const blank = valueCube(first, BLANK_CUBE.payX + BLANK_CUBE.size / 2, y)
+        const blank = valueCube(first, x + BLANK_CUBE.payX + BLANK_CUBE.size / 2, y)
         return {
             cubes: [blank],
             texts: [
                 {
                     text: `${ARROW.text} $${second.value}`,
-                    x: PAYMENT.x,
+                    x: x + PAYMENT.x,
                     y,
                     size: PAYMENT.size,
                     payment: true
@@ -208,8 +226,11 @@ export function valueRowLayout(items: readonly ValueItem[], y: number): ValueRow
         }
     }
     return {
-        cubes: [valueCube(first, -VALUE_PAIR_OFFSET, y), valueCube(second, VALUE_PAIR_OFFSET, y)],
-        texts: [{ text: ARROW.text, x: 0, y: y + ARROW.dy, size: ARROW.size, payment: false }]
+        cubes: [
+            valueCube(first, x - VALUE_PAIR_OFFSET, y),
+            valueCube(second, x + VALUE_PAIR_OFFSET, y)
+        ],
+        texts: [{ text: ARROW.text, x, y: y + ARROW.dy, size: ARROW.size, payment: false }]
     }
 }
 
@@ -221,8 +242,8 @@ function union(bands: Band[]): Band {
     return { x: left, y: top, width: right - left, height: bottom - top }
 }
 
-export function valueRowBand(items: readonly ValueItem[], y: number): Band {
-    const { cubes, texts } = valueRowLayout(items, y)
+export function valueRowBand(items: readonly ValueItem[], y: number, x = 0): Band {
+    const { cubes, texts } = valueRowLayout(items, y, x)
     return union([
         ...cubes.map(({ x, y, width, height }) => ({ x, y, width, height })),
         ...texts.map((text) => textBand(text.text, text.x, text))

@@ -9,6 +9,7 @@ import {
 } from '@tabletop/wabash-cannonball'
 import { HEX_RADIUS } from './boardGeometry.js'
 import {
+    RING,
     START_LABELS,
     WABASH_TAG,
     coinBand,
@@ -40,6 +41,9 @@ const ROWS: ValueItem[][] = [
     [{ mark: ValueMark.Development }, { mark: ValueMark.Payment, value: 2 }],
     [{ mark: ValueMark.Development }]
 ]
+
+// Inside a target ring's line: the inner edge of its ink casing, as a hex's radius.
+const RING_INSIDE = HEX_RADIUS - RING.inset - RING.casing / Math.sqrt(3)
 
 // Inside a flat-top hex of the board's radius, centred on the origin.
 function inside(band: Band, radius = HEX_RADIUS): boolean {
@@ -225,32 +229,54 @@ describe('coins, names and values', () => {
 })
 
 describe('tags', () => {
-    it('fits Fort Wayne’s Wabash tag inside its hex, clear of its coin and name', () => {
+    it('fits Fort Wayne’s Wabash tag inside its hex and a ring’s line, clear of its coin, name, value row and cubes', () => {
         const hex = mapHex(FORT_WAYNE)
         expect(inside(WABASH_TAG)).toBe(true)
+        expect(inside(WABASH_TAG, RING_INSIDE)).toBe(true)
         expect(overlaps(WABASH_TAG, coinBand(1))).toBe(false)
         for (const count of [0, ...counts()]) {
-            const line = hexLayout(hex, count).name
-            if (!line) throw new Error('Fort Wayne has no name')
-            expect(overlaps(WABASH_TAG, nameBand(hex.name ?? '', line)), `${count}`).toBe(false)
+            const layout = hexLayout(hex, count, true)
+            if (!layout.name) throw new Error('Fort Wayne has no name')
+            const rows = ROWS.map((row) => valueRowBand(row, layout.valueY, layout.valueX))
+            for (const row of rows) expect(inside(row), `${count}`).toBe(true)
+            const covered = [
+                nameBand(hex.name ?? '', layout.name),
+                ...rows,
+                ...layout.cubes.map(cubeBand)
+            ]
+            for (const other of covered) {
+                expect(overlaps(WABASH_TAG, other), `${count}`).toBe(false)
+            }
         }
     })
 
-    it('sets a ring’s tag over the coins, inside the hex, clear of every name, value and cube', () => {
-        for (const tag of ['$4', '+$2']) {
+    it('moves Fort Wayne’s value row left only while it carries the Wabash tag, which no other hex carries', () => {
+        const hex = mapHex(FORT_WAYNE)
+        expect(hexLayout(hex, 1).valueX).toBe(0)
+        expect(hexLayout(hex, 1, true).valueX).toBeLessThan(0)
+        expect(() => hexLayout(mapHex(PITTSBURGH), 1, true)).toThrow()
+    })
+
+    it('sets a ring’s tag over the coins, inside the hex, clear of every name, value, cube and Fort Wayne’s Wabash tag', () => {
+        // A build cost or a timber's payment ("$1", as at Fort Wayne), and an income.
+        for (const tag of ['$1', '+$2']) {
             const band = ringTagBand(tag)
             expect(inside(band), tag).toBe(true)
             expect(overlaps(band, coinBand(1)), tag).toBe(true)
             for (const hex of HEXES) {
-                for (const count of [0, ...counts()]) {
-                    const layout = hexLayout(hex, count)
-                    const covered = [
-                        ...ROWS.map((row) => valueRowBand(row, layout.valueY)),
-                        ...layout.cubes.map(cubeBand)
-                    ]
-                    if (layout.name) covered.push(nameBand(hex.name ?? '', layout.name))
-                    for (const other of covered) {
-                        expect(overlaps(band, other), `${tag} ${hex.id} ${count}`).toBe(false)
+                for (const wabashTag of hex.id === FORT_WAYNE ? [false, true] : [false]) {
+                    for (const count of [0, ...counts()]) {
+                        const layout = hexLayout(hex, count, wabashTag)
+                        const covered = [
+                            ...ROWS.map((row) => valueRowBand(row, layout.valueY, layout.valueX)),
+                            ...layout.cubes.map(cubeBand)
+                        ]
+                        if (layout.name) covered.push(nameBand(hex.name ?? '', layout.name))
+                        if (wabashTag) covered.push(WABASH_TAG)
+                        for (const other of covered) {
+                            const where = `${tag} ${hex.id} ${count}${wabashTag ? ' tagged' : ''}`
+                            expect(overlaps(band, other), where).toBe(false)
+                        }
                     }
                 }
             }

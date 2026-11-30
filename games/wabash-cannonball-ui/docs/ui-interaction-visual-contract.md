@@ -20,7 +20,7 @@ Seats in examples are Dana, Rhys, Ann and Tovah.
     - the value row: a white cube with the value now, and a purple cube with what development gives, joined by an arrow: [1] → [3] on cities, Fort Wayne and mines. A developed hex shows its purple cube alone, with no border or dot. A timber shows a blank purple cube → $2, and the purple cube alone once developed. Chicago shows [7], and an industrial city a white cube with its value now, read from its industrial city track. Farms show none;
     - names: only start cities, industrial cities, Chicago and Fort Wayne print their names. Every other city's name is its hex's accessible name and appears in the history;
     - a start city has a thin rim in its railroad's colour round a tint of that colour edged darker, with the railroad's short name over the city's name. It shows no cube; no other railroad ever enters it;
-    - Fort Wayne carries a small Wabash tag right of its coin until the Wabash opens;
+    - Fort Wayne carries a small Wabash tag in its right corner, at the end of its value row (moved a little left to make room), until the Wabash opens, clear of a ring's tag and line;
     - railroad cubes are squares in the railroad's colour, up to three in a row; four sit two and two, five three and two, a little smaller. A named hex with four or five moves its name and value row up;
     - a key on a cream card in the empty corner by Baltimore, nouns only: the kinds as swatches (Farm, Timber, Mine, City, Industrial city) and the marks (a coin, Cost; a white cube, Income; a purple cube, Development).
 
