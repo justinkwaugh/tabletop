@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import type * as TableFixture from '../src/lib/testing/tableFixture.js'
 
 type Fixture = typeof TableFixture
@@ -21,27 +21,114 @@ async function call<K extends keyof Fixture>(
 
 const grid = (page: Page) => page.locator('.panel')
 const history = (page: Page) => page.locator('.history')
-const play = (page: Page) =>
-    grid(page).getByRole('button', { name: 'Play Conspiracy', exact: true })
-const rhys = (page: Page) => grid(page).getByRole('button', { name: /^rhys$/i })
+const button = (page: Page, name: string) => grid(page).getByRole('button', { name, exact: true })
+const heading = (page: Page) => grid(page).locator('[data-conspiracy-heading]')
+const answers = (page: Page) => grid(page).locator('[data-answer-row]')
+const answer = (page: Page, name: string) =>
+    answers(page).getByRole('button', { name, exact: true })
+const takeIt = (page: Page) => answer(page, 'Take it · burn 1 secret')
+const takeNothing = (page: Page) => answer(page, 'Take nothing')
+const playIt = (page: Page) => answer(page, 'Play it')
+const tiles = (page: Page) => grid(page).locator('[data-prize-tiles] button[aria-pressed]')
+const tile = (page: Page, name: string) =>
+    grid(page).locator('[data-prize-tiles]').getByRole('button', { name, exact: true })
+const chip = (page: Page, name: string) => heading(page).getByRole('button', { name, exact: true })
+const consequence = (page: Page) => grid(page).locator('[data-take-consequence]')
+const reasons = (page: Page) => grid(page).locator('[data-no-take] p')
+const PRIZES = ['Grand Scepter', 'People’s Favor', 'Darkest Secret']
 
-/** R-6.1 — the seat's one facedown adviser, the Conspiracy, opened for its take. */
-async function openTake(page: Page) {
-    await page.goto('/')
-    await call(page, 'open', 'flipConspiracy')
-    await grid(page).getByRole('button', { name: 'Adviser', exact: true }).click()
-    // The one facedown adviser opens at once, large beside its plays.
-    await grid(page).getByRole('button', { name: 'Play it: Conspiracy', exact: true }).click()
-    await expect(grid(page).getByText('From:', { exact: true })).toBeVisible()
+type Entry = 'facedown' | 'search' | 'inquisitor'
+type Scene = 'one' | 'two' | 'none'
+
+const TABLES: Record<Entry, Record<Scene, Parameters<Fixture['open']>[0]>> = {
+    facedown: {
+        one: 'conspiracyTiles',
+        two: 'conspiracyTilesTwo',
+        none: 'conspiracyTilesNone'
+    },
+    search: {
+        one: 'searchConspiracyTiles',
+        two: 'searchConspiracyTilesTwo',
+        none: 'searchConspiracyTilesNone'
+    },
+    inquisitor: {
+        one: 'askInquisitorTiles',
+        two: 'askInquisitorTilesTwo',
+        none: 'askInquisitorTilesNone'
+    }
 }
 
-async function shot(page: Page, name: string, size: string) {
+/** R-5.1.4.IV — Dana's Conspiracy played, by each way to it, up to its take step. */
+async function openTake(page: Page, entry: Entry, scene: Scene) {
+    await page.goto('/')
+    await call(page, 'open', TABLES[entry][scene])
+    if (entry === 'facedown') {
+        await button(page, 'Adviser').click()
+        // The one facedown adviser opens at once, large beside its plays.
+        await button(page, 'Play it: Conspiracy').click()
+    } else if (entry === 'search') {
+        await button(page, 'Conspiracy').click()
+        await button(page, 'Play it').click()
+    } else {
+        await button(page, 'Play it').click()
+    }
+    await expect(heading(page)).toBeVisible()
+}
+
+/**
+ * Where an element sits against the action panel's box, which it scrolls inside on an upright
+ * phone: inside that box and the screen, and clear of a pinned answer row unless it is in it.
+ */
+async function placed(locator: Locator) {
+    return locator.evaluate((element) => {
+        const box = element.getBoundingClientRect()
+        const fit = element.closest('.fit')
+        const view = fit?.getBoundingClientRect() ?? new DOMRect(0, 0, innerWidth, innerHeight)
+        const top = Math.max(view.top, 0)
+        const bottom = Math.min(view.bottom, innerHeight)
+        const pin = fit?.querySelector('[data-answer-row]')
+        const sticky = pin ? getComputedStyle(pin).position === 'sticky' : false
+        const under =
+            pin && sticky && !pin.contains(element)
+                ? pin.getBoundingClientRect().top
+                : Number.POSITIVE_INFINITY
+        return {
+            inside: box.top >= top - 1 && box.bottom <= bottom + 1 && box.height > 0,
+            clear: box.bottom <= under + 1
+        }
+    })
+}
+
+/** Shown in the panel, once it has scrolled what opened into view (a frame or two). */
+async function expectShown(locator: Locator) {
+    await expect(locator).toBeVisible()
+    await expect.poll(() => placed(locator)).toEqual({ inside: true, clear: true })
+}
+
+/** Whether the answer row sticks to the panel's bottom: only while the panel scrolls. */
+async function pinned(page: Page): Promise<boolean> {
+    return answers(page).evaluate((row) => getComputedStyle(row).position === 'sticky')
+}
+
+/** Whether the panel scrolls inside its box (an upright phone's panel taller than its share). */
+async function scrolls(page: Page): Promise<boolean> {
+    return grid(page).evaluate((panel) => {
+        const fit = panel.closest('.fit')
+        return fit !== null && fit.scrollHeight > fit.clientHeight + 1
+    })
+}
+
+async function panelTop(page: Page): Promise<number> {
+    return grid(page).evaluate((panel) => Math.round(panel.getBoundingClientRect().top + scrollY))
+}
+
+async function shot(page: Page, name: string) {
     await page.mouse.move(2, 2)
     await page.waitForTimeout(300)
-    await page.screenshot({ path: test.info().outputPath(`${name}-${size}.png`) })
+    await grid(page).screenshot({ path: test.info().outputPath(`${name}.png`) })
 }
 
-/** The History tab opened, newest row first; its words with the chips' spacing closed up. */
+/** The History tab opened; its words with the chips' spacing closed up. */
 async function historyText(page: Page) {
     const tab = page.getByRole('tab', { name: 'History' })
     await tab.scrollIntoViewIfNeeded()
@@ -50,75 +137,327 @@ async function historyText(page: Page) {
     return (await history(page).innerText()).replace(/\s+/g, ' ')
 }
 
-const SIZES = [
-    { name: 'desktop', viewport: { width: 1280, height: 900 } },
-    { name: 'phone', viewport: { width: 375, height: 812 } }
-]
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-for (const { name, viewport } of SIZES) {
-    test.describe(`the facedown Conspiracy's take, on a ${name}`, () => {
-        test.use({ viewport })
-
-        test('"Play" shows with nobody picked, hides with a player alone, and shows with a prize; History names the relic and the seat', async ({
-            page
-        }) => {
-            await openTake(page)
-            await expect(rhys(page)).toHaveAttribute('aria-pressed', 'false')
-            await expect(play(page)).toBeVisible()
-
-            await rhys(page).click()
-            await expect(rhys(page)).toHaveAttribute('aria-pressed', 'true')
-            await expect(play(page)).toHaveCount(0)
-            await expect(grid(page).locator('.text-oath-danger')).toHaveCount(0)
-            await shot(page, 'conspiracy-target-no-prize', name)
-
-            await grid(page).getByRole('button', { name: 'Cup of Plenty', exact: true }).click()
-            await expect(play(page)).toBeVisible()
-            await shot(page, 'conspiracy-target-and-prize', name)
-
-            await play(page).click()
-            await expect(play(page)).toHaveCount(0)
-            expect(await historyText(page)).toMatch(
-                /played the Conspiracy; took Cup of Plenty from rhys/i
-            )
-            await page.mouse.move(2, 2)
-            await history(page).screenshot({
-                path: test.info().outputPath(`conspiracy-history-take-${name}.png`)
-            })
+async function sizes(locator: Locator): Promise<{ width: number; top: number; height: number }[]> {
+    return locator.evaluateAll((elements) =>
+        elements.map((element) => {
+            const box = element.getBoundingClientRect()
+            return {
+                width: Math.round(box.width),
+                top: Math.round(box.top),
+                height: Math.round(box.height)
+            }
         })
-
-        test('a banner taken reads as seized from the seat', async ({ page }) => {
-            await openTake(page)
-            await rhys(page).click()
-            await grid(page)
-                .getByRole('button', { name: 'the People’s Favor', exact: true })
-                .click()
-            await play(page).click()
-            await expect(play(page)).toHaveCount(0)
-            expect(await historyText(page)).toMatch(
-                /played the Conspiracy; seized the People’s Favor from rhys/i
-            )
-        })
-
-        test('dropping the player makes "Play" a decline again; History reads "played the Conspiracy" alone', async ({
-            page
-        }) => {
-            await openTake(page)
-            await rhys(page).click()
-            await expect(play(page)).toHaveCount(0)
-            await rhys(page).click()
-            await expect(rhys(page)).toHaveAttribute('aria-pressed', 'false')
-            await expect(play(page)).toBeVisible()
-
-            await play(page).click()
-            await expect(play(page)).toHaveCount(0)
-            const text = await historyText(page)
-            expect(text).toMatch(/played the Conspiracy/)
-            expect(text).not.toMatch(/took|seized/)
-            await page.mouse.move(2, 2)
-            await history(page).screenshot({
-                path: test.info().outputPath(`conspiracy-history-decline-${name}.png`)
-            })
-        })
-    })
+    )
 }
+
+/**
+ * Where the heading's player names sit against its words and its strip: the words' top and
+ * bottom, the names' top and middle (their text, not a chip's taller tap area), the space from
+ * the words to the first name, and the names' gaps to the strip's left and right edges.
+ */
+async function namesLine(page: Page, names: readonly string[]) {
+    // One read, so a scroll of the panel between reads cannot shift one box against another.
+    const line = await heading(page).evaluate((element, names) => {
+        const words = [...element.children].find((child) =>
+            child.textContent?.includes('to take from')
+        )
+        const texts: Element[] = []
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (names.includes(node.textContent?.trim() ?? '') && node.parentElement)
+                texts.push(node.parentElement)
+        }
+        const strip = element.getBoundingClientRect()
+        const wordsBox = words?.getBoundingClientRect()
+        const boxes = texts.map((text) => text.getBoundingClientRect())
+        const left = Math.min(...boxes.map((box) => box.left))
+        const right = Math.max(...boxes.map((box) => box.right))
+        const top = Math.min(...boxes.map((box) => box.top))
+        const bottom = Math.max(...boxes.map((box) => box.bottom))
+        return {
+            names: texts.length,
+            wordsTop: wordsBox?.top ?? Number.NaN,
+            wordsBottom: wordsBox?.bottom ?? Number.NaN,
+            namesTop: top,
+            namesMiddle: (top + bottom) / 2,
+            afterWords: left - (wordsBox?.right ?? Number.NaN),
+            leftGap: left - strip.left,
+            rightGap: strip.right - right
+        }
+    }, names)
+    expect(line.names).toBe(names.length)
+    return line
+}
+
+/**
+ * From the words to the first name's text on a desktop, as before the names were grouped: the
+ * strip's 8 px gap and the name's own inner space, and for two the chip's 2 px around its ring.
+ */
+const AFTER_WORDS = { one: 16, two: 18 }
+
+const SIZES = [
+    { name: 'short phone', tag: '411x442', viewport: { width: 411, height: 442 }, phone: true },
+    { name: 'phone', tag: '375x812', viewport: { width: 375, height: 812 }, phone: true },
+    { name: 'desktop', tag: '1280x800', viewport: { width: 1280, height: 800 }, phone: false }
+]
+const ENTRIES: Entry[] = ['facedown', 'search', 'inquisitor']
+
+/** How the History row of each way to the take begins. */
+const PLAYED: Record<Entry, string> = {
+    facedown: 'played the Conspiracy',
+    search: 'kept Conspiracy and played the Conspiracy',
+    inquisitor: 'Inquisitor: played the Conspiracy'
+}
+
+for (const { name, tag, viewport, phone } of SIZES) {
+    for (const entry of ENTRIES) {
+        test.describe(`the Conspiracy's take, ${entry}, on a ${name} (${tag})`, () => {
+            test.use({ viewport })
+
+            test('with no scroll the heading, the first tile row and "Take nothing" are in the panel; the People’s Favor tapped brings its rose line and both answers into it; "Take it" takes it', async ({
+                page
+            }) => {
+                await openTake(page, entry, 'one')
+                // The heading: the small card, the cost and whom from.
+                await expect(heading(page)).toHaveText(
+                    /^\s*Conspiracy: burn 1\s*to take from\s*Rhys\s*$/
+                )
+                await expect(heading(page).locator('img[alt="secret"]')).toHaveCount(1)
+                await expect(
+                    heading(page).getByRole('button', { name: 'Enlarge Conspiracy', exact: true })
+                ).toBeVisible()
+                // One player is named, not a toggle.
+                await expect(heading(page).getByRole('button', { name: 'Rhys' })).toHaveCount(0)
+                // No big card in the step, and no old step line.
+                await expect(grid(page).locator('[data-play-card]')).toHaveCount(0)
+                await expect(grid(page)).not.toContainText('take a relic or banner?')
+                await expect(grid(page)).not.toContainText('Take from')
+
+                // One row of equal tiles, nothing chosen.
+                await expect(tiles(page)).toHaveCount(3)
+                for (const prize of PRIZES) {
+                    await expect(tile(page, prize)).toHaveAttribute('aria-pressed', 'false')
+                }
+                const tileSizes = await sizes(tiles(page))
+                expect(new Set(tileSizes.map((size) => size.width)).size).toBe(1)
+                expect(new Set(tileSizes.map((size) => size.top)).size).toBe(1)
+                for (const size of tileSizes) expect(size.height).toBeGreaterThanOrEqual(44)
+
+                await expectShown(heading(page))
+                for (const prize of PRIZES) await expectShown(tile(page, prize))
+                await expectShown(takeNothing(page))
+                await expect(takeIt(page)).toHaveCount(0)
+                await expect(consequence(page)).toHaveCount(0)
+                if (phone) {
+                    const box = await takeNothing(page).boundingBox()
+                    expect(Math.round(box?.height ?? 0)).toBeGreaterThanOrEqual(44)
+                }
+                if (entry === 'facedown') await shot(page, `take-nothing-chosen-${tag}`)
+
+                const top = await panelTop(page)
+                const scrolled = await page.evaluate(() => scrollY)
+                await tile(page, 'People’s Favor').click()
+                await expect(tile(page, 'People’s Favor')).toHaveAttribute('aria-pressed', 'true')
+                await expect(consequence(page)).toHaveText(
+                    /^\s*It loses 2\s*and turns to the Mob\.\s*$/
+                )
+                await expect(takeIt(page)).toBeVisible()
+                await expect(takeIt(page).locator('img[alt="secret"]')).toHaveCount(1)
+                // The panel scrolls the rose line into view above the pinned row.
+                await expectShown(consequence(page))
+                await expectShown(takeIt(page))
+                await expectShown(takeNothing(page))
+                // Sized to their labels, one width, side by side.
+                const pair = await sizes(answers(page).getByRole('button'))
+                expect(pair).toHaveLength(2)
+                expect(pair[0].width).toBe(pair[1].width)
+                expect(pair[0].width).toBeLessThan(260)
+                expect(pair[0].top).toBe(pair[1].top)
+                if (phone) {
+                    for (const size of pair) expect(size.height).toBeGreaterThanOrEqual(44)
+                }
+                // The pin holds only while the panel scrolls; on a desktop nothing is pinned
+                // and the panel stays where it was.
+                expect(await pinned(page)).toBe(await scrolls(page))
+                if (!phone) {
+                    expect(await pinned(page)).toBe(false)
+                    expect(await panelTop(page)).toBe(top)
+                    expect(await page.evaluate(() => scrollY)).toBe(scrolled)
+                }
+                if (entry === 'facedown') await shot(page, `take-banner-chosen-${tag}`)
+
+                await takeIt(page).click()
+                await expect(takeIt(page)).toHaveCount(0)
+                await expect
+                    .poll(async () => (await call(page, 'bannerFacts')).peoplesFavor)
+                    .toEqual({ holder: 'dana', value: 1, mobSide: true })
+                expect((await call(page, 'tableFacts')).secretsOf.dana).toBe(0)
+                expect(await historyText(page)).toMatch(
+                    new RegExp(
+                        `${escaped(PLAYED[entry])} and burned 1\\s*; seized the People’s Favor from Rhys`
+                    )
+                )
+            })
+
+            test('"Take nothing" sends no take, a tile chosen or not', async ({ page }) => {
+                await openTake(page, entry, 'one')
+                await tile(page, 'Grand Scepter').click()
+                await takeNothing(page).click()
+                await expect(heading(page)).toHaveCount(0)
+                await expect
+                    .poll(async () => (await call(page, 'tableFacts')).relicsOf.rhys)
+                    .toEqual(['relic.grand-scepter'])
+                const facts = await call(page, 'tableFacts')
+                expect(facts.relicsOf.dana).toEqual([])
+                expect(facts.secretsOf.dana).toBe(1)
+                expect((await call(page, 'bannerFacts')).peoplesFavor).toEqual({
+                    holder: 'rhys',
+                    value: 3,
+                    mobSide: false
+                })
+                const text = await historyText(page)
+                expect(text).toContain(`${PLAYED[entry]} and took nothing`)
+                expect(text).not.toMatch(/burned|seized|took Grand/)
+            })
+
+            test('two to take from: both chips in the heading, Rhys ringed; a tap on Ann’s shows her tiles, none chosen', async ({
+                page
+            }) => {
+                await openTake(page, entry, 'two')
+                await expect(heading(page)).toHaveText(
+                    /^\s*Conspiracy: burn 1\s*to take from\s*Rhys\s*Ann\s*$/
+                )
+                await expect(chip(page, 'Rhys')).toHaveAttribute('aria-pressed', 'true')
+                await expect(chip(page, 'Ann')).toHaveAttribute('aria-pressed', 'false')
+                await expect(tiles(page)).toHaveCount(3)
+                await expectShown(heading(page))
+                await expectShown(tile(page, 'Grand Scepter'))
+                await expectShown(takeNothing(page))
+                if (phone) {
+                    const box = await chip(page, 'Ann').boundingBox()
+                    expect(Math.round(box?.height ?? 0)).toBeGreaterThanOrEqual(44)
+                }
+                await tile(page, 'Grand Scepter').click()
+                if (entry === 'facedown') await shot(page, `take-two-${tag}`)
+
+                await chip(page, 'Ann').click()
+                await expect(chip(page, 'Ann')).toHaveAttribute('aria-pressed', 'true')
+                await expect(chip(page, 'Rhys')).toHaveAttribute('aria-pressed', 'false')
+                await expect(tiles(page)).toHaveCount(1)
+                await expect(tile(page, 'Brass Horse')).toHaveAttribute('aria-pressed', 'false')
+                await expect(takeIt(page)).toHaveCount(0)
+
+                await tile(page, 'Brass Horse').click()
+                await takeIt(page).click()
+                await expect
+                    .poll(async () => (await call(page, 'tableFacts')).relicsOf.dana)
+                    .toEqual(['relic.brass-horse'])
+            })
+
+            test(
+                phone
+                    ? 'the names, one or two, wrap to a line of their own below the words, centered in the strip'
+                    : 'the names, one or two, follow the words on their line',
+                async ({ page }) => {
+                    for (const [scene, names] of [
+                        ['one', ['Rhys']],
+                        ['two', ['Rhys', 'Ann']]
+                    ] as const) {
+                        await openTake(page, entry, scene)
+                        await expectShown(heading(page))
+                        if (phone) {
+                            // Read until the strip has settled (a frame or two after it opens).
+                            await expect
+                                .poll(async () => {
+                                    const line = await namesLine(page, names)
+                                    return {
+                                        below: line.namesTop >= line.wordsBottom,
+                                        centered: Math.abs(line.leftGap - line.rightGap) <= 2
+                                    }
+                                }, scene)
+                                .toEqual({ below: true, centered: true })
+                        } else {
+                            const line = await namesLine(page, names)
+                            // On the words' line, as before: the names' middle within the words'
+                            // height, the first name's text where it was after the words.
+                            expect(line.namesMiddle, scene).toBeGreaterThan(line.wordsTop)
+                            expect(line.namesMiddle, scene).toBeLessThan(line.wordsBottom)
+                            expect(line.afterWords, scene).toBeCloseTo(AFTER_WORDS[scene], 0)
+                        }
+                        if (entry === 'facedown') await shot(page, `take-names-${scene}-${tag}`)
+                    }
+                }
+            )
+
+            test('no one to take from: the heading says so, a red reason per player at the normal size, and one pinned answer, "Play it"', async ({
+                page
+            }) => {
+                await openTake(page, entry, 'none')
+                await expect(heading(page)).toHaveText(/^\s*Conspiracy: no one to take from\s*$/)
+                await expect(heading(page).locator('img[alt="secret"]')).toHaveCount(0)
+                await expect(reasons(page)).toHaveText([
+                    'Rhys: you need 2 advisers matching theirs; you have 1.',
+                    'Ann: holds no relic or banner.'
+                ])
+                const fontSizes = await reasons(page).evaluateAll((lines) =>
+                    lines.map((line) => getComputedStyle(line).fontSize)
+                )
+                expect(fontSizes).toEqual(['14px', '14px'])
+                await expect(tiles(page)).toHaveCount(0)
+                await expect(answers(page).getByRole('button')).toHaveCount(1)
+                await expect(takeNothing(page)).toHaveCount(0)
+                await expect(takeIt(page)).toHaveCount(0)
+                await expectShown(heading(page))
+                await expectShown(reasons(page).first())
+                await expectShown(playIt(page))
+                // The row is the pinned answer row: on one line, it sticks while the panel scrolls.
+                await expect(answers(page)).toHaveAttribute('data-pinned', '')
+                expect(await pinned(page)).toBe(await scrolls(page))
+                if (!phone) expect(await pinned(page)).toBe(false)
+                if (phone) {
+                    const box = await playIt(page).boundingBox()
+                    expect(Math.round(box?.height ?? 0)).toBeGreaterThanOrEqual(44)
+                }
+                if (entry === 'facedown') await shot(page, `take-no-one-${tag}`)
+
+                await playIt(page).click()
+                await expect(heading(page)).toHaveCount(0)
+                await expect
+                    .poll(async () => (await call(page, 'tableFacts')).relicsOf.rhys)
+                    .toEqual(['relic.grand-scepter'])
+                expect((await call(page, 'tableFacts')).secretsOf.dana).toBe(1)
+                expect(await historyText(page)).toContain(`${PLAYED[entry]} and took nothing`)
+            })
+        })
+    }
+}
+
+test.describe('the facedown play’s take step', () => {
+    test('Undo returns to before the play; a second tap on another tile moves the ring; the Darkest Secret says it loses 2 secrets, a relic says nothing', async ({
+        page
+    }) => {
+        await openTake(page, 'facedown', 'one')
+        // Undo returns to before the play was chosen, as other steps do, the action's strip back.
+        await page.getByRole('button', { name: 'Undo', exact: true }).click()
+        await expect(button(page, 'Play it: Conspiracy')).toBeVisible()
+        await expect(heading(page)).toHaveCount(0)
+        await expect(grid(page).locator('[data-play-card]')).toBeVisible()
+        await button(page, 'Play it: Conspiracy').click()
+
+        await tile(page, 'Grand Scepter').click()
+        await expect(tile(page, 'Grand Scepter')).toHaveAttribute('aria-pressed', 'true')
+        await expect(consequence(page)).toHaveCount(0)
+        await expect(takeIt(page)).toBeVisible()
+        await expect(
+            grid(page).getByRole('button', { name: 'Enlarge Grand Scepter', exact: true })
+        ).toBeVisible()
+
+        await tile(page, 'Darkest Secret').click()
+        await expect(tile(page, 'Grand Scepter')).toHaveAttribute('aria-pressed', 'false')
+        await expect(tile(page, 'Darkest Secret')).toHaveAttribute('aria-pressed', 'true')
+        await expect(consequence(page)).toHaveText(/^\s*It loses 2\s*\.\s*$/)
+        await expect(consequence(page).locator('img[alt="secrets"]')).toHaveCount(1)
+    })
+})

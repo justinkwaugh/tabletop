@@ -4,7 +4,7 @@
     import { cardBack, cardImage } from '$lib/images/cardImages.js'
     import { bannerImage, oathkeeperTileImage } from '$lib/images/tileImages.js'
     import { avatarImage } from '$lib/images/boardImages.js'
-    import { bannerName } from '$lib/model/names.js'
+    import { bannerName, cardName } from '$lib/model/names.js'
     import { newsWords } from '$lib/model/sinceLastTurnWords.js'
     import type { NewsRow } from '$lib/model/sinceLastTurn.js'
     import { scrollsOnItsOwn } from '$lib/model/scrollsOnItsOwn.js'
@@ -46,6 +46,10 @@
                 src={bannerImage(row.banner, row.mobSide)}
                 alt="the {bannerName(row.banner)}{row.mobSide ? ', Mob side' : ''}"
             /></span
+        >
+    {:else if row.kind === 'relic'}
+        <span class="picture picture--relic"
+            ><img src={cardImage(row.cardId)} alt={cardName(row.cardId)} /></span
         >
     {:else if row.kind === 'title' || row.kind === 'usurper'}
         <span class="picture picture--title"
@@ -242,6 +246,14 @@
         height: 19.6px;
         border-radius: 3px;
     }
+    /* A relic shows its art, square. */
+    .picture--relic img {
+        width: 46px;
+        height: 46px;
+        border-radius: 4px;
+        object-fit: cover;
+        box-shadow: 0 0 0 1px var(--oath-frame);
+    }
     .picture--avatar img {
         width: 46px;
         height: 46px;
@@ -338,6 +350,10 @@
         .picture--title img {
             width: 44px;
             height: 15.4px;
+        }
+        .picture--relic img {
+            width: 40px;
+            height: 40px;
         }
         .picture--avatar img {
             width: 40px;

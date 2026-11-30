@@ -17,6 +17,9 @@ export interface NewsWords {
     danger?: string
 }
 
+/** R-5.1.4.IV — how a relic or banner taken with the Conspiracy came. */
+const TAKEN_WITH_CONSPIRACY = 'Taken with the Conspiracy'
+
 const GOALS: Record<TitleGoal, string> = {
     peoplesFavor: 'Holds the People’s Favor',
     darkestSecret: 'Holds the Darkest Secret',
@@ -77,6 +80,16 @@ export function newsWords(row: NewsRow, viewerId: string | undefined): NewsWords
                 danger: row.toMob ? 'now on its Mob side' : undefined
             }
         }
+        case 'relic':
+            // R-5.1.4.IV — named as its take step's tile is, without a leading "the".
+            return {
+                line: [
+                    { text: `${row.toId} took ` },
+                    { text: cardName(row.cardId).replace(/^The /, ''), strong: true },
+                    { text: ` from ${row.fromId}` }
+                ],
+                how: TAKEN_WITH_CONSPIRACY
+            }
         case 'title': {
             if (row.toId === undefined) {
                 return {
@@ -159,7 +172,7 @@ function bannerHow(row: Extract<NewsRow, { kind: 'banner' }>): string | undefine
         case 'seized':
             return 'Seized in a Campaign'
         case 'conspiracy':
-            return 'Taken with the Conspiracy'
+            return TAKEN_WITH_CONSPIRACY
         case 'card':
             return `Given with ${cardName(row.how.cardId)}`
         case 'offer':

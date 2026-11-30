@@ -8,8 +8,7 @@
     import AnswerButton from '$lib/components/AnswerButton.svelte'
     import { cardChoices, toggleSingle } from '$lib/model/cardChoice.js'
     import PowerChoicePicker from '$lib/components/PowerChoicePicker.svelte'
-    import ConspiracyTakePicker from '$lib/components/ConspiracyTakePicker.svelte'
-    import ConspiracyNoTake from '$lib/components/ConspiracyNoTake.svelte'
+    import ConspiracyTakeStep from '$lib/components/ConspiracyTakeStep.svelte'
     import PlayToSites from '$lib/components/PlayToSites.svelte'
     import SiteGain from '$lib/components/SiteGain.svelte'
     import { ActionType, SearchPlay } from '@tabletop/oath'
@@ -42,7 +41,6 @@
         if (search.needsSecondAnswer) return 'Land Warden: also play a second card?'
         if (!search.placement) return 'How do you play it?'
         if (search.needsDisplaced) return discardLine(search.room.needed)
-        if (search.needsConspiracy) return 'The Conspiracy: take a relic or banner?'
         if (search.needsWhenPlayed) return `${cardName(search.kept)}: choose.`
         // Land Warden — the second card's adviser play, after the kept card's.
         if (search.needsSecondDisplaced) return discardLine(search.secondRoom.needed)
@@ -76,11 +74,14 @@
 {/snippet}
 
 <div>
-    <!-- The staged actions' bar names the action over every step. -->
-    <div class="mb-2 rounded bg-oath-accent-soft px-2 py-1.5">
-        <span class="text-sm">{actionName(ActionType.Search)}</span>
-    </div>
-    <p class="mb-2 text-sm font-semibold">{step}</p>
+    <!-- The staged actions' bar names the action over every step but the Conspiracy's take, whose
+         own heading takes its place. -->
+    {#if !search.needsConspiracy}
+        <div class="mb-2 rounded bg-oath-accent-soft px-2 py-1.5">
+            <span class="text-sm">{actionName(ActionType.Search)}</span>
+        </div>
+        <p class="mb-2 text-sm font-semibold">{step}</p>
+    {/if}
 
     {#if search.swapping}
         <!-- Great Spire: tap the drawn denizens to swap (gold ring), up to the Dispossessed's
@@ -277,34 +278,20 @@
             search.chooseDisplaced(cardId)
         )}
     {:else if search.needsConspiracy}
-        {@const reason = search.whenPlayedReason}
-        {#if search.conspiracyTargets.length > 0}
-            <ConspiracyTakePicker
-                targets={search.conspiracyTargets}
-                prizesOf={(target) => search.conspiracyPrizesOf(target)}
-                pick={search.conspiracyPick}
-                onchange={(pick) => search.setConspiracyPick(pick)}
-            />
-        {:else}
-            <!-- No one here can be taken from: why, in the take's place; "Play" takes nothing. -->
-            <ConspiracyNoTake lines={search.conspiracyNoTake} />
-        {/if}
-        <!-- "Play" once the take is picked whole; a complete pick refused shows its red line instead. -->
-        {#if search.conspiracyComplete}
-            {#if reason}
-                <p class="text-[11px] text-oath-danger">
-                    <TokenText text={gameSession.humanizeReason(reason) ?? ''} />
-                </p>
-            {:else}
-                <button
-                    class="mt-1 rounded border-[1.5px] border-oath-primary-border bg-oath-primary text-oath-primary-text hover:bg-oath-primary-hover disabled:opacity-40 px-2 py-0.5 text-xs max-sm:min-h-11 max-sm:px-3 max-sm:text-sm"
-                    disabled={busy}
-                    onclick={() => search.confirmConspiracy()}
-                >
-                    Play
-                </button>
-            {/if}
-        {/if}
+        <!-- R-5.1.4.IV — the take, or why there is none; its answers send the play. -->
+        <ConspiracyTakeStep
+            targets={search.conspiracyTargets}
+            target={search.conspiracyTarget}
+            prizes={search.conspiracyPrizes}
+            prizeIndex={search.conspiracyPrizeIndex}
+            noTake={search.conspiracyNoTake}
+            takeReason={search.whenPlayedReason}
+            withoutTakeReason={search.conspiracyWithoutTakeReason}
+            ontarget={(id) => search.chooseConspiracyTarget(id)}
+            onprize={(index) => search.chooseConspiracyPrize(index)}
+            ontake={() => search.confirmConspiracy()}
+            onwithout={() => search.confirmConspiracyWithoutTake()}
+        />
     {:else if search.needsWhenPlayed}
         {@const reason = search.whenPlayedReason}
         <PowerChoicePicker

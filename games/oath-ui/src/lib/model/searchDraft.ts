@@ -14,6 +14,7 @@ import {
     reasonSiteFull,
     searchPlayModifiers,
     sitePlayGain,
+    type ConspiracyPlay,
     type LegalChoice,
     type PlayMapChanges,
     type PowerChoice,
@@ -50,10 +51,10 @@ import {
 import {
     NO_CONSPIRACY_PICK,
     conspiracyNoTake,
-    conspiracyPickComplete,
     conspiracyPlayOf,
     conspiracyPrizes,
     conspiracyTargets,
+    ringedTarget,
     type ConspiracyNoTakeLine,
     type ConspiracyPick,
     type TakePrizeOption
@@ -459,12 +460,25 @@ export class SearchDraft implements PanelDraft {
             : []
     }
 
-    conspiracyPrizesOf(targetPlayerId: string): TakePrizeOption[] {
-        const playerId = this.playerId
-        return playerId ? conspiracyPrizes(this.session.gameState, playerId, targetPlayerId) : []
+    /** The player whose prizes the take shows: the one tapped, else the first. */
+    get conspiracyTarget(): string | undefined {
+        return ringedTarget(this.conspiracyTargets, this.conspiracyPick.targetPlayerId)
     }
 
-    get conspiracyPick(): ConspiracyPick {
+    /** The ringed player's relics and banners on offer, as tiles. */
+    get conspiracyPrizes(): TakePrizeOption[] {
+        const playerId = this.playerId
+        const target = this.conspiracyTarget
+        return playerId && target ? conspiracyPrizes(this.session.gameState, playerId, target) : []
+    }
+
+    /** The tile chosen, while it is on offer; none at first. */
+    get conspiracyPrizeIndex(): number | undefined {
+        const index = this.conspiracyPick.prizeIndex
+        return index !== undefined && index < this.conspiracyPrizes.length ? index : undefined
+    }
+
+    private get conspiracyPick(): ConspiracyPick {
         return this.flow.value('conspiracy') ?? NO_CONSPIRACY_PICK
     }
 
@@ -484,7 +498,7 @@ export class SearchDraft implements PanelDraft {
     }
 
     // R-5.1.4.IV — the take is asked whenever the Conspiracy is played, even with no one to take
-    // from: the step then says why, and "Play" plays it with no take.
+    // from: the step then says why, and "Take nothing" plays it with no take.
     get needsConspiracy(): boolean {
         return (
             !this.needsDisplaced &&
@@ -494,35 +508,56 @@ export class SearchDraft implements PanelDraft {
         )
     }
 
-    /** The take is picked whole: nobody (no take, R-5.1.4.IV's "may"), or a player and a prize. */
-    get conspiracyComplete(): boolean {
-        const playerId = this.playerId
-        return (
-            !playerId ||
-            this.placement?.play !== SearchPlay.Conspiracy ||
-            conspiracyPickComplete(this.session.gameState, playerId, this.conspiracyPick)
-        )
-    }
-
-    setConspiracyPick(pick: Omit<ConspiracyPick, 'confirmed'>): void {
-        if (this.conspiracyTargets.length > 0) {
-            this.flow.set('conspiracy', { ...pick, confirmed: false })
+    /** A tap on another player's chip rings them; their tiles start with none chosen. */
+    chooseConspiracyTarget(targetPlayerId: string): void {
+        if (
+            this.conspiracyTargets.includes(targetPlayerId) &&
+            targetPlayerId !== this.conspiracyTarget
+        ) {
+            this.flow.set('conspiracy', { targetPlayerId, confirmed: false })
         }
     }
 
+    /** A tap on a tile rings it; a tap on another moves the ring. */
+    chooseConspiracyPrize(prizeIndex: number): void {
+        if (prizeIndex < this.conspiracyPrizes.length) {
+            this.flow.set('conspiracy', {
+                targetPlayerId: this.conspiracyTarget,
+                prizeIndex,
+                confirmed: false
+            })
+        }
+    }
+
+    /** "Take it": the play with the tile chosen, which it needs. */
     async confirmConspiracy(): Promise<void> {
-        if (
-            !this.needsConspiracy ||
-            !this.conspiracyComplete ||
-            this.whenPlayedReason !== undefined
-        )
-            return
+        if (!this.needsConspiracy || this.conspiracy === undefined) return
+        if (this.whenPlayedReason !== undefined) return
         this.flow.set('conspiracy', { ...this.conspiracyPick, confirmed: true })
+        await this.resolveWhenOrdered()
+    }
+
+    /** R-5.1.4.IV — "Take nothing": the play with no take, whatever tile is chosen. */
+    async confirmConspiracyWithoutTake(): Promise<void> {
+        if (!this.needsConspiracy || this.conspiracyWithoutTakeReason !== undefined) return
+        this.flow.set('conspiracy', {
+            targetPlayerId: this.conspiracyPick.targetPlayerId,
+            confirmed: true
+        })
         await this.resolveWhenOrdered()
     }
 
     /** The engine's refusal of the play as picked, shown before the player confirms it. */
     get whenPlayedReason(): string | undefined {
+        return this.reasonWith(this.conspiracy)
+    }
+
+    /** R-5.1.4.IV — the engine's refusal of the Conspiracy's play with no take ("Take nothing"). */
+    get conspiracyWithoutTakeReason(): string | undefined {
+        return this.reasonWith(undefined)
+    }
+
+    private reasonWith(conspiracy: ConspiracyPlay | undefined): string | undefined {
         const cardId = this.kept
         const playerId = this.playerId
         const placement = this.placement
@@ -531,7 +566,7 @@ export class SearchDraft implements PanelDraft {
             faceUp: placement.faceUp,
             choices: this.choices,
             discardedAdviserCardIds: this.displaced,
-            conspiracy: this.conspiracy,
+            conspiracy,
             ...this.playExtras(placement.play)
         })
     }

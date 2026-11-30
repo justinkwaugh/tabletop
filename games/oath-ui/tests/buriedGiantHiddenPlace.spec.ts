@@ -55,6 +55,10 @@ const twoFlips = (page: Page) =>
         exact: true
     })
 const undo = (page: Page) => page.getByRole('button', { name: 'Undo', exact: true })
+const regionChip = (page: Page, region: string) =>
+    page
+        .getByRole('group', { name: 'Frame the map on a region' })
+        .getByRole('button', { name: new RegExp(`^${region}:`) })
 const history = (page: Page) => page.locator('.history')
 
 const SIZES = [
@@ -68,7 +72,17 @@ async function chooseTravel(page: Page, table: TableFixture.TableName) {
     await expect(travelPrompt(page)).toBeVisible()
 }
 
-/** The map scrolled so the site shows, then the shot of the page as the player sees it. */
+/**
+ * On a phone the map frames one region at a time and opens on the pawn's, the Cradle. The map
+ * surface clips its overflow, so nothing scrolls The Hidden Place into view: as a player does, tap
+ * the Hinterland's region chip, which frames the map on it.
+ */
+async function frameHinterland(page: Page) {
+    await regionChip(page, 'Hinterland').tap()
+    await expect(regionChip(page, 'Hinterland')).toHaveAttribute('aria-pressed', 'true')
+}
+
+/** The shot of the page as the player sees it. */
 async function shot(page: Page, name: string, phone: boolean) {
     await page.mouse.move(2, 2)
     await page.screenshot({
@@ -95,7 +109,7 @@ for (const { name, viewport, phone } of SIZES) {
                 await expect(chip(page, slotId)).toHaveText('0+')
                 await expect(secretsIn(chip(page, slotId))).toHaveCount(1)
             }
-            await siteCard(page, HIDDEN).scrollIntoViewIfNeeded()
+            if (phone) await frameHinterland(page)
             await shot(page, 'buried-giant-hidden-place-short', phone)
             await siteCard(page, HIDDEN).click()
             await expect.poll(async () => (await call(page, 'tableFacts')).siteOf.me).toBe(HIDDEN)
@@ -122,6 +136,7 @@ for (const { name, viewport, phone } of SIZES) {
             await expect(chip(page, HIDDEN)).toHaveText('4+ or 0+')
             await expect(secretsIn(chip(page, HIDDEN))).toHaveCount(3)
             await expect(chip(page, 'slot.hinterland.0')).toHaveText('4 or 0+')
+            if (phone) await frameHinterland(page)
             await siteCard(page, HIDDEN).click()
             await expect(oneFlip(page)).toBeVisible()
             await expect(twoFlips(page)).toBeVisible()
@@ -145,6 +160,9 @@ for (const { name, viewport, phone } of SIZES) {
             await expect(twoFlips(page)).toHaveCount(0)
             await expect(travelPrompt(page)).toBeVisible()
             expect((await call(page, 'tableFacts')).siteOf.me).toBe('slot.cradle.0')
+            // Undo keeps the map on the Hinterland, so the site is still on screen.
+            if (phone)
+                await expect(regionChip(page, 'Hinterland')).toHaveAttribute('aria-pressed', 'true')
 
             await siteCard(page, HIDDEN).click()
             await oneFlip(page).click()

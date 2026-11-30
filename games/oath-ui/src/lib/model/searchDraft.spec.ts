@@ -233,7 +233,7 @@ describe('R-5.1.4.IV — the Conspiracy kept from a Search offers its take', () 
         return { draft: session.search, sent }
     }
 
-    it('with no one to take from, the take step says why, and "Play" plays it with no take', async () => {
+    it('with no one to take from, the take step says why, and "Play it" plays it with no take', async () => {
         const { draft, sent } = await withRival({ relicIds: [] })
         draft.keep(CONSPIRACY)
         await draft.choosePlacement({ play: SearchPlay.Conspiracy })
@@ -244,14 +244,14 @@ describe('R-5.1.4.IV — the Conspiracy kept from a Search offers its take', () 
                 kind: 'words',
                 parts: [
                     { kind: 'seat', playerId: 'ann', possessive: false },
-                    { kind: 'text', text: ' holds no relic or banner.' }
+                    { kind: 'text', text: ': holds no relic or banner.' }
                 ]
             }
         ])
-        expect(draft.conspiracyComplete).toBe(true)
+        expect(draft.conspiracyWithoutTakeReason).toBeUndefined()
         expect(sent).not.toHaveBeenCalled()
 
-        await draft.confirmConspiracy()
+        await draft.confirmConspiracyWithoutTake()
         expect(sent).toHaveBeenCalledWith(
             expect.objectContaining({ keptCardId: CONSPIRACY, play: SearchPlay.Conspiracy })
         )
@@ -275,22 +275,19 @@ describe('R-5.1.4.IV — the Conspiracy kept from a Search offers its take', () 
         expect(draft.conspiracyNoTake).toEqual([])
     })
 
-    it('Play is ready with nobody picked, not with a player alone, and again with a prize', async () => {
+    it('the one player is ringed and nothing is chosen at first, so "Take it" has nothing to send', async () => {
         const { draft, sent } = await withRival()
         draft.keep(CONSPIRACY)
         await draft.choosePlacement({ play: SearchPlay.Conspiracy })
-        expect(draft.conspiracyComplete).toBe(true)
-
-        draft.setConspiracyPick({ targetPlayerId: 'ann' })
-        expect(draft.conspiracyComplete).toBe(false)
+        expect(draft.conspiracyTarget).toBe('ann')
+        expect(draft.conspiracyPrizes.map((option) => option.label)).toEqual(['Cup of Plenty'])
+        expect(draft.conspiracyPrizeIndex).toBeUndefined()
         await draft.confirmConspiracy()
         expect(sent).not.toHaveBeenCalled()
-
-        draft.setConspiracyPick({ targetPlayerId: 'ann', prizeIndex: 0 })
-        expect(draft.conspiracyComplete).toBe(true)
+        expect(draft.needsConspiracy).toBe(true)
     })
 
-    it('waits for the take, then sends it with the play', async () => {
+    it('a tapped tile is sent with the play by "Take it"', async () => {
         const { draft, sent } = await withRival()
         draft.keep(CONSPIRACY)
         await draft.choosePlacement({ play: SearchPlay.Conspiracy })
@@ -298,13 +295,28 @@ describe('R-5.1.4.IV — the Conspiracy kept from a Search offers its take', () 
         expect(draft.conspiracyTargets).toEqual(['ann'])
         expect(sent).not.toHaveBeenCalled()
 
-        draft.setConspiracyPick({ targetPlayerId: 'ann', prizeIndex: 0 })
+        draft.chooseConspiracyPrize(0)
+        expect(draft.conspiracyPrizeIndex).toBe(0)
         await draft.confirmConspiracy()
         expect(sent).toHaveBeenCalledWith(
             expect.objectContaining({
                 play: SearchPlay.Conspiracy,
                 conspiracy: { targetPlayerId: 'ann', take: { kind: 'relic', cardId: CUP } }
             })
+        )
+    })
+
+    it('"Take nothing" sends no take, even with a tile chosen', async () => {
+        const { draft, sent } = await withRival()
+        draft.keep(CONSPIRACY)
+        await draft.choosePlacement({ play: SearchPlay.Conspiracy })
+        draft.chooseConspiracyPrize(0)
+        await draft.confirmConspiracyWithoutTake()
+        expect(sent).toHaveBeenCalledWith(
+            expect.objectContaining({ keptCardId: CONSPIRACY, play: SearchPlay.Conspiracy })
+        )
+        expect(sent).toHaveBeenCalledWith(
+            expect.not.objectContaining({ conspiracy: expect.anything() })
         )
     })
 })
@@ -336,7 +348,9 @@ describe('Circlet of Command — the Conspiracy is not offered a relic it guards
         )
         openTurn(state, ME)
         const draft = (await openSessionOn(tableOf(state))).search
-        expect(draft.conspiracyPrizesOf('ann').map((option) => option.prize)).toEqual([
+        draft.keep('vision.conspiracy')
+        await draft.choosePlacement({ play: SearchPlay.Conspiracy })
+        expect(draft.conspiracyPrizes.map((option) => option.prize)).toEqual([
             { kind: 'relic', cardId: CIRCLET }
         ])
     })

@@ -13,6 +13,7 @@ import {
     PowerQuestionKind,
     Recover,
     RecoverTargetKind,
+    SearchPlay,
     SearchSource,
     Suit,
     WinKind,
@@ -526,6 +527,72 @@ describe('the rows, each kind', () => {
             .rows()
             .flatMap((row) => (row.kind === 'banner' ? [[row.banner, row.toId, row.how]] : []))
         expect(how).toEqual([[Banner.PeoplesFavor, 'bea', { kind: 'conspiracy' }]])
+    })
+
+    it('a relic taken with the Conspiracy gets the row a banner gets: the facedown play, a Search keep and the Inquisitor’s find', () => {
+        const from = (playerId: string, cardId: string) => ({
+            targetPlayerId: playerId,
+            take: { kind: 'relic' as const, cardId }
+        })
+        const story = afterMyTurn()
+            .act({
+                type: ActionType.PlayFacedownAdviser,
+                playerId: 'bea',
+                cardId: 'vision.conspiracy',
+                play: SearchPlay.Conspiracy,
+                conspiracy: from('dana', 'relic.grand-scepter')
+            })
+            .act({
+                type: ActionType.SearchResolve,
+                playerId: 'bea',
+                keptCardId: 'vision.conspiracy',
+                discardOrder: [],
+                play: SearchPlay.Conspiracy,
+                conspiracy: from('me', 'relic.cup-of-plenty')
+            })
+            .act({
+                type: ActionType.AnswerQuestion,
+                playerId: 'bea',
+                answer: {
+                    kind: PowerQuestionKind.PlayOrDiscardConspiracy,
+                    play: true,
+                    conspiracy: from('dana', 'relic.ring-of-devotion')
+                }
+            })
+            // A play that took nothing, or a banner, has no relic row.
+            .act({
+                type: ActionType.PlayFacedownAdviser,
+                playerId: 'bea',
+                cardId: 'vision.conspiracy',
+                play: SearchPlay.Conspiracy
+            })
+            .rest('bea', 'me')
+        expect(story.rows().filter((row) => row.kind === 'relic')).toEqual([
+            {
+                kind: 'relic',
+                actionId: 'a2',
+                cardId: 'relic.grand-scepter',
+                toId: 'bea',
+                fromId: 'dana',
+                how: { kind: 'conspiracy' }
+            },
+            {
+                kind: 'relic',
+                actionId: 'a3',
+                cardId: 'relic.cup-of-plenty',
+                toId: 'bea',
+                fromId: 'me',
+                how: { kind: 'conspiracy' }
+            },
+            {
+                kind: 'relic',
+                actionId: 'a4',
+                cardId: 'relic.ring-of-devotion',
+                toId: 'bea',
+                fromId: 'dana',
+                how: { kind: 'conspiracy' }
+            }
+        ])
     })
 
     it('an Exile: exiled by the Scepter’s holder, or by their own choice, with the favor that moved (R-6.7, R-6.8)', () => {

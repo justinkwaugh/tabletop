@@ -61,6 +61,7 @@ import {
     conspiracyNoTake,
     conspiracyPrizes,
     conspiracyTargets,
+    ringedTarget,
     type ConspiracyNoTakeLine,
     type TakePrizeOption
 } from './conspiracyTake.js'
@@ -219,9 +220,9 @@ export class QuestionDraft implements PanelDraft {
         return conspiracyNoTake(this.session.gameState, playerId)
     }
 
+    /** The player whose prizes the take shows: the one tapped, else the first. */
     get takeTarget(): string | undefined {
-        const playerId = this.flow.value('takeTarget')
-        return playerId !== undefined && this.takeTargets.includes(playerId) ? playerId : undefined
+        return ringedTarget(this.takeTargets, this.flow.value('takeTarget'))
     }
 
     get takePrizes(): TakePrizeOption[] {
@@ -245,11 +246,6 @@ export class QuestionDraft implements PanelDraft {
         const target = this.takeTarget
         const take = this.takePrize
         return target && take ? { targetPlayerId: target, take } : undefined
-    }
-
-    /** The take is picked whole: nobody (no take, R-5.1.4.IV's "may"), or a player and a prize. */
-    get conspiracyComplete(): boolean {
-        return this.takeTarget === undefined || this.conspiracy !== undefined
     }
 
     /** Inquisitor — the plays the engine accepts with some pick; a refused one is not offered. */
@@ -284,10 +280,13 @@ export class QuestionDraft implements PanelDraft {
         return cardId !== undefined && this.conspiracyDiscards.includes(cardId) ? cardId : undefined
     }
 
-    /** The step's picks are made: the take whole, or the adviser to discard picked. */
+    /**
+     * The step's picks are made: for the take, a tile chosen ("Take it"; "Take nothing" needs
+     * none), or the adviser to discard picked.
+     */
     get conspiracyStepComplete(): boolean {
         const step = this.conspiracyStep
-        if (step === SearchPlay.Conspiracy) return this.conspiracyComplete
+        if (step === SearchPlay.Conspiracy) return this.conspiracy !== undefined
         return step === SearchPlay.Adviser && this.conspiracyDiscard !== undefined
     }
 
@@ -296,6 +295,12 @@ export class QuestionDraft implements PanelDraft {
         const step = this.conspiracyStep
         if (step === undefined || !this.conspiracyStepComplete) return undefined
         return this.reasonCannot(this.conspiracyAnswer(step))
+    }
+
+    /** R-5.1.4.IV — why the engine refuses the Conspiracy's play with no take ("Take nothing"). */
+    get withoutTakeRefusedBecause(): string | undefined {
+        if (this.conspiracyStep !== SearchPlay.Conspiracy) return undefined
+        return this.reasonCannot(this.conspiracyAnswer(SearchPlay.Conspiracy, false))
     }
 
     // R-5.1.4.II — at the adviser limit a Vision goes facedown only over a discarded adviser.
@@ -857,10 +862,17 @@ export class QuestionDraft implements PanelDraft {
         else await this.send(this.conspiracyAnswer(play))
     }
 
+    /** The step's play as picked: "Take it" with the tile chosen, or the facedown play's "Play". */
     async playConspiracy(): Promise<void> {
         const step = this.conspiracyStep
         if (step === undefined || !this.conspiracyStepComplete) return
         await this.send(this.conspiracyAnswer(step))
+    }
+
+    /** R-5.1.4.IV — "Take nothing": the Conspiracy played with no take, whatever tile is chosen. */
+    async playConspiracyWithoutTake(): Promise<void> {
+        if (this.conspiracyStep !== SearchPlay.Conspiracy) return
+        await this.send(this.conspiracyAnswer(SearchPlay.Conspiracy, false))
     }
 
     async stack(): Promise<void> {
@@ -872,11 +884,11 @@ export class QuestionDraft implements PanelDraft {
         await this.send(adviserDiscardsAnswer(this.adviserDiscards))
     }
 
-    private conspiracyAnswer(play: SearchPlay): QuestionAnswer {
+    private conspiracyAnswer(play: SearchPlay, withTake = true): QuestionAnswer {
         if (play === SearchPlay.Adviser) return conspiracyFacedownAnswer(this.conspiracyDiscard)
         if (play === SearchPlay.Discard)
             return { kind: PowerQuestionKind.PlayOrDiscardConspiracy, play: false }
-        const conspiracy = this.conspiracy
+        const conspiracy = withTake ? this.conspiracy : undefined
         return {
             kind: PowerQuestionKind.PlayOrDiscardConspiracy,
             play: true,
@@ -990,14 +1002,15 @@ export class QuestionDraft implements PanelDraft {
         if (this.floorWith) this.flow.set('floorTerms', terms)
     }
 
-    chooseTakeTarget(playerId: string | undefined): void {
-        if (playerId === undefined) this.flow.clearFrom('takeTarget')
-        else if (this.takeTargets.includes(playerId)) this.flow.set('takeTarget', playerId)
+    /** A tap on another player's chip rings them; their tiles start with none chosen. */
+    chooseTakeTarget(playerId: string): void {
+        if (this.takeTargets.includes(playerId) && playerId !== this.takeTarget)
+            this.flow.set('takeTarget', playerId)
     }
 
-    chooseTakePrize(index: number | undefined): void {
-        if (index === undefined) this.flow.clearFrom('takePrize')
-        else if (index < this.takePrizes.length) this.flow.set('takePrize', index)
+    /** A tap on a tile rings it; a tap on another moves the ring. */
+    chooseTakePrize(index: number): void {
+        if (index < this.takePrizes.length) this.flow.set('takePrize', index)
     }
 
     chooseConspiracyDiscard(cardId: string | undefined): void {

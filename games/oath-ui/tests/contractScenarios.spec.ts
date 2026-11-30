@@ -6748,55 +6748,61 @@ test.describe('at phone width', () => {
     })
 })
 
-test('scenario 23: the Conspiracy takes from a player’s chip; "Play" shows with nobody picked or a prize, never a player alone', async ({
+test('scenario 23: the Conspiracy names the one player to take from in its heading and shows their prizes as tiles; "Take it" waits for a tile, "Take nothing" never does', async ({
     page
 }) => {
     await openTable(page, 'searchConspiracy')
     await grid(page).getByRole('button', { name: 'Conspiracy', exact: true }).click()
     await grid(page).getByRole('button', { name: 'Play it', exact: true }).click()
-    await expect(
-        grid(page).getByText('The Conspiracy: take a relic or banner?', { exact: true })
-    ).toBeVisible()
-    const play = grid(page).getByRole('button', { name: 'Play', exact: true })
-    const rhys = grid(page).getByRole('button', { name: /^rhys$/i })
-    await expect(grid(page).getByText('From:', { exact: true })).toBeVisible()
-    await expect(rhys).toHaveAttribute('aria-pressed', 'false')
-    await expect(play).toBeEnabled()
+    const heading = grid(page).locator('[data-conspiracy-heading]')
+    await expect(heading).toHaveText(/^\s*Conspiracy: burn 1\s*to take from\s*rhys\s*$/i)
+    await expect(heading.getByRole('button', { name: /rhys/i })).toHaveCount(0)
+    // The heading stands in for the Search's strip and step line.
+    await expect(grid(page)).not.toContainText('take a relic or banner?')
+    const takeIt = grid(page).getByRole('button', { name: 'Take it · burn 1 secret', exact: true })
+    const takeNothing = grid(page).getByRole('button', { name: 'Take nothing', exact: true })
+    const cup = grid(page).getByRole('button', { name: 'Cup of Plenty', exact: true })
+    await expect(cup).toHaveAttribute('aria-pressed', 'false')
+    await expect(takeIt).toHaveCount(0)
+    await expect(takeNothing).toBeEnabled()
+    await expect(grid(page).getByRole('button', { name: 'Play', exact: true })).toHaveCount(0)
     await expect(grid(page).locator('.text-oath-danger')).toHaveCount(0)
 
-    await rhys.click()
-    await expect(rhys).toHaveAttribute('aria-pressed', 'true')
-    await expect(play).toHaveCount(0)
+    await cup.click()
+    await expect(cup).toHaveAttribute('aria-pressed', 'true')
+    await expect(takeIt).toBeVisible()
+    await expect(takeNothing).toBeVisible()
     await expect(grid(page).locator('.text-oath-danger')).toHaveCount(0)
-
-    await grid(page).getByRole('button', { name: 'Cup of Plenty', exact: true }).click()
-    await expect(play).toBeVisible()
-    await rhys.click()
-    await expect(rhys).toHaveAttribute('aria-pressed', 'false')
-    await expect(play).toBeVisible()
 })
 
-test('scenario 23: with no one to take from, the take step says why, the name a chip, and "Play" plays it with no take', async ({
+test('scenario 23: with no one to take from, the heading says so, the reason names the player in its words, and "Play it" plays it with no take', async ({
     page
 }) => {
     await openTable(page, 'searchConspiracyNoTake')
     await grid(page).getByRole('button', { name: 'Conspiracy', exact: true }).click()
     await grid(page).getByRole('button', { name: 'Play it', exact: true }).click()
-    await expect(
-        grid(page).getByText('The Conspiracy: take a relic or banner?', { exact: true })
-    ).toBeVisible()
-    await expect(grid(page)).not.toContainText('From:')
+    await expect(grid(page).locator('[data-conspiracy-heading]')).toHaveText(
+        /^\s*Conspiracy: no one to take from\s*$/
+    )
     const why = grid(page).locator('.text-oath-danger')
     await expect(why).toHaveCount(1)
-    await expect(why).toHaveText(/^\s*Needs 2 advisers matching\s*rhys's; you have 1\.\s*$/i)
-    await expect(why.locator('span.rounded')).toHaveText(/^rhys's$/i)
-    await grid(page).getByRole('button', { name: 'Play', exact: true }).click()
+    await expect(why).toHaveText(/^\s*rhys: you need 2 advisers matching theirs; you have 1\.\s*$/i)
+    await expect(
+        grid(page).getByRole('button', { name: 'Take it · burn 1 secret', exact: true })
+    ).toHaveCount(0)
+    await expect(grid(page).getByRole('button', { name: 'Take nothing', exact: true })).toHaveCount(
+        0
+    )
+    await grid(page)
+        .locator('[data-answer-row]')
+        .getByRole('button', { name: 'Play it', exact: true })
+        .click()
     await expect(
         grid(page).getByText('Tap to discard; the last goes on top.', { exact: true })
     ).toBeVisible()
 })
 
-test('the facedown Conspiracy with no one to take from: why, where the take would be, above "Play Conspiracy"', async ({
+test('the facedown Conspiracy with no one to take from: why, where the take would be, above "Play it"', async ({
     page
 }) => {
     await openTable(page, 'flipConspiracyNoTake')
@@ -6805,34 +6811,39 @@ test('the facedown Conspiracy with no one to take from: why, where the take woul
     await grid(page).getByRole('button', { name: 'Play it: Conspiracy', exact: true }).click()
     const why = grid(page).locator('.text-oath-danger')
     await expect(why).toHaveCount(1)
-    await expect(why).toHaveText(/^\s*Needs 2 advisers matching\s*rhys's; you have 1\.\s*$/i)
-    const play = grid(page).getByRole('button', { name: 'Play Conspiracy', exact: true })
-    await expect(play).toBeVisible()
-    const [line, button] = [await why.boundingBox(), await play.boundingBox()]
+    await expect(why).toHaveText(/^\s*rhys: you need 2 advisers matching theirs; you have 1\.\s*$/i)
+    const nothing = grid(page)
+        .locator('[data-answer-row]')
+        .getByRole('button', { name: 'Play it', exact: true })
+    await expect(nothing).toBeVisible()
+    await expect(grid(page).getByRole('button', { name: 'Play', exact: true })).toHaveCount(0)
+    const [line, button] = [await why.boundingBox(), await nothing.boundingBox()]
     expect((line?.y ?? 0) < (button?.y ?? 0)).toBe(true)
-    await play.click()
-    await expect(play).toHaveCount(0)
+    await nothing.click()
+    await expect(nothing).toHaveCount(0)
 })
 
 test.describe('the Conspiracy with no one to take from, on a phone', () => {
     test.use({ viewport: { width: 402, height: 874 } })
 
-    test('"Play" and "Play Conspiracy" under the red line are 44 px tall and sized to their words', async ({
-        page
-    }) => {
+    test('"Play it" under the red line is 44 px tall and sized to its words', async ({ page }) => {
+        const playIt = () =>
+            grid(page)
+                .locator('[data-answer-row]')
+                .getByRole('button', { name: 'Play it', exact: true })
         await openTable(page, 'searchConspiracyNoTake')
         await grid(page).getByRole('button', { name: 'Conspiracy', exact: true }).click()
         await grid(page).getByRole('button', { name: 'Play it', exact: true }).click()
-        const play = grid(page).getByRole('button', { name: 'Play', exact: true })
-        const playBox = await play.boundingBox()
-        expect(Math.round(playBox?.height ?? 0)).toBeGreaterThanOrEqual(44)
-        expect(playBox?.width ?? 0).toBeLessThan(120)
+        const nothing = playIt()
+        const nothingBox = await nothing.boundingBox()
+        expect(Math.round(nothingBox?.height ?? 0)).toBeGreaterThanOrEqual(44)
+        expect(nothingBox?.width ?? 0).toBeLessThan(200)
 
         await openTable(page, 'flipConspiracyNoTake')
         await grid(page).getByRole('button', { name: 'Adviser', exact: true }).click()
         // The one facedown adviser opens at once, large beside its plays.
         await grid(page).getByRole('button', { name: 'Play it: Conspiracy', exact: true }).click()
-        const flip = grid(page).getByRole('button', { name: 'Play Conspiracy', exact: true })
+        const flip = playIt()
         const flipBox = await flip.boundingBox()
         expect(Math.round(flipBox?.height ?? 0)).toBeGreaterThanOrEqual(44)
         expect(flipBox?.width ?? 0).toBeLessThan(200)
@@ -8393,7 +8404,7 @@ test.describe('power questions', () => {
         await openTable(page, 'askInquisitor')
         await expect(line(page)).toHaveText('The Conspiracy: how do you play it?')
         await expect(smallCard(page, 'Conspiracy')).toBeVisible()
-        await expect(grid(page)).not.toContainText('From:')
+        await expect(grid(page)).not.toContainText('Take from')
         const plays = ['Adviser, facedown', 'Play it', 'Discard'].map((name) => answer(page, name))
         const boxes = []
         for (const play of plays) {
@@ -8407,43 +8418,49 @@ test.describe('power questions', () => {
         )
     })
 
-    test('Inquisitor: "Play it" opens the take; "Play" at once, waiting while a player is picked with no prize; Undo returns', async ({
+    test('Inquisitor: "Play it" opens the take; "Take nothing" at once, "Take it" once a tile is chosen; Undo returns', async ({
         page
     }) => {
         await openTable(page, 'askInquisitor')
         await answer(page, 'Play it').click()
-        await expect(line(page)).toHaveText('The Conspiracy: take a relic or banner?')
-        await expect(smallCard(page, 'Conspiracy')).toBeVisible()
-        await expect(grid(page)).toContainText('From:')
-        await expect(answer(page, 'Play')).toBeVisible()
+        // The take step's heading, its small card in it, in place of the question's line.
+        const heading = grid(page).locator('[data-conspiracy-heading]')
+        await expect(heading).toHaveText(/^\s*Conspiracy: burn 1\s*to take from\s*ann\s*$/i)
+        await expect(
+            heading.getByRole('button', { name: 'Enlarge Conspiracy', exact: true })
+        ).toBeVisible()
+        await expect(answer(page, 'Take nothing')).toBeVisible()
+        await expect(answer(page, 'Take it · burn 1 secret')).toHaveCount(0)
+        await expect(answer(page, 'Play')).toHaveCount(0)
         await expect(answer(page, 'Adviser, facedown')).toHaveCount(0)
 
-        await grid(page).getByRole('button', { name: 'ann', exact: true }).click()
-        await expect(answer(page, 'Play')).toHaveCount(0)
-        await expect(red(page)).toHaveCount(0)
         await grid(page).getByRole('button', { name: 'Ring of Devotion', exact: true }).click()
-        await expect(answer(page, 'Play')).toBeVisible()
+        await expect(red(page)).toHaveCount(0)
+        await expect(answer(page, 'Take it · burn 1 secret')).toBeVisible()
 
         const undo = page.getByRole('button', { name: 'Undo', exact: true })
-        for (let press = 0; press < 3; press++) await undo.click()
+        for (let press = 0; press < 2; press++) await undo.click()
         await expect(line(page)).toHaveText('The Conspiracy: how do you play it?')
         await expect(answer(page, 'Adviser, facedown')).toBeVisible()
         expect(await asked(page)).toBe(true)
     })
 
-    test('Inquisitor: "Play it" with no one to take from shows why in place of "From:", the name a chip; "Play" plays it', async ({
+    test('Inquisitor: "Play it" with no one to take from shows why in place of the tiles, the player named in the words; "Play it" plays it', async ({
         page
     }) => {
         await openTable(page, 'askInquisitorNoTake')
         await answer(page, 'Play it').click()
-        await expect(line(page)).toHaveText('The Conspiracy: take a relic or banner?')
-        await expect(grid(page)).not.toContainText('From:')
+        await expect(grid(page).locator('[data-conspiracy-heading]')).toHaveText(
+            /^\s*Conspiracy: no one to take from\s*$/
+        )
         await expect(red(page)).toHaveCount(1)
         await expect(red(page)).toHaveText(
-            /^\s*Needs 2 advisers matching\s*ann's; you have 1\.\s*$/i
+            /^\s*ann: you need 2 advisers matching theirs; you have 1\.\s*$/i
         )
-        await expect(red(page).locator('span.rounded')).toHaveText(/^ann's$/i)
-        await answer(page, 'Play').click()
+        await grid(page)
+            .locator('[data-answer-row]')
+            .getByRole('button', { name: 'Play it', exact: true })
+            .click()
         await expect.poll(() => asked(page)).toBe(false)
     })
 
