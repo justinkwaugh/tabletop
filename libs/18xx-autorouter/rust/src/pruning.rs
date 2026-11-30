@@ -226,6 +226,7 @@ fn listed_in(problem: &Problem, train: usize, slice: Option<u64>) -> Vec<Listed>
                 streaming: None,
                 listed: carried.take(),
                 when_full: WhenFull::Halve,
+                through: None,
             },
         );
         assert!(!search.limited);
@@ -495,6 +496,7 @@ fn through_leading(problem: &Problem, leading: usize, slice: u64) -> Option<(i32
         streaming,
         listed,
         when_full: WhenFull::Halve,
+        through: None,
     };
     let mut routes = network
         .search(&problem.trains[0], plan(0, whole, None, None))

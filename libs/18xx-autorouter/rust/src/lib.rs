@@ -1434,6 +1434,8 @@ struct Search<'a> {
     shut: Vec<Vec<u64>>,
     // Every stop the train calls at pays it, and nothing but its stops and hexes does.
     plain: bool,
+    // The stop every route must run through.
+    through: Option<usize>,
 }
 
 const UNREACHED: usize = usize::MAX;
@@ -1575,6 +1577,12 @@ impl<'a> Search<'a> {
             self.groups[g] = false;
         }
         self.visited[node] = false;
+    }
+
+    /// Whether the route walked, ending at the stop, runs through the stop every route must.
+    fn runs_through(&self, end: usize) -> bool {
+        self.through
+            .is_none_or(|required| required == end || self.visited[required])
     }
 
     /// The steps the search has taken: the stops walked to, and for a stream the stored routes
@@ -1847,19 +1855,21 @@ impl<'a> Search<'a> {
             last_bonus,
             ..
         } = value;
-        if !fleet::allowed_shape(
-            Network {
-                problem: self.problem,
-                connections: self.connections,
-                stays: self.stays,
-                adjacency: self.adjacency,
-                departures: self.departures,
-                quotas: self.quotas,
-                taken: self.taken,
-            },
-            &self.walking,
-            start,
-        ) {
+        if !self.runs_through(end)
+            || !fleet::allowed_shape(
+                Network {
+                    problem: self.problem,
+                    connections: self.connections,
+                    stays: self.stays,
+                    adjacency: self.adjacency,
+                    departures: self.departures,
+                    quotas: self.quotas,
+                    taken: self.taken,
+                },
+                &self.walking,
+                start,
+            )
+        {
             return;
         }
         let train = self.train;
@@ -3345,15 +3355,19 @@ fn operate(
     let previous_profile: Vec<Option<usize>> = (0..problem.trains.len())
         .map(|train_id| same_profile(problem, train_id))
         .collect();
+    let fleet = problem.trains.len() > 1 || problem.fleet.is_some();
+    // A lone train's best route that stands as a fleet is the whole of an additive fleet.
+    let lone = problem.trains.len() == 1 && fleet::additive(problem);
+    let through = if lone { fleet::root(problem) } else { None };
     let mut profiles: Vec<Rc<Profile>> = vec![];
     for (train_id, train) in problem.trains.iter().enumerate() {
-        profiles.push(match previous_profile[train_id] {
-            Some(previous) => Rc::clone(&profiles[previous]),
-            None => Rc::new(network.profile(train)),
+        profiles.push(match (previous_profile[train_id], through) {
+            (Some(previous), _) => Rc::clone(&profiles[previous]),
+            (None, Some(stop)) => Rc::new(network.profile_through(train, stop)),
+            (None, None) => Rc::new(network.profile(train)),
         });
     }
     let mut profiles_left = previous_profile.iter().filter(|p| p.is_none()).count();
-    let fleet = problem.trains.len() > 1 || problem.fleet.is_some();
     let row_budget = problem.memory_budget_bytes / 4;
     // A fleet's selection accounts for its own memory, from what the candidates leave.
     let selection_bytes_per_candidate = if problem.fleet.is_some() {
@@ -3400,7 +3414,7 @@ fn operate(
         };
         return (solution, vec![]);
     }
-    let path_limit = if fleet {
+    let path_limit = if fleet && !lone {
         limit.shortened(started, 0.75)
     } else {
         limit
@@ -3422,11 +3436,12 @@ fn operate(
                 limit: train_limit,
                 memory_budget: train_memory,
                 selection_bytes_per_candidate,
-                best_only: !fleet,
+                best_only: !fleet || lone,
                 floor: outline.as_ref().and_then(|outline| outline.floor(train_id)),
                 streaming: None,
                 listed: None,
                 when_full: WhenFull::Halve,
+                through,
             },
         );
         candidate_budget -= search
@@ -3739,6 +3754,8 @@ struct SearchPlan<'a> {
     // An earlier listing's routes and where it stopped, for a listing that goes on from there.
     listed: Option<(Candidates, Resume)>,
     when_full: WhenFull,
+    // A stop every route must run through.
+    through: Option<usize>,
 }
 
 /// What a listing does when its routes fill the memory.
@@ -3838,6 +3855,7 @@ impl<'a> Network<'a> {
                 streaming: None,
                 listed: None,
                 when_full: WhenFull::Halve,
+                through: None,
             },
         );
         outline.expansions += search.expansions;
@@ -4189,13 +4207,13 @@ impl<'a> Network<'a> {
         Some(parts)
     }
 
-    fn profile(&self, train: &Train) -> Profile {
+    /// The least of the train's distance a route uses from each stop to reach one of the stops
+    /// named, running through the stops it may.
+    fn distances_to(&self, train: &Train, named: impl Fn(usize) -> bool) -> Vec<u32> {
         let problem = self.problem;
-        let mut token_distance = vec![u32::MAX; problem.stops.len()];
-        for (id, stop) in problem.stops.iter().enumerate() {
-            if stop.token {
-                token_distance[id] = 0;
-            }
+        let mut distances = vec![u32::MAX; problem.stops.len()];
+        for id in (0..problem.stops.len()).filter(|&id| named(id)) {
+            distances[id] = 0;
         }
         for _ in 0..problem.stops.len() {
             let mut changed = false;
@@ -4208,13 +4226,13 @@ impl<'a> Network<'a> {
                 {
                     continue;
                 }
-                let distance = token_distance[edge.to].saturating_add(
+                let distance = distances[edge.to].saturating_add(
                     train
                         .passing_cost(edge.to)
                         .saturating_add(train.crossing_cost(edge)),
                 );
-                if distance < token_distance[edge.from] {
-                    token_distance[edge.from] = distance;
+                if distance < distances[edge.from] {
+                    distances[edge.from] = distance;
                     changed = true;
                 }
             }
@@ -4222,11 +4240,26 @@ impl<'a> Network<'a> {
                 break;
             }
         }
+        distances
+    }
+
+    fn profile(&self, train: &Train) -> Profile {
+        let problem = self.problem;
         Profile {
             ranked: std::cell::OnceCell::new(),
             outlook: outlook::Outlook::new(problem, self.connections, train),
-            token_distance,
+            token_distance: self.distances_to(train, |id| problem.stops[id].token),
         }
+    }
+
+    /// The profile for a search held to routes through the stop. Where the stop holds a
+    /// station, a route with no station yet has that one still to reach, which is the further.
+    fn profile_through(&self, train: &Train, stop: usize) -> Profile {
+        let mut profile = self.profile(train);
+        if self.problem.stops[stop].token {
+            profile.token_distance = self.distances_to(train, |id| id == stop);
+        }
+        profile
     }
 
     // Lists a train's routes, leaving stored candidates deduplicated and sorted by revenue.
@@ -4313,6 +4346,7 @@ impl<'a> Network<'a> {
             cuts: 0,
             shut: vec![vec![]; problem.stops.len() + 1],
             plain: !train.scores_payments() && !train.calls_selectively() && !train.subsidizes(),
+            through: plan.through,
         };
         // A quota that holds no route, or whose piece is closed, closes its group's stops.
         for quota in &problem.quotas {

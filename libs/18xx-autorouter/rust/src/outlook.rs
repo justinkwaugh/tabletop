@@ -1,4 +1,4 @@
-use super::{Connection, Problem, RouteValue, Search, Train};
+use super::{Connection, Problem, RouteValue, Search, Train, fleet};
 
 /// What the rest of a route could still earn a train whatever track it finds: its stops by what
 /// they pay, how much of the train's distance lies between them, and the bonuses in reach. The
@@ -19,6 +19,10 @@ pub(super) struct Outlook {
     // What a first-stop bonus and an interconnection add at most.
     extras: i32,
     bonuses: Vec<Bonus>,
+    // The train chooses the stops it calls at: one it has run through may yet pay it.
+    selective: bool,
+    // Some stop pays the treasury when the train calls there.
+    subsidized: bool,
 }
 
 /// A connection bonus: the most it pays, and the stops a route needs one of from each list.
@@ -32,14 +36,18 @@ struct Bonus {
 }
 
 impl Outlook {
-    /// None where the game chooses which stops a train calls at, which a route's stops alone do
-    /// not bound, and for a fleet, whose selection weighs more than each route's revenue.
+    /// None for a fleet whose selection weighs more than each route's own worth, and without a
+    /// fleet policy where a train chooses its calls or is paid subsidies.
     pub(super) fn new(
         problem: &Problem,
         connections: &[Connection],
         train: &Train,
     ) -> Option<Self> {
-        if problem.fleet.is_some() || train.calls_selectively() || train.subsidizes() {
+        let bounded = match &problem.fleet {
+            Some(_) => fleet::additive(problem),
+            None => !train.calls_selectively() && !train.subsidizes(),
+        };
+        if !bounded {
             return None;
         }
         let stops = problem.stops.len();
@@ -49,10 +57,12 @@ impl Outlook {
             if train.allowed_stops.get(edge.to) == Some(&false) {
                 continue;
             }
-            let cost = train.visit_costs[edge.to].saturating_add(train.crossing_cost(edge));
+            let crossing = train.crossing_cost(edge);
+            let cost = train.passing_cost(edge.to).saturating_add(crossing);
             let at = edge.from * stops + edge.to;
             reach[at] = reach[at].min(cost);
-            least[edge.to] = least[edge.to].min(cost);
+            least[edge.to] =
+                least[edge.to].min(train.visit_costs[edge.to].saturating_add(crossing));
         }
         for id in 0..stops {
             reach[id * stops + id] = 0;
@@ -69,6 +79,13 @@ impl Outlook {
                         reach[from * stops + to] = through;
                     }
                 }
+            }
+        }
+        // Calling at a stop uses what running through it did not.
+        for from in 0..stops {
+            for to in (0..stops).filter(|&to| to != from) {
+                let call = train.visit_costs[to] - train.passing_cost(to);
+                reach[from * stops + to] = reach[from * stops + to].saturating_add(call);
             }
         }
         let step = least
@@ -121,7 +138,7 @@ impl Outlook {
         }
         let limited = train.paying_stop_limit.is_some();
         let worth: Vec<i32> = (0..stops)
-            .map(|id| train.revenues[id] + if limited { 0 } else { share[id] })
+            .map(|id| train.revenues[id] + train.subsidy(id) + if limited { 0 } else { share[id] })
             .collect();
         let mut paying: Vec<usize> = (0..stops)
             .filter(|&id| worth[id] > 0 && least[id] != u32::MAX)
@@ -152,6 +169,8 @@ impl Outlook {
             step,
             extras: interconnection + first_bonus,
             bonuses,
+            selective: train.calls_selectively(),
+            subsidized: train.subsidizes(),
         })
     }
 }
@@ -182,6 +201,10 @@ impl Search<'_> {
         let Some(outlook) = &self.profile.outlook else {
             return Onward::Unbounded;
         };
+        // A listing that keeps every route has none to drop.
+        if self.floor.is_none() && !self.best_only && self.streaming.is_none() {
+            return Onward::Unbounded;
+        }
         // The bound is not worth its sums where it drops few routes: a listing above a low floor
         // keeps most of them, and so does a train whose distance reaches every stop. It is tried
         // at the start of each stretch of the search and left out for the rest of the stretch
@@ -196,6 +219,26 @@ impl Search<'_> {
         if self.expansions % BOUND_STRETCH >= BOUND_TRIAL && self.cuts < few {
             return Onward::Unbounded;
         }
+        // The sums run for every stop of every route walked, so a train that calls at every stop
+        // has them without the looks at the stops it has run through.
+        if outlook.selective {
+            self.bounded::<true>(start, node, value)
+        } else {
+            self.bounded::<false>(start, node, value)
+        }
+    }
+
+    /// The bound on the routes on from the stop. `SELECTIVE` is whether the train chooses the
+    /// stops it calls at: one it has run through without calling there may then pay it yet.
+    fn bounded<const SELECTIVE: bool>(
+        &mut self,
+        start: usize,
+        node: usize,
+        value: RouteValue,
+    ) -> Onward {
+        let Some(outlook) = &self.profile.outlook else {
+            return Onward::Unbounded;
+        };
         let (problem, train) = (self.problem, self.train);
         let remaining = train.distance - value.cost;
         let slots = (remaining / outlook.step) as usize;
@@ -218,6 +261,7 @@ impl Search<'_> {
                 && reach[id] <= remaining
                 && !problem.stops[id].groups.iter().any(|&g| groups[g])
         };
+        let passed = |id: usize| SELECTIVE && visited[id] && id != start && train.optional(id);
         // The paying limit chooses among the stops that count, those of the route so far too.
         let limit = train.paying_stop_limit;
         let counted = &mut self.amounts;
@@ -237,7 +281,8 @@ impl Search<'_> {
                 if left == [0; 2] {
                     break;
                 }
-                if !open(id) {
+                let passed = passed(id);
+                if !passed && !open(id) {
                     continue;
                 }
                 let apart = usize::from(counted.is_some() && train.uncounted(id));
@@ -252,7 +297,7 @@ impl Search<'_> {
                         }
                         majors -= 1;
                     }
-                } else if stop.blocked {
+                } else if stop.blocked && !passed {
                     if ends_left[apart] == 0 {
                         continue;
                     }
@@ -273,15 +318,16 @@ impl Search<'_> {
         if majors_left.is_some() && limit.is_none() {
             further = further.min(best(true, None).0);
         }
-        if majors_left.is_some() || limit.is_some() {
+        if majors_left.is_some() || limit.is_some() || SELECTIVE {
             least = 0;
         }
         let mut ends_left = blocked_ends;
         for &id in &outlook.free {
-            if !open(id) {
+            let passed = passed(id);
+            if !passed && !open(id) {
                 continue;
             }
-            if problem.stops[id].blocked {
+            if problem.stops[id].blocked && !passed {
                 if ends_left == 0 {
                     continue;
                 }
@@ -318,6 +364,16 @@ impl Search<'_> {
         } else {
             value.revenue - value.collected - value.unpaid
         };
+        // The subsidies of the stops the route already calls at for certain.
+        let granted: i32 = if outlook.subsidized {
+            std::iter::once(start)
+                .chain(self.walking.iter().map(|&id| self.connections[id].to))
+                .filter(|&id| id == start || !train.optional(id))
+                .map(|id| train.subsidy(id))
+                .sum()
+        } else {
+            0
+        };
         let bonuses: i32 = outlook
             .bonuses
             .iter()
@@ -335,7 +391,8 @@ impl Search<'_> {
                 }
             })
             .sum();
-        let revenue = paid + further + value.collected + self.bonus_left + bonuses + outlook.extras;
+        let revenue =
+            paid + granted + further + value.collected + self.bonus_left + bonuses + outlook.extras;
         // Every stop not yet visited, where the longest route earns more.
         let visits = if problem.longest_route_bonus_per_stop == 0 {
             0

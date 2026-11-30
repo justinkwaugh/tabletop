@@ -187,6 +187,34 @@ impl Policy {
     }
 }
 
+/// Whether a fleet earns what its routes earn each alone, a route what the search for it found:
+/// every stop pays each train that calls there, and nothing is paid for hexes or to chains. The
+/// fleet policy then only keeps routes from running together.
+pub(super) fn additive(problem: &Problem) -> bool {
+    let Some(policy) = &problem.fleet else {
+        return false;
+    };
+    let mut groups = policy.payment_groups.clone();
+    groups.sort_unstable();
+    groups.dedup();
+    !policy.pay_once
+        && groups.len() == policy.payment_groups.len()
+        && problem.trains.iter().all(|train| {
+            train.revenues.iter().all(|&amount| amount >= 0)
+                && train.fleet.as_ref().is_some_and(|fleet| {
+                    fleet.freight.is_none()
+                        && fleet.hex_subsidy == 0
+                        && fleet.paying_limit.is_none()
+                        && fleet.paying.iter().all(|&paying| paying)
+                })
+        })
+}
+
+/// The stop a lone train's route must run through to stand as a fleet.
+pub(super) fn root(problem: &Problem) -> Option<usize> {
+    problem.fleet.as_ref()?.connectivity.as_ref()?.root
+}
+
 pub(super) fn allowed_shape(network: Network<'_>, walking: &[usize], start: usize) -> bool {
     let Some(policy) = &network.problem.fleet else {
         return true;

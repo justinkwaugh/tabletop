@@ -1065,9 +1065,16 @@ fn flag(list: &Value, index: usize) -> bool {
 
 /// The stops a train calls at on a route: its ends and every stop it may not pass, then the
 /// others worth most, revenue and subsidy together, ties by revenue then order, while it can;
-/// none when the stops it must call at are already too far.
-fn oracle_called(train: &Value, path: &[usize], crossings: u64) -> Option<Vec<usize>> {
+/// none when the stops it must call at are already too far or too many of them are not towns.
+fn oracle_called(
+    stops: &[Value],
+    train: &Value,
+    path: &[usize],
+    crossings: u64,
+) -> Option<Vec<usize>> {
     let last = path.len() - 1;
+    let major_limit = train["major_limit"].as_u64();
+    let major = |stop: usize| u64::from(major_limit.is_some() && stops[stop]["town"] != true);
     let required =
         |index: usize| index == 0 || index == last || !flag(&train["optional"], path[index]);
     let cost = |stop: usize| train["visit_costs"][stop].as_u64().unwrap();
@@ -1083,7 +1090,11 @@ fn oracle_called(train: &Value, path: &[usize], crossings: u64) -> Option<Vec<us
             .map(|index| cost(path[index]))
             .sum::<u64>();
     let distance = train["distance"].as_u64().unwrap();
-    if used > distance {
+    let mut majors = (0..path.len())
+        .filter(|&index| required(index))
+        .map(|index| major(path[index]))
+        .sum::<u64>();
+    if used > distance || major_limit.is_some_and(|limit| majors > limit) {
         return None;
     }
     let mut chosen: Vec<_> = (0..path.len()).map(required).collect();
@@ -1101,8 +1112,11 @@ fn oracle_called(train: &Value, path: &[usize], crossings: u64) -> Option<Vec<us
         worth(b).cmp(&worth(a))
     });
     for index in rest {
-        if used + cost(path[index]) <= distance {
+        if used + cost(path[index]) <= distance
+            && major_limit.is_none_or(|limit| majors + major(path[index]) <= limit)
+        {
             used += cost(path[index]);
+            majors += major(path[index]);
             chosen[index] = true;
         }
     }
@@ -1185,7 +1199,7 @@ fn oracle_fleet(p: &Value, edges: &[(usize, usize)]) -> (i64, i64) {
                 .iter()
                 .map(|&edge| p["arcs"][edge * 2]["crossings"].as_u64().unwrap() * crossing_cost)
                 .sum();
-            let Some(called) = oracle_called(train, path, crossings) else {
+            let Some(called) = oracle_called(stops, train, path, crossings) else {
                 continue;
             };
             let groups: Vec<_> = path
@@ -2061,6 +2075,70 @@ fn passed_stops_halts_blocked_passes_and_hex_reentry_match_an_independent_oracle
     }
     assert!(subsidized > 5, "{subsidized}");
     assert!(passing > 20, "{passing}");
+}
+
+/// Trains alone and in twos and threes, of longer runs and with station allowances, where the
+/// search keeps only a lone train's best route and bounds what the rest of a route can earn.
+/// `PASSING_CASES` runs more than the few a default run has time for.
+#[test]
+fn lone_trains_long_runs_and_station_allowances_match_the_oracle() {
+    let cases: usize = std::env::var("PASSING_CASES")
+        .ok()
+        .and_then(|cases| cases.parse().ok())
+        .unwrap_or(180);
+    let mut seed: u64 = std::env::var("PASSING_SEED")
+        .ok()
+        .and_then(|seed| seed.parse().ok())
+        .unwrap_or(18600);
+    let mut random = || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        seed >> 32
+    };
+    let mut rooted = 0;
+    for case in 0..cases {
+        let nodes = 5 + case % 3;
+        let trains = 1 + case / 3 % (8 - nodes);
+        let (mut p, edges) = passing_fleet(&mut random, nodes, trains);
+        for train in p["trains"].as_array_mut().unwrap() {
+            train["distance"] = json!(2 + random() % 4);
+            if random().is_multiple_of(2) {
+                train["major_limit"] = json!(1 + random() % 3);
+            }
+            // A stop the train cannot pass by may pay a subsidy too.
+            if random().is_multiple_of(3) {
+                train["subsidies"][(random() % nodes as u64) as usize] = json!(10);
+            }
+        }
+        // Any stop may be the one a run must include, or none.
+        p["fleet"]["connectivity"]["root"] = match random() % 5 {
+            0 => json!(null),
+            1 | 2 => json!(random() % nodes as u64),
+            _ => json!(0),
+        };
+        let result = solve(&p);
+        if trains == 1 && fleet_value(&result).0 > 0 {
+            rooted += 1;
+        }
+        let best = oracle_fleet(&p, &edges);
+        assert_eq!(fleet_value(&result), best, "case {case}: {result} {p}");
+        // Short of memory the listings keep only their better routes: the answer is never more
+        // than the best, and is the best wherever the search still calls it proved.
+        let whole = p["memory_budget_bytes"].as_u64().unwrap();
+        for part in [4096, 2048, 1024] {
+            p["memory_budget_bytes"] = json!(whole / part);
+            let short: Value =
+                serde_json::from_slice(&solve_json(&serde_json::to_vec(&p).unwrap())).unwrap();
+            if short.get("error").is_some() {
+                continue;
+            }
+            let found = fleet_value(&short);
+            assert!(found.0 <= best.0, "case {case}: {short} {p}");
+            if short["exhaustive"] == true {
+                assert_eq!(found, best, "case {case}: {short} {p}");
+            }
+        }
+    }
+    assert!(rooted > cases / 8, "{rooted}");
 }
 
 #[test]
