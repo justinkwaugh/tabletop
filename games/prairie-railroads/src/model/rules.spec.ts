@@ -24,10 +24,18 @@ import { SkipReason } from '../actions/skipAction.js'
 import { CardKind, noCards } from './cards.js'
 import { CURRENT_PRAIRIE_REVISION, type HydratedPrairieGameState } from './gameState.js'
 import { CUBES_PER_RAILROAD } from './railroads.js'
-import { freeFirstLinks, isDoubleBuild, railroadLinkIds, westernBuildBoxes } from './track.js'
+import {
+    doubleBuilds,
+    freeFirstLinks,
+    isDoubleBuild,
+    railroadLinkIds,
+    singleBuilds,
+    startingCity,
+    westernBuildBoxes
+} from './track.js'
 import { westernBuildCost } from './westernBuilds.js'
 
-const { CRIP, ATSF, KP, MKT, MP } = RailroadId
+const { CRIP, ATSF, KP, MKT, SLSF, MP } = RailroadId
 const engine = new GameEngine(PrairieRuntime)
 const OTHER_SEED = 'fedcba9876543210fedcba9876543210'
 
@@ -129,6 +137,13 @@ describe('rules interpretations', () => {
             })
             expect(freeFirstLinks({ map: firstFromFir, track: [], westernBuilds: [] }, KP)).toEqual(
                 ['fir-gum']
+            )
+        })
+
+        it('MP’s free first segment may also leave Kansas City, as the board shows', () => {
+            expect(PRAIRIE_MAP.freeFirstBuild(MP).originIds).toContain('kansas-city')
+            expect(freeFirstLinks(trackState(PRAIRIE_MAP, []), MP)).toEqual(
+                expect.arrayContaining(['lawrence-kansas-city', 'ottawa-kansas-city'])
             )
         })
 
@@ -346,6 +361,76 @@ describe('rules interpretations', () => {
             state.westernBuilds.push({ boxId: 'west-a', railroadId: CRIP })
             expect(state.cubesLeft(CRIP)).toBe(0)
             expect(state.canBuild(CRIP, false)).toBe(false)
+        })
+
+        it('a railroad builds only one segment out of its starting city, by a single or a double build, on its own turn or another player’s', () => {
+            const fromPaola = trackState(PRAIRIE_MAP, built(SLSF, 'ottawa-paola'))
+            expect(startingCity(fromPaola, SLSF)).toBe('paola')
+            expect(singleBuilds(fromPaola, SLSF)).toContain('ottawa-garnett')
+            expect(singleBuilds(fromPaola, SLSF)).not.toContain('garnett-paola')
+            expect(doubleBuilds(fromPaola, SLSF).map(([first]) => first)).not.toContain(
+                'garnett-paola'
+            )
+            expect(isDoubleBuild(fromPaola, SLSF, ['garnett-paola', 'garnett-iola'])).toBe(false)
+
+            const backToKansasCity = trackState(
+                PRAIRIE_MAP,
+                built(MKT, 'lawrence-kansas-city', 'lawrence-ottawa')
+            )
+            expect(startingCity(backToKansasCity, MKT)).toBe('kansas-city')
+            expect(singleBuilds(backToKansasCity, MKT)).not.toContain('ottawa-kansas-city')
+
+            const outOfPaola = (delegated: boolean) => {
+                const table = atFirstTurn(4)
+                expect(railroadLinkIds(table.hydrated, SLSF)).toEqual(['ottawa-paola'])
+                const [, builder, tied] = table.state.turnManager.turnOrder
+                table.edit((state) => {
+                    state.railroad(SLSF).treasury = 30
+                    if (delegated) {
+                        state.railroad(SLSF).owners = [builder, tied]
+                    }
+                })
+                constructTrack(table)
+                if (delegated) {
+                    table.play({
+                        type: ActionType.DelegateBuild,
+                        railroadId: SLSF,
+                        builderId: builder
+                    })
+                }
+                return table
+            }
+            for (const delegated of [false, true]) {
+                expect(() =>
+                    outOfPaola(delegated).play({
+                        type: ActionType.BuildTrack,
+                        railroadId: SLSF,
+                        linkIds: ['garnett-paola']
+                    })
+                ).toThrow('That segment cannot be built')
+                expect(
+                    outOfPaola(delegated).play({
+                        type: ActionType.BuildTrack,
+                        railroadId: SLSF,
+                        linkIds: ['ottawa-garnett']
+                    })
+                ).toMatchObject([{ metadata: { cost: 5 } }])
+            }
+        })
+
+        it('a railroad’s starting city is the start city its free first segment left; another railroad may still build out of it, and other start cities its track reaches are not barred', () => {
+            const fromPaola = trackState(PRAIRIE_MAP, built(SLSF, 'ottawa-paola'))
+            expect(freeFirstLinks(fromPaola, MKT)).toContain('garnett-paola')
+            const reachesPaola = trackState(
+                PRAIRIE_MAP,
+                built(MKT, 'lawrence-kansas-city', 'lawrence-ottawa', 'ottawa-paola')
+            )
+            expect(singleBuilds(reachesPaola, MKT)).toContain('garnett-paola')
+            expect(
+                PRAIRIE_MAP.westernBuildBoxes
+                    .flatMap((box) => PRAIRIE_MAP.link(box.linkId).ends)
+                    .filter((cityId) => PRAIRIE_MAP.city(cityId).kind === CityKind.Start)
+            ).toEqual([])
         })
 
         it('a double build may include a one-way segment when both arrows are obeyed, the second read from the middle city', () => {

@@ -51,12 +51,27 @@ export function cubesLeft(state: TrackState, railroadId: RailroadId): number {
     )
 }
 
+// The start city a railroad's free first segment left: the end of its first segment that is one
+// of its listed cities. Undefined while the railroad has no track.
+export function startingCity(state: TrackState, railroadId: RailroadId): string | undefined {
+    const first = state.track.find((built) => built.railroadId === railroadId)
+    if (!first) {
+        return undefined
+    }
+    const { originIds } = state.map.freeFirstBuild(railroadId)
+    return state.map.link(first.linkId).ends.find((end) => originIds.includes(end))
+}
+
+// An open segment from the railroad's track, built from its tail if one way, and never a second
+// segment at its starting city. Every paid build, the first of a double included, is one of these.
 export function singleBuilds(state: TrackState, railroadId: RailroadId): string[] {
     const network = railroadCities(state, railroadId)
+    const start = startingCity(state, railroadId)
     return state.map.links
         .filter(
             (candidate) =>
                 !isLinkBuilt(state, candidate.id) &&
+                (start === undefined || !candidate.ends.includes(start)) &&
                 candidate.ends.some(
                     (end) => network.has(end) && state.map.isOneWayFrom(candidate, end)
                 )

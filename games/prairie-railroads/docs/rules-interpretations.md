@@ -13,6 +13,7 @@ Where the rulebook is silent or ambiguous, the implementation makes the choices 
 - **The smallest bid in an initial auction is $1.** A railroad is worth nothing before its free first segment, so a fifth of its value would be $0, the same as taking the share free.
 - **The player who opens an initial auction may pass without bidding.**
 - **The free first segment is chosen by the share's new owner.** It must be open, and a one-way segment is built only from its tail.
+- **MP's free first segment may also leave Kansas City.** The board shows MP there though the rulebook's list leaves it out; the publisher's errata says the board is right.
 - **A railroad with none of its free segments open builds nothing.**
 - **Taking the first turn changes no seat.** The MP share's buyer heads the turn order; bidding order stays the seat order.
 
@@ -37,6 +38,7 @@ Where the rulebook is silent or ambiguous, the implementation makes the choices 
 - **Growth is discovered even when no railroad can then build.**
 - **A player building another player's card may use every build the card allows:** a single segment, a double or a Western Build for a personal card, a single segment for a drawn one.
 - **When the card's player is one of a railroad's tied controllers, they build with it themselves.**
+- **A railroad builds only one segment out of its starting city**, as the publisher's errata clarifies. Its starting city is the start city its free first segment left. No later build adds a second segment there, whether a single, either segment of a double, or a build made for another player's card. Another railroad may still build out of that city, and another start city the railroad's track reaches later is not its starting city. No Western Build box sits beside a segment that touches a start city.
 - **A double build may include a one-way segment when both arrows are obeyed.** The second segment's arrow is read from the middle city.
 - **A double build may pass through or end at a city where another railroad has track.** Only the building railroad's own track restricts it.
 - **For a Western Build, the free first segment counts as built on an earlier turn.**

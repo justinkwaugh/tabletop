@@ -7,6 +7,14 @@ export const KANSAS_FREE_FIRST_BUILDS: Readonly<Record<RailroadId, FreeFirstBuil
     [RailroadId.MKT]: { originIds: ['fort-scott', 'paola', 'kansas-city'] },
     [RailroadId.SLSF]: { originIds: ['columbus', 'fort-scott', 'paola', 'girard'] },
     [RailroadId.MP]: {
-        originIds: ['troy', 'leavenworth', 'columbus', 'fort-scott', 'paola', 'girard']
+        originIds: [
+            'troy',
+            'leavenworth',
+            'kansas-city',
+            'columbus',
+            'fort-scott',
+            'paola',
+            'girard'
+        ]
     }
 }

@@ -115,7 +115,15 @@ describe('the free first segments on the Kansas board', () => {
             originIds: ['columbus', 'fort-scott', 'paola', 'girard']
         })
         expect(KANSAS_FREE_FIRST_BUILDS[RailroadId.MP]).toEqual({
-            originIds: ['troy', 'leavenworth', 'columbus', 'fort-scott', 'paola', 'girard']
+            originIds: [
+                'troy',
+                'leavenworth',
+                'kansas-city',
+                'columbus',
+                'fort-scott',
+                'paola',
+                'girard'
+            ]
         })
     })
 })

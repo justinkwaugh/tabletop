@@ -6,7 +6,7 @@ import { built } from '../../testing/state.js'
 import { PRAIRIE_MAP } from '../maps.js'
 import { CityKind, RailroadId } from '../types.js'
 
-const { CRIP, SLSF } = RailroadId
+const { CRIP, ATSF, KP, MKT, SLSF, MP } = RailroadId
 
 function onKansas(track: ReturnType<typeof built>, grown: string[] = []) {
     return { map: PRAIRIE_MAP, track, westernBuilds: [], grown }
@@ -108,32 +108,80 @@ describe('the Kansas board', () => {
         ])
     })
 
-    it('has eight start cities with no income, east of the grid in rows A, A and B to G', () => {
+    it('has eight start cities with no income, east of the grid: Troy and Atchison in row A, then Leavenworth, Kansas City, Paola, Fort Scott, Girard and Columbus in rows B to G', () => {
         const starts = PRAIRIE_MAP.cities.filter((city) => city.kind === CityKind.Start)
-        expect(starts.map((city) => city.id).sort()).toEqual(
-            [
-                'troy',
-                'atchison',
-                'leavenworth',
-                'kansas-city',
-                'paola',
-                'fort-scott',
-                'girard',
-                'columbus'
-            ].sort()
-        )
-        expect(starts.map((city) => city.position.row).sort()).toEqual([
-            'A',
-            'A',
-            'B',
-            'C',
-            'D',
-            'E',
-            'F',
-            'G'
+        expect(starts.map((city) => [city.id, city.position.row])).toEqual([
+            ['troy', 'A'],
+            ['atchison', 'A'],
+            ['leavenworth', 'B'],
+            ['kansas-city', 'C'],
+            ['paola', 'D'],
+            ['fort-scott', 'E'],
+            ['girard', 'F'],
+            ['columbus', 'G']
         ])
         expect(starts.every((city) => city.position.column === 10)).toBe(true)
         expect(starts.every((city) => city.baseIncome === 0 && city.grownIncome === 0)).toBe(true)
+    })
+
+    it('lists the start cities each railroad may leave by its free first segment, MP at Kansas City too', () => {
+        expect(
+            INITIAL_OFFERING.map((railroadId) => [
+                railroadId,
+                PRAIRIE_MAP.freeFirstBuild(railroadId).originIds.toSorted()
+            ])
+        ).toEqual([
+            [CRIP, ['troy']],
+            [ATSF, ['atchison']],
+            [KP, ['kansas-city', 'leavenworth']],
+            [MKT, ['fort-scott', 'kansas-city', 'paola']],
+            [SLSF, ['columbus', 'fort-scott', 'girard', 'paola']],
+            [
+                MP,
+                ['columbus', 'fort-scott', 'girard', 'kansas-city', 'leavenworth', 'paola', 'troy']
+            ]
+        ])
+        expect(freeFirstLinks(onKansas([]), MP)).toEqual(
+            expect.arrayContaining(['lawrence-kansas-city', 'ottawa-kansas-city'])
+        )
+    })
+
+    it('runs eight segments into Topeka and six into Wichita', () => {
+        const neighbours = (cityId: string) =>
+            PRAIRIE_MAP.links
+                .filter((trackLink) => trackLink.ends.includes(cityId))
+                .map((trackLink) => PRAIRIE_MAP.otherEnd(trackLink, cityId))
+                .toSorted()
+        expect(neighbours('topeka')).toEqual([
+            'atchison',
+            'council-grove',
+            'duluth',
+            'emporia',
+            'lawrence',
+            'manhattan',
+            'ottawa',
+            'whiting'
+        ])
+        expect(neighbours('wichita')).toEqual([
+            'el-dorado',
+            'hutchinson',
+            'kingman',
+            'newton',
+            'wellington',
+            'winfield'
+        ])
+    })
+
+    it('has a segment from Newton into Wichita, one way, and one between Pratt and Belvidere', () => {
+        expect(PRAIRIE_MAP.link('newton-wichita')).toEqual({
+            id: 'newton-wichita',
+            ends: ['newton', 'wichita'],
+            oneWayFrom: 'newton'
+        })
+        expect(PRAIRIE_MAP.link('belvidere-pratt')).toEqual({
+            id: 'belvidere-pratt',
+            ends: ['belvidere', 'pratt']
+        })
     })
 
     it('pays $4 at Topeka and $5 at Wichita, which never grow', () => {

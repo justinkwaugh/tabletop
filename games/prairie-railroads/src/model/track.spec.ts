@@ -7,6 +7,7 @@ import {
     linkOwner,
     railroadCities,
     singleBuilds,
+    startingCity,
     trackValue,
     westernBuildBoxes
 } from './track.js'
@@ -15,9 +16,16 @@ const { CRIP, ATSF, KP } = RailroadId
 
 describe('a single-segment build', () => {
     it('takes an open segment touching a city the railroad’s track reaches', () => {
+        const state = trackState(fixtureMap, built(CRIP, 'ash-birch', 'birch-cedar'))
+        expect(singleBuilds(state, CRIP).sort()).toEqual(['birch-dogwood', 'cedar-elm'].sort())
+    })
+
+    it('takes no second segment at the start city the free first segment left', () => {
         const state = trackState(fixtureMap, built(CRIP, 'ash-birch'))
-        expect(singleBuilds(state, CRIP).sort()).toEqual(
-            ['ash-hazel', 'birch-cedar', 'birch-dogwood'].sort()
+        expect(startingCity(state, CRIP)).toBe('ash')
+        expect(singleBuilds(state, CRIP)).not.toContain('ash-hazel')
+        expect(singleBuilds(trackState(fixtureMap, built(KP, 'ash-birch')), KP)).toContain(
+            'ash-hazel'
         )
     })
 

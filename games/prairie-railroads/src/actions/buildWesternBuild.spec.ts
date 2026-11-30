@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { ActionSource } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
+import { FIXTURE_MAP } from '../maps/fixture/data.js'
+import { PrairieMap } from '../maps/prairieMap.js'
 import { RailroadId } from '../maps/types.js'
 import type { HydratedPrairieGameState } from '../model/gameState.js'
 import { westernBuildCost } from '../model/westernBuilds.js'
@@ -150,15 +152,31 @@ describe('a Western Build', () => {
     })
 
     it('is the whole build: a segment built this turn cannot carry one', () => {
-        const { table, seats } = constructing(30, {
-            change: (state) => {
-                state.track = state.track.filter((link) => link.linkId !== 'ash-hazel')
-            }
+        // A box beside Fir–Gum, the one segment the KP (track Gum–Juniper) may build, so the
+        // build is made for the player as the only legal answer.
+        const boxBesideFirGum = new PrairieMap({
+            ...FIXTURE_MAP,
+            westernBuildBoxes: [{ id: 'west-c', linkId: 'fir-gum' }]
         })
-        table.play({ type: ActionType.BuildTrack, railroadId: CRIP, linkIds: ['ash-hazel'] })
+        const table = atFirstTurn(4, boxBesideFirGum)
+        table.edit((state) => {
+            state.railroad(KP).treasury = 30
+        })
+        const actions = constructTrack(table)
+        const seats = table.state.turnManager.turnOrder
+        expect(actions.at(-1)).toMatchObject({
+            type: ActionType.BuildTrack,
+            railroadId: KP,
+            linkIds: ['fir-gum']
+        })
         expect(table.state.machineState).toBe(MachineState.ChoosingCard)
         expect(table.validActions(seats[0])).toEqual([])
-        expect(() => table.play({ ...westA, boxId: 'west-c' }, seats[0])).toThrow()
+        expect(() =>
+            table.play(
+                { type: ActionType.BuildWesternBuild, railroadId: KP, boxId: 'west-c' },
+                seats[0]
+            )
+        ).toThrow()
     })
 
     it('may be made by a delegated builder with a personal Construct Track', () => {
