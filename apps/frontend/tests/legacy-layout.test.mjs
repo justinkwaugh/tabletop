@@ -17,6 +17,29 @@ after(async () => {
     await browser?.close()
 })
 
+// Before frontend-components c502f4801 the game column took 90vw on a phone, so the table opened on
+// the game with the side column scrolled off to the left. Sol, Estates, Kaivai and Fresh Fish ship
+// no Tailwind of their own and still use that utility.
+test('published phone table keeps the game column wide enough to scroll the side column away', async () => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+    const gameMinWidth = ['min-w', '[90vw]'].join('-')
+    try {
+        await page.setContent(`<style>${css}</style>
+            <div id="scroller" class="w-full overflow-auto">
+                <div class="p-2 w-full h-full flex flex-row justify-between items-start">
+                    <div class="flex flex-col gap-2 shrink-0 grow-0 w-[320px] min-w-[320px] max-w-[90vw]">Arks</div>
+                    <div id="game" class="ms-2 shrink grow ${gameMinWidth} flex flex-col overflow-auto">Board</div>
+                </div>
+            </div>`)
+        const gameWidth = await page
+            .locator('#game')
+            .evaluate((element) => element.getBoundingClientRect().width)
+        assert.equal(gameWidth, 390 * 0.9)
+    } finally {
+        await page.close()
+    }
+})
+
 for (const width of [1280, 390]) {
     for (const banner of [0, 48]) {
         test(`published layout keeps the board visible at width ${width}, banner ${banner}`, async () => {
