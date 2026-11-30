@@ -109,6 +109,11 @@ export function seriesUrl(series: LibrarySeries): string {
     return `/library/series/${series.id}`
 }
 
+/** Where the library shelf's series tile leads: the lobby tab when the visitor can see it. */
+export function seriesShelfUrl(series: LibrarySeries, signedIn: boolean): string {
+    return signedIn && series.hasLobby ? `${seriesUrl(series)}?view=lobby` : seriesUrl(series)
+}
+
 function seriesCatalogEntries(
     entries: GameCatalogEntry[],
     series: LibrarySeries

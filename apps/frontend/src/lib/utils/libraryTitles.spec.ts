@@ -12,6 +12,7 @@ import {
     libraryShelfItems,
     librarySeriesById,
     playerCountText,
+    seriesShelfUrl,
     titleMaturityLabel,
     titleSeries
 } from './libraryTitles.js'
@@ -141,5 +142,19 @@ describe('library shelf series', () => {
     it('gives 18xx a lobby and the GIPF project none', () => {
         expect(librarySeriesById('18xx')?.hasLobby).toBe(true)
         expect(librarySeriesById('gipf-project')?.hasLobby).toBe(false)
+    })
+})
+
+describe('seriesShelfUrl', () => {
+    const eighteenXX = librarySeriesById('18xx')!
+    const gipf = librarySeriesById('gipf-project')!
+
+    it('opens a lobby series on its lobby tab when signed in', () => {
+        expect(seriesShelfUrl(eighteenXX, true)).toBe('/library/series/18xx?view=lobby')
+    })
+
+    it('opens the titles when signed out or the series has no lobby', () => {
+        expect(seriesShelfUrl(eighteenXX, false)).toBe('/library/series/18xx')
+        expect(seriesShelfUrl(gipf, true)).toBe('/library/series/gipf-project')
     })
 })

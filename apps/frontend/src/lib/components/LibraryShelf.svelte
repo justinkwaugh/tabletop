@@ -7,7 +7,7 @@
     import { m } from '$lib/paraglide/messages'
     import {
         playerCountText,
-        seriesUrl,
+        seriesShelfUrl,
         titleMaturityLabel,
         type LibraryShelfItem
     } from '$lib/utils/libraryTitles'
@@ -22,7 +22,7 @@
         <li>
             {#if item.kind === 'series'}
                 <LibraryTile
-                    action={{ href: seriesUrl(item.series) }}
+                    action={{ href: seriesShelfUrl(item.series, signedIn) }}
                     label={m.library_shelf_view_series({
                         name: item.series.name,
                         count: item.titles.length
