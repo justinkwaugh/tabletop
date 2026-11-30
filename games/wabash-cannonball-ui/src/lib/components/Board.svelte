@@ -1,5 +1,6 @@
 <script lang="ts">
     import { BOARD_HEIGHT, BOARD_WIDTH } from '$lib/utils/boardGeometry.js'
+    import GroundLayer from './board/GroundLayer.svelte'
     import MapKey from './board/MapKey.svelte'
     import MapLayer from './board/MapLayer.svelte'
     import TargetLayer from './board/TargetLayer.svelte'
@@ -15,7 +16,7 @@
     role="group"
     aria-label="Map"
 >
-    <rect width={BOARD_WIDTH} height={BOARD_HEIGHT} fill="var(--wc-paper)"></rect>
+    <GroundLayer />
     <MapLayer />
     <MapKey />
     <TrackLayer />

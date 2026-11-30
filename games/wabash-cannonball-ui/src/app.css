@@ -69,6 +69,10 @@
     --wc-start-bo: #c0cde6;
     --wc-start-nyc: #c4dac5;
     --wc-start-co: #fcf2bb;
+    /* The ground: a hatched sea and a frame. */
+    --wc-sea: #c4d3d6;
+    --wc-sea-hatch: #aec1c5;
+    --wc-frame: #9ca5a9;
 }
 
 @source "../node_modules/flowbite-svelte/dist";

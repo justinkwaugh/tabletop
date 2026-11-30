@@ -3,7 +3,7 @@ import { MAP_HEXES, MAP_ORIENTATION, type MapHex } from '@tabletop/wabash-cannon
 
 export const HEX_RADIUS = 30
 const HALF_HEIGHT = (Math.sqrt(3) / 2) * HEX_RADIUS
-const PADDING = 6
+const PADDING = 16
 
 const DEFINITION = {
     orientation: MAP_ORIENTATION,
@@ -18,14 +18,16 @@ export function hexCenter(hex: Pick<MapHex, 'coords'>): Point {
     return { x: ORIGIN.x + center.x, y: ORIGIN.y + center.y }
 }
 
+export function hexCorners(center: Point, radius = HEX_RADIUS): Point[] {
+    return [0, 1, 2, 3, 4, 5].map((corner) => {
+        const angle = (Math.PI / 3) * corner
+        return { x: center.x + radius * Math.cos(angle), y: center.y + radius * Math.sin(angle) }
+    })
+}
+
 export function hexPoints(center: Point, radius = HEX_RADIUS): string {
-    return [0, 1, 2, 3, 4, 5]
-        .map((corner) => {
-            const angle = (Math.PI / 3) * corner
-            const x = center.x + radius * Math.cos(angle)
-            const y = center.y + radius * Math.sin(angle)
-            return `${x.toFixed(1)},${y.toFixed(1)}`
-        })
+    return hexCorners(center, radius)
+        .map(({ x, y }) => `${x.toFixed(1)},${y.toFixed(1)}`)
         .join(' ')
 }
 
