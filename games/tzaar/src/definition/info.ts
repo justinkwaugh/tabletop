@@ -1,4 +1,4 @@
-import { GameVisibility, type GameInfo } from '@tabletop/common'
+import type { GameInfo } from '@tabletop/common'
 import { GAME_VERSION } from './version.js'
 import { TzaarConfigurator } from './config.js'
 import { TzaarPreferenceDefinition } from './preferences.js'
@@ -18,8 +18,7 @@ export const TzaarInfo: GameInfo = {
         defaultPlayerCount: 2,
         version: GAME_VERSION,
         hasScores: false,
-        beta: true,
-        visibility: GameVisibility.Beta
+        beta: false
     },
     configurator: new TzaarConfigurator(),
     preferences: TzaarPreferenceDefinition
