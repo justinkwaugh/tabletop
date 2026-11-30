@@ -172,3 +172,39 @@ it('splits an off-board spike that routes share into lanes', () => {
     expect(Math.hypot(a.base.x - b.base.x, a.base.y - b.base.y)).toBeCloseTo(6.75, 1)
     expect(drawing.paths.every((path) => (path.width ?? 0) < 6.5)).toBe(true)
 })
+
+it('runs a route unseen on hidden track inside a printed area, but over hidden track elsewhere', () => {
+    // A1's station takes track from A2, across the side they print as one area, and from its
+    // far side; the print draws neither track.
+    const map = new RailwayMap({
+        id: 'area',
+        name: 'Area',
+        orientation: HexOrientation.Flat,
+        locations: (
+            [
+                ['A1', 0, [0, 3]],
+                ['A2', 1, [3]]
+            ] as const
+        ).map(([id, r, edges]) => ({
+            id,
+            coordinates: { q: 0, r },
+            buildable: false,
+            preprintedTile: createCityTileFace('red', [...edges], 30, 1)
+        }))
+    })
+    const scene = createMapDrawing(map, undefined, {
+        layouts: { A1: { printedPaths: { 'edge-0': 'hidden', 'edge-3': 'hidden' } } },
+        joinedEdges: { A1: [0], A2: [3] }
+    })
+    const [drawing] = drawMapRoutes(scene, [
+        {
+            id: 'a',
+            color: 'red',
+            segments: [
+                { locationId: 'A1', pathId: 'edge-0' },
+                { locationId: 'A1', pathId: 'edge-3' }
+            ]
+        }
+    ])
+    expect(drawing.paths.map((path) => path.pathId)).toEqual(['edge-3'])
+})
