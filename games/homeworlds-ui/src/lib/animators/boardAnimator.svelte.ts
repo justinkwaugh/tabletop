@@ -133,8 +133,12 @@ export class BoardAnimator implements MoveInterrupter {
         void this.session.gameState
         return new Set<number>()
     })
-    // Whether a move is playing: the Bank's counts step aside until it lands.
+    // Whether a move is playing: the counts on stacks in systems step aside until it lands.
     moving = $state(false)
+    // The pieces in flight still to lift off the Bank, and those landed in it, while a move plays:
+    // the Bank's counts change only as a piece leaves or reaches its tower.
+    leavingBank: ReadonlySet<number> = $state(new Set())
+    reachedBank: ReadonlySet<number> = $state(new Set())
     // The ripples a move's landings leave on the table.
     ripples: readonly Ripple[] = $state([])
 
@@ -142,7 +146,8 @@ export class BoardAnimator implements MoveInterrupter {
     private readonly systemParts = new Map<number, SystemParts>()
     private readonly rippleNodes = new Map<number, SVGEllipseElement>()
     private readonly laneNodes = new Map<string, SVGGElement>()
-    private bankBoard: SVGGElement | undefined
+    // The Bank's board and its counts, which move with it.
+    private readonly bankNodes = new Set<SVGGElement>()
     private readonly listener = (step: Step) => this.onGameStateChange(step)
     private landMove: (() => void) | undefined
     private timeline: Timeline | undefined
@@ -204,9 +209,9 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     readonly bank: Attachment<SVGGElement> = (node) => {
-        this.bankBoard = node
+        this.bankNodes.add(node)
         return () => {
-            if (this.bankBoard === node) this.bankBoard = undefined
+            this.bankNodes.delete(node)
         }
     }
 
@@ -372,6 +377,12 @@ export class BoardAnimator implements MoveInterrupter {
         }
         this.layout = stage
         this.pieces = before
+        this.leavingBank = new Set(
+            tracks
+                .filter((track) => track.kind !== undefined && track.spots[0].role === 'bank')
+                .map((track) => track.piece)
+        )
+        this.reachedBank = new Set()
         this.flying = new Set(
             tracks.filter((track) => track.kind !== undefined).map((track) => track.piece)
         )
@@ -416,10 +427,12 @@ export class BoardAnimator implements MoveInterrupter {
                 if (lane) this.writeLane(view, node, lane.points)
             }
             for (const node of styled) node.removeAttribute('style')
-            this.bankBoard?.removeAttribute('transform')
+            for (const node of this.bankNodes) node.removeAttribute('transform')
             this.layout = endLayout
             this.pieces = after
             this.flying = new Set()
+            this.leavingBank = new Set()
+            this.reachedBank = new Set()
             this.moving = false
             this.ripples = []
         }
@@ -575,6 +588,24 @@ export class BoardAnimator implements MoveInterrupter {
                         flight.start + flight.duration / 2
                     )
                 }
+                if (start.role === 'bank') {
+                    timeline.call(
+                        () => {
+                            const leaving = new Set(this.leavingBank)
+                            leaving.delete(track.piece)
+                            this.leavingBank = leaving
+                        },
+                        undefined,
+                        flight.start
+                    )
+                }
+                if (goes.role === 'bank') {
+                    timeline.call(
+                        () => (this.reachedBank = new Set([...this.reachedBank, track.piece])),
+                        undefined,
+                        flight.start + flight.duration
+                    )
+                }
             } else motion.f = 1
             if (settle > 0) {
                 timeline.to(
@@ -662,14 +693,15 @@ export class BoardAnimator implements MoveInterrupter {
             }
         }
 
-        const board = this.bankBoard
-        if (board) {
+        if (this.bankNodes.size > 0) {
             const write = (g1: number, g3: number) => {
                 const [a, b, c] = bankAt as [Point, Point, Point]
-                setPose(board, {
-                    x: (b.x - a.x) * g1 + (c.x - b.x) * g3,
-                    y: (b.y - a.y) * g1 + (c.y - b.y) * g3
-                })
+                for (const node of this.bankNodes) {
+                    setPose(node, {
+                        x: (b.x - a.x) * g1 + (c.x - b.x) * g3,
+                        y: (b.y - a.y) * g1 + (c.y - b.y) * g3
+                    })
+                }
             }
             const motion = { g1: room > 0 ? 0 : 1, g3: settle > 0 ? 0 : 1 }
             const bankMotion = this.progress(motion, () => write(motion.g1, motion.g3))

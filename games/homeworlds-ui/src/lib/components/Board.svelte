@@ -40,23 +40,48 @@
         ]
     })
 
+    // On a stack's near right corner, where it covers least of the pieces.
+    const cornerOf = (x: number, y: number, size: PyramidSize) => {
+        const reach = PYRAMID_BASE[size] * 0.42
+        return onTable(view, x + reach, y - reach)
+    }
+
     // Every tower in the Bank wears its count, nested pyramids being hard to count at a glance.
-    // Seen from straight above, where pieces of one size stacked in one spot look like one, so
-    // does a homeworld of two stars the same size.
+    // While a move plays a count changes only as a piece lifts off its tower or lands on it.
+    const bankCounts = $derived.by(() => {
+        const all = [...animator.pieces.values()]
+        return layout.towers
+            .map((tower) => {
+                const here = (drawn: DrawnPiece) =>
+                    drawn.color === tower.color && drawn.size === tower.size
+                const count = all.filter(
+                    (drawn) =>
+                        here(drawn) &&
+                        (animator.flying.has(drawn.piece)
+                            ? animator.leavingBank.has(drawn.piece) ||
+                              animator.reachedBank.has(drawn.piece)
+                            : drawn.role === 'bank')
+                ).length
+                return {
+                    key: `${tower.color} ${tower.size}`,
+                    color: tower.color,
+                    count,
+                    at: cornerOf(tower.x, tower.y, tower.size)
+                }
+            })
+            .filter((tower) => tower.count > 0)
+    })
+
+    // Seen from straight above, pieces of one size stacked in one spot look like one, so a
+    // homeworld of two stars the same size wears its count too.
     const stackCounts = $derived.by(() => {
+        if (!view.flat) return []
         const stacks = new Map<
             string,
-            {
-                x: number
-                y: number
-                size: PyramidSize
-                color: PyramidColor
-                bank: boolean
-                count: number
-            }
+            { x: number; y: number; size: PyramidSize; color: PyramidColor; count: number }
         >()
         for (const drawn of pieces) {
-            if (drawn.role === 'ship' || animator.flying.has(drawn.piece)) continue
+            if (drawn.role !== 'star' || animator.flying.has(drawn.piece)) continue
             const key = `${drawn.x},${drawn.y},${drawn.size}`
             const stack = stacks.get(key)
             if (stack) stack.count += 1
@@ -66,17 +91,12 @@
                     y: drawn.y,
                     size: drawn.size,
                     color: drawn.color,
-                    bank: drawn.role === 'bank',
                     count: 1
                 })
         }
         return [...stacks.entries()]
-            .filter(([, stack]) => stack.bank || (view.flat && stack.count > 1))
-            .map(([key, stack]) => {
-                // On the stack's near right corner, where it covers least of the pieces.
-                const reach = PYRAMID_BASE[stack.size] * 0.42
-                return { key, ...stack, at: onTable(view, stack.x + reach, stack.y - reach) }
-            })
+            .filter(([, stack]) => stack.count > 1)
+            .map(([key, stack]) => ({ key, ...stack, at: cornerOf(stack.x, stack.y, stack.size) }))
     })
 
     // Full screen centres the board in its box. Where the box is taller than the board, the board
@@ -381,7 +401,17 @@
             </g>
         {/each}
 
-        <!-- How many stand in each of the Bank's towers, and in each stack the top-down view hides. -->
+        <!-- How many stand in each of the Bank's towers, moving with the Bank. -->
+        <g {@attach animator.bank}>
+            {#each bankCounts as stack (stack.key)}
+                <g class="stack-count" transform="translate({stack.at.x} {stack.at.y})">
+                    <circle r="8.5" stroke={PLASTIC_INK[stack.color]}></circle>
+                    <text dy="3.85" text-anchor="middle" font-size="11">{stack.count}</text>
+                </g>
+            {/each}
+        </g>
+
+        <!-- How many stand in each stack of stars the top-down view hides. -->
         {#each stackCounts as stack (stack.key)}
             <g
                 class="stack-count"
