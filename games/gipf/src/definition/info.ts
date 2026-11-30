@@ -1,4 +1,4 @@
-import { GameVisibility, type GameInfo } from '@tabletop/common'
+import type { GameInfo } from '@tabletop/common'
 import { GAME_VERSION } from './version.js'
 import { GipfConfigurator } from './config.js'
 import { GipfPreferenceDefinition } from './preferences.js'
@@ -17,8 +17,7 @@ export const GipfInfo: GameInfo = {
         defaultPlayerCount: 2,
         version: GAME_VERSION,
         hasScores: false,
-        beta: true,
-        visibility: GameVisibility.Beta
+        beta: false
     },
     configurator: new GipfConfigurator(),
     preferences: GipfPreferenceDefinition
