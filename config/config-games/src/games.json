@@ -230,5 +230,9 @@
     {
         "gameId": "18usa",
         "packageId": "18usa"
+    },
+    {
+        "gameId": "feudum",
+        "packageId": "feudum"
     }
 ]
