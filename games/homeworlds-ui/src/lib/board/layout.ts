@@ -30,6 +30,8 @@ export type SystemPlacement = {
 
 // The Bank's board's far left corner on the table.
 export type BankSpot = { x: number; y: number }
+// The Bank going from one place to another while a move plays.
+export type BankWay = { from: BankSpot; to: BankSpot }
 export type TowerPlacement = { color: PyramidColor; size: PyramidSize; x: number; y: number }
 
 export type TableLayout = {
@@ -282,7 +284,7 @@ function bankLayout(
     box: number,
     content: readonly Point[],
     shapes: readonly Point[][],
-    keep: readonly BankSpot[]
+    way: BankWay | undefined
 ) {
     const sizes = [PyramidSize.Small, PyramidSize.Medium, PyramidSize.Large]
     // A turned tower's base reaches further than its side.
@@ -360,11 +362,9 @@ function bankLayout(
         },
         points: shapeOf(left, near)
     })
-    // A place the Bank is asked to keep, while it is still clear there.
-    for (const spot of keep) {
-        if (clear(shapeOf(spot.x, spot.y), cornerAt(spot.x, spot.y), BANK_GAP)) {
-            return placedAt(spot.x, spot.y)
-        }
+    if (way !== undefined) {
+        const spot = wayStop(way, (at) => clear(shapeOf(at.x, at.y), cornerAt(at.x, at.y), WAY_GAP))
+        if (spot !== undefined) return placedAt(spot.x, spot.y)
     }
     // The best place keeping the least gap, and the best keeping a roomier one.
     let best = { ...start, fit: -1 }
@@ -392,6 +392,41 @@ function bankLayout(
     // Room round the Bank where it costs the board next to nothing, as on a wide screen.
     if (roomy.fit >= best.fit * (1 - BANK_ROOM_COST)) best = roomy
     return placedAt(best.left, best.near)
+}
+
+// How far either side of the Bank's way, in steps, it may stray to stand clear.
+const WAY_REACH = 12
+const WAY_STEP = BANK_STEP / 2
+// While room is made, the Bank may come this close to a system, closer than it stands at rest.
+const WAY_GAP = 0
+
+// Where the Bank stands while room is made, on its way from where it was to where it ends: still
+// where it was, or already where it ends, or on the way between, so it moves on and never turns
+// back; else wherever clear strays least from that way.
+function wayStop(way: BankWay, isClear: (spot: BankSpot) => boolean): BankSpot | undefined {
+    const { from, to } = way
+    const along = (part: number) => ({
+        x: from.x + (to.x - from.x) * part,
+        y: from.y + (to.y - from.y) * part
+    })
+    const onWay = [0, 1, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9].map(along)
+    const found = onWay.find(isClear)
+    if (found !== undefined) return found
+    const length = Math.hypot(to.x - from.x, to.y - from.y)
+    const stray = (spot: BankSpot) =>
+        Math.hypot(spot.x - from.x, spot.y - from.y) +
+        Math.hypot(to.x - spot.x, to.y - spot.y) -
+        length
+    const offsets = Array.from(
+        { length: WAY_REACH * 2 + 1 },
+        (_, step) => (step - WAY_REACH) * WAY_STEP
+    )
+    const aside = [from, to]
+        .flatMap((base) =>
+            offsets.flatMap((dx) => offsets.map((dy) => ({ x: base.x + dx, y: base.y + dy })))
+        )
+        .toSorted((a, b) => stray(a) - stray(b))
+    return aside.find(isClear)
 }
 
 // Whether two boxes come within `gap` of each other.
@@ -449,10 +484,10 @@ export function tableLayout(
     wide: boolean,
     // The board's box as width over height, once measured.
     box?: number,
-    // Where the Bank should stay, first choice first, wherever it is still clear.
-    keepBank: readonly BankSpot[] = []
+    // While a move plays, where the Bank goes from and to, to stand on its way.
+    bankWay?: BankWay
 ): TableLayout {
-    const key = JSON.stringify([systems, seats.nearId, seats.farId, view.flat, wide, box, keepBank])
+    const key = JSON.stringify([systems, seats.nearId, seats.farId, view.flat, wide, box, bankWay])
     const cached = layoutCache.get(key)
     if (cached) {
         // Most recently used last, so the oldest goes first.
@@ -460,7 +495,7 @@ export function tableLayout(
         layoutCache.set(key, cached)
         return cached
     }
-    const layout = layTable(systems, seats, view, wide, box, keepBank)
+    const layout = layTable(systems, seats, view, wide, box, bankWay)
     layoutCache.set(key, layout)
     if (layoutCache.size > LAYOUT_CACHE_SIZE) {
         layoutCache.delete(layoutCache.keys().next().value as string)
@@ -474,7 +509,7 @@ function layTable(
     view: BoardView,
     wide: boolean,
     box: number | undefined,
-    keepBank: readonly BankSpot[]
+    bankWay: BankWay | undefined
 ): TableLayout {
     const axes = axesFor(wide)
     const homes = {
@@ -579,7 +614,7 @@ function layTable(
         box ?? (wide ? WIDE_SCREEN : TALL_SCREEN),
         content,
         shapes,
-        keepBank
+        bankWay
     )
     const all = [...content, ...bankPoints]
     const minX = Math.min(...all.map((point) => point.x)) - FRAME_MARGIN
