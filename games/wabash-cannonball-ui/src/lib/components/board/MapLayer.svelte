@@ -5,6 +5,7 @@
         HexKind,
         MAP_HEXES,
         RailroadId,
+        mapHex,
         startCityRailroad,
         type MapHex
     } from '@tabletop/wabash-cannonball'
@@ -12,6 +13,7 @@
     import { HEX_RADIUS, centredBaseline, hexCenter, hexPoints } from '$lib/utils/boardGeometry.js'
     import {
         COIN,
+        RING,
         START_LABELS,
         WABASH_TAG,
         coinCentres,
@@ -107,6 +109,15 @@
     )
 
     const wabashOpen = $derived(gameSession.gameState.isOpen(RailroadId.Wabash))
+
+    // Each target ring's pale gold fill, beneath the hex's coins, value row and railroad cubes so
+    // they keep their own colours; the ring's outline and tag are the target layer's.
+    const ringFills = $derived(
+        [...gameSession.buildTargets, ...gameSession.developTargets].map((target) => ({
+            hexId: target.hexId,
+            points: hexPoints(hexCenter(mapHex(target.hexId)), HEX_RADIUS - RING.inset)
+        }))
+    )
 </script>
 
 <g class="map-layer">
@@ -134,6 +145,10 @@
         stroke="var(--wc-industrial-hatch)"
         stroke-width={INDUSTRIAL_HATCH.width}
     ></path>
+    {#each ringFills as fill (fill.hexId)}
+        <polygon points={fill.points} fill="var(--wc-gold-fill)" fill-opacity={RING.fillOpacity}
+        ></polygon>
+    {/each}
     {#each marks as mark (mark.hex.id)}
         {@const center = mark.center}
         {#each mark.coins as x, index (index)}

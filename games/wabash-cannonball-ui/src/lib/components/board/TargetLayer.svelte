@@ -2,15 +2,12 @@
     import { mapHex, type HexId } from '@tabletop/wabash-cannonball'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { HEX_RADIUS, centredBaseline, hexCenter, hexPoints } from '$lib/utils/boardGeometry.js'
-    import { RING_TAG, ringTagWidth } from '$lib/utils/hexLayout.js'
+    import { RING, RING_TAG, ringTagWidth } from '$lib/utils/hexLayout.js'
     import { buildTag, developTag } from '$lib/utils/mapLabels.js'
 
     const gameSession = getGameSession()
 
     type Ring = { hexId: HexId; tag: string; choose: () => void }
-
-    // A ring is gold dashes over an ink line, so it never reads as the map's gold coins.
-    const RING = { inset: 3, casing: 4.2, dash: 2.4, dashes: '5 3' }
 
     const rings: Ring[] = $derived([
         ...gameSession.buildTargets.map((target) => ({
@@ -52,10 +49,12 @@
             onclick={ring.choose}
             onkeydown={(event) => onKey(event, ring)}
         >
+            <!-- The pale gold fill is the map layer's, beneath the hex's marks; the whole hex
+                 still takes the tap. -->
             <polygon
                 {points}
-                fill="var(--wc-gold-fill)"
-                fill-opacity="0.45"
+                fill="none"
+                pointer-events="all"
                 stroke="var(--wc-ink)"
                 stroke-width={RING.casing}
             ></polygon>

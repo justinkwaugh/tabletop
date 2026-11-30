@@ -57,6 +57,10 @@ const START_CUBES_Y = 16
 // The small Wabash tag Fort Wayne carries until the Wabash opens, right of its coin.
 export const WABASH_TAG: Band = { x: 6, y: -22, width: 11, height: 8 }
 
+// A target ring: gold dashes over an ink line, so it never reads as the map's gold coins, round
+// a pale gold fill that sits beneath the hex's coins, value row and cubes.
+export const RING = { inset: 3, casing: 4.2, dash: 2.4, dashes: '5 3', fillOpacity: 0.45 }
+
 // A target ring's tag: over the coins at the top of the hex.
 export const RING_TAG = { y: -19.5, height: 11, size: 9.5, padding: 8, glyph: 5.6 }
 
