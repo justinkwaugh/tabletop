@@ -1,6 +1,6 @@
 import { giveSeal, giveTile, holdWrit } from '@tabletop/feudum/testing'
 import { flushSync } from 'svelte'
-import { ActionSource, assertExists, type GameAction } from '@tabletop/common'
+import { ActionSource, assertExists } from '@tabletop/common'
 import {
     ActionType,
     cardTurnSeat,
@@ -30,6 +30,7 @@ import type { FeudumGameSession } from './session.svelte.js'
 import { StagedDraft } from './stagedDraft.svelte.js'
 import { tileName } from './tileName.js'
 import { mandateChoiceLabel } from './writLabels.js'
+import { lastByUser, pressDraft } from '$lib/testing/sessionSteps.js'
 
 let host: FeudumHost | undefined
 
@@ -55,18 +56,8 @@ async function atWill(arrange: Arrange): Promise<SeatTable> {
     return table
 }
 
-function lastAction(table: SeatTable): GameAction | undefined {
-    return table.host.actions.findLast(({ source }) => source === ActionSource.User)
-}
-
-async function press(session: FeudumGameSession, choice: DraftChoice | undefined) {
-    assertExists(choice, 'The panel has this row')
-    await session.pressDraftChoice(choice)
-    flushSync()
-}
-
 async function open(session: FeudumGameSession, list: AtWillList) {
-    await press(
+    await pressDraft(
         session,
         session.atWillPanel?.chips.find((chip) => chip.list === list)
     )
@@ -128,9 +119,9 @@ describe('R-4.4-H1 The at-will row', () => {
         const short = choices.find(({ label }) => label.startsWith('B:'))
         // R-4.4.2
         expect(short).toBeUndefined()
-        await press(session, choices[0])
+        await pressDraft(session, choices[0])
         await settled(session)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.PlayMandate,
             writId: Mandate5,
             alternative: 'writ.mandate.5.alt.1'
@@ -200,7 +191,7 @@ describe('R-4.4-H1 The at-will row', () => {
         expect(other.atWillPanel).toBeUndefined()
         const { session } = table
         await open(session, 'writs')
-        await press(session, writChoices(session, Mandate5)[0])
+        await pressDraft(session, writChoices(session, Mandate5)[0])
         await settled(session)
         await session.history.goToPreviousAction()
         await settled(session)
@@ -226,7 +217,7 @@ describe('R-4.4.2 PlayMandate', () => {
         await open(session, 'writs')
         const count = table.host.actions.length
         const label = mandateChoiceLabel(revealing, session.gameState.supply)
-        await press(
+        await pressDraft(
             session,
             writChoices(session, revealing.writId).find((choice) => choice.label === label)
         )
@@ -234,7 +225,7 @@ describe('R-4.4.2 PlayMandate', () => {
         expect(session.atWillPanel?.primary?.label).toMatch(/can't be undone$/)
         await session.sendFollowUp()
         await settled(session)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.PlayMandate,
             writId: revealing.writId,
             rewardGuild: revealing.rewardGuild,
@@ -266,9 +257,9 @@ describe('R-4.4.2 PlayMandate', () => {
             [`Alchemist → submersible · ${submersibles} left`, undefined],
             ['Discard', undefined]
         ])
-        await press(session, choices[1])
+        await pressDraft(session, choices[1])
         await settled(session)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.PlayMandate,
             writId: 'writ.mandate.6',
             rewardGuild: 'alchemist',
@@ -284,13 +275,13 @@ describe('R-4.4.2 PlayMandate', () => {
         })
         const { session } = table
         await open(session, 'writs')
-        await press(session, writChoices(session, Mandate5)[0])
-        expect(lastAction(table)?.type).not.toBe(ActionType.PlayMandate)
+        await pressDraft(session, writChoices(session, Mandate5)[0])
+        expect(lastByUser(table)?.type).not.toBe(ActionType.PlayMandate)
         const covers = session.atWillPanel?.covers
         expect(covers).toHaveLength(2)
-        await press(session, covers?.[0])
+        await pressDraft(session, covers?.[0])
         await settled(session)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.PlayMandate,
             wildTiles: [{ good: 'food' }]
         })
@@ -303,9 +294,9 @@ describe('R-4.4.2 PlayMandate', () => {
         })
         const { session } = table
         await open(session, 'writs')
-        await press(session, writChoices(session, Mandate5)[0])
+        await pressDraft(session, writChoices(session, Mandate5)[0])
         expect(session.atWill.entry('cover')?.source).toBe('auto')
-        expect(lastAction(table)?.type).not.toBe(ActionType.PlayMandate)
+        expect(lastByUser(table)?.type).not.toBe(ActionType.PlayMandate)
         expect(session.atWillPanel?.primary?.enabled).toBe(true)
     })
 })
@@ -327,9 +318,9 @@ describe('R-4.4.3 no seal during play, and R-4.4.4 DiscardWrit', () => {
         const { session } = table
         await open(session, 'writs')
         const discard = writChoices(session, Mandate5).find(({ label }) => label === 'Discard')
-        await press(session, discard)
+        await pressDraft(session, discard)
         await settled(session)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.DiscardWrit,
             writId: Mandate5,
             outOfTurn: true,
@@ -352,12 +343,12 @@ describe('R-4.4-H5 a writ discarded at any time', () => {
         await open(other, 'writs')
         const choices = writChoices(other, Mandate5)
         expect(choices.filter(({ press }) => press).map(({ label }) => label)).toEqual(['Discard'])
-        await press(
+        await pressDraft(
             other,
             choices.find(({ label }) => label === 'Discard')
         )
         await settled(other)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.DiscardWrit,
             playerId: table.other,
             writId: Mandate5,
@@ -487,7 +478,7 @@ describe('R-4.3.3 SpendRegionTile', () => {
         const [first] = tiles
         assertExists(first, 'R-4.3.3 A held tile is offered')
         expect(first).toMatchObject({ label: `Spend ${tileName(first.tileId)}`, shown: 'Spend' })
-        await press(session, tiles?.[0])
+        await pressDraft(session, tiles?.[0])
         const goods = session.atWillPanel?.goods
         const haversack = session.gameState.supply.haversack
         expect(goods?.map(({ label }) => label)).toContain(`food ${haversack.food}`)
@@ -496,12 +487,12 @@ describe('R-4.3.3 SpendRegionTile', () => {
             String(haversack.food)
         )
         expect(goods?.map(({ label }) => label)).toContain('Into the barrel')
-        await press(
+        await pressDraft(
             session,
             goods?.find(({ label }) => label.startsWith('food'))
         )
         await settled(session)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.SpendRegionTile,
             good: 'food'
         })
@@ -511,13 +502,13 @@ describe('R-4.3.3 SpendRegionTile', () => {
         const table = await atWill(twoTiles)
         const { session } = table
         await open(session, 'tiles')
-        await press(session, session.atWillPanel?.tiles?.[1])
-        await press(
+        await pressDraft(session, session.atWillPanel?.tiles?.[1])
+        await pressDraft(
             session,
             session.atWillPanel?.goods?.find(({ label }) => label === 'Into the barrel')
         )
         await settled(session)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.SpendRegionTile,
             good: 'sulfur',
             sulfurToBarrel: true
@@ -530,7 +521,7 @@ describe('R-4.3.3 SpendRegionTile', () => {
             fillBarrel(state, seat, 3)
         })
         await open(session, 'tiles')
-        await press(session, session.atWillPanel?.tiles?.[0])
+        await pressDraft(session, session.atWillPanel?.tiles?.[0])
         expect(session.atWillPanel?.goods?.map(({ label }) => label)).not.toContain(
             'Into the barrel'
         )
@@ -544,7 +535,7 @@ describe('R-4.3.3 SpendRegionTile', () => {
         await open(session, 'tiles')
         expect(session.atWill.entry('tile')?.source).toBe('auto')
         const count = table.host.actions.length
-        await press(
+        await pressDraft(
             session,
             session.atWillPanel?.goods?.find(({ label }) => label.startsWith('food'))
         )
@@ -580,14 +571,14 @@ describe('R-4.2.2 PlaceVessel', () => {
             { label: 'ship', art: { kind: 'vessel', vessel: 'ship' } },
             { label: 'flying machine', art: { kind: 'vessel', vessel: 'flying-machine' } }
         ])
-        await press(session, session.atWillPanel?.vessels?.[0])
+        await pressDraft(session, session.atWillPanel?.vessels?.[0])
         const pawn = session.gameState.getPlayerState(seat).pawns.find((row) => row.spaceId)
         assertExists(pawn, 'A pawn stands on the board')
         const target = pawnTarget(seat, pawn.n)
         expect(roleOf(session.boardOffer, target)).toBe('lit')
         await session.pressTurnTarget(target)
         await settled(session)
-        expect(lastAction(table)).toMatchObject({ type: ActionType.PlaceVessel, pawn: pawn.n })
+        expect(lastByUser(table)).toMatchObject({ type: ActionType.PlaceVessel, pawn: pawn.n })
     })
 
     it("R-4.2.2 the row has no Vessels chip outside the seat's own turn", async () => {
@@ -622,7 +613,7 @@ describe('R-3.14.2 ReclaimImmunitySeal', () => {
         expect(roleOf(session.boardOffer, target)).toBe('lit')
         await session.pressTurnTarget(target)
         await settled(session)
-        expect(lastAction(table)).toMatchObject({ type: ActionType.ReclaimImmunitySeal })
+        expect(lastByUser(table)).toMatchObject({ type: ActionType.ReclaimImmunitySeal })
     })
 })
 
@@ -656,7 +647,7 @@ describe('R-4.4-H1 The other windows', () => {
             true
         )
         await open(session, 'writs')
-        await press(
+        await pressDraft(
             session,
             session.atWillPanel?.writs?.[0].choices.find(({ label }) => label === 'Discard')
         )
@@ -695,7 +686,7 @@ describe('The five minimum tests', () => {
     it('1 a chip press clears everything under the list it replaces', async () => {
         const { session } = await atWill(tiles)
         await open(session, 'tiles')
-        await press(session, session.atWillPanel?.tiles?.[0])
+        await pressDraft(session, session.atWillPanel?.tiles?.[0])
         expect(session.atWill.value('tile')).toBeDefined()
         await open(session, 'writs')
         expect(session.atWill.value('list')).toBe('writs')
@@ -707,7 +698,7 @@ describe('The five minimum tests', () => {
         const { session } = table
         const count = table.host.actions.length
         await open(session, 'tiles')
-        await press(session, session.atWillPanel?.tiles?.[0])
+        await pressDraft(session, session.atWillPanel?.tiles?.[0])
         await session.undo()
         expect(session.atWill.value('tile')).toBeUndefined()
         expect(session.atWill.value('list')).toBe('tiles')
@@ -720,17 +711,17 @@ describe('The five minimum tests', () => {
         expect(session.atWill.hasManual).toBe(false)
         expect(session.atWill.localSelection.undo()).toBe(false)
         await open(session, 'tiles')
-        await press(session, session.atWillPanel?.tiles?.[0])
-        await press(
+        await pressDraft(session, session.atWillPanel?.tiles?.[0])
+        await pressDraft(
             session,
             session.atWillPanel?.goods?.find(({ label }) => label.startsWith('wood'))
         )
         await settled(session)
-        expect(lastAction(table)?.type).toBe(ActionType.SpendRegionTile)
+        expect(lastByUser(table)?.type).toBe(ActionType.SpendRegionTile)
         expect(session.atWill.hasManual).toBe(false)
         await session.undo()
         await settled(session)
-        expect(lastAction(table)?.type).not.toBe(ActionType.SpendRegionTile)
+        expect(lastByUser(table)?.type).not.toBe(ActionType.SpendRegionTile)
     })
 
     it('4 a stage out of the order throws', () => {
@@ -745,8 +736,8 @@ describe('The five minimum tests', () => {
     it('5 reselecting a tile keeps the list and clears the good; the open chip closes', async () => {
         const { session } = await atWill(tiles)
         await open(session, 'tiles')
-        await press(session, session.atWillPanel?.tiles?.[0])
-        await press(session, session.atWillPanel?.tiles?.[1])
+        await pressDraft(session, session.atWillPanel?.tiles?.[0])
+        await pressDraft(session, session.atWillPanel?.tiles?.[1])
         expect(session.atWill.value('list')).toBe('tiles')
         expect(session.atWillPanel?.tiles?.[1].picked).toBe(true)
         await open(session, 'tiles')
@@ -756,7 +747,7 @@ describe('The five minimum tests', () => {
     it("8 ended by the seat's own Action; kept for the hand alone", async () => {
         const { session } = await atWill(tiles)
         await open(session, 'writs')
-        await press(session, writChoices(session, Mandate5)[0])
+        await pressDraft(session, writChoices(session, Mandate5)[0])
         await settled(session)
         expect(session.atWill.selection).toEqual({})
     })

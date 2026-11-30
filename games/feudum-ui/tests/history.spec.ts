@@ -2,7 +2,8 @@ import type { Point } from '@tabletop/common'
 import type { Page } from '@playwright/test'
 import { expect, test } from './errorWatch.js'
 import type { MotionFrame } from '../src/lib/testing/motionTablePage.js'
-import { createGame, playToCards, settled, shot } from './helpers.js'
+import { createGame, playToCards, settled, shot, openMotionTable } from './helpers.js'
+import { panel } from './locators.js'
 
 const problems = new WeakMap<Page, string[]>()
 
@@ -20,8 +21,6 @@ test.beforeEach(({ page }) => {
 test.afterEach(({ page }) => {
     expect(problems.get(page)).toEqual([])
 })
-
-const panel = (page: Page) => page.locator('[data-action-panel]')
 
 async function playAMove(page: Page) {
     await createGame(page)
@@ -144,19 +143,6 @@ test('S61 S64 R-2.2 The hotseat log: grouped, jumped and replayed, and the seat 
     await shot(page, 'jump-round')
 })
 
-async function openTable(page: Page, call: string) {
-    await page.goto('/')
-    await page.addScriptTag({
-        type: 'module',
-        content: `import * as tables from '/src/lib/testing/motionTablePage.ts'
-            await tables.${call}
-            document.body.dataset.benchTable = ''`
-    })
-    await page.waitForSelector('body[data-bench-table]', { timeout: 45_000 })
-    await settled(page)
-    await page.evaluate(() => document.fonts.ready)
-}
-
 type Placed = MotionFrame & Point
 
 function standings(frames: readonly MotionFrame[]): Placed[] {
@@ -172,7 +158,7 @@ function standings(frames: readonly MotionFrame[]): Placed[] {
 test('S64 R-3.7.1, R-3.7.4 Replaying a Move: the steps along the route, then the pilfer, then back', async ({
     page
 }) => {
-    await openTable(page, 'openPilferTable()')
+    await openMotionTable(page, 'openPilferTable()')
     const before = await page.evaluate(() => window.motionTable.tableText())
 
     const frames = await page.evaluate(() => window.motionTable.replay())
@@ -221,7 +207,7 @@ async function scoreFlightsDuring(page: Page, run: () => Promise<unknown>): Prom
 test('S64 R-4.12 Replaying a dawn: the epoch marker moves and the scores fly to the seats, then back', async ({
     page
 }) => {
-    await openTable(page, 'openDawnTable()')
+    await openMotionTable(page, 'openDawnTable()')
     const before = await page.evaluate(() => window.motionTable.tableText())
 
     const replaying = page.evaluate(() => window.motionTable.replay('epoch-marker'))
@@ -249,7 +235,7 @@ test('S64 R-4.12 Replaying a dawn on a phone: a score disc walks the ring, then 
     page
 }) => {
     await page.setViewportSize({ width: 375, height: 812 })
-    await openTable(page, 'openDawnTable()')
+    await openMotionTable(page, 'openDawnTable()')
     const seat = await page.evaluate(() => window.motionTable.seat())
     const disc = await page.evaluate((piece) => window.motionTable.replay(piece), `score:${seat}`)
     expect(standings(disc).length).toBeGreaterThan(5)

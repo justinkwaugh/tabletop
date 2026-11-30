@@ -2,6 +2,7 @@ import { expect, type Locator } from '@playwright/test'
 import { assertExists } from '@tabletop/common'
 import { boxOf } from './helpers.js'
 import { scenario, type ScenarioTable } from './scenarioTable.js'
+import { enlarged, seatLayer, bench } from './locators.js'
 
 /** A phone's scenario also runs at the desktop, where it proves the desk's counterpart. */
 
@@ -19,9 +20,6 @@ async function expectDeskOnMap(table: ScenarioTable) {
 }
 const view = (table: ScenarioTable) => table.page.locator('[data-board-view]')
 const surface = (table: ScenarioTable) => table.page.locator('[data-board-surface]')
-const bench = (table: ScenarioTable) => table.page.locator('[data-bench]')
-const enlarged = (table: ScenarioTable) => table.page.locator('[data-enlarged]')
-const seatLayer = (table: ScenarioTable) => table.page.locator('[data-table-layer="seat"]')
 const tracksLayer = (table: ScenarioTable) => table.page.locator('[data-table-layer="tracks"]')
 
 const boardScale = async (table: ScenarioTable) => (await boxOf(surface(table))).width / BoardWidth
@@ -168,8 +166,8 @@ scenario(
         await table.press(table.card('Guild'))
         await table.pressPick('guild:merchant')
         await table.press(table.popupRowStarting('Pull'))
-        await expect(bench(table)).toBeVisible()
-        const footer = bench(table).locator('[data-bench-footer]')
+        await expect(bench(table.page)).toBeVisible()
+        const footer = bench(table.page).locator('[data-bench-footer]')
         // R-X.2
         await expect(table.page.locator('[data-primary]')).toHaveCount(0)
         for (const id of ['good:iron', 'good:iron', 'good:wood']) {
@@ -183,7 +181,7 @@ scenario(
         }
         await expect(table.page.locator('[data-primary]')).toHaveCount(1)
         if (table.phone) {
-            const sheet = await boxOf(bench(table))
+            const sheet = await boxOf(bench(table.page))
             const screen = table.page.viewportSize()
             assertExists(screen, 'The scenario sets the viewport')
             expect(sheet.x).toBe(0)
@@ -194,13 +192,13 @@ scenario(
             await expect(footer.locator('[data-primary]')).toBeVisible()
             await expect(table.panel().locator('[data-primary]')).toHaveCount(0)
         } else {
-            const over = await boxOf(bench(table))
+            const over = await boxOf(bench(table.page))
             const board = await boxOf(view(table))
             const screen = table.page.viewportSize()
             assertExists(screen, 'The scenario sets the viewport')
             expect(over.width).toBeLessThan(screen.width)
             expect(over.x).toBeGreaterThanOrEqual(board.x - 1)
-            await expect(bench(table)).not.toHaveClass(/bench-sheet/)
+            await expect(bench(table.page)).not.toHaveClass(/bench-sheet/)
             await expect(footer.locator('[data-bench-result]')).toBeVisible()
             await expect(footer.locator('[data-primary]')).toHaveCount(0)
             await expect(table.panel().locator('[data-primary]')).toBeVisible()
@@ -243,28 +241,28 @@ scenario(
             await table.press(
                 table.page.locator('[data-seat-panel="p2"] [data-enlarge="card back"]').first()
             )
-            await expect(enlarged(table)).toBeVisible()
-            expect(await onTop(enlarged(table))).toBe(true)
+            await expect(enlarged(table.page)).toBeVisible()
+            expect(await onTop(enlarged(table.page))).toBe(true)
             await table.page.keyboard.press('Escape')
-            await expect(enlarged(table)).toHaveCount(0)
+            await expect(enlarged(table.page)).toHaveCount(0)
             return
         }
         await expect(table.page.locator('[data-seat-chip]')).toHaveCount(3)
         await table.press(table.page.locator('[data-seat-chip="p2"]'))
-        const sheet = seatLayer(table).locator('[data-sheet]')
+        const sheet = seatLayer(table.page).locator('[data-sheet]')
         await expect(sheet).toBeVisible()
         await expect(sheet.locator('[data-seat-panel="p2"]')).toHaveCount(1)
         const enlarge = sheet.locator('[data-enlarge="card back"]').first()
         const { width, height } = await boxOf(enlarge)
         expect(Math.min(width, height)).toBeGreaterThan(0)
         await table.press(enlarge)
-        await expect(enlarged(table)).toBeVisible()
-        expect(await onTop(enlarged(table))).toBe(true)
+        await expect(enlarged(table.page)).toBeVisible()
+        expect(await onTop(enlarged(table.page))).toBe(true)
         await table.page.keyboard.press('Escape')
-        await expect(enlarged(table)).toHaveCount(0)
+        await expect(enlarged(table.page)).toHaveCount(0)
         await expect(sheet).toBeVisible()
         await table.page.keyboard.press('Escape')
-        await expect(seatLayer(table)).toHaveCount(0)
+        await expect(seatLayer(table.page)).toHaveCount(0)
 
         // The own seat's sheet counts its hand: the hand itself is on the desk.
         await table.press(table.page.locator('[data-seat-chip="p1"]'))
@@ -272,7 +270,7 @@ scenario(
         await expect(own.locator('[data-in-hand]')).toHaveText(/^\d+ in hand$/)
         await expect(own.locator('[data-seat-card]:not([data-card-played])')).toHaveCount(0)
         await table.page.keyboard.press('Escape')
-        await expect(seatLayer(table)).toHaveCount(0)
+        await expect(seatLayer(table.page)).toHaveCount(0)
     }
 )
 

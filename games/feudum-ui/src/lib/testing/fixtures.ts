@@ -10,7 +10,12 @@ import {
     setMarket,
     setRowMarkers,
     setShillings,
-    showOnStacks
+    showOnStacks,
+    abandonVessel,
+    giveVessel,
+    landscapeOn,
+    sellOut,
+    serfOn
 } from '@tabletop/feudum/testing'
 import { assertExists } from '@tabletop/common'
 import {
@@ -46,7 +51,6 @@ import {
 } from '@tabletop/feudum'
 import { fillBarrel, holdFood, threePawns } from './followUpTable.js'
 import { seatRowIndex } from './guildTable.js'
-import { abandonVessel, giveVessel, landscapeOn, sellOut, serfOn } from './moveTable.js'
 import { tendLandscape } from './roundEndTable.js'
 import { FeudumHost } from './sessionHarness.js'
 import { emptySpace, giveBead, giveGood, returnGoods, ruleOutpost, ruleTown } from './turnTable.js'
@@ -135,6 +139,21 @@ async function othersForfeitUntil(host: FeudumHost, playerId: string) {
         const asked = askedSeat(host)
         await host.send(asked, { type: ActionType.ForfeitCard, kind: handOf(host, asked)[0] })
     }
+}
+
+/** R-3.6 */
+async function migrateToForest2(
+    host: FeudumHost,
+    playerId: string,
+    pawn: number,
+    character: Character
+) {
+    await othersForfeitUntil(host, playerId)
+    await host.send(playerId, {
+        type: ActionType.Migrate,
+        pawn,
+        onto: { character, spaceId: Forest2 }
+    })
 }
 
 async function atHands(plans: readonly SeatPlan[]): Promise<FeudumHost> {
@@ -298,18 +317,10 @@ async function threeAgainstOne(plans: readonly SeatPlan[]) {
     const host = await atCards(plans)
     const defender = first(host)
     const attacker = second(host)
-    const migrate = async (pawn: number, character: Character) => {
-        await othersForfeitUntil(host, attacker)
-        await host.send(attacker, {
-            type: ActionType.Migrate,
-            pawn,
-            onto: { character, spaceId: Forest2 }
-        })
-    }
-    await migrate(2, 'merchant')
+    await migrateToForest2(host, attacker, 2, 'merchant')
     await forfeitRound(host)
     await finalise(host, plans)
-    await migrate(3, 'alchemist')
+    await migrateToForest2(host, attacker, 3, 'alchemist')
     return { host, defender, attacker }
 }
 
@@ -1135,18 +1146,10 @@ export const Fixtures = {
             const attacker = second(host)
             await host.send(defender, { type: ActionType.Influence })
             await host.send(attacker, { type: ActionType.Influence })
-            const migrate = async (pawn: number, character: Character) => {
-                await othersForfeitUntil(host, attacker)
-                await host.send(attacker, {
-                    type: ActionType.Migrate,
-                    pawn,
-                    onto: { character, spaceId: Forest2 }
-                })
-            }
-            await migrate(2, 'knight')
+            await migrateToForest2(host, attacker, 2, 'knight')
             await forfeitRound(host)
             await finalise(host, plans)
-            await migrate(3, 'alchemist')
+            await migrateToForest2(host, attacker, 3, 'alchemist')
             await othersForfeitUntil(host, attacker)
             host.edit((state) => {
                 replaceLocationDisc(state, Forest2, 'disc.feudum.knight-1', 'feudum', 'knight')

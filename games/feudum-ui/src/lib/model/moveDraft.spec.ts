@@ -1,6 +1,6 @@
 import { giveTile, holdWrit, showLocation } from '@tabletop/feudum/testing'
 import { flushSync } from 'svelte'
-import { assertExists, type GameAction } from '@tabletop/common'
+import { assertExists } from '@tabletop/common'
 import {
     ActionType,
     DiscardAnyTime,
@@ -18,7 +18,7 @@ import {
 } from '@tabletop/feudum'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FeudumHost, settled } from '$lib/testing/sessionHarness.js'
-import { abandonVessel, giveVessel, landscapeOn, sellOut, serfOn } from '$lib/testing/moveTable.js'
+import { abandonVessel, giveVessel, landscapeOn, sellOut, serfOn } from '@tabletop/feudum/testing'
 import { atPlayingCards, ruleTown, type TurnTable } from '$lib/testing/turnTable.js'
 import {
     chipOf,
@@ -34,6 +34,7 @@ import type { PanelChoice } from './cardFlows.js'
 import { MoveStageOrder, type MoveDraftValues } from './moveDraft.svelte.js'
 import type { FeudumGameSession } from './session.svelte.js'
 import { StagedDraft } from './stagedDraft.svelte.js'
+import { pressTarget, pickCard, sentBy, undo } from '$lib/testing/sessionSteps.js'
 
 let host: FeudumHost | undefined
 
@@ -97,16 +98,6 @@ function goodOnOutpost(state: HydratedFeudumGameState, spaceId: SpaceId, good: G
     state.spaces[spaceId].goods[good] += 1
 }
 
-function pickCard(session: FeudumGameSession, kind: ActionCardKind) {
-    session.pressTurnCard(kind)
-    flushSync()
-}
-
-async function press(session: FeudumGameSession, target: BoardTarget) {
-    await session.pressTurnTarget(target)
-    flushSync()
-}
-
 function row(rows: readonly PanelChoice[] | undefined, label: string): PanelChoice {
     const found = rows?.find((choice) => choice.label === label)
     if (!found) {
@@ -125,21 +116,12 @@ async function pressWay(session: FeudumGameSession, label: string) {
     flushSync()
 }
 
-async function undo(session: FeudumGameSession) {
-    await session.undo()
-    await settled(session)
-}
-
 function chip(session: FeudumGameSession, target: BoardTarget) {
     return chipOf(session.boardOffer, target)
 }
 
 function role(session: FeudumGameSession, target: BoardTarget) {
     return roleOf(session.boardOffer, target)
-}
-
-function sentBy(turn: TurnTable, index = 0): GameAction | undefined {
-    return turn.host.sent.get(turn.seat)?.[index]
 }
 
 function stepCount(session: FeudumGameSession): number {
@@ -184,13 +166,13 @@ describe('S25 R-3.7.1 steps and their trail', () => {
         expect(role(session, monsterTarget('behemoth'))).toBe('lit')
         expect(role(session, spaceTarget(RoadEnd))).toBe('dimmed')
 
-        await press(session, pawn)
+        await pressTarget(session, pawn)
         expect(role(session, pawn)).toBe('picked')
         expect(role(session, spaceTarget(RoadEnd))).toBe('lit')
         expect(chip(session, spaceTarget(RoadEnd))).toMatchObject({ label: 'road', tone: 'amber' })
         expect(session.boardOffer.trail).toEqual([])
 
-        await press(session, spaceTarget(RoadEnd))
+        await pressTarget(session, spaceTarget(RoadEnd))
         expect(session.move.value('steps')).toEqual([{ piece, to: RoadEnd, medium: 'road' }])
         expect(session.movePanel?.line).toBe('2 of 3 steps left')
         expect(role(session, pawn)).toBe('picked')
@@ -200,7 +182,7 @@ describe('S25 R-3.7.1 steps and their trail', () => {
         expect(role(session, spaceTarget(ShipOnly))).toBe('lit')
         expect(chip(session, spaceTarget(ShipOnly))?.label).toBe('place your ship')
 
-        await press(session, spaceTarget(ShipOnly))
+        await pressTarget(session, spaceTarget(ShipOnly))
         expect(session.move.value('steps')).toEqual([
             { piece, to: RoadEnd, medium: 'road' },
             { piece, to: ShipOnly, medium: 'ship', vessel: 'place' }
@@ -228,9 +210,9 @@ describe('S25 R-3.7.1 steps and their trail', () => {
 
     it('another lit piece is picked instead; its Undo goes back to the one that stepped', async () => {
         const { session, seat, pawn, other } = await twoPawnsAndAMonster()
-        await press(session, pawn)
-        await press(session, spaceTarget(RoadEnd))
-        await press(session, other)
+        await pressTarget(session, pawn)
+        await pressTarget(session, spaceTarget(RoadEnd))
+        await pressTarget(session, other)
         expect(role(session, other)).toBe('picked')
         expect(role(session, pawn)).toBe('lit')
         expect(role(session, spaceTarget(ShipOnly))).toBe('dimmed')
@@ -239,8 +221,8 @@ describe('S25 R-3.7.1 steps and their trail', () => {
         expect(role(session, pawn)).toBe('picked')
         expect(stepCount(session)).toBe(1)
 
-        await press(session, other)
-        await press(session, spaceTarget('space.sea.1'))
+        await pressTarget(session, other)
+        await pressTarget(session, spaceTarget('space.sea.1'))
         expect(session.move.value('steps')?.[1]).toMatchObject({
             piece: { kind: 'pawn', playerId: seat, n: 2 }
         })
@@ -250,22 +232,22 @@ describe('S25 R-3.7.1 steps and their trail', () => {
 
     it('a pick pressed again unpicks it, whichever way it was picked', async () => {
         const { session, pawn, other } = await twoPawnsAndAMonster()
-        await press(session, pawn)
-        await press(session, pawn)
+        await pressTarget(session, pawn)
+        await pressTarget(session, pawn)
         expect(role(session, pawn)).toBe('lit')
         expect(session.move.value('piece')).toBeUndefined()
 
-        await press(session, pawn)
-        await press(session, spaceTarget(RoadEnd))
-        await press(session, pawn)
+        await pressTarget(session, pawn)
+        await pressTarget(session, spaceTarget(RoadEnd))
+        await pressTarget(session, pawn)
         expect(role(session, pawn)).toBe('lit')
         expect(role(session, spaceTarget(ShipOnly))).toBe('dimmed')
         await undo(session)
         expect(role(session, pawn)).toBe('picked')
         expect(stepCount(session)).toBe(1)
 
-        await press(session, other)
-        await press(session, other)
+        await pressTarget(session, other)
+        await pressTarget(session, other)
         expect(role(session, pawn)).toBe('picked')
     })
 
@@ -273,10 +255,10 @@ describe('S25 R-3.7.1 steps and their trail', () => {
         const { session } = await twoPawnsAndAMonster()
         const behemoth = monsterTarget('behemoth')
         const piece = { kind: 'monster', monsterId: 'behemoth' }
-        await press(session, behemoth)
+        await pressTarget(session, behemoth)
         expect(role(session, behemoth)).toBe('picked')
         // R-4.2.4 It has a road and a flying route to one space: a popup, and no vessel.
-        await press(session, spaceTarget('space.mountain.2'))
+        await pressTarget(session, spaceTarget('space.mountain.2'))
         expect(session.movePanel?.popup?.choices.map(({ label }) => label)).toEqual([
             'Road',
             'Flying machine'
@@ -285,7 +267,7 @@ describe('S25 R-3.7.1 steps and their trail', () => {
         expect(session.move.value('steps')).toEqual([
             { piece, to: 'space.mountain.2', medium: 'flying-machine' }
         ])
-        await press(session, spaceTarget(BehemothOn))
+        await pressTarget(session, spaceTarget(BehemothOn))
         await pressWay(session, 'Road')
         expect(session.move.value('steps')?.[1]).toEqual({
             piece,
@@ -308,19 +290,19 @@ describe('S26 R-4.2.3 ways to one space', () => {
         })
         pickCard(session, 'move')
         const to = spaceTarget('space.mountain.2')
-        await press(session, pawnTarget(seat, 1))
+        await pressTarget(session, pawnTarget(seat, 1))
         expect(session.move.value('piece')).toBeDefined()
         expect(session.movePanel?.popup).toBeUndefined()
 
-        await press(session, to)
+        await pressTarget(session, to)
         expect(stepCount(session)).toBe(0)
         expect(session.movePanel?.popup?.anchor).toBe(to)
         expect(session.movePanel?.popup?.choices.map(({ label }) => label)).toEqual([
             'Road',
             'Place your flying machine'
         ])
-        await press(session, spaceTarget('space.badlands.2'))
-        await press(session, pawnTarget(seat, 1))
+        await pressTarget(session, spaceTarget('space.badlands.2'))
+        await pressTarget(session, pawnTarget(seat, 1))
         expect(stepCount(session)).toBe(0)
         expect(session.movePanel?.popup?.anchor).toBe(to)
         expect(session.movePanel?.rows).toEqual([])
@@ -330,7 +312,7 @@ describe('S26 R-4.2.3 ways to one space', () => {
         expect(session.movePanel?.popup).toBeUndefined()
         expect(session.move.value('piece')).toBeDefined()
 
-        await press(session, to)
+        await pressTarget(session, to)
         await pressWay(session, 'Road')
         expect(session.movePanel?.popup).toBeUndefined()
         expect(session.move.value('steps')).toEqual([
@@ -351,10 +333,10 @@ describe('S26 R-4.2.3 ways to one space', () => {
             sellOut(state)
         })
         pickCard(open.session, 'move')
-        await press(open.session, pawnTarget(open.seat, 1))
+        await pressTarget(open.session, pawnTarget(open.seat, 1))
         expect(role(open.session, ferryEnd)).toBe('lit')
         expect(chip(open.session, ferryEnd)).toMatchObject({ label: 'ferry · 2s', tone: 'rose' })
-        await press(open.session, ferryEnd)
+        await pressTarget(open.session, ferryEnd)
         expect(open.session.move.value('steps')).toEqual([
             {
                 piece: { kind: 'pawn', playerId: open.seat, n: 1 },
@@ -370,7 +352,7 @@ describe('S26 R-4.2.3 ways to one space', () => {
         })
         expect(closed.host.state.guilds.alchemist.vesselsForSale.length).toBeGreaterThan(0)
         pickCard(closed.session, 'move')
-        await press(closed.session, pawnTarget(closed.seat, 1))
+        await pressTarget(closed.session, pawnTarget(closed.seat, 1))
         expect(role(closed.session, spaceTarget('space.desert.3'))).toBe('lit')
         expect(role(closed.session, ferryEnd)).toBe('dimmed')
     })
@@ -385,7 +367,7 @@ describe('S27 R-4.2.2 vessels', () => {
             arrange?.(state, seat)
         })
         pickCard(turn.session, 'move')
-        await press(turn.session, pawnTarget(turn.seat, 1))
+        await pressTarget(turn.session, pawnTarget(turn.seat, 1))
         return turn
     }
 
@@ -407,7 +389,7 @@ describe('S27 R-4.2.2 vessels', () => {
             abandonVessel(state, Port, 'submersible')
         })
         expect(chip(session, spaceTarget('space.sea.3'))?.label).toBe('board the submersible')
-        await press(session, spaceTarget('space.desert.2'))
+        await pressTarget(session, spaceTarget('space.desert.2'))
         expect(session.movePanel?.popup?.choices.map(({ label }) => label)).toEqual([
             'Place your ship',
             'Board the submersible'
@@ -419,7 +401,7 @@ describe('S27 R-4.2.2 vessels', () => {
             giveVessel(state, seat, 'ship')
             abandonVessel(state, Port, 'submersible')
         })
-        await press(placing.session, spaceTarget('space.desert.2'))
+        await pressTarget(placing.session, spaceTarget('space.desert.2'))
         await pressWay(placing.session, 'Place your ship')
         await pressRow(placing.session, 'Stop moving')
         await placing.session.sendTurnCard()
@@ -433,7 +415,7 @@ describe('S27 R-4.2.2 vessels', () => {
             giveVessel(state, seat, 'ship')
             abandonVessel(state, Port, 'submersible')
         })
-        await press(boarding.session, spaceTarget('space.desert.2'))
+        await pressTarget(boarding.session, spaceTarget('space.desert.2'))
         await pressWay(boarding.session, 'Board the submersible')
         await pressRow(boarding.session, 'Stop moving')
         await boarding.session.sendTurnCard()
@@ -454,8 +436,8 @@ describe('S27 R-4.2.2 vessels', () => {
             pawn.vessel = 'ship'
             state.supply.vessels.ship -= 1
         })
-        await press(session, spaceTarget('space.desert.3'))
-        await press(session, pawnTarget(seat, 2))
+        await pressTarget(session, spaceTarget('space.desert.3'))
+        await pressTarget(session, pawnTarget(seat, 2))
         expect(chip(session, spaceTarget(ShipOnly))).toBeUndefined()
         expect(role(session, spaceTarget(ShipOnly))).toBe('dimmed')
     })
@@ -485,7 +467,7 @@ describe('S28 R-4.2.4 pinned', () => {
         expect(role(session, pinned)).toBe('dimmed')
         expect(chip(session, pinned)).toMatchObject({ label: 'pinned', tone: 'rose' })
 
-        await press(session, pinned)
+        await pressTarget(session, pinned)
         expect(session.move.value('piece')).toBeUndefined()
         expect(role(session, pinned)).toBe('dimmed')
     })
@@ -506,8 +488,8 @@ describe('S28 R-4.2.4 pinned', () => {
             standMonster(state, 'behemoth', turn.other, RoadEnd)
         })
         pickCard(session, 'move')
-        await press(session, pawnTarget(seat, 1))
-        await press(session, spaceTarget(RoadEnd))
+        await pressTarget(session, pawnTarget(seat, 1))
+        await pressTarget(session, spaceTarget(RoadEnd))
         expect(role(session, pawnTarget(seat, 1))).toBe('dimmed')
         expect(chip(session, pawnTarget(seat, 1))?.label).toBe('pinned')
         expect(role(session, pawnTarget(seat, 2))).toBe('lit')
@@ -552,13 +534,13 @@ describe('S29 R-3.7.3, R-3.7.4 Godspeed and pilfer', () => {
         const monk = pawnTarget(seat, 1)
         const ironBefore = session.gameState.getPlayerState(seat).goods.iron
         pickCard(session, 'move')
-        await press(session, monk)
+        await pressTarget(session, monk)
         // R-3.7.3 The monk's own step is the step, one press: its Godspeed comes after the steps.
         expect(chip(session, spaceTarget(RoadEnd))?.label).toBe('road')
-        await press(session, spaceTarget(RoadEnd))
+        await pressTarget(session, spaceTarget(RoadEnd))
         expect(session.movePanel?.popup).toBeUndefined()
-        await press(session, pawnTarget(seat, 2))
-        await press(session, spaceTarget(Ruled))
+        await pressTarget(session, pawnTarget(seat, 2))
+        await pressTarget(session, spaceTarget(Ruled))
         expect(session.movePanel?.stage).toBe('steps')
 
         await pressRow(session, 'Stop moving')
@@ -569,7 +551,7 @@ describe('S29 R-3.7.3, R-3.7.4 Godspeed and pilfer', () => {
         expect(row(session.movePanel?.rows, 'No Godspeed').picked).toBe(false)
         expect(role(session, spaceTarget(Pilfered))).toBe('lit')
         expect(chip(session, spaceTarget(Pilfered))?.label).toBe('Godspeed')
-        await press(session, spaceTarget(Pilfered))
+        await pressTarget(session, spaceTarget(Pilfered))
         expect(session.move.value('godspeed')).toEqual({
             pawn: 1,
             to: Pilfered,
@@ -593,7 +575,7 @@ describe('S29 R-3.7.3, R-3.7.4 Godspeed and pilfer', () => {
         expect(session.boardOffer.targets.has(pilferTarget(Ruled, 'farm', 'iron'))).toBe(false)
         expect(session.movePanel?.primary).toBeUndefined()
 
-        await press(session, iron)
+        await pressTarget(session, iron)
         expect(role(session, iron)).toBe('picked')
         expect(session.movePanel?.primary).toEqual({
             label: 'Move · 3 steps · pilfer 1 iron',
@@ -628,8 +610,8 @@ describe('S29 R-3.7.3, R-3.7.4 Godspeed and pilfer', () => {
             stand(state, turn.seat, [RoadEnd, 'monk'], 'space.desert.4', Elsewhere)
         })
         pickCard(session, 'move')
-        await press(session, pawnTarget(seat, 2))
-        await press(session, spaceTarget('space.forest.3'))
+        await pressTarget(session, pawnTarget(seat, 2))
+        await pressTarget(session, spaceTarget('space.forest.3'))
         await pressRow(session, 'Stop moving')
         await pressRow(session, 'No Godspeed')
         expect(session.movePanel?.stage).toBe('send')
@@ -638,7 +620,7 @@ describe('S29 R-3.7.3, R-3.7.4 Godspeed and pilfer', () => {
         expect(session.movePanel?.stage).toBe('godspeed')
         expect(role(session, pawnTarget(seat, 1))).toBe('dimmed')
 
-        await press(session, spaceTarget(Inland))
+        await pressTarget(session, spaceTarget(Inland))
         expect(session.movePanel?.stage).toBe('send')
         expect(session.movePanel?.primary?.label).toBe('Move · 2 steps')
     })
@@ -652,7 +634,7 @@ describe('S29 R-3.7.3, R-3.7.4 Godspeed and pilfer', () => {
         await pressRow(session, 'Stop moving')
         expect(role(session, pawnTarget(seat, 1))).toBe('dimmed')
         expect(role(session, pawnTarget(seat, 2))).toBe('dimmed')
-        await press(session, spaceTarget('space.mountain.2'))
+        await pressTarget(session, spaceTarget('space.mountain.2'))
         expect(session.movePanel?.popup?.anchor).toBe(spaceTarget('space.mountain.2'))
         await pressWay(session, 'Place your flying machine')
         expect(session.move.value('godspeed')).toEqual({
@@ -709,7 +691,7 @@ describe('S29 R-3.7.3, R-3.7.4 Godspeed and pilfer', () => {
                 arrange(state, context)
             })
             pickCard(turn.session, 'move')
-            await press(turn.session, spaceTarget(RoadEnd))
+            await pressTarget(turn.session, spaceTarget(RoadEnd))
             return turn
         }
 
@@ -745,11 +727,11 @@ describe('S29 R-3.7.3, R-3.7.4 Godspeed and pilfer', () => {
             })
             const iron = pilferTarget(RoadEnd, 'space', 'iron')
             const wood = pilferTarget(RoadEnd, 'space', 'wood')
-            await press(session, iron)
-            await press(session, iron)
+            await pressTarget(session, iron)
+            await pressTarget(session, iron)
             expect(session.move.value('pilfer')).toBeUndefined()
-            await press(session, iron)
-            await press(session, wood)
+            await pressTarget(session, iron)
+            await pressTarget(session, wood)
             expect(role(session, wood)).toBe('picked')
             expect(role(session, iron)).toBe('lit')
             expect(session.movePanel?.primary?.label).toBe('Move · 1 step · pilfer 1 wood')
@@ -762,10 +744,10 @@ describe('S29 R-3.7.3, R-3.7.4 Godspeed and pilfer', () => {
                 goodOnOutpost(state, Meeting)
             })
             pickCard(session, 'move')
-            await press(session, pawnTarget(seat, 1))
-            await press(session, spaceTarget(Meeting))
-            await press(session, pawnTarget(seat, 2))
-            await press(session, spaceTarget(Meeting))
+            await pressTarget(session, pawnTarget(seat, 1))
+            await pressTarget(session, spaceTarget(Meeting))
+            await pressTarget(session, pawnTarget(seat, 2))
+            await pressTarget(session, spaceTarget(Meeting))
             expect(session.movePanel?.stage).toBe('pilfer')
             const iron = pilferTarget(Meeting, 'space', 'iron')
             expect(role(session, iron)).toBe('lit')
@@ -782,7 +764,7 @@ describe('S29 R-3.7.3, R-3.7.4 Godspeed and pilfer', () => {
             })
             const shilling = pilferTarget(RoadEnd, 'landscape', 'shillings')
             expect(chip(session, shilling)?.label).toBe('shilling')
-            await press(session, shilling)
+            await pressTarget(session, shilling)
             expect(session.movePanel?.primary?.label).toBe('Move · 1 step · pilfer 1 shilling')
         })
 
@@ -795,14 +777,14 @@ describe('S29 R-3.7.3, R-3.7.4 Godspeed and pilfer', () => {
                 })
                 const { session, seat } = turn
                 const barrel = session.gameState.getPlayerState(seat).barrel
-                await press(session, sulfur)
+                await pressTarget(session, sulfur)
                 expect(session.movePanel?.popup?.anchor).toBe(sulfur)
                 expect(session.movePanel?.primary).toBeUndefined()
                 await undo(session)
                 expect(session.movePanel?.popup).toBeUndefined()
                 expect(session.move.value('pilfer')).toBeUndefined()
 
-                await press(session, sulfur)
+                await pressTarget(session, sulfur)
                 await pressWay(session, 'Into the barrel')
                 expect(session.movePanel?.primary?.label).toBe('Move · 1 step · pilfer 1 sulfur')
                 await session.sendTurnCard()
@@ -815,7 +797,7 @@ describe('S29 R-3.7.3, R-3.7.4 Godspeed and pilfer', () => {
                 const turn = await onto((state) => {
                     goodOnOutpost(state, RoadEnd, 'sulfur')
                 })
-                await press(turn.session, sulfur)
+                await pressTarget(turn.session, sulfur)
                 await pressWay(turn.session, 'Keep it')
                 await turn.session.sendTurnCard()
                 await settled(turn.session)
@@ -828,7 +810,7 @@ describe('S29 R-3.7.3, R-3.7.4 Godspeed and pilfer', () => {
                     state.supply.haversack.sulfur -= 3
                     state.getPlayerState(seat).barrel = 3
                 })
-                await press(full.session, sulfur)
+                await pressTarget(full.session, sulfur)
                 expect(full.session.movePanel?.popup).toBeUndefined()
                 expect(full.session.movePanel?.primary?.enabled).toBe(true)
                 host?.close()
@@ -836,7 +818,7 @@ describe('S29 R-3.7.3, R-3.7.4 Godspeed and pilfer', () => {
                 const iron = await onto((state) => {
                     goodOnOutpost(state, RoadEnd)
                 })
-                await press(iron.session, pilferTarget(RoadEnd, 'space', 'iron'))
+                await pressTarget(iron.session, pilferTarget(RoadEnd, 'space', 'iron'))
                 expect(iron.session.movePanel?.popup).toBeUndefined()
             })
         })
@@ -857,12 +839,12 @@ describe('S29 R-3.7.3 Godspeed as a move target', () => {
             stand(state, turn.seat, [RoadEnd, 'monk'], Farmer, Elsewhere)
         })
         pickCard(session, 'move')
-        await press(session, pawnTarget(seat, 1))
+        await pressTarget(session, pawnTarget(seat, 1))
         expect(role(session, spaceTarget(Inland))).toBe('lit')
         expect(chip(session, spaceTarget(Inland))?.label).toBe('road')
         const chips = [...session.boardOffer.targets.values()].map(({ chip }) => chip?.label)
         expect(chips).not.toContain('Godspeed')
-        await press(session, spaceTarget(Inland))
+        await pressTarget(session, spaceTarget(Inland))
         expect(session.movePanel?.popup).toBeUndefined()
         expect(session.move.value('steps')).toEqual([
             { piece: { kind: 'pawn', playerId: seat, n: 1 }, to: Inland, medium: 'road' }
@@ -881,7 +863,7 @@ describe('S29 R-3.7.3 Godspeed as a move target', () => {
         expect(role(session, pawnTarget(seat, 1))).toBe('dimmed')
         expect(role(session, spaceTarget(Inland))).toBe('lit')
         expect(chip(session, spaceTarget(Inland))?.label).toBe('Godspeed')
-        await press(session, spaceTarget(Inland))
+        await pressTarget(session, spaceTarget(Inland))
         expect(session.movePanel?.popup).toBeUndefined()
         expect(session.move.value('godspeed')).toEqual({ pawn: 1, to: Inland, medium: 'road' })
         expect(session.movePanel?.stage).toBe('send')
@@ -906,7 +888,7 @@ describe('S29 R-3.7.3 Godspeed as a move target', () => {
         })
         pickCard(session, 'move')
         await pressRow(session, 'Stop moving')
-        await press(session, spaceTarget(Inland))
+        await pressTarget(session, spaceTarget(Inland))
         expect(session.move.value('godspeed')).toBeUndefined()
         expect(popupRows(session)).toEqual([
             'Godspeed: monk from Desert 1',
@@ -926,7 +908,7 @@ describe('S30 R-3.7.1 the allowance spent', () => {
         pickCard(session, 'move')
         expect(session.movePanel?.stage).toBe('steps')
         expect(row(session.movePanel?.rows, 'Stop moving').picked).toBe(false)
-        await press(session, spaceTarget(RoadEnd))
+        await pressTarget(session, spaceTarget(RoadEnd))
         expect(session.move.value('stopped')).toBeUndefined()
         expect(session.movePanel?.line).toBe('Godspeed.')
         expect(session.movePanel?.stage).toBe('godspeed')
@@ -941,7 +923,7 @@ describe('S30 R-3.7.1 the allowance spent', () => {
             goodOnOutpost(state, RoadEnd)
         })
         pickCard(session, 'move')
-        await press(session, spaceTarget(RoadEnd))
+        await pressTarget(session, spaceTarget(RoadEnd))
         expect(session.movePanel?.stage).toBe('pilfer')
         expect(session.movePanel?.rows.map(({ label }) => label)).toEqual(['No pilfer'])
     })
@@ -952,7 +934,7 @@ describe('S30 R-3.7.1 the allowance spent', () => {
         })
         const { session } = turn
         pickCard(session, 'move')
-        await press(session, spaceTarget(RoadEnd))
+        await pressTarget(session, spaceTarget(RoadEnd))
         expect(session.movePanel?.stage).toBe('send')
         expect(session.movePanel?.primary).toEqual({ label: 'Move · 1 step', enabled: true })
         expect(turn.host.sent.size).toBe(0)
@@ -997,12 +979,12 @@ describe('S62 Undo through stages, then an Action', () => {
         expect(session.undoableAction).toBeDefined()
 
         pickCard(session, 'move')
-        await press(session, pawnTarget(seat, 1))
-        await press(session, spaceTarget(RoadEnd))
-        await press(session, pawnTarget(seat, 2))
-        await press(session, spaceTarget('space.forest.2'))
+        await pressTarget(session, pawnTarget(seat, 1))
+        await pressTarget(session, spaceTarget(RoadEnd))
+        await pressTarget(session, pawnTarget(seat, 2))
+        await pressTarget(session, spaceTarget('space.forest.2'))
         const iron = pilferTarget(RoadEnd, 'space', 'iron')
-        await press(session, iron)
+        await pressTarget(session, iron)
         expect(session.move.value('pilfer')).toBeDefined()
         expect(stepCount(session)).toBe(2)
         const actions = turn.host.actions.length
@@ -1044,10 +1026,10 @@ describe('MoveDraft minimum tests', () => {
 
     it('setting a stage clears every later one', async () => {
         const { session, seat } = await monkAndPawn()
-        await press(session, pawnTarget(seat, 1))
-        await press(session, spaceTarget(RoadEnd))
+        await pressTarget(session, pawnTarget(seat, 1))
+        await pressTarget(session, spaceTarget(RoadEnd))
         await pressRow(session, 'Stop moving')
-        await press(session, spaceTarget('space.forest.2'))
+        await pressTarget(session, spaceTarget('space.forest.2'))
         expect(session.move.value('godspeed')).toBeDefined()
 
         session.move.set('godspeedTo', 'space.forest.2')
@@ -1062,11 +1044,11 @@ describe('MoveDraft minimum tests', () => {
     it('Undo with a manual stage pops the highest and takes no Action back', async () => {
         const turn = await monkAndPawn()
         const { session, seat } = turn
-        await press(session, pawnTarget(seat, 1))
-        await press(session, spaceTarget(RoadEnd))
+        await pressTarget(session, pawnTarget(seat, 1))
+        await pressTarget(session, spaceTarget(RoadEnd))
         await pressRow(session, 'Stop moving')
         await pressRow(session, 'No Godspeed')
-        await press(session, pilferTarget(RoadEnd, 'space', 'iron'))
+        await pressTarget(session, pilferTarget(RoadEnd, 'space', 'iron'))
         const actions = turn.host.actions.length
 
         const popped = [
@@ -1127,8 +1109,8 @@ describe('MoveDraft minimum tests', () => {
 
     it('reselecting: the card pressed again, or another, ends the Move and its steps', async () => {
         const { session, seat } = await monkAndPawn()
-        await press(session, pawnTarget(seat, 1))
-        await press(session, spaceTarget(RoadEnd))
+        await pressTarget(session, pawnTarget(seat, 1))
+        await pressTarget(session, spaceTarget(RoadEnd))
         expect(stepCount(session)).toBe(1)
 
         pickCard(session, 'tax')
@@ -1139,8 +1121,8 @@ describe('MoveDraft minimum tests', () => {
         expect(stepCount(session)).toBe(0)
         expect(session.movePanel?.line).toBe('3 of 3 steps left')
 
-        await press(session, pawnTarget(seat, 1))
-        await press(session, spaceTarget(RoadEnd))
+        await pressTarget(session, pawnTarget(seat, 1))
+        await pressTarget(session, spaceTarget(RoadEnd))
         pickCard(session, 'move')
         expect(session.turn.card).toBeUndefined()
         expect(session.move.selection).toEqual({})
@@ -1158,8 +1140,8 @@ describe('MoveDraft minimum tests', () => {
         )
         const { session, seat } = turn
         pickCard(session, 'move')
-        await press(session, pawnTarget(seat, 1))
-        await press(session, spaceTarget(RoadEnd))
+        await pressTarget(session, pawnTarget(seat, 1))
+        await pressTarget(session, spaceTarget(RoadEnd))
         session.toggleTurnSecondCard()
         flushSync()
         expect(stepCount(session)).toBe(1)
@@ -1172,9 +1154,9 @@ describe('MoveDraft minimum tests', () => {
     describe('the stacked steps', () => {
         it('Undo pops the latest press and keeps the earlier ones', async () => {
             const { session, seat } = await monkAndPawn()
-            await press(session, pawnTarget(seat, 1))
-            await press(session, spaceTarget(RoadEnd))
-            await press(session, spaceTarget(Inland))
+            await pressTarget(session, pawnTarget(seat, 1))
+            await pressTarget(session, spaceTarget(RoadEnd))
+            await pressTarget(session, spaceTarget(Inland))
             await undo(session)
             expect(session.move.value('steps')).toHaveLength(1)
             expect(session.move.value('steps')?.[0].to).toBe(RoadEnd)
@@ -1182,8 +1164,8 @@ describe('MoveDraft minimum tests', () => {
 
         it('a push clears every later stage, and Undo pops an open later stage first', async () => {
             const { session, seat } = await monkAndPawn()
-            await press(session, pawnTarget(seat, 1))
-            await press(session, spaceTarget(RoadEnd))
+            await pressTarget(session, pawnTarget(seat, 1))
+            await pressTarget(session, spaceTarget(RoadEnd))
             session.move.set('stopped', true)
             const steps = session.move.value('steps')
             assertExists(steps, 'The step is staged')
@@ -1221,8 +1203,8 @@ describe('MoveDraft minimum tests', () => {
                 session.pressTurnCard('move')
                 flushSync()
                 expect(session.turn.entry('card')).toEqual({ value: 'move', source: 'manual' })
-                await press(session, pawnTarget(seat, 1))
-                await press(session, spaceTarget(RoadEnd))
+                await pressTarget(session, pawnTarget(seat, 1))
+                await pressTarget(session, spaceTarget(RoadEnd))
                 expect(stepCount(session)).toBe(1)
             }
 
@@ -1254,8 +1236,8 @@ describe('MoveDraft minimum tests', () => {
             const { session, seat, other, host: tableHost } = turn
             session.pressTurnCard('move')
             flushSync()
-            await press(session, pawnTarget(seat, 1))
-            await press(session, spaceTarget(RoadEnd))
+            await pressTarget(session, pawnTarget(seat, 1))
+            await pressTarget(session, spaceTarget(RoadEnd))
             expect(stepCount(session)).toBe(1)
             const discard = (writId: WritId) => ({
                 type: ActionType.DiscardWrit,
@@ -1290,8 +1272,8 @@ describe('MoveDraft minimum tests', () => {
             const { session, seat, host: tableHost } = turn
             session.pressTurnCard('move')
             flushSync()
-            await press(session, pawnTarget(seat, 1))
-            await press(session, spaceTarget(RoadEnd))
+            await pressTarget(session, pawnTarget(seat, 1))
+            await pressTarget(session, spaceTarget(RoadEnd))
             expect(stepCount(session)).toBe(1)
 
             await tableHost.reconcile(seat)
@@ -1305,8 +1287,8 @@ describe('MoveDraft minimum tests', () => {
                 stand(state, turn.seat, Inland, Elsewhere)
             })
             expect(session.turn.entry('card')?.source).toBe('auto')
-            await press(session, pawnTarget(seat, 1))
-            await press(session, spaceTarget(RoadEnd))
+            await pressTarget(session, pawnTarget(seat, 1))
+            await pressTarget(session, spaceTarget(RoadEnd))
             expect(stepCount(session)).toBe(1)
             await session.history.goToPreviousAction()
             await settled(session)
@@ -1333,7 +1315,7 @@ describe('MoveDraft: Repeat (R-3.15, R-3.7.5)', () => {
         expect(session.turn.entry('replay')).toEqual({ value: 'move', source: 'auto' })
         expect(session.turn.mode).toBe(ActionType.Move)
         expect(session.movePanel?.line).toBe('1 of 1 steps left')
-        await press(session, spaceTarget(RoadEnd))
+        await pressTarget(session, spaceTarget(RoadEnd))
         await session.sendTurnCard()
         await settled(session)
         expect(sentBy(turn)).toMatchObject({ type: ActionType.Move, asRepeat: 'repeat' })
@@ -1346,8 +1328,8 @@ describe('MoveDraft: who has it (R-X.1; contract: Coexistence and precedence)', 
             stand(state, seat, Inland, Elsewhere)
         })
         pickCard(turn.session, 'move')
-        await press(turn.session, pawnTarget(turn.seat, 1))
-        await press(turn.session, spaceTarget(RoadEnd))
+        await pressTarget(turn.session, pawnTarget(turn.seat, 1))
+        await pressTarget(turn.session, spaceTarget(RoadEnd))
         return turn
     }
 

@@ -20,6 +20,7 @@ import SeatPanelOnTable from '$lib/testing/SeatPanelOnTable.svelte'
 import { CrownPath, StarPath } from '$lib/utils/pieceShapes.js'
 import SeatPanel from './seat/SeatPanel.svelte'
 import { assertExists } from '@tabletop/common'
+import { nameOf } from '$lib/testing/fakePaint.js'
 
 const paint = {
     fill: 'var(--feudum-map-ink)',
@@ -34,10 +35,6 @@ const HiddenCards: readonly ActionCardKind[] = ['tax', 'conquer']
 const OtherHiddenCards: readonly ActionCardKind[] = ['harvest', 'improve']
 const [HeldWrit, OtherHeldWrit] = Mandates
 const [SealedWrit, OtherSealedWrit] = Charters
-
-function nameOf(playerId: string): string {
-    return `Name of ${playerId}`
-}
 
 /** Every field a Local game or Host View holds: the perspective alone may hide them. */
 function fullTable(

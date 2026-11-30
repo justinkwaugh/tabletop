@@ -6,6 +6,7 @@ import { HydratedFeudumGameState } from '@tabletop/feudum'
 import { guildStandingsOf } from '$lib/model/guildStandings.js'
 import { FeudumHost } from '$lib/testing/sessionHarness.js'
 import GuildStandings from './GuildStandings.svelte'
+import { buttonNamed } from '$lib/testing/markupReads.js'
 
 const Names: Readonly<Record<string, string>> = { p1: 'Ana', p2: 'Bram', p3: 'Cleo', p4: 'Dov' }
 
@@ -34,13 +35,6 @@ function markupOn(numPlayers: number): string {
     const state = new HydratedFeudumGameState(structuredClone(host.state))
     const view = guildStandingsOf(state, (id) => Names[id] ?? id)
     return render(GuildStandings, { props: { view, paintOf } }).body
-}
-
-function buttonNamed(markup: string, name: string): string {
-    const tags = markup.match(/<button[^>]*>/g) ?? []
-    const named = tags.filter((tag) => tag.includes(`aria-label="${name}"`))
-    expect(named).toHaveLength(1)
-    return named[0]
 }
 
 describe('Guild standings markup (R-4.5, R-4.7)', () => {

@@ -3,7 +3,14 @@ import { existsSync } from 'node:fs'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './errorWatch.js'
 import { GuildById, GuildIds, MarketSpaces } from '@tabletop/feudum'
-import { boxOf, createGame, playToHands, pressGuildArea, settled } from './helpers.js'
+import {
+    boxOf,
+    createGame,
+    playToHands,
+    pressGuildArea,
+    settled,
+    openBenchTable
+} from './helpers.js'
 
 /** With no printed files the drawn board is proved by the other specs, and these skip. */
 
@@ -27,20 +34,8 @@ function inside(point: Point, { x, y, width, height }: BoundingBox) {
     return point.x >= x && point.x <= x + width && point.y >= y && point.y <= y + height
 }
 
-async function openTable(page: Page, scene: string) {
-    await page.goto('/')
-    await page.addScriptTag({
-        type: 'module',
-        content: `import { openBenchTable } from '/src/lib/testing/benchTablePage.ts'
-            await openBenchTable('${scene}')
-            document.body.dataset.benchTable = ''`
-    })
-    await page.waitForSelector('body[data-bench-table]', { timeout: 45_000 })
-    await settled(page)
-}
-
 async function openFunction(page: Page, scene: string, guild: string, fn: RegExp) {
-    await openTable(page, scene)
+    await openBenchTable(page, scene)
     await page
         .locator('[data-action-panel]')
         .getByRole('button', { name: /^Guild/ })
@@ -96,7 +91,7 @@ test('R-3.1 each printed card fills its face, its art inside the drawn print, an
 test('S71 markers and discs are drawn shapes; a reeve’s print stands centred on its disc', async ({
     page
 }) => {
-    await openTable(page, 'merchantPush')
+    await openBenchTable(page, 'merchantPush')
     const holders = ['[data-board-surface]', '[data-guild-view]']
     const within = (inner: string) => page.locator(holders.map((h) => `${h} ${inner}`).join(', '))
     const reeves = within('svg[role="img"] > image[href*="piece.reeve"]')
@@ -136,7 +131,7 @@ test('S71 markers and discs are drawn shapes; a reeve’s print stands centred o
 test('R-1.3 each printed panel fills its guild area; a desk draws no ring print', async ({
     page
 }) => {
-    await openTable(page, 'guildPick')
+    await openBenchTable(page, 'guildPick')
     test.skip(!printed(), 'no printed board in the folder')
     const surface = page.locator('[data-board-surface]')
     for (const guild of GuildIds) {
@@ -155,7 +150,7 @@ test('R-1.3 each printed panel fills its guild area; a desk draws no ring print'
 
 test('R-1.3 on a phone the printed ring fills the whole board', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 })
-    await openTable(page, 'guildPick')
+    await openBenchTable(page, 'guildPick')
     test.skip(!printed(), 'no printed board in the folder')
     const ring = page.locator('[data-board-surface] svg[aria-label="The board\'s edge"]')
     const pieces = await ring.locator('[data-ring-piece]').evaluateAll((all) =>
@@ -236,7 +231,7 @@ test('R-4.6.3 on the printed rosary in the trade picker, every bead lies on the 
 test('R-1.3 the printed map carries no seam: no one-pixel yellow column stands out from its neighbours', async ({
     page
 }) => {
-    await openTable(page, 'guildPick')
+    await openBenchTable(page, 'guildPick')
     const map = page.locator('[data-board-surface] svg[aria-label="The map"] > image')
     test.skip((await map.count()) === 0, 'no printed map in the folder')
     const href = await map.first().getAttribute('href')

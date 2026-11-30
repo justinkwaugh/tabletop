@@ -6,6 +6,7 @@ import { HydratedFeudumGameState, type GuildId } from '@tabletop/feudum'
 import { guildStandingsOf } from '$lib/model/guildStandings.js'
 import { FeudumHost } from '$lib/testing/sessionHarness.js'
 import GuildRail from './GuildRail.svelte'
+import { buttonNamed } from '$lib/testing/markupReads.js'
 
 const Names: Readonly<Record<string, string>> = { p1: 'Ana', p2: 'Bram', p3: 'Cleo' }
 
@@ -37,13 +38,6 @@ function railOf(guild: GuildId, spelled = false): string {
         throw new Error('No such guild')
     }
     return render(GuildRail, { props: { row, paintOf, spelled } }).body
-}
-
-function buttonNamed(markup: string, name: string): string {
-    const tags = markup.match(/<button[^>]*>/g) ?? []
-    const named = tags.filter((tag) => tag.includes(`aria-label="${name}"`))
-    expect(named).toHaveLength(1)
-    return named[0]
 }
 
 describe('a guild rail (R-4.5, R-4.7)', () => {

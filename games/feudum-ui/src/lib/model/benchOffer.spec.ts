@@ -27,7 +27,9 @@ import {
     type GuildArrange,
     type GuildTable,
     guildTable,
-    seatRowIndex
+    seatRowIndex,
+    benchSeatOf,
+    benchGoods
 } from '$lib/testing/guildTable.js'
 import { emptySpace, ruleTown } from '$lib/testing/turnTable.js'
 import type { FeudumHost } from '$lib/testing/sessionHarness.js'
@@ -40,7 +42,6 @@ import {
     type BenchOffer,
     type BenchPick,
     type BenchPresser,
-    type BenchSeat,
     type BenchSource,
     type BenchStages
 } from './benchOffer.js'
@@ -62,15 +63,6 @@ async function table(arrange: GuildArrange): Promise<GuildTable> {
     host = turn.host
     flushSync()
     return turn
-}
-
-function seatOf({ session, seat }: GuildTable): BenchSeat {
-    return {
-        state: session.gameState,
-        playerId: seat,
-        nameOf: (id) => session.getPlayerName(id),
-        input: {}
-    }
 }
 
 function presser(): BenchPresser & { readonly pressed: unknown[] } {
@@ -99,12 +91,8 @@ function offerOf(
     fn: GuildFunctionName,
     stages: BenchStages = { picks: [] }
 ): BenchOffer {
-    const seat = seatOf(turn)
+    const seat = benchSeatOf(turn)
     return benchOffer(seat, guildBenchSource(seat, guildId, fn), stages, presser())
-}
-
-function goods(...kinds: readonly ('iron' | 'wood' | 'food' | 'sulfur')[]): BenchPick[] {
-    return kinds.map((good) => ({ kind: 'good', good }))
 }
 
 function item(offer: BenchOffer, label: string | RegExp): BenchItem {
@@ -139,7 +127,7 @@ describe('R-4.6.1 what the bench lights', () => {
             setBarn(state, { iron: 3, wood: 1 })
             setMarket(state, { iron: 3 })
         })
-        const offer = offerOf(turn, 'merchant', 'pull', { picks: goods('iron') })
+        const offer = offerOf(turn, 'merchant', 'pull', { picks: benchGoods('iron') })
         const iron = item(offer, 'Iron')
         expect(iron.role).toBe('dimmed')
         expect(iron.spent).toBe(true)
@@ -153,18 +141,18 @@ describe('R-4.6.1 what the bench lights', () => {
             setJourneyman(state, seat, 'merchant', other)
             setBarn(state, { iron: 2 })
         })
-        const seat = seatOf(turn)
+        const seat = benchSeatOf(turn)
         const press = presser()
         const offer = benchOffer(
             seat,
             guildBenchSource(seat, 'merchant', 'pull'),
-            { picks: goods('iron') },
+            { picks: benchGoods('iron') },
             press
         )
         const iron = item(offer, 'Iron')
         expect(iron.role).toBe('picked')
         iron.press?.()
-        expect(press.pressed).toEqual([goods('iron', 'iron')])
+        expect(press.pressed).toEqual([benchGoods('iron', 'iron')])
     })
 
     it('R-4.6.1 the inputs read from the stages: picks by kind, in press order', () => {
@@ -191,7 +179,9 @@ describe('R-4.6.1 ghosts: each pick at its destination', () => {
             setBarn(state, { iron: 2, wood: 1 })
             setMarket(state, { iron: 1 })
         })
-        expect(offerOf(turn, 'merchant', 'pull', { picks: goods('iron', 'wood') }).ghosts).toEqual([
+        expect(
+            offerOf(turn, 'merchant', 'pull', { picks: benchGoods('iron', 'wood') }).ghosts
+        ).toEqual([
             { item: 'good:iron', at: 'guild.merchant.space.iron-2' },
             { item: 'good:wood', at: 'guild.merchant.space.wood-1' }
         ])
@@ -202,7 +192,7 @@ describe('R-4.6.1 ghosts: each pick at its destination', () => {
             setMaster(state, seat, 'farmer')
             setBarn(state, { food: 1 })
         })
-        expect(offerOf(turn, 'farmer', 'push', { picks: goods('food') }).ghosts).toEqual([
+        expect(offerOf(turn, 'farmer', 'push', { picks: benchGoods('food') }).ghosts).toEqual([
             { item: 'good:food', at: 'guild.merchant.space.food-1' }
         ])
     })
@@ -212,7 +202,7 @@ describe('R-4.6.1 ghosts: each pick at its destination', () => {
             setMaster(state, seat, 'merchant')
             setMarket(state, { wood: 1 })
         })
-        const [ghost] = offerOf(turn, 'merchant', 'push', { picks: goods('wood') }).ghosts
+        const [ghost] = offerOf(turn, 'merchant', 'push', { picks: benchGoods('wood') }).ghosts
         expect(ghost?.at).toMatch(/^guild\.alchemist\./)
     })
 
@@ -263,7 +253,7 @@ describe('R-4.6.1, R-4.7 the result line comes from the preview', () => {
             setMarket(state, { saltpeter: 3, sulfur: 3, iron: 1, wood: 3, food: 3 })
         })
         const { result } = offerOf(turn, 'merchant', 'pull', {
-            picks: goods('iron', 'iron', 'wood')
+            picks: benchGoods('iron', 'iron', 'wood')
         })
         expect(result?.line).toBe("3 vp · 2 writs, keep 1 · can't be undone")
         expect(result?.moved).toBe('3 goods · 1 row, 2 columns')
@@ -274,7 +264,7 @@ describe('R-4.6.1, R-4.7 the result line comes from the preview', () => {
             setJourneyman(state, seat, 'merchant', other)
             setBarn(state, { iron: 1 })
         })
-        const { result } = offerOf(turn, 'merchant', 'pull', { picks: goods('iron') })
+        const { result } = offerOf(turn, 'merchant', 'pull', { picks: benchGoods('iron') })
         expect(result?.line).toBe('0 vp · no writ')
         expect(result?.moved).toBe('1 good')
     })
@@ -286,7 +276,7 @@ describe('R-4.6.1, R-4.7 the result line comes from the preview', () => {
             setShillings(state, seat, 20)
         })
         const name = (id: string) => turn.session.getPlayerName(id)
-        const { result } = offerOf(turn, 'merchant', 'trade', { picks: goods('wood', 'wood') })
+        const { result } = offerOf(turn, 'merchant', 'trade', { picks: benchGoods('wood', 'wood') })
         expect(result?.payment).toContain(`to ${name(turn.other)}`)
         expect(result?.payment).toContain(`to ${name(turn.third)}`)
     })
@@ -297,7 +287,7 @@ describe('R-4.6.1, R-4.7 the result line comes from the preview', () => {
             setMarket(state, { wood: 1 })
             setShillings(state, seat, 20)
         })
-        const { result } = offerOf(turn, 'merchant', 'trade', { picks: goods('wood') })
+        const { result } = offerOf(turn, 'merchant', 'trade', { picks: benchGoods('wood') })
         expect(result?.payment).toMatch(/^\ds to you/)
         expect(result?.payment).toMatch(/\ds to the (supply|purse|coffer)/)
     })
@@ -309,7 +299,7 @@ describe('R-4.6.1, R-4.7 the result line comes from the preview', () => {
             state.supply.shillings -= 3
             state.guilds.farmer.purse = 3
         })
-        const { result } = offerOf(turn, 'farmer', 'push', { picks: goods('iron') })
+        const { result } = offerOf(turn, 'farmer', 'push', { picks: benchGoods('iron') })
         expect(result?.split).toBe(`2s to you, 1s to ${turn.session.getPlayerName(turn.other)}`)
     })
 
@@ -343,7 +333,7 @@ describe('R-4.6.1, R-4.7 the result line comes from the preview', () => {
                 master.reeve = true
             }
         })
-        const { result } = offerOf(turn, 'farmer', 'push', { picks: goods('iron') })
+        const { result } = offerOf(turn, 'farmer', 'push', { picks: benchGoods('iron') })
         expect(result?.line).toBe('0 vp')
         expect(result?.reeve).toBe('+1 vp reeve')
     })
@@ -381,12 +371,12 @@ describe('R-4.6.1 the count toggle', () => {
 
     it('R-4.6.5 Farmer push: both completed, the higher preselected, and each sets the count', async () => {
         const turn = await pushBoth()
-        const seat = seatOf(turn)
+        const seat = benchSeatOf(turn)
         const press = presser()
         const { count } = benchOffer(
             seat,
             guildBenchSource(seat, 'farmer', 'push'),
-            { picks: goods('iron', 'iron', 'wood'), count: 'columns' },
+            { picks: benchGoods('iron', 'iron', 'wood'), count: 'columns' },
             press
         )
         expect(count?.map(({ label, picked }) => [label, picked])).toEqual([
@@ -400,11 +390,11 @@ describe('R-4.6.1 the count toggle', () => {
     it('R-4.6.5 the points follow the count staged', async () => {
         const turn = await pushBoth()
         const rows = offerOf(turn, 'farmer', 'push', {
-            picks: goods('iron', 'iron', 'wood'),
+            picks: benchGoods('iron', 'iron', 'wood'),
             count: 'rows'
         })
         const columns = offerOf(turn, 'farmer', 'push', {
-            picks: goods('iron', 'iron', 'wood'),
+            picks: benchGoods('iron', 'iron', 'wood'),
             count: 'columns'
         })
         expect(rows.result?.line).toBe('4 vp')
@@ -418,7 +408,7 @@ describe('R-4.6.1 the count toggle', () => {
             setMarket(state, { saltpeter: 3, sulfur: 3, iron: 1, wood: 3, food: 3 })
         })
         const { count } = offerOf(turn, 'merchant', 'pull', {
-            picks: goods('iron', 'iron', 'wood')
+            picks: benchGoods('iron', 'iron', 'wood')
         })
         expect(count?.map(({ label, picked }) => [label, picked])).toEqual([
             ['Rows (1)', false],
@@ -433,7 +423,7 @@ describe('R-4.6.1 the count toggle', () => {
             setBarn(state, { iron: 1 })
             setMarket(state, { iron: 3 })
         })
-        expect(offerOf(turn, 'farmer', 'push', { picks: goods('iron') }).count).toBeUndefined()
+        expect(offerOf(turn, 'farmer', 'push', { picks: benchGoods('iron') }).count).toBeUndefined()
     })
 })
 
@@ -446,7 +436,7 @@ describe('R-4.6-H5 fewer than stated', () => {
         const none = offerOf(turn, 'merchant', 'trade')
         expect(none.line).toBe('Buy up to 3')
         expect(none.primary?.enabled).toBe(false)
-        expect(offerOf(turn, 'merchant', 'trade', { picks: goods('iron') }).primary).toEqual({
+        expect(offerOf(turn, 'merchant', 'trade', { picks: benchGoods('iron') }).primary).toEqual({
             label: 'Buy 1 good · 1s',
             enabled: true
         })
@@ -457,13 +447,13 @@ describe('R-4.6-H5 fewer than stated', () => {
             setJourneyman(state, seat, 'merchant', other)
             setBarn(state, { iron: 2 })
         })
-        const one = offerOf(turn, 'merchant', 'pull', { picks: goods('iron') })
+        const one = offerOf(turn, 'merchant', 'pull', { picks: benchGoods('iron') })
         expect(one.line).toBe('Move up to 3')
         expect(one.primary).toEqual({ label: 'Move 1 good', enabled: false })
         expect(one.refused).toBe('2 goods fit: move them all.')
-        expect(offerOf(turn, 'merchant', 'pull', { picks: goods('iron', 'iron') }).primary).toEqual(
-            { label: 'Move 2 goods', enabled: true }
-        )
+        expect(
+            offerOf(turn, 'merchant', 'pull', { picks: benchGoods('iron', 'iron') }).primary
+        ).toEqual({ label: 'Move 2 goods', enabled: true })
     })
 })
 
@@ -481,7 +471,10 @@ describe('R-4.6 per guild and function', () => {
         expect(first.note).toEqual({ kind: 'cost', label: `${price}s` })
         expect(first.role).toBe('lit')
 
-        const after = item(offerOf(turn, 'merchant', 'trade', { picks: goods('iron') }), 'Iron')
+        const after = item(
+            offerOf(turn, 'merchant', 'trade', { picks: benchGoods('iron') }),
+            'Iron'
+        )
         expect(after.role).toBe('dimmed')
         expect(after.spent).toBe(true)
         expect(after.refusal).toBeUndefined()
@@ -492,9 +485,9 @@ describe('R-4.6 per guild and function', () => {
             setMarket(state, { sulfur: 4 })
             setShillings(state, seat, 30)
         })
-        const offer = offerOf(turn, 'merchant', 'trade', { picks: goods('sulfur') })
+        const offer = offerOf(turn, 'merchant', 'trade', { picks: benchGoods('sulfur') })
         expect(offer.rows.map(({ label }) => label)).toEqual(['Keep it', 'Into the barrel: 1'])
-        const sent = offerOf(turn, 'merchant', 'trade', { picks: goods('sulfur'), sulfur: 1 })
+        const sent = offerOf(turn, 'merchant', 'trade', { picks: benchGoods('sulfur'), sulfur: 1 })
         expect(sent.params.sulfurToBarrel).toBe(1)
         expect(sent.rows.find(({ picked }) => picked)?.label).toBe('Into the barrel: 1')
     })
@@ -536,7 +529,7 @@ describe('R-4.6 per guild and function', () => {
             setRowMarkers(state, markers)
             setShillings(state, seat, 9)
         })
-        const seat = seatOf(turn)
+        const seat = benchSeatOf(turn)
         const press = presser()
         const offer = benchOffer(
             seat,
@@ -556,7 +549,7 @@ describe('R-4.6 per guild and function', () => {
             setJourneyman(state, seat, 'knight', other)
             setCarts(state, { wood: 3, iron: 3, food: 3, sulfur: 3, saltpeter: 3 })
         })
-        const seat = seatOf(turn)
+        const seat = benchSeatOf(turn)
         const press = presser()
         const offer = benchOffer(
             seat,
@@ -592,7 +585,7 @@ describe('R-4.6 per guild and function', () => {
             setScrolls(state, [R1C1, R1C2, R2C1])
             setShillings(state, seat, 9)
         })
-        const seat = seatOf(turn)
+        const seat = benchSeatOf(turn)
         const press = presser()
         const offer = benchOffer(
             seat,
@@ -720,7 +713,7 @@ describe('R-3.16.3 S47 a Feast’s bench', () => {
         guildId: GuildId,
         stages: BenchStages = { picks: [] }
     ): BenchOffer {
-        const seat = seatOf(turn)
+        const seat = benchSeatOf(turn)
         const source: BenchSource | undefined = feastBenchSource(seat, {
             spaceId: StandingSpace,
             opponentId: turn.other,
@@ -740,7 +733,7 @@ describe('R-3.16.3 S47 a Feast’s bench', () => {
             state.supply.haversack.sulfur -= 1
             state.getPlayerState(seat).barrel = 1
         })
-        const offer = feastOffer(turn, 'merchant', { picks: goods('wood') })
+        const offer = feastOffer(turn, 'merchant', { picks: benchGoods('wood') })
         expect(offer.title).toBe('Merchant push')
         expect(offer.result?.line).toContain('+3 vp feast')
         expect(offer.result?.reeve).toBeUndefined()
@@ -749,7 +742,7 @@ describe('R-3.16.3 S47 a Feast’s bench', () => {
 
     it('R-3.16.3 no rank, no bench', async () => {
         const turn = await table(() => {})
-        const seat = seatOf(turn)
+        const seat = benchSeatOf(turn)
         expect(
             feastBenchSource(seat, {
                 spaceId: StandingSpace,

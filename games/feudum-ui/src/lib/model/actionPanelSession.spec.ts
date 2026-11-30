@@ -17,7 +17,7 @@ import {
     StandingSpace
 } from '@tabletop/feudum/testing'
 import { flushSync } from 'svelte'
-import { ActionSource, assertExists, type GameAction } from '@tabletop/common'
+import { assertExists } from '@tabletop/common'
 import {
     ActionType,
     chooseFavoursOffer,
@@ -70,14 +70,9 @@ import {
 import { CantBeUndone } from './confirmingSend.js'
 import { mandateChoiceLabel } from './writLabels.js'
 import { handDraftKey } from './handDraft.svelte.js'
-import {
-    guildTarget,
-    markerTarget,
-    pawnTarget,
-    spaceTarget,
-    type BoardTarget
-} from './boardOffer.js'
+import { guildTarget, markerTarget, pawnTarget, spaceTarget } from './boardOffer.js'
 import type { FeudumGameSession } from './session.svelte.js'
+import { lastByUser, pressTarget } from '$lib/testing/sessionSteps.js'
 
 let host: FeudumHost | undefined
 
@@ -132,15 +127,6 @@ async function atGuild(arrange: GuildArrange): Promise<GuildTable> {
 function hold<T extends SeatTable>(table: T): T {
     host = table.host
     return table
-}
-
-function lastByUser(table: { readonly host: FeudumHost }): GameAction | undefined {
-    return table.host.actions.findLast(({ source }) => source === ActionSource.User)
-}
-
-async function pressTarget(session: FeudumGameSession, target: BoardTarget) {
-    await session.pressTurnTarget(target)
-    flushSync()
 }
 
 async function pressPopup(session: FeudumGameSession, label: string | RegExp) {

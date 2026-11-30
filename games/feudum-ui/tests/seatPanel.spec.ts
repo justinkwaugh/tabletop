@@ -3,6 +3,7 @@ import { assertExists } from '@tabletop/common'
 import { expect, test } from './errorWatch.js'
 import { boxOf, createGame, playToCards, settled, shot } from './helpers.js'
 import { openFixture } from './scenarioTable.js'
+import { enlarged, seatLayer } from './locators.js'
 
 /** A hotseat session holds every seat's hidden fields, so a panel keeps them out by rule. */
 
@@ -23,8 +24,6 @@ test.afterEach(({ page }) => {
     expect(problems.get(page)).toEqual([])
 })
 
-const seatLayer = (page: Page) => page.locator('[data-table-layer="seat"]')
-const enlarged = (page: Page) => page.locator('[data-enlarged]')
 const columnPanel = (page: Page, playerId: string) =>
     page.locator(`[data-seat-column] [data-seat-panel="${playerId}"]`)
 

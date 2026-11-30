@@ -57,14 +57,6 @@ export function sealMarker(
     moveConcealedSeal(state, { kind: 'pile' }, { kind: 'immunity', spaceId, role })
 }
 
-/** R-4.4-H2 The deck holds only this many writs: the rest are gone, and the slots with them. */
-export function shortenWritDeck(state: HydratedFeudumGameState, count: number): void {
-    const vault = state.requireVault()
-    const removed = vault.writDeck.length - count
-    vault.writDeck.splice(0, removed)
-    state.writDeck.top += removed
-}
-
 /** R-4.7, R-4.9.1, R-3.7.5 The seat is asked about this disc; `arrange` sets the table it asks on. */
 export async function atDisc(followUp: DiscFollowUp, arrange?: Arrange): Promise<SeatTable> {
     const turn = await atPlayingCards(['move', 'tax', 'guild'])

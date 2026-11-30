@@ -11,6 +11,7 @@ import {
     settled,
     shot
 } from './helpers.js'
+import { panel, primary, lit, bright, enlarged } from './locators.js'
 
 /** What each panel says at every moment is proved in the session specs. */
 
@@ -31,14 +32,8 @@ test.afterEach(({ page }) => {
     expect(problems.get(page)).toEqual([])
 })
 
-const panel = (page: Page) => page.locator('[data-action-panel]')
-
 /** Contract, Hand selection */
 const DeskDraftHeight = 350
-const lit = (page: Page) => page.locator('[data-pick-role="lit"]')
-const bright = (page: Page) => page.locator('[data-bright]')
-const enlarged = (page: Page) => page.locator('[data-enlarged]')
-const primary = (page: Page) => panel(page).locator('[data-primary]')
 const row = (page: Page, label: string) => panel(page).locator(`[data-row="${label}"]`)
 
 async function rowBy(page: Page, block: string, label: RegExp): Promise<Locator> {

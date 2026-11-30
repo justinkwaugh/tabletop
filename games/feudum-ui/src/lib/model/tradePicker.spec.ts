@@ -8,7 +8,7 @@ import {
     setVesselsForSale
 } from '@tabletop/feudum/testing'
 import { flushSync } from 'svelte'
-import { assertExists, type GameAction } from '@tabletop/common'
+import { assertExists } from '@tabletop/common'
 import type { GuildFunctionName, GuildId } from '@tabletop/feudum'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -20,9 +20,8 @@ import {
 import { settled, type FeudumHost } from '$lib/testing/sessionHarness.js'
 import { emptySpace } from '$lib/testing/turnTable.js'
 import { guildTarget } from './boardOffer.js'
-import type { PanelChoice } from './cardFlows.js'
-import type { FeudumGameSession } from './session.svelte.js'
 import { tradePickerOf, type TradeCard, type TradePicker } from './tradePicker.js'
+import { allSentBy, pressChoice } from '$lib/testing/sessionSteps.js'
 
 let host: FeudumHost | undefined
 
@@ -35,12 +34,6 @@ afterEach(() => {
     host = undefined
     vi.restoreAllMocks()
 })
-
-async function press(session: FeudumGameSession, choice: PanelChoice): Promise<void> {
-    await session.pressTurnChoice(choice)
-    flushSync()
-    await settled(session)
-}
 
 async function opened(
     arrange: GuildArrange,
@@ -61,7 +54,7 @@ async function opened(
     const word = new RegExp(`^${fn.charAt(0).toUpperCase()}${fn.slice(1)}`)
     const row = session.guildPanel?.popup?.choices.find(({ label }) => word.test(label))
     assertExists(row, `A ${fn} row`)
-    await press(session, row)
+    await pressChoice(session, row)
     return turn
 }
 
@@ -81,10 +74,6 @@ function card(read: TradePicker, name: string): TradeCard {
     const found = read.cards.find((each) => each.name === name)
     assertExists(found, `No card ${name} in ${read.cards.map((each) => each.name).join()}`)
     return found
-}
-
-function sentBy({ host: tableHost, seat }: GuildTable): readonly GameAction[] {
-    return tableHost.sent.get(seat) ?? []
 }
 
 describe('Contract, The trade picker: each offer a choice card', () => {
@@ -112,8 +101,8 @@ describe('Contract, The trade picker: each offer a choice card', () => {
         ])
 
         assertExists(ship.press, 'Buy takes a press')
-        await press(turn.session, ship.press)
-        expect(sentBy(turn)[0]).toMatchObject({
+        await pressChoice(turn.session, ship.press)
+        expect(allSentBy(turn)[0]).toMatchObject({
             guildId: 'alchemist',
             fn: 'trade',
             params: { vesselType: 'ship' }
@@ -174,10 +163,10 @@ describe('Contract, The trade picker: picks that add up stand in a basket', () =
         expect(iron.stock).toBe('4 in bin')
         expect(iron.label).toBe(`Iron: ${iron.price}s → iron`)
         assertExists(iron.press, 'A bin takes a press')
-        await press(turn.session, iron.press)
+        await pressChoice(turn.session, iron.press)
         const second = card(picker(turn), 'Iron').press
         assertExists(second, 'The bin takes a second press')
-        await press(turn.session, second)
+        await pressChoice(turn.session, second)
 
         const after = picker(turn)
         expect(after.basket?.picks).toEqual([
@@ -189,7 +178,7 @@ describe('Contract, The trade picker: picks that add up stand in a basket', () =
         assertExists(total, 'The basket totals the buy')
         expect(total).toBeGreaterThan(0)
         expect(turn.session.guildPanel?.primary?.label).toBe(`Buy 2 goods · ${total}s`)
-        expect(sentBy(turn)).toEqual([])
+        expect(allSentBy(turn)).toEqual([])
     })
 
     it('R-4.6.3, R-4.10.2 a Merchant basket holding sulfur offers it into the barrel, and the send carries it', async () => {
@@ -199,7 +188,7 @@ describe('Contract, The trade picker: picks that add up stand in a basket', () =
         }, 'merchant')
         const sulfur = card(picker(turn), 'Sulfur').press
         assertExists(sulfur, 'The sulfur bin takes a press')
-        await press(turn.session, sulfur)
+        await pressChoice(turn.session, sulfur)
 
         const benchRows = () => {
             const rows = turn.session.guildPanel?.bench?.rows
@@ -213,11 +202,11 @@ describe('Contract, The trade picker: picks that add up stand in a basket', () =
         ])
         const barrel = choices.find(({ label }) => label === 'Into the barrel: 1')
         assertExists(barrel, 'The barrel choice')
-        await press(turn.session, barrel)
+        await pressChoice(turn.session, barrel)
         expect(benchRows().find(({ picked }) => picked)?.label).toBe('Into the barrel: 1')
         await turn.session.sendTurnCard()
         await settled(turn.session)
-        expect(JSON.stringify(sentBy(turn))).toContain('"sulfurToBarrel":1')
+        expect(JSON.stringify(allSentBy(turn))).toContain('"sulfurToBarrel":1')
     })
 
     it('R-3.3 a sulfur pouch still offers the second card beside a trade picker, before its Buy sends', async () => {
@@ -258,7 +247,7 @@ describe('Contract, The trade picker: picks that add up stand in a basket', () =
         expect(read.cards.map(({ words }) => words)).toEqual([undefined, undefined])
         const [first] = read.cards
         assertExists(first?.press, 'A seal takes a press')
-        await press(turn.session, first.press)
+        await pressChoice(turn.session, first.press)
         expect(picker(turn).basket).toMatchObject({ picks: [{ kind: 'seal' }], total: 3 })
         expect(turn.session.guildPanel?.primary?.label).toBe('Buy 1 seal · 3s')
     })

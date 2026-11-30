@@ -1,6 +1,6 @@
 import { addPawn, buildFeudum, giveTile, holdWrit } from '@tabletop/feudum/testing'
 import { flushSync } from 'svelte'
-import { ActionSource, assertExists, type GameAction } from '@tabletop/common'
+import { assertExists } from '@tabletop/common'
 import {
     ActionType,
     chooseFavoursOffer,
@@ -30,7 +30,6 @@ import { settled, type FeudumHost } from '$lib/testing/sessionHarness.js'
 import { emptySpace, giveGood, returnGoods } from '$lib/testing/turnTable.js'
 import { markerTarget, pawnTarget, roleOf, spaceTarget } from './boardOffer.js'
 import { CommitAttackStageOrder, type CommitAttackValues } from './commitAttackDraft.svelte.js'
-import type { DraftChoice } from './deciderDraft.svelte.js'
 import { AnswerStarveStageOrder, type AnswerStarveValues } from './answerStarveDraft.svelte.js'
 import { FavoursStageOrder, type FavoursValues } from './favoursDraft.svelte.js'
 import { KeepWritsStageOrder, type KeepWritsValues } from './keepWritsDraft.svelte.js'
@@ -42,6 +41,7 @@ import { tileName } from './tileName.js'
 import { orderRowOf } from './sharedRows.js'
 import { spaceLabel } from './cardFlows.js'
 import { WritLimitStageOrder, type WritLimitValues } from './writLimitDraft.svelte.js'
+import { lastByUser, rowLabelled, pressDraft } from '$lib/testing/sessionSteps.js'
 
 const OutOfOrder = /does not exist in stage order/
 
@@ -60,26 +60,6 @@ afterEach(() => {
 function hold<T extends SeatTable>(table: T): T {
     host = table.host
     return table
-}
-
-function lastAction(table: SeatTable): GameAction | undefined {
-    return table.host.actions.findLast(({ source }) => source === ActionSource.User)
-}
-
-function row(rows: readonly DraftChoice[] | undefined, label: string | RegExp): DraftChoice {
-    const found = rows?.find((choice) =>
-        typeof label === 'string' ? choice.label === label : label.test(choice.label)
-    )
-    if (!found) {
-        throw new Error(`No row ${label} in ${rows?.map((choice) => choice.label).join(' | ')}`)
-    }
-    return found
-}
-
-async function press(session: FeudumGameSession, choice: DraftChoice | undefined) {
-    assertExists(choice, 'The panel has this row')
-    await session.pressDraftChoice(choice)
-    flushSync()
 }
 
 async function sendAndSettle(session: FeudumGameSession) {
@@ -124,7 +104,7 @@ describe('R-4.4.1 The keep', () => {
         expect(watcher.gameState.getPlayerState(seat).writsDrawn).toBeUndefined()
         expect(session.undoableAction).toBeUndefined()
 
-        await press(session, panel?.writs[0])
+        await pressDraft(session, panel?.writs[0])
         const picked = session.keepWritsPanel
         expect(picked?.writs[0].picked).toBe(true)
         expect(picked?.primary).toEqual({ label: 'Keep 1 · 2 under the deck', enabled: true })
@@ -132,13 +112,13 @@ describe('R-4.4.1 The keep', () => {
             label: "Keep, then Shovels & Swords · 1 iron · draw 2 more · can't be undone",
             enabled: true
         })
-        expect(lastAction(table)?.type).not.toBe(ActionType.KeepWrits)
+        expect(lastByUser(table)?.type).not.toBe(ActionType.KeepWrits)
         const offer = keepWritsOffer(session.gameState, seat)
         assertExists(offer, 'R-3.10.1 The seat is asked to keep')
         const [kept] = offer.drawn
 
         await sendAndSettle(session)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.KeepWrits,
             keep: [kept]
         })
@@ -153,10 +133,10 @@ describe('R-4.4.1 The keep', () => {
             giveGood(state, seat, 'iron')
         })
         const { session } = table
-        await press(session, session.keepWritsPanel?.writs[0])
+        await pressDraft(session, session.keepWritsPanel?.writs[0])
         await session.keepThenShovels()
         await settled(session)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.KeepWrits,
             shovelsAndSwords: true,
             revealsInfo: true
@@ -166,7 +146,7 @@ describe('R-4.4.1 The keep', () => {
         expect(second?.line).toBe('Keep 1 of 2')
         expect(second?.writs).toHaveLength(2)
         expect(second?.shovels).toBeUndefined()
-        await press(session, second?.writs[1])
+        await pressDraft(session, second?.writs[1])
         expect(session.keepWritsPanel?.primary.label).toBe('Keep 1 · 1 under the deck')
         await sendAndSettle(session)
         expect(session.keepWritsPanel).toBeUndefined()
@@ -178,7 +158,7 @@ describe('R-4.4.1 The keep', () => {
             tileId = giveTile(state, seat)
         })
         assertExists(tileId)
-        await press(session, session.keepWritsPanel?.writs[0])
+        await pressDraft(session, session.keepWritsPanel?.writs[0])
         expect(session.keepWritsPanel?.shovels).toEqual({
             label: `Keep, then Shovels & Swords · ${tileName(tileId)} for iron · draw 2 more · can't be undone`,
             named: `Keep, then Shovels & Swords · ${tileName(tileId)} tile for iron · draw 2 more · can't be undone`,
@@ -193,7 +173,7 @@ describe('R-4.4.1 The keep', () => {
             giveTile(state, seat)
         })
         const { session } = table
-        await press(session, session.keepWritsPanel?.writs[0])
+        await pressDraft(session, session.keepWritsPanel?.writs[0])
         const covers = session.keepWritsPanel?.covers
         expect(covers).toHaveLength(2)
         // R-4.3
@@ -208,11 +188,11 @@ describe('R-4.4.1 The keep', () => {
             }
         })
         expect(session.keepWritsPanel?.shovels?.enabled).toBe(false)
-        await press(session, covers?.[1])
+        await pressDraft(session, covers?.[1])
         expect(session.keepWritsPanel?.shovels?.enabled).toBe(true)
         await session.keepThenShovels()
         await settled(session)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             shovelsAndSwords: true,
             wildTiles: [{ good: 'iron' }]
         })
@@ -220,14 +200,14 @@ describe('R-4.4.1 The keep', () => {
 
     it('R-4.4.1 without iron or tile, no Shovels & Swords button', async () => {
         const { session } = await explored()
-        await press(session, session.keepWritsPanel?.writs[0])
+        await pressDraft(session, session.keepWritsPanel?.writs[0])
         expect(session.keepWritsPanel?.shovels).toBeUndefined()
     })
 
     it('R-4.4.1 reads only in KeepingWrits and only for the drawer; History View sees no panel', async () => {
         const table = await explored()
         const { session, seat } = table
-        await press(session, session.keepWritsPanel?.writs[0])
+        await pressDraft(session, session.keepWritsPanel?.writs[0])
         await session.history.goToPreviousAction()
         await settled(session)
         expect(session.keepWritsPanel).toBeUndefined()
@@ -255,10 +235,10 @@ describe('R-4.4.1 The keep', () => {
 
         it('1, 7 a keep press clears the later tile', async () => {
             const { session } = await twoTiles()
-            await press(session, session.keepWritsPanel?.writs[0])
-            await press(session, session.keepWritsPanel?.covers?.[0])
+            await pressDraft(session, session.keepWritsPanel?.writs[0])
+            await pressDraft(session, session.keepWritsPanel?.covers?.[0])
             expect(session.keepWrits.value('cover')).toHaveLength(1)
-            await press(session, session.keepWritsPanel?.writs[0])
+            await pressDraft(session, session.keepWritsPanel?.writs[0])
             expect(session.keepWrits.value('cover')).toBeUndefined()
         })
 
@@ -266,8 +246,8 @@ describe('R-4.4.1 The keep', () => {
             const table = await twoTiles()
             const { session } = table
             const count = table.host.actions.length
-            await press(session, session.keepWritsPanel?.writs[0])
-            await press(session, session.keepWritsPanel?.covers?.[0])
+            await pressDraft(session, session.keepWritsPanel?.writs[0])
+            await pressDraft(session, session.keepWritsPanel?.covers?.[0])
             await session.undo()
             expect(session.keepWrits.value('cover')).toBeUndefined()
             expect(session.keepWrits.value('keep')).toHaveLength(1)
@@ -296,11 +276,11 @@ describe('R-4.4.1 The keep', () => {
         it('5 pressing a pick again unpicks it, so another may be picked', async () => {
             const { session } = await explored()
             const first = session.keepWritsPanel?.writs[0]
-            await press(session, first)
+            await pressDraft(session, first)
             expect(session.keepWritsPanel?.writs[1]).toMatchObject({ spent: true })
             expect(session.keepWritsPanel?.writs[1].refusal).toBeUndefined()
-            await press(session, session.keepWritsPanel?.writs[0])
-            await press(session, session.keepWritsPanel?.writs[1])
+            await pressDraft(session, session.keepWritsPanel?.writs[0])
+            await pressDraft(session, session.keepWritsPanel?.writs[1])
             expect(session.keepWritsPanel?.writs[1].picked).toBe(true)
             expect(session.keepWritsPanel?.writs[0].picked).toBe(false)
         })
@@ -346,7 +326,7 @@ async function pickAll(session: FeudumGameSession) {
         if (!next || panel?.primary.enabled) {
             return
         }
-        await press(session, next)
+        await pressDraft(session, next)
     }
 }
 
@@ -367,9 +347,9 @@ describe('R-3.11.3 The favours', () => {
             expect(session.favoursPanel?.primary.enabled).toBe(false)
             await pickAll(session)
         }
-        expect(lastAction(table)?.type).not.toBe(ActionType.ChooseFavours)
+        expect(lastByUser(table)?.type).not.toBe(ActionType.ChooseFavours)
         await sendAndSettle(session)
-        expect(lastAction(table)).toMatchObject({ type: ActionType.ChooseFavours })
+        expect(lastByUser(table)).toMatchObject({ type: ActionType.ChooseFavours })
         expect(session.favoursPanel).toBeUndefined()
         expect(session.undoableAction?.type).not.toBe(ActionType.Harvest)
     })
@@ -378,7 +358,7 @@ describe('R-3.11.3 The favours', () => {
         const table = await inspecting()
         await table.session.chooseNoFavours()
         await settled(table.session)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.ChooseFavours,
             favours: null
         })
@@ -403,7 +383,7 @@ describe('R-3.11.3 The favours', () => {
         const { session } = table
         expect(session.favours.entry('goods')?.source).toBe('auto')
         expect(session.favoursPanel?.primary.enabled).toBe(true)
-        expect(lastAction(table)?.type).not.toBe(ActionType.ChooseFavours)
+        expect(lastByUser(table)?.type).not.toBe(ActionType.ChooseFavours)
         expect(session.favours.localSelection.undo()).toBe(false)
     })
 
@@ -412,8 +392,8 @@ describe('R-3.11.3 The favours', () => {
             drawnIs(state, { sulfur: 2, food: 1 }, 2)
         })
         const sulfur = () => session.favoursPanel?.goods.find(({ good }) => good === 'sulfur')
-        await press(session, sulfur())
-        await press(session, sulfur())
+        await pressDraft(session, sulfur())
+        await pressDraft(session, sulfur())
         expect(session.favoursPanel?.primary.enabled).toBe(true)
         expect(session.favoursPanel?.goods.find(({ good }) => good === 'food')).toMatchObject({
             spent: true
@@ -421,7 +401,7 @@ describe('R-3.11.3 The favours', () => {
         const barrel = session.favoursPanel?.barrel
         expect(barrel?.map(({ label }) => label)).toContain('Keep it all')
         expect(barrel?.map(({ label }) => label)).toContain('1 into the barrel')
-        await press(session, row(barrel, '1 into the barrel'))
+        await pressDraft(session, rowLabelled(barrel, '1 into the barrel'))
         expect(session.favours.value('barrel')).toBe(1)
     })
 
@@ -441,7 +421,7 @@ describe('R-3.11.3 The favours', () => {
                 drawnIs(state, { sulfur: 2, food: 1 }, 2)
             })
         const pressGood = async (session: FeudumGameSession, good: string) => {
-            await press(
+            await pressDraft(
                 session,
                 session.favoursPanel?.goods.find((row) => row.good === good)
             )
@@ -451,7 +431,10 @@ describe('R-3.11.3 The favours', () => {
             const { session } = await sulfurDraw()
             await pressGood(session, 'sulfur')
             await pressGood(session, 'sulfur')
-            await press(session, row(session.favoursPanel?.barrel, '1 into the barrel'))
+            await pressDraft(
+                session,
+                rowLabelled(session.favoursPanel?.barrel, '1 into the barrel')
+            )
             await pressGood(session, 'sulfur')
             expect(session.favours.value('barrel')).toBeUndefined()
         })
@@ -462,7 +445,7 @@ describe('R-3.11.3 The favours', () => {
             const count = table.host.actions.length
             await pressGood(session, 'sulfur')
             await pressGood(session, 'food')
-            await press(session, row(session.favoursPanel?.barrel, 'Keep it all'))
+            await pressDraft(session, rowLabelled(session.favoursPanel?.barrel, 'Keep it all'))
             await session.undo()
             expect(session.favours.value('barrel')).toBeUndefined()
             expect(session.favours.value('goods')).toEqual(['sulfur', 'food'])
@@ -540,13 +523,13 @@ describe('R-4.8 The commit', () => {
         }
         const before = total()
         expect(session.commitPanel?.saltpeter).toMatchObject({ count: 0 })
-        await press(session, session.commitPanel?.saltpeter.add)
+        await pressDraft(session, session.commitPanel?.saltpeter.add)
         expect(total()).toBe(before + 1)
         const sword = session.commitPanel?.weapons.find(({ writId }) => writId === 'writ.mandate.3')
         expect(sword?.alternatives.map(({ label }) => label)).toContain(
             'Use sword for free: +1 attack'
         )
-        await press(session, sword?.alternatives[0])
+        await pressDraft(session, sword?.alternatives[0])
         expect(total()).toBe(before + 2)
         const defence = session.commitPanel?.tally.find(({ source }) => source === 'total')?.defence
         assertExists(defence, 'R-4.8 The tally totals the defence')
@@ -565,14 +548,14 @@ describe('R-4.8 The commit', () => {
     it('S36 the send carries what was added; S37 a loss or a win comes from the logic package', async () => {
         const table = await committing(swordAndSaltpeter)
         const { session } = table
-        await press(session, session.commitPanel?.saltpeter.add)
-        await press(
+        await pressDraft(session, session.commitPanel?.saltpeter.add)
+        await pressDraft(
             session,
             session.commitPanel?.weapons.find(({ writId }) => writId === 'writ.mandate.3')
                 ?.alternatives[0]
         )
         await sendAndSettle(session)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.CommitAttack,
             saltpeter: 1,
             weapons: [{ writId: 'writ.mandate.3', alternative: 'writ.mandate.3.alt.1' }]
@@ -585,7 +568,7 @@ describe('R-4.8 The commit', () => {
             giveGood(state, seat, 'saltpeter')
             giveGood(state, seat, 'saltpeter')
         })
-        await press(session, session.commitPanel?.saltpeter.add)
+        await pressDraft(session, session.commitPanel?.saltpeter.add)
         expect(session.commitPanel?.saltpeter.add).toMatchObject({ spent: true })
         expect(session.commitPanel?.saltpeter.add?.refusal).toBeUndefined()
         expect(session.commitPanel?.saltpeter.add?.press).toBeUndefined()
@@ -595,7 +578,7 @@ describe('R-4.8 The commit', () => {
         const { session } = await committing((state, seat) => {
             giveGood(state, seat, 'saltpeter')
         })
-        await press(session, session.commitPanel?.saltpeter.add)
+        await pressDraft(session, session.commitPanel?.saltpeter.add)
         expect(session.commitPanel?.saltpeter.count).toBe(1)
         expect(session.commitPanel?.saltpeter).not.toHaveProperty('remove')
         await session.undo()
@@ -621,7 +604,7 @@ describe('R-4.8 The commit', () => {
         const turnIn = (writId: WritId) =>
             session.commitPanel?.weapons.find((weapon) => weapon.writId === writId)?.alternatives[1]
         expect(turnIn('writ.mandate.3')?.press).toBeDefined()
-        await press(session, turnIn('writ.mandate.1'))
+        await pressDraft(session, turnIn('writ.mandate.1'))
         expect(turnIn('writ.mandate.3')).toMatchObject({ spent: true })
         expect(turnIn('writ.mandate.3')?.refusal).toBeUndefined()
         expect(turnIn('writ.mandate.3')?.press).toBeUndefined()
@@ -638,14 +621,14 @@ describe('R-4.8 The commit', () => {
         const longsword = () =>
             session.commitPanel?.weapons.find(({ writId }) => writId === 'writ.mandate.3')
                 ?.alternatives[1]
-        await press(session, longsword())
+        await pressDraft(session, longsword())
         expect(session.commitPanel?.primary.enabled).toBe(false)
         const covers = session.commitPanel?.covers
         expect(covers).toHaveLength(2)
-        await press(session, covers?.[0])
+        await pressDraft(session, covers?.[0])
         expect(session.commitPanel?.primary.enabled).toBe(true)
         await sendAndSettle(session)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.CommitAttack,
             wildTiles: [{ good: 'iron' }]
         })
@@ -674,10 +657,10 @@ describe('R-4.8 The commit', () => {
 
         it('1, 7 a further add clears the tiles', async () => {
             const { session } = await committing(longswordCover)
-            await press(session, weapon(session, 1))
-            await press(session, session.commitPanel?.covers?.[0])
+            await pressDraft(session, weapon(session, 1))
+            await pressDraft(session, session.commitPanel?.covers?.[0])
             expect(session.commitAttack.value('cover')).toHaveLength(1)
-            await press(session, session.commitPanel?.saltpeter.add)
+            await pressDraft(session, session.commitPanel?.saltpeter.add)
             expect(session.commitAttack.value('cover')).toBeUndefined()
         })
 
@@ -685,9 +668,9 @@ describe('R-4.8 The commit', () => {
             const table = await committing(longswordCover)
             const { session } = table
             const count = table.host.actions.length
-            await press(session, session.commitPanel?.saltpeter.add)
-            await press(session, weapon(session, 1))
-            await press(session, session.commitPanel?.covers?.[0])
+            await pressDraft(session, session.commitPanel?.saltpeter.add)
+            await pressDraft(session, weapon(session, 1))
+            await pressDraft(session, session.commitPanel?.covers?.[0])
             await session.undo()
             expect(session.commitAttack.value('cover')).toBeUndefined()
             await session.undo()
@@ -715,12 +698,12 @@ describe('R-4.8 The commit', () => {
 
         it('5 the other alternative replaces a weapon; pressed again it comes off', async () => {
             const { session } = await committing(longswordCover)
-            await press(session, weapon(session, 0))
-            await press(session, weapon(session, 1))
+            await pressDraft(session, weapon(session, 0))
+            await pressDraft(session, weapon(session, 1))
             expect(session.commitAttack.value('adds')).toEqual([
                 { kind: 'weapon', writId: 'writ.mandate.3', alternative: 'writ.mandate.3.alt.2' }
             ])
-            await press(session, weapon(session, 1))
+            await pressDraft(session, weapon(session, 1))
             expect(session.commitAttack.value('adds')).toEqual([])
         })
     })
@@ -775,11 +758,11 @@ describe('R-3.14.1 AnswerAttack', () => {
         expect(panel?.line).toMatch(new RegExp(`^${ana} conquers your knight at .+: \\d+ vs \\d+$`))
         expect(panel?.flip?.label).toBe("Flip Defend · +1 defence · +1 vp · can't be undone")
         expect(panel?.letStand.label).toBe("Let it stand · can't be undone")
-        expect(lastAction(table)?.type).toBe(ActionType.Conquer)
+        expect(lastByUser(table)?.type).toBe(ActionType.Conquer)
         await defender.answerAttack(true)
         await settled(defender)
         await settled(session)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.AnswerAttack,
             flipDefend: true,
             revealsInfo: true
@@ -794,12 +777,12 @@ describe('R-3.14.1 AnswerAttack', () => {
         expect(panel?.flip).toBeUndefined()
         expect(panel?.letStand.label).toBe("Let it stand · can't be undone")
         expect(defender.gameState.machineState).toBe(MachineState.AwaitingDefence)
-        expect(lastAction(table)?.type).toBe(ActionType.Conquer)
+        expect(lastByUser(table)?.type).toBe(ActionType.Conquer)
         await defender.answerAttack(true)
-        expect(lastAction(table)?.type).toBe(ActionType.Conquer)
+        expect(lastByUser(table)?.type).toBe(ActionType.Conquer)
         await defender.answerAttack(false)
         await settled(defender)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.AnswerAttack,
             flipDefend: false
         })
@@ -914,10 +897,10 @@ describe('R-3.14.2 AnswerStarve', () => {
             enabled: true
         })
         expect(panel?.letGo.label).toBe("Let it go · can't be undone")
-        expect(lastAction(table)?.type).toBe(ActionType.StarveThePeople)
+        expect(lastByUser(table)?.type).toBe(ActionType.StarveThePeople)
         await answerer.answerStarveWith(true)
         await settled(answerer)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.AnswerStarve,
             royalImmunity: true,
             revealsInfo: true
@@ -932,14 +915,14 @@ describe('R-3.14.2 AnswerStarve', () => {
         assertExists(panel, 'S38 The seat is asked to answer')
         expect(Object.keys(panel)).toEqual(['line', 'letGo'])
         expect(panel.immunity).toBeUndefined()
-        expect(lastAction(table)?.type).toBe(ActionType.StarveThePeople)
+        expect(lastByUser(table)?.type).toBe(ActionType.StarveThePeople)
         expect(answerer.gameState.machineState).toBe(MachineState.AwaitingImmunity)
         await answerer.answerStarveWith(true)
-        expect(lastAction(table)?.type).toBe(ActionType.StarveThePeople)
+        expect(lastByUser(table)?.type).toBe(ActionType.StarveThePeople)
         expect(roleOf(answerer.boardOffer, markerTarget(spaceId, other, 'serf'))).toBe('plain')
         await answerer.answerStarveWith(false)
         await settled(answerer)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.AnswerStarve,
             royalImmunity: false
         })
@@ -999,23 +982,23 @@ describe('R-3.14.2 AnswerStarve', () => {
             const covers = answerer.answerStarvePanel?.covers
             assertExists(covers, 'R-3.13.2 The answer offers two tiles')
             const [first, second] = covers
-            await press(answerer, first)
+            await pressDraft(answerer, first)
             expect(answerer.answerStarvePanel?.immunity?.enabled).toBe(true)
             expect(answerer.answerStarvePanel?.covers?.[1]).toMatchObject({ spent: true })
             expect(answerer.answerStarvePanel?.covers?.[1].refusal).toBeUndefined()
-            await press(answerer, answerer.answerStarvePanel?.covers?.[0])
+            await pressDraft(answerer, answerer.answerStarvePanel?.covers?.[0])
             expect(answerer.answerStarvePanel?.immunity?.enabled).toBe(false)
-            await press(answerer, second)
+            await pressDraft(answerer, second)
             expect(answerer.answerStarve.value('cover')).toHaveLength(1)
         })
 
         it('2, 6 Undo pops the tile, and answers nothing', async () => {
             const table = await twoTiles()
             const { answerer } = table
-            await press(answerer, answerer.answerStarvePanel?.covers?.[0])
+            await pressDraft(answerer, answerer.answerStarvePanel?.covers?.[0])
             await answerer.undo()
             expect(answerer.answerStarve.value('cover') ?? []).toHaveLength(0)
-            expect(lastAction(table)?.type).toBe(ActionType.StarveThePeople)
+            expect(lastByUser(table)?.type).toBe(ActionType.StarveThePeople)
         })
 
         it('3 with only an auto tile, nothing pops', async () => {
@@ -1074,11 +1057,11 @@ describe('R-4.4.4 The writ limit', () => {
             named: "Discard to the deck's bottom · face down",
             enabled: false
         })
-        await press(session, panel?.writs[1])
-        expect(lastAction(table)?.type).not.toBe(ActionType.DiscardWrit)
+        await pressDraft(session, panel?.writs[1])
+        expect(lastByUser(table)?.type).not.toBe(ActionType.DiscardWrit)
         expect(session.writLimitPanel?.primary.enabled).toBe(true)
         await sendAndSettle(session)
-        expect(lastAction(table)).toMatchObject({ type: ActionType.DiscardWrit })
+        expect(lastByUser(table)).toMatchObject({ type: ActionType.DiscardWrit })
         expect(session.gameState.getPlayerState(seat).writCount).toBe(3)
         expect(session.gameState.machineState).not.toBe(MachineState.DiscardingWrits)
         expect(session.writLimitPanel).toBeUndefined()
@@ -1087,16 +1070,16 @@ describe('R-4.4.4 The writ limit', () => {
     it('S52 playing a mandate from the row instead also brings it to 3', async () => {
         const table = await overLimit()
         const { session, seat } = table
-        await press(
+        await pressDraft(
             session,
             session.atWillPanel?.chips.find(({ list }) => list === 'writs')
         )
         const panel = session.atWillPanel
         expect(session.writLimitPanel).toBeDefined()
         const mandate = panel?.writs?.find(({ writId }) => writId === 'writ.mandate.5')
-        await press(session, mandate?.choices[0])
+        await pressDraft(session, mandate?.choices[0])
         await settled(session)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.PlayMandate,
             writId: 'writ.mandate.5'
         })
@@ -1129,10 +1112,10 @@ describe('R-4.4.4 The writ limit', () => {
             const writs = session.writLimitPanel?.writs
             assertExists(writs, 'R-4.4.4 The limit panel lists the writs')
             const [first, second] = writs
-            await press(session, first)
-            await press(session, second)
+            await pressDraft(session, first)
+            await pressDraft(session, second)
             expect(session.writLimit.value('writ')).toBe(second.writId)
-            await press(session, session.writLimitPanel?.writs[1])
+            await pressDraft(session, session.writLimitPanel?.writs[1])
             expect(session.writLimit.value('writ')).toBeUndefined()
         })
 
@@ -1140,7 +1123,7 @@ describe('R-4.4.4 The writ limit', () => {
             const table = await overLimit()
             const { session } = table
             const count = table.host.actions.length
-            await press(session, session.writLimitPanel?.writs[0])
+            await pressDraft(session, session.writLimitPanel?.writs[0])
             await session.undo()
             expect(session.writLimit.value('writ')).toBeUndefined()
             expect(table.host.actions).toHaveLength(count)
@@ -1187,12 +1170,12 @@ describe('R-4.10 Nourish', () => {
         expect(third).toMatchObject({ name: 'Farmer', unfed: true })
         expect(third?.place).toBe(third && spaceLabel(third.spaceId))
         expect(third?.choices.map(({ label }) => label)).toEqual(['Food', 'Wine', 'Unfed'])
-        expect(row(third?.choices, 'Unfed')).toMatchObject({ shown: 'unfed' })
-        expect(row(third?.choices, 'Unfed')).not.toHaveProperty('caption')
+        expect(rowLabelled(third?.choices, 'Unfed')).toMatchObject({ shown: 'unfed' })
+        expect(rowLabelled(third?.choices, 'Unfed')).not.toHaveProperty('caption')
         // R-4.10.1
-        expect(row(third?.choices, 'Food')).toMatchObject({ spent: true })
-        expect(row(third?.choices, 'Food')).not.toHaveProperty('caption')
-        expect(row(third?.choices, 'Food').press).toBeDefined()
+        expect(rowLabelled(third?.choices, 'Food')).toMatchObject({ spent: true })
+        expect(rowLabelled(third?.choices, 'Food')).not.toHaveProperty('caption')
+        expect(rowLabelled(third?.choices, 'Food').press).toBeDefined()
         expect(session.nourishPanel?.primary).toEqual({
             label: 'Feed 2 · leave 1',
             enabled: true
@@ -1200,7 +1183,7 @@ describe('R-4.10 Nourish', () => {
         const pawn = session.gameState.getPlayerState(seat).pawns.find((row) => row.spaceId)
         assertExists(pawn, 'A pawn stands on the board')
         expect(roleOf(session.boardOffer, pawnTarget(seat, pawn.n))).toBe('lit')
-        expect(lastAction(table)?.type).not.toBe(ActionType.Nourish)
+        expect(lastByUser(table)?.type).not.toBe(ActionType.Nourish)
     })
 
     it('R-4.10.2 each pawn pays food or wine, drawn; wine alone keeps its cost; the send says what is paid', async () => {
@@ -1215,13 +1198,13 @@ describe('R-4.10 Nourish', () => {
         assertExists(panel, 'R-4.10 The seat nourishes')
         const [first] = panel.pawns
         expect(first.choices.map(({ label }) => label)).toEqual(['Food', 'Wine'])
-        expect(row(first.choices, 'Food')).toMatchObject({
+        expect(rowLabelled(first.choices, 'Food')).toMatchObject({
             picked: true,
             shown: '',
             good: 'food'
         })
-        expect(row(first.choices, 'Food')).not.toHaveProperty('caption')
-        expect(row(first.choices, 'Wine')).toMatchObject({
+        expect(rowLabelled(first.choices, 'Food')).not.toHaveProperty('caption')
+        expect(rowLabelled(first.choices, 'Wine')).toMatchObject({
             picked: false,
             shown: '',
             caption: '2 rounds · 0 strength',
@@ -1231,7 +1214,7 @@ describe('R-4.10 Nourish', () => {
         expect(panel).not.toHaveProperty('rule')
         expect(panel.primary.label).toBe('Feed 3 · 3 food')
         expect(panel?.send).toEqual({ fed: 3, food: 3, wine: 0 })
-        await press(table.session, row(first.choices, 'Wine'))
+        await pressDraft(table.session, rowLabelled(first.choices, 'Wine'))
         expect(table.session.nourishPanel?.primary.label).toBe('Feed 3 · 2 food · 1 wine')
         expect(table.session.nourishPanel?.send).toEqual({ fed: 3, food: 2, wine: 1 })
     })
@@ -1253,16 +1236,16 @@ describe('R-4.10 Nourish', () => {
     it('S53 the seat picks which pawn goes unfed, and can never leave one it could feed', async () => {
         const table = hold(await scarce())
         const { session } = table
-        await press(session, row(session.nourishPanel?.pawns[0].choices, 'Unfed'))
+        await pressDraft(session, rowLabelled(session.nourishPanel?.pawns[0].choices, 'Unfed'))
         expect(feeding(session)).toEqual(['unfed', 'wine', 'food'])
-        await press(session, row(session.nourishPanel?.pawns[1].choices, 'Food'))
+        await pressDraft(session, rowLabelled(session.nourishPanel?.pawns[1].choices, 'Food'))
         expect(feeding(session)).toEqual(['unfed', 'food', 'wine'])
         expect(session.nourishPanel?.primary.label).toBe('Feed 2 · leave 1')
         const [first, second, third] = session.gameState
             .getPlayerState(table.seat)
             .pawns.filter((pawn) => pawn.spaceId)
         await sendAndSettle(session)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.Nourish,
             unfed: [first.n],
             wineFed: [third.n]
@@ -1330,11 +1313,11 @@ describe('R-4.10 Nourish', () => {
             shown: 'for food',
             art: { kind: 'tile', name: tileName(tileId) }
         })
-        await press(session, food)
+        await pressDraft(session, food)
         expect(feeding(session)).toEqual(['food', 'food', 'unfed'])
         expect(session.nourishPanel?.primary.label).toBe('Feed 2 · leave 1')
         await sendAndSettle(session)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.Nourish,
             wildTiles: [{ good: 'food' }]
         })
@@ -1383,13 +1366,13 @@ describe('R-4.10 Nourish', () => {
             await settled(other)
             expect(session.nourishPanel).toBeDefined()
             expect(other.nourishPanel).toBeDefined()
-            await press(session, row(session.nourishPanel?.pawns[0].choices, 'Unfed'))
+            await pressDraft(session, rowLabelled(session.nourishPanel?.pawns[0].choices, 'Unfed'))
             expect(feeding(session)).toEqual(['unfed', 'wine', 'food'])
 
             await sendAndSettle(other)
             await settled(session)
 
-            expect(lastAction(table)).toMatchObject({
+            expect(lastByUser(table)).toMatchObject({
                 type: ActionType.Nourish,
                 playerId: table.other,
                 simultaneousGroupId: nourishGroup(session.gameState)
@@ -1398,7 +1381,7 @@ describe('R-4.10 Nourish', () => {
             expect(feeding(session)).toEqual(['unfed', 'wine', 'food'])
             const group = nourishGroup(session.gameState)
             await sendAndSettle(session)
-            expect(lastAction(table)).toMatchObject({
+            expect(lastByUser(table)).toMatchObject({
                 type: ActionType.Nourish,
                 playerId: table.seat,
                 simultaneousGroupId: group
@@ -1440,7 +1423,7 @@ describe('R-4.10 Nourish', () => {
             const screen = await table.host.openHotseat()
             const [first, second] = table.host.state.activePlayerIds
             expect(screen.myPlayerId).toBe(first)
-            await press(screen, row(screen.nourishPanel?.pawns[0].choices, 'Unfed'))
+            await pressDraft(screen, rowLabelled(screen.nourishPanel?.pawns[0].choices, 'Unfed'))
             expect(feeding(screen)).toEqual(['unfed', 'wine', 'food'])
 
             await sendAndSettle(screen)
@@ -1465,7 +1448,7 @@ describe('R-4.10 Nourish', () => {
                 })
             )
             const { session } = table
-            await press(session, row(session.nourishPanel?.pawns[0].choices, 'Unfed'))
+            await pressDraft(session, rowLabelled(session.nourishPanel?.pawns[0].choices, 'Unfed'))
             expect(session.nourish.hasManual).toBe(true)
             const [tileId] = session.gameState.getPlayerState(table.seat).regionTiles
 
@@ -1508,17 +1491,17 @@ describe('R-4.10 Nourish', () => {
                 seat.nourishPanel?.covers?.find(({ label }) => label.endsWith('food'))
             expect(food(session)).toBeUndefined()
             expect(wine(session)?.refusal).toBeUndefined()
-            await press(session, wine(session))
+            await pressDraft(session, wine(session))
             expect(session.nourishPanel?.primary.enabled).toBe(true)
 
-            await press(other, wine(other))
+            await pressDraft(other, wine(other))
             await sendAndSettle(other)
             await settled(session)
 
             expect(wine(session)).toMatchObject({ picked: true, shown: 'for wine · none left' })
             expect(wine(session)?.press).toBeDefined()
             expect(session.nourishPanel?.primary.enabled).toBe(false)
-            await press(session, wine(session))
+            await pressDraft(session, wine(session))
             expect(session.nourishPanel?.covers).toBeUndefined()
             expect(session.nourishPanel?.primary.enabled).toBe(true)
         })
@@ -1534,9 +1517,9 @@ describe('R-4.10 Nourish', () => {
 
         it('1, 7 a tile press replaces the feeding with a new preselection', async () => {
             const { session } = hold(await withTile())
-            await press(session, row(session.nourishPanel?.pawns[1].choices, 'Food'))
+            await pressDraft(session, rowLabelled(session.nourishPanel?.pawns[1].choices, 'Food'))
             expect(feeding(session)).toEqual(['unfed', 'food', 'unfed'])
-            await press(
+            await pressDraft(
                 session,
                 session.nourishPanel?.covers?.find(({ label }) => label.endsWith('food'))
             )
@@ -1548,8 +1531,8 @@ describe('R-4.10 Nourish', () => {
             const table = hold(await scarce())
             const { session } = table
             const count = table.host.actions.length
-            await press(session, row(session.nourishPanel?.pawns[0].choices, 'Unfed'))
-            await press(session, row(session.nourishPanel?.pawns[1].choices, 'Food'))
+            await pressDraft(session, rowLabelled(session.nourishPanel?.pawns[0].choices, 'Unfed'))
+            await pressDraft(session, rowLabelled(session.nourishPanel?.pawns[1].choices, 'Food'))
             await session.undo()
             expect(feeding(session)).toEqual(['unfed', 'wine', 'food'])
             expect(table.host.actions).toHaveLength(count)
@@ -1557,7 +1540,7 @@ describe('R-4.10 Nourish', () => {
 
         it('3 back at the preselection, nothing is manual: Undo never returns to it', async () => {
             const { session } = hold(await scarce())
-            await press(session, row(session.nourishPanel?.pawns[0].choices, 'Unfed'))
+            await pressDraft(session, rowLabelled(session.nourishPanel?.pawns[0].choices, 'Unfed'))
             expect(session.nourish.hasManual).toBe(true)
             await session.undo()
             expect(session.nourish.hasManual).toBe(false)
@@ -1577,7 +1560,7 @@ describe('R-4.10 Nourish', () => {
 
         it("5 a press on the pawn's own feed changes nothing", async () => {
             const { session } = hold(await scarce())
-            await press(session, row(session.nourishPanel?.pawns[0].choices, 'Food'))
+            await pressDraft(session, rowLabelled(session.nourishPanel?.pawns[0].choices, 'Food'))
             expect(feeding(session)).toEqual(['food', 'wine', 'unfed'])
             expect(session.nourish.hasManual).toBe(false)
         })
@@ -1598,11 +1581,11 @@ describe('R-4.3.4 Collect landscapes', () => {
         flushSync()
         expect(roleOf(session.boardOffer, spaceTarget(spaces[0]))).toBe('picked')
         expect(session.landscapesPanel?.primary.label).toBe('Collect 1')
-        await press(session, session.landscapesPanel?.spaces[1])
+        await pressDraft(session, session.landscapesPanel?.spaces[1])
         expect(session.landscapesPanel?.primary.label).toBe('Collect 2')
-        await press(session, session.landscapesPanel?.spaces[1])
+        await pressDraft(session, session.landscapesPanel?.spaces[1])
         await sendAndSettle(session)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.CollectLandscapes,
             spaceIds: [spaces[0]]
         })
@@ -1624,9 +1607,9 @@ describe('R-4.3.4 Collect landscapes', () => {
     describe('the five minimum tests', () => {
         it('1, 7 a further space clears the barrel count', async () => {
             const { session } = hold(await atCollecting())
-            await press(session, session.landscapesPanel?.spaces[0])
+            await pressDraft(session, session.landscapesPanel?.spaces[0])
             session.landscapes.set('barrel', 1)
-            await press(session, session.landscapesPanel?.spaces[1])
+            await pressDraft(session, session.landscapesPanel?.spaces[1])
             expect(session.landscapes.value('barrel')).toBeUndefined()
         })
 
@@ -1634,8 +1617,8 @@ describe('R-4.3.4 Collect landscapes', () => {
             const table = hold(await atCollecting())
             const { session, spaces } = table
             const count = table.host.actions.length
-            await press(session, session.landscapesPanel?.spaces[0])
-            await press(session, session.landscapesPanel?.spaces[1])
+            await pressDraft(session, session.landscapesPanel?.spaces[0])
+            await pressDraft(session, session.landscapesPanel?.spaces[1])
             await session.undo()
             expect(session.landscapes.value('spaces')).toEqual([spaces[0]])
             expect(table.host.actions).toHaveLength(count)
@@ -1658,8 +1641,8 @@ describe('R-4.3.4 Collect landscapes', () => {
 
         it('5 pressing a pick again unpicks it', async () => {
             const { session } = hold(await atCollecting())
-            await press(session, session.landscapesPanel?.spaces[0])
-            await press(session, session.landscapesPanel?.spaces[0])
+            await pressDraft(session, session.landscapesPanel?.spaces[0])
+            await pressDraft(session, session.landscapesPanel?.spaces[0])
             expect(session.landscapes.value('spaces')).toEqual([])
             expect(session.landscapesPanel?.primary.label).toBe('Leave')
         })

@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './errorWatch.js'
-import { boxOf, settled, shot } from './helpers.js'
+import { boxOf, settled, shot, openBenchTable } from './helpers.js'
+import { panel, primary, popup, undo, picker, bench } from './locators.js'
 
 /** Guild boards no short game reaches; the session's offers are proved in its own specs. */
 
@@ -27,14 +28,9 @@ test.afterEach(({ page }) => {
     expect(problems.get(page)).toEqual([])
 })
 
-const panel = (page: Page) => page.locator('[data-action-panel]')
-const primary = (page: Page) => panel(page).locator('[data-primary]')
-const bench = (page: Page) => page.locator('[data-bench]')
 const header = (page: Page) => page.locator('[data-bench-header]')
 const result = (page: Page) => page.locator('[data-bench-result]')
-const popup = (page: Page) => page.locator('[data-board-popup]')
 const place = (page: Page, id: string) => page.locator(`[data-bench-place="${id}"]`)
-const undo = (page: Page) => page.getByRole('button', { name: 'Undo', exact: true })
 const boardGuild = (page: Page, guild: string) =>
     page.locator(
         `[data-board-surface] [data-pick="guild:${guild}"], [data-guild-view] [data-pick="guild:${guild}"]`
@@ -57,18 +53,6 @@ async function pressBoardGuild(page: Page, guild: string) {
     await boardGuild(page, guild).click()
 }
 
-async function openTable(page: Page, scene: string) {
-    await page.goto('/')
-    await page.addScriptTag({
-        type: 'module',
-        content: `import { openBenchTable } from '/src/lib/testing/benchTablePage.ts'
-            await openBenchTable('${scene}')
-            document.body.dataset.benchTable = ''`
-    })
-    await page.waitForSelector('body[data-bench-table]', { timeout: 45_000 })
-    await settled(page)
-}
-
 async function pressGuildCard(page: Page) {
     await panel(page)
         .getByRole('button', { name: /^Guild/ })
@@ -81,7 +65,7 @@ const popupRow = (page: Page, label: RegExp) =>
     popup(page).locator('button').filter({ hasText: label }).first()
 
 async function openFunction(page: Page, scene: string, guild: string, fn: RegExp) {
-    await openTable(page, scene)
+    await openBenchTable(page, scene)
     await pressGuildCard(page)
     if ((await popup(page).count()) === 0) {
         await pressBoardGuild(page, guild)
@@ -119,7 +103,7 @@ async function onTop(page: Page, target: Locator): Promise<string | undefined> {
 test('S40 R-3.16 guilds light, a used one doesn’t; the popup’s rows; Undo closes it, then the card', async ({
     page
 }) => {
-    await openTable(page, 'guildPick')
+    await openBenchTable(page, 'guildPick')
     await pressGuildCard(page)
     await openSideOf(page, 'noble')
     await expect(boardGuild(page, 'noble')).not.toHaveAttribute('data-pick-role', 'lit')
@@ -213,7 +197,6 @@ test('S42 R-4.6.4 below the threshold: "0 vp · no writ", and no warning on the 
     await shot(page, 'below-threshold')
 })
 
-const picker = (page: Page) => page.locator('[data-trade-picker]')
 const tradeCard = (page: Page, id: string) => picker(page).locator(`[data-trade-card="${id}"]`)
 const upright = (page: Page) => picker(page).locator('[data-upright-guild]')
 
@@ -402,7 +385,7 @@ test('S46 R-4.6.3 both beads lit, no press on them; "Draw a bead"; Send', async 
 test('S47 R-3.16.3 a Feast: the bench for the opponent’s push, its points, no reeve', async ({
     page
 }) => {
-    await openTable(page, 'feast')
+    await openBenchTable(page, 'feast')
     await pressGuildCard(page)
     await panel(page)
         .getByRole('button', { name: /^Feast/ })
@@ -423,7 +406,7 @@ test('S47 R-3.16.3 a Feast: the bench for the opponent’s push, its points, no 
 test('S48 R-4.4-H1 a Migrate short of food, with a tile: the primary covers; the tile’s row', async ({
     page
 }) => {
-    await openTable(page, 'migrateShort')
+    await openBenchTable(page, 'migrateShort')
     await panel(page)
         .getByRole('button', { name: /^Migrate/ })
         .first()
@@ -449,7 +432,7 @@ test('S48 R-4.4-H1 a Migrate short of food, with a tile: the primary covers; the
 test("S48 R-3.6, R-4.4-H1 a Migrate short of food, with no tile: no space lights, the line is the logic's reason", async ({
     page
 }) => {
-    await openTable(page, 'migrateNoTile')
+    await openBenchTable(page, 'migrateNoTile')
     await panel(page)
         .getByRole('button', { name: /^Migrate/ })
         .first()
@@ -463,7 +446,7 @@ test("S48 R-3.6, R-4.4-H1 a Migrate short of food, with no tile: no space lights
     )
     await shot(page, 'migrate-no-tile')
     await page.reload()
-    await openTable(page, 'migrateNoPawn')
+    await openBenchTable(page, 'migrateNoPawn')
     await panel(page)
         .getByRole('button', { name: /^Migrate/ })
         .first()
@@ -474,7 +457,7 @@ test("S48 R-3.6, R-4.4-H1 a Migrate short of food, with no tile: no space lights
 })
 
 test('S48 R-4.6.2 a price short of shillings is not drawn, and no cover', async ({ page }) => {
-    await openTable(page, 'shortOfShillings')
+    await openBenchTable(page, 'shortOfShillings')
     await pressGuildCard(page)
     if ((await popup(page).count()) === 0) {
         await pressBoardGuild(page, 'merchant')
@@ -485,7 +468,7 @@ test('S48 R-4.6.2 a price short of shillings is not drawn, and no cover', async 
 })
 
 test('S48 R-3.4, R-4.3-H3 a Feast short of sulfur, with a tile, is not drawn', async ({ page }) => {
-    await openTable(page, 'feastShort')
+    await openBenchTable(page, 'feastShort')
     await pressGuildCard(page)
     await expect(panel(page).getByRole('button', { name: /^Feast/ })).toHaveCount(0)
     await expect(panel(page).locator('[data-refusal], [data-reason]')).toHaveCount(0)
@@ -509,7 +492,7 @@ test('S74 R-3.16.3 a trade open, the control row stands above it; a Feast short 
 test('S70 R-4.6.3 full screen: the bench and its popup stand inside the dialog, and still send', async ({
     page
 }) => {
-    await openTable(page, 'knightTrade')
+    await openBenchTable(page, 'knightTrade')
     await page.getByRole('button', { name: 'Enter full screen' }).click()
     await settled(page)
     await pressGuildCard(page)
@@ -551,7 +534,7 @@ const UprightTurn = {
 test('R-1.3 an enlarged guild area stands its print upright: a west guild turned clockwise, an east one counter-clockwise', async ({
     page
 }) => {
-    await openTable(page, 'guildPick')
+    await openBenchTable(page, 'guildPick')
     for (const [guild, turn] of Object.entries(UprightTurn)) {
         const name = `${guild.charAt(0).toUpperCase()}${guild.slice(1)} guild`
         await openSideOf(page, guild)
@@ -698,7 +681,7 @@ test('R-4.6.4 a press on a turned bench space picks that space', async ({ page }
 test('R-1.3 the enlarged and the picked guild areas keep their pieces upright', async ({
     page
 }) => {
-    await openTable(page, 'merchantPush')
+    await openBenchTable(page, 'merchantPush')
     await openSideOf(page, 'merchant')
     await page.locator('[data-guild-view] [data-enlarge="Merchant guild"]').click()
     await expectLevel(page.locator('[data-enlarged-upright="merchant"]'))

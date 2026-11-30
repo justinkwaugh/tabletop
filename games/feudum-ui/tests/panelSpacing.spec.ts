@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './errorWatch.js'
 import { boxOf, pressGuildArea, settled } from './helpers.js'
 import { openFixture, ScenarioTable } from './scenarioTable.js'
+import { panel, popup, picker } from './locators.js'
 
 /** Contract, Spacing */
 
@@ -35,9 +36,6 @@ test.beforeEach(({ page }) => {
 test.afterEach(({ page }) => {
     expect(problems.get(page)).toEqual([])
 })
-
-const panel = (page: Page) => page.locator('[data-action-panel]')
-const popup = (page: Page) => page.locator('[data-board-popup]')
 
 async function press(page: Page, target: Locator) {
     const touch = page.viewportSize()?.width === 390
@@ -241,7 +239,6 @@ const Trades = [
     ['monkTrade', 'monk']
 ] as const
 
-const picker = (page: Page) => page.locator('[data-trade-picker]')
 const tray = (page: Page) => page.locator('[data-card-tray]')
 const forfeit = (page: Page) => tray(page).locator('[data-rows="card"]')
 

@@ -5,6 +5,7 @@ import {
     knightRows,
     rowSeat
 } from '@tabletop/feudum'
+import type { BenchPick, BenchSeat } from '$lib/model/benchOffer.js'
 import type { FeudumGameSession } from '$lib/model/session.svelte.js'
 import { atPlayingCards, type TurnTable } from './turnTable.js'
 import {
@@ -61,4 +62,19 @@ export async function guildTable(
         state.recomputeRanks()
     })
     return { ...turn, third, session: await host.openSeat(seat) }
+}
+
+export function benchSeatOf({ session, seat }: GuildTable): BenchSeat {
+    return {
+        state: session.gameState,
+        playerId: seat,
+        nameOf: (id) => session.getPlayerName(id),
+        input: {}
+    }
+}
+
+export function benchGoods(
+    ...kinds: readonly ('iron' | 'wood' | 'food' | 'sulfur')[]
+): BenchPick[] {
+    return kinds.map((good) => ({ kind: 'good', good }))
 }

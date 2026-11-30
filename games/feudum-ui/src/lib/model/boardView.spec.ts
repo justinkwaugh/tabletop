@@ -2,21 +2,15 @@
 import { describe, expect, it } from 'vitest'
 import {
     dummyRowColour,
-    HydratedFeudumGameState,
     knightRows,
     MilitaryServiceTrack,
     RegionIds,
     RegionTiles,
     ScoreTrack
 } from '@tabletop/feudum'
-import { atPlayingCards } from '$lib/testing/turnTable.js'
 import { PrintedColours } from '$lib/utils/boardGeometry.js'
 import { influencePools, scoreOnTrack, serviceDiscs, stackView, voyageDiscs } from './boardView.js'
-
-async function table() {
-    const { host } = await atPlayingCards(['explore'])
-    return new HydratedFeudumGameState(structuredClone(host.state))
-}
+import { stateAtCards } from '$lib/testing/sessionSteps.js'
 
 describe('scoreOnTrack (R-1.2.5, R-6)', () => {
     it('R-1.2.5 stands a score on its own space, with no chip, up to the highest', () => {
@@ -40,13 +34,13 @@ describe('scoreOnTrack (R-1.2.5, R-6)', () => {
 
 describe('the track discs (R-3.7.5, R-4.9-H2)', () => {
     it('R-3.7.5 stands no disc for a seat that has not set out', async () => {
-        const state = await table()
+        const state = await stateAtCards()
         state.voyageTrack = {}
         expect(voyageDiscs(state)).toEqual([])
     })
 
     it('R-3.7.5 fans the seats sharing a voyage space, the data naming the space', async () => {
-        const state = await table()
+        const state = await stateAtCards()
         const [a, b, c] = state.players.map(({ playerId }) => playerId)
         state.voyageTrack = { [a]: 'track.voyage.3', [b]: 'track.voyage.3', [c]: 'track.voyage.7' }
         const discs = voyageDiscs(state)
@@ -63,7 +57,7 @@ describe('the track discs (R-3.7.5, R-4.9-H2)', () => {
     })
 
     it('R-4.9-H2 covers each service space up to the count, one key each', async () => {
-        const state = await table()
+        const state = await stateAtCards()
         const [a, b] = state.players.map(({ playerId }) => playerId)
         state.militaryService = { [a]: 'track.military.2', [b]: 'track.military.1' }
         const discs = serviceDiscs(state)
@@ -79,7 +73,7 @@ describe('the track discs (R-3.7.5, R-4.9-H2)', () => {
 
 describe('stackView (R-4.3.1)', () => {
     it("R-4.3.1 gives the count and the top tile's epoch", async () => {
-        const state = await table()
+        const state = await stateAtCards()
         const region = RegionIds[0]
         const late = RegionTiles.filter(({ epoch }) => epoch === 4).map(({ id }) => id)
         state.regionStacks[region] = [...late.slice(0, 1), ...state.regionStacks[region]]
@@ -89,7 +83,7 @@ describe('stackView (R-4.3.1)', () => {
     })
 
     it('R-4.3.1 has no top epoch on an empty stack', async () => {
-        const state = await table()
+        const state = await stateAtCards()
         state.regionStacks[RegionIds[1]] = []
         expect(stackView(state, RegionIds[1])).toEqual({ region: RegionIds[1], count: 0 })
     })
@@ -97,7 +91,7 @@ describe('stackView (R-4.3.1)', () => {
 
 describe('influencePools (R-1.4.2, R-1.4-H1)', () => {
     it('R-1.4-H1 names each seat by its playerId and a dummy row by none, in print order', async () => {
-        const state = await table()
+        const state = await stateAtCards()
         const pools = influencePools(state)
         for (const { playerId, color } of state.players) {
             expect(pools).toContainEqual({

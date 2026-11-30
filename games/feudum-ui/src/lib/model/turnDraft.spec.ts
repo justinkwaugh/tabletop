@@ -1,6 +1,6 @@
 import { addPawn, buildFeudum, giveSeal, giveTile } from '@tabletop/feudum/testing'
 import { flushSync } from 'svelte'
-import { assertExists, type GameAction } from '@tabletop/common'
+import { assertExists } from '@tabletop/common'
 import {
     type ActionCardKind,
     ActionType,
@@ -44,6 +44,7 @@ import { spaceLabel, TurnStageOrder, type PanelChoice, type TurnDraftValues } fr
 import type { FeudumGameSession } from './session.svelte.js'
 import { StagedDraft } from './stagedDraft.svelte.js'
 import { tileName } from './tileName.js'
+import { rowLabelled, pickCard, sentBy } from '$lib/testing/sessionSteps.js'
 
 let host: FeudumHost | undefined
 
@@ -77,16 +78,6 @@ function arranged<T>(host: FeudumHost, read: (state: HydratedFeudumGameState) =>
     return read(new HydratedFeudumGameState(host.state))
 }
 
-function row(rows: readonly PanelChoice[] | undefined, label: string | RegExp): PanelChoice {
-    const found = rows?.find((choice) =>
-        typeof label === 'string' ? choice.label === label : label.test(choice.label)
-    )
-    if (!found) {
-        throw new Error(`No row ${label} in ${rows?.map((choice) => choice.label).join(' | ')}`)
-    }
-    return found
-}
-
 function rowAt(session: FeudumGameSession, index: number): PanelChoice {
     const choice = session.turn.flow?.rows[index]
     assertExists(choice, `The flow has a row ${index}`)
@@ -109,23 +100,18 @@ function firstPopup(session: FeudumGameSession): PanelChoice {
     return choice
 }
 
-function pickCard(session: FeudumGameSession, kind: ActionCardKind) {
-    session.pressTurnCard(kind)
-    flushSync()
-}
-
 async function pressMode(session: FeudumGameSession, label: string | RegExp) {
-    await session.pressTurnChoice(row(session.turnPanel?.modes, label))
+    await session.pressTurnChoice(rowLabelled(session.turnPanel?.modes, label))
     flushSync()
 }
 
 async function pressRow(session: FeudumGameSession, label: string | RegExp) {
-    await session.pressTurnChoice(row(session.turn.flow?.rows, label))
+    await session.pressTurnChoice(rowLabelled(session.turn.flow?.rows, label))
     flushSync()
 }
 
 async function pressPopup(session: FeudumGameSession, label: string | RegExp) {
-    await session.pressTurnChoice(row(session.turn.flow?.popup?.choices, label))
+    await session.pressTurnChoice(rowLabelled(session.turn.flow?.popup?.choices, label))
     await session.waitForVisibleTransitionSettled()
     flushSync()
 }
@@ -140,10 +126,6 @@ function chipLabels(session: FeudumGameSession, target: BoardTarget): readonly s
     const notes = session.turn.flow?.picks.find((entry) => entry.target === target)?.notes
     assertExists(notes, 'The target is a pick with chips')
     return notes.map(({ label }) => label)
-}
-
-function sentBy(turn: TurnTable, index = 0): GameAction | undefined {
-    return turn.host.sent.get(turn.seat)?.[index]
 }
 
 beforeEach(() => {
@@ -412,7 +394,7 @@ describe('R-3.6 Migrate', () => {
             'noble',
             'monk'
         ])
-        const monk = row(choices, /^Monk, /)
+        const monk = rowLabelled(choices, /^Monk, /)
         expect(monk.art).toMatchObject({ kind: 'die', guild: 'monk' })
         expect(monk.label).toMatch(/^Monk, (master|journeyman|apprentice|no rank)$/)
         expect(monk.note).toBeUndefined()
@@ -514,7 +496,7 @@ describe('S48 R-4.4-H1 a payment short of a good: the tile cover', () => {
 
         // R-4.3
         expect(
-            row(session.turn.flow?.rows, new RegExp(`^${tileName(held[0])} tile`))
+            rowLabelled(session.turn.flow?.rows, new RegExp(`^${tileName(held[0])} tile`))
         ).toMatchObject({
             label: `${tileName(held[0])} tile: food`,
             shown: 'for food',
@@ -527,7 +509,7 @@ describe('S48 R-4.4-H1 a payment short of a good: the tile cover', () => {
         await pressRow(session, new RegExp(`^${tileName(held[0])} tile`))
         expect(session.turnPanel?.primary?.enabled).toBe(true)
         expect(host?.sent.size).toBe(0)
-        const other = row(session.turn.flow?.rows, new RegExp(`^${tileName(held[1])} tile`))
+        const other = rowLabelled(session.turn.flow?.rows, new RegExp(`^${tileName(held[1])} tile`))
         expect(other).toMatchObject({ spent: true })
         expect(other.refusal).toBeUndefined()
 
@@ -609,7 +591,7 @@ describe('R-3.9 Improve', () => {
         await pressTarget(session, target)
         expect(session.turn.flow?.popup?.anchor).toBe(target)
         // A feudum's guild gives no rank of its own: its die carries no badge.
-        expect(row(session.turn.flow?.popup?.choices, 'Monk').art).toEqual({
+        expect(rowLabelled(session.turn.flow?.popup?.choices, 'Monk').art).toEqual({
             kind: 'die',
             guild: 'monk'
         })
@@ -921,7 +903,10 @@ describe('R-3.11 Harvest', () => {
         expect(chipLabels(session, spaceTarget(spaceId))[0]).toMatch(/^\d+ goods$/)
         expect(session.turn.flow?.line).toBe('Pick a farm.')
         await pressTarget(session, spaceTarget(spaceId))
-        const favours = row(session.turn.flow?.popup?.choices, /^Favours: \d+ here, \d+ to you$/)
+        const favours = rowLabelled(
+            session.turn.flow?.popup?.choices,
+            /^Favours: \d+ here, \d+ to you$/
+        )
         expect(favours.shown).toMatch(/^\d+ here · \d+ to you$/)
         expect(favours.note).toEqual({ kind: 'cost', label: '2 beads turn to seals' })
         await pressPopup(session, /^Favours/)
@@ -1113,8 +1098,8 @@ describe('R-3.15 Repeat and Déjà Vu', () => {
         const replays = session.turnPanel?.replays
         assertExists(replays, 'Repeat offers its replays')
         expect(replays.map(({ label }) => label).sort()).toEqual(['Explore', 'Move'])
-        expect(row(replays, 'Move').note).toBeUndefined()
-        expect(row(replays, 'Explore').note).toEqual({
+        expect(rowLabelled(replays, 'Move').note).toBeUndefined()
+        expect(rowLabelled(replays, 'Explore').note).toEqual({
             kind: 'cost',
             label: 'Déjà Vu · 1 saltpeter'
         })
@@ -1124,13 +1109,13 @@ describe('R-3.15 Repeat and Déjà Vu', () => {
         const turn = await afterMoveAndExplore()
         const { session } = turn
         pickCard(session, 'repeat')
-        await session.pressTurnChoice(row(session.turnPanel?.replays, 'Move'))
+        await session.pressTurnChoice(rowLabelled(session.turnPanel?.replays, 'Move'))
         flushSync()
         expect(session.turn.mode).toBe(ActionType.Move)
         expect(session.turn.cardInput).toEqual({ asRepeat: 'repeat' })
 
         await session.undo()
-        await session.pressTurnChoice(row(session.turnPanel?.replays, 'Explore'))
+        await session.pressTurnChoice(rowLabelled(session.turnPanel?.replays, 'Explore'))
         flushSync()
         await session.sendTurnCard()
         await session.waitForVisibleTransitionSettled()
@@ -1290,7 +1275,7 @@ const FlowCases: readonly FlowCase[] = [
             ruleOutpost(state, seat)
         },
         reach: async (session) => {
-            await session.pressTurnChoice(row(session.turnPanel?.replays, 'Explore'))
+            await session.pressTurnChoice(rowLabelled(session.turnPanel?.replays, 'Explore'))
         },
         stages: ['replay']
     },

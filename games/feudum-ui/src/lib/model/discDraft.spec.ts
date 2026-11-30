@@ -1,6 +1,13 @@
-import { addPawn, holdWrit, setCarts, setMarket, setMaster } from '@tabletop/feudum/testing'
+import {
+    addPawn,
+    holdWrit,
+    setCarts,
+    setMarket,
+    setMaster,
+    shortenWritDeck
+} from '@tabletop/feudum/testing'
 import { flushSync } from 'svelte'
-import { ActionSource, assertExists, type GameAction } from '@tabletop/common'
+import { assertExists } from '@tabletop/common'
 import {
     ActionType,
     Goods,
@@ -18,9 +25,7 @@ import {
     fillBarrel,
     holdFood,
     seatedAtCards,
-    shortenWritDeck,
-    threePawns,
-    type SeatTable
+    threePawns
 } from '$lib/testing/followUpTable.js'
 import { guildTable } from '$lib/testing/guildTable.js'
 import { atPlayingCards, emptySpaces, giveGood, returnGoods } from '$lib/testing/turnTable.js'
@@ -37,6 +42,7 @@ import type { DraftChoice } from './deciderDraft.svelte.js'
 import { DiscStageOrder, type DiscValues } from './discDraft.svelte.js'
 import type { FeudumGameSession } from './session.svelte.js'
 import { StagedDraft } from './stagedDraft.svelte.js'
+import { lastByUser } from '$lib/testing/sessionSteps.js'
 
 const OutOfOrder = /does not exist in stage order/
 const Inland: SpaceId = 'space.desert.3'
@@ -57,10 +63,6 @@ afterEach(() => {
 function hold<T extends { readonly host: FeudumHost }>(table: T): T {
     host = table.host
     return table
-}
-
-function lastAction(table: SeatTable): GameAction | undefined {
-    return table.host.actions.findLast(({ source }) => source === ActionSource.User)
 }
 
 async function press(session: FeudumGameSession, choice: DraftChoice | undefined) {
@@ -192,12 +194,12 @@ describe('S31 R-3.7.5 The voyage disc', () => {
         expect(session.discPanel?.primary).toBeUndefined()
         expect(roleOf(session.boardOffer, voyageTarget(1))).toBe('lit')
         await press(session, session.discPanel?.place)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.PlaceDisc,
             place: true,
             metadata: { disc: 'voyage', space: 'track.voyage.1' }
         })
-        expect(lastAction(table)?.revealsInfo).toBeFalsy()
+        expect(lastByUser(table)?.revealsInfo).toBeFalsy()
         expect(session.gameState.voyageTrack[seat]).toBe('track.voyage.1')
         expect(session.discPanel).toBeUndefined()
     })
@@ -221,7 +223,7 @@ describe('S31 R-3.7.5 The voyage disc', () => {
 
         await session.sendFollowUp()
         await settled(session)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.PlaceDisc,
             place: true,
             revealsInfo: true,
@@ -245,7 +247,7 @@ describe('S31 R-3.7.5 The voyage disc', () => {
         expect(plain.session.discPanel?.line).toBe('To 3?')
         await plain.session.pressTurnTarget(voyageTarget(3))
         await settled(plain.session)
-        expect(lastAction(plain)).toMatchObject({
+        expect(lastByUser(plain)).toMatchObject({
             type: ActionType.PlaceDisc,
             place: true,
             metadata: { space: 'track.voyage.3' }
@@ -282,12 +284,12 @@ describe('S31 R-3.7.5 The voyage disc', () => {
         )
         expect(empty.session.discPanel?.line).toBe('To 2?')
         await press(empty.session, empty.session.discPanel?.place)
-        expect(lastAction(empty)).toMatchObject({
+        expect(lastByUser(empty)).toMatchObject({
             type: ActionType.PlaceDisc,
             place: true,
             metadata: { space: 'track.voyage.2', drawnCount: 0 }
         })
-        expect(lastAction(empty)?.revealsInfo).toBeFalsy()
+        expect(lastByUser(empty)?.revealsInfo).toBeFalsy()
     })
 
     it('R-3.7.5 Keep the disc sends on its press, draws nothing, and leaves the disc where it is', async () => {
@@ -295,8 +297,8 @@ describe('S31 R-3.7.5 The voyage disc', () => {
         const { session, seat } = table
         await press(session, session.discPanel?.keep)
         expect(session.discPanel).toBeUndefined()
-        expect(lastAction(table)).toMatchObject({ type: ActionType.PlaceDisc, place: false })
-        expect(lastAction(table)?.revealsInfo).toBeFalsy()
+        expect(lastByUser(table)).toMatchObject({ type: ActionType.PlaceDisc, place: false })
+        expect(lastByUser(table)?.revealsInfo).toBeFalsy()
         expect(session.gameState.voyageTrack[seat]).toBe('track.voyage.1')
     })
 })
@@ -314,7 +316,7 @@ describe('S49 R-4.7 The reeve offer', () => {
         expect(roleOf(session.boardOffer, guildTarget('merchant'))).toBe('lit')
         const score = session.gameState.getPlayerState(seat).score
         await press(session, session.discPanel?.place)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.PlaceDisc,
             place: true,
             metadata: { disc: 'reeve', guildId: 'merchant', reevePoints: 1 }
@@ -328,7 +330,7 @@ describe('S49 R-4.7 The reeve offer', () => {
         const { session, seat } = table
         const score = session.gameState.getPlayerState(seat).score
         await press(session, session.discPanel?.keep)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.PlaceDisc,
             place: false,
             metadata: { disc: 'reeve', guildId: 'merchant' }
@@ -369,7 +371,7 @@ describe('R-4.9-H1 The military service question', () => {
         })
         expect(roleOf(session.boardOffer, militaryTarget(1))).toBe('lit')
         await press(session, session.discPanel?.place)
-        expect(lastAction(table)).toMatchObject({
+        expect(lastByUser(table)).toMatchObject({
             type: ActionType.PlaceDisc,
             place: true,
             metadata: { disc: 'military', space: 'track.military.1' }
@@ -393,7 +395,7 @@ describe('R-4.9-H1 The military service question', () => {
     it('R-4.9-H1 Keep the disc leaves the space uncovered', async () => {
         const table = hold(await military())
         await press(table.session, table.session.discPanel?.keep)
-        expect(lastAction(table)).toMatchObject({ place: false, metadata: { disc: 'military' } })
+        expect(lastByUser(table)).toMatchObject({ place: false, metadata: { disc: 'military' } })
         expect(table.session.gameState.militaryService[table.seat]).toBeUndefined()
     })
 })
@@ -457,7 +459,7 @@ describe('DiscDraft minimum tests', () => {
         const { session } = table
         await press(session, session.discPanel?.place)
         await press(session, session.discPanel?.keep)
-        expect(lastAction(table)).toMatchObject({ type: ActionType.PlaceDisc, place: false })
+        expect(lastByUser(table)).toMatchObject({ type: ActionType.PlaceDisc, place: false })
         expect(session.gameState.voyageTrack[table.seat]).toBe('track.voyage.1')
     })
 

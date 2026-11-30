@@ -7,7 +7,7 @@ import type {
     PaintedFrame,
     WatchedReplay
 } from '../src/lib/testing/motionTablePage.js'
-import { settled } from './helpers.js'
+import { settled, openMotionTable } from './helpers.js'
 
 /** Board units, so a framed phone reads as the desk; the session specs prove plan and timing. */
 
@@ -45,19 +45,6 @@ test.afterEach(({ page }) => {
     expect(problems.get(page)).toEqual([])
 })
 
-async function openTable(page: Page, call: string) {
-    await page.goto('/')
-    await page.addScriptTag({
-        type: 'module',
-        content: `import * as tables from '/src/lib/testing/motionTablePage.ts'
-            await tables.${call}
-            document.body.dataset.benchTable = ''`
-    })
-    await page.waitForSelector('body[data-bench-table]', { timeout: 45_000 })
-    await settled(page)
-    await page.evaluate(() => document.fonts.ready)
-}
-
 type Placed = MotionFrame & Point
 
 const placed = (frames: readonly MotionFrame[]): Placed[] =>
@@ -91,7 +78,7 @@ test.describe('on the desk', () => {
     test('R-3.7.1 a live Move: the pawn walks its road, the table gated, and nothing left behind', async ({
         page
     }) => {
-        await openTable(page, 'openWalkTable()')
+        await openMotionTable(page, 'openWalkTable()')
         expect(await page.evaluate(() => window.motionTable.pressed())).toContain('Move')
         const sending = page.evaluate(() => window.motionTable.walk())
         await page.waitForTimeout(250)
@@ -116,7 +103,7 @@ test.describe('on the desk', () => {
     test('R-4.11.1, R-4.12 the round end: die and dawn on one gated stretch, the table given back', async ({
         page
     }) => {
-        await openTable(page, 'openRoundEndTable()')
+        await openMotionTable(page, 'openRoundEndTable()')
         const frames = await page.evaluate(() => window.motionTable.roundEnd())
         const die = frames.filter(({ tokens }) => tokens.includes('die-face'))
         expect(die.length).toBeGreaterThan(3)
@@ -135,7 +122,7 @@ test.describe('on the desk', () => {
 test('S64 R-3.7.1 a replayed turn walks a pawn its first Action brought on: no jump when it shows', async ({
     page
 }) => {
-    await openTable(page, 'openMigrateMoveTable()')
+    await openMotionTable(page, 'openMigrateMoveTable()')
     const frames = await page.evaluate(() => window.motionTable.replayPawn())
     const final = frames.at(-1)
     assertExists(final, 'The replay paints the pawn')
@@ -167,7 +154,7 @@ test('S65 R-3.7.1 reduced motion: the Move lands with no tween, and what the tab
 }) => {
     const walk = async (reducedMotion: 'reduce' | 'no-preference') => {
         await page.emulateMedia({ reducedMotion })
-        await openTable(page, 'openWalkTable()')
+        await openMotionTable(page, 'openWalkTable()')
         expect(await page.evaluate(() => window.motionTable.pressed())).toContain('Move')
         const frames = await page.evaluate(() => window.motionTable.walk())
         return {
@@ -203,7 +190,7 @@ test.describe('a framed phone', () => {
     test('R-3.7.1 the walk reads the same on the board, and the view is never moved by it', async ({
         page
     }) => {
-        await openTable(page, 'openWalkTable()')
+        await openMotionTable(page, 'openWalkTable()')
         expect(await page.evaluate(() => window.motionTable.pressed())).toContain('Move')
         await settled(page)
         const frames = await page.evaluate(() => window.motionTable.walk())
@@ -256,7 +243,7 @@ for (const side of [undefined, 'west'] as const) {
         await page.setViewportSize(
             side ? { width: 1440, height: 900 } : { width: 390, height: 844 }
         )
-        await openTable(page, `openGuildRepeatTable(${side ? `'${side}'` : ''})`)
+        await openMotionTable(page, `openGuildRepeatTable(${side ? `'${side}'` : ''})`)
         const watched = await page.evaluate(() => window.motionTable.replayTurn())
         const { order, seenIn, landing } = replayedSteps(watched)
         expect(order).toHaveLength(2)
@@ -275,7 +262,7 @@ test('S64 R-3.15, R-4.6.4 a replayed turn lifts the bead its first Action laid o
     page
 }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await openTable(page, `openBeadRepeatTable('east')`)
+    await openMotionTable(page, `openBeadRepeatTable('east')`)
     const watched = await page.evaluate(() => window.motionTable.replayTurn())
     const { order, seenIn, landing } = replayedSteps(watched)
     expect(order).toHaveLength(3)
@@ -299,7 +286,7 @@ test('S64 R-3.15, R-4.5.3 a replayed turn moves up the rank its first Action bro
     page
 }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await openTable(page, `openRankRepeatTable('west')`)
+    await openMotionTable(page, `openRankRepeatTable('west')`)
     const watched = await page.evaluate(() => window.motionTable.replayTurn())
     const { order, seenIn } = replayedSteps(watched)
     // The second Migrate slides the board's own piece, not a copy.

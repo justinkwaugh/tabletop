@@ -70,6 +70,7 @@ import {
     type PlanRow
 } from './boardPlan.js'
 import { laneOfRow } from '$lib/model/knightLanes.js'
+import { hydrated, anAction } from '$lib/testing/sessionSteps.js'
 
 /** Contract, Fast fallback: stated here apart from the plan's own constant, which it checks. */
 const ContractFastSeconds = 0.2
@@ -190,10 +191,6 @@ class BoardSurface implements MotionSurface {
     }
 }
 
-function hydrated(state: FeudumHost['state']) {
-    return new HydratedFeudumGameState(structuredClone(state))
-}
-
 let host: FeudumHost | undefined
 
 afterEach(() => {
@@ -241,16 +238,6 @@ function changeFrom(
     const to = hydrated(table.host.state)
     edit(to)
     return { from, to }
-}
-
-function anAction(playerId: string): GameAction {
-    return {
-        id: 'action',
-        gameId: 'game',
-        playerId,
-        type: ActionType.ForfeitCard,
-        source: ActionSource.User
-    }
 }
 
 function moved(playerId: string, fields: Pick<Move, 'steps' | 'metadata'> & Partial<Move>): Move {

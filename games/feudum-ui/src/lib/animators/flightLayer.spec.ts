@@ -2,7 +2,7 @@ import { addPawn, buildFeudum, holdWrit } from '@tabletop/feudum/testing'
 import { flushSync } from 'svelte'
 import { afterEach, beforeAll, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { AnimationContext } from '@tabletop/frontend-components'
-import { ActionSource, assertExists, type GameAction, type Point } from '@tabletop/common'
+import { assertExists, type GameAction, type Point } from '@tabletop/common'
 import {
     ActionType,
     Goods,
@@ -15,7 +15,6 @@ import {
     Seals,
     seatKnightRow,
     Spaces,
-    type FeudumGameState,
     type SealId,
     type WritId
 } from '@tabletop/feudum'
@@ -34,6 +33,7 @@ import {
 } from './flightPlan.js'
 import { guildPoint, planBoardMotion } from './boardPlan.js'
 import { guildSlot } from '$lib/utils/boardGeometry.js'
+import { hydrated, anAction } from '$lib/testing/sessionSteps.js'
 
 /** Contract, Fast fallback: stated here apart from the plan's own constant, which it checks. */
 const ContractFastSeconds = 0.2
@@ -49,10 +49,6 @@ beforeAll(() => {
     // The presenter plays real timelines: a spec need not wait as long as a player.
     new AnimationContext().actionTimeline.parent?.timeScale(40)
 })
-
-function hydrated(state: FeudumGameState): HydratedFeudumGameState {
-    return new HydratedFeudumGameState(structuredClone(state))
-}
 
 async function emptyTable() {
     const table = await atPlayingCards(['move'], { otherCards: ['move'] })
@@ -84,16 +80,6 @@ function changeFrom(
     const to = hydrated(table.host.state)
     edit(to)
     return { from, to, action, viewerId }
-}
-
-function anAction(playerId: string): GameAction {
-    return {
-        id: 'action',
-        gameId: 'game',
-        playerId,
-        type: ActionType.ForfeitCard,
-        source: ActionSource.User
-    }
 }
 
 function actionOf(

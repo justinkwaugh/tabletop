@@ -2,7 +2,7 @@ import { giveSeal, giveTile, holdWrit } from '@tabletop/feudum/testing'
 import { flushSync } from 'svelte'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ActionType, MachineState, placeMarker, playMandateOffers } from '@tabletop/feudum'
-import { ActionSource, assertExists, type GameAction } from '@tabletop/common'
+import { assertExists } from '@tabletop/common'
 import {
     blockOf,
     linesOf,
@@ -32,6 +32,7 @@ import { pawnTarget, spaceTarget, type BoardTarget } from './boardOffer.js'
 import { tileName } from './tileName.js'
 import { mandateChoiceLabel } from './writLabels.js'
 import type { FeudumGameSession } from './session.svelte.js'
+import { lastByUser } from '$lib/testing/sessionSteps.js'
 
 let host: FeudumHost | undefined
 
@@ -44,10 +45,6 @@ afterEach(() => {
     host?.close()
     host = undefined
 })
-
-function lastByUser(table: { host: FeudumHost }): GameAction | undefined {
-    return table.host.actions.findLast(({ source }) => source === ActionSource.User)
-}
 
 async function send(session: FeudumGameSession, label: string | RegExp) {
     await primaryNamed(session.actionPanel, label).send()

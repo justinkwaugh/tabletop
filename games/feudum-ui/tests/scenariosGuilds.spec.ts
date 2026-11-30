@@ -3,10 +3,10 @@ import { assertExists } from '@tabletop/common'
 import { boxOf } from './helpers.js'
 import { scenario, type ScenarioTable } from './scenarioTable.js'
 import { expectReplayLands, replayLast } from './replayWatch.js'
+import { bench } from './locators.js'
 
 const Desert3 = 'space:space.desert.3'
 
-const bench = (table: ScenarioTable) => table.page.locator('[data-bench]')
 const header = (table: ScenarioTable) => table.page.locator('[data-bench-header]')
 const result = (table: ScenarioTable) => table.page.locator('[data-bench-result]')
 /** In the panel at a desk, in the bench's footer on a phone (S68). */
@@ -84,7 +84,7 @@ scenario('S41 R-4.6.4 Merchant pull with count', 'guild-merchant-pull', async (t
     await pressBench(table, 'good:wood')
     const flights = await table.flightsOf(() => table.press(benchPrimary(table)))
     expect(flights).toContain('token: good')
-    await expect(bench(table)).toHaveCount(0)
+    await expect(bench(table.page)).toHaveCount(0)
     await expect(table.panel()).toContainText('Keep 1 of 2')
 })
 
@@ -95,7 +95,7 @@ scenario('S42 R-4.6.4, R-4.7-H1 Below threshold', 'guild-below-threshold', async
     await expect(result(table)).toHaveText('0 vp · no writ')
     await expect(benchPrimary(table)).toHaveText('Move 1 good')
     await table.press(benchPrimary(table))
-    await expect(bench(table)).toHaveCount(0)
+    await expect(bench(table.page)).toHaveCount(0)
     await expect(table.panel()).toContainText('Reeve in Merchant?')
 })
 
@@ -111,7 +111,7 @@ scenario(
         await expect(ghostsIn(table, 'knight')).toHaveCount(4)
         const flights = await table.flightsOf(() => table.press(benchPrimary(table)))
         expect(flights).toEqual(expect.arrayContaining(['token: good', 'token: marker']))
-        await expect(bench(table)).toHaveCount(0)
+        await expect(bench(table.page)).toHaveCount(0)
     }
 )
 
@@ -124,12 +124,12 @@ scenario('S44 R-4.6.3, R-4.2.4 Knight trade and tame', 'guild-knight-trade', asy
     )
     await table.press(take)
     await table.press(table.popupRowStarting('Tame the behemoth'))
-    await expect(bench(table)).toHaveCount(0)
+    await expect(bench(table.page)).toHaveCount(0)
     await expect(header(table)).toHaveText('Pick a space.')
     await expect(table.lit()).not.toHaveCount(0)
 
     await table.press(table.undo())
-    await expect(bench(table)).toBeVisible()
+    await expect(bench(table.page)).toBeVisible()
     await expect(table.popup()).toBeVisible()
     await table.press(table.popupRowStarting('Tame the behemoth'))
     const [deploy] = Object.keys(await table.litChips())
@@ -159,10 +159,9 @@ scenario('S45 R-4.6.5, R-5-H1 Noble pull picks', 'guild-noble-pull', async (tabl
     )
     const seals = ghostsIn(table, 'noble')
     await expect(seals).toHaveCount(2)
-    await expect(bench(table).locator('[data-bench-place="row:knight-row-1"]')).toHaveAttribute(
-        'data-bench-role',
-        'picked'
-    )
+    await expect(
+        bench(table.page).locator('[data-bench-place="row:knight-row-1"]')
+    ).toHaveAttribute('data-bench-role', 'picked')
     await expect(benchItem(table, 'row:knight-row-1')).toHaveCount(0)
     await expect(seals.getByRole('img', { name: "king's seal" })).toHaveCount(2)
     await expect(result(table)).toHaveText("3 vp · 2 writs, keep 1 · can't be undone")
@@ -173,7 +172,7 @@ scenario('S46 R-4.6.3 Monk trade', 'guild-monk-trade', async (table) => {
     const beads = await rosary()
     expect(beads).toBeGreaterThan(0)
     await openFunction(table, 'monk', 'Trade')
-    await expect(bench(table).locator('[data-bench-role="lit"]')).toHaveCount(2)
+    await expect(bench(table.page).locator('[data-bench-role="lit"]')).toHaveCount(2)
     await expect(benchPrimary(table)).toHaveText("Draw a bead · can't be undone")
     const flights = await table.flightsOf(() => table.press(benchPrimary(table)))
     expect(flights).toEqual(expect.arrayContaining(['seals: bead +2', 'seals: bead +5']))
@@ -189,7 +188,7 @@ scenario('S47 R-3.16.3 Feast', 'guild-feast', async (table) => {
     await table.press(table.row('Feast · 1 barrel sulfur'))
     await expect(table.popup().locator('[data-row]')).toContainText(['Ana · Merchant push'])
     await table.press(table.popupRowStarting('Ana · Merchant push'))
-    await expect(bench(table)).toContainText('Merchant push')
+    await expect(bench(table.page)).toContainText('Merchant push')
     await pressBench(table, 'good:food', 'good:food')
     await expect(result(table)).toContainText('+3 vp feast')
     await expect(table.page.locator('[data-bench-reeve]')).toHaveCount(0)

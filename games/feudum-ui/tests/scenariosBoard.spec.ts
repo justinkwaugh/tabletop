@@ -1,19 +1,16 @@
 import { expect, type Locator } from '@playwright/test'
 import { scenario, type ScenarioTable } from './scenarioTable.js'
 import { expectReplayLands, replayLast } from './replayWatch.js'
+import { enlarged, seatLayer, stepBack } from './locators.js'
 
 const Forest2 = 'space:space.forest.2'
 const Badlands1 = 'space:space.badlands.1'
 const Charter = 'writ.charter.central-kingdom'
 
-const enlarged = (table: ScenarioTable) => table.page.locator('[data-enlarged]')
 const stackLayer = (table: ScenarioTable) => table.page.locator('[data-table-layer="stack"]')
-const seatLayer = (table: ScenarioTable) => table.page.locator('[data-table-layer="seat"]')
 const bright = (table: ScenarioTable) => table.page.locator('[data-board-surface] [data-bright]')
 const trail = (table: ScenarioTable) => table.page.locator('[data-board-surface] [data-trail]')
 const handRows = (table: ScenarioTable) => table.panel().locator('[data-cards="hand"] [data-row]')
-const stepBack = (table: ScenarioTable) =>
-    table.page.locator('button[aria-label="step backwards"]:visible')
 
 /** What nothing but an Action changes: the seat's shown state, and the server's. */
 const untouched = (table: ScenarioTable) =>
@@ -27,9 +24,9 @@ const untouched = (table: ScenarioTable) =>
 
 async function expectEnlarges(table: ScenarioTable, target: Locator, kind: string) {
     await table.press(target)
-    await expect(enlarged(table)).toHaveAttribute('data-enlarged', kind)
+    await expect(enlarged(table.page)).toHaveAttribute('data-enlarged', kind)
     await table.page.keyboard.press('Escape')
-    await expect(enlarged(table)).toHaveCount(0)
+    await expect(enlarged(table.page)).toHaveCount(0)
 }
 
 async function openStack(table: ScenarioTable) {
@@ -101,9 +98,9 @@ scenario('S61 R-2.2, R-3.7.5 History View', 'voyage-repeat', async (table) => {
     await table.press(table.row('Place'))
 
     const line = table.page.locator('[data-history-description] [data-action-line]')
-    await table.press(stepBack(table))
+    await table.press(stepBack(table.page))
     await expect(line).toHaveAttribute('data-action-line', /^You took voyage space 1/)
-    await table.press(stepBack(table))
+    await table.press(stepBack(table.page))
     await expect(table.panel()).toHaveCount(0)
     await expect(table.lit()).toHaveCount(0)
     await expect(table.pick('voyage:1')).toHaveAttribute('data-pick-role', 'being-decided')
@@ -112,10 +109,10 @@ scenario('S61 R-2.2, R-3.7.5 History View', 'voyage-repeat', async (table) => {
     const before = await untouched(table)
     if (table.phone) {
         await table.press(table.page.locator('[data-seat-chip="p2"]'))
-        await expect(seatLayer(table)).toBeVisible()
+        await expect(seatLayer(table.page)).toBeVisible()
         await expectEnlarges(
             table,
-            seatLayer(table).locator('[data-enlarge="card back"]').first(),
+            seatLayer(table.page).locator('[data-enlarge="card back"]').first(),
             'card'
         )
     } else {
@@ -123,10 +120,10 @@ scenario('S61 R-2.2, R-3.7.5 History View', 'voyage-repeat', async (table) => {
         await table.openGuildSide('east')
         await expectEnlarges(table, table.page.locator('[data-enlarge="bead"]').first(), 'bead')
         await table.press(table.page.locator('[data-seat-column] [data-open-seat-of]').first())
-        await expect(seatLayer(table)).toBeVisible()
+        await expect(seatLayer(table.page)).toBeVisible()
     }
     await table.page.keyboard.press('Escape')
-    await expect(seatLayer(table)).toHaveCount(0)
+    await expect(seatLayer(table.page)).toHaveCount(0)
     expect(await untouched(table)).toBe(before)
     await expect(table.panel()).toHaveCount(0)
 })

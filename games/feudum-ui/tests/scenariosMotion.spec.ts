@@ -1,6 +1,7 @@
-import { expect } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { ActionType } from '@tabletop/feudum'
 import { scenario, type ScenarioTable } from './scenarioTable.js'
+import { stepBack } from './locators.js'
 
 const Badlands1 = 'space:space.badlands.1'
 const Pawn = 'pawn:p1:1'
@@ -154,10 +155,7 @@ async function stageMove(table: ScenarioTable, pilfer: boolean) {
     }
 }
 
-const stepBack = (table: ScenarioTable) =>
-    table.page.locator('button[aria-label="step backwards"]:visible')
-const stepForward = (table: ScenarioTable) =>
-    table.page.locator('button[aria-label="step forwards"]:visible')
+const stepForward = (page: Page) => page.locator('button[aria-label="step forwards"]:visible')
 const viewingHistory = (table: ScenarioTable) =>
     table.page.evaluate(() => window.feudumSession.isViewingHistory)
 
@@ -196,10 +194,10 @@ scenario(
 
         await stageMove(table, false)
         await table.press(table.primary())
-        const entered = await framesOf(table, () => table.press(stepBack(table)))
+        const entered = await framesOf(table, () => table.press(stepBack(table.page)))
         expect(motionSpan(entered)).toBeLessThanOrEqual(FastMs + FrameSlackMs)
         for (const step of [stepBack, stepForward]) {
-            const frames = await framesOf(table, () => table.press(step(table)))
+            const frames = await framesOf(table, () => table.press(step(table.page)))
             expect(frames.filter(inMotion).length).toBeGreaterThan(0)
             expect(motionSpan(frames)).toBeLessThanOrEqual(FastMs + FrameSlackMs)
             expect(frames.at(-1)?.hiddenSources).toBe(0)

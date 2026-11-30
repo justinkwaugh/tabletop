@@ -204,3 +204,52 @@ export async function zoomToLowerLeft(page: Page, zooms: number) {
     }
     await page.waitForTimeout(400)
 }
+
+export const Target = 44
+
+export async function reach(target: Locator) {
+    return target.evaluate((element, wanted) => {
+        const { x, y, width, height } = element.getBoundingClientRect()
+        const middle = { x: x + width / 2, y: y + height / 2 }
+        const inside = (px: number, py: number) => {
+            const hit = document.elementFromPoint(px, py)
+            return hit !== null && (hit === element || element.contains(hit))
+        }
+        const along = (step: (n: number) => [number, number]) => {
+            let n = 0
+            while (n < wanted && inside(...step(n + 1))) {
+                n += 1
+            }
+            return n
+        }
+        const across =
+            along((n) => [middle.x + n, middle.y]) + along((n) => [middle.x - n, middle.y])
+        const down = along((n) => [middle.x, middle.y + n]) + along((n) => [middle.x, middle.y - n])
+        return { across: across + 1, down: down + 1 }
+    }, Target)
+}
+
+export async function openBenchTable(page: Page, scene: string) {
+    await page.goto('/')
+    await page.addScriptTag({
+        type: 'module',
+        content: `import { openBenchTable } from '/src/lib/testing/benchTablePage.ts'
+            await openBenchTable('${scene}')
+            document.body.dataset.benchTable = ''`
+    })
+    await page.waitForSelector('body[data-bench-table]', { timeout: 45_000 })
+    await settled(page)
+}
+
+export async function openMotionTable(page: Page, call: string) {
+    await page.goto('/')
+    await page.addScriptTag({
+        type: 'module',
+        content: `import * as tables from '/src/lib/testing/motionTablePage.ts'
+            await tables.${call}
+            document.body.dataset.benchTable = ''`
+    })
+    await page.waitForSelector('body[data-bench-table]', { timeout: 45_000 })
+    await settled(page)
+    await page.evaluate(() => document.fonts.ready)
+}

@@ -2,9 +2,9 @@ import { expect } from '@playwright/test'
 import { ActionType, DiscardAnyTime } from '@tabletop/feudum'
 import { scenario, type ScenarioTable } from './scenarioTable.js'
 import { expectReplayLands, replayLast } from './replayWatch.js'
+import { enlarged } from './locators.js'
 
 const Charter = 'writ.charter.central-kingdom'
-const enlarged = (table: ScenarioTable) => table.page.locator('[data-enlarged]')
 
 async function logText(table: ScenarioTable): Promise<string> {
     await table.press(table.page.getByRole('tab', { name: 'History' }))
@@ -18,13 +18,13 @@ async function logText(table: ScenarioTable): Promise<string> {
 async function enlargedBy(table: ScenarioTable, target: string, panelOf: string) {
     const panel = await table.seatPanel(panelOf)
     await table.press(panel.locator(target).first())
-    await expect(enlarged(table)).toBeVisible()
+    await expect(enlarged(table.page)).toBeVisible()
     const shown = {
-        kind: await enlarged(table).getAttribute('data-enlarged'),
-        html: await enlarged(table).innerHTML()
+        kind: await enlarged(table.page).getAttribute('data-enlarged'),
+        html: await enlarged(table.page).innerHTML()
     }
     await table.page.keyboard.press('Escape')
-    await expect(enlarged(table)).toHaveCount(0)
+    await expect(enlarged(table.page)).toHaveCount(0)
     await table.closeSeatPanel()
     return shown
 }
@@ -111,10 +111,10 @@ scenario(
         await table.press(table.page.getByRole('button', { name: 'Writ reference', exact: true }))
         const layer = table.page.locator('[data-table-layer="writs"]')
         await table.press(layer.locator(`[data-reference-writ="${Charter}"] [data-enlarge]`))
-        await expect(enlarged(table)).toHaveAttribute('data-enlarged', 'writ')
+        await expect(enlarged(table.page)).toHaveAttribute('data-enlarged', 'writ')
         await expect(table.page.locator('[data-rules-note]')).not.toBeEmpty()
         await table.page.keyboard.press('Escape')
-        await expect(enlarged(table)).toHaveCount(0)
+        await expect(enlarged(table.page)).toHaveCount(0)
         await expect(layer).toBeVisible()
         await table.page.keyboard.press('Escape')
         await expect(layer).toHaveCount(0)

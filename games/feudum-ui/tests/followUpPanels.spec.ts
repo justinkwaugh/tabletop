@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './errorWatch.js'
 import { boxOf, settled, shot } from './helpers.js'
+import { panel, primary, bright } from './locators.js'
 
 /** What each panel says and sends is proved in the session specs. */
 
@@ -20,10 +21,6 @@ test.beforeEach(({ page }) => {
 test.afterEach(({ page }) => {
     expect(problems.get(page)).toEqual([])
 })
-
-const panel = (page: Page) => page.locator('[data-action-panel]')
-const primary = (page: Page) => panel(page).locator('[data-primary]')
-const lit = (page: Page) => page.locator('[data-bright]')
 
 async function openTable(page: Page, call: string) {
     await page.goto('/')
@@ -166,7 +163,7 @@ test('S53 nourish: the order row, the picker, and a feed brightens its pawn', as
     await expect(send.locator('[data-primary]')).toHaveText('Feed 2 · leave 1')
     await expect(panel(page).locator('[data-nourish-pawn] [data-pawn-cube]')).toHaveCount(3)
     await panel(page).getByRole('button', { name: 'Unfed' }).first().hover()
-    await expect(lit(page).first()).toBeAttached()
+    await expect(bright(page).first()).toBeAttached()
     await shot(page, 'S53-nourish')
     await openTable(page, `openNourishTable('other')`)
     await expect(panel(page).locator('[data-order-row="nourish"]')).toBeVisible()
@@ -222,7 +219,7 @@ test('S55 landscapes: the order row, each filled space, and a row brightens it',
         .getByRole('button', { name: /^collect/ })
         .first()
         .hover()
-    await expect(lit(page).first()).toBeAttached()
+    await expect(bright(page).first()).toBeAttached()
     await shot(page, 'S55-landscapes')
     await openTable(page, `openLandscapesTable('other')`)
     await expect(panel(page).locator('[data-waiting]')).toHaveText(/^Waiting on Player \d\.$/)

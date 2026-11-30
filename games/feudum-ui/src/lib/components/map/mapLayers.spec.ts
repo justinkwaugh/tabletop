@@ -23,6 +23,8 @@ import { pawnTarget, spaceTarget, type BoardTarget } from '$lib/model/boardOffer
 import { spaceLabel } from '$lib/model/cardFlows.js'
 import MapLayers from './MapLayers.svelte'
 import { assertExists } from '@tabletop/common'
+import { count, pieceMarkup } from '$lib/testing/markupReads.js'
+import { anasPaintOf as paintOf } from '$lib/testing/fakePaint.js'
 
 const folder = vi.hoisted(() => {
     const files: Record<string, string> = {}
@@ -34,13 +36,6 @@ vi.mock('$lib/art/suppliedFiles.js', () => ({
     }
 }))
 
-const paintOf = (playerId: string) => ({
-    fill: `seat-${playerId}`,
-    ink: 'var(--feudum-text)',
-    edge: 'var(--feudum-map-ink)',
-    owner: "Ana's"
-})
-
 function markup(state: TurnTable['host']['state'], chrome?: BoardChrome) {
     return render(MapLayers, {
         props: {
@@ -49,17 +44,6 @@ function markup(state: TurnTable['host']['state'], chrome?: BoardChrome) {
             ...(chrome ? { chrome } : {})
         }
     }).body
-}
-
-function pieceMarkup(html: string, piece: string) {
-    const start = html.indexOf(`data-world="${piece}"`)
-    expect(start, piece).toBeGreaterThan(-1)
-    const end = html.indexOf('data-world=', start + 1)
-    return html.slice(start, end === -1 ? undefined : end)
-}
-
-function count(html: string, text: string) {
-    return html.split(text).length - 1
 }
 
 function bareSpace(state: HydratedFeudumGameState): SpaceId {

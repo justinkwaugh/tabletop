@@ -28,6 +28,8 @@ import { atPlayingCards } from '$lib/testing/turnTable.js'
 import { GuildAreaWidth } from '$lib/utils/boardGeometry.js'
 import GuildArea from './GuildArea.svelte'
 import GuildAreas from './GuildAreas.svelte'
+import { count } from '$lib/testing/markupReads.js'
+import { anasPaintOf as paintOf, colourPaintOf } from '$lib/testing/fakePaint.js'
 
 const folder = vi.hoisted(() => {
     const files: Record<string, string> = {}
@@ -43,19 +45,6 @@ beforeEach(() => {
     folder.files = {}
 })
 
-const paintOf = (playerId: string) => ({
-    fill: `seat-${playerId}`,
-    ink: 'var(--feudum-text)',
-    edge: 'var(--feudum-map-ink)',
-    owner: "Ana's"
-})
-const colourPaintOf = (colour: string) => ({
-    fill: `colour-${colour}`,
-    ink: 'var(--feudum-text)',
-    edge: 'var(--feudum-map-ink)',
-    owner: colour
-})
-
 async function table(numPlayers = 3) {
     const { host } = await atPlayingCards(['explore'], {}, numPlayers)
     return new HydratedFeudumGameState(structuredClone(host.state))
@@ -65,10 +54,6 @@ function area(guild: GuildId, state: HydratedFeudumGameState, width?: number) {
     return render(GuildArea, {
         props: { guild, state, paintOf, colourPaintOf, ...(width ? { width } : {}) }
     }).body
-}
-
-function count(html: string, text: string) {
-    return html.split(text).length - 1
 }
 
 const sealOf = (index: number) => Seals[index].id

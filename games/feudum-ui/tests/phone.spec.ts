@@ -11,9 +11,13 @@ import {
     scoreSpacesCovered,
     settled,
     shot,
-    zoomToLowerLeft
+    zoomToLowerLeft,
+    reach,
+    Target,
+    openBenchTable
 } from './helpers.js'
 import { openFixture, ScenarioTable } from './scenarioTable.js'
+import { panel, lit, popup, undo, surface, seatLayer } from './locators.js'
 
 /** The focus model's rules are proved in its own spec; these prove they reach the board. */
 
@@ -36,7 +40,6 @@ test.afterEach(({ page }) => {
 
 const Upright = { width: 375, height: 812 }
 const Sideways = { width: 812, height: 375 }
-const Target = 44
 const BoardWidth = 2500
 
 /** The harness's toolbar runs past a phone's width; the browser would zoom out to show it. */
@@ -58,16 +61,11 @@ function zoomOf(node: Locator, includeOwnZoom = false): Promise<number> {
     }, includeOwnZoom)
 }
 
-const panel = (page: Page) => page.locator('[data-action-panel]')
 const cap = (page: Page) => page.locator('[data-action-cap]')
 const stack = (page: Page) => page.locator('.game-stack')
 const boardView = (page: Page) => page.locator('[data-board-view]')
-const surface = (page: Page) => page.locator('[data-board-surface]')
 const chip = (page: Page, area: string) => page.locator(`[data-focus-chip="${area}"]`)
 const seatChips = (page: Page) => page.locator('[data-seat-strip] [data-seat-chip]')
-const seatLayer = (page: Page) => page.locator('[data-table-layer="seat"]')
-const lit = (page: Page) => page.locator('[data-pick-role="lit"]')
-const popup = (page: Page) => page.locator('[data-board-popup]')
 
 async function boardScale(page: Page) {
     return (await boxOf(surface(page))).width / BoardWidth
@@ -88,28 +86,6 @@ async function boardAtRest(page: Page) {
         .toBe(true)
 }
 
-async function reach(target: Locator) {
-    return target.evaluate((element, wanted) => {
-        const { x, y, width, height } = element.getBoundingClientRect()
-        const middle = { x: x + width / 2, y: y + height / 2 }
-        const inside = (px: number, py: number) => {
-            const hit = document.elementFromPoint(px, py)
-            return hit !== null && (hit === element || element.contains(hit))
-        }
-        const along = (step: (n: number) => [number, number]) => {
-            let n = 0
-            while (n < wanted && inside(...step(n + 1))) {
-                n += 1
-            }
-            return n
-        }
-        const across =
-            along((n) => [middle.x + n, middle.y]) + along((n) => [middle.x - n, middle.y])
-        const down = along((n) => [middle.x, middle.y + n]) + along((n) => [middle.x, middle.y - n])
-        return { across: across + 1, down: down + 1 }
-    }, Target)
-}
-
 async function expectTarget(target: Locator) {
     const { across, down } = await reach(target)
     expect(across).toBeGreaterThanOrEqual(Target)
@@ -125,18 +101,6 @@ async function expectNoSidewaysScroll(page: Page) {
     for (const over of sizes) {
         expect(over).toBeLessThanOrEqual(0)
     }
-}
-
-async function openBench(page: Page, scene: string) {
-    await page.goto('/')
-    await page.addScriptTag({
-        type: 'module',
-        content: `import { openBenchTable } from '/src/lib/testing/benchTablePage.ts'
-            await openBenchTable('${scene}')
-            document.body.dataset.benchTable = ''`
-    })
-    await page.waitForSelector('body[data-bench-table]', { timeout: 45_000 })
-    await settled(page)
 }
 
 async function openFollowUp(page: Page, call: string) {
@@ -161,7 +125,7 @@ async function pressGuildCard(page: Page) {
 }
 
 async function openFunction(page: Page, scene: string, guild: string, fn: RegExp) {
-    await openBench(page, scene)
+    await openBenchTable(page, scene)
     await pressGuildCard(page)
     if ((await popup(page).count()) === 0) {
         await pressGuildArea(page, guild)
@@ -214,7 +178,6 @@ async function pressMove(page: Page) {
     await boardAtRest(page)
 }
 
-const undo = (page: Page) => page.getByRole('button', { name: 'Undo', exact: true })
 const boardGuild = (page: Page, guild: string) => surface(page).locator(`[data-guild="${guild}"]`)
 
 test.describe('held upright', () => {
@@ -394,7 +357,7 @@ test.describe('held upright', () => {
     test('S67 R-3.16 a guild pick frames the West, and the East chip carries a lit dot', async ({
         page
     }) => {
-        await openBench(page, 'guildPick')
+        await openBenchTable(page, 'guildPick')
         await pressGuildCard(page)
         await expect(chip(page, 'west')).toHaveAttribute('aria-pressed', 'true')
         await expect(chip(page, 'east').locator('[data-lit-dot]')).toHaveCount(1)

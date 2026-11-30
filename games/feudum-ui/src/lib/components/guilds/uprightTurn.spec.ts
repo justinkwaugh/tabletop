@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { render } from 'svelte/server'
 import { describe, expect, it } from 'vitest'
-import { GuildIds, HydratedFeudumGameState, type GuildId } from '@tabletop/feudum'
+import { GuildIds, type GuildId } from '@tabletop/feudum'
 import UprightGuild from '$lib/components/bench/UprightGuild.svelte'
 import type { EnlargedFace } from '$lib/model/tableLayers.svelte.js'
 import EnlargedOnTable from '$lib/testing/EnlargedOnTable.svelte'
-import { atPlayingCards } from '$lib/testing/turnTable.js'
+import { stateAtCards } from '$lib/testing/sessionSteps.js'
 
 const paint = {
     fill: '#336699',
@@ -23,11 +23,6 @@ const Upright: Record<GuildId, string> = {
     knight: 'rotate(-90deg)',
     noble: 'rotate(-90deg)',
     monk: 'rotate(-90deg)'
-}
-
-async function stateAtCards() {
-    const { host } = await atPlayingCards(['explore'])
-    return new HydratedFeudumGameState(structuredClone(host.state))
 }
 
 function transformOf(markup: string, attribute: string): string | undefined {

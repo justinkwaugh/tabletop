@@ -11,9 +11,10 @@ import {
     writDeckCount
 } from '@tabletop/feudum'
 import { writName } from '$lib/model/writLabels.js'
-import { atPlayingCards } from '$lib/testing/turnTable.js'
 import { PrintedColours } from '$lib/utils/boardGeometry.js'
 import SupplyCard from './table/SupplyCard.svelte'
+import { stateAtCards } from '$lib/testing/sessionSteps.js'
+import { paintOf, colourPaintOf } from '$lib/testing/fakePaint.js'
 
 const folder = vi.hoisted(() => ({ files: {} as Record<string, string> }))
 vi.mock('$lib/art/suppliedFiles.js', () => ({
@@ -21,24 +22,6 @@ vi.mock('$lib/art/suppliedFiles.js', () => ({
         return folder.files
     }
 }))
-
-const paintOf = (playerId: string) => ({
-    fill: `seat-${playerId}`,
-    ink: 'var(--feudum-text)',
-    edge: 'var(--feudum-map-ink)',
-    owner: `${playerId}'s`
-})
-const colourPaintOf = (colour: string) => ({
-    fill: `colour-${colour}`,
-    ink: 'var(--feudum-text)',
-    edge: 'var(--feudum-map-ink)',
-    owner: colour
-})
-
-async function table() {
-    const { host } = await atPlayingCards(['explore'])
-    return new HydratedFeudumGameState(structuredClone(host.state))
-}
 
 const card = (state: HydratedFeudumGameState, openWrits?: () => void) =>
     render(SupplyCard, {
@@ -63,7 +46,7 @@ const counted = (html: string, kind: string) =>
 
 describe('Contract, Supply: the general supply in one grouped card (R-5.1, R-4.4, R-1.4.2)', () => {
     it('is one labelled card, its groups named in order', async () => {
-        const html = card(await table())
+        const html = card(await stateAtCards())
         expect(html).toContain('aria-label="General supply"')
         const names = [
             'Writ deck',
@@ -82,12 +65,12 @@ describe('Contract, Supply: the general supply in one grouped card (R-5.1, R-4.4
     })
 
     it('R-5.1 counts the deck from state', async () => {
-        const state = await table()
+        const state = await stateAtCards()
         expect(counted(group(card(state), 'Writ deck'), 'deck')).toBe(`${writDeckCount(state)}`)
     })
 
     it('R-5.1, R-4.4.1, R-4.4.2 the deck is its count on one line: nothing of what lies in it', async () => {
-        const state = await table()
+        const state = await stateAtCards()
         const [a] = state.players
         const [seenWrit, knownWrit] = RoyalWrits
         state.publicDeckWrits = [{ slot: 0, writId: seenWrit.id }]
@@ -104,7 +87,7 @@ describe('Contract, Supply: the general supply in one grouped card (R-5.1, R-4.4
     })
 
     it('R-5.1 opens the writ reference from the writ group, where the table offers it', async () => {
-        const state = await table()
+        const state = await stateAtCards()
         expect(card(state)).not.toContain('data-open-writ-reference')
         const html = group(
             card(state, () => {}),
@@ -114,7 +97,7 @@ describe('Contract, Supply: the general supply in one grouped card (R-5.1, R-4.4
     })
 
     it('R-5.4-H1 counts the haversack by good, each drawn and named', async () => {
-        const state = await table()
+        const state = await stateAtCards()
         const html = group(card(state), 'Haversack')
         for (const good of Goods) {
             expect(counted(html, `haversack-${good}`)).toBe(`${state.supply.haversack[good]}`)
@@ -123,7 +106,7 @@ describe('Contract, Supply: the general supply in one grouped card (R-5.1, R-4.4
     })
 
     it('R-1.4.2, R-1.1-H1 counts the seals, vessels, targets, shillings and location discs', async () => {
-        const state = await table()
+        const state = await stateAtCards()
         const html = card(state)
         expect(counted(group(html, "King's seals"), 'seals')).toBe(`${state.supply.sealPileCount}`)
         expect(counted(group(html, 'Targets'), 'targets')).toBe(`${state.supply.targets}`)
@@ -139,7 +122,7 @@ describe('Contract, Supply: the general supply in one grouped card (R-5.1, R-4.4
     })
 
     it("R-1.4.2 counts influence by seat and dummy colour, a seat's named by seat", async () => {
-        const state = await table()
+        const state = await stateAtCards()
         const html = group(card(state), 'Influence markers')
         const dummyRows = knightRows(state).flatMap(({ rowId, row }) =>
             'dummy' in row.owner ? [rowId] : []
@@ -167,7 +150,7 @@ describe('Contract, Supply: the general supply in one grouped card (R-5.1, R-4.4
     })
 
     it("R-3.2 shows the start-player marker on the turn order's first seat", async () => {
-        const state = await table()
+        const state = await stateAtCards()
         const html = group(card(state), 'Start player')
         expect(html).toContain(`data-start-player="${state.startingPlayerId}"`)
         expect(html).toContain(`seat-${state.startingPlayerId}`)

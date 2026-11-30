@@ -7,15 +7,12 @@ import { emptySpace, giveBead } from '$lib/testing/turnTable.js'
 import { fillBarrel } from '$lib/testing/followUpTable.js'
 import { seatPanelOf } from './seatPanel.js'
 import { pawnsNoteOf, seatLinesOf, serviceShieldOf } from './seatLines.js'
+import { nameOf } from '$lib/testing/fakePaint.js'
 
 /** Contract, Seat panel */
 
 const Owner = 'p2'
 const Other = 'p1'
-
-function nameOf(playerId: string): string {
-    return `Name of ${playerId}`
-}
 
 function table(edit: (state: HydratedFeudumGameState) => void = () => {}): HydratedFeudumGameState {
     const host = new FeudumHost(4)

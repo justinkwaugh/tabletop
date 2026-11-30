@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { render } from 'svelte/server'
 import { describe, expect, it, vi } from 'vitest'
-import { GuildById, GuildIds, HydratedFeudumGameState, RoyalWrits } from '@tabletop/feudum'
+import { GuildById, GuildIds, RoyalWrits } from '@tabletop/feudum'
 import GuildAreas from '$lib/components/guilds/GuildAreas.svelte'
 import { PlainChrome, type BoardChrome } from '$lib/model/boardChrome.js'
 import { guildTarget } from '$lib/model/boardOffer.js'
@@ -9,9 +9,9 @@ import { RulesNotes } from '$lib/model/rulesText.js'
 import type { EnlargedFace } from '$lib/model/tableLayers.svelte.js'
 import EnlargedOnTable from '$lib/testing/EnlargedOnTable.svelte'
 import GuildAreasOnTable from '$lib/testing/GuildAreasOnTable.svelte'
-import { atPlayingCards } from '$lib/testing/turnTable.js'
 import EnlargedLayer from './EnlargedLayer.svelte'
 import { assertExists } from '@tabletop/common'
+import { stateAtCards } from '$lib/testing/sessionSteps.js'
 
 const paint = {
     fill: '#336699',
@@ -82,11 +82,6 @@ describe('The rules beside the enlarged piece (contract: Card preview)', () => {
 
 describe('Guild areas enlarge (contract: Card preview)', () => {
     const paintOf = () => paint
-
-    async function stateAtCards() {
-        const { host } = await atPlayingCards(['explore'])
-        return new HydratedFeudumGameState(structuredClone(host.state))
-    }
 
     it('R-1.3 on a table each guild area is a press that enlarges it; alone, a plain area', async () => {
         const state = await stateAtCards()

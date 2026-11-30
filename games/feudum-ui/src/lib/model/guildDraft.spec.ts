@@ -15,7 +15,7 @@ import {
     StandingSpace
 } from '@tabletop/feudum/testing'
 import { flushSync } from 'svelte'
-import { assertExists, type GameAction } from '@tabletop/common'
+import { assertExists } from '@tabletop/common'
 import {
     ActionType,
     KnightRowIds,
@@ -43,6 +43,7 @@ import type { PanelChoice } from './cardFlows.js'
 import { GuildStageOrder, type GuildDraftValues } from './guildDraft.svelte.js'
 import type { FeudumGameSession } from './session.svelte.js'
 import { StagedDraft } from './stagedDraft.svelte.js'
+import { undo, allSentBy, pressChoice } from '$lib/testing/sessionSteps.js'
 
 const R1C1 = 'guild.noble.scroll.r1c1'
 const R1C2 = 'guild.noble.scroll.r1c2'
@@ -69,29 +70,14 @@ async function table(arrange: GuildArrange): Promise<GuildTable> {
     return turn
 }
 
-function sentBy({ host: tableHost, seat }: GuildTable): readonly GameAction[] {
-    return tableHost.sent.get(seat) ?? []
-}
-
 function pickCard(session: FeudumGameSession): void {
     session.pressTurnCard('guild')
     flushSync()
 }
 
-async function pressChoice(session: FeudumGameSession, choice: PanelChoice): Promise<void> {
-    await session.pressTurnChoice(choice)
-    flushSync()
-    await settled(session)
-}
-
 async function pressTarget(session: FeudumGameSession, target: BoardTarget): Promise<void> {
     await session.pressTurnTarget(target)
     flushSync()
-    await settled(session)
-}
-
-async function undo(session: FeudumGameSession): Promise<void> {
-    await session.undo()
     await settled(session)
 }
 
@@ -371,7 +357,7 @@ async function atBench(family: Family) {
 }
 
 async function finish(turn: GuildTable): Promise<void> {
-    if (sentBy(turn).length === 0) {
+    if (allSentBy(turn).length === 0) {
         expect(turn.session.guildPanel?.primary?.enabled).toBe(true)
         await turn.session.sendTurnCard()
         await settled(turn.session)
@@ -408,7 +394,7 @@ describe.each(Families.map((family) => [familyName(family), family] as const))(
             expect(session.guild.value('take')).toBeUndefined()
             expect(session.guild.value('farm')).toBeUndefined()
             expect(session.guild.value('fn')).toBe(firstPress.length > 0 ? fn : undefined)
-            expect(sentBy(turn)).toEqual([])
+            expect(allSentBy(turn)).toEqual([])
             expect(session.turn.value('card')).toBe('guild')
         })
 
@@ -424,7 +410,7 @@ describe.each(Families.map((family) => [familyName(family), family] as const))(
             await undo(session)
             expect(session.turn.value('card')).toBeUndefined()
             expect(session.guildPanel).toBeUndefined()
-            expect(sentBy(turn)).toEqual([])
+            expect(allSentBy(turn)).toEqual([])
         })
 
         it('4 a stage the order lacks throws', () => {
@@ -443,14 +429,14 @@ describe.each(Families.map((family) => [familyName(family), family] as const))(
             pickCard(session)
             expect(session.guild.selection).toEqual({})
             expect(session.guildPanel).toBeUndefined()
-            expect(sentBy(turn)).toEqual([])
+            expect(allSentBy(turn)).toEqual([])
         })
 
         it('sends what was staged, by the logic’s own check', async () => {
             const turn = await atBench(family)
             await pressAll(turn.session, presses)
             await finish(turn)
-            const [sent] = sentBy(turn)
+            const [sent] = allSentBy(turn)
             expect(sent).toMatchObject({
                 type: ActionType.GuildAction,
                 guildId,
@@ -634,7 +620,7 @@ describe('S41 R-4.6.4 a Merchant pull with both counts', () => {
     it('R-X.2 it reveals writs, so it waits for the primary; Undo takes back the last good', async () => {
         const turn = await pulled()
         const { session } = turn
-        expect(sentBy(turn)).toEqual([])
+        expect(allSentBy(turn)).toEqual([])
         await undo(session)
         expect(session.guild.value('picks')).toEqual([
             { kind: 'good', good: 'iron' },
@@ -643,11 +629,11 @@ describe('S41 R-4.6.4 a Merchant pull with both counts', () => {
         await pressItem(session, 'good:wood')
         await session.sendTurnCard()
         await settled(session)
-        expect(sentBy(turn)[0]).toMatchObject({
+        expect(allSentBy(turn)[0]).toMatchObject({
             type: ActionType.GuildAction,
             params: { goods: ['iron', 'iron', 'wood'] }
         })
-        expect(sentBy(turn)[0]).not.toHaveProperty('params.count')
+        expect(allSentBy(turn)[0]).not.toHaveProperty('params.count')
     })
 })
 
@@ -672,7 +658,7 @@ describe('S41 R-4.6.5 a Farmer push and a Knight push set their count', () => {
 
         await session.sendTurnCard()
         await settled(session)
-        expect(sentBy(turn)[0]).toMatchObject({ params: { count: 'rows' } })
+        expect(allSentBy(turn)[0]).toMatchObject({ params: { count: 'rows' } })
     })
 })
 
@@ -736,7 +722,7 @@ describe('S42 R-4.6.4 a pull that completes nothing', () => {
         expect(count).toBeUndefined()
         await turn.session.sendTurnCard()
         await settled(turn.session)
-        expect(sentBy(turn)).toHaveLength(1)
+        expect(allSentBy(turn)).toHaveLength(1)
     })
 })
 
@@ -807,7 +793,7 @@ describe('S44 R-4.6.3, R-4.2.4 a Knight trade that tames', () => {
         const [spaceId] = deploy
         assertExists(spaceId, 'A space is ruled')
         await pressTarget(session, spaceTarget(spaceId))
-        expect(sentBy(turn)[0]).toMatchObject({
+        expect(allSentBy(turn)[0]).toMatchObject({
             guildId: 'knight',
             fn: 'trade',
             params: { monster: 'behemoth', deploySpaceId: spaceId }
@@ -831,7 +817,7 @@ describe('S44 R-4.6.3, R-4.2.4 a Knight trade that tames', () => {
         const turn = await row4()
         await pressItem(turn.session, 'row:seat')
         await pressChoice(turn.session, popupRow(turn.session, /^No$/))
-        const [sent] = sentBy(turn)
+        const [sent] = allSentBy(turn)
         expect(sent).toMatchObject({ guildId: 'knight', fn: 'trade', params: {} })
         expect(sent).not.toHaveProperty('params.monster')
     })
@@ -913,10 +899,10 @@ describe('S46 R-4.6.3, R-4.6-H2 a draw of two beads', () => {
             ['Bead 2', 'lit']
         ])
         expect(bench.primary).toEqual({ label: "Draw a bead · can't be undone", enabled: true })
-        expect(sentBy(turn)).toEqual([])
+        expect(allSentBy(turn)).toEqual([])
         await session.sendTurnCard()
         await settled(session)
-        expect(sentBy(turn)[0]).toMatchObject({ guildId: 'monk', fn: 'trade' })
+        expect(allSentBy(turn)[0]).toMatchObject({ guildId: 'monk', fn: 'trade' })
     })
 })
 
@@ -981,7 +967,7 @@ describe('S47 R-3.16.3 a Feast', () => {
         expect(result?.reeve).toBeUndefined()
         await session.sendTurnCard()
         await settled(session)
-        expect(sentBy(turn)[0]).toMatchObject({
+        expect(allSentBy(turn)[0]).toMatchObject({
             type: ActionType.Feast,
             spaceId: StandingSpace,
             opponentId: other,
@@ -1018,7 +1004,7 @@ describe('S47 R-3.16.3 a Feast', () => {
         await undo(session)
         expect(session.guild.value('feastOf')).toBeUndefined()
         expect(session.guild.value('feastSpace')).toBe(StandingSpace)
-        expect(sentBy(turn)).toEqual([])
+        expect(allSentBy(turn)).toEqual([])
     })
 
     it('3 R-3.16.3 Undo with only an auto space goes on to the card’s mode', async () => {
@@ -1031,7 +1017,7 @@ describe('S47 R-3.16.3 a Feast', () => {
         await undo(session)
         expect(session.turn.mode).toBeUndefined()
         expect(session.guildPanel).toBeUndefined()
-        expect(sentBy(turn)).toEqual([])
+        expect(allSentBy(turn)).toEqual([])
     })
 
     it('4 R-3.16.3 a stage the order lacks throws', () => {
@@ -1049,7 +1035,7 @@ describe('S47 R-3.16.3 a Feast', () => {
         pickCard(session)
         expect(session.guild.selection).toEqual({})
         expect(session.guildPanel).toBeUndefined()
-        expect(sentBy(turn)).toEqual([])
+        expect(allSentBy(turn)).toEqual([])
     })
 
     it('a lone space reads through as auto, and its popup still asks', async () => {
@@ -1132,11 +1118,11 @@ describe('R-3.16 pick conventions: a lone choice and its send', () => {
         expect(session.guild.entry('guild')).toEqual({ value: 'alchemist', source: 'auto' })
         await pressChoice(session, popupRow(session, /^Trade/))
         await pressItem(session, 'vessel:ship')
-        expect(sentBy(turn)).toEqual([])
+        expect(allSentBy(turn)).toEqual([])
         expect(session.guildPanel?.primary).toEqual({ label: 'Buy a vessel', enabled: true })
         await session.sendTurnCard()
         await settled(session)
-        expect(sentBy(turn)).toHaveLength(1)
+        expect(allSentBy(turn)).toHaveLength(1)
     })
 
     it('several guilds lit: the finishing press sends', async () => {
@@ -1147,7 +1133,7 @@ describe('R-3.16 pick conventions: a lone choice and its send', () => {
         })
         await openFunction(turn.session, 'alchemist', 'trade')
         await pressItem(turn.session, 'vessel:ship')
-        expect(sentBy(turn)[0]).toMatchObject({ params: { vesselType: 'ship' } })
+        expect(allSentBy(turn)[0]).toMatchObject({ params: { vesselType: 'ship' } })
     })
 
     it('a press on a picked vessel takes it back', async () => {
@@ -1196,7 +1182,7 @@ describe('R-X.1 who has it (contract: Coexistence and precedence)', () => {
         expect(session.guild.selection).toEqual({})
         await session.pressTurnTarget(guildTarget('merchant'))
         await session.sendTurnCard()
-        expect(sentBy(turn)).toEqual([])
+        expect(allSentBy(turn)).toEqual([])
         session.history.goToEnd()
         await settled(session)
         expect(session.guild.value('picks') ?? []).toEqual([])

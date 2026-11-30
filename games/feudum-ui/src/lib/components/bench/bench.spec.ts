@@ -15,16 +15,16 @@ import {
     guildBenchSource,
     knightRowPlace,
     type BenchOffer,
-    type BenchPick,
     type BenchPresser,
-    type BenchSeat,
     type BenchStages
 } from '$lib/model/benchOffer.js'
 import { benchViewOf } from '$lib/model/benchView.js'
 import { BenchScenes, FeastSpace, R1C1, type BenchSceneName } from '$lib/testing/benchScenes.js'
 import BenchOnTable from '$lib/testing/BenchOnTable.svelte'
-import { guildTable, type GuildTable } from '$lib/testing/guildTable.js'
+import { guildTable, type GuildTable, benchSeatOf, benchGoods } from '$lib/testing/guildTable.js'
 import { BenchAreaWidth } from '$lib/utils/boardGeometry.js'
+import { count } from '$lib/testing/markupReads.js'
+import { anasPaintOf as paintOf, colourPaintOf } from '$lib/testing/fakePaint.js'
 
 const noop = () => {}
 const pressed: BenchPresser = {
@@ -38,28 +38,6 @@ const pressed: BenchPresser = {
     count: noop
 }
 
-const paintOf = (playerId: string) => ({
-    fill: `seat-${playerId}`,
-    ink: 'var(--feudum-text)',
-    edge: 'var(--feudum-map-ink)',
-    owner: "Ana's"
-})
-const colourPaintOf = (colour: string) => ({
-    fill: `colour-${colour}`,
-    ink: 'var(--feudum-text)',
-    edge: 'var(--feudum-map-ink)',
-    owner: colour
-})
-
-function seatOf({ session, seat }: GuildTable): BenchSeat {
-    return {
-        state: session.gameState,
-        playerId: seat,
-        nameOf: (id) => session.getPlayerName(id),
-        input: {}
-    }
-}
-
 async function offered(
     name: BenchSceneName,
     guild: GuildId,
@@ -68,7 +46,7 @@ async function offered(
 ) {
     const scene = BenchScenes[name]
     const turn = await guildTable(scene.arrange)
-    const seat = seatOf(turn)
+    const seat = benchSeatOf(turn)
     return { turn, bench: benchOffer(seat, guildBenchSource(seat, guild, fn), stages, pressed) }
 }
 
@@ -84,14 +62,6 @@ function markup(turn: GuildTable, bench: BenchOffer): string {
             onPress: noop
         }
     }).body
-}
-
-function count(html: string, text: string) {
-    return html.split(text).length - 1
-}
-
-function goods(...kinds: readonly ('iron' | 'wood')[]): BenchPick[] {
-    return kinds.map((good) => ({ kind: 'good', good }))
 }
 
 describe('the bench draws its offer (contract: the bench)', () => {
@@ -113,7 +83,7 @@ describe('the bench draws its offer (contract: the bench)', () => {
 
     it('S41 R-4.6.4 ghosts land in the bins’ next spaces; the result line and the toggle', async () => {
         const { turn, bench } = await offered('merchantPull', 'merchant', 'pull', {
-            picks: goods('iron', 'iron', 'wood')
+            picks: benchGoods('iron', 'iron', 'wood')
         })
         const html = markup(turn, bench)
         const places = bench.ghosts.map(({ at }) => at)
@@ -137,7 +107,7 @@ describe('the bench draws its offer (contract: the bench)', () => {
 
     it('S42 R-4.6.4 a pull below its threshold says so, with no warning', async () => {
         const { turn, bench } = await offered('belowThreshold', 'merchant', 'pull', {
-            picks: goods('iron')
+            picks: benchGoods('iron')
         })
         const html = markup(turn, bench)
         expect(html).toMatch(/data-bench-result[^>]*>0 vp · no writ</)
@@ -146,7 +116,7 @@ describe('the bench draws its offer (contract: the bench)', () => {
 
     it('R-4.6.2 a trade’s payment split stands beside its result, each price on its bin', async () => {
         const { turn, bench } = await offered('merchantTrade', 'merchant', 'trade', {
-            picks: goods('iron')
+            picks: benchGoods('iron')
         })
         const html = markup(turn, bench)
         expect(html).toContain('data-bench-payment')
@@ -155,7 +125,7 @@ describe('the bench draws its offer (contract: the bench)', () => {
 
     it('S41 R-4.6.5 a set count is a press on the result line', async () => {
         const { turn, bench } = await offered('farmerPush', 'farmer', 'push', {
-            picks: goods('iron', 'iron', 'wood')
+            picks: benchGoods('iron', 'iron', 'wood')
         })
         expect(bench.count?.every(({ press }) => press !== undefined)).toBe(true)
         const toggle = markup(turn, bench)
@@ -219,14 +189,14 @@ describe('the bench draws its offer (contract: the bench)', () => {
 
     it('S47 R-3.16.3 a Feast’s result names its points and no reeve', async () => {
         const turn = await guildTable(BenchScenes.feast.arrange)
-        const seat = seatOf(turn)
+        const seat = benchSeatOf(turn)
         const source = feastBenchSource(seat, {
             spaceId: FeastSpace,
             opponentId: turn.other,
             guildId: 'merchant'
         })
         assertExists(source, 'The opponent has rank here')
-        const bench = benchOffer(seat, source, { picks: goods('wood') }, pressed)
+        const bench = benchOffer(seat, source, { picks: benchGoods('wood') }, pressed)
         const html = markup(turn, bench)
         expect(html).toContain('+3 vp feast')
         expect(html).not.toContain('data-bench-reeve')

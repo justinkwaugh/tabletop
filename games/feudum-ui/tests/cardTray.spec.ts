@@ -1,22 +1,10 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './errorWatch.js'
-import { boxOf, pressGuildArea, settled, shot } from './helpers.js'
+import { boxOf, pressGuildArea, settled, shot, openBenchTable } from './helpers.js'
+import { panel } from './locators.js'
 
 /** Contract, Playing a card */
 
-async function openTable(page: Page, scene: string) {
-    await page.goto('/')
-    await page.addScriptTag({
-        type: 'module',
-        content: `import { openBenchTable } from '/src/lib/testing/benchTablePage.ts'
-            await openBenchTable('${scene}')
-            document.body.dataset.benchTable = ''`
-    })
-    await page.waitForSelector('body[data-bench-table]', { timeout: 45_000 })
-    await settled(page)
-}
-
-const panel = (page: Page) => page.locator('[data-action-panel]')
 const hand = (page: Page) => panel(page).locator('[data-hand-line]')
 const tray = (page: Page) => panel(page).locator('[data-card-tray]')
 
@@ -64,7 +52,7 @@ async function trayFit(box: Locator) {
 test('Playing a card: a tray of mode buttons is as wide as they are, and the cards stay put as its step changes', async ({
     page
 }) => {
-    await openTable(page, 'cardTray')
+    await openBenchTable(page, 'cardTray')
     await pressCard(page, /^Influence/)
     await expect(tray(page)).toBeVisible()
     await expect(tray(page).getByRole('button', { name: 'Forfeit', exact: true })).toBeVisible()
@@ -88,7 +76,7 @@ test('Playing a card: a tray of mode buttons is as wide as they are, and the car
 })
 
 test('Playing a card: the trade picker’s tray still takes the line’s room', async ({ page }) => {
-    await openTable(page, 'merchantTrade')
+    await openBenchTable(page, 'merchantTrade')
     await pressCard(page, /^Guild/)
     if ((await page.locator('[data-board-popup]').count()) === 0) {
         await pressGuildArea(page, 'merchant')
@@ -110,7 +98,7 @@ test.describe('on a phone', () => {
     test('Playing a card: the tray takes the line under the hand, and the cards stay put', async ({
         page
     }) => {
-        await openTable(page, 'cardTray')
+        await openBenchTable(page, 'cardTray')
         const before = await cardsBut(page, 'Influence')
         await pressCard(page, /^Influence/)
         await expect(tray(page)).toBeVisible()

@@ -11,6 +11,7 @@ import {
     shot,
     zoomToLowerLeft
 } from './helpers.js'
+import { panel, lit, bright, enlarged, popup, seatLayer, surface } from './locators.js'
 
 /** A real session in a browser: what the specs on the session cannot see. */
 
@@ -31,14 +32,7 @@ test.afterEach(({ page }) => {
     expect(problems.get(page)).toEqual([])
 })
 
-const board = (page: Page) => page.locator('[data-board-surface]')
-const lit = (page: Page) => page.locator('[data-pick-role="lit"]')
-const bright = (page: Page) => page.locator('[data-bright]')
-const panel = (page: Page) => page.locator('[data-action-panel]')
-const enlarged = (page: Page) => page.locator('[data-enlarged]')
 const stackLayer = (page: Page) => page.locator('[data-table-layer="stack"]')
-const seatLayer = (page: Page) => page.locator('[data-table-layer="seat"]')
-const popup = (page: Page) => page.locator('[data-board-popup]')
 /** The Monk's rosary and its beads stand behind it. */
 const eastGuilds = (scope: Page | Locator) =>
     scope.getByRole('button', { name: 'East guilds', exact: true })
@@ -55,7 +49,7 @@ test('the board fits the table beside the panel, and scales down with it', async
     expect(row.x + row.width).toBeLessThanOrEqual(1280 - 40)
     expect(row.width).toBeGreaterThan(800)
     expect(row.width).toBeLessThan(900)
-    const box = await boxOf(board(page))
+    const box = await boxOf(surface(page))
     // R-1.2
     // Contract, Supply; Desk layout: nothing under the board, so the map's own proportions.
     expect(box.width / box.height).toBeCloseTo(1598 / 833, 1)
@@ -431,7 +425,7 @@ test.describe('on a phone', () => {
     }) => {
         await createGame(page)
         await playToCards(page)
-        const box = await board(page).boundingBox()
+        const box = await surface(page).boundingBox()
         // Fit would be 375 wide; the cover fit fills the view and pans.
         expect(box?.width).toBeGreaterThan(600)
         await shot(page, 'phone-cover')

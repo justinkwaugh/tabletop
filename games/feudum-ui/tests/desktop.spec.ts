@@ -3,9 +3,10 @@ import { existsSync } from 'node:fs'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './errorWatch.js'
 import { ActionType } from '@tabletop/feudum'
-import { boxOf, settled } from './helpers.js'
+import { boxOf, settled, reach, Target } from './helpers.js'
 import { StarPath } from '../src/lib/utils/pieceShapes.js'
 import { openFixture } from './scenarioTable.js'
+import { panel } from './locators.js'
 
 const problems = new WeakMap<Page, string[]>()
 
@@ -23,32 +24,6 @@ test.beforeEach(({ page }) => {
 test.afterEach(({ page }) => {
     expect(problems.get(page)).toEqual([])
 })
-
-const panel = (page: Page) => page.locator('[data-action-panel]')
-
-const Target = 44
-
-async function reach(target: Locator) {
-    return target.evaluate((element, wanted) => {
-        const { x, y, width, height } = element.getBoundingClientRect()
-        const middle = { x: x + width / 2, y: y + height / 2 }
-        const inside = (px: number, py: number) => {
-            const hit = document.elementFromPoint(px, py)
-            return hit !== null && (hit === element || element.contains(hit))
-        }
-        const along = (step: (n: number) => [number, number]) => {
-            let n = 0
-            while (n < wanted && inside(...step(n + 1))) {
-                n += 1
-            }
-            return n
-        }
-        const across =
-            along((n) => [middle.x + n, middle.y]) + along((n) => [middle.x - n, middle.y])
-        const down = along((n) => [middle.x, middle.y + n]) + along((n) => [middle.x, middle.y - n])
-        return { across: across + 1, down: down + 1 }
-    }, Target)
-}
 
 async function openSideOf(page: Page, guild: string) {
     const side = ['alchemist', 'merchant', 'farmer'].includes(guild) ? 'west' : 'east'

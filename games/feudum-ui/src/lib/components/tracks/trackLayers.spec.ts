@@ -12,9 +12,11 @@ import {
     ScoreTrack
 } from '@tabletop/feudum'
 import { everyAssetSupplied } from '$lib/testing/fakeArt.js'
-import { atPlayingCards } from '$lib/testing/turnTable.js'
 import { ScoreDiscSize, ScoreSpaces, barrelCentre, scoreDiscAt } from '$lib/utils/boardGeometry.js'
 import TrackLayers from './TrackLayers.svelte'
+import { stateAtCards } from '$lib/testing/sessionSteps.js'
+import { count, pieceMarkup } from '$lib/testing/markupReads.js'
+import { paintOf } from '$lib/testing/fakePaint.js'
 
 const folder = vi.hoisted(() => {
     const files: Record<string, string> = {}
@@ -26,30 +28,8 @@ vi.mock('$lib/art/suppliedFiles.js', () => ({
     }
 }))
 
-const paintOf = (playerId: string) => ({
-    fill: `seat-${playerId}`,
-    ink: 'var(--feudum-text)',
-    edge: 'var(--feudum-map-ink)',
-    owner: `${playerId}'s`
-})
-async function table() {
-    const { host } = await atPlayingCards(['explore'])
-    return new HydratedFeudumGameState(structuredClone(host.state))
-}
-
 const tracks = (state: HydratedFeudumGameState) =>
     render(TrackLayers, { props: { state, paintOf } }).body
-
-function pieceMarkup(html: string, piece: string) {
-    const start = html.indexOf(`data-world="${piece}"`)
-    expect(start, piece).toBeGreaterThan(-1)
-    const end = html.indexOf('data-world=', start + 1)
-    return html.slice(start, end === -1 ? undefined : end)
-}
-
-function count(html: string, text: string) {
-    return html.split(text).length - 1
-}
 
 function emptyTheFolder() {
     for (const key of Object.keys(folder.files)) {
@@ -61,7 +41,7 @@ beforeEach(emptyTheFolder)
 
 describe('the score ring (R-1.2.5, R-6)', () => {
     it('R-1.2.5 draws every space, labelled every five, with no board file', async () => {
-        const html = tracks(await table())
+        const html = tracks(await stateAtCards())
         expect(count(html, 'data-score-space=')).toBe(ScoreTrack.spaces)
         expect(html).toContain('>145<')
         expect(html).not.toContain('>146<')
@@ -69,14 +49,14 @@ describe('the score ring (R-1.2.5, R-6)', () => {
 
     it('R-1.2.5 keeps every space on the printed ring, its numbers left to the print', async () => {
         Object.assign(folder.files, everyAssetSupplied())
-        const html = tracks(await table())
+        const html = tracks(await stateAtCards())
         expect(count(html, 'data-score-space=')).toBe(ScoreTrack.spaces)
         expect(html).not.toContain('>145<')
         expect(html).not.toContain('>0<')
     })
 
     it('R-6 wraps a score past 149 and carries a "+150" chip on its disc', async () => {
-        const state = await table()
+        const state = await stateAtCards()
         const [a, b] = state.players
         a.score = 163
         b.score = 12
@@ -90,7 +70,7 @@ describe('the score ring (R-1.2.5, R-6)', () => {
     })
 
     it('R-6 pins a score under nought on the lowest space, the chip giving it', async () => {
-        const state = await table()
+        const state = await stateAtCards()
         const [a] = state.players
         a.score = -4
         const disc = pieceMarkup(tracks(state), `score:${a.playerId}`)
@@ -99,7 +79,7 @@ describe('the score ring (R-1.2.5, R-6)', () => {
     })
 
     it('R-1.2.5 discs sharing a space fan along the track in turn order, each telling who is there', async () => {
-        const state = await table()
+        const state = await stateAtCards()
         const [a, b, c] = state.players
         a.score = 31
         b.score = 31
@@ -130,7 +110,7 @@ describe('the score ring (R-1.2.5, R-6)', () => {
     })
 
     it('R-1.2.5 a disc is as wide as the band and drawn at that size', async () => {
-        const html = tracks(await table())
+        const html = tracks(await stateAtCards())
         expect(ScoreDiscSize).toBe(40)
         expect(html).toMatch(
             /data-world="score:[^"]+"[^>]*>\s*<g[^>]*data-motion[^>]*>\s*(<!--[^>]*-->\s*)*(<g[^>]*>\s*)?(<!--[^>]*-->\s*)*<svg[^>]*width="40"/
@@ -138,7 +118,7 @@ describe('the score ring (R-1.2.5, R-6)', () => {
     })
 
     it('R-1.2.5 paints the disc from the colourizer, on separate world and motion nodes', async () => {
-        const state = await table()
+        const state = await stateAtCards()
         const [a] = state.players
         const html = tracks(state)
         const disc = pieceMarkup(html, `score:${a.playerId}`)
@@ -149,7 +129,7 @@ describe('the score ring (R-1.2.5, R-6)', () => {
 
 describe('what the print already holds (R-4.3, R-4.10, R-4.11)', () => {
     it('R-4.11, R-4.3.2, R-4.10.2 draws its own plain version with no map file', async () => {
-        const state = await table()
+        const state = await stateAtCards()
         state.regionStacks[RegionIds[0]] = []
         const html = tracks(state)
         expect(html).toContain('data-drawn-sky')
@@ -164,7 +144,7 @@ describe('what the print already holds (R-4.3, R-4.10, R-4.11)', () => {
 
     it('R-4.11, R-4.3.2, R-4.10.2 draws no second copy over the map file', async () => {
         Object.assign(folder.files, everyAssetSupplied())
-        const state = await table()
+        const state = await stateAtCards()
         state.regionStacks[RegionIds[0]] = []
         const html = tracks(state)
         expect(html).not.toContain('data-drawn-sky')
@@ -180,7 +160,7 @@ describe('what the print already holds (R-4.3, R-4.10, R-4.11)', () => {
             if (art) {
                 Object.assign(folder.files, everyAssetSupplied())
             }
-            const state = await table()
+            const state = await stateAtCards()
             const [a, b] = state.players
             a.barrel = 2
             state.voyageTrack = { [b.playerId]: 'track.voyage.2' }
@@ -198,7 +178,7 @@ describe('what the print already holds (R-4.3, R-4.10, R-4.11)', () => {
     })
 
     it("R-4.10.2 places a seat's barrel by its colour", async () => {
-        const state = await table()
+        const state = await stateAtCards()
         const [a] = state.players
         a.barrel = 1
         const { x, y } = barrelCentre(a.color)
@@ -206,7 +186,7 @@ describe('what the print already holds (R-4.3, R-4.10, R-4.11)', () => {
     })
 
     it("R-4.3.1 shows each stack's top epoch and count, and the V only under an empty one", async () => {
-        const state = await table()
+        const state = await stateAtCards()
         const [region, emptied] = RegionIds
         const fourth = RegionTiles.filter(({ epoch }) => epoch === 4).map(({ id }) => id)
         state.regionStacks[region] = fourth.slice(0, 2)
@@ -220,7 +200,7 @@ describe('what the print already holds (R-4.3, R-4.10, R-4.11)', () => {
     })
 
     it("R-3.7.5 draws the track's spaces from the data with no map file", async () => {
-        const html = tracks(await table())
+        const html = tracks(await stateAtCards())
         expect(count(html, 'data-writ-icon=')).toBe(
             EpicVoyageTrack.filter(({ writDraw }) => writDraw).length
         )
