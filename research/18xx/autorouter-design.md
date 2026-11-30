@@ -1392,3 +1392,67 @@ to 112.2 s in three runs of the earlier solver.
 - **Carrying the root as a second station flag through the walk.** It made
   1860's lone searches no quicker than the station-distance table does and
   cost the same 18USA fleets 1%.
+
+## Subsidy levels: every run between most revenue and most subsidy
+
+A director in 1860 may call at halts for the treasury instead of stops that pay the run
+(Running Trains). On 18xx.games a quarter of the runs where halts paid (922 of 3,365 recorded
+runs in 67 games) took more halt subsidy than the run earning most in all, and half of those
+(434) took less revenue than the same subsidy allowed. The run panel offers the choice as a list
+of levels; this section is how the solver finds them.
+
+### Problem class
+
+Revenue and subsidy are two objectives, and the levels are their Pareto frontier: each run
+earning most revenue among those paying at least some subsidy. The exact method is the
+ε-constraint method: maximise revenue (ties to subsidy) under a floor on subsidy, raise the
+floor past each run found, and stop when none pays it. A weight on subsidy would find only the
+frontier's upper hull: in 415 of the 2,604 recorded positions with a choice, some level lies
+below it.
+
+### What the search does
+
+- **Revenue first.** `weigh_revenue_over_subsidy` counts a pound of subsidy as one and a pound of
+  revenue as one more than all the subsidy there is, so the fleet search maximises revenue and
+  breaks ties by subsidy, and the floor is in pounds.
+- **Each route's ways of calling.** A route's passable stops may be called in many ways. Every
+  passable stop of an additive fleet's train takes one place of its distance (`validate`
+  refuses others), so a table by stops called and subsidy gives the most each subsidy can be
+  worth; the ways that no other betters in both are the route's choices, each naming the
+  passable stops it passes, so the game calls exactly those (`Train::call_levels`).
+- **The floor in the selection.** The search tracks the subsidy the choices taken pay. A table,
+  by depth and subsidy still wanted, of the most the units left could add while paying it (each
+  unit's best choice paying each amount, track left out) bounds every branch and every choice
+  against both the floor and the score to beat. The last unit looks only at the choices that
+  pay what is still wanted, grouped by subsidy, best first: before this the search spent most of
+  its steps skipping choices that paid too little.
+- **One listing, choices kept.** Each train's routes are listed once. A `Selector` keeps one
+  level's choices for the next, building them again only where a level needs more of a train's
+  leading routes than it has; and since a fleet paying £S needs of each train a route paying £S
+  less the most the other trains' routes could pay, the higher levels build only the routes that
+  pay enough.
+- **Domination.** One choice covers another only if it also pays the treasury at least as much.
+
+### Verification
+
+- An oracle tries every way of calling at every route of every fleet on generated 1860-shaped
+  networks (halts, small stations, station allowances, roots), and the solver's levels must equal
+  its frontier; each level's routes, called as the game calls them once told the stops passed,
+  must earn what the level says. Four seeds of 1,500 cases agree; the test catches a dominance
+  that ignores subsidy, a fleet kept below its floor, a route offered only its best way, routes
+  that do not name their passed stops, and a subsidy bound one stop short.
+- `passingStops.spec.ts` holds `Autorouter.subsidyLevels` to every combination of routes and
+  passed stops in the game's own evaluation on generated maps, and 1860's bot-game spec checks the
+  levels at every run it plays.
+
+### Recorded play
+
+The 5,882 recorded positions, in WebAssembly with a 5 s limit:
+
+| Measure                                                                     | Result                                                                                                                                                                 |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Levels where the prototype of the research report and this both proved them | the same at every position                                                                                                                                             |
+| Time                                                                        | median 0.4 ms, p90 9 ms, p99 218 ms, max 2.2 s; 55 s in all                                                                                                            |
+| Not proved                                                                  | 10, late two-train fleets whose listings memory cut to their better routes: the higher levels need routes the cut dropped. Every level shown before the last is proved |
+
+Ordinary solves are unchanged: the 1860 and 1862 sets give the same answers at the same speed.

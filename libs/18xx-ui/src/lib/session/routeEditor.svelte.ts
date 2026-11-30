@@ -128,6 +128,10 @@ export class RouteEditor {
             ...(draft.trainId === trainId ? {} : { trainId })
         })
     }
+    /** Draws a whole run in place of the drawing, with no train chosen. */
+    useRun(routes: readonly TrainRoute[]) {
+        this.push(this.drafted(routes))
+    }
     /** The rolling stock the chosen train could take over from the train that carries it now. */
     get movableAttachments() {
         const draft = this.draft

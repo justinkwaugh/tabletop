@@ -218,6 +218,7 @@ export type TitleOperatingStep<State extends GameState = EighteenXXState> = {
 
 /** How a drawn run is held to the best routes found. */
 export type DrawnRunStandard = 'always' | 'unless-subsidy-rises'
+export type SubsidyLevelsPresentation = { heading: string; count(subsidy: number): number }
 
 export type TitlePresentation<State extends GameState = EighteenXXState> = {
     money: MoneyFormat
@@ -394,6 +395,12 @@ export type TitlePresentation<State extends GameState = EighteenXXState> = {
      * higher subsidy than the best found, as a run reduced for mail income does.
      */
     drawnRunsEarnMost?: DrawnRunStandard
+    /**
+     * Offers a director who may draw routes the run's subsidy levels, as 1860's halts: the run
+     * earning most revenue and each earning most revenue with more subsidy than the last.
+     * `heading` names what earns the subsidy, and `count` how many of those a subsidy pays for.
+     */
+    subsidyLevels?: SubsidyLevelsPresentation
     /** Where a title's own actions place on the map, beyond the family's tile lays and stations. */
     historyMapPlacement?(action: GameAction): HistoryMapPlacement | undefined
     marketCell?: MarketCellDimensions

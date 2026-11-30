@@ -12,7 +12,11 @@ import {
     isHalt
 } from '@tabletop/18xx'
 import { Autorouter, routeProblemKey } from './autorouter.js'
-import { exhaustiveFleetValue, exhaustiveRevenue } from './testing/exhaustiveRevenue.js'
+import {
+    exhaustiveFleetValue,
+    exhaustiveRevenue,
+    exhaustiveSubsidyLevels
+} from './testing/exhaustiveRevenue.js'
 import { Home, generated } from './testing/generatedFleet.js'
 import { loopPosition } from './testing/loopPosition.js'
 
@@ -93,6 +97,41 @@ describe('passed stops, halts, hex reentry and blocked passes', () => {
         expect(seen.subsidy).toBeGreaterThan(0)
         expect(seen.passed).toBeGreaterThan(0)
         expect(seen.blocked).toBeGreaterThan(0)
+    })
+
+    it('finds every subsidy level that trying every way of passing stops finds, on generated maps', () => {
+        const seen = { stepped: 0, passed: 0 }
+        // Trying every way of passing every route's stops is slow beyond two trains.
+        const fleets = [['P21', 'P32'], ['P32'], ['P21']]
+        for (let seed = 1; seed <= 32; seed++) {
+            const base = generated(seed, 1, fleets[seed % fleets.length], undefined, 'halts')
+            const rules = passing(base.rules)
+            const found = router.subsidyLevels(base.state, rules, 'A', { timeLimitMs: 30_000 })
+            const expected = exhaustiveSubsidyLevels(base.state, rules, 'A')
+            if (!found.levels.length) {
+                // Where no stop pays a subsidy there is one level, the best run, and nothing to offer.
+                expect(expected.length, `seed ${seed}`).toBeLessThanOrEqual(1)
+                continue
+            }
+            expect(found.complete, `seed ${seed}`).toBe(true)
+            expect(
+                found.levels.map(({ result }) => [result.revenue, result.subsidy ?? 0]),
+                `seed ${seed}`
+            ).toEqual(expected)
+            expect(found.levels.every((level) => level.exhaustive)).toBe(true)
+            // The best run is the level earning most in all.
+            const best = router.solve(base.state, rules, 'A', { timeLimitMs: 30_000 }).result
+            expect(Math.max(...expected.map(([revenue, subsidy]) => revenue + subsidy))).toBe(
+                best.revenue + (best.subsidy ?? 0)
+            )
+            if (found.levels.length > 1) seen.stepped++
+            if (
+                found.levels.some((level) => level.result.routes.some((route) => route.passedStops))
+            )
+                seen.passed++
+        }
+        expect(seen.stepped).toBeGreaterThan(3)
+        expect(seen.passed).toBeGreaterThan(0)
     })
 
     it('routes trains that pass towns and keep out of hexes they left without a fleet policy', () => {

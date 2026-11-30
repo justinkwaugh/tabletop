@@ -215,3 +215,58 @@ export function exhaustiveSeparateFleetBest(
     choose(0, [], 0, 0)
     return best
 }
+
+/**
+ * Every subsidy level of a fleet, as [revenue, subsidy]: the run earning most revenue, ties to
+ * more subsidy, then each earning most revenue with more subsidy than the last. Tries every
+ * combination of routes, each route with every set of the stops it may pass passed.
+ */
+export function exhaustiveSubsidyLevels(
+    state: TrainRunningState,
+    rules: RouteRules,
+    companyId: string
+): [number, number][] {
+    const evaluation = new RouteEvaluation(state, rules)
+    const candidates = evaluation.runnableTrains(companyId).map((train) => {
+        const ways = new Map<string, TrainRoute>()
+        for (const route of everyRoute(evaluation, state, rules, companyId, train)) {
+            const passable = evaluation.optionalStops(companyId, route).map(({ visit }) => ({
+                locationId: visit.locationId,
+                nodeId: visit.nodeId
+            }))
+            for (let mask = 0; mask < 1 << passable.length; mask++) {
+                const passedStops = passable.filter((_, bit) => (mask >> bit) & 1)
+                const way = { ...route, ...(passedStops.length ? { passedStops } : {}) }
+                const evaluated = evaluation.evaluateFleetRoute(companyId, way)
+                if (!evaluated.route) continue
+                const key = JSON.stringify([
+                    evaluated.route.stops.map((stop) => `${stop.locationId}/${stop.nodeId}`),
+                    evaluated.route.visits.map((visit) => `${visit.locationId}/${visit.nodeId}`),
+                    [...evaluated.resources].sort()
+                ])
+                if (!ways.has(key)) ways.set(key, way)
+            }
+        }
+        return [...ways.values()]
+    })
+    const points: [number, number][] = []
+    const choose = (index: number, routes: TrainRoute[]) => {
+        if (index === candidates.length) {
+            const result = evaluation.evaluate(companyId, routes).result
+            if (result) points.push([result.revenue, result.subsidy ?? 0])
+            return
+        }
+        choose(index + 1, routes)
+        for (const route of candidates[index]) choose(index + 1, [...routes, route])
+    }
+    choose(0, [])
+    const levels: [number, number][] = []
+    for (;;) {
+        const last = levels.at(-1)
+        const next = points
+            .filter(([, subsidy]) => !last || subsidy > last[1])
+            .sort((a, b) => b[0] - a[0] || b[1] - a[1])[0]
+        if (!next) return levels
+        levels.push(next)
+    }
+}

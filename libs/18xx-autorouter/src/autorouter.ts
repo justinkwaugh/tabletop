@@ -18,6 +18,16 @@ import { SolverError, SolverSolution, type SolverProblem } from './solverProtoco
 
 export type AutoroutingOptions = { timeLimitMs?: number }
 
+/** One subsidy level's run, and whether no run paying that much subsidy earns more revenue. */
+export type SubsidyLevel = { result: OperatingResult; exhaustive: boolean }
+/**
+ * The company's runs by subsidy, the least first: the run earning most revenue, then each
+ * earning most revenue with more subsidy than the last. `complete` where no run pays more
+ * subsidy than the last of them; none where no stop pays a subsidy or the run's trains are not
+ * routed in one search.
+ */
+export type SubsidyLevels = { levels: SubsidyLevel[]; complete: boolean }
+
 // What the solver may hold in track paths, candidate routes and the tables that combine them. With
 // the rest of a solve this stays within the instance's 64 MiB maximum, set when it is built.
 const SolverMemoryBudgetBytes = 40 * 2 ** 20
@@ -208,6 +218,58 @@ export class Autorouter {
                 connections: solution.connections
             }
         }
+    }
+
+    /** Every subsidy level of the company's run, each checked as the game runs it. */
+    subsidyLevels(
+        state: TrainRunningState,
+        rules: RouteRules,
+        companyId: string,
+        options: AutoroutingOptions = {}
+    ): SubsidyLevels {
+        const timeLimitMs = options.timeLimitMs ?? 30_000
+        assert(
+            Number.isFinite(timeLimitMs) && timeLimitMs > 0,
+            'Routing time limit must be positive'
+        )
+        const none: SubsidyLevels = { levels: [], complete: true }
+        if (!rules.fleet || rules.runSubsidy || rules.requiredRouteEnds?.(state, companyId))
+            return none
+        const evaluation = new RouteEvaluation(state, rules)
+        const available = evaluation.evaluate(companyId, [])
+        assertExists(available.result, available.reason ?? 'Company cannot run trains')
+        if (this.routesApart({ state, rules, companyId, evaluation })) return none
+        const encoded = new EncodedRoutes(state, rules, companyId, evaluation.network, {
+            timeLimitMs,
+            memoryBudgetBytes: SolverMemoryBudgetBytes
+        })
+        if (!encoded.problem.trains.some((train) => train.subsidies.some((amount) => amount > 0)))
+            return none
+        let solution: SolverSolution
+        try {
+            solution = this.solveEncoded({ ...encoded.problem, subsidy_levels: true })
+        } catch (error) {
+            this.instantiate()
+            throw error
+        }
+        if (this.memory.buffer.byteLength > InstanceMemoryReleaseBytes) this.instantiate()
+        const levels = (solution.levels ?? []).map((level): SubsidyLevel => {
+            const checked = evaluation.evaluate(
+                companyId,
+                encoded.decode({ ...solution, routes: level.routes })
+            )
+            assertExists(checked.result, checked.reason ?? 'Solver returned an invalid operation')
+            assert(
+                routeRevenue(checked.result) === level.revenue &&
+                    (checked.result.subsidy ?? 0) === level.subsidy,
+                'Solver and game disagree on a subsidy level'
+            )
+            return {
+                result: this.routesOnFirstTrains(evaluation, companyId, checked.result),
+                exhaustive: level.exhaustive
+            }
+        })
+        return { levels, complete: solution.exhaustive }
     }
 
     /**

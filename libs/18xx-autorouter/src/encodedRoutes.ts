@@ -506,6 +506,11 @@ export class EncodedRoutes {
             const start = this.centers[connection.from]
             assertExists(start, 'Solver returned an unknown start')
             const attachmentIds = this.attachmentIds.get(train.id)
+            const passedStops = (route.passed ?? []).map((index) => {
+                const stop = this.centers[index]
+                assertExists(stop, 'Solver passed an unknown stop')
+                return { ...stop }
+            })
             return {
                 trainId: train.id,
                 start: { ...start },
@@ -513,7 +518,8 @@ export class EncodedRoutes {
                     this.decodePaths(connection.paths)
                 ),
                 ...(route.extension.length ? { extension: this.decodePaths(route.extension) } : {}),
-                ...(attachmentIds ? { attachmentIds: [...attachmentIds] } : {})
+                ...(attachmentIds ? { attachmentIds: [...attachmentIds] } : {}),
+                ...(passedStops.length ? { passedStops } : {})
             }
         })
     }

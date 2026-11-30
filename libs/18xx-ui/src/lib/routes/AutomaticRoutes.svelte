@@ -4,6 +4,7 @@
     import { tableRouteSolver } from './tableRouteSolver.js'
     import { passableStops, titleRunNames } from './routePresentation.js'
     import TrainRunTable from './TrainRunTable.svelte'
+    import SubsidyLevels from './SubsidyLevels.svelte'
     import { RunStepTimeLimitMs } from '../session/routesModule.svelte.js'
 
     let {
@@ -40,14 +41,52 @@
         companyId: session.routes.canRun ? session.gameState.routeStep?.companyId : undefined,
         attempt
     })
+    const levelsPresentation = $derived(session.presentation.subsidyLevels)
     function solveRoutes(_section: HTMLElement, initial: RouteSolve) {
-        let pending: PendingRouteAnswer | undefined
-        function start({ gameState, companyId }: RouteSolve) {
+        let pending: { cancel(): void } | undefined
+        // A director who may draw routes is offered the run's subsidy levels once the best run is
+        // found, where the title offers them; they are not needed for the run, so a failed search
+        // only leaves them out.
+        function askLevels(gameState: RouteSolve['gameState'], companyId: string) {
+            if (!session.presentation.subsidyLevels || !session.routes.editable) return
+            const asked = solver.askLevels({
+                state: gameState.dehydrate(),
+                companyId,
+                timeLimitMs: RunStepTimeLimitMs
+            })
+            pending = asked
+            void asked.answer.then((response) => {
+                if (pending !== asked) return
+                pending = undefined
+                if (response.levels)
+                    session.routes.setLevels(
+                        gameState,
+                        response.levels.levels,
+                        response.levels.complete
+                    )
+            })
+        }
+        let asking: RouteSolve | undefined
+        function start(solve: RouteSolve) {
+            const { gameState, companyId } = solve
+            // The same request again leaves the answers on their way to it, the levels too.
+            if (
+                asking?.gameState === gameState &&
+                asking.companyId === companyId &&
+                asking.attempt === solve.attempt
+            )
+                return
+            asking = solve
             pending?.cancel()
             pending = undefined
-            if (!companyId || session.routes.solved) return
+            if (!companyId) return
+            // A panel made again after the best run was found asks only for the levels.
+            if (session.routes.solved) {
+                if (!session.routes.levelsFound) askLevels(gameState, companyId)
+                return
+            }
             error = undefined
-            const asked = solver.ask({
+            const asked: PendingRouteAnswer = solver.ask({
                 state: session.gameState.dehydrate(),
                 companyId,
                 timeLimitMs: RunStepTimeLimitMs
@@ -68,7 +107,9 @@
                     )
                 } catch (failure) {
                     error = failure instanceof Error ? failure.message : 'Route calculation failed.'
+                    return
                 }
+                askLevels(gameState, companyId)
             })
         }
         start(initial)
@@ -152,6 +193,17 @@
                 >{target.label}: {money(routes.revenueToReach)}.</small
             >{/if}
         {#if !drawn && !routes.proven}<small>Best routes found within the search time.</small>{/if}
+        <!-- Below the buttons, so Run trains stays where it is however many levels there are. -->
+        {#if routes.levels && levelsPresentation && routes.solved}<SubsidyLevels
+                levels={routes.levels.levels}
+                complete={routes.levels.complete}
+                chosen={routes.shownLevel}
+                best={routes.solved.result}
+                presentation={levelsPresentation}
+                subsidyName={runNames.subsidy}
+                {money}
+                onChoose={(index) => routes.useLevel(index)}
+            />{/if}
     {/if}
 </section>
 

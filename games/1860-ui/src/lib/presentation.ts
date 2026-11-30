@@ -2,6 +2,7 @@ import {
     BankruptcyPrice,
     ChoiceAuctionState,
     GameEndPrice,
+    HaltSubsidy,
     IpoPoolId,
     LayerParRanges,
     Map1860,
@@ -137,6 +138,9 @@ export const Presentation1860: TitlePresentation<State1860> = {
     // Before British Rail forms a director need not run for the most; a receiver must (Running
     // Trains; Companies In Receivership; Railway Nationalisation).
     manualRoutes: (state, companyId) => !state.nationalisation && !inReceivership(state, companyId),
+    // A director may call at more halts for the treasury and earn less revenue (Running Trains):
+    // each level calls at more of them, at the least revenue it costs.
+    subsidyLevels: { heading: 'Halts', count: (subsidy) => subsidy / HaltSubsidy },
     historyMapPlacement: (action) =>
         isLayHomeTile(action)
             ? { kind: 'home tile', companyId: action.companyId, locationIds: [action.locationId] }

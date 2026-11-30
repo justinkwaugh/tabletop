@@ -196,6 +196,15 @@ yet combine with required-route enumeration, legacy connection/interconnection
 bonuses or a longest-route bonus; these combinations are rejected.
 See the [design review](../../research/18xx/autorouter-design.md).
 
+`subsidyLevels(state, rules, companyId, options)` lists the run's subsidy levels: the run
+earning most revenue, then each earning most revenue with more subsidy than the last, until no
+run pays more. Each is a `RouteEvaluation` result checked as the game pays it, its routes
+naming the stops they pass in `passedStops`, with whether it is proved; `complete` says no run
+pays more subsidy than the last. It needs an additive fleet policy (below) whose passable stops
+each take one place of a train's distance, as 1860's towns and halts do, and returns no levels
+where no stop pays a subsidy or the run's trains are routed in searches of their own. The
+worker answers a request with `subsidyLevels: true` with `{ levels }`.
+
 A fleet policy under which a fleet earns what its routes earn each alone is an
 additive one: every stop pays each train that calls there, and nothing is paid for
 hexes or to chains, as in 1860. The policy then only keeps routes from running

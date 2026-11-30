@@ -1785,6 +1785,20 @@ train's numbers to the stops it still calls at; a stop left on that the numbers 
 room for says "no room". A switch is part of the drawing, so the same single Undo drops
 it; a redrawn route keeps passing the stops it still runs by.
 
+Where a title offers subsidy levels (`TitlePresentation.subsidyLevels`, 1860's halts), a
+director who may draw routes is offered, once the best run is found, every level of subsidy
+the run can earn: a list under Auto and Run trains, so those stay in place however long it
+runs, of one radio row per level. Each row gives the count the title names (halts), the
+revenue, the subsidy, and what it costs against the best run in all: "Best" with that total,
+"Same", or "£10 less". The first row earns most revenue and each next one most revenue with
+more subsidy than the last; the best run's row is checked while it shows. Choosing a row draws
+that level's run, its routes and the stops they pass, as the drawing, so one Undo drops it and
+the best run shows again, as does choosing the best run's row; the pass switches then refine
+it. A position with one level shows no list. A level the search could not prove says "best
+found", and a list the time limit cut short says a run paying more may exist. The levels come
+from a second request to the table's solver worker, sent after the best run's and dropped with
+it on a visible-state change; a failed one leaves the list out.
+
 Where routes share a piece of track (1862 trains may share), the piece splits into
 one narrower lane per route across a band a little wider than one route, lanes
 taken in route order so they keep their order from piece to piece. Where a piece

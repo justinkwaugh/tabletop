@@ -103,20 +103,37 @@ export type SolverProblem = {
     pace_ms?: number
     memory_budget_bytes: number
     fleet?: SolverFleet
+    /**
+     * Asks for every subsidy level of the run: the run earning most revenue, then each earning
+     * most revenue with more subsidy than the last. Only an additive fleet's.
+     */
+    subsidy_levels?: boolean
 }
 const Index = Type.Integer({ minimum: 0 })
 const Time = Type.Number({ minimum: 0 })
+const SolverRoutes = Type.Array(
+    Type.Object({
+        train: Index,
+        connections: Type.Array(Type.Object({ from: Index, to: Index, paths: Type.Array(Index) })),
+        extension: Type.Array(Index),
+        /** The passable stops the route passes, where it is one level's of several. */
+        passed: Type.Optional(Type.Array(Index))
+    })
+)
 export const SolverSolution = Type.Object({
     revenue: Index,
     subsidy: Index,
-    routes: Type.Array(
-        Type.Object({
-            train: Index,
-            connections: Type.Array(
-                Type.Object({ from: Index, to: Index, paths: Type.Array(Index) })
-            ),
-            extension: Type.Array(Index)
-        })
+    routes: SolverRoutes,
+    /** Each subsidy level's run, the least subsidy first, where levels were asked for. */
+    levels: Type.Optional(
+        Type.Array(
+            Type.Object({
+                revenue: Index,
+                subsidy: Index,
+                routes: SolverRoutes,
+                exhaustive: Type.Boolean()
+            })
+        )
     ),
     exhaustive: Type.Boolean(),
     path_exhaustive: Type.Boolean(),

@@ -34,6 +34,70 @@ function running(machineState: 'RunningTrains' | 'StockRound', valid: string[], 
     return { ...harness, state, module }
 }
 
+/**
+ * Four cities in a line, the company's station in the second, and a 4-train; a run of two
+ * stations pays the treasury more than any other, as a mail contract might. `run(to)` is the
+ * train's route from the first city to the city `to`.
+ */
+function lineOfCities() {
+    const map = new RailwayMap({
+        id: 'line',
+        name: 'Line',
+        orientation: HexOrientation.Flat,
+        locations: [0, 1, 2, 3].map((r) => ({
+            id: `a${r}`,
+            coordinates: { q: 0, r },
+            buildable: true,
+            preprintedTile: createCityTileFace('green', [0, 3], 30, 1)
+        }))
+    })
+    const depot = new TrainDepot({
+        id: 'line-trains',
+        trains: [
+            {
+                id: '4',
+                name: '4',
+                price: 300,
+                distance: { measure: 'revenue-centers', maximum: 4 }
+            }
+        ],
+        supply: [{ definitionId: '4', count: 1 }]
+    })
+    const state = {
+        ...minimalPlayState(),
+        machineState: 'RunningTrains' as const,
+        trainInventory: depot.createInventory(),
+        tileInventory: minimalTileSet.createInventory(),
+        routeStep: { companyId: TestCompanyId }
+    }
+    state.stations.push({
+        id: 'station',
+        companyId: TestCompanyId,
+        status: 'placed',
+        position: { locationId: 'a1', nodeId: 'city', slot: 0 }
+    })
+    const train = companyTrain(depot, state.trainInventory, '4')
+    const rules = {
+        routeRules: {
+            ...minimalRouteRules,
+            map,
+            depot,
+            runSubsidy: (_state: unknown, _companyId: string, routes: readonly RouteResult[]) =>
+                routes[0]?.visits.length === 2 ? 50 : 10
+        }
+    }
+    const along = (to: number) =>
+        Array.from({ length: to }, (_, index) => [
+            { locationId: `a${index}`, pathId: 'edge-0' },
+            { locationId: `a${index + 1}`, pathId: 'edge-3' }
+        ]).flat()
+    const run = (to: number) =>
+        new RouteEvaluation(state, rules.routeRules).evaluate(TestCompanyId, [
+            { trainId: train, start: { locationId: 'a0', nodeId: 'city' }, paths: along(to) }
+        ])
+    return { state, rules, train, run, ...testSession(state, rules, ['RunTrains']) }
+}
+
 describe('RoutesModule', () => {
     it('can run only when the action is valid and the session is interactive', () => {
         expect(running('RunningTrains', ['RunTrains']).module.canRun).toBe(true)
@@ -80,72 +144,14 @@ describe('RoutesModule', () => {
     })
 
     it('holds a drawn run to the revenue of the best found, unless it pays the treasury more', async () => {
-        const map = new RailwayMap({
-            id: 'line',
-            name: 'Line',
-            orientation: HexOrientation.Flat,
-            locations: [0, 1, 2, 3].map((r) => ({
-                id: `a${r}`,
-                coordinates: { q: 0, r },
-                buildable: true,
-                preprintedTile: createCityTileFace('green', [0, 3], 30, 1)
-            }))
-        })
-        const depot = new TrainDepot({
-            id: 'line-trains',
-            trains: [
-                {
-                    id: '4',
-                    name: '4',
-                    price: 300,
-                    distance: { measure: 'revenue-centers', maximum: 4 }
-                }
-            ],
-            supply: [{ definitionId: '4', count: 1 }]
-        })
-        const state = {
-            ...minimalPlayState(),
-            machineState: 'RunningTrains' as const,
-            trainInventory: depot.createInventory(),
-            tileInventory: minimalTileSet.createInventory(),
-            routeStep: { companyId: TestCompanyId }
-        }
-        state.stations.push({
-            id: 'station',
-            companyId: TestCompanyId,
-            status: 'placed',
-            position: { locationId: 'a1', nodeId: 'city', slot: 0 }
-        })
-        const train = companyTrain(depot, state.trainInventory, '4')
-        // A run of two stations pays the treasury more than any other, as a mail contract might.
-        const rules = {
-            routeRules: {
-                ...minimalRouteRules,
-                map,
-                depot,
-                runSubsidy: (
-                    _state: unknown,
-                    _companyId: string,
-                    routes: readonly RouteResult[]
-                ) => (routes[0]?.visits.length === 2 ? 50 : 10)
-            }
-        }
-        const { session, applied } = testSession(state, rules, ['RunTrains'])
+        const { state, session, applied, train, run } = lineOfCities()
         const module = new RoutesModule(
             session,
             () => networkRoutes,
             () => true,
             () => 'unless-subsidy-rises'
         )
-        const along = (from: number, to: number) =>
-            Array.from({ length: to - from }, (_, index) => [
-                { locationId: `a${from + index}`, pathId: 'edge-0' },
-                { locationId: `a${from + index + 1}`, pathId: 'edge-3' }
-            ]).flat()
-        const start = { locationId: 'a0', nodeId: 'city' }
-        const best = new RouteEvaluation(state, rules.routeRules).evaluate(TestCompanyId, [
-            { trainId: train, start, paths: along(0, 3) }
-        ])
+        const best = run(3)
         assertExists(best.result)
         module.setSolved(state, best.result, true)
         expect(module.revenueToReach).toBe(120)
@@ -172,6 +178,68 @@ describe('RoutesModule', () => {
         expect(module.reducedRun).toBeUndefined()
         await module.run()
         expect(applied).toMatchObject([{ type: 'RunTrains', companyId: TestCompanyId }])
+    })
+
+    it('offers the subsidy levels of a run its director may draw, and draws the one chosen', () => {
+        const { state, session, run } = lineOfCities()
+        const module = new RoutesModule(
+            session,
+            () => networkRoutes,
+            () => true
+        )
+        const best = run(3).result
+        const more = run(1).result
+        assertExists(best)
+        assertExists(more)
+        module.setSolved(state, best, true)
+        const levels = [
+            { result: best, exhaustive: true },
+            { result: more, exhaustive: true }
+        ]
+        module.setLevels({ ...state }, levels, true)
+        expect(module.levels).toBeUndefined()
+        module.setLevels(state, levels, true)
+        expect(module.levels?.levels.map(({ result }) => result.subsidy)).toEqual([10, 50])
+        expect(module.shownLevel).toBe(0)
+        module.useLevel(1)
+        expect(module.shown).toMatchObject({ revenue: 60, subsidy: 50 })
+        expect(module.shownLevel).toBe(1)
+        expect(module.hasManual()).toBe(true)
+        // One Undo drops the drawing, and the best run shows again.
+        expect(module.undo()).toBe(true)
+        expect(module.shownLevel).toBe(0)
+        module.useLevel(1)
+        module.useLevel(0)
+        expect(module.editor.draft).toBeUndefined()
+    })
+
+    it('offers no levels where the run is not its director’s to draw, or there is one', () => {
+        const { state, session, run } = lineOfCities()
+        const best = run(3).result
+        assertExists(best)
+        const fixed = new RoutesModule(
+            session,
+            () => networkRoutes,
+            () => false
+        )
+        fixed.setSolved(state, best, true)
+        fixed.setLevels(
+            state,
+            [
+                { result: best, exhaustive: true },
+                { result: best, exhaustive: true }
+            ],
+            true
+        )
+        expect(fixed.levels).toBeUndefined()
+        const drawn = new RoutesModule(
+            session,
+            () => networkRoutes,
+            () => true
+        )
+        drawn.setSolved(state, best, true)
+        drawn.setLevels(state, [{ result: best, exhaustive: true }], true)
+        expect(drawn.levels).toBeUndefined()
     })
 
     it('has nothing pending without a route selection and yields Undo to game history', () => {

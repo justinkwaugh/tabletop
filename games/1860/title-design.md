@@ -102,7 +102,9 @@ Where the rules and rulings leave a choice, this is what the code does.
 2. **Run choice**: a director names the small stations and halts a route passes
    (`TrainRoute.passedStops`; RT-2, RT-4); the route calls at the others worth most to it,
    revenue plus subsidy, ties to revenue, while the train's numbers allow. The best routes found
-   pass none.
+   pass none; a director may instead choose a halt level from the run panel, each the run
+   earning most revenue with at least so much halt subsidy, whose routes pass the stops it
+   leaves out.
 3. **The bank breaks** when the players' money reaches £10,000, its last note gone (MI-2, OQ-12).
 4. **Nationalisation blocks** on every started, unbankrupt company with a director and no train,
    floated or not (OQ-5), as 18xx.games does.
