@@ -91,6 +91,13 @@ The pre-play state in which every configured Player is Joined. Readiness is deri
 **Automatic Start**:
 A Game Instance starts one minute after it becomes Ready. The countdown is cancelled if the game first stops being Ready, and restarts in full if it becomes Ready again. The Game Owner may start it sooner. Changing Game Configuration does not affect the countdown.
 
+**Listed Player Counts**:
+The several player counts a Game Owner lists for a Hosted Game when creating or editing it, such as 3 or 5. They are for display: the Game has as many Players as the largest count, becomes Ready and starts automatically only when that many have Joined, and the Game Owner is notified once, the first time the smallest count has Joined while seats remain. A Game with one count lists none. Hotseat and Tournament Games list none.
+_Avoid_: Player range, min/max players
+
+**Early Start**:
+The Game Owner, or an Administrator, starting a Recruiting Game that has Listed Player Counts once at least the Game Title's minimum number of Players have Joined, at any count, listed or not. The Players who have not Joined are removed, and a User whose Game Invitation was still unanswered is told the Game started without them. A Game without Listed Player Counts cannot start early.
+
 **In Progress**:
 The lifecycle state of a Game Instance after it starts and before its Game State contains a result.
 

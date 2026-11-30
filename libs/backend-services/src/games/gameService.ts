@@ -66,6 +66,13 @@ import {
     GameNotificationAction,
     type GameNotificationData,
     GameStartedNotification,
+    GameStartableNotification,
+    StartedWithoutYouNotification,
+    joinedPlayers,
+    joinedSeats,
+    normalizePlayerCounts,
+    ownerMayStartEarly,
+    reachedSmallestPlayerCount,
     GameState,
     GameStatus,
     GameStatusCategory,
@@ -128,6 +135,7 @@ import {
     GameNotWaitingForPlayersError,
     GameNotWaitingToStartError,
     GamePlayerCountInvalidError,
+    GamePlayerCountsInvalidError,
     GamePropertyIsRequiredError,
     GameUpdateCollisionError,
     InvalidPlayerIdError,
@@ -278,6 +286,10 @@ export class GameService {
         if (game.paceMinutes !== undefined && !newGame.hotseat)
             newGame.paceMinutes = snapPaceMinutes(game.paceMinutes)
         else delete newGame.paceMinutes
+        const playerCounts = this.requestedPlayerCounts(newGame, game.playerCounts)
+        if (playerCounts) newGame.playerCounts = playerCounts
+        else delete newGame.playerCounts
+        delete newGame.startableNotified
         this.assertGameNameAllowed(newGame, owner)
 
         // Check the specified players and populate them with user data
@@ -286,6 +298,7 @@ export class GameService {
         this.checkForDuplicatePlayers(newGame.players)
 
         this.validatePlayerCount(newGame.id, newGame.players, definition)
+        this.validatePlayerCounts(newGame.id, newGame.playerCounts, newGame.players, definition)
 
         this.assertOwnerSeatedUnlessDeveloper(newGame, owner)
 
@@ -1132,7 +1145,9 @@ export class GameService {
         }
 
         let usersByPlayerId: Record<string, User> = {}
-        if (fields.players !== undefined) {
+        if (fields.players === undefined) {
+            delete fields.playerCounts
+        } else {
             const definition = await this.getTitle(game.typeId)
             if (!definition) {
                 // This should be a different error, but also should never happen
@@ -1140,6 +1155,8 @@ export class GameService {
             }
 
             this.validatePlayerCount(gameId, fields.players, definition)
+            fields.playerCounts = this.requestedPlayerCounts(game, fields.playerCounts)
+            this.validatePlayerCounts(gameId, fields.playerCounts, fields.players, definition)
 
             usersByPlayerId = await this.validateAndPopulatePlayers(fields.players, owner)
             if (fields.isPublic === false) {
@@ -1301,6 +1318,9 @@ export class GameService {
                 }
                 player.status = PlayerStatus.Joined
                 fieldsToUpdate.players = players
+                if (this.becomesStartable({ ...existingGame, players })) {
+                    fieldsToUpdate.startableNotified = true
+                }
                 return UpdateValidationResult.Proceed
             }
         })
@@ -1313,6 +1333,9 @@ export class GameService {
         await this.notifyGameAudience(GameNotificationAction.Update, { game: updatedGame })
         if (user.id !== updatedGame.ownerId) {
             await this.notifyJoined(user, updatedGame, player)
+        }
+        if (updatedFields.includes('startableNotified')) {
+            await this.notifyGameStartable(updatedGame)
         }
         await this.ensureAutoStartScheduled(updatedGame)
         await this.stopFollowingSeatedGame(user.id, updatedGame)
@@ -1418,14 +1441,24 @@ export class GameService {
             throw new UnauthorizedAccessError({ user, gameId })
         }
 
-        const startedGame = await this.startReadyGame(definition, game, (existingGame) => {
-            if (existingGame.status !== GameStatus.WaitingToStart) {
+        const { minPlayers } = definition.info.metadata
+        const seatedGame = ownerMayStartEarly(game, minPlayers)
+            ? { ...game, players: joinedPlayers(game) }
+            : game
+        const startedGame = await this.startReadyGame(definition, seatedGame, (existingGame) => {
+            if (
+                existingGame.status !== GameStatus.WaitingToStart &&
+                !ownerMayStartEarly(existingGame, minPlayers)
+            ) {
                 throw new GameNotWaitingToStartError({ id: gameId })
             }
             return UpdateValidationResult.Proceed
         })
         assertExists(startedGame, `Game ${gameId} start was cancelled`)
-        await this.notifyStartedGame(startedGame)
+        const removedPlayers = game.players.filter(
+            (player) => !startedGame.players.some((seated) => seated.id === player.id)
+        )
+        await this.notifyStartedGame(startedGame, removedPlayers)
         return startedGame
     }
 
@@ -1482,7 +1515,12 @@ export class GameService {
             // Forked games just need the status to be updated
             ;[startedGame] = await this.gameStore.updateGame({
                 game,
-                fields: { startedAt: new Date(), status: GameStatus.Started },
+                fields: {
+                    startedAt: new Date(),
+                    status: GameStatus.Started,
+                    players: game.players,
+                    playerCounts: undefined
+                },
                 validator: validateCurrentReadyGame
             })
         } else {
@@ -1501,6 +1539,8 @@ export class GameService {
                 fields: {
                     startedAt: new Date(),
                     status: GameStatus.Started,
+                    players: game.players,
+                    playerCounts: undefined,
                     seed: initializedGame.seed,
                     ...(initializedGame.protectedInformation ? { protectedInformation: true } : {}),
                     progress: initializedGame.progress,
@@ -1519,9 +1559,19 @@ export class GameService {
         return readiness === UpdateValidationResult.Proceed ? startedGame : undefined
     }
 
-    private async notifyStartedGame(game: Game): Promise<void> {
-        await this.notifyGamePlayers(GameNotificationAction.Update, { game })
+    private async notifyStartedGame(game: Game, removedPlayers: Player[] = []): Promise<void> {
+        const removedUsers = removedPlayers.flatMap(({ userId, status }) =>
+            userId ? [{ userId, invited: status === PlayerStatus.Reserved }] : []
+        )
+        await this.notifyGamePlayers(
+            GameNotificationAction.Update,
+            { game },
+            removedUsers.map(({ userId }) => userId)
+        )
         await this.announceGameStart(game)
+        for (const { userId, invited } of removedUsers) {
+            if (invited) await this.notifyStartedWithoutYou(userId, game)
+        }
     }
 
     private async announceGameStart(game: Game): Promise<void> {
@@ -2887,6 +2937,36 @@ export class GameService {
             })
     }
 
+    private requestedPlayerCounts(
+        game: Pick<Game, 'hotseat' | 'parentId'>,
+        playerCounts: number[] | undefined
+    ): number[] | undefined {
+        return game.hotseat || game.parentId !== undefined || playerCounts === undefined
+            ? undefined
+            : normalizePlayerCounts(playerCounts)
+    }
+
+    private validatePlayerCounts(
+        id: string,
+        playerCounts: number[] | undefined,
+        players: Player[],
+        definition: GameDefinition
+    ): void {
+        if (playerCounts === undefined) return
+        const { minPlayers, maxPlayers } = definition.info.metadata
+        const largest = playerCounts[playerCounts.length - 1]
+        if (playerCounts[0] < minPlayers || largest > maxPlayers || largest !== players.length)
+            throw new GamePlayerCountsInvalidError({ id, playerCounts })
+    }
+
+    private becomesStartable(game: Game): boolean {
+        return (
+            game.startableNotified !== true &&
+            reachedSmallestPlayerCount(game) &&
+            game.players.some((player) => player.status !== PlayerStatus.Joined)
+        )
+    }
+
     private checkForDuplicatePlayers(players: Player[]): void {
         const userIds = new Set<string>()
         for (const player of players) {
@@ -3155,11 +3235,7 @@ export class GameService {
                     user: {
                         id: user.id
                     },
-                    game: {
-                        id: game.id,
-                        typeId: game.typeId,
-                        name: game.name
-                    }
+                    game: this.notificationGame(game)
                 }
             }
             const reminderIndex = turnReminderIndex(task)
@@ -3183,11 +3259,7 @@ export class GameService {
                 user: {
                     id: user.id
                 },
-                game: {
-                    id: game.id,
-                    typeId: game.typeId,
-                    name: game.name
-                },
+                game: this.notificationGame(game),
                 owner: {
                     id: owner.id,
                     username: owner.username
@@ -3212,7 +3284,7 @@ export class GameService {
                 action: UserNotificationAction.PlayerVoteRequested,
                 data: {
                     user: { id: player.userId },
-                    game: { id: game.id, typeId: game.typeId, name: game.name },
+                    game: this.notificationGame(game),
                     initiator: { id: initiator.id, name: initiator.name },
                     kind: vote.kind
                 }
@@ -3226,7 +3298,7 @@ export class GameService {
         formerHolder: SeatHolder,
         newHolder: SeatHolder
     ): Promise<void> {
-        const gameSummary = { id: game.id, typeId: game.typeId, name: game.name }
+        const gameSummary = this.notificationGame(game)
         const tookOver: TookOverSeatNotification = {
             id: nanoid(),
             type: NotificationCategory.User,
@@ -3264,15 +3336,42 @@ export class GameService {
                     user: {
                         id: player.userId
                     },
-                    game: {
-                        id: game.id,
-                        typeId: game.typeId,
-                        name: game.name
-                    }
+                    game: this.notificationGame(game)
                 }
             }
             await this.notifyUser(notification)
         }
+    }
+
+    private notificationGame(game: Game): Pick<Game, 'id' | 'typeId' | 'name'> {
+        return { id: game.id, typeId: game.typeId, name: game.name }
+    }
+
+    private async notifyGameStartable(game: Game): Promise<void> {
+        const notification: GameStartableNotification = {
+            id: nanoid(),
+            type: NotificationCategory.User,
+            action: UserNotificationAction.GameStartable,
+            data: {
+                user: { id: game.ownerId },
+                game: this.notificationGame(game),
+                joined: joinedSeats(game)
+            }
+        }
+        await this.notifyUser(notification)
+    }
+
+    private async notifyStartedWithoutYou(userId: string, game: Game): Promise<void> {
+        const notification: StartedWithoutYouNotification = {
+            id: nanoid(),
+            type: NotificationCategory.User,
+            action: UserNotificationAction.StartedWithoutYou,
+            data: {
+                user: { id: userId },
+                game: this.notificationGame(game)
+            }
+        }
+        await this.notifyUser(notification)
     }
 
     private async notifyJoined(user: User, game: Game, player: Player): Promise<void> {
@@ -3284,11 +3383,7 @@ export class GameService {
                 user: {
                     id: game.ownerId
                 },
-                game: {
-                    id: game.id,
-                    typeId: game.typeId,
-                    name: game.name
-                },
+                game: this.notificationGame(game),
                 player: {
                     id: player.id,
                     name: player.name
@@ -3307,11 +3402,7 @@ export class GameService {
                 user: {
                     id: game.ownerId
                 },
-                game: {
-                    id: game.id,
-                    typeId: game.typeId,
-                    name: game.name
-                },
+                game: this.notificationGame(game),
                 player: {
                     id: player.id,
                     name: player.name

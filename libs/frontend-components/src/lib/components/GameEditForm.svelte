@@ -8,8 +8,7 @@
         Helper,
         Alert,
         Select,
-        ButtonGroup,
-        RadioButton
+        ButtonGroup
     } from 'flowbite-svelte'
     import {
         normalizeMasterSeed,
@@ -35,6 +34,8 @@
         listOptionDescription,
         isNumberInputConfigOption,
         isStringInputConfigOption,
+        normalizePlayerCounts,
+        playerCountsText,
         ListConfigOption,
         NumberInputConfigOption,
         Player,
@@ -129,11 +130,12 @@
         untrack(() => normalizeGameConfig(editedGame.config, gameTitle.info.configurator))
     )
     let seed = $state('')
-    let numPlayers = $state(
+    let selectedCounts: number[] = $state(
         mode === EditMode.Edit || continueFrom
-            ? editedGame.players.length
-            : (gameTitle.info.metadata.defaultPlayerCount ?? 1)
+            ? (editedGame.playerCounts ?? [editedGame.players.length])
+            : [gameTitle.info.metadata.defaultPlayerCount ?? 1]
     )
+    let numPlayers = $derived(Math.max(...selectedCounts))
     let players: Player[] = $state(editedGame.players)
     let access: GameAccess = $state(initialAccess())
     let paceMinutes = $state(String(gamePaceOf(editedGame).minutes))
@@ -188,6 +190,7 @@
     )
     let minPlayers: number = $derived(gameTitle?.info.metadata.minPlayers ?? 1)
     let maxPlayers: number = $derived(gameTitle?.info.metadata.maxPlayers ?? 1)
+    let playerCounts = $derived(isHotseat ? undefined : normalizePlayerCounts(selectedCounts))
 
     function initialAccess(): GameAccess {
         if (hotseatOnly || editedGame.hotseat) return GameAccess.Hotseat
@@ -277,6 +280,17 @@
         }
     }
 
+    function isCountSelected(count: number): boolean {
+        return isHotseat ? count === numPlayers : selectedCounts.includes(count)
+    }
+
+    function toggleCount(count: number) {
+        if (isHotseat) selectedCounts = [count]
+        else if (!selectedCounts.includes(count)) selectedCounts = [...selectedCounts, count]
+        else if (selectedCounts.length > 1)
+            selectedCounts = selectedCounts.filter((selected) => selected !== count)
+    }
+
     function sortPlayers(players: Player[]) {
         players.sort((a, b) => {
             return playerSortValue(a, editedGame.ownerId) - playerSortValue(b, editedGame.ownerId)
@@ -319,6 +333,7 @@
             id: editedGame.id,
             name: (formData.get('name') as string).trim(),
             players: playersToUpload,
+            ...(playerCounts ? { playerCounts } : {}),
             isPublic: publicGame,
             ...(access === GameAccess.Unlisted ? { unlisted: true } : {}),
             ...(isHotseat ? {} : { paceMinutes: Number(paceMinutes) }),
@@ -509,10 +524,13 @@
     <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
         <ButtonGroup>
             {#each range(minPlayers, maxPlayers - minPlayers + 1) as i (i)}
-                <RadioButton
-                    value={i}
-                    checkedClass="dark:hover:bg-transparent dark:bg-transparent dark:text-primary-500 dark:hover:text-primary-500 dark:focus-within:text-primary-500"
-                    bind:group={numPlayers}>{i}</RadioButton
+                <Button
+                    type="button"
+                    aria-pressed={isCountSelected(i)}
+                    class={isCountSelected(i)
+                        ? '!bg-primary-600 !text-white hover:!bg-primary-700'
+                        : ''}
+                    onclick={() => toggleCount(i)}>{i}</Button
                 >
             {/each}
         </ButtonGroup>
@@ -526,6 +544,15 @@
     </div>
     {#if showIncludeOwnerToggle && !canIncludeOwner}
         <Helper>Clear a seat to include yourself</Helper>
+    {/if}
+    {#if playerCounts}
+        <Helper class="dark:text-gray-400">
+            Listed for {playerCountsText(playerCounts, 'en')} players. It starts on its own once all
+            {numPlayers} seats are filled, and you can start it sooner once at least {minPlayers} players
+            have joined.
+        </Helper>
+    {:else if !isHotseat && maxPlayers > minPlayers}
+        <Helper class="dark:text-gray-400">Select more than one count to list several.</Helper>
     {/if}
 
     <Label class="mb-2">Players</Label>

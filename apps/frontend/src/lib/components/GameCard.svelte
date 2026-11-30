@@ -15,6 +15,9 @@
         gamePaceOf,
         lastMoveAt,
         ownerMayDeleteGame,
+        ownerMayStartEarly,
+        joinedSeats,
+        playerCountsText,
         stalledGameEndsAt
     } from '@tabletop/common'
     import { awaitedFromUserNonHotseat, type UserAwaited } from '$lib/utils/dashboardGames'
@@ -79,6 +82,7 @@
 
     let { libraryService, authorizationService, gameService } = getAppContext()
     let titlesById = $derived(libraryService.titlesById)
+    let title = $derived.by(() => titlesById[game.typeId])
     let loading = $derived(libraryService.loading)
 
     let editing = $state(false)
@@ -124,9 +128,15 @@
 
     let canEdit = $derived(!game.tournament && !loading && isOwnedByMe && !game.parentId && isOpen)
 
-    let canStart = $derived(
-        !game.tournament && isOwnedByMe && game.status === GameStatus.WaitingToStart
+    let startsEarly = $derived(
+        title !== undefined && ownerMayStartEarly(game, title.info.metadata.minPlayers)
     )
+    let canStart = $derived(
+        !game.tournament &&
+            isOwnedByMe &&
+            (game.status === GameStatus.WaitingToStart || startsEarly)
+    )
+    let confirmEarlyStart = $state(false)
     let canPlay = $derived(isMine && game.status === GameStatus.Started)
     let canWatch = $derived(!isMine && game.status === GameStatus.Started)
     let canRevisit = $derived(game.status === GameStatus.Finished)
@@ -239,8 +249,14 @@
         ondecline?.(game)
     }
 
-    async function startGame(event: Event) {
+    function startGame(event: Event) {
         event.stopPropagation()
+        if (startsEarly) confirmEarlyStart = true
+        else void beginGame()
+    }
+
+    async function beginGame() {
+        confirmEarlyStart = false
         game = await gameService.startGame(game)
         await goto(`/game/${game.id}`)
         onstart?.(game)
@@ -343,7 +359,6 @@
         }
     }
 
-    let title = $derived.by(() => titlesById[game.typeId])
     let finalScores = $derived(recordedFinalScores(game, title?.info.metadata))
     let bgStatsUrl = $derived(bgStatsPlayUrl(game, title?.info.metadata, sessionUser))
     let displayableConfigs = $derived(
@@ -543,7 +558,14 @@
                                         (loading ? '' : m.games_card_unknown_game())}
                                 </div>
                                 <div class="text-xs text-gray-400">
-                                    {m.games_card_seat_count({ count: totalSeats })}
+                                    {game.playerCounts
+                                        ? m.games_card_player_counts({
+                                              counts: playerCountsText(
+                                                  game.playerCounts,
+                                                  getLocale()
+                                              )
+                                          })
+                                        : m.games_card_seat_count({ count: totalSeats })}
                                 </div>
                             </div>
                         {/if}
@@ -878,6 +900,28 @@
 >
 {#if confirmDelete}
     <DeleteModal bind:open={confirmDelete} oncancel={onDeleteCancel} onconfirm={onDeleteConfirm} />
+{/if}
+
+{#if confirmEarlyStart}
+    <Modal
+        bind:open={confirmEarlyStart}
+        size="xs"
+        outsideclose
+        onclick={(e) => e.stopPropagation()}
+    >
+        <p class="font-medium text-gray-200">
+            {m.games_card_start_early_question({ joined: joinedSeats(game), seats: totalSeats })}
+        </p>
+        <p class="mt-2 text-sm text-gray-400">{m.games_card_start_early_detail()}</p>
+        <div class="mt-4 flex justify-end gap-2">
+            <Button size="sm" color="light" onclick={() => (confirmEarlyStart = false)}
+                >{m.cancel()}</Button
+            >
+            <Button size="sm" color="primary" onclick={beginGame}
+                >{m.games_card_start_game()}</Button
+            >
+        </div>
+    </Modal>
 {/if}
 
 {#if editing}

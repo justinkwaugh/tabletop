@@ -8,7 +8,14 @@ const GameUpdateRequest = Type.Object({
         Type.Intersect([
             Type.Pick(Game, ['id']),
             Type.Partial(
-                Type.Pick(Game, ['name', 'players', 'isPublic', 'paceMinutes', 'config']),
+                Type.Pick(Game, [
+                    'name',
+                    'players',
+                    'playerCounts',
+                    'isPublic',
+                    'paceMinutes',
+                    'config'
+                ]),
                 {
                     additionalProperties: false
                 }
@@ -30,13 +37,14 @@ export default async function (fastify: FastifyInstance) {
             }
 
             const {
-                game: { id, name, isPublic, paceMinutes, players, config }
+                game: { id, name, isPublic, paceMinutes, players, playerCounts, config }
             } = request.body
             const updates: Partial<Game> = {
                 ...(name === undefined ? {} : { name }),
                 ...(isPublic === undefined ? {} : { isPublic }),
                 ...(paceMinutes === undefined ? {} : { paceMinutes }),
                 ...(players === undefined ? {} : { players }),
+                ...(playerCounts === undefined ? {} : { playerCounts }),
                 ...(config === undefined ? {} : { config })
             }
 

@@ -33,7 +33,9 @@ const Color: Record<UserNotificationAction, number> = {
     [UserNotificationAction.PlayerDeclined]: 0x6b7280,
     [UserNotificationAction.PlayerVoteRequested]: 0xf59e0b,
     [UserNotificationAction.TookOverSeat]: 0x0ea5e9,
-    [UserNotificationAction.LostSeat]: 0x6b7280
+    [UserNotificationAction.LostSeat]: 0x6b7280,
+    [UserNotificationAction.GameStartable]: 0x22c55e,
+    [UserNotificationAction.StartedWithoutYou]: 0x6b7280
 }
 
 export function discordNotificationMessage(

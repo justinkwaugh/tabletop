@@ -73,6 +73,10 @@ export const Game = Type.Object({
     concedable: Type.Optional(Type.Literal(true)),
     name: Type.String(),
     players: Type.Array(Player),
+    playerCounts: Type.Optional(
+        Type.Array(Type.Integer({ minimum: 1 }), { minItems: 2, uniqueItems: true })
+    ),
+    startableNotified: Type.Optional(Type.Literal(true)),
     config: GameConfig,
     hotseat: Type.Boolean(),
     protectedInformation: Type.Optional(Type.Literal(true)),

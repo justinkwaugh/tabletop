@@ -7,7 +7,14 @@
     import { gameCardOptions } from '$lib/utils/gameOptions'
     import { gameCardAppearance } from '$lib/utils/gameCardAppearance'
     import { playersHostFirst, playerStatusDisplay } from '$lib/utils/player'
-    import { findPlayerForUserId, GameStatus, PlayerStatus, UserStatus } from '@tabletop/common'
+    import {
+        findPlayerForUserId,
+        GameStatus,
+        PlayerStatus,
+        playerCountsText,
+        UserStatus
+    } from '@tabletop/common'
+    import { getLocale } from '$lib/paraglide/runtime'
     import { Alert, Button, Card } from 'flowbite-svelte'
     import { toast } from 'svelte-sonner'
     import { m } from '$lib/paraglide/messages'
@@ -108,6 +115,14 @@
             <p class="text-xs text-gray-600 dark:text-gray-400">
                 {m.auth_join_seat_summary({ players: game.players.length, openSeats })}
             </p>
+            {#if game.playerCounts}
+                <p class="-mt-3 text-xs text-gray-600 dark:text-gray-400">
+                    {m.auth_join_player_counts({
+                        counts: playerCountsText(game.playerCounts, getLocale()),
+                        seats: game.players.length
+                    })}
+                </p>
+            {/if}
             {#if options.length}
                 <h2 class="text-xs font-semibold uppercase text-gray-600 dark:text-gray-400">
                     {m.auth_join_game_options()}

@@ -25,7 +25,7 @@ export default async function (fastify: FastifyInstance) {
 
             const definition = fastify.gameService.getTitle(game.typeId)
             if (!definition) return reply.code(503).send()
-            const { id, typeId, name, ownerId, status, players, config } = game
+            const { id, typeId, name, ownerId, status, players, playerCounts, config } = game
             const payload: PublicGamePreview = {
                 id,
                 typeId,
@@ -33,6 +33,7 @@ export default async function (fastify: FastifyInstance) {
                 ownerId,
                 status,
                 players,
+                ...(playerCounts ? { playerCounts } : {}),
                 config: normalizeGameConfig(config, definition.info.configurator),
                 titleName: definition.info.metadata.name,
                 configOptions: definition.info.configurator?.options ?? []

@@ -160,6 +160,22 @@ async function generateLocalNotification(
                     { locale }
                 )
             }
+        } else if (notification.action === UserNotificationAction.GameStartable) {
+            title = m.push_game_startable_title({}, { locale })
+            options = {
+                body: m.push_game_startable_body(
+                    { joined: notification.data.joined, game: notification.data.game.name },
+                    { locale }
+                )
+            }
+        } else if (notification.action === UserNotificationAction.StartedWithoutYou) {
+            title = m.push_started_without_you_title({}, { locale })
+            options = {
+                body: m.push_started_without_you_body(
+                    { game: notification.data.game.name },
+                    { locale }
+                )
+            }
         }
     }
     if (title && options) {

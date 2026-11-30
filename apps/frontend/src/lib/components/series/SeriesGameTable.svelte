@@ -6,12 +6,13 @@
         GamePace,
         gamePaceOf,
         lastMoveAt,
-        PlayerStatus,
+        playerCountsText,
         takenSeats,
         type Game,
         type GameCatalogEntry
     } from '@tabletop/common'
     import { getAppContext } from '$lib/stores/appContext.svelte'
+    import { getLocale } from '$lib/paraglide/runtime'
     import GameProgressBar from '$lib/components/GameProgressBar.svelte'
     import SeriesGameEntry from './SeriesGameEntry.svelte'
     import CopyGameLinkButton from '$lib/components/CopyGameLinkButton.svelte'
@@ -24,6 +25,7 @@
         lobbyEntry,
         optionsSummary,
         panelPlayers,
+        seatDots,
         shortTitleName,
         winnerText
     } from '$lib/utils/seriesLobby'
@@ -204,10 +206,16 @@
                                 taken: takenSeats(game),
                                 total: game.players.length
                             })}
+                            title={game.playerCounts
+                                ? m.games_card_player_counts({
+                                      counts: playerCountsText(game.playerCounts, getLocale())
+                                  })
+                                : undefined}
                         >
                             <span class="dots" aria-hidden="true"
-                                >{#each game.players as player (player.id)}<i
-                                        class:taken={player.status !== PlayerStatus.Open}
+                                >{#each seatDots(game) as dot, seat (seat)}<i
+                                        class:taken={dot.taken}
+                                        class:listed-count={dot.endsListedCount}
                                     ></i>{/each}</span
                             >{takenSeats(game)}/{game.players.length}
                         </span>
@@ -430,6 +438,12 @@
     .dots i.taken {
         border-color: var(--color-blue-400);
         background: var(--color-blue-400);
+    }
+    .dots i.listed-count {
+        border-color: var(--color-emerald-400);
+    }
+    .dots i.listed-count.taken {
+        background: var(--color-emerald-400);
     }
     .row :global(.progress) {
         grid-area: progress;

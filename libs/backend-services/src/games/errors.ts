@@ -3,6 +3,7 @@ import { BaseError, Player, User } from '@tabletop/common'
 enum GameServiceError {
     GameNotFound = 'GameNotFoundError',
     GamePlayerCountInvalid = 'GamePlayerCountInvalidError',
+    GamePlayerCountsInvalid = 'GamePlayerCountsInvalidError',
     GamePropertyIsRequired = 'GamePropertyIsRequiredError',
     GameNotWaitingForPlayers = 'GameNotWaitingForPlayersError',
     GameNotWaitingToStart = 'GameNotWaitingToStartError',
@@ -48,6 +49,16 @@ export class GamePlayerCountInvalidError extends BaseError {
             name: GameServiceError.GamePlayerCountInvalid,
             message: `The game with id ${id} must have a player count between ${minPlayers} and ${maxPlayers}`,
             metadata: { id, playerCount, minPlayers, maxPlayers }
+        })
+    }
+}
+
+export class GamePlayerCountsInvalidError extends BaseError {
+    constructor({ id, playerCounts }: { id: string; playerCounts: number[] }) {
+        super({
+            name: GameServiceError.GamePlayerCountsInvalid,
+            message: `The game with id ${id} lists player counts ${playerCounts.join(', ')} that are outside the title's range or do not end at its seat count`,
+            metadata: { id, playerCounts }
         })
     }
 }

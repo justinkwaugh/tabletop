@@ -3,6 +3,7 @@ import {
     gamePaceMinutes,
     gamePacePreset,
     GameStatus,
+    listedPlayerCounts,
     PlayerStatus,
     takenSeats,
     type Game,
@@ -152,7 +153,7 @@ function matchesTitles(game: Game, filter: SeriesFilter): boolean {
 }
 
 function matchesSeats(game: Game, filter: SeriesFilter): boolean {
-    return filter.seats === undefined || game.players.length === filter.seats
+    return filter.seats === undefined || listedPlayerCounts(game).includes(filter.seats)
 }
 
 function matchesPace(game: Game, filter: SeriesFilter): boolean {
@@ -160,8 +161,18 @@ function matchesPace(game: Game, filter: SeriesFilter): boolean {
     return lobbyPace === undefined || gamePaceMinutes(game) <= gamePacePreset(lobbyPace).minutes
 }
 
+export type SeatDot = { taken: boolean; endsListedCount: boolean }
+
+export function seatDots(game: Game): SeatDot[] {
+    const taken = takenSeats(game)
+    return game.players.map((_, index) => ({
+        taken: index < taken,
+        endsListedCount: game.playerCounts?.includes(index + 1) === true
+    }))
+}
+
 export function seatChoices(games: Game[]): number[] {
-    return [...new Set(games.map((game) => game.players.length))].sort((a, b) => a - b)
+    return [...new Set(games.flatMap(listedPlayerCounts))].sort((a, b) => a - b)
 }
 
 const AWAITED_ENTRIES: Record<UserAwaited, LobbyEntry> = {

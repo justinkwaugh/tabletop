@@ -7,6 +7,7 @@ export type EditableGame = Pick<
     | 'typeId'
     | 'name'
     | 'players'
+    | 'playerCounts'
     | 'isPublic'
     | 'unlisted'
     | 'paceMinutes'

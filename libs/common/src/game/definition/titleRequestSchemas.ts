@@ -20,6 +20,7 @@ export function createGameRequestSchema(config: TSchema = Type.Object({})) {
                         'id',
                         'name',
                         'players',
+                        'playerCounts',
                         'isPublic',
                         'unlisted',
                         'paceMinutes',

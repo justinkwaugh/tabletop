@@ -19,6 +19,7 @@ import {
     parseSeriesFilter,
     pickerTitles,
     seatChoices,
+    seatDots,
     seriesFilterSearch,
     seriesPageView,
     shortTitleName,
@@ -213,6 +214,34 @@ describe('series games', () => {
 
     it('offers the player counts the games have', () => {
         expect(seatChoices(games)).toEqual([3, 4])
+    })
+
+    it('matches and offers every listed player count', () => {
+        const listed = game('l', '1846', {
+            players: [seat(0), seat(1), seat(2), seat(3), seat(4)],
+            playerCounts: [3, 5]
+        })
+        expect(seatChoices([listed])).toEqual([3, 5])
+        expect(gameMatchesFilter(listed, { view: 'lobby', titleIds: [], seats: 3 })).toBe(true)
+        expect(gameMatchesFilter(listed, { view: 'lobby', titleIds: [], seats: 4 })).toBe(false)
+    })
+})
+
+describe('seat dots', () => {
+    it('fills taken seats first and marks the seat ending each listed count', () => {
+        const open = { status: PlayerStatus.Open, userId: undefined, name: '' }
+        const listed = game('l', '1846', {
+            status: GameStatus.WaitingForPlayers,
+            players: [seat(0), seat(1, open), seat(2, open), seat(3), seat(4)],
+            playerCounts: [3, 5]
+        })
+        expect(seatDots(listed)).toEqual([
+            { taken: true, endsListedCount: false },
+            { taken: true, endsListedCount: false },
+            { taken: true, endsListedCount: true },
+            { taken: false, endsListedCount: false },
+            { taken: false, endsListedCount: true }
+        ])
     })
 })
 

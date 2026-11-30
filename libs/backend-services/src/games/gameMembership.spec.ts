@@ -7,8 +7,17 @@ import {
     type DocumentReference,
     type DocumentSnapshot
 } from '@google-cloud/firestore'
-import { GameStatus, PlayerStatus, Role, UserStatus, type Game, type User } from '@tabletop/common'
+import {
+    GameStatus,
+    PlayerStatus,
+    Role,
+    UserNotificationAction,
+    UserStatus,
+    type Game,
+    type User
+} from '@tabletop/common'
 import { GameService } from './gameService.js'
+import { GameNotWaitingToStartError } from './errors.js'
 import { FirestoreGameStore } from '../persistence/firestore/gameStore.js'
 import { RedisCacheService } from '../cache/cacheService.js'
 import { UserService } from '../users/userService.js'
@@ -32,7 +41,18 @@ function fixture({
     isPublic = true,
     lastSlot = false,
     ownerId = 'a',
-    follows = noGameFollows
+    follows = noGameFollows,
+    playerCounts,
+    parentId,
+    minPlayers = SyntheticDefinition.info.metadata.minPlayers
+}: {
+    isPublic?: boolean
+    lastSlot?: boolean
+    ownerId?: string
+    follows?: typeof noGameFollows
+    playerCounts?: number[]
+    parentId?: string
+    minPlayers?: number
 } = {}) {
     const stored: Game = {
         id: 'lobby',
@@ -46,6 +66,8 @@ function fixture({
         createdAt: new Date(),
         winningPlayerIds: [],
         status: GameStatus.WaitingForPlayers,
+        ...(playerCounts ? { playerCounts } : {}),
+        ...(parentId ? { parentId } : {}),
         players: ['a', 'b', 'c'].slice(0, lastSlot ? 2 : 3).map((id, index) => ({
             id: `p${index}`,
             isHuman: true,
@@ -101,6 +123,13 @@ function fixture({
     const tasks: LocalTaskService = Object.create(LocalTaskService.prototype)
     vi.spyOn(tasks, 'createPushTask').mockResolvedValue()
     vi.spyOn(UserService.prototype, 'getUser').mockResolvedValue(undefined)
+    const definition = {
+        ...SyntheticDefinition,
+        info: {
+            ...SyntheticDefinition.info,
+            metadata: { ...SyntheticDefinition.info.metadata, minPlayers }
+        }
+    }
     const service = new GameService(
         store,
         UserService.prototype,
@@ -108,10 +137,20 @@ function fixture({
         tasks,
         notifications,
         cache,
-        { synthetic: SyntheticDefinition },
+        { synthetic: definition },
         follows
     )
-    return { service, store, cache, addKeys, notifications, tasks, read: () => stored, initial }
+    return {
+        service,
+        store,
+        cache,
+        addKeys,
+        notifications,
+        tasks,
+        definition,
+        read: () => stored,
+        initial
+    }
 }
 
 describe('lobby membership transactions', () => {
@@ -468,5 +507,131 @@ describe('game auto-start', () => {
         await service.autoStartGame({ gameId: 'lobby', autoStartAt })
         expect(read().status).toBe(GameStatus.Started)
         expect(write).not.toHaveBeenCalled()
+    })
+})
+
+describe('listed player counts', () => {
+    const sentActions = (notifications: DefaultNotificationService) =>
+        vi
+            .mocked(notifications.sendNotification)
+            .mock.calls.map(([{ notification }]) =>
+                'action' in notification ? notification : undefined
+            )
+            .filter((notification) => notification !== undefined)
+
+    function userNotifications(notifications: DefaultNotificationService, action: string) {
+        return sentActions(notifications).filter((notification) => notification.action === action)
+    }
+
+    function lobby(
+        options: { isPublic?: boolean; playerCounts?: number[]; parentId?: string } = {}
+    ) {
+        const listed = fixture({ playerCounts: [2, 3], minPlayers: 2, ...options })
+        vi.mocked(listed.store.findGameById).mockImplementation(async () =>
+            structuredClone(listed.read())
+        )
+        return listed
+    }
+
+    it('tells the owner once, when the smallest listed count has joined', async () => {
+        const { service, read, notifications } = lobby()
+        await service.joinGame({ user: users[1], gameId: 'lobby' })
+        expect(read().startableNotified).toBe(true)
+        expect(read().status).toBe(GameStatus.WaitingForPlayers)
+        expect(userNotifications(notifications, UserNotificationAction.GameStartable)).toEqual([
+            expect.objectContaining({
+                data: expect.objectContaining({ user: { id: 'a' }, joined: 2 })
+            })
+        ])
+
+        await service.declineGame({ user: users[1], gameId: 'lobby' })
+        await service.joinGame({ user: users[1], gameId: 'lobby' })
+        expect(userNotifications(notifications, UserNotificationAction.GameStartable)).toHaveLength(
+            1
+        )
+    })
+
+    it('lets the owner start once the title minimum has joined, removing the empty seats', async () => {
+        const { service, read, definition } = lobby()
+        await service.joinGame({ user: users[1], gameId: 'lobby' })
+        await service.startGame({ definition, gameId: 'lobby', user: users[0] })
+        expect(read().status).toBe(GameStatus.Started)
+        expect(read().players.map((player) => player.userId)).toEqual(['a', 'b'])
+        expect(read().playerCounts).toBeUndefined()
+    })
+
+    it('tells an invitee who had not answered that the game started without them', async () => {
+        const { service, read, definition, notifications } = lobby({ isPublic: false })
+        await service.joinGame({ user: users[1], gameId: 'lobby' })
+        await service.startGame({ definition, gameId: 'lobby', user: users[0] })
+        expect(read().players.map((player) => player.userId)).toEqual(['a', 'b'])
+        expect(userNotifications(notifications, UserNotificationAction.StartedWithoutYou)).toEqual([
+            expect.objectContaining({ data: expect.objectContaining({ user: { id: 'c' } }) })
+        ])
+    })
+
+    it('refuses to start early below the title minimum', async () => {
+        const { service, read, definition } = lobby()
+        await expect(
+            service.startGame({ definition, gameId: 'lobby', user: users[0] })
+        ).rejects.toThrow(GameNotWaitingToStartError)
+        expect(read().status).toBe(GameStatus.WaitingForPlayers)
+    })
+
+    it('refuses to start early when the game lists one count', async () => {
+        const listed = fixture({ minPlayers: 2 })
+        vi.mocked(listed.store.findGameById).mockImplementation(async () =>
+            structuredClone(listed.read())
+        )
+        await listed.service.joinGame({ user: users[1], gameId: 'lobby' })
+        await expect(
+            listed.service.startGame({
+                definition: listed.definition,
+                gameId: 'lobby',
+                user: users[0]
+            })
+        ).rejects.toThrow(GameNotWaitingToStartError)
+        expect(listed.read().status).toBe(GameStatus.WaitingForPlayers)
+    })
+
+    it.each([
+        ['below the title minimum', [1, 3]],
+        ['not ending at the seat count', [2, 4]]
+    ])('rejects listed counts %s', async (_case, playerCounts) => {
+        const { service, read } = lobby({ playerCounts: undefined })
+        await expect(
+            service.updateGame({
+                gameId: 'lobby',
+                fields: { players: read().players, playerCounts },
+                user: users[0]
+            })
+        ).rejects.toThrow('player counts')
+    })
+
+    it('lists no counts on a fork', async () => {
+        const { service, read } = lobby({ playerCounts: undefined, parentId: 'original' })
+        await service.updateGame({
+            gameId: 'lobby',
+            fields: { players: read().players, playerCounts: [2, 3] },
+            user: users[0]
+        })
+        expect(read().playerCounts).toBeUndefined()
+    })
+
+    it('stores listed counts sent with the players and clears them when left out', async () => {
+        const { service, read } = lobby({ playerCounts: undefined })
+        await service.updateGame({
+            gameId: 'lobby',
+            fields: { players: read().players, playerCounts: [3, 2, 3] },
+            user: users[0]
+        })
+        expect(read().playerCounts).toEqual([2, 3])
+
+        await service.updateGame({
+            gameId: 'lobby',
+            fields: { players: read().players },
+            user: users[0]
+        })
+        expect(read().playerCounts).toBeUndefined()
     })
 })

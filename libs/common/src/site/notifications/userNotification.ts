@@ -13,7 +13,9 @@ export enum UserNotificationAction {
     IsYourTurn = 'isYourTurn',
     PlayerVoteRequested = 'playerVoteRequested',
     TookOverSeat = 'tookOverSeat',
-    LostSeat = 'lostSeat'
+    LostSeat = 'lostSeat',
+    GameStartable = 'gameStartable',
+    StartedWithoutYou = 'startedWithoutYou'
 }
 
 export type PlayerJoinedNotification = Type.Static<typeof PlayerJoinedNotification>
@@ -143,6 +145,37 @@ export const LostSeatNotification = Type.Evaluate(
     ])
 )
 
+export type GameStartableNotification = Type.Static<typeof GameStartableNotification>
+export const GameStartableNotification = Type.Evaluate(
+    Type.Intersect([
+        Type.Omit(Notification, ['type', 'action', 'data']),
+        Type.Object({
+            type: Type.Literal(NotificationCategory.User),
+            action: Type.Literal(UserNotificationAction.GameStartable),
+            data: Type.Object({
+                user: Type.Pick(User, ['id']),
+                game: Type.Pick(Game, ['id', 'typeId', 'name']),
+                joined: Type.Integer({ minimum: 1 })
+            })
+        })
+    ])
+)
+
+export type StartedWithoutYouNotification = Type.Static<typeof StartedWithoutYouNotification>
+export const StartedWithoutYouNotification = Type.Evaluate(
+    Type.Intersect([
+        Type.Omit(Notification, ['type', 'action', 'data']),
+        Type.Object({
+            type: Type.Literal(NotificationCategory.User),
+            action: Type.Literal(UserNotificationAction.StartedWithoutYou),
+            data: Type.Object({
+                user: Type.Pick(User, ['id']),
+                game: Type.Pick(Game, ['id', 'typeId', 'name'])
+            })
+        })
+    ])
+)
+
 export function isUserNotification(notification: Notification): notification is UserNotification {
     return notification.type === NotificationCategory.User
 }
@@ -165,3 +198,5 @@ export type UserNotification =
     | PlayerVoteRequestedNotification
     | TookOverSeatNotification
     | LostSeatNotification
+    | GameStartableNotification
+    | StartedWithoutYouNotification
