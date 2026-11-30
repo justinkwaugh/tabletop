@@ -226,7 +226,7 @@ fn listed_in(problem: &Problem, train: usize, slice: Option<u64>) -> Vec<Listed>
                 streaming: None,
                 listed: carried.take(),
                 when_full: WhenFull::Halve,
-                through: None,
+                root: None,
             },
         );
         assert!(!search.limited);
@@ -429,7 +429,7 @@ fn listed_within(problem: &Problem, bytes: usize) -> (Vec<Worth>, usize, Option<
             streaming: None,
             listed: None,
             when_full: WhenFull::Halve,
-            through: None,
+            root: None,
         },
     );
     let bonus = problem.longest_route_bonus_per_stop;
@@ -564,7 +564,7 @@ fn through_leading(problem: &Problem, leading: usize, slice: u64) -> Option<(i32
         streaming,
         listed,
         when_full: WhenFull::Halve,
-        through: None,
+        root: None,
     };
     let mut routes = network
         .search(&problem.trains[0], plan(0, whole, None, None))

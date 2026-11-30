@@ -245,6 +245,7 @@ native suite includes a separate unpruned permutation oracle, and generated
 networks that hold the pruned searches to a listing of every route
 (`PRUNING_CASES=20000 cargo test --locked --lib pruning` runs more of them;
 `PASSING_CASES=6000 cargo test --release --locked --test correctness lone_trains`
-runs more fleets under 1860's route rules against the oracle).
+runs more fleets under 1860's route rules against the oracle, and `PASSING_SEED`
+draws others).
 Build the package before running title tests so they use the current WASM
 artifact.

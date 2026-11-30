@@ -629,7 +629,8 @@ keeps the bound admissible as follows.
 | Longest-route bonus                   | As many visits as there are stops not yet visited.                                                                                                      |
 
 There is no bound where the game chooses which stops a train calls at (optional
-stops), where stops pay a subsidy, or under a declared fleet policy, whose
+stops) or where stops pay a subsidy, unless under an additive fleet policy (step
+4 of the 1860 work below), nor under any other declared fleet policy, whose
 selection weighs more than each route's revenue: those searches run as before.
 
 The bound's sums are wasted where it drops few routes: a listing above a low
@@ -1258,7 +1259,9 @@ The time was never in that search. Three things around it took all of it.
    does on a part of its track. A route that reaches a further stop runs on
    track into it, so in practice the two reach the same stops. Routes are
    grouped by the stops they reach (and a freight route's ends) and each is held
-   only against its group, 1.5 routes on average in the list above. A cover
+   only against its group, 1.5 routes on average in the list above. Past the
+   deadline the comparison stops and the rest are kept as they are, in both
+   forms. A cover
    between routes of different groups is no longer found; a covered route left
    in costs the search time and never its answer. On all 1,502 recorded fleets
    of two trains or more the groups keep exactly the routes the full comparison
@@ -1274,7 +1277,12 @@ The time was never in that search. Three things around it took all of it.
    and counts each stop the route has run through without calling there among
    those it may yet call at; that is admissible because a train calls at no
    more stops than its distance allows, each either on the route already or
-   within reach. The root is required when a route is recorded, and where the
+   within reach. Calling at a stop already run through uses only the call, the
+   way in having been paid, so the least distance a further stop uses counts
+   that call alone, and a stop run through that costs nothing to call at counts
+   without taking a further stop's room. (The first version measured every
+   further stop with the way in, and proved too little on hex-edge distance;
+   1860's distance has no hex edges, so no recorded answer moved.) The root is required when a route is recorded, and where the
    root holds a station the search's station-distance table is the distance to
    the root, so a route with no station yet is dropped once the root is out of
    reach.
@@ -1309,7 +1317,8 @@ stop, so they run as before.
 The native oracle for 1860's rules now knows station allowances (`major_limit`)
 and is run on a second generator: one to three trains of distance 2 to 5 with
 and without an allowance, any stop or none as the root, subsidies at stops a
-train cannot pass, and each case again in three memory budgets small enough to
+train cannot pass, track that costs distance by the hex sides it crosses, stops
+a train may pass that cost nothing to call at, and each case again in three memory budgets small enough to
 cut its search, where the answer may never exceed the best and must equal it
 whenever it is called proved. 180 cases run by default and
 `PASSING_CASES=6000` in ten seconds. Two in-crate tests cover what generated
@@ -1318,7 +1327,9 @@ more than it reports, against the whole listing, and that the selector calls a
 fleet proved exactly when the listings' reports allow it. Each of the new rules
 was broken in turn to see a test fail: a floor that asks for too few routes, a
 bound without the stops run through, without the subsidies of required stops,
-with the way to a stop measured too long, a root distance one too strict,
+with the way to a stop measured too long, a call at a stop run through
+measured with the way in, a free call at one taking a further stop's room, a
+root distance one too strict,
 dominance that ignores the stops reached, a listing that reports too low a
 floor or none, and a selector that takes every cut listing as proved. In debug
 builds the selector asserts that an additive fleet's choice is worth what its

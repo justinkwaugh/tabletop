@@ -349,8 +349,8 @@ impl Choice {
     }
 }
 
-/// Puts the choices worth most first, and of those the ones that reach most: one choice covers
-/// another only from before it.
+/// One choice covers another only from before it, so the order that lets the most be dropped
+/// has those worth most first, and of those the ones that reach most.
 fn ranked(mut choices: Vec<Choice>) -> Vec<Choice> {
     choices.sort_by_cached_key(|choice| {
         let reach: u32 = choice.reach.iter().map(|word| word.count_ones()).sum();
@@ -359,22 +359,28 @@ fn ranked(mut choices: Vec<Choice>) -> Vec<Choice> {
     choices
 }
 
-/// Drops the choices another one covers, of choices ranked.
-///
-/// Where routes keep to their own track, a choice is held only against those that reach the same
-/// stops: one that reaches more on no more track is too rare to look for among them all, and a
-/// covered choice left in costs the search time, never its answer.
-fn prune(choices: Vec<Choice>, own_track: bool) -> Vec<Choice> {
-    let choices = ranked(choices);
-    if !own_track {
-        let mut kept: Vec<Choice> = vec![];
-        for choice in choices {
-            if !kept.iter().any(|other| other.covers(&choice)) {
-                kept.push(choice);
-            }
+/// Drops the choices another one covers. A covered choice left in costs the search time, never
+/// its answer, so past the deadline the rest are kept as they are.
+fn prune(choices: Vec<Choice>, deadline: f64) -> Vec<Choice> {
+    let mut kept: Vec<Choice> = vec![];
+    let mut choices = ranked(choices).into_iter();
+    for (rank, choice) in choices.by_ref().enumerate() {
+        if !kept.iter().any(|other| other.covers(&choice)) {
+            kept.push(choice);
         }
-        return kept;
+        if rank.is_multiple_of(64) && milliseconds() >= deadline {
+            break;
+        }
     }
+    kept.extend(choices);
+    kept
+}
+
+/// Drops the choices another one that reaches the same stops covers, for routes that keep to
+/// their own track: one that reaches more on no more track is too rare to look for among them
+/// all, and a covered choice left in costs the search time, never its answer.
+fn prune_alike(choices: Vec<Choice>, deadline: f64) -> Vec<Choice> {
+    let choices = ranked(choices);
     let mut alike: Vec<(u64, usize)> = choices
         .iter()
         .enumerate()
@@ -386,7 +392,10 @@ fn prune(choices: Vec<Choice>, own_track: bool) -> Vec<Choice> {
         .collect();
     alike.sort_unstable();
     let mut covered = vec![false; choices.len()];
-    for group in alike.chunk_by(|a, b| a.0 == b.0) {
+    for (index, group) in alike.chunk_by(|a, b| a.0 == b.0).enumerate() {
+        if index.is_multiple_of(64) && milliseconds() >= deadline {
+            break;
+        }
         for (place, &(_, rank)) in group.iter().enumerate() {
             covered[rank] = group[..place]
                 .iter()
@@ -496,14 +505,20 @@ impl Score {
     }
 }
 
+/// The candidates a fleet may run.
+#[derive(Clone, Copy)]
+enum Runnable<'r> {
+    /// By train, so many of its first candidates; all of a train's where none is given.
+    Leading(&'r [usize]),
+    /// Just these (profile, source candidate) routes.
+    Only(&'r [(usize, usize)]),
+}
+
 impl<'a> Fleet<'a> {
-    /// The fleet that may run every candidate, or with `only` named, just those (profile, source
-    /// candidate) routes, or with `leading` given, just so many of each train's first candidates.
     fn new(
         network: Network<'a>,
         sources: &[Rc<Candidates>],
-        only: &[(usize, usize)],
-        leading: &[usize],
+        runnable: Runnable<'_>,
         deadline: f64,
         budget: usize,
     ) -> Self {
@@ -557,20 +572,18 @@ impl<'a> Fleet<'a> {
             let source = &sources[fleet.profiles[profile][0]];
             // Every candidate becomes a choice before the covered ones are dropped, so those
             // only borrow the memory the kept ones then take.
-            let leading = leading.get(fleet.profiles[profile][0]).copied();
-            let (routes, cut) = fleet.routes(profile, source, (only, leading), &path_hex);
+            let (routes, cut) = fleet.routes(profile, source, runnable, &path_hex);
             fleet.limited |= cut;
             // A lone train runs the best route that holds as a fleet, covered by another or not.
             let lone = problem.trains.len() == 1;
-            let own_track = !fleet.policy.shared_track;
-            let cleared = |choices| {
+            let uncovered = |fleet: &Self, choices| {
                 if lone {
                     ranked(choices)
                 } else {
-                    prune(choices, own_track)
+                    fleet.uncovered(choices)
                 }
             };
-            let mut routes = cleared(routes);
+            let mut routes = uncovered(&fleet, routes);
             let policy = fleet.train_policy(profile);
             let ways = |route: &Choice| match policy.freight {
                 // A freight route is kept as a link for chains and as a run of its own.
@@ -617,7 +630,7 @@ impl<'a> Fleet<'a> {
                 fleet.sketches[profile] = sketches;
                 fleet.ending[profile] = ends_at(&routes, problem.stops.len());
                 fleet.runs[profile] = routes;
-                cleared(singles)
+                uncovered(&fleet, singles)
             } else if routes.iter().all(|route| route.offers.is_empty()) {
                 // With nothing to settle these are the routes as they stand, the covered ones
                 // already dropped.
@@ -627,7 +640,7 @@ impl<'a> Fleet<'a> {
                 for route in &routes {
                     settled(route, policy.paying_limit, &mut singles);
                 }
-                cleared(singles)
+                uncovered(&fleet, singles)
             };
             fleet.classes.push(singles);
         }
@@ -660,7 +673,7 @@ impl<'a> Fleet<'a> {
         &self,
         profile: usize,
         source: &Candidates,
-        (only, leading): (&[(usize, usize)], Option<usize>),
+        runnable: Runnable<'_>,
         path_hex: &[usize],
     ) -> (Vec<Choice>, bool) {
         let network = self.network;
@@ -669,19 +682,24 @@ impl<'a> Fleet<'a> {
         let train = self.train(profile);
         let fleet = self.train_policy(profile);
         let n = problem.stops.len();
-        let root = policy
-            .connectivity
-            .as_ref()
-            .and_then(|connectivity| connectivity.root);
+        let root = root(problem);
         // Only a hex subsidy and a freight route's offboard ends look at the hexes run through.
-        let hexed = fleet.hex_subsidy > 0 || fleet.freight.is_some() && policy.offboard_distance;
+        let reads_hexes =
+            fleet.hex_subsidy > 0 || fleet.freight.is_some() && policy.offboard_distance;
         let mut routes = vec![];
         let mut left = self.budget;
         let mut stops: Vec<usize> = vec![];
         let mut hexes: Vec<usize> = vec![];
-        let leading = leading.unwrap_or(source.len());
-        for (source_id, candidate) in source.iter().enumerate().take(leading) {
-            if !only.is_empty() && !only.contains(&(profile, source_id)) {
+        let (leading, only) = match runnable {
+            Runnable::Leading(by_train) => (by_train.get(self.profiles[profile][0]).copied(), None),
+            Runnable::Only(routes) => (None, Some(routes)),
+        };
+        for (source_id, candidate) in source
+            .iter()
+            .enumerate()
+            .take(leading.unwrap_or(source.len()))
+        {
+            if only.is_some_and(|only| !only.contains(&(profile, source_id))) {
                 continue;
             }
             let connections = || {
@@ -726,7 +744,7 @@ impl<'a> Fleet<'a> {
                 .filter(|&&stop| problem.stops[stop].blocked)
                 .count() as u32;
             hexes.clear();
-            if hexed {
+            if reads_hexes {
                 hexes.extend(
                     connections()
                         .flat_map(|edge| &edge.paths)
@@ -973,7 +991,7 @@ impl<'a> Fleet<'a> {
         } = chaining;
         self.limited |= cut && !late;
         self.exhausted |= late;
-        let found = prune(found, !self.policy.shared_track);
+        let found = self.uncovered(found);
         self.budget -= found
             .iter()
             .map(Choice::bytes)
@@ -983,6 +1001,14 @@ impl<'a> Fleet<'a> {
         self.classes.push(found);
         self.chains.insert(block.clone(), class);
         class
+    }
+
+    fn uncovered(&self, choices: Vec<Choice>) -> Vec<Choice> {
+        if self.policy.shared_track {
+            prune(choices, self.deadline)
+        } else {
+            prune_alike(choices, self.deadline)
+        }
     }
 
     /// Extends the chain by one route in every way its remaining trains allow.
@@ -1002,10 +1028,7 @@ impl<'a> Fleet<'a> {
                 }
                 if chaining.found.len() >= chaining.room || chaining.bytes > chaining.budget {
                     // Most chains are covered by better ones, which frees their memory.
-                    chaining.found = prune(
-                        std::mem::take(&mut chaining.found),
-                        !self.policy.shared_track,
-                    );
+                    chaining.found = self.uncovered(std::mem::take(&mut chaining.found));
                     chaining.room = (2 * chaining.found.len()).max(CHAIN_BATCH);
                     chaining.bytes = chaining.found.iter().map(Choice::bytes).sum();
                     chaining.cut |= chaining.bytes > chaining.budget / 2;
@@ -1830,14 +1853,12 @@ const LEADING_GROWTH: usize = 4;
 const LEADING_REACH: usize = 16;
 
 /// The best fleet of the trains' candidates, each train's listed the most valuable first.
-/// `listed_above` is, by train, what its listing kept only the routes worth more than, if it
-/// dropped any. Returns the fleet's revenue, subsidy and routes, whether the search finished,
-/// whether memory cut it or the listings short of what a better fleet could run, the search's
-/// expansions and each train's count of choices.
+/// `kept_above` is, by train, what its listing kept only the routes worth more than, if memory
+/// made it drop any: whether a better fleet could need those decides whether the answer stands.
 pub(super) fn solve(
     network: Network<'_>,
     candidates: &[Rc<Candidates>],
-    listed_above: &[Option<i32>],
+    kept_above: &[Option<i32>],
     deadline: f64,
     memory_budget: usize,
 ) -> (i32, i32, Vec<Route>, bool, bool, u64, Vec<usize>) {
@@ -1850,8 +1871,9 @@ pub(super) fn solve(
             .map_or(0, |best| i64::from(best.revenue.max(0)))
     };
     let most: i64 = candidates.iter().map(best).sum();
+    let floor = |train: usize, score: i32| i64::from(score) - (most - best(&candidates[train]));
     let needed = |train: usize, score: i32| {
-        let floor = i64::from(score) - (most - best(&candidates[train]));
+        let floor = floor(train, score);
         candidates[train].partition_point(|candidate| i64::from(candidate.revenue) > floor)
     };
     debug_assert!(candidates.iter().all(|list| {
@@ -1867,7 +1889,13 @@ pub(super) fn solve(
     };
     let mut expansions = 0;
     let mut fleet = loop {
-        let mut fleet = Fleet::new(network, candidates, &[], &leading, deadline, memory_budget);
+        let mut fleet = Fleet::new(
+            network,
+            candidates,
+            Runnable::Leading(&leading),
+            deadline,
+            memory_budget,
+        );
         fleet.run();
         fleet.expansions += expansions;
         expansions = fleet.expansions;
@@ -1892,13 +1920,11 @@ pub(super) fn solve(
     // those begin above what it kept.
     if additive {
         fleet.limited |= (0..candidates.len()).any(|train| {
-            listed_above[train].is_some_and(|kept| {
-                let floor = i64::from(fleet.score.total()) - (most - best(&candidates[train]));
-                floor < i64::from(kept)
-            })
+            kept_above[train]
+                .is_some_and(|kept| floor(train, fleet.score.total()) < i64::from(kept))
         });
     } else {
-        fleet.limited |= listed_above.iter().any(Option::is_some);
+        fleet.limited |= kept_above.iter().any(Option::is_some);
     }
     // A search cut short scored its routes the way it came to them, and the same routes can be
     // worth more paid at other stops or chained another way. They are few, so a search of those
@@ -1907,8 +1933,7 @@ pub(super) fn solve(
         let mut settled = Fleet::new(
             network,
             candidates,
-            &fleet.best,
-            &[],
+            Runnable::Only(&fleet.best),
             f64::INFINITY,
             memory_budget,
         );

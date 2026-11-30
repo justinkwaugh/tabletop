@@ -345,7 +345,7 @@ impl<'a> Pair<'a> {
                 streaming: None,
                 listed: None,
                 when_full: WhenFull::Halve,
-                through: None,
+                root: None,
             },
         );
         self.counts = vec![search.count; 2];
@@ -603,7 +603,7 @@ impl<'a> Pair<'a> {
                 } else {
                     WhenFull::Pause
                 },
-                through: None,
+                root: None,
             },
         );
         self.counts[self.stored] += search.count;
@@ -639,7 +639,7 @@ impl<'a> Pair<'a> {
                     std::mem::take(&mut stream.resume),
                 )),
                 when_full: WhenFull::Halve,
-                through: None,
+                root: None,
             },
         );
         self.counts[self.streamed] += search.count;

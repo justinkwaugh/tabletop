@@ -1426,8 +1426,9 @@ struct Search<'a> {
     // Once the budget is reached, only candidates worth more than the weakest one kept are stored.
     floor: Option<i32>,
     limited: bool,
-    // The most a route was worth that found no room though it was wanted.
-    lost: Option<i32>,
+    // The most a wanted route was worth that found no room: the listing holds every route only
+    // above it, as it does above the floor.
+    turned_away: Option<i32>,
     // The most valuable route the train can run (0 when it has none), once the search has finished.
     max_value: i32,
     alike: Option<alike::Alike>,
@@ -1442,7 +1443,7 @@ struct Search<'a> {
     // Every stop the train calls at pays it, and nothing but its stops and hexes does.
     plain: bool,
     // The stop every route must run through.
-    through: Option<usize>,
+    root: Option<usize>,
 }
 
 const UNREACHED: usize = usize::MAX;
@@ -1589,7 +1590,7 @@ impl<'a> Search<'a> {
     /// What the stored routes are every route worth more than, where memory kept some out.
     fn kept_above(&self) -> Option<i32> {
         if self.limited {
-            self.floor.max(self.lost)
+            self.floor.max(self.turned_away)
         } else {
             None
         }
@@ -1597,7 +1598,7 @@ impl<'a> Search<'a> {
 
     /// Whether the route walked, ending at the stop, runs through the stop every route must.
     fn runs_through(&self, end: usize) -> bool {
-        self.through
+        self.root
             .is_none_or(|required| required == end || self.visited[required])
     }
 
@@ -2100,7 +2101,7 @@ impl<'a> Search<'a> {
             {
                 self.limited = true;
                 let bonus = self.problem.longest_route_bonus_per_stop;
-                self.lost = self.lost.max(Some(revenue + visits as i32 * bonus));
+                self.turned_away = self.turned_away.max(Some(revenue + visits as i32 * bonus));
                 return;
             }
         }
@@ -3376,10 +3377,10 @@ fn operate(
     let fleet = problem.trains.len() > 1 || problem.fleet.is_some();
     // A lone train's best route that stands as a fleet is the whole of an additive fleet.
     let lone = problem.trains.len() == 1 && fleet::additive(problem);
-    let through = if lone { fleet::root(problem) } else { None };
+    let root = if lone { fleet::root(problem) } else { None };
     let mut profiles: Vec<Rc<Profile>> = vec![];
     for (train_id, train) in problem.trains.iter().enumerate() {
-        profiles.push(match (previous_profile[train_id], through) {
+        profiles.push(match (previous_profile[train_id], root) {
             (Some(previous), _) => Rc::clone(&profiles[previous]),
             (None, Some(stop)) => Rc::new(network.profile_through(train, stop)),
             (None, None) => Rc::new(network.profile(train)),
@@ -3395,7 +3396,7 @@ fn operate(
     };
     let mut candidate_budget = problem.memory_budget_bytes - row_budget - compiled_bytes;
     // By train, what a fleet policy's listing kept only the routes worth more than.
-    let mut listed_above: Vec<Option<i32>> = vec![None; problem.trains.len()];
+    let mut kept_above: Vec<Option<i32>> = vec![None; problem.trains.len()];
     let mut outline = found.map(|(revenue, routes)| {
         let taken = network.taken.get();
         let operation = (clock.share(taken, OPERATION_SHARE), candidate_budget);
@@ -3443,7 +3444,7 @@ fn operate(
         if let Some(previous) = previous_profile[train_id] {
             candidates[train_id] = Rc::clone(&candidates[previous]);
             counts[train_id] = counts[previous];
-            listed_above[train_id] = listed_above[previous];
+            kept_above[train_id] = kept_above[previous];
             continue;
         }
         let train_limit = path_limit.part(network.taken.get(), profiles_left);
@@ -3462,7 +3463,7 @@ fn operate(
                 streaming: None,
                 listed: None,
                 when_full: WhenFull::Halve,
-                through,
+                root,
             },
         );
         candidate_budget -= search
@@ -3474,7 +3475,7 @@ fn operate(
         // A fleet policy's selection says whether routes its listing dropped could have mattered.
         if problem.fleet.is_some() {
             path_exhaustive &= !search.exhausted;
-            listed_above[train_id] = search.kept_above();
+            kept_above[train_id] = search.kept_above();
         } else {
             path_exhaustive &= !search.exhausted && !search.limited;
             memory_limited |= search.limited;
@@ -3487,11 +3488,11 @@ fn operate(
             fleet::solve(
                 network,
                 &candidates,
-                &listed_above,
+                &kept_above,
                 limit.deadline,
                 row_budget + candidate_budget,
             );
-        path_exhaustive &= !(limited && listed_above.iter().any(Option::is_some));
+        path_exhaustive &= !(limited && kept_above.iter().any(Option::is_some));
         memory_limited |= limited;
         let solution = Solution {
             revenue,
@@ -3784,7 +3785,7 @@ struct SearchPlan<'a> {
     listed: Option<(Candidates, Resume)>,
     when_full: WhenFull,
     // A stop every route must run through.
-    through: Option<usize>,
+    root: Option<usize>,
 }
 
 /// What a listing does when its routes fill the memory.
@@ -3884,7 +3885,7 @@ impl<'a> Network<'a> {
                 streaming: None,
                 listed: None,
                 when_full: WhenFull::Halve,
-                through: None,
+                root: None,
             },
         );
         outline.expansions += search.expansions;
@@ -4362,7 +4363,7 @@ impl<'a> Network<'a> {
             selection_bytes_per_candidate: plan.selection_bytes_per_candidate,
             floor: plan.floor,
             limited: false,
-            lost: None,
+            turned_away: None,
             // A train may stay idle, so its best is never below nothing.
             max_value: 0,
             // Only where the one best route is kept, and no extension needs track of its own.
@@ -4376,7 +4377,7 @@ impl<'a> Network<'a> {
             cuts: 0,
             shut: vec![vec![]; problem.stops.len() + 1],
             plain: !train.scores_payments() && !train.calls_selectively() && !train.subsidizes(),
-            through: plan.through,
+            root: plan.root,
         };
         // A quota that holds no route, or whose piece is closed, closes its group's stops.
         for quota in &problem.quotas {

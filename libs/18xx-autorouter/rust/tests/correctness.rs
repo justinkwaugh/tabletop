@@ -1315,6 +1315,9 @@ fn oracle_chain(routes: &[&OracleRoute]) -> Option<(usize, usize)> {
     None
 }
 
+/// A freight chain's mask of trains, its (stop, train) ends, and what it pays.
+type FreightSet = (usize, Vec<(usize, usize)>, i64);
+
 fn oracle_settlement(p: &Value, chosen: &[OracleRoute]) -> Option<(i64, i64)> {
     if chosen.is_empty() {
         return Some((0, 0));
@@ -1408,7 +1411,7 @@ fn oracle_settlement(p: &Value, chosen: &[OracleRoute]) -> Option<(i64, i64)> {
     fn groups(
         p: &Value,
         chosen: &[OracleRoute],
-        sets: &[(usize, Vec<(usize, usize)>, i64)],
+        sets: &[FreightSet],
         remaining: usize,
         ends: &mut Vec<(usize, usize)>,
         bonuses: &mut Vec<i64>,
@@ -1647,18 +1650,30 @@ fn freight_required_chains_optional_anchors_and_groupings_match_an_independent_o
     }
 }
 
-#[test]
-fn native_fleets_agree_with_an_unpruned_oracle_on_generated_graphs() {
-    let mut seed = 8743u64;
-    let mut random = || {
+/// Draws from a seed, the same numbers for the same seed, so a failing case can be run again.
+fn generator(mut seed: u64) -> impl FnMut() -> u64 {
+    move || {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
         seed >> 32
-    };
+    }
+}
+
+/// A number from the environment, or the default where it names none.
+fn setting(name: &str, default: u64) -> u64 {
+    std::env::var(name)
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(default)
+}
+
+#[test]
+fn native_fleets_agree_with_an_unpruned_oracle_on_generated_graphs() {
+    let mut random = generator(8743);
     for case in 0..160 {
         let mut edges = vec![];
         for a in 0..4 {
             for b in a + 1..4 {
-                if random() % 3 == 0 {
+                if random().is_multiple_of(3) {
                     edges.push((a, b));
                 }
             }
@@ -1675,7 +1690,11 @@ fn native_fleets_agree_with_an_unpruned_oracle_on_generated_graphs() {
         p["fleet"]["shared_track"] = json!(case % 3 != 0);
         for (id, train) in p["trains"].as_array_mut().unwrap().iter_mut().enumerate() {
             train["revenues"] = json!((0..4).map(|_| 10 + (random() % 5) * 10).collect::<Vec<_>>());
-            train["allowed_stops"] = json!((0..4).map(|_| random() % 6 != 0).collect::<Vec<_>>());
+            train["allowed_stops"] = json!(
+                (0..4)
+                    .map(|_| !random().is_multiple_of(6))
+                    .collect::<Vec<_>>()
+            );
             if (case % 4 == 0 || case % 4 == 1) && id < 2 {
                 train["fleet"]["freight"] = json!(if case % 4 == 0 && id == 0 {
                     "required"
@@ -1695,15 +1714,8 @@ fn native_fleets_agree_with_an_unpruned_oracle_on_generated_graphs() {
 /// The oracle is slow on fleets this size, so only a few run by default; `FLEET_CASES` runs more.
 #[test]
 fn larger_generated_fleets_with_chains_and_shared_stops_match_the_oracle() {
-    let cases: u64 = std::env::var("FLEET_CASES")
-        .ok()
-        .and_then(|cases| cases.parse().ok())
-        .unwrap_or(12);
-    let mut seed = 5119u64;
-    let mut random = || {
-        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-        seed >> 32
-    };
+    let cases = setting("FLEET_CASES", 12);
+    let mut random = generator(5119);
     for case in 0..cases {
         let nodes = 5 + (case % 2) as usize;
         let mut edges = vec![];
@@ -1721,29 +1733,32 @@ fn larger_generated_fleets_with_chains_and_shared_stops_match_the_oracle() {
         };
         let distances: Vec<_> = (0..trains).map(|_| 2 + (random() % 2) as u32).collect();
         let mut p = fleet_graph(nodes, &edges, &distances);
-        p["fleet"]["shared_track"] = json!(random() % 4 != 0);
-        p["fleet"]["pay_once"] = json!(random() % 4 != 0);
+        p["fleet"]["shared_track"] = json!(!random().is_multiple_of(4));
+        p["fleet"]["pay_once"] = json!(!random().is_multiple_of(4));
         p["fleet"]["bonus_per_hex"] = json!(10 + random() % 3 * 10);
         p["fleet"]["end_rates"] = json!((0..nodes).map(|_| random() % 4 * 10).collect::<Vec<_>>());
         p["fleet"]["payment_groups"] = json!(
             (0..nodes)
-                .map(|stop| if random() % 5 == 0 { 0 } else { stop })
+                .map(|stop| if random().is_multiple_of(5) { 0 } else { stop })
                 .collect::<Vec<_>>()
         );
-        if random() % 4 == 0 {
+        if random().is_multiple_of(4) {
             p["fleet"]["connectivity"] = json!(null);
         } else {
-            p["fleet"]["connectivity"]["stops"] =
-                json!((0..nodes).map(|_| random() % 4 != 0).collect::<Vec<_>>());
+            p["fleet"]["connectivity"]["stops"] = json!(
+                (0..nodes)
+                    .map(|_| !random().is_multiple_of(4))
+                    .collect::<Vec<_>>()
+            );
             // The home station is always one of the stops that connect runs.
-            if random() % 3 == 0 {
+            if random().is_multiple_of(3) {
                 p["fleet"]["connectivity"]["root"] = json!(null);
             } else {
                 p["fleet"]["connectivity"]["stops"][0] = json!(true);
             }
         }
         for stop in p["stops"].as_array_mut().unwrap() {
-            stop["token"] = json!(random() % 3 != 0);
+            stop["token"] = json!(!random().is_multiple_of(3));
         }
         p["stops"][0]["token"] = json!(true);
         let freights = random() % 4;
@@ -1753,24 +1768,33 @@ fn larger_generated_fleets_with_chains_and_shared_stops_match_the_oracle() {
                     .map(|_| 10 + (random() % 5) * 10)
                     .collect::<Vec<_>>()
             );
-            train["allowed_stops"] =
-                json!((0..nodes).map(|_| random() % 8 != 0).collect::<Vec<_>>());
+            train["allowed_stops"] = json!(
+                (0..nodes)
+                    .map(|_| !random().is_multiple_of(8))
+                    .collect::<Vec<_>>()
+            );
             if (id as u64) < freights {
-                train["fleet"]["freight"] = json!(if random() % 3 == 0 {
+                train["fleet"]["freight"] = json!(if random().is_multiple_of(3) {
                     "required"
                 } else {
                     "optional"
                 });
             } else {
-                train["fleet"]["limited"] =
-                    json!((0..nodes).map(|_| random() % 2 == 0).collect::<Vec<_>>());
-                train["fleet"]["paying_limit"] = if random() % 2 == 0 {
+                train["fleet"]["limited"] = json!(
+                    (0..nodes)
+                        .map(|_| random().is_multiple_of(2))
+                        .collect::<Vec<_>>()
+                );
+                train["fleet"]["paying_limit"] = if random().is_multiple_of(2) {
                     json!(null)
                 } else {
                     json!(1 + random() % 2)
                 };
-                train["fleet"]["paying"] =
-                    json!((0..nodes).map(|_| random() % 6 != 0).collect::<Vec<_>>());
+                train["fleet"]["paying"] = json!(
+                    (0..nodes)
+                        .map(|_| !random().is_multiple_of(6))
+                        .collect::<Vec<_>>()
+                );
             }
             train["fleet"]["hex_subsidy"] = json!(random() % 2 * 10);
         }
@@ -2043,11 +2067,7 @@ fn passing_fleet(
 
 #[test]
 fn passed_stops_halts_blocked_passes_and_hex_reentry_match_an_independent_oracle() {
-    let mut seed = 1860u64;
-    let mut random = || {
-        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-        seed >> 32
-    };
+    let mut random = generator(1860);
     let mut subsidized = 0;
     let mut passing = 0;
     for case in 0..240 {
@@ -2082,25 +2102,35 @@ fn passed_stops_halts_blocked_passes_and_hex_reentry_match_an_independent_oracle
 /// `PASSING_CASES` runs more than the few a default run has time for.
 #[test]
 fn lone_trains_long_runs_and_station_allowances_match_the_oracle() {
-    let cases: usize = std::env::var("PASSING_CASES")
-        .ok()
-        .and_then(|cases| cases.parse().ok())
-        .unwrap_or(180);
-    let mut seed: u64 = std::env::var("PASSING_SEED")
-        .ok()
-        .and_then(|seed| seed.parse().ok())
-        .unwrap_or(18600);
-    let mut random = || {
-        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-        seed >> 32
-    };
+    let cases = setting("PASSING_CASES", 180) as usize;
+    let mut random = generator(setting("PASSING_SEED", 18600));
     let mut rooted = 0;
     for case in 0..cases {
         let nodes = 5 + case % 3;
         let trains = 1 + case / 3 % (8 - nodes);
         let (mut p, edges) = passing_fleet(&mut random, nodes, trains);
+        // Track may cost distance by the hex sides it crosses, so that running through a stop
+        // uses distance that calling there later does not use again.
+        let crossing = random().is_multiple_of(3);
+        if crossing {
+            for edge in 0..edges.len() {
+                let crossings = 1 + random() % 2;
+                for arc in [2 * edge, 2 * edge + 1] {
+                    p["arcs"][arc]["crossings"] = json!(crossings);
+                }
+            }
+        }
         for train in p["trains"].as_array_mut().unwrap() {
-            train["distance"] = json!(2 + random() % 4);
+            train["distance"] = json!(2 + random() % if crossing { 7 } else { 4 });
+            if crossing {
+                train["crossing_costs"] = json!([1, 1, 1]);
+                // A stop the train may pass by may cost nothing to call at.
+                for stop in 0..nodes {
+                    if train["optional"][stop] == true && random().is_multiple_of(4) {
+                        train["visit_costs"][stop] = json!(0);
+                    }
+                }
+            }
             if random().is_multiple_of(2) {
                 train["major_limit"] = json!(1 + random() % 3);
             }
