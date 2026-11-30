@@ -82,7 +82,7 @@ The platform default: the game column fills the screen, and the sidebar is a sid
 1. the history controls strip;
 2. a compact turn header with Undo;
 3. the action area;
-4. the map, in a box about 300 px tall at a cover fit that pans, with zoom and full screen above it; when rings appear the map pans the least it can to show them all, and not at all if they are already in view;
+4. the map, in a box about 300 px tall at a cover fit that pans, with zoom and full screen above it; when rings appear the map pans the least it can to show them all, and not at all if they are already in view; when panning cannot show them all, it zooms out only as far as it must to show them, never past the fit of the whole map;
 5. the tracks strip, stacked, with the income track in rows of 17.
 
 The sidebar holds the tabs. In the Players tab, the tickets run full width and the ledgers follow in two columns. The History tab shows only the history list. There is no horizontal scroll at 390 px. Button rows wrap, the Decision buttons stack one per row, and the certificate shrinks above the seat cards. Every target is at least 34 px tall. Hover adds nothing.

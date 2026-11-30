@@ -21,3 +21,17 @@ export function targetsRect(hexIds: readonly HexId[]): BoardRect | undefined {
         height: Math.max(...ys) + HEX_RADIUS - y
     }
 }
+
+// Whether the box, drawn at the scale, fits the view with the margin on every side: if so, the
+// map can pan to show it whole; if not, it has to zoom out.
+export function fitsInView(
+    rect: BoardRect,
+    scale: number,
+    view: { width: number; height: number },
+    margin: number
+): boolean {
+    return (
+        rect.width * scale + 2 * margin <= view.width &&
+        rect.height * scale + 2 * margin <= view.height
+    )
+}

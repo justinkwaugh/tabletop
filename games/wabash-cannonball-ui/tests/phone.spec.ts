@@ -5,6 +5,7 @@ import {
     expectNoSidewaysScroll,
     failOnPageErrors,
     map,
+    openScenario,
     playOpeningsByHand,
     press,
     session,
@@ -164,5 +165,40 @@ test.describe('on a 375 px phone', () => {
         await chooseDecision(page, 'Expansion')
         await press(page, actionArea(page).locator('button.railroad').first())
         await tapRing(page, actionArea(page).getByRole('button', { name: 'End expansion' }))
+    })
+
+    test('a Development whose rings span the map shows every ring whole, each one tappable at its centre', async ({
+        page
+    }) => {
+        await openScenario(page, 'Chicago and the wabash auction')
+        await finishAuction(page)
+        await chooseDecision(page, 'Development')
+        await expect(actionArea(page)).toContainText('Choose a hex to develop')
+        const rings = map(page).locator('g.ring')
+        // The scenario's rings run from Chicago to the coast, wider than the frame at rest.
+        expect(await rings.count()).toBeGreaterThan(20)
+        await expect
+            .poll(() =>
+                rings.evaluateAll((all) => {
+                    const frame = document.querySelector('.board-frame')?.getBoundingClientRect()
+                    if (!frame) return ['no frame']
+                    return all.flatMap((ring) => {
+                        const box = ring.getBoundingClientRect()
+                        const x = box.x + box.width / 2
+                        const y = box.y + box.height / 2
+                        const hit = document.elementFromPoint(x, y)
+                        const whole =
+                            box.left >= frame.left &&
+                            box.right <= frame.right &&
+                            box.top >= frame.top &&
+                            box.bottom <= frame.bottom
+                        const onScreen = x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight
+                        return whole && onScreen && hit !== null && ring.contains(hit)
+                            ? []
+                            : [ring.getAttribute('aria-label') ?? '?']
+                    })
+                })
+            )
+            .toEqual([])
     })
 })

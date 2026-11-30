@@ -21,7 +21,7 @@
     import RailroadsPanel from './RailroadsPanel.svelte'
     import TracksStrip from './TracksStrip.svelte'
     import { railroadPaneOnRight } from '$lib/utils/tableLayout.svelte.js'
-    import { targetsRect } from '$lib/utils/targetFocus.js'
+    import { fitsInView, targetsRect } from '$lib/utils/targetFocus.js'
 
     let { gameSession }: { gameSession: GameSession<WabashGameState, HydratedWabashGameState> } =
         $props()
@@ -36,15 +36,32 @@
 
     let wrapper = $state<ScalingWrapper>()
 
+    // The room kept between the rings and the frame's edges when the map brings them into view.
+    const REVEAL_MARGIN = 10
+
     // When rings appear, the map pans the least it can to show them all: on a phone it rests at a
-    // cover fit that can leave them off screen. Nothing moves if they are already in view.
-    const revealTargets: Attachment<HTMLElement> = () => {
+    // cover fit that can leave them off screen. Nothing moves if they are already in view. When
+    // they span more than the frame shows at the current scale, it zooms out just enough to show
+    // them all, never below the fit of the whole map. Full screen shows more than the frame, so
+    // there the focus may keep the scale and only centre them.
+    const revealTargets: Attachment<HTMLElement> = (frame) => {
         const rect = targetsRect(
             [...session.buildTargets, ...session.developTargets].map((target) => target.hexId)
         )
         const view = wrapper
         if (rect && view) {
-            untrack(() => view.revealRect(rect, { padding: 10 }))
+            untrack(() => {
+                const scale = view.viewScale()
+                const shown = {
+                    width: frame.clientWidth,
+                    height: frame.clientHeight - CONTROLS_INSET
+                }
+                if (fitsInView(rect, scale, shown, REVEAL_MARGIN)) {
+                    view.revealRect(rect, { padding: REVEAL_MARGIN })
+                } else {
+                    view.focusRect(rect, { maxScale: scale, padding: REVEAL_MARGIN })
+                }
+            })
         }
     }
 </script>
