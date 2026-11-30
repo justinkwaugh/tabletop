@@ -174,15 +174,17 @@ describe('SelectingHands', () => {
 
 const Writs = [ShillingMandate, VesselMandate, FarmerMandate, KnightMandate]
 
-/** `hands` in turn order, the first on turn; `sulfurSeats` paid the pouch. */
-function dealt(hands: ActionCardKind[][], sulfurSeats: readonly number[] = []): Table {
-    const table = tableAtPlayingCards(() => ({ cards: ['move'] }), hands.length)
+function dealt(
+    handsInTurnOrder: ActionCardKind[][],
+    sulfurPouchSeats: readonly number[] = []
+): Table {
+    const table = tableAtPlayingCards(() => ({ cards: ['move'] }), handsInTurnOrder.length)
     table.moveTo((state) => {
         table.order.forEach((playerId, seat) => {
             const player = state.getPlayerState(playerId)
-            player.hand = [...hands[seat]]
-            player.handCount = hands[seat].length
-            if (sulfurSeats.includes(seat)) {
+            player.hand = [...handsInTurnOrder[seat]]
+            player.handCount = handsInTurnOrder[seat].length
+            if (sulfurPouchSeats.includes(seat)) {
                 player.goods.sulfur -= 1
                 player.pouch = 'sulfur'
             }

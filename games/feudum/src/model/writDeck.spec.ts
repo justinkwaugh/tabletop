@@ -6,11 +6,10 @@ import { drawWrits, putWritsUnderInView, putWritsUnderUnseen, writDeckCount } fr
 
 const writIds = RoyalWrits.map((writ) => writ.id)
 
-/** A deck in a known order, top first. */
-function stateWithDeck(deck: readonly WritId[]): HydratedFeudumGameState {
+function stateWithDeck(topFirst: readonly WritId[]): HydratedFeudumGameState {
     const state = initialState()
-    state.requireVault().writDeck = deck.map((writId, slot) => ({ slot, writId }))
-    state.writDeck = { top: 0, nextBottom: deck.length }
+    state.requireVault().writDeck = topFirst.map((writId, slot) => ({ slot, writId }))
+    state.writDeck = { top: 0, nextBottom: topFirst.length }
     return state
 }
 

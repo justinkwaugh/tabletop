@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { assert } from '@tabletop/common'
+import { assert, assertExists } from '@tabletop/common'
 import { vi } from 'vitest'
 
 export async function readDoc(name: string): Promise<string> {
@@ -48,4 +48,10 @@ export function docTableRows(doc: string, heading: string): Record<string, strin
             return Object.fromEntries(titles.map((title, column) => [title, cells[column]]))
         })
     )
+}
+
+export function cell(row: Record<string, string> | undefined, column: string): string {
+    const value = row?.[column]
+    assertExists(value, `The table has a row with a "${column}" cell`)
+    return value
 }

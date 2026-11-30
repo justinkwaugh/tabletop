@@ -583,17 +583,16 @@ function setSeatRow(state: HydratedFeudumGameState, seat: string, markers: numbe
     )
 }
 
-/** The seat's row holds this many markers; the seat's one pawn stands on `spaceId`. */
 function knightTrading(
-    markers: number,
-    spaceId: SpaceId = 'space.desert.3',
+    rowMarkers: number,
+    pawnSpaceId: SpaceId = 'space.desert.3',
     edit?: (state: HydratedFeudumGameState, seat: string, others: readonly string[]) => void
 ) {
     return tableAtGuild((state, seat, others) => {
         setPawns(state, seat, ['knight'])
-        state.getPlayerState(seat).pawns[0].spaceId = spaceId
+        state.getPlayerState(seat).pawns[0].spaceId = pawnSpaceId
         state.recomputeRanks(seat)
-        setSeatRow(state, seat, markers)
+        setSeatRow(state, seat, rowMarkers)
         setShillings(state, seat, 5)
         edit?.(state, seat, others)
     })

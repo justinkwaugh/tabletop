@@ -411,7 +411,7 @@ describe('R-5.1, R-X.2 protected play over whole games at 2 to 5 players', () =>
 
 type AtWill = Record<string, unknown> & { type: ActionType }
 
-/** The at-will Actions no walk's seats pick: each from the window before a card, one seat's move. */
+/** The at-will Actions no walk's seats pick. */
 const AtWillPlays: {
     readonly name: string
     readonly edit: (state: HydratedFeudumGameState, playerId: string) => void

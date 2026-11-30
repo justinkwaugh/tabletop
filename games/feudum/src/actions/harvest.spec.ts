@@ -562,7 +562,7 @@ describe('Inspect the Harvest: R-3.11.3', () => {
         expect(reasonChooseFavoursRefused(state, playerId, firstOf(drawn, 1))).toBe(
             'Take 2 goods as favours, or none.'
         )
-        // Seven goods of five kinds: some kind was drawn fewer than twice.
+        // Seven goods of five kinds.
         const scarce = Goods.find((good) => drawn[good] < 2)
         assertExists(scarce, 'Some kind was drawn fewer than twice')
         expect(reasonChooseFavoursRefused(state, playerId, goodCounts({ [scarce]: 2 }))).toBe(

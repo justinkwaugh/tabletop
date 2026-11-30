@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { docSection, docTableRows, readDoc } from '../testing/docs.js'
+import { cell, docSection, docTableRows, readDoc } from '../testing/docs.js'
 import { FeudumColors } from '../definition/colors.js'
 import {
     ActionCardKinds,
@@ -112,7 +112,7 @@ describe('R-3.5 the rows of components.md', () => {
 
     it('R-3.4 the symbols', () => {
         for (const card of ActionCards) {
-            const printed = rowOf(card)['Top-right symbols'] ?? ''
+            const printed = cell(rowOf(card), 'Top-right symbols')
             const symbols =
                 printed === 'none' ? [] : printed.replaceAll(/ \([^)]*\)/g, '').split(', ')
             expect(symbolList(card), card.id).toEqual(symbols)
@@ -129,7 +129,7 @@ describe('R-3.5 the rows of components.md', () => {
 
     it('R-3.4 the printed vp of the regular action and the special ability', () => {
         for (const card of ActionCards) {
-            const [regular = '', special] = (rowOf(card)['Printed vp'] ?? '').split('; ')
+            const [regular = '', special] = cell(rowOf(card), 'Printed vp').split('; ')
             const base = regular.replace(/ \(.*\)$/, '')
             if (card.vp === null) {
                 expect(base, card.id).toBe('none')
@@ -144,7 +144,7 @@ describe('R-3.5 the rows of components.md', () => {
 
     it('R-3.4 the abilities the row marks in addition or instead', () => {
         for (const card of ActionCards) {
-            const effect = rowOf(card)['Special effect'] ?? ''
+            const effect = cell(rowOf(card), 'Special effect')
             if (effect.startsWith('in addition')) {
                 expect(card.special.mode, card.id).toBe('in-addition')
             } else if (effect.startsWith('instead')) {
@@ -159,7 +159,7 @@ describe('R-3.5 the rows of components.md', () => {
 describe('R-3.4, R-3.5 the printed values the digest states', () => {
     it('the symbols of each card in the digest table', () => {
         for (const [index, card] of ActionCards.entries()) {
-            const printed = digestRows[index]?.['Symbols'] ?? ''
+            const printed = cell(digestRows[index], 'Symbols')
             const symbols = symbolList(card)
                 .filter((symbol) => !symbol.endsWith(' icon'))
                 .map((symbol) => (symbol === 'vp "?"' ? 'vp' : symbol))
@@ -169,7 +169,7 @@ describe('R-3.4, R-3.5 the printed values the digest states', () => {
 
     it('the name and each need of each ability in the digest table', () => {
         for (const [index, card] of ActionCards.entries()) {
-            const printed = digestRows[index]?.['Special (needs)'] ?? ''
+            const printed = cell(digestRows[index], 'Special (needs)')
             expect(printed.startsWith(`${card.special.name} (`), card.id).toBe(true)
             const needs = /\((.*?)\)/.exec(printed)?.[1] ?? ''
             expect(card.special.needs.map(needText).join('; '), card.id).toBe(needs)

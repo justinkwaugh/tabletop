@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { FeudumColors } from '../definition/colors.js'
-import { docTableRows, readDoc } from '../testing/docs.js'
+import { cell, docTableRows, readDoc } from '../testing/docs.js'
 import { GuildIds, Goods, MonsterIds, PawnFaces } from './components.js'
 import {
     AlchemistCartSpaces,
@@ -225,7 +225,7 @@ describe('R-1.3, R-4.6.3 the Merchant market', () => {
             const bin = MarketSpaces.filter((space) => space.good === good)
             expect(bin.map((space) => space.space)).toEqual([1, 2, 3, 4])
             bin.slice(1).forEach((space, index) => {
-                expect(space.price, space.id).toBeLessThanOrEqual(bin[index]?.price ?? 0)
+                expect(space.price, space.id).toBeLessThanOrEqual(bin[index].price)
             })
         }
     })
@@ -292,7 +292,7 @@ describe('R-1.3, R-4.6.5 the Alchemist', () => {
         expect(Inventions.map((invention) => [invention.id, invention.recipe])).toEqual(
             rows('### Alchemist inventions (6)').map((row) => [
                 row['Id'],
-                recipe(row['Goods required'] ?? '')
+                recipe(cell(row, 'Goods required'))
             ])
         )
     })

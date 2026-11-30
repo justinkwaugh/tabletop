@@ -439,7 +439,7 @@ describe('S53 Nourish offers and previews', () => {
     })
 })
 
-/** R-4.5.3 Two knights of equal stars: the first seat holds master, the second journeyman on the tie. */
+/** R-4.5.3 On the tie, the first seat holds master, the second journeyman. */
 function tiedKnights(edit: (state: HydratedFeudumGameState, order: readonly string[]) => void) {
     const table = tableAtPlayingCards(undefined, 3)
     const feuda = [

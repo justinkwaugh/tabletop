@@ -78,21 +78,25 @@ function refillOf(processed: readonly GameAction[]) {
     return action.metadata
 }
 
-/** Keeps this many of each good in the haversack, the rest on the seat; no pawn returns food. */
-function drainHaversack(state: HydratedFeudumGameState, order: readonly string[], left: number) {
+/** No pawn returns food. */
+function drainHaversack(
+    state: HydratedFeudumGameState,
+    order: readonly string[],
+    leftInHaversack: number
+) {
     for (const playerId of order) {
         setPawns(state, playerId, [])
     }
     state.recomputeRanks()
     for (const good of Goods) {
-        giveGood(state, order[0], good, Math.max(state.supply.haversack[good] - left, 0))
+        giveGood(state, order[0], good, Math.max(state.supply.haversack[good] - leftInHaversack, 0))
     }
 }
 
-/** R-1.1 Leaves this many shillings in the supply, the rest with the seat. */
-function leaveShillings(state: HydratedFeudumGameState, playerId: string, left: number) {
+/** R-1.1 */
+function leaveShillings(state: HydratedFeudumGameState, playerId: string, leftInSupply: number) {
     const held = state.getPlayerState(playerId).shillings
-    setShillings(state, playerId, held + state.supply.shillings - left)
+    setShillings(state, playerId, held + state.supply.shillings - leftInSupply)
 }
 
 function regionSpace(region: (typeof Regions)[number], direction: MapDirection): SpaceId {

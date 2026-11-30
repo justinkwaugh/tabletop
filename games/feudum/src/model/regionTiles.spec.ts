@@ -28,7 +28,7 @@ import { locationKindOf } from './locationDiscs.js'
 
 type Tops = Partial<Record<RegionId, TileId[]>>
 
-/** Stacks as given; a region not named is empty. */
+/** A region not named is empty. */
 function withStacks(epoch: Epoch, tops: Tops) {
     const state = initialState()
     state.epoch = epochAt(epoch)

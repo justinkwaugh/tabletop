@@ -48,7 +48,7 @@ const Games = [
 
 const played = new Map<string, GameWalk>()
 
-/** Each game once; a stall fails every spec of that seed and seat count, naming where it stood. */
+/** A stall fails every spec of that seed and seat count, naming where it stood. */
 function walkOf(seed: string, numPlayers: number): GameWalk {
     const key = `${numPlayers} ${seed}`
     const walk = played.get(key) ?? completeGame(seed, numPlayers)

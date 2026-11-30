@@ -524,13 +524,11 @@ describe('R-4.10, R-4.10-H4 NourishPawns', () => {
 
     it('R-4.4-H1, R-4.4.2 a seat with nothing to decide but an at-will play waits in nourishing', () => {
         const table = tableAtRoundEnd(4, (state, [mandate, tile, fed, starved]) => {
-            // Food for every pawn, so no feeding choice; a mandate that turns food in for 3s.
+            // Food for every pawn leaves no feeding choice; the mandate turns food in for 3s.
             setFood(state, mandate, 1)
             holdWrit(state, mandate, ShillingMandate)
-            // Food for every pawn, and a region tile to spend at will.
             setFood(state, tile, 1)
             giveTile(state, tile)
-            // Neither a choice nor an at-will play: fed, or starved, by the game.
             setFood(state, fed, 1)
             setFood(state, starved, 0)
         })

@@ -299,7 +299,6 @@ describe('R-3.4, R-3.5 a special is offered only when its need is met', () => {
             'Starve the People needs a Noble pawn at the location.'
         )
         player.pawns[1] = { n: 2, spaceId: 'space.desert.2', character: 'noble' }
-        // Somewhere on the board is enough to offer it; the space then has to match.
         expect(specialOffered(state, playerId, 'conquer')).toBe(true)
         expect(specialOffered(state, playerId, 'conquer', 'space.desert.3')).toBe(false)
         expect(specialOffered(state, playerId, 'conquer', 'space.desert.2')).toBe(true)
@@ -313,7 +312,6 @@ describe('R-3.4, R-3.5 a special is offered only when its need is met', () => {
         player.goods.wood = 1
         expect(specialOffered(state, playerId, 'improve')).toBe(true)
 
-        // The default starting goods hold sulfur in the supply and nothing in the barrel.
         expect(reasonSpecialRefused(state, playerId, 'guild')).toBe(
             'Feast needs a sulfur in your barrel.'
         )

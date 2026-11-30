@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { docTableRows, readDoc } from '../testing/docs.js'
+import { assertExists } from '@tabletop/common'
+import { cell, docTableRows, readDoc } from '../testing/docs.js'
 import { WineBarrelCapacity } from './components.js'
 import { ProvisionalCards } from './provisional.cards.js'
 import {
@@ -104,7 +105,7 @@ beforeAll(async () => {
         "### Charters (8, score at game end only with a king's seal on them)"
     )
     totals = docTableRows(components, '## Totals')
-    boardSpaces = docTableRows(components, '## Board spaces (22)').map((row) => row['Id'] ?? '')
+    boardSpaces = docTableRows(components, '## Board spaces (22)').map((row) => cell(row, 'Id'))
 })
 
 describe('R-4.4 the Royal Writs', () => {
@@ -132,7 +133,8 @@ describe('R-4.4.2, R-7 the mandates of components.md', () => {
 
     it('the printed text and the picture of each', () => {
         for (const [index, row] of Mandates.entries()) {
-            const printed = mandateRows[index] ?? {}
+            const printed = mandateRows[index]
+            assertExists(printed, 'components.md has a row per mandate')
             expect(row.picture, row.id).toBe(printed['Recipe / boxed picture'])
             if (isTurnIn(row)) {
                 expect(row.alternatives[0].text, row.id).toBe(printed['Alternative A (printed)'])
@@ -145,10 +147,10 @@ describe('R-4.4.2, R-7 the mandates of components.md', () => {
 
     it('R-7 each alternative: the goods turned in, its reward and its drawn-from-supply mark', () => {
         for (const row of Mandates.filter(isTurnIn)) {
-            const printed = mandateRows[row.number - 1] ?? {}
+            const printed = mandateRows[row.number - 1]
             const [first, second] = row.alternatives
-            expect(first.turnedIn, row.id).toEqual(turnedInCell(printed['Turned in for A'] ?? ''))
-            expect(second.turnedIn, row.id).toEqual(turnedInCell(printed['Turned in for B'] ?? ''))
+            expect(first.turnedIn, row.id).toEqual(turnedInCell(cell(printed, 'Turned in for A')))
+            expect(second.turnedIn, row.id).toEqual(turnedInCell(cell(printed, 'Turned in for B')))
             for (const alternative of row.alternatives) {
                 expect(alternative.turnedIn, alternative.text).toEqual(
                     turnedInOfText(alternative.text)
@@ -255,9 +257,9 @@ describe('R-4.4.3, R-6.2 the charters of components.md', () => {
     it('a kingdom charter marks the spaces and number of dots of components.md', () => {
         for (const row of Charters.filter(isKingdom)) {
             const printed = charterRows.find(({ Id }) => Id === row.id)
-            expect(row.spaces.length, row.id).toBe(Number(printed?.['Dots']))
+            expect(row.spaces.length, row.id).toBe(Number(cell(printed, 'Dots')))
             expect([...row.spaces], row.id).toEqual(
-                spacesOfCell(printed?.['Qualifying spaces'] ?? '')
+                spacesOfCell(cell(printed, 'Qualifying spaces'))
             )
             for (const space of row.spaces) {
                 expect(boardSpaces, row.id).toContain(space)

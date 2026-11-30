@@ -94,7 +94,8 @@ describe('R-4.11.1 the die removes a legal top tile', () => {
 
         action.apply(state)
 
-        const { faces = [], removed } = action.metadata ?? {}
+        assertExists(action.metadata, 'An applied roll records its faces')
+        const { faces, removed } = action.metadata
         expect(faces.at(-1)).toBe('mountain')
         expect(faces.slice(0, -1)).not.toContain('mountain')
         expect(removed?.region).toBe('mountain')

@@ -59,13 +59,12 @@ const Windows: readonly WindowName[] = [
 
 const NOT_YOUR_TURN = "It isn't your turn."
 
-/** R-4.10.1 The seat's own preselected feeding, which is always legal. */
+/** R-4.10.1 The preselected feeding is always legal. */
 function feedingOf(table: Table, playerId: string) {
     return nourishOffer(table.hydrated(), playerId)?.preselected ?? { wineFed: [], unfed: [] }
 }
 
-/** A seat with something to do with every at-will action. */
-function equip(state: HydratedFeudumGameState, playerId: string): void {
+function equipForEveryAtWill(state: HydratedFeudumGameState, playerId: string): void {
     const player = state.getPlayerState(playerId)
     holdWrit(state, playerId, ShillingMandate)
     holdWrit(state, playerId, Charter)
@@ -96,7 +95,7 @@ const EveryWindowAction = [
 
 describe('R-4.4-H1 the at-will windows', () => {
     it.each(Windows)('offers every at-will action to the seat asked: %s', (name) => {
-        const { table, playerId } = tableInWindow(name, equip)
+        const { table, playerId } = tableInWindow(name, equipForEveryAtWill)
         const offered = table.offered(playerId)
         for (const type of EveryWindowAction) {
             expect(offered).toContain(type)
@@ -129,7 +128,7 @@ describe('R-4.4-H1 the at-will windows', () => {
         ['nourishing', false],
         ['writ limit', true]
     ] as const)('R-4.2.2, R-4.2-H3 a vessel is placed on the own turn only: %s', (name, own) => {
-        const { table, playerId } = tableInWindow(name, equip)
+        const { table, playerId } = tableInWindow(name, equipForEveryAtWill)
         const type = ActionType.PlaceVessel
         if (own) {
             expect(table.offered(playerId)).toContain(type)
@@ -149,7 +148,7 @@ describe('R-4.4-H1 the at-will windows', () => {
     })
 
     it.each(Windows)('each action keeps the seat in its state and asks it again: %s', (name) => {
-        const { table, playerId } = tableInWindow(name, equip)
+        const { table, playerId } = tableInWindow(name, equipForEveryAtWill)
         const [tileId] = table.seat(playerId).regionTiles
         const moves: (Record<string, unknown> & { type: ActionType })[] = [
             { type: ActionType.SpendRegionTile, tileId, good: 'iron' },
@@ -179,7 +178,7 @@ describe('R-4.4-H1 the at-will windows', () => {
     })
 
     it('R-3.2-H2 an at-will action costs the turn player no card and no step', () => {
-        const { table, playerId } = tableInWindow('before a card', equip)
+        const { table, playerId } = tableInWindow('before a card', equipForEveryAtWill)
         const turn = { ...table.hydrated().flow.turn }
         table.send(playerId, { type: ActionType.DiscardWrit, writId: VesselMandate, ...AnyTime })
         expect(table.hydrated().flow.turn).toEqual(turn)
@@ -187,7 +186,7 @@ describe('R-4.4-H1 the at-will windows', () => {
     })
 
     it('R-3.1-H1 a seat yet to finalise acts at will, then still finalises', () => {
-        const { table, playerId } = tableInWindow('hand selection', equip)
+        const { table, playerId } = tableInWindow('hand selection', equipForEveryAtWill)
         table.send(playerId, { type: ActionType.DiscardWrit, writId: VesselMandate, ...AnyTime })
         expect(table.state.activePlayerIds).toContain(playerId)
         expect(table.offered(playerId)).toContain(ActionType.FinaliseHand)
@@ -195,7 +194,7 @@ describe('R-4.4-H1 the at-will windows', () => {
     })
 
     it('R-4.10-H4 in nourishing, every seat pending is asked at once, and leaves the window as it feeds', () => {
-        const { table, playerId } = tableInWindow('nourishing', equip)
+        const { table, playerId } = tableInWindow('nourishing', equipForEveryAtWill)
         const next = table.order[1]
         expect(table.state.activePlayerIds).toEqual(table.order)
         expect(atWillWindow(table.hydrated(), next)).toBe('nourishing')
