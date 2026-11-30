@@ -280,6 +280,9 @@ export type TableName =
     | 'askInquisitorTilesNone'
     | 'conspiracyLongNames'
     | 'conspiracyLongNamesShort'
+    | 'conspiracyLongNamesTwo'
+    | 'searchConspiracyLongNamesTwo'
+    | 'askInquisitorLongNamesTwo'
     | 'campaignTwoDefenders'
     | 'heldAttack'
     | 'heldAttackKept'
@@ -4501,12 +4504,13 @@ type TakeEntry = 'facedown' | 'search' | 'inquisitor'
  * matching two of Dana's, holding the Brass Horse. Scene `none`: Dana's second adviser is a Hearth
  * card, so only one matches Rhys's, and Ann stands there matching two but holding nothing.
  * Prizes `long`: Rhys holds the Dragonskin Drum, the Cursed Cauldron and the People's Favor
- * instead, names too wide for one line of a tile; `longShort` adds the Ivory Eye, a short one.
+ * instead, names too wide for one line of a tile; `longShort` adds the Ivory Eye, a short one;
+ * `longPair`: Rhys holds only the Dragonskin Drum and the Cursed Cauldron, no banner held.
  */
 function conspiracyTilesTable(
     scene: 'one' | 'two' | 'none',
     entry: TakeEntry,
-    prizes: 'standard' | 'long' | 'longShort' = 'standard'
+    prizes: 'standard' | 'long' | 'longShort' | 'longPair' = 'standard'
 ): PlayedTable {
     const [home] = mapSlotsFor(Region.Cradle)
     const none = scene === 'none'
@@ -4571,7 +4575,9 @@ function conspiracyTilesTable(
             banners: testBanners(
                 prizes === 'standard'
                     ? { [Banner.PeoplesFavor]: 'rhys', [Banner.DarkestSecret]: 'rhys' }
-                    : { [Banner.PeoplesFavor]: 'rhys' },
+                    : prizes === 'longPair'
+                      ? {}
+                      : { [Banner.PeoplesFavor]: 'rhys' },
                 3
             ),
             ...(entry === 'inquisitor'
@@ -6019,6 +6025,9 @@ const TABLES: Record<TableName, () => PlayedTable | Promise<PlayedTable>> = {
     askInquisitorTilesNone: () => conspiracyTilesTable('none', 'inquisitor'),
     conspiracyLongNames: () => conspiracyTilesTable('one', 'facedown', 'long'),
     conspiracyLongNamesShort: () => conspiracyTilesTable('one', 'facedown', 'longShort'),
+    conspiracyLongNamesTwo: () => conspiracyTilesTable('two', 'facedown', 'longPair'),
+    searchConspiracyLongNamesTwo: () => conspiracyTilesTable('two', 'search', 'longPair'),
+    askInquisitorLongNamesTwo: () => conspiracyTilesTable('two', 'inquisitor', 'longPair'),
     searchPlayTo: searchPlayToTable,
     // R-5.1.4.I, Crop Rotation — Dana searched with Crop Rotation at the full Plains, holding the People's Favor.
     searchFullSite: () => searchFullSiteTable(),
