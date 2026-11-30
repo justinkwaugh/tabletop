@@ -100,6 +100,14 @@ export function deskRestScaleOf(
     return Math.max(0, fit)
 }
 
+/** Contract, Desk layout: the header and a card row's prompt, whatever the action area holds. */
+export const DeskTurnReserve = 162
+
+/** Contract, Desk layout: the room a layout is chosen for, from the window alone. */
+export function deskLayoutRoom(frame: RectangleDimensions): RectangleDimensions {
+    return { width: frame.width, height: Math.max(0, frame.height - DeskTurnReserve) }
+}
+
 /** Contract, Desk layout: only the room decides, never the view, so the layout never flips. */
 export function deskColumnOf(room: RectangleDimensions, seats: number): DeskColumn | undefined {
     const one = columnRailScale(room.height - DeskColumnFoot, seats, 1)

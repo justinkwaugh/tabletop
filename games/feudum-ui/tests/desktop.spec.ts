@@ -800,7 +800,7 @@ for (const { handLayout, ...viewport } of [
     { width: 1280, height: 800, handLayout: 'strip' },
     { width: 1440, height: 900, handLayout: 'strip' },
     { width: 1850, height: 880, handLayout: 'column' },
-    { width: 1920, height: 1080, handLayout: 'column' }
+    { width: 1920, height: 1080, handLayout: 'strip' }
 ] as const) {
     test.describe(`a ${viewport.width} x ${viewport.height} desk`, () => {
         test.use({ viewport })
@@ -1020,6 +1020,39 @@ test.describe('a 1850 x 880 desk, where the map’s height binds', () => {
         await page.setViewportSize({ width: 1850, height: 880 })
         await settled(page)
         expect(await layoutsOver(page, 20)).toEqual(['column'])
+    })
+
+    test('Contract, Desk layout: the window alone chooses the layout, so a waiting line and a card prompt keep it, on either side of the threshold', async ({
+        page
+    }) => {
+        await openFixture(page, 'cards-defend')
+        await settled(page)
+        const seat = await page.evaluate(() => window.feudumSession.myPlayerId)
+        const other = await page.evaluate(
+            (mine) =>
+                window.feudumSession.gameState.players.find(({ playerId }) => playerId !== mine)
+                    ?.playerId,
+            seat
+        )
+        assertExists(seat, 'The fixture is seen from a seat')
+        assertExists(other, 'The fixture seats a second player')
+        const controls = () => boxOf(page.locator('[data-turn-controls]'))
+        for (const [height, layout] of [
+            [920, 'column'],
+            [1000, 'strip']
+        ] as const) {
+            await page.setViewportSize({ width: 1850, height })
+            await page.evaluate((id) => window.feudumFixture.show(id), seat)
+            await settled(page)
+            const prompt = await controls()
+            expect(await layoutsOver(page, 20)).toEqual([layout])
+            await page.evaluate((id) => window.feudumFixture.show(id), other)
+            await settled(page)
+            const waiting = await controls()
+            // The waiting line is a card row shorter than the prompt, so the room under it is taller.
+            expect(prompt.height - waiting.height).toBeGreaterThan(40)
+            expect(await layoutsOver(page, 20)).toEqual([layout])
+        }
     })
 
     test('Contract, Desk layout: in the column a guild side still opens over the map’s box, and Key opens its card inside the view', async ({

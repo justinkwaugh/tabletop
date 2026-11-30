@@ -27,6 +27,8 @@ import {
     DeskZoomRow,
     deskColumnOf,
     deskColumnViewWidth,
+    deskLayoutRoom,
+    DeskTurnReserve,
     MinColumnRailScale,
     deskMapAtRest,
     deskRestScaleOf,
@@ -282,6 +284,32 @@ describe('Contract, Desk layout: where the map’s height binds, the standings a
         expect(deskColumnOf({ width: Math.floor(across) - 1, height: 702 }, 3)).toBeUndefined()
         expect(deskColumnOf({ width: Math.ceil(across) + 1, height: 702 }, 3)).toBeDefined()
         expect(deskColumnOf(wide, 3)).toEqual(deskColumnOf(wide, 3))
+    })
+
+    it('the layout is chosen for the game column less the turn’s reserve, so the action area never changes it', () => {
+        // The game column at 1850 x 880 less a card row's prompt is the room the strip and the column compare.
+        expect(deskLayoutRoom({ width: 1506, height: 864 })).toEqual(wide)
+        expect(DeskTurnReserve).toBe(864 - wide.height)
+        expect(deskLayoutRoom({ width: 1506, height: 100 })).toEqual({ width: 1506, height: 0 })
+    })
+
+    it('either side of the threshold the window’s layout is the one whose map is the larger', () => {
+        const column = { perRow: 1, width: DeskColumnWidth } as const
+        const besideMap = (room: RectangleDimensions) => {
+            const view = { width: deskColumnViewWidth(room, 3, column), height: room.height }
+            return deskMapAtRest(view, 3, false, column).width
+        }
+        const down = (besideWidth * deskScaledHeight(3)) / MapArea.width + DeskTurnReserve
+        for (const height of [Math.floor(down) - 20, Math.floor(down) - 1]) {
+            const room = deskLayoutRoom({ width: 1506, height })
+            expect(deskColumnOf(room, 3)).toEqual(column)
+            expect(besideMap(room)).toBeGreaterThan(stripMap(room, 3).width)
+        }
+        for (const height of [Math.ceil(down) + 1, Math.ceil(down) + 20]) {
+            const room = deskLayoutRoom({ width: 1506, height })
+            expect(deskColumnOf(room, 3)).toBeUndefined()
+            expect(stripMap(room, 3).width).toBeGreaterThanOrEqual(besideMap(room))
+        }
     })
 
     it('the standings stand one a row while they keep 0.85 of their own size; five seats at 880 px tall stand two a row', () => {
