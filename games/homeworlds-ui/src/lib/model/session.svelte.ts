@@ -138,7 +138,7 @@ export class HomeworldsGameSession extends GameSession<
 
     // The side the viewer sits on, which never changes with the turn: their own seat, or the
     // first player's for a spectator and in hotseat, where the seat on the clock changes hands.
-    private homeId: string | undefined = $derived(
+    homeId: string | undefined = $derived(
         (this.primaryGame.hotseat ? undefined : this.myPrimaryPlayer?.id) ??
             this.gameState.turnManager.turnOrder[0]
     )

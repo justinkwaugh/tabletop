@@ -77,8 +77,9 @@ const TRADE_CUE = 0.25
 const STAR_CUE = 0.5
 // Pieces set off once the map is halfway through making room for them.
 const ROOM_CUE = 0.5
-// A ship built sets off from the Bank as room is made for it: its flight outlasts the room.
-const BUILD_ROOM_CUE = 0
+// A ship built sets off from the Bank as room is made for it, and a ship captured as its old side
+// closes up: its flight outlasts the room.
+const AT_ONCE_ROOM_CUE = 0
 // The map closes up from halfway through the last flight.
 const SETTLE_CUE = 0.5
 // A step without an action plays everything at once within QUICK.
@@ -476,7 +477,10 @@ export class BoardAnimator implements MoveInterrupter {
         const present = KINDS.filter((kindOfPiece) =>
             tracks.some((track) => track.kind === kindOfPiece)
         )
-        const roomCue = present[0] === FROM_BANK ? BUILD_ROOM_CUE : ROOM_CUE
+        const captured = tracks.some(
+            ({ spots, kind }) => kind === SHIP_MOVE && spots[0].systemId === spots[3].systemId
+        )
+        const roomCue = present[0] === FROM_BANK || captured ? AT_ONCE_ROOM_CUE : ROOM_CUE
         let cursor = room > 0 ? latest + roomFor * roomCue : 0
         for (const kindOfPiece of quick ? [] : present) {
             const group = tracks.filter((track) => track.kind === kindOfPiece)

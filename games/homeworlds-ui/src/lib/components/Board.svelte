@@ -419,7 +419,7 @@
                             tabindex="0"
                             aria-label="{capture ? 'Capture' : 'Ship'} {SIZE_NAME[
                                 drawn.size
-                            ]} {drawn.color}{drawn.ownerId === session.nearId ? '' : ' enemy'}"
+                            ]} {drawn.color}{drawn.ownerId === session.homeId ? '' : ' enemy'}"
                             onclick={() =>
                                 capture
                                     ? session.capture(drawn.piece)

@@ -15,7 +15,9 @@ export function systemsOf(layout: TableLayout): StarSystem[] {
 }
 
 // Every system of either map, each holding what it holds in either: the table with room made for
-// a move, a piece that changes place standing both where it was and where it goes.
+// a move, a piece that changes place standing both where it was and where it goes. A ship captured
+// stays in its system, so it stands only with its captor: room for both would swell the system
+// for nothing.
 export function bothMaps(
     before: readonly StarSystem[],
     after: readonly StarSystem[]
@@ -31,13 +33,9 @@ export function bothMaps(
             if (!known.stars.includes(star)) known.stars.push(star)
         }
         for (const ship of system.ships) {
-            if (
-                !known.ships.some(
-                    (other) => other.piece === ship.piece && other.ownerId === ship.ownerId
-                )
-            ) {
-                known.ships.push(ship)
-            }
+            const index = known.ships.findIndex((other) => other.piece === ship.piece)
+            if (index < 0) known.ships.push(ship)
+            else known.ships[index] = ship
         }
         if (known.homeworldOf === undefined && system.homeworldOf !== undefined) {
             known.homeworldOf = system.homeworldOf

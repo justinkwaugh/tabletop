@@ -51,6 +51,20 @@ describe('room made for a trade', () => {
     })
 })
 
+describe('room made for a capture', () => {
+    it('stands the ship captured only with its captor', () => {
+        const before = [home([ship(green), ship(smallRed, 'b')])]
+        const after = [home([ship(green), ship(smallRed)])]
+        expect(bothMaps(before, after)[0]!.ships).toEqual([ship(green), ship(smallRed)])
+    })
+
+    it('does not grow the map', () => {
+        const before = [home([ship(green), ship(smallRed, 'b')])]
+        const after = [home([ship(green), ship(smallRed)])]
+        expect(mapGrows(before, bothMaps(before, after))).toBe(false)
+    })
+})
+
 describe('whether room grows the map', () => {
     it('grows for a ship built', () => {
         const before = [home([ship(green)])]
