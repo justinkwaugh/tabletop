@@ -538,15 +538,19 @@ impl<'a> Fleet<'a> {
                 fleet.sketches[profile] = sketches;
                 fleet.ending[profile] = ends_at(&routes, problem.stops.len());
                 fleet.runs[profile] = routes;
-                singles
+                prune(singles)
+            } else if routes.iter().all(|route| route.offers.is_empty()) {
+                // With nothing to settle these are the routes as they stand, the covered ones
+                // already dropped.
+                routes
             } else {
                 let mut singles = vec![];
                 for route in &routes {
                     settled(route, policy.paying_limit, &mut singles);
                 }
-                singles
+                prune(singles)
             };
-            fleet.classes.push(prune(singles));
+            fleet.classes.push(singles);
         }
         fleet
     }
