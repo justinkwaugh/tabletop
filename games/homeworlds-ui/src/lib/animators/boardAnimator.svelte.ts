@@ -60,7 +60,8 @@ const STAGGER = { each: 0.07 * TEMPO, most: 0.21 * TEMPO }
 const FLIGHT_SPEED = 1
 // A piece that changes place flies over the table at one speed, `perUnit` seconds a unit (750
 // units a second before TEMPO), on an arc as high as a share of the distance, lifting off and
-// setting down softly, and lands with a small hop and a ripple on the table.
+// setting down softly, and lands with a small hop and a ripple on the table. The ripple lasts no
+// longer than the hop: it is the last thing in build, trade and capture.
 const FLIGHT = {
     perUnit: TEMPO / 750,
     arc: 0.3,
@@ -68,7 +69,7 @@ const FLIGHT = {
     lowest: 26
 }
 const HOP = { height: 3, duration: 0.15 * TEMPO }
-const RIPPLE = { duration: 0.3 * TEMPO, grow: 1.9, opacity: 0.5 }
+const RIPPLE = { duration: HOP.duration, grow: 1.9, opacity: 0.5 }
 // A catastrophe goes off as two shockwaves in its colour, the second just after the first, and
 // flings its pieces off to the Bank; `lead` is how long they tremble first.
 const BLAST = { duration: 0.5 * TEMPO, radius: 120, lead: 0.38 * TEMPO, second: 0.08 * TEMPO }
