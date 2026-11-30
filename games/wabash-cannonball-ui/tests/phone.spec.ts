@@ -155,8 +155,80 @@ test('the map is drawn as one surface at its displayed size', async ({ page }) =
         .toBe(true)
 })
 
+// Six seats, one with a 16-letter name and one hyphenated, as long as names come.
+const LONG_NAME = 'Danadanadanadana'
+const LONG_SEATS = ['Dana', 'Annabelle-Rhys', LONG_NAME, 'Tovah', 'Imre', 'Bea']
+
+// Every seat name in the game column stays inside its box: an auction chip's name inside the
+// chip, on one line, clipped with an ellipsis when it is too long; each chip inside the row of
+// chips; a name in a line of text inside that line's box. The whole name stays in the chip's text.
+async function expectSeatNamesInside(page: Page) {
+    await createGame(page, LONG_SEATS)
+    const chips = actionArea(page).locator('.seat')
+    await expect(chips).toHaveCount(LONG_SEATS.length)
+    const spills = await table(page)
+        .locator('.game-column')
+        .evaluate((column) => {
+            const found: string[] = []
+            const boxOf = (element: Element) => {
+                let box = element.parentElement
+                while (box && getComputedStyle(box).display.startsWith('inline')) {
+                    box = box.parentElement
+                }
+                return box
+            }
+            const inside = (element: Element, box: Element | null) => {
+                const own = element.getBoundingClientRect()
+                const outer = box?.getBoundingClientRect()
+                return (
+                    !!outer &&
+                    own.left >= outer.left - 0.5 &&
+                    own.right <= outer.right + 0.5 &&
+                    own.top >= outer.top - 0.5 &&
+                    own.bottom <= outer.bottom + 0.5
+                )
+            }
+            for (const name of column.querySelectorAll('.seat .name, .seat-name')) {
+                if (!inside(name, boxOf(name))) found.push(`${name.textContent} spills out`)
+                if (
+                    name.scrollWidth > name.clientWidth &&
+                    getComputedStyle(name).textOverflow !== 'ellipsis'
+                ) {
+                    found.push(`${name.textContent} is cut off without an ellipsis`)
+                }
+            }
+            // Sideways only: the chip to act is raised a little above the row on purpose.
+            for (const chip of column.querySelectorAll('.seat')) {
+                const own = chip.getBoundingClientRect()
+                const row = chip.parentElement?.getBoundingClientRect()
+                if (!row || own.left < row.left - 0.5 || own.right > row.right + 0.5) {
+                    found.push(`${chip.textContent?.trim()} chip spills out`)
+                }
+            }
+            return found
+        })
+    expect(spills).toEqual([])
+    // One line each: every chip's name is as tall as the shortest name's.
+    const heights = await chips
+        .locator('.name')
+        .evaluateAll((names) => names.map((name) => name.getBoundingClientRect().height))
+    expect(new Set(heights).size).toBe(1)
+    for (const name of LONG_SEATS.slice(1)) {
+        await expect(chips.filter({ hasText: name })).toHaveCount(1)
+    }
+    await expectNoSidewaysScroll(page)
+}
+
+test('long seat names stay on one line inside their auction chips at 390 px', async ({ page }) => {
+    await expectSeatNamesInside(page)
+})
+
 test.describe('on a 375 px phone', () => {
     test.use({ viewport: { width: 375, height: 812 } })
+
+    test('long seat names stay on one line inside their auction chips', async ({ page }) => {
+        await expectSeatNamesInside(page)
+    })
 
     test('the panel and the map both show, with nothing scrolling sideways', async ({ page }) => {
         await createGame(page)

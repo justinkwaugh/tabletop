@@ -50,7 +50,7 @@ Seats in examples are Dana, Rhys, Ann and Tovah.
 - **Auctions.** Every player sees the auction in the action area:
     - a side label: "Initial auction", "Capitalization" or "Wabash opens";
     - the share as a certificate, with short name, full name and "One share";
-    - a seat card per bidder in bidding order from the opener, with their bid. The bidder to act lifts with a gold border, and a pass is stamped PASSED;
+    - a seat card per bidder in bidding order from the opener, with their name on one line (a long name clipped with an ellipsis, its text whole) and their bid. The bidder to act lifts with a gold border, and a pass is stamped PASSED;
     - a terms line, "Opened by [name] · Minimum bid $n", and during the initial auctions "Up next" with the railroads still to come.
 
     The bidder gets a stepper (−, the amount, +, "Bid $n") that starts at the smallest bid and stops at their cash, and Pass. The auctioned railroad's ledger has a solid gold border.

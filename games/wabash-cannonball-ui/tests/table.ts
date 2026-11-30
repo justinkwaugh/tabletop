@@ -85,8 +85,12 @@ export function session<T>(page: Page, read: (session: WabashGameSession) => T):
     return page.evaluate<T>(`(${read.toString()})(window.wabashSession)`)
 }
 
-// A new hotseat game of four in the harness, so the seat on screen is the one on the clock.
-export async function createGame(page: Page) {
+// A new hotseat game in the harness, four seats unless others are named, so the seat on screen is
+// the one on the clock. The first seat keeps the harness's own player name; the rest are named.
+export async function createGame(
+    page: Page,
+    seats: readonly string[] = ['Dana', 'Rhys', 'Ann', 'Tovah']
+) {
     await exposeSession(page)
     await page.goto('/')
     await page.getByRole('button', { name: 'New game', exact: true }).click()
@@ -95,7 +99,10 @@ export async function createGame(page: Page) {
         .getByPlaceholder('optional reproduction seed')
         .fill('0123456789abcdef0123456789abcdef')
     const names = page.getByPlaceholder('player name')
-    const seats = ['Dana', 'Rhys', 'Ann', 'Tovah']
+    if ((await names.count()) !== seats.length) {
+        await page.getByRole('button', { name: String(seats.length), exact: true }).click()
+    }
+    await expect(names).toHaveCount(seats.length)
     const count = await names.count()
     for (let i = 1; i < count; i++) await names.nth(i).fill(seats[i] ?? `Seat ${i + 1}`)
     await page.getByRole('button', { name: 'Create Game', exact: true }).click()

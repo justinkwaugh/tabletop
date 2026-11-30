@@ -119,6 +119,7 @@
         flex-direction: column;
         align-items: center;
         min-width: 76px;
+        max-width: 100%;
         padding: 4px 10px 6px;
         border: 1.5px solid var(--wc-line);
         border-top: 5px solid var(--seat);
@@ -136,9 +137,14 @@
         color: var(--wc-disabled);
     }
 
+    /* A long name stays on one line inside the chip, clipped with an ellipsis; its text is whole. */
     .name {
+        max-width: 100%;
+        overflow: hidden;
         font-size: 14px;
         font-weight: 700;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .bid {
