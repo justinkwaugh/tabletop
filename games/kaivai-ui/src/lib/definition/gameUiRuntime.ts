@@ -9,6 +9,7 @@ import { mountDynamicComponent } from '@tabletop/frontend-components/utils/dynam
 import { KaivaiGameColorizer } from './gameColorizer.js'
 import Table from '../components/GameTable.svelte'
 import { KaivaiGameSession } from '$lib/model/KaivaiGameSession.svelte.js'
+import '../../app.css'
 
 const kaivaiPlayerColorPalette: PlayerColorPalette = {
     [Color.Blue]: {

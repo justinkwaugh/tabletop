@@ -9,6 +9,7 @@ import { mountDynamicComponent } from '@tabletop/frontend-components/utils/dynam
 import { SolGameColorizer } from './gameColorizer.js'
 import Table from '../components/Table.svelte'
 import { SolGameSession } from '$lib/model/SolGameSession.svelte.js'
+import '../../app.css'
 
 const solPlayerColorPalette: PlayerColorPalette = {
     [Color.Blue]: {
