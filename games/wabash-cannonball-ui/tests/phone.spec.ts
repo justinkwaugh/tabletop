@@ -47,6 +47,16 @@ async function ringInView(page: Page): Promise<Locator> {
     return best.ring
 }
 
+// Taps the costliest ring in view once it and the panel's button are both on screen together, so
+// the tap needs no scroll: a tap scrolls its target into view, which would hide a map below the
+// fold.
+async function tapRing(page: Page, panelButton: Locator) {
+    const ring = await ringInView(page)
+    await expect(ring).toBeInViewport({ ratio: 1 })
+    await expectOnScreen(page, panelButton)
+    await press(page, ring)
+}
+
 async function chooseDecision(page: Page, name: string) {
     const button = actionArea(page).locator('button.decision', { hasText: name })
     await expectOnScreen(page, button)
@@ -89,8 +99,7 @@ test('a full turn of each Decision is playable at 390 × 844, every control on s
     const built = await count(page, 'track')
     for (let track = 0; track < 3; track++) {
         if (!(await session(page, (s) => s.expanding))) break
-        await expectOnScreen(page, actionArea(page).getByRole('button', { name: 'End expansion' }))
-        await press(page, await ringInView(page))
+        await tapRing(page, actionArea(page).getByRole('button', { name: 'End expansion' }))
         expect(await count(page, 'track')).toBe(built + track + 1)
     }
     if (await session(page, (s) => s.expanding)) {
@@ -100,9 +109,8 @@ test('a full turn of each Decision is playable at 390 × 844, every control on s
 
     // Development: a ring tapped on the map, with the panel still on screen.
     await chooseDecision(page, 'Development')
-    await expectOnScreen(page, actionArea(page).getByRole('button', { name: 'Develop nothing' }))
     const developed = await count(page, 'developed')
-    await press(page, await ringInView(page))
+    await tapRing(page, actionArea(page).getByRole('button', { name: 'Develop nothing' }))
     expect(await count(page, 'developed')).toBe(developed + 1)
     await expect(actionArea(page)).toContainText('Choose a Decision')
 
@@ -168,7 +176,6 @@ test.describe('on a 375 px phone', () => {
         await chooseDecision(page, 'Expansion')
         await press(page, actionArea(page).locator('button.railroad').first())
         await showGameColumn(page)
-        await expectOnScreen(page, actionArea(page).getByRole('button', { name: 'End expansion' }))
-        await press(page, await ringInView(page))
+        await tapRing(page, actionArea(page).getByRole('button', { name: 'End expansion' }))
     })
 })
