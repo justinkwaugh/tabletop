@@ -273,7 +273,6 @@ test('S64 R-3.15, R-4.6.4 a replayed turn lifts the bead its first Action laid o
     for (const bead of lifted) {
         expect(seenIn(bead).length).toBeGreaterThan(5)
     }
-    // The drawn bead goes to the chicken, off the open side; only the one put back lands on a piece.
     const ends = lifted.map((bead) => {
         const end = landing(bead)
         assertExists(end, 'A lifted bead is painted, and the table draws its pieces')
@@ -289,7 +288,6 @@ test('S64 R-3.15, R-4.5.3 a replayed turn moves up the rank its first Action bro
     await openMotionTable(page, `openRankRepeatTable('west')`)
     const watched = await page.evaluate(() => window.motionTable.replayTurn())
     const { order, seenIn } = replayedSteps(watched)
-    // The second Migrate slides the board's own piece, not a copy.
     expect(order).toHaveLength(1)
     const [marker] = order
     const places = seenIn(marker).map((index) => {

@@ -146,7 +146,6 @@ export class ScenarioTable {
         return this.panel().locator(`[data-row="${label}"]`).locator('button').first()
     }
 
-    /** The goods' counts follow the haversack in its label. */
     rowStarting(label: string): Locator {
         return this.panel().locator(`[data-row^="${label}"]`).locator('button').first()
     }

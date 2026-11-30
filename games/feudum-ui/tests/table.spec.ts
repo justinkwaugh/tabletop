@@ -33,7 +33,6 @@ test.afterEach(({ page }) => {
 })
 
 const stackLayer = (page: Page) => page.locator('[data-table-layer="stack"]')
-/** The Monk's rosary and its beads stand behind it. */
 const eastGuilds = (scope: Page | Locator) =>
     scope.getByRole('button', { name: 'East guilds', exact: true })
 
@@ -50,8 +49,7 @@ test('the board fits the table beside the panel, and scales down with it', async
     expect(row.width).toBeGreaterThan(800)
     expect(row.width).toBeLessThan(900)
     const box = await boxOf(surface(page))
-    // R-1.2
-    // Contract, Supply; Desk layout: nothing under the board, so the map's own proportions.
+    // R-1.2; Contract, Supply; Desk layout: nothing under the board, so the map's own proportions.
     expect(box.width / box.height).toBeCloseTo(1598 / 833, 1)
     const noPageScroll = await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth
