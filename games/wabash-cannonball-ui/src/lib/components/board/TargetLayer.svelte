@@ -1,17 +1,16 @@
 <script lang="ts">
-    import { HexKind, mapHex, type HexId } from '@tabletop/wabash-cannonball'
+    import { mapHex, type HexId } from '@tabletop/wabash-cannonball'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { HEX_RADIUS, centredBaseline, hexCenter, hexPoints } from '$lib/utils/boardGeometry.js'
+    import { RING_TAG, ringTagWidth } from '$lib/utils/hexLayout.js'
     import { buildTag, developTag } from '$lib/utils/mapLabels.js'
 
     const gameSession = getGameSession()
 
     type Ring = { hexId: HexId; tag: string; choose: () => void }
 
-    const TAG_SIZE = 10.5
-    const TAG_HEIGHT = 14
-    const TAG_OFFSET = 18
-    const PLAIN_KINDS: readonly HexKind[] = [HexKind.Farm, HexKind.Timber, HexKind.Mine]
+    // A ring is gold dashes over an ink line, so it never reads as the map's gold coins.
+    const RING = { inset: 3, casing: 4.2, dash: 2.4, dashes: '5 3' }
 
     const rings: Ring[] = $derived([
         ...gameSession.buildTargets.map((target) => ({
@@ -25,11 +24,6 @@
             choose: () => gameSession.develop(target.hexId)
         }))
     ])
-
-    // A ring's tag sits inside its hex: at the bottom of a farm, timber or mine, at the top of a city.
-    function tagCentre(hexId: HexId): number {
-        return PLAIN_KINDS.includes(mapHex(hexId).kind) ? TAG_OFFSET : -TAG_OFFSET
-    }
 
     function label(hexId: HexId, tag: string): string {
         const hex = mapHex(hexId)
@@ -47,8 +41,9 @@
 <g class="target-layer">
     {#each rings as ring (ring.hexId)}
         {@const center = hexCenter(mapHex(ring.hexId))}
-        {@const tagY = center.y + tagCentre(ring.hexId)}
-        {@const tagWidth = 9 + 6.2 * ring.tag.length}
+        {@const points = hexPoints(center, HEX_RADIUS - RING.inset)}
+        {@const tagY = center.y + RING_TAG.y}
+        {@const tagWidth = ringTagWidth(ring.tag)}
         <g
             class="ring"
             role="button"
@@ -58,27 +53,34 @@
             onkeydown={(event) => onKey(event, ring)}
         >
             <polygon
-                points={hexPoints(center, HEX_RADIUS - 3)}
+                {points}
                 fill="var(--wc-gold-fill)"
                 fill-opacity="0.45"
+                stroke="var(--wc-ink)"
+                stroke-width={RING.casing}
+            ></polygon>
+            <polygon
+                class="dashes"
+                {points}
+                fill="none"
                 stroke="var(--wc-gold)"
-                stroke-width="2.6"
-                stroke-dasharray="5 3"
+                stroke-width={RING.dash}
+                stroke-dasharray={RING.dashes}
             ></polygon>
             <rect
                 x={center.x - tagWidth / 2}
-                y={tagY - TAG_HEIGHT / 2}
+                y={tagY - RING_TAG.height / 2}
                 width={tagWidth}
-                height={TAG_HEIGHT}
+                height={RING_TAG.height}
                 rx="3"
                 fill="var(--wc-panel)"
-                stroke="var(--wc-gold)"
-                stroke-width="1.4"
+                stroke="var(--wc-ink)"
+                stroke-width="1.2"
             ></rect>
             <text
                 x={center.x}
-                y={centredBaseline(tagY, TAG_SIZE)}
-                font-size={TAG_SIZE}
+                y={centredBaseline(tagY, RING_TAG.size)}
+                font-size={RING_TAG.size}
                 font-weight="800"
                 text-anchor="middle"
                 fill="var(--wc-ink)">{ring.tag}</text
@@ -93,7 +95,7 @@
         outline: none;
     }
 
-    .ring:focus-visible polygon {
-        stroke: var(--wc-ink);
+    .ring:focus-visible .dashes {
+        stroke: var(--wc-panel);
     }
 </style>
