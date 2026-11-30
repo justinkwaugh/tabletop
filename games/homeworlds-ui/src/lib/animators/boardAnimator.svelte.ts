@@ -12,7 +12,8 @@ import {
     isCatastrophe,
     isDiscover,
     isMove,
-    type HydratedHomeworldsGameState
+    type HydratedHomeworldsGameState,
+    type StarSystem
 } from '@tabletop/homeworlds'
 import type { HomeworldsGameSession, MoveInterrupter } from '$lib/model/session.svelte.js'
 import { tableLayout, type BankWay, type TableLayout } from '$lib/board/layout.js'
@@ -21,6 +22,7 @@ import {
     bothMaps,
     drawnByPlace,
     labelSpot,
+    mapGrows,
     placeOf,
     ringPoints,
     systemById,
@@ -75,6 +77,8 @@ const TRADE_CUE = 0.25
 const STAR_CUE = 0.5
 // Pieces set off once the map is halfway through making room for them.
 const ROOM_CUE = 0.5
+// A ship built sets off from the Bank as room is made for it: its flight outlasts the room.
+const BUILD_ROOM_CUE = 0
 // The map closes up from halfway through the last flight.
 const SETTLE_CUE = 0.5
 // A step without an action plays everything at once within QUICK.
@@ -251,10 +255,8 @@ export class BoardAnimator implements MoveInterrupter {
         const seats = { nearId: this.session.nearId, farId: this.session.farId }
         const wide = this.session.wideMap
         const box = this.session.boardBox
-        const lay = (
-            systems: HydratedHomeworldsGameState['starMap']['systems'],
-            bankWay?: BankWay
-        ) => tableLayout(systems, seats, view, wide, box, bankWay)
+        const lay = (systems: readonly StarSystem[], bankWay?: BankWay) =>
+            tableLayout(systems, seats, view, wide, box, bankWay)
 
         // Your own move starts from the table as you saw it, with any homeworld you were building.
         const own = kind === 'own-action'
@@ -272,20 +274,21 @@ export class BoardAnimator implements MoveInterrupter {
         // The table with room for both: every system of either map, holding what it holds in
         // either. A step without an action skips it and goes straight to the end. The Bank
         // stands on its way from where it was to where it ends.
-        const bankWay = {
+        const wayOver = (room: readonly StarSystem[]): BankWay => ({
             from: { x: startLayout.bank.x, y: startLayout.bank.y },
-            to: { x: endLayout.bank.x, y: endLayout.bank.y }
-        }
+            to: { x: endLayout.bank.x, y: endLayout.bank.y },
+            early: mapGrows(fromSystems, room)
+        })
         const roomBank = [...new Set([...fromBank, ...toBank])]
         const bothSystems = bothMaps(fromSystems, toSystems)
-        let roomLayout = quick ? endLayout : lay(bothSystems, bankWay)
+        let roomLayout = quick ? endLayout : lay(bothSystems, wayOver(bothSystems))
         let inRoom = drawnByPlace(roomLayout, quick ? toBank : roomBank)
         // A ship traded at the Bank lands where the one it is traded for stood, which is gone by
         // then, so the system needs no room for it; unless the trade shifts the system's other
         // pieces, which would then run into the ship still to leave.
         const swapped = quick ? bothSystems : tradesSwapped(fromSystems, toSystems, bothSystems)
         if (swapped.some((system, index) => system !== bothSystems[index])) {
-            const swappedLayout = lay(swapped, bankWay)
+            const swappedLayout = lay(swapped, wayOver(swapped))
             const inSwapped = drawnByPlace(swappedLayout, roomBank)
             const staysPut = [...before.values()].every((start) => {
                 const place = placeOf(fromSystems, start.piece)
@@ -469,11 +472,12 @@ export class BoardAnimator implements MoveInterrupter {
             wave(arrivals, ringCentre(roomLayout.bank.outline))
         )
         const room = roomFor > 0 ? roomFor + latest : 0
-        let cursor = room > 0 ? latest + roomFor * ROOM_CUE : 0
         const flights = new Map<number, { start: number; duration: number; arc: number }>()
         const present = KINDS.filter((kindOfPiece) =>
             tracks.some((track) => track.kind === kindOfPiece)
         )
+        const roomCue = present[0] === FROM_BANK ? BUILD_ROOM_CUE : ROOM_CUE
+        let cursor = room > 0 ? latest + roomFor * roomCue : 0
         for (const kindOfPiece of quick ? [] : present) {
             const group = tracks.filter((track) => track.kind === kindOfPiece)
             const next = present[present.indexOf(kindOfPiece) + 1]

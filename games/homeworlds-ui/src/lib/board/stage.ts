@@ -46,6 +46,17 @@ export function bothMaps(
     return [...byId.values()]
 }
 
+// Whether making room grows the map: a system opens, or one holds more than it did.
+export function mapGrows(before: readonly StarSystem[], room: readonly StarSystem[]): boolean {
+    return room.some((system) => {
+        const was = before.find((other) => other.id === system.id)
+        return (
+            was === undefined ||
+            system.stars.length + system.ships.length > was.stars.length + was.ships.length
+        )
+    })
+}
+
 // The table with room made, but each ship traded at the Bank standing in for the one it is traded
 // for, which goes before it comes: a ship that leaves a system for the Bank, and one of its owner's
 // of the same size that comes from the Bank to that system.

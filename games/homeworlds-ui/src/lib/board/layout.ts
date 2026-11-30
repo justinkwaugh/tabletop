@@ -31,7 +31,8 @@ export type SystemPlacement = {
 // The Bank's board's far left corner on the table.
 export type BankSpot = { x: number; y: number }
 // The Bank going from one place to another while a move plays.
-export type BankWay = { from: BankSpot; to: BankSpot }
+// `early` when room is made anyway, so the Bank moves with it rather than after the pieces land.
+export type BankWay = { from: BankSpot; to: BankSpot; early: boolean }
 export type TowerPlacement = { color: PyramidColor; size: PyramidSize; x: number; y: number }
 
 export type TableLayout = {
@@ -336,6 +337,16 @@ function bankLayout(
     // Before any homeworld is made the map is empty, and the Bank alone sits at the origin.
     const start =
         systems.length > 0 ? { left: map.left, near: map.far - depth } : { left: 0, near: 0 }
+    // The places tried: flush with the map's edge, else on a grid fixed to the table rather than
+    // to that edge, so a system growing or shrinking a little leaves a Bank standing off it where
+    // it stood.
+    const onGrid = (from: number, round: (value: number) => number, toward: number) =>
+        Array.from(
+            { length: BANK_TRIES },
+            (_, step) => round(from / BANK_STEP) * BANK_STEP + toward * step * BANK_STEP
+        )
+    const lefts = [start.left, ...onGrid(start.left, Math.ceil, -1)]
+    const nears = [start.near, ...onGrid(start.near, Math.floor, 1)]
     const around = boxOf(content)
     const boxes = shapes.map(boxOf)
     const clear = (shape: Point[], corner: Box, gap: number) =>
@@ -369,10 +380,8 @@ function bankLayout(
     // The best place keeping the least gap, and the best keeping a roomier one.
     let best = { ...start, fit: -1 }
     let roomy = { ...start, fit: -1 }
-    for (let across = 0; across < BANK_TRIES; across++) {
-        for (let away = 0; away < BANK_TRIES; away++) {
-            const left = start.left - across * BANK_STEP
-            const near = start.near + away * BANK_STEP
+    for (const left of lefts) {
+        for (const near of nears) {
             const corner = cornerAt(left, near)
             if (corner.left > around.left || corner.near > around.near) continue
             const fit = fitOf([
@@ -402,14 +411,17 @@ const WAY_GAP = 0
 
 // Where the Bank stands while room is made, on its way from where it was to where it ends: still
 // where it was, or already where it ends, or on the way between, so it moves on and never turns
-// back; else wherever clear strays least from that way.
+// back; else wherever clear strays least from that way. While the map grows it goes where it ends
+// first, so it is done moving before anything lands; else it stays, and no room is made for it.
 function wayStop(way: BankWay, isClear: (spot: BankSpot) => boolean): BankSpot | undefined {
-    const { from, to } = way
+    const { from, to, early } = way
     const along = (part: number) => ({
         x: from.x + (to.x - from.x) * part,
         y: from.y + (to.y - from.y) * part
     })
-    const onWay = [0, 1, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9].map(along)
+    const onWay = [early ? 1 : 0, early ? 0 : 1, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9].map(
+        along
+    )
     const found = onWay.find(isClear)
     if (found !== undefined) return found
     const length = Math.hypot(to.x - from.x, to.y - from.y)

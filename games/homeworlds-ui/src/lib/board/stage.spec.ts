@@ -7,7 +7,7 @@ import {
     PyramidSize,
     type StarSystem
 } from '@tabletop/homeworlds'
-import { bothMaps, tradesSwapped } from './stage.js'
+import { bothMaps, mapGrows, tradesSwapped } from './stage.js'
 
 const piece = (color: PyramidColor, size: PyramidSize, copy = 0) =>
     ALL_PIECES.filter((id) => pieceColor(id) === color && pieceSize(id) === size)[copy]!
@@ -48,5 +48,31 @@ describe('room made for a trade', () => {
         const after = [home([]), { ...away, ships: [ship(green)] }]
         const room = tradesSwapped(before, after, bothMaps(before, after))
         expect(room).toEqual(bothMaps(before, after))
+    })
+})
+
+describe('whether room grows the map', () => {
+    it('grows for a ship built', () => {
+        const before = [home([ship(green)])]
+        const after = [home([ship(green), ship(smallRed)])]
+        expect(mapGrows(before, bothMaps(before, after))).toBe(true)
+    })
+
+    it('grows for a system discovered', () => {
+        const before = [home([ship(green)])]
+        const after = [...before, { id: 2, stars: [smallRed], ships: [] }]
+        expect(mapGrows(before, bothMaps(before, after))).toBe(true)
+    })
+
+    it('does not grow for a ship sacrificed', () => {
+        const before = [home([ship(green), ship(smallRed)])]
+        const after = [home([ship(green)])]
+        expect(mapGrows(before, bothMaps(before, after))).toBe(false)
+    })
+
+    it('does not grow for a trade swapped in place', () => {
+        const before = [home([ship(green)])]
+        const after = [home([ship(red)])]
+        expect(mapGrows(before, tradesSwapped(before, after, bothMaps(before, after)))).toBe(false)
     })
 })
