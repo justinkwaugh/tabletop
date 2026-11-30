@@ -54,18 +54,15 @@ const SETTLE = 0.28 * TEMPO
 // from a spring. Pieces of a kind that move together set off one after another.
 const WAVE = { perUnit: (0.16 / 500) * TEMPO, most: 0.16 * TEMPO }
 const STAGGER = { each: 0.07 * TEMPO, most: 0.21 * TEMPO }
-// How fast every piece flies, against the rest of the motion at the same TEMPO: above 1 every
-// flight, short or long, takes that much less time, while the map makes room and closes up as
-// before.
+// How fast every piece flies, against the rest of the motion at the same TEMPO: one speed for
+// every flight, so a flight twice as long takes twice the time, and above 1 every piece flies that
+// much faster while the map makes room and closes up as before.
 const FLIGHT_SPEED = 1
-// A piece put back in the Bank is only put away, so it flies there faster, in 65% of the time.
-const TO_BANK_SPEED = 1 / 0.65
-// A piece that changes place flies over the table on an arc as high as a share of the distance,
-// lifting off and setting down softly, and lands with a small hop and a ripple on the table.
+// A piece that changes place flies over the table at one speed, `perUnit` seconds a unit (750
+// units a second before TEMPO), on an arc as high as a share of the distance, lifting off and
+// setting down softly, and lands with a small hop and a ripple on the table.
 const FLIGHT = {
-    least: 0.36 * TEMPO,
-    most: 0.56 * TEMPO,
-    perUnit: TEMPO / 1600,
+    perUnit: TEMPO / 750,
     arc: 0.3,
     highest: 110,
     lowest: 26
@@ -870,12 +867,7 @@ export class BoardAnimator implements MoveInterrupter {
         const b = onTable(view, landing.x, landing.y)
         const distance = Math.hypot(b.x - a.x, b.y - a.y)
         return {
-            duration:
-                Math.min(
-                    FLIGHT.most,
-                    Math.max(FLIGHT.least, FLIGHT.least + distance * FLIGHT.perUnit)
-                ) /
-                (FLIGHT_SPEED * (landing.role === 'bank' ? TO_BANK_SPEED : 1)),
+            duration: (distance * FLIGHT.perUnit) / FLIGHT_SPEED,
             arc: Math.min(FLIGHT.highest, Math.max(FLIGHT.lowest, distance * FLIGHT.arc))
         }
     }
