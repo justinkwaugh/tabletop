@@ -13,15 +13,16 @@ Seats in examples are Dana, Rhys, Ann and Tovah.
     At 1280 px and wider, the railroad ledgers sit in a pane right of the map. Below that they sit in the Players tab under the player tickets. The turn header's left end reads "Your turn", "[Name]'s turn", "History" or "End of game". Its right end holds Undo, the only reversal control.
 
 - **Action area.** Exactly one of: the action panel for the acting player, the auction panel, the waiting view, the history description, or the game-end panel.
-- **Map.** A flat-top hex map built from the board data, 19 columns with odd columns half a hex lower:
-    - each hex is a flat fill by kind with its cost: farm (F), timber (T), mine (M), city, industrial city, start city, Chicago;
-    - a city prints cost | income | developed income, with the income it pays now in bold;
-    - an industrial city prints cost | income now, read from its industrial city track;
-    - a start city is tinted in its railroad's colour, with a border in that colour;
-    - Fort Wayne carries a small Wabash tag until the Wabash opens;
-    - railroad cubes are squares in the railroad's colour, up to five in a hex, sized to fit;
-    - a development cube is a round dot (see Palette);
-    - a key with nouns only (Farm, Timber, Mine, City, Industrial city, Development) sits in the empty corner by Baltimore.
+- **Map.** A flat-top hex map built from the board data, 19 columns with odd columns half a hex lower, on a hatched sea inside a frame:
+    - each hex is a flat fill by kind, with no terrain symbol: farm cream with a darker edge, timber green, mine tan, city grey with a thin rim round a cream centre, industrial city tan with a diagonal hatch, Chicago blue-grey with the same rim;
+    - every hex reads top to bottom: its coins, its value row, its railroad cubes;
+    - coins: one gold coin per printed dollar on every hex, $1 farms included;
+    - the value row: a white cube with the value now, and a purple cube with what development gives, joined by an arrow: [1] → [3] on cities, Fort Wayne and mines. A developed hex shows its purple cube alone, with no border or dot. A timber shows a blank purple cube → $2, and the purple cube alone once developed. Chicago shows [7], and an industrial city a white cube with its value now, read from its industrial city track. Farms show none;
+    - names: only start cities, industrial cities, Chicago and Fort Wayne print their names. Every other city's name is its hex's accessible name and appears in the history;
+    - a start city has a thin rim in its railroad's colour round a tint of that colour edged darker, with the railroad's short name over the city's name. It shows no cube; no other railroad ever enters it;
+    - Fort Wayne carries a small Wabash tag right of its coin until the Wabash opens;
+    - railroad cubes are squares in the railroad's colour, up to three in a row; four sit two and two, five three and two, a little smaller. A named hex with four or five moves its name and value row up;
+    - a key on a cream card in the empty corner by Baltimore, nouns only: the kinds as swatches (Farm, Timber, Mine, City, Industrial city) and the marks (a coin, Cost; a white cube, Income; a purple cube, Development).
 
     The map carries no controls other than its targets. Zoom and full screen sit at its top left, in a strip clear of the drawing.
 
@@ -67,10 +68,11 @@ Seats in examples are Dana, Rhys, Ann and Tovah.
 ## Palette
 
 - **Railroads.** PA red, B&O blue, NYC green, C&O lemon yellow, Wabash black.
-- **Development cube.** A round dot with a white rim, in a deep purple. No railroad cube or seat mark is round, and the purple is kept apart from every seat colour, so it reads as the development cube under any viewer's colours.
+- **Development cube.** A deep purple cube with a white digit in a hex's value row (blank on a timber). The purple is kept apart from every railroad and seat colour, so it reads as the development cube under any viewer's colours.
+- **Map.** Farm and city centres cream `#f7f3e7`, farm edge `#b5ab95`, other hex edges `#f8f4ea`; timber `#d5dcbc`; mine `#e0c9b2`; city `#c4c6c6` with rim `#a3a7a7`; Chicago `#a9c0c4` with rim `#8e9797`; industrial city `#c9b9a0` hatched `#b19b84`; start cities a 42% tint of the railroad's colour edged with 70% of it; sea `#c4d3d6` hatched `#aec1c5`, frame `#9ca5a9`; coins `#e2b33c`; white value cubes edged `#5c574d`; timber's payment `#a68308`. Chicago's rim, the frame, the industrial hatch, timber's payment and the C&O start city's edge are set where they keep ΔE 30 from the teal, brown and lime seats.
 - **Seats.** The title's six seat colours: orange, pink, brown, grey drawn as teal, white drawn as lime, and purple drawn as a light lilac so it is never the development cube's purple. Grey and white are remapped because they would read as the board's greys and the white panels and city hexes. With a viewer's preferred colour switched on, a seat still takes one of these six. The site's colour-blind palette is not used, since its colours would fall on the railroads'.
 - **Non-player marks.** Every colour the table draws that belongs to no player is at least ΔE 30 (CIE76) from every seat colour, and the seat colours are at least that far from each other, under any viewer's preferred colour. That is every declared token but the text inks (`--wc-ink`, `--wc-ink-soft`, `--wc-on-*`): the railroads, the development cube, gold, the tan markers, the board's fills, lines and figures, the panels and the greys. A spec builds the list from the declared tokens and holds this. No seat colour is drawn on the map.
-- **Selectable.** Gold, with a dashed border and pale gold fill, marks anything selectable; a solid gold border marks the railroad being auctioned. The C&O's lemon yellow is a band and a cube, never a dashed border, so it is not read as selectable.
+- **Selectable.** Gold, with a dashed border and pale gold fill, marks anything selectable; a solid gold border marks the railroad being auctioned. On the map a ring is gold dashes over an ink line, with a pale gold fill and a tag with an ink border, so the gold coins (plain dots, no dash and no ink) never read as selectable. The C&O's lemon yellow is a band and a cube, never a dashed border, so it is not read as selectable.
 - **Tokens.** Every colour the table draws for no player is a `--wc-*` token declared once in `src/app.css`, scoped to the title's root. Components name tokens, never a raw colour. The seat colours are the exception: the platform's palette API needs them as literal values, so they are held in `src/lib/definitions/seatPalette.ts` and mirrored in `colorizer.ts` (written out whole so Tailwind finds them), and the palette spec keeps them apart from the tokens.
 
 ## Phone layout
@@ -85,7 +87,7 @@ The platform default: the game column fills the screen, and the sidebar is a sid
 
 The sidebar holds the tabs. In the Players tab, the tickets run full width and the ledgers follow in two columns. The History tab shows only the history list. There is no horizontal scroll at 390 px. Button rows wrap, the Decision buttons stack one per row, and the certificate shrinks above the seat cards. Every target is at least 34 px tall. Hover adds nothing.
 
-The board is one SVG drawn at its displayed size (`renderAtViewScale`); every effect on it is piece-sized, and nothing on it uses a filter, mask or gradient.
+The board is one SVG drawn at its displayed size (`renderAtViewScale`); every effect on it is piece-sized, and nothing on it uses a filter, mask or gradient. The sea's hatch and the industrial cities' hatch are each one path of lines cut to their shape, never a pattern fill; the sea's rounded corners are its one clip path.
 
 ## Animation
 
@@ -113,7 +115,7 @@ Only one intent is live at a time, because each belongs to one machine state or 
 
 ## Render ownership
 
-The map layer (fills, costs, names, letters) sits beneath the railroad cubes and development dots, which sit beneath the rings and their tags. Only rings take clicks on the map. City names are kept inside their hex, compressed to fit when long. A ring's tag sits inside its hex: at the bottom on farm, timber and mine, at the top on a city. The zoom controls never cover a hex. The key sits in the empty corner by Baltimore.
+The ground (sea, hatch, frame) sits beneath the map layer (fills, rims, hatch, coins, names, value rows), which sits beneath the railroad cubes, which sit beneath the rings and their tags. Only rings take clicks on the map. Names are kept inside their hex, compressed to fit when long. A ring's tag sits at the top of its hex, over the coins, clear of every name, value row and cube. The zoom controls never cover a hex. The key sits in the empty corner by Baltimore.
 
 ## Verification scenarios
 
@@ -127,7 +129,7 @@ Each scenario names its starting state, input and expected result; the figures a
 6. **Build rings.** NYC with treasury $14, Cleveland holding PA and B&O. Expected: Cleveland ringed "$3"; the farm next to New York "$1"; no ring on a timber or mine another railroad holds, on another start city, or on a hex costing more than the treasury; "Build NYC track (3 left)" and "End expansion".
 7. **Build a track.** Tap Cleveland. Expected: an NYC cube in Cleveland beside PA and B&O; NYC treasury $11, income +$2; "(2 left)"; the rings refresh. Undo removes the track.
 8. **Expansion ends itself.** Build a third track. Expected: the panel moves on without a press.
-9. **Develop.** Development chosen. Expected: rings on every timber, mine and city with a railroad and no development cube, and on each industrial city with a railroad below its top value; Pittsburgh at 6 tagged "+$2"; Detroit with no railroad unringed; "Develop nothing". Tapping Cleveland adds a development cube and +$2 income to every railroad there, and moves the Development marker.
+9. **Develop.** Development chosen. Expected: rings on every timber, mine and city with a railroad and no development cube, and on each industrial city with a railroad below its top value; Pittsburgh at 6 tagged "+$2"; Detroit with no railroad unringed; "Develop nothing". Tapping Cleveland leaves its purple cube alone in its value row, adds +$2 income to every railroad there, and moves the Development marker.
 10. **Chicago and the Wabash.** NYC's Expansion enters Chicago and ends. Expected: the event lines with the Chicago Dividend per holder; a Wabash cube in Fort Wayne; the Wabash ledger live at income $1; the Wabash auction with "Opened by Rhys · Minimum bid $1".
 11. **General Dividends.** Two markers reach End. Expected: payouts added to cash; markers back at Start; Detroit one box right; the history entry with each player's payout. In History View: header "History", each railroad's dividend a share and each player's total.
 12. **Waiting view.** Dana during Rhys's Expansion. Expected: Rhys's builds with costs, then "Rhys is building NYC track"; no targets for Dana.
