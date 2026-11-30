@@ -42,25 +42,23 @@
             <line x1="0" y1="0" x2="0" y2={HATCH} stroke="var(--pr-sea-hatch)" stroke-width="1.5"
             ></line>
         </pattern>
-        <clipPath id="{uid}-edge">
-            <rect width={layout.width} height={layout.height} rx={FRAME_RADIUS}></rect>
-        </clipPath>
     </defs>
-    <g clip-path="url(#{uid}-edge)">
-        <rect width={layout.width} height={layout.height} fill="url(#{uid}-sea)"></rect>
-        <path
-            d={layout.landOutline}
-            fill="var(--pr-land)"
-            stroke="var(--pr-land-edge)"
-            stroke-width="1.6"
-        ></path>
-        <GridLayer {layout} />
-        <WesternBuildLayer {layout} />
-        <TrackLayer {layout} />
-        <CityLayer {layout} />
-        <StartChipLayer {layout} />
-        <MapKey {layout} />
-    </g>
+    <!-- The sea's corners are rounded under the frame's; nothing else reaches them, so no clip is
+         needed over the whole board. -->
+    <rect width={layout.width} height={layout.height} rx={FRAME_RADIUS} fill="url(#{uid}-sea)"
+    ></rect>
+    <path
+        d={layout.landOutline}
+        fill="var(--pr-land)"
+        stroke="var(--pr-land-edge)"
+        stroke-width="1.6"
+    ></path>
+    <GridLayer {layout} />
+    <WesternBuildLayer {layout} />
+    <TrackLayer {layout} />
+    <CityLayer {layout} />
+    <StartChipLayer {layout} />
+    <MapKey {layout} />
     <rect
         class="frame"
         x={FRAME_WIDTH / 2}
