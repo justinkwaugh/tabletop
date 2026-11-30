@@ -196,6 +196,27 @@ yet combine with required-route enumeration, legacy connection/interconnection
 bonuses or a longest-route bonus; these combinations are rejected.
 See the [design review](../../research/18xx/autorouter-design.md).
 
+A fleet policy under which a fleet earns what its routes earn each alone is an
+additive one: every stop pays each train that calls there, and nothing is paid for
+hexes or to chains, as in 1860. The policy then only keeps routes from running
+together, and the search is shorter:
+
+- A lone train's one best route through the fleet's root is searched for with the
+  bound and the alike-connection rule above. For a train that chooses its calls
+  the bound counts a stop it ran through without calling there among those it may
+  yet call at, and a stop's subsidy with what it pays the train.
+- Several trains' routes are listed whole. The selector then takes each train's
+  most valuable routes only as far as a better fleet could need them: those worth
+  more than the best fleet found less the other trains' best routes.
+- A listing cut for memory keeps its more valuable routes. Where those reach below
+  what a better fleet could need, the fleet is proved and is not reported as
+  memory-limited.
+
+Where routes keep to their own track, a route is held against those that reach the
+same stops only when the selector drops the routes another covers. The
+[design review](../../research/18xx/autorouter-design.md#additive-fleets-the-best-route-alone-and-leading-routes)
+gives the reasons and the recorded play behind them.
+
 ## Build and verification
 
 Install Rust through rustup. The pinned compiler, rustfmt, clippy and
@@ -222,6 +243,8 @@ Tests exercise the public interface, compare with exhaustive enumeration on
 small maps, and use both titles' actual maps and every train definition. The
 native suite includes a separate unpruned permutation oracle, and generated
 networks that hold the pruned searches to a listing of every route
-(`PRUNING_CASES=20000 cargo test --locked --lib pruning` runs more of them).
+(`PRUNING_CASES=20000 cargo test --locked --lib pruning` runs more of them;
+`PASSING_CASES=6000 cargo test --release --locked --test correctness lone_trains`
+runs more fleets under 1860's route rules against the oracle).
 Build the package before running title tests so they use the current WASM
 artifact.

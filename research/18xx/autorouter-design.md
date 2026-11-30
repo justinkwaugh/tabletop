@@ -1204,3 +1204,178 @@ they stopped on routes that leave the other trains more track (1,260 against
 1,040 with 6+7+8). The same build with the limit removed gives 1,260 at 1 s
 and 2.5 s, 1,030 at 5 s and 1,050 at 30 s, so the fault is the outline's for
 three long trains, not the limit's.
+
+## Additive fleets: the best route alone and leading routes
+
+1860 is the first title whose every solve takes the fleet path, and the first
+measured on recorded play: 101 finished 18xx.games games, 67 of them under rules
+this repository has, give 5,882 positions. Before this work their median solve
+took 0.6 ms in WebAssembly, the slowest hundredth 2.7 s and the slowest 47.7 s
+against a limit of 5 s. Twelve late positions ran the instance out of memory,
+fourteen were returned unproved, one of them with no routes at all, and 46 ran
+past the limit. The wire format is unchanged.
+
+### Problem class
+
+Under 1860's policy a fleet earns the sum of what its routes earn each alone:
+stops pay every train that calls there, and no hex, pair of ends or payment
+group is paid once across the fleet. Call such a policy additive. What is left
+of the fleet problem is a packing: one route for each train or none, the routes
+on track of their own, within the run's blocked passes, joined to each other and
+to the root. One train's part is the orienteering problem of the route bound
+above, with a stop the route must include. Several trains' part is a
+maximum-weight packing of their route lists, NP-hard, for which branch and bound
+on the sum of the remaining trains' best routes is exact and, measured here,
+quick: it settles two lists of 25,000 routes each in 20 ms.
+
+The time was never in that search. Three things around it took all of it.
+
+- **Dominance.** Dropping every route another covers is a subset query: a
+  route covers another when it pays as much, runs on a part of the other's
+  track and reaches every stop the other does. No index answers subset queries
+  in less than about the list's size per query in the worst case (set-tries,
+  inverted lists and bitmaps all degrade to it when the sets overlap as much as
+  routes on one small island do), and the fleet stage asked each route against
+  all the others, twice. On a lone 9+5 with 62,842 routes (258372 run 90) the
+  two passes were 21.1 s of a 21.3 s native solve and dropped nothing: the
+  62,842 routes run on 62,842 distinct sets of track.
+- **Lists the search never reads.** Every route of a train was listed and
+  turned into a fleet choice, a lone train's too, though the search then took
+  the first choice that held as a fleet.
+- **Memory.** The choices were held twice while the second pass ran, which is
+  what trapped the instance, and a list cut to fit was reported unproved even
+  where the routes cut could never have mattered.
+
+### What changed
+
+1. **One dominance pass.** A route with no payments left to settle is the same
+   choice after settling, so the second pass compared a list with itself. It
+   runs only where a paying limit leaves offers to settle.
+2. **A lone train's routes are not held against each other.** Its search takes
+   the best route that stands as a fleet whether another covers it or not.
+3. **Dominance among routes that reach the same stops.** Where routes keep to
+   their own track, a route that covers another reaches every stop the other
+   does on a part of its track. A route that reaches a further stop runs on
+   track into it, so in practice the two reach the same stops. Routes are
+   grouped by the stops they reach (and a freight route's ends) and each is held
+   only against its group, 1.5 routes on average in the list above. A cover
+   between routes of different groups is no longer found; a covered route left
+   in costs the search time and never its answer. On all 1,502 recorded fleets
+   of two trains or more the groups keep exactly the routes the full comparison
+   kept. Shared track (1862) keeps the full comparison, where one route does
+   stand in for another that reaches less.
+4. **One best route for a lone train.** In an additive fleet a lone train's
+   fleet is its best route through the root. It is searched for as any single
+   train's best route is: the stops that pay most first, alike connections
+   skipped, and a bound on what the rest of the route can earn. The bound had
+   been left out wherever a train chooses its calls or is paid subsidies. For
+   those it now counts a stop's subsidy with what it pays the train, measures
+   the way to a stop by the distance running through the stops between uses,
+   and counts each stop the route has run through without calling there among
+   those it may yet call at; that is admissible because a train calls at no
+   more stops than its distance allows, each either on the route already or
+   within reach. The root is required when a route is recorded, and where the
+   root holds a station the search's station-distance table is the distance to
+   the root, so a route with no station yet is dropped once the root is out of
+   reach.
+5. **Leading routes.** A fleet better than one found needs of each train a
+   route worth more than that fleet less the other trains' best routes: the
+   floor of the outline above, here applied after the listing instead of
+   before it. The routes are listed whole, the most valuable first, and the
+   selector is given each train's first 4 of them, then four times as many,
+   until the best fleet found needs no route beyond those it was given; once
+   the routes it could need are within sixteen times those searched, it takes
+   them all at once. A fleet whose trains run their best routes clear of each
+   other is settled from four choices; the hardest recorded position (263232
+   run 65, a 7+4 and a 9+5 after nationalisation) from 30,869 and 30,516 of
+   174,519 and 277,194 routes.
+6. **A cut listing that still proves.** A listing that fills its memory keeps
+   its more valuable half, and now reports what it kept every route above. If a
+   better fleet could only need routes above that, the cut dropped nothing that
+   mattered, and the fleet is proved and not reported as memory-limited.
+7. **Cheaper choices.** Turning a route into a choice looked up the hex of each
+   of its paths in a hash map, for every route, to serve a hex subsidy and
+   offboard freight ends that 1860 has neither of. The table is an array and is
+   read only where one of the two applies. Routes under a fleet policy are no
+   longer hashed by their track, which only the dropping of doubles reads and a
+   fleet policy never does.
+
+Without a fleet policy nothing changes: the same routes are walked in the same
+order, and the bound's sums are compiled apart for trains that call at every
+stop, so they run as before.
+
+### Verification
+
+The native oracle for 1860's rules now knows station allowances (`major_limit`)
+and is run on a second generator: one to three trains of distance 2 to 5 with
+and without an allowance, any stop or none as the root, subsidies at stops a
+train cannot pass, and each case again in three memory budgets small enough to
+cut its search, where the answer may never exceed the best and must equal it
+whenever it is called proved. 180 cases run by default and
+`PASSING_CASES=6000` in ten seconds. Each of the new rules was broken in turn to
+see the cases fail: a floor that asks for too few routes, a bound without the
+stops run through, without the subsidies of required stops, with the way to a
+stop measured short, a root distance one too strict, and dominance that ignores
+the stops reached. Two in-crate tests cover what generated fleets seldom reach:
+that a listing short of memory holds every route worth more than it reports,
+against the whole listing, and that the selector calls a fleet proved exactly
+when the listings' reports allow it. In debug builds the selector asserts that
+an additive fleet's choice is worth what its route was listed at.
+
+### Recorded play
+
+5,882 positions, WebAssembly through the `Autorouter`, 5 s limit, twelve games
+at a time. Every answer is scored again by the reference engine.
+
+|                            | Before            | After          |
+| -------------------------- | ----------------- | -------------- |
+| Proved                     | 5,856             | 5,882          |
+| Out of memory              | 12                | 0              |
+| Returned unproved          | 14                | 0              |
+| Past the limit             | 46                | 0              |
+| Median                     | 0.6 ms            | 0.6 ms         |
+| 90th percentile            | 81 ms             | 3.8 ms         |
+| 99th percentile            | 2,732 ms          | 22 ms          |
+| Slowest                    | 47.7 s            | 0.61 s         |
+| One train, 99th / slowest  | 2,520 ms / 12.0 s | 11 ms / 35 ms  |
+| Two trains, 99th / slowest | 4,777 ms / 47.7 s | 89 ms / 614 ms |
+| All solves together        | 861 s             | 13.5 s         |
+
+No answer is lower than before and six are higher, all late positions that
+were cut short: 266255 run 81 now runs for 340 where it returned nothing. The
+reference engine scores every owned-train and nationalised answer as this
+repository does.
+
+The other recorded sets were run turn about with the solver before the change.
+1817 (2,745 runs) and 1870 (2,020) return the same revenue and proofs at 30 s
+and 1 s in the same time (1817: 9.96 and 10.03 s in all). 1862's 5,263 runs
+are the same run for run and take 7.47 s where they took 7.89 s. 18USA's
+16,276 solved runs return the same revenue at 1 s, and at 5 s but for one
+fleet the limit cuts short in every build (254755 run 112, a 6/1 and an 8):
+its last improvement, from 1,040 to 1,050, comes within milliseconds of the
+limit, and the earlier solver returns either from one run to the next. The 51
+18USA runs that take over a second to prove take 112.8 s in all against 112.1
+to 112.2 s in three runs of the earlier solver.
+
+### Considered and not built
+
+- **An exact index for dominance.** A set-trie over track, lists by a route's
+  rarest piece of track or stop, and bitmaps of the routes at each stop were
+  sized against the list of 62,842, not built: for each route, 3,950 others on
+  average have at least as many stops on no more track, and the stops reached
+  by fewest routes are still reached by 537 to 4,187. Every one of them comes
+  to hundreds or thousands of comparisons a route, to confirm that nothing is
+  covered.
+- **Floors before the listing.** Listing above a floor needs a fleet to set
+  it, so the routes would be walked for each train's best alone, again for a
+  first fleet and again above the floor. For one best route the bound cuts the
+  walk of the largest lone position to a fifth (257966 run 74, 288,123 steps
+  to 62,911); a floor lies well below a best route (270 of 360 in 257966 run 81) and would cut less. That was reasoned from the lone trains, not built:
+  taking the leading routes after one listing has the floor's saving in memory
+  and choices without the further walks.
+- **Looking at passed stops inside the bound's inner loop for every train.**
+  One more test per stop there cost 123 recorded 18USA fleets 6% natively, two
+  of them 16%, which is why the sums are compiled twice.
+- **Carrying the root as a second station flag through the walk.** It made
+  1860's lone searches no quicker than the station-distance table does and
+  cost the same 18USA fleets 1%.

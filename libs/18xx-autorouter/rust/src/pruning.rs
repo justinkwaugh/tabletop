@@ -407,6 +407,74 @@ fn a_listing_taken_up_in_slices_lists_what_one_run_lists() {
     );
 }
 
+/// What a route is worth, and its track.
+type Worth = (i32, Vec<u64>);
+
+/// The train's routes listed within so many bytes, with the bytes they take and what the listing
+/// says it kept every route above.
+fn listed_within(problem: &Problem, bytes: usize) -> (Vec<Worth>, usize, Option<i32>) {
+    let compiled = Compiled::new(problem, f64::INFINITY);
+    let network = compiled.network(problem);
+    let train = &problem.trains[0];
+    let search = network.search(
+        train,
+        SearchPlan {
+            profile: Rc::new(network.profile(train)),
+            closed: None,
+            limit: Limit::until(f64::INFINITY),
+            memory_budget: bytes,
+            selection_bytes_per_candidate: 0,
+            best_only: false,
+            floor: None,
+            streaming: None,
+            listed: None,
+            when_full: WhenFull::Halve,
+            through: None,
+        },
+    );
+    let bonus = problem.longest_route_bonus_per_stop;
+    let mut routes: Vec<_> = search
+        .candidates
+        .iter()
+        .map(|candidate| {
+            let mut track = vec![0; problem.resource_count.div_ceil(64)];
+            search
+                .candidates
+                .resource_bits(candidate, network, &mut track);
+            (candidate.value(bonus), track)
+        })
+        .collect();
+    routes.sort_unstable();
+    (routes, search.candidates.bytes(0), search.kept_above())
+}
+
+#[test]
+fn a_listing_short_of_memory_keeps_every_route_worth_more_than_it_says() {
+    let mut random = Random(27 + setting("PRUNING_SEED", 0) as u64);
+    let cases = setting("PRUNING_CASES", 300);
+    let mut cut = 0;
+    for case in 0..cases {
+        let generated = generated(&mut random, 1);
+        let problem: Problem = serde_json::from_value(generated.clone()).unwrap();
+        let (whole, bytes, kept_above) = listed_within(&problem, usize::MAX);
+        assert_eq!(kept_above, None);
+        for part in [2, 4, 16] {
+            let (kept, _, kept_above) = listed_within(&problem, bytes / part);
+            let above = |routes: &[Worth]| -> Vec<Worth> {
+                let worth_more = |route: &&Worth| Some(route.0) > kept_above;
+                routes.iter().filter(worth_more).cloned().collect()
+            };
+            assert_eq!(
+                above(&kept),
+                above(&whole),
+                "in a {part}th of the memory, above {kept_above:?}, case {case}: {generated}"
+            );
+            cut += usize::from(kept_above.is_some());
+        }
+    }
+    assert!(cut > cases / 4, "{cut} listings were cut");
+}
+
 #[test]
 fn two_trains_earn_what_listing_every_route_finds() {
     let mut random = Random(11 + setting("PRUNING_SEED", 0) as u64);

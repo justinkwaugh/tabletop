@@ -658,6 +658,8 @@ impl IdArena {
 struct Candidates {
     entries: Vec<Candidate>,
     arena: IdArena,
+    // Whether routes on the same track are dropped, for which each keeps a hash of its track.
+    deduplicated: bool,
 }
 
 impl std::ops::Deref for Candidates {
@@ -683,6 +685,7 @@ impl Candidates {
         Self {
             entries: vec![],
             arena: IdArena::new(network.connections.len().max(network.problem.arcs.len())),
+            deduplicated: network.problem.fleet.is_none(),
         }
     }
 
@@ -864,7 +867,9 @@ impl Candidates {
         self.arena.extend(candidate.connections);
         self.arena.extend(candidate.extension);
         let mut hash = std::collections::hash_map::DefaultHasher::new();
-        candidate.resources.hash(&mut hash);
+        if self.deduplicated {
+            candidate.resources.hash(&mut hash);
+        }
         self.entries.push(Candidate {
             resource_hash: hash.finish() as u32,
             revenue: candidate.revenue,
@@ -900,7 +905,7 @@ impl Candidates {
     }
 
     fn dedup(&mut self, network: Network<'_>) {
-        if network.problem.fleet.is_some() {
+        if !self.deduplicated {
             return;
         }
         self.dedup_by_hash(network, |candidate| candidate.resource_hash);
@@ -1421,6 +1426,8 @@ struct Search<'a> {
     // Once the budget is reached, only candidates worth more than the weakest one kept are stored.
     floor: Option<i32>,
     limited: bool,
+    // The most a route was worth that found no room though it was wanted.
+    lost: Option<i32>,
     // The most valuable route the train can run (0 when it has none), once the search has finished.
     max_value: i32,
     alike: Option<alike::Alike>,
@@ -1577,6 +1584,15 @@ impl<'a> Search<'a> {
             self.groups[g] = false;
         }
         self.visited[node] = false;
+    }
+
+    /// What the stored routes are every route worth more than, where memory kept some out.
+    fn kept_above(&self) -> Option<i32> {
+        if self.limited {
+            self.floor.max(self.lost)
+        } else {
+            None
+        }
     }
 
     /// Whether the route walked, ending at the stop, runs through the stop every route must.
@@ -2083,6 +2099,8 @@ impl<'a> Search<'a> {
             ) > self.memory_budget
             {
                 self.limited = true;
+                let bonus = self.problem.longest_route_bonus_per_stop;
+                self.lost = self.lost.max(Some(revenue + visits as i32 * bonus));
                 return;
             }
         }
@@ -3376,6 +3394,8 @@ fn operate(
         selection_bytes(problem)
     };
     let mut candidate_budget = problem.memory_budget_bytes - row_budget - compiled_bytes;
+    // By train, what a fleet policy's listing kept only the routes worth more than.
+    let mut listed_above: Vec<Option<i32>> = vec![None; problem.trains.len()];
     let mut outline = found.map(|(revenue, routes)| {
         let taken = network.taken.get();
         let operation = (clock.share(taken, OPERATION_SHARE), candidate_budget);
@@ -3423,6 +3443,7 @@ fn operate(
         if let Some(previous) = previous_profile[train_id] {
             candidates[train_id] = Rc::clone(&candidates[previous]);
             counts[train_id] = counts[previous];
+            listed_above[train_id] = listed_above[previous];
             continue;
         }
         let train_limit = path_limit.part(network.taken.get(), profiles_left);
@@ -3450,8 +3471,14 @@ fn operate(
             .min(candidate_budget);
         counts[train_id] = search.count;
         expansions += search.expansions;
-        path_exhaustive &= !search.exhausted && !search.limited;
-        memory_limited |= search.limited;
+        // A fleet policy's selection says whether routes its listing dropped could have mattered.
+        if problem.fleet.is_some() {
+            path_exhaustive &= !search.exhausted;
+            listed_above[train_id] = search.kept_above();
+        } else {
+            path_exhaustive &= !search.exhausted && !search.limited;
+            memory_limited |= search.limited;
+        }
         candidates[train_id] = Rc::new(search.candidates);
     }
     let path_finished = milliseconds();
@@ -3460,9 +3487,11 @@ fn operate(
             fleet::solve(
                 network,
                 &candidates,
+                &listed_above,
                 limit.deadline,
                 row_budget + candidate_budget,
             );
+        path_exhaustive &= !(limited && listed_above.iter().any(Option::is_some));
         memory_limited |= limited;
         let solution = Solution {
             revenue,
@@ -4333,6 +4362,7 @@ impl<'a> Network<'a> {
             selection_bytes_per_candidate: plan.selection_bytes_per_candidate,
             floor: plan.floor,
             limited: false,
+            lost: None,
             // A train may stay idle, so its best is never below nothing.
             max_value: 0,
             // Only where the one best route is kept, and no extension needs track of its own.
