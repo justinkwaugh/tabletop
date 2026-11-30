@@ -1801,9 +1801,9 @@ is none of them. Choosing a row closes the popover and draws that level's run, i
 and the stops they pass, as the drawing, so one Undo drops it and the best run shows again,
 as does choosing the best run's row; the pass switches then refine it. A position with one
 level shows no list. A level the search could not prove says "best found", and a list the
-time limit cut short says a run paying more may exist. The levels come from a second request
-to the table's solver worker, sent after the best run's and dropped with it on a
-visible-state change; a failed one leaves the list out.
+search could not finish, for time or memory, says a run paying more may exist. The levels
+come from a second request to the table's solver worker, sent after the best run's and
+dropped with it on a visible-state change; a failed one leaves the list out.
 
 Where routes share a piece of track (1862 trains may share), the piece splits into
 one narrower lane per route across a band a little wider than one route, lanes

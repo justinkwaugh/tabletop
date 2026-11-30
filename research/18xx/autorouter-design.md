@@ -1449,10 +1449,15 @@ below it.
 
 The 5,882 recorded positions, in WebAssembly with a 5 s limit:
 
-| Measure                                                                     | Result                                                                                                                                                                 |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Levels where the prototype of the research report and this both proved them | the same at every position                                                                                                                                             |
-| Time                                                                        | median 0.4 ms, p90 9 ms, p99 218 ms, max 2.2 s; 55 s in all                                                                                                            |
-| Not proved                                                                  | 10, late two-train fleets whose listings memory cut to their better routes: the higher levels need routes the cut dropped. Every level shown before the last is proved |
+| Measure                                                                     | Result                                                                                                                                                                                                                                                                                  |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Levels where the prototype of the research report and this both proved them | the same at every position                                                                                                                                                                                                                                                              |
+| Time                                                                        | median 0.4 ms, p90 9 ms, p99 218 ms, max 2.2 s; 55 s in all                                                                                                                                                                                                                             |
+| Not proved                                                                  | 10, late two-train fleets. Their listings fit; the selection does not: a route is a choice for each way of calling, about 400 bytes each, and the higher levels need more of each train's routes, beyond the 40 MiB the selection may take. Every level shown before the last is proved |
 
 Ordinary solves are unchanged: the 1860 and 1862 sets give the same answers at the same speed.
+
+Natively with more memory the ten settle more levels: proved in full, 1 at 64 MiB, 5 at 96 MiB
+and 7 at 160 MiB. Listing each train again with only the routes paying its share of a level's
+subsidy was built and measured, and dropped: the lists were never what memory cut, and at the
+levels that fail the shares are still at or below nothing.

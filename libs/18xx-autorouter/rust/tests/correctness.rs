@@ -2399,6 +2399,40 @@ fn subsidy_levels_match_an_oracle_of_every_way_of_calling() {
             );
         }
         stepped += usize::from(levels.len() > 1);
+        // Short of memory the search stops at a level it cannot settle; every level it calls
+        // proved must be the oracle's, and a whole list it calls proved the oracle's list.
+        let expected = oracle_levels(&p, &edges);
+        let whole = p["memory_budget_bytes"].as_u64().unwrap();
+        for part in [4096, 2048, 1024] {
+            p["memory_budget_bytes"] = json!(whole / part);
+            let short: Value =
+                serde_json::from_slice(&solve_json(&serde_json::to_vec(&p).unwrap())).unwrap();
+            if short.get("error").is_some() {
+                continue;
+            }
+            let levels = short["levels"].as_array().unwrap();
+            for (index, level) in levels.iter().enumerate() {
+                if level["exhaustive"] == true {
+                    let found = (
+                        level["revenue"].as_i64().unwrap(),
+                        level["subsidy"].as_i64().unwrap(),
+                    );
+                    assert_eq!(
+                        Some(&found),
+                        expected.get(index),
+                        "case {case}, 1/{part}: {short} {p}"
+                    );
+                }
+            }
+            if short["exhaustive"] == true {
+                assert_eq!(
+                    levels.len(),
+                    expected.len(),
+                    "case {case}, 1/{part}: {short} {p}"
+                );
+            }
+        }
+        p["memory_budget_bytes"] = json!(whole);
     }
     assert!(stepped > cases / 5, "{stepped}");
 }

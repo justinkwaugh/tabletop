@@ -141,7 +141,7 @@
         {/each}
     </div>
     {#if !complete}<small
-            >The search ran out of time; a run paying more {subsidyName} may exist.</small
+            >The search could not finish; a run paying more {subsidyName} may exist.</small
         >{/if}
 </div>
 
