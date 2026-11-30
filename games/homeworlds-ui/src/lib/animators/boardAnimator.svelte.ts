@@ -542,14 +542,20 @@ export class BoardAnimator implements MoveInterrupter {
         const roomCue = present[0] === FROM_BANK || captured ? AT_ONCE_ROOM_CUE : ROOM_CUE
         let cursor = room > 0 ? latest + roomFor * roomCue : 0
         for (const kindOfPiece of quick ? [] : present) {
-            const group = tracks.filter((track) => track.kind === kindOfPiece)
+            // The longest flight leaves first, so pieces sent off together land close together.
+            const group = tracks
+                .filter((track) => track.kind === kindOfPiece)
+                .map((track) => ({
+                    track,
+                    flight: this.flightOf(view, track.spots[1], track.spots[2])
+                }))
+                .sort((a, b) => b.flight.duration - a.flight.duration)
             const next = present[present.indexOf(kindOfPiece) + 1]
             const start = cursor + (kindOfPiece === TO_BANK && blastAt ? BLAST.lead : 0)
             const each =
                 group.length > 1 ? Math.min(STAGGER.each, STAGGER.most / (group.length - 1)) : 0
             let last = 0
-            group.forEach((track, index) => {
-                const flight = this.flightOf(view, track.spots[1], track.spots[2])
+            group.forEach(({ track, flight }, index) => {
                 const own = start + index * each
                 flights.set(track.piece, { start: own, ...flight })
                 const cue =
@@ -808,7 +814,11 @@ export class BoardAnimator implements MoveInterrupter {
             const node = this.rippleNodes.get(ripple.id)
             if (node === undefined) continue
             if (ripple.id < 0) {
-                const start = (flights.get(this.firstToBank(tracks)) ?? { start: room }).start
+                // It goes off as the first piece is flung away.
+                const flung = tracks
+                    .filter((track) => track.kind === TO_BANK)
+                    .map((track) => flights.get(track.piece)?.start ?? room)
+                const start = flung.length > 0 ? Math.min(...flung) : room
                 const burst = start - 0.04 * TEMPO
                 this.blast(timeline, view, node, burst + (ripple.id === -2 ? BLAST.second : 0))
                 continue
@@ -918,10 +928,6 @@ export class BoardAnimator implements MoveInterrupter {
             { u: 1, duration: ACK.pulse, ease: 'power1.in' },
             grows
         )
-    }
-
-    private firstToBank(tracks: readonly { piece: number; kind: number | undefined }[]): number {
-        return tracks.find((track) => track.kind === TO_BANK)?.piece ?? -1
     }
 
     private kindOf(leaves: string, goes: string, catastrophe: boolean): number {
