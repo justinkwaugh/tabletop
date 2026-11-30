@@ -314,9 +314,10 @@ describe.skipIf(!suppliedHere)('the supplied pictures', () => {
     it.each(files)('%s carries no colour profile', (file) => {
         const bytes = readFileSync(new URL(file, suppliedFolder))
         expect(webpChunks(bytes)).not.toContain('ICCP')
-        // Nor does an extended header say it has one.
         if (webpChunks(bytes)[0] === 'VP8X') {
-            expect(bytes[20] & 0x20).toBe(0)
+            const extendedFlags = bytes[20]
+            const iccProfileFlag = 0x20
+            expect(extendedFlags & iccProfileFlag).toBe(0)
         }
     })
 

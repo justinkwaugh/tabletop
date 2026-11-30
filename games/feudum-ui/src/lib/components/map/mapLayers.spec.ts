@@ -62,7 +62,6 @@ function count(html: string, text: string) {
     return html.split(text).length - 1
 }
 
-/** A space with nothing on it yet, so each spec reads only what it puts there. */
 function bareSpace(state: HydratedFeudumGameState): SpaceId {
     const bare = Spaces.find(({ id }) => {
         const space = state.spaces[id]

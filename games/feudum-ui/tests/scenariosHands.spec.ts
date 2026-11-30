@@ -126,8 +126,7 @@ scenario(
             'All finalised · pouch goods revealed: Ana sulfur 2 in a row · You, Cleo: none'
         )
 
-        // With no Action to tell, nothing turns either way. The desk's history controls stand beside the
-        // seat column.
+        // No Action to tell, so nothing turns; the history controls stand by a desk's seat column.
         if (table.phone) return
         await table.press(table.page.getByRole('tab', { name: 'Players' }))
         const panel = await table.seatPanel('p1')
@@ -201,10 +200,7 @@ declare global {
     }
 }
 
-/**
- * A MutationObserver keeps each write's previous value, so every write is seen whatever the frame
- * timing.
- */
+/** A MutationObserver sees every write whatever the frame timing. */
 async function pouchTurn(table: ScenarioTable, playerId: string, step: () => Promise<void>) {
     await table.page.evaluate((id) => {
         const before: string[] = []
@@ -232,9 +228,12 @@ async function pouchTurn(table: ScenarioTable, playerId: string, step: () => Pro
         const pouch = document.querySelector(
             `[data-seat-panel="${id}"] [data-seat-section="pouch"]`
         )?.parentElement
+        if (pouch === null || pouch === undefined) {
+            throw new Error('The seat panel shows its pouch')
+        }
         const watch = window.feudumPouchWatch
-        if (!pouch || !watch) {
-            return { turns: [], left: 'no pouch' }
+        if (watch === undefined) {
+            throw new Error('The page kept the watch it set')
         }
         for (const record of watch.observer.takeRecords()) {
             if (record.target === pouch) {

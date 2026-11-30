@@ -4,10 +4,7 @@ import { expect, test } from './errorWatch.js'
 import { boxOf, createGame, playToCards, settled, shot } from './helpers.js'
 import { openFixture } from './scenarioTable.js'
 
-/**
- * A real hotseat session, which holds every seat's hidden fields: what another seat's panel keeps
- * out of the DOM is kept out by rule, not by the data being absent.
- */
+/** A hotseat session holds every seat's hidden fields, so a panel keeps them out by rule. */
 
 const problems = new WeakMap<Page, string[]>()
 
@@ -109,10 +106,7 @@ test('S59 a back enlarges as a back; Escape closes one layer at a time', async (
     await expect(enlarged(page)).toHaveCount(0)
 })
 
-/**
- * Displayed state only (no Action is sent, and no rule runs): reaching it through play would take
- * most of an epoch. Returns each seat's hidden writ ids.
- */
+/** Displayed state only, no Action sent: play would take most of an epoch to reach it. */
 async function midGame(page: Page) {
     return page.evaluate(() => {
         const session = window.feudumSession
@@ -236,7 +230,11 @@ test('the column scrolls to the last seat; an open seat fits a phone and scrolls
     await settled(page)
     await page.evaluate(() => {
         const session = window.feudumSession
-        session.layers.openSeat(session.myPlayerId ?? '')
+        const me = session.myPlayerId
+        if (me === undefined) {
+            throw new Error('The hotseat seats a player')
+        }
+        session.layers.openSeat(me)
     })
     await expect(seatLayer(page)).toBeVisible()
     await settled(page)
@@ -308,8 +306,7 @@ test.describe('a desk at 1440 x 900', () => {
         await expect(panels).toHaveCount(4)
         for (const panel of await panels.all()) {
             await panel.scrollIntoViewIfNeeded()
-            const box = await panel.boundingBox()
-            expect(box?.height ?? Infinity).toBeLessThanOrEqual(140)
+            expect((await boxOf(panel)).height).toBeLessThanOrEqual(140)
             await expect(panel.locator('[data-seat-line]')).toHaveCount(3)
             const outside = await panel.evaluate((roll) => {
                 const edge = roll.getBoundingClientRect()

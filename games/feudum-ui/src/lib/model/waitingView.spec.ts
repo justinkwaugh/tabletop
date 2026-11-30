@@ -66,7 +66,7 @@ function isChecksumPatch(entry: unknown): boolean {
     )
 }
 
-/** What survives in markup and on the wire: functions drop, maps list, generated ids and times go. */
+/** What survives in markup and on the wire. */
 function plain(value: unknown): unknown {
     return JSON.parse(
         JSON.stringify(value, (key, entry: unknown) => {

@@ -128,8 +128,7 @@ class BoardSurface implements MotionSurface {
     private readonly worlds: ReadonlyMap<string, Point | undefined>
     private mounted: () => readonly MotionToken[] = () => []
 
-    /** A piece's key, or its key and where the group the board draws it in is placed. */
-    constructor(pieces: Iterable<string | readonly [string, Point]> = []) {
+    constructor(pieces: Iterable<string | readonly [key: string, groupPlacedAt: Point]> = []) {
         this.worlds = new Map(
             [...pieces].map((piece) =>
                 typeof piece === 'string' ? ([piece, undefined] as const) : piece
@@ -1155,7 +1154,9 @@ describe('R-3.7.1 pawns and monsters on a Move', () => {
             ({ target, path }) => 'token' in target && target.token === tokens[0].id && path
         )
         const walk = motions.find(({ target }) => 'piece' in target && !('part' in target))
-        expect(vessel?.path?.at(-1)?.y).toBeGreaterThan(walk?.path?.at(-1)?.y ?? Infinity)
+        const walkEnd = walk?.path?.at(-1)
+        assertExists(walkEnd, 'The pawn walks a path')
+        expect(vessel?.path?.at(-1)?.y).toBeGreaterThan(walkEnd.y)
     })
 
     it('R-4.2.4 a pinned pawn never moves, even when the slot beside it opens; a free one settles', async () => {
@@ -1411,8 +1412,10 @@ describe('R-4.1.2 markers inside the board', () => {
         })
         expect(tokens[0]).toMatchObject({ face: { kind: 'seal' }, layer: 'under' })
         const { serf } = spaceGeometry(id)
-        expect(motions[0].path?.at(-1)?.x).toBe(serf.x)
-        expect(motions[0].path?.[0].y).toBeGreaterThan(motions[0].path?.at(-1)?.y ?? Infinity)
+        const end = motions[0].path?.at(-1)
+        assertExists(end, 'The seal flies a path')
+        expect(end.x).toBe(serf.x)
+        expect(motions[0].path?.[0].y).toBeGreaterThan(end.y)
     })
 })
 

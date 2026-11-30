@@ -16,8 +16,8 @@ const planned = plannedPalette(
 function declaredOnPage(table: ScenarioTable): Promise<Record<string, string>> {
     return table.page.evaluate(() => {
         const root = document.querySelector('[data-game-ui="feudum"] .feudum-table')
-        if (!root) {
-            return {}
+        if (root === null) {
+            throw new Error('The page draws the table')
         }
         const style = getComputedStyle(root)
         return Object.fromEntries(
@@ -50,9 +50,17 @@ scenario(
 )
 
 const attributes = (table: ScenarioTable, selector: string, name: string) =>
-    table.page
-        .locator(selector)
-        .evaluateAll((all, attribute) => all.map((one) => one.getAttribute(attribute) ?? ''), name)
+    table.page.locator(selector).evaluateAll(
+        (all, attribute) =>
+            all.map((one) => {
+                const value = one.getAttribute(attribute)
+                if (value === null) {
+                    throw new Error('The selector matched the attribute')
+                }
+                return value
+            }),
+        name
+    )
 
 scenario(
     'S71 R-4.2.3 Palette: every chip on the board carries its label over the halo',

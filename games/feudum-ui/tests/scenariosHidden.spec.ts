@@ -121,11 +121,7 @@ scenario(
     }
 )
 
-/**
- * S57 Host View: the platform grants it to a game's host, and this page hosts no game, so the view a
- * host's browser takes is stood in for here: the session is told it views as host and is handed the
- * game's whole state, as a hosted game's server hands it.
- */
+/** The platform grants Host View and this page hosts no game, so a host's session is staged. */
 scenario('S57 R-5.1 In Host View the faces show', 'writs-charter-held', async (table) => {
     await table.showSeat('p2')
     await table.page.evaluate(() => {

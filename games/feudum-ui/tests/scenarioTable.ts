@@ -13,7 +13,7 @@ declare global {
 const Widths = {
     desktop: { viewport: { width: 1280, height: 900 } },
     phone: { viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true },
-    /** The phone held sideways, for the scenarios the contract also runs at 812 x 375. */
+    /** The contract also runs some scenarios at 812 x 375. */
     sideways: { viewport: { width: 812, height: 375 }, hasTouch: true, isMobile: true }
 } as const
 
@@ -74,15 +74,19 @@ export class ScenarioTable {
 
     async piecesNamed(prefix: string): Promise<string[]> {
         const drawn = () =>
-            this.page
-                .locator(`[data-world^="${prefix}"]`)
-                .evaluateAll((pieces) =>
-                    pieces.map((piece) => piece.getAttribute('data-world') ?? '')
-                )
+            this.page.locator(`[data-world^="${prefix}"]`).evaluateAll((pieces) =>
+                pieces.map((piece) => {
+                    const world = piece.getAttribute('data-world')
+                    if (world === null) {
+                        throw new Error('The locator matched a world id')
+                    }
+                    return world
+                })
+            )
         if (this.phone || !prefix.startsWith('rank:')) {
             return drawn()
         }
-        const guild = prefix.slice('rank:guild.'.length).split('.')[0] ?? ''
+        const [guild] = prefix.slice('rank:guild.'.length).split('.')
         const side = guildSideOf(`guild:${guild}`)
         const seen = new Set<string>()
         await this.throughGuildSides(guild && side ? [side] : ['west', 'east'], async () => {
@@ -189,10 +193,7 @@ export class ScenarioTable {
         await this.settled()
     }
 
-    /**
-     * On the phone a pick frames its target first, so the press waits for the board; a guild pick lit
-     * on both sides frames the West, so an East guild waits for its chip (contract: Pick framing).
-     */
+    /** Contract, Pick framing: on a phone the press waits for the board to frame its target. */
     async pressPick(target: string): Promise<void> {
         const side = guildSideOf(target)
         if (!this.phone && side) {
@@ -276,7 +277,10 @@ export class ScenarioTable {
         return Object.fromEntries(
             await this.lit().evaluateAll((picks) =>
                 picks.map((pick) => {
-                    const target = pick.getAttribute('data-pick') ?? ''
+                    const target = pick.getAttribute('data-pick')
+                    if (target === null) {
+                        throw new Error('A lit pick names its target')
+                    }
                     const chip =
                         pick.querySelector('[data-chip]') ??
                         pick
@@ -326,11 +330,15 @@ export class ScenarioTable {
         await expect(layer).toBeVisible()
         const reference = layer.locator('[data-writ-reference]')
         const html = await reference.innerHTML()
-        const writs = await reference
-            .locator('[data-reference-writ]')
-            .evaluateAll((faces) =>
-                faces.map((face) => face.getAttribute('data-reference-writ') ?? '')
-            )
+        const writs = await reference.locator('[data-reference-writ]').evaluateAll((faces) =>
+            faces.map((face) => {
+                const writ = face.getAttribute('data-reference-writ')
+                if (writ === null) {
+                    throw new Error('The locator matched a writ id')
+                }
+                return writ
+            })
+        )
         await this.page.keyboard.press('Escape')
         await expect(layer).toHaveCount(0)
         return { html, writs }
@@ -348,11 +356,12 @@ export class ScenarioTable {
             Object.assign(window, { feudumFlightsSeen: seen })
             const sample = () => {
                 for (const copy of document.querySelectorAll('[data-flight]')) {
+                    const flight = copy.getAttribute('data-flight')
+                    if (flight === null) {
+                        throw new Error('The selector matched a flight id')
+                    }
                     const label = copy.querySelector('[aria-label]')?.getAttribute('aria-label')
-                    seen.set(
-                        copy.getAttribute('data-flight') ?? '',
-                        `${copy.getAttribute('data-flight-row')}: ${label ?? ''}`
-                    )
+                    seen.set(flight, `${copy.getAttribute('data-flight-row')}: ${label ?? ''}`)
                 }
                 for (const token of document.querySelectorAll('[data-transient]')) {
                     const id = token.getAttribute('data-transient')
@@ -373,8 +382,11 @@ export class ScenarioTable {
         await press()
         return this.page.evaluate(() => {
             const seen = Reflect.get(window, 'feudumFlightsSeen')
+            if (!(seen instanceof Map)) {
+                throw new Error('The page kept the flights it watched')
+            }
             Object.assign(window, { feudumFlightsSeen: undefined })
-            return seen instanceof Map ? [...seen.values()].map(String).sort() : []
+            return [...seen.values()].map(String).sort()
         })
     }
 }
@@ -384,7 +396,7 @@ function guildSideOf(target: string): 'west' | 'east' | undefined {
     if (kind !== 'guild') {
         return undefined
     }
-    return ['alchemist', 'merchant', 'farmer'].includes(guild ?? '') ? 'west' : 'east'
+    return ['alchemist', 'merchant', 'farmer'].includes(guild) ? 'west' : 'east'
 }
 
 /** Contract, Palette and S71 */

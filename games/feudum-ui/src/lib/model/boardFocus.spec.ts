@@ -483,8 +483,9 @@ describe('R-4.6.1 what a pick’s offer asks of the board', () => {
 
     it('a mix frames the map first', () => {
         const player = stateWith.players[0]
-        const pawn = player?.pawns.find(({ spaceId }) => spaceId !== undefined)
-        const pawnTarget: BoardTarget = `pawn:${player?.playerId}:${pawn?.n ?? 1}`
+        const pawn = player.pawns.find(({ spaceId }) => spaceId !== undefined)
+        assertExists(pawn, 'The fixture stands a pawn on a space')
+        const pawnTarget: BoardTarget = `pawn:${player.playerId}:${pawn.n}`
         const offer = offerOf(pawnTarget, 'guild:monk')
         const frame = pickFrameOf(stateWith, offer)
         expect(frame?.area).toBeUndefined()

@@ -141,9 +141,10 @@ describe('Seat panel: others see no hidden thing (S57, S58)', () => {
             expect(markup).toContain('2 in hand')
             expect(markup).toContain(`data-seat-card="${Played}"`)
             for (const kind of HiddenCards) {
-                const { printedName } = ActionCards.find((card) => card.kind === kind) ?? {}
+                const card = ActionCards.find((one) => one.kind === kind)
+                assertExists(card, 'R-3.5 Each kind has its card')
                 expect(markup).not.toContain(`data-seat-card="${kind}"`)
-                expect(markup).not.toContain(`${printedName}`)
+                expect(markup).not.toContain(card.printedName)
                 expect(markup).not.toContain(`card.action.${kind}`)
             }
             expect(markup).not.toContain('data-set-aside')

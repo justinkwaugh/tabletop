@@ -569,7 +569,9 @@ describe('S40 R-3.16 a guild, then its function', () => {
     it('R-3.16.1 the popup: each open function with its cost and best outcome; a closed one is not drawn', async () => {
         const { session } = await opened()
         await pressTarget(session, guildTarget('merchant'))
-        const { popup } = session.guildPanel ?? {}
+        const panel = session.guildPanel
+        assertExists(panel, 'R-3.16.1 Pressing a guild opens its panel')
+        const { popup } = panel
         expect(popup?.anchor).toBe(guildTarget('merchant'))
         expect(popup?.choices.some(({ label }) => label.startsWith('Push'))).toBe(false)
         const trade = popupRow(session, /^Trade/)

@@ -9,10 +9,7 @@ import type {
 } from '../src/lib/testing/motionTablePage.js'
 import { settled } from './helpers.js'
 
-/**
- * The session specs prove the plan and its timing; these prove what paints, read in board units so a
- * framed phone reads as the desk.
- */
+/** Board units, so a framed phone reads as the desk; the session specs prove plan and timing. */
 
 declare global {
     interface Window {
@@ -310,7 +307,8 @@ test('S64 R-3.15, R-4.5.3 a replayed turn moves up the rank its first Action bro
     const [marker] = order
     const places = seenIn(marker).map((index) => {
         const seen = watched.frames[index].seen.find(({ id }) => id === marker)
-        return { x: seen?.x ?? NaN, y: seen?.y ?? NaN }
+        assertExists(seen, 'The frame lists the marker')
+        return { x: seen.x, y: seen.y }
     })
     const still = (index: number) =>
         [1, 2].every(
@@ -323,7 +321,8 @@ test('S64 R-3.15, R-4.5.3 a replayed turn moves up the rank its first Action bro
     const rest = places.findIndex((_, index) => index + 2 < places.length && still(index))
     expect(rest).toBeGreaterThanOrEqual(0)
     const landed = places[rest]
-    const last = places.at(-1) ?? landed
+    const last = places.at(-1)
+    assertExists(last, 'The marker is painted')
     const slide = Math.hypot(last.x - landed.x, last.y - landed.y)
     expect(slide).toBeGreaterThan(5)
     expect(watched.pieces).toHaveLength(1)

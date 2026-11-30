@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './errorWatch.js'
-import { settled, shot } from './helpers.js'
+import { boxOf, settled, shot } from './helpers.js'
 
-/** The session specs prove what each says and sends; this proves they draw. */
+/** What each panel says and sends is proved in the session specs. */
 
 const problems = new WeakMap<Page, string[]>()
 
@@ -38,10 +38,7 @@ async function openTable(page: Page, call: string) {
     await page.evaluate(() => document.fonts.ready)
 }
 
-/**
- * No whole-page picture: scaled art rasters a few pixels differently between any two loads of one
- * world, and the markup names every picture.
- */
+/** Scaled art rasters a few pixels differently between loads, so the markup stands for the page. */
 async function worldOf(page: Page, call: string) {
     await openTable(page, call)
     return {
@@ -164,8 +161,8 @@ test('S53 nourish: the order row, the picker, and a feed brightens its pawn', as
     const rows = panel(page).locator('[data-nourish-rows]')
     const send = panel(page).locator('[data-nourish-send]')
     await expect(panel(page).locator('[data-nourish-summary]')).toHaveCount(0)
-    const [rowsBox, sendBox] = [await rows.boundingBox(), await send.boundingBox()]
-    expect(sendBox && rowsBox && sendBox.y >= rowsBox.y + rowsBox.height).toBe(true)
+    const [rowsBox, sendBox] = [await boxOf(rows), await boxOf(send)]
+    expect(sendBox.y).toBeGreaterThanOrEqual(rowsBox.y + rowsBox.height)
     await expect(send.locator('[data-primary]')).toHaveText('Feed 2 · leave 1')
     await expect(panel(page).locator('[data-nourish-pawn] [data-pawn-cube]')).toHaveCount(3)
     await panel(page).getByRole('button', { name: 'Unfed' }).first().hover()

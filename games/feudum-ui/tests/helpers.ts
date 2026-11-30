@@ -11,7 +11,6 @@ declare global {
 
 export const Seed = '0123456789abcdef0123456789abcdef'
 
-/** `nameOf` names the seats after the first, from seat 2. */
 export async function createGame(page: Page, nameOf = (seat: number) => `Seat ${seat}`) {
     await page.route('**/model/sessionContext.svelte.ts*', async (route) => {
         const response = await route.fetch()
@@ -154,7 +153,11 @@ export async function shot(page: Page, name: string) {
 /** Contract, Symbol key and Supply */
 export async function scoreSpacesCovered(page: Page): Promise<string[]> {
     return page.evaluate(() => {
-        const view = document.querySelector('[data-board-view]')?.getBoundingClientRect()
+        const board = document.querySelector('[data-board-view]')
+        if (board === null) {
+            throw new Error('The table draws its board view')
+        }
+        const view = board.getBoundingClientRect()
         const row: [string, Element | null | undefined][] = [
             ['Key', document.querySelector('[data-symbol-key-toggle]')],
             ['Supply', document.querySelector('[data-supply-toggle]')],
@@ -164,7 +167,6 @@ export async function scoreSpacesCovered(page: Page): Promise<string[]> {
         for (const space of document.querySelectorAll('[data-score-space]')) {
             const box = space.getBoundingClientRect()
             const shown =
-                view !== undefined &&
                 box.right > view.left &&
                 box.left < view.right &&
                 box.bottom > view.top &&

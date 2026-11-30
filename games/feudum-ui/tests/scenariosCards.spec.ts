@@ -120,13 +120,12 @@ async function chipBoxes(table: ScenarioTable, targets: readonly string[]) {
     return Promise.all(
         targets.map(async (target) => {
             const box = await table.chip(target).boundingBox()
-            expect(box, target).not.toBeNull()
-            return { target, box: box ?? { x: 0, y: 0, width: 0, height: 0 } }
+            assertExists(box, `${target} is laid out on the page`)
+            return { target, box }
         })
     )
 }
 
-/** Every chip reads, and each pawn takes its press from its chip or from itself. */
 async function expectEachClear(table: ScenarioTable, targets: readonly string[]) {
     const boxes = await chipBoxes(table, targets)
     for (const [index, { target, box }] of boxes.entries()) {
@@ -306,7 +305,7 @@ scenario('S17 R-3.9.3 TendLandscape', 'cards-tend-landscape', async (table) => {
 
 scenario('S18 R-4.4.1 Explore and keep', 'cards-explore', async (table) => {
     await table.press(table.card('Explore'))
-    // The deck's count is the Supply card's; the press says it in full to a screen reader.
+    // The deck's count is the Supply card's.
     await expect(table.primary()).toHaveText("Draw 3 · can't be undone")
     await expect(table.primary()).toHaveAccessibleName(
         /^Explore: draw 3 of \d+ writs · can't be undone$/

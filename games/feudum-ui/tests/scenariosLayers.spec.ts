@@ -1,5 +1,6 @@
 import { expect, type Locator } from '@playwright/test'
 import { assertExists } from '@tabletop/common'
+import { boxOf } from './helpers.js'
 import { scenario, type ScenarioTable } from './scenarioTable.js'
 
 const keyToggle = (table: ScenarioTable) => table.page.locator('[data-symbol-key-toggle]')
@@ -10,11 +11,10 @@ const siteCard = (table: ScenarioTable) => table.page.locator('[data-site-card]'
 
 /** Shown whole, so a tap reaches it on a phone. */
 async function siteInView(table: ScenarioTable): Promise<Locator> {
-    const view = await table.page.locator('[data-board-view]').boundingBox()
+    const view = await boxOf(table.page.locator('[data-board-view]'))
     for (const disc of await table.page.locator('[data-open-site]').all()) {
         const box = await disc.boundingBox()
         if (
-            view &&
             box &&
             box.x >= view.x &&
             box.y >= view.y + 40 &&

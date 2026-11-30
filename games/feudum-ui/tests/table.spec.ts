@@ -57,8 +57,7 @@ test('the board fits the table beside the panel, and scales down with it', async
     expect(row.width).toBeLessThan(900)
     const box = await boxOf(board(page))
     // R-1.2
-    // Contract, Supply: nothing under the board, so the surface is the map's own proportions (Desk
-    // layout).
+    // Contract, Supply; Desk layout: nothing under the board, so the map's own proportions.
     expect(box.width / box.height).toBeCloseTo(1598 / 833, 1)
     const noPageScroll = await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth
@@ -338,7 +337,13 @@ test('R-X.1 the log has a line for each Action, spoken, with no raw name in it',
     await expect(log.first()).toBeVisible()
     await shot(page, 'log')
     const lines = await log.evaluateAll((nodes) =>
-        nodes.map((node) => node.getAttribute('data-action-line') ?? '')
+        nodes.map((node) => {
+            const line = node.getAttribute('data-action-line')
+            if (line === null) {
+                throw new Error('The locator matched an action line')
+            }
+            return line
+        })
     )
     const held = await page.evaluate(() => {
         const session = window.feudumSession

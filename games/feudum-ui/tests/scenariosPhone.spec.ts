@@ -1,4 +1,5 @@
 import { expect, type Locator } from '@playwright/test'
+import { assertExists } from '@tabletop/common'
 import { boxOf } from './helpers.js'
 import { scenario, type ScenarioTable } from './scenarioTable.js'
 
@@ -52,7 +53,6 @@ async function expectNoSidewaysScroll(table: ScenarioTable) {
     ).toBeLessThanOrEqual(0)
 }
 
-/** A real touch, start, moves and end, as a finger sends them. */
 async function touchPan(table: ScenarioTable, dx: number, dy: number) {
     const frame = await boxOf(view(table))
     const from = { x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 }
@@ -149,7 +149,8 @@ scenario(
         // The surface clips and never scrolls: held upright, an East guild is reached through its chip.
         const monk = table.page.locator('[data-board-surface] [data-guild="monk"]')
         const size = table.page.viewportSize()
-        if (size && size.height > size.width) {
+        assertExists(size, 'The scenario sets the viewport')
+        if (size.height > size.width) {
             await expect(monk).not.toBeInViewport()
         }
         await table.press(chip(table, 'east'))
@@ -183,7 +184,8 @@ scenario(
         await expect(table.page.locator('[data-primary]')).toHaveCount(1)
         if (table.phone) {
             const sheet = await boxOf(bench(table))
-            const screen = table.page.viewportSize() ?? { width: 0, height: 0 }
+            const screen = table.page.viewportSize()
+            assertExists(screen, 'The scenario sets the viewport')
             expect(sheet.x).toBe(0)
             expect(sheet.width).toBe(screen.width)
             expect(sheet.y + sheet.height).toBeCloseTo(screen.height, 0)
@@ -194,7 +196,9 @@ scenario(
         } else {
             const over = await boxOf(bench(table))
             const board = await boxOf(view(table))
-            expect(over.width).toBeLessThan((table.page.viewportSize() ?? { width: 0 }).width)
+            const screen = table.page.viewportSize()
+            assertExists(screen, 'The scenario sets the viewport')
+            expect(over.width).toBeLessThan(screen.width)
             expect(over.x).toBeGreaterThanOrEqual(board.x - 1)
             await expect(bench(table)).not.toHaveClass(/bench-sheet/)
             await expect(footer.locator('[data-bench-result]')).toBeVisible()
@@ -355,7 +359,10 @@ scenario(
             tracksLayer(table).locator('[data-pick-role]:not([data-pick-role="plain"])')
         ).toHaveCount(0)
         const { down, across, smallest } = await sheet.evaluate((element) => {
-            const body = element.querySelector('[data-tracks-sheet]')?.parentElement ?? element
+            const body = element.querySelector('[data-tracks-sheet]')?.parentElement
+            if (body === null || body === undefined) {
+                throw new Error('The sheet holds the tracks')
+            }
             return {
                 down: body.scrollHeight - body.clientHeight,
                 across: Math.max(
@@ -367,9 +374,11 @@ scenario(
                         .filter((text) => (text.textContent ?? '').trim() !== '')
                         .map((text) => {
                             const svg = text.closest('svg')
-                            const scale = svg
-                                ? svg.getBoundingClientRect().width / svg.viewBox.baseVal.width
-                                : 1
+                            if (svg === null) {
+                                throw new Error('The selector matched text in a drawing')
+                            }
+                            const scale =
+                                svg.getBoundingClientRect().width / svg.viewBox.baseVal.width
                             return Number.parseFloat(getComputedStyle(text).fontSize) * scale
                         })
                 )
@@ -384,7 +393,6 @@ scenario(
         await table.boardAtRest()
         expect((await boxOf(surface(table))).width).toBeCloseTo(framed.width, 0)
         await expect(table.pick('voyage:1')).toHaveAttribute('data-pick-role', 'lit')
-        // The pick's row, a phone's reach: the disc goes on the space the sheet showed.
         const place = await boxOf(table.row('Place'))
         expect(place.height).toBeGreaterThanOrEqual(Target)
     }

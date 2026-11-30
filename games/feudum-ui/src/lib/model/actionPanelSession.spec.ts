@@ -1700,9 +1700,9 @@ const Reveals: readonly Reveal[] = [
                 (offer) => offer.revealsInfo && !offer.refused
             )
             assertExists(revealing, 'R-4.4-H4 Three goods from the supply show what they are')
-            await session.pressDraftChoice(
-                session.atWillPanel?.chips.find(({ list }) => list === 'writs') ?? {}
-            )
+            const writs = session.atWillPanel?.chips.find(({ list }) => list === 'writs')
+            assertExists(writs, 'R-4.4-H4 The at-will panel lists the writs')
+            await session.pressDraftChoice(writs)
             flushSync()
             const offered = mandateChoiceLabel(revealing, session.gameState.supply)
             const choice = session.atWillPanel?.writs
@@ -1820,7 +1820,9 @@ describe("R-X.2 every send that can't be undone names itself: the list, not a sa
         const [{ target }] = picks
         await pressTarget(session, target)
         await pressPopup(session, 'Monk')
-        const [stack] = session.turn.flow?.picks ?? []
+        const stacks = session.turn.flow?.picks
+        assertExists(stacks, 'R-3.9 The Monk keeps the flow open')
+        const [stack] = stacks
         if (stack?.target.startsWith('stack:')) {
             await pressTarget(session, stack.target)
         }

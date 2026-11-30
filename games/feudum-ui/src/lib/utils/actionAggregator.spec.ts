@@ -844,6 +844,11 @@ function tableOf(walk: GameWalk): HistoryTable {
     }
 }
 
+function indexOf({ index }: GameAction): number {
+    assertExists(index, 'A processed Action has its index')
+    return index
+}
+
 function writWords(writId: string): string {
     const writ = RoyalWrits.find(({ id }) => id === writId)
     assertExists(writ, 'A writ the deck holds')
@@ -871,9 +876,7 @@ describe('R-5-H1 Whole games, from every seat and a spectator', () => {
 
                 expect(spans(entries)).toEqual(shape)
                 const held = groupsOf(entries).flatMap(({ actions }) => actions)
-                expect(
-                    held.map(({ index }) => index).toSorted((a, b) => (a ?? 0) - (b ?? 0))
-                ).toEqual(
+                expect(held.map(indexOf).toSorted((a, b) => a - b)).toEqual(
                     processed
                         .filter((action) => !isAdvanceTurn(action) && !isStartRound(action))
                         .map(({ index }) => index)
@@ -919,8 +922,7 @@ describe('R-5-H1 Whole games, from every seat and a spectator', () => {
                 )
             )
             for (const action of processed.filter(isAdvanceTurn)) {
-                const index = action.index
-                assertExists(index, 'A processed Action has its index')
+                const index = indexOf(action)
                 if (action.metadata?.outcome === 'next-seat') {
                     expect(groupOf.get(index + 1)).not.toBe(groupOf.get(index - 1))
                 }

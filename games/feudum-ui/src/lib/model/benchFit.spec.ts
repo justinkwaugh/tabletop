@@ -1,3 +1,4 @@
+import { assertExists } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import { GuildBox } from '$lib/utils/boardGeometry.js'
 import { BenchFit, type BenchRoom } from './benchFit.svelte.js'
@@ -21,10 +22,9 @@ describe('the bench fits its areas (contract: The bench, Phone layout)', () => {
 
     it('a narrow holder shares its width between the areas at the area’s own shape', () => {
         const long = fitted({ ...Room, width: 366, around: [0, 0] })
+        assertExists(long, 'A narrow holder still fits the areas')
         expect(long).toBe(Math.floor((((366 - 12) / 2) * GuildBox.width) / GuildBox.height))
-        expect(((long ?? Infinity) * GuildBox.height) / GuildBox.width).toBeLessThanOrEqual(
-            (366 - 12) / 2
-        )
+        expect((long * GuildBox.height) / GuildBox.width).toBeLessThanOrEqual((366 - 12) / 2)
     })
 
     it('one area takes the whole width', () => {

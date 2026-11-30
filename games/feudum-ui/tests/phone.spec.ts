@@ -48,15 +48,14 @@ async function createGame(page: Page) {
     await settled(page)
 }
 
-/** `self` counts the node's own zoom too. */
-function zoomOf(node: Locator, self = false): Promise<number> {
-    return node.evaluate((element, self) => {
+function zoomOf(node: Locator, includeOwnZoom = false): Promise<number> {
+    return node.evaluate((element, includeOwnZoom) => {
         let zoom = 1
-        for (let at = self ? element : element.parentElement; at; at = at.parentElement) {
+        for (let at = includeOwnZoom ? element : element.parentElement; at; at = at.parentElement) {
             zoom *= Number.parseFloat(getComputedStyle(at).zoom) || 1
         }
         return zoom
-    }, self)
+    }, includeOwnZoom)
 }
 
 const panel = (page: Page) => page.locator('[data-action-panel]')
@@ -779,7 +778,10 @@ test.describe('held upright', () => {
         await expect(layer.locator('[data-pick-role]:not([data-pick-role="plain"])')).toHaveCount(0)
 
         const { down, across, smallest } = await sheet.evaluate((element) => {
-            const body = element.querySelector('[data-tracks-sheet]')?.parentElement ?? element
+            const body = element.querySelector('[data-tracks-sheet]')?.parentElement
+            if (body === null || body === undefined) {
+                throw new Error('The sheet holds the tracks')
+            }
             return {
                 down: body.scrollHeight - body.clientHeight,
                 across: Math.max(
@@ -791,9 +793,11 @@ test.describe('held upright', () => {
                         .filter((text) => (text.textContent ?? '').trim() !== '')
                         .map((text) => {
                             const svg = text.closest('svg')
-                            const scale = svg
-                                ? svg.getBoundingClientRect().width / svg.viewBox.baseVal.width
-                                : 1
+                            if (svg === null) {
+                                throw new Error('The selector matched text in a drawing')
+                            }
+                            const scale =
+                                svg.getBoundingClientRect().width / svg.viewBox.baseVal.width
                             return Number.parseFloat(getComputedStyle(text).fontSize) * scale
                         })
                 )

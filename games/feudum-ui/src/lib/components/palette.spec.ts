@@ -28,8 +28,7 @@ function distance(first: string, second: string): number {
     return Math.hypot(...rgb(first).map((channel, index) => channel - other[index]))
 }
 
-/** The least sRGB distance two seats, or a seat and a role, may stand apart. */
-const LeastDifference = 50
+const LeastSrgbDistance = 50
 
 /** Contract, "Palette"; S71: the art plan's tokens, and the seats the colourizer's. */
 describe('palette', () => {
@@ -49,7 +48,7 @@ describe('palette', () => {
             const close = fills.flatMap((fill, index) =>
                 fills
                     .slice(index + 1)
-                    .filter((other) => distance(fill, other) < LeastDifference)
+                    .filter((other) => distance(fill, other) < LeastSrgbDistance)
                     .map((other) => `${fill} ${other}`)
             )
             expect(close).toEqual([])
@@ -58,14 +57,14 @@ describe('palette', () => {
         it('no seat reads as danger', () => {
             const danger = declared.get('feudum-danger')
             assertExists(danger, 'The danger token is declared')
-            expect(fills.filter((fill) => distance(fill, danger) < LeastDifference)).toEqual([])
+            expect(fills.filter((fill) => distance(fill, danger) < LeastSrgbDistance)).toEqual([])
         })
 
         it('only yellow sits near accent: the lit ring stands over a halo, thicker than the edge', () => {
             const accent = declared.get('feudum-accent')
             assertExists(accent, 'The accent token is declared')
             const yellow = colorizer.getUiColor(Color.Yellow)
-            const near = fills.filter((fill) => distance(fill, accent) < LeastDifference)
+            const near = fills.filter((fill) => distance(fill, accent) < LeastSrgbDistance)
             expect(near).toEqual([yellow])
         })
 

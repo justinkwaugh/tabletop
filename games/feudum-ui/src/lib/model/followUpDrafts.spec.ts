@@ -929,8 +929,9 @@ describe('R-3.14.2 AnswerStarve', () => {
         const table = await askedToAnswerStarve(['tax', 'guild'])
         const { answerer, spaceId, other } = table
         const panel = answerer.answerStarvePanel
-        expect(Object.keys(panel ?? {})).toEqual(['line', 'letGo'])
-        expect(panel?.immunity).toBeUndefined()
+        assertExists(panel, 'S38 The seat is asked to answer')
+        expect(Object.keys(panel)).toEqual(['line', 'letGo'])
+        expect(panel.immunity).toBeUndefined()
         expect(lastAction(table)?.type).toBe(ActionType.StarveThePeople)
         expect(answerer.gameState.machineState).toBe(MachineState.AwaitingImmunity)
         await answerer.answerStarveWith(true)

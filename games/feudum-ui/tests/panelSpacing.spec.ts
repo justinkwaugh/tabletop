@@ -79,10 +79,8 @@ async function openTrade(page: Page, scene: string, guild: string, card = /^Guil
 
 interface Placement {
     readonly sameLine: boolean
-    /** From the element before it, on its line. */
-    readonly gap: number
-    /** From its container's left content edge. */
-    readonly inset: number
+    readonly gapFromPrevious: number
+    readonly insetFromContentEdge: number
 }
 
 async function placementOf(target: Locator): Promise<Placement> {
@@ -109,17 +107,17 @@ async function placementOf(target: Locator): Promise<Placement> {
             parseFloat(style.paddingLeft)
         return {
             sameLine: before !== null && prior.bottom > box.top + 1 && prior.top < box.bottom - 1,
-            gap: Math.round(box.left - prior.right),
-            inset: Math.round(box.left - contentLeft)
+            gapFromPrevious: Math.round(box.left - prior.right),
+            insetFromContentEdge: Math.round(box.left - contentLeft)
         }
     })
 }
 
 function expectGroupedAfter(placement: Placement, size: Size) {
     if (placement.sameLine) {
-        expect(placement.gap).toBe(gapAt(size))
+        expect(placement.gapFromPrevious).toBe(gapAt(size))
     } else {
-        expect(placement.inset).toBe(0)
+        expect(placement.insetFromContentEdge).toBe(0)
     }
 }
 
@@ -263,7 +261,7 @@ for (const size of ['1920 x 1080', '1440 x 900'] as const) {
                 expectGroupedAfter(await placementOf(forfeit(page)), size)
                 const purse = await placementOf(picker(page).locator('[data-purse]'))
                 expect(purse.sameLine).toBe(true)
-                expect(purse.gap).toBe(GroupGap.desk)
+                expect(purse.gapFromPrevious).toBe(GroupGap.desk)
                 const upright = await boxOf(picker(page).locator('[data-upright-guild]'))
                 expect(Math.abs(board.height - upright.height)).toBeLessThanOrEqual(1)
             })
@@ -283,7 +281,7 @@ for (const size of ['1920 x 1080', '1440 x 900'] as const) {
             expect(Math.abs(middle(control) - middle(replays))).toBeLessThanOrEqual(1)
             const end = await placementOf(forfeit(page))
             expect(end.sameLine).toBe(true)
-            expect(end.gap).toBe(GroupGap.desk)
+            expect(end.gapFromPrevious).toBe(GroupGap.desk)
             for (const box of [replays, control]) {
                 expect(box.y + box.height).toBeLessThanOrEqual(board.y + 1)
             }

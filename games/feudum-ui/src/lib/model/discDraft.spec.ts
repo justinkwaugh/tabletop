@@ -69,7 +69,6 @@ async function press(session: FeudumGameSession, choice: DraftChoice | undefined
     await settled(session)
 }
 
-/** A voyage disc on this space, or none yet; `arrange` sets the rest. */
 const voyage = (space?: number, arrange?: (state: HydratedFeudumGameState, seat: string) => void) =>
     atDisc({ kind: 'voyage' }, (state, { seat }) => {
         if (space !== undefined) {

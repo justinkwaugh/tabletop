@@ -11,17 +11,13 @@ const FrameSlackMs = 50
 
 interface Frame {
     readonly at: number
-    /** Board pieces with a tween's transform written on them. */
     readonly moving: readonly string[]
-    /** Each flying copy, by id, and where it stood. */
     readonly flights: Readonly<Record<string, string>>
     readonly tokens: readonly string[]
-    /** Elements hidden outside the flight layer: a source waiting for its copy to land. */
-    readonly hidden: number
+    readonly hiddenSources: number
     readonly pawn: string
     readonly food: number
-    /** The pilfered good's own token: how much of it shows, or -1 while there is none. */
-    readonly good: number
+    readonly pilferedGoodOpacity: number
 }
 
 declare global {
@@ -41,9 +37,12 @@ async function framesOf(table: ScenarioTable, act: () => Promise<void>): Promise
                 }
                 const flights: Record<string, string> = {}
                 for (const copy of document.querySelectorAll('[data-flight]')) {
+                    const flight = copy.getAttribute('data-flight')
+                    if (flight === null) {
+                        throw new Error('The selector matched a flight id')
+                    }
                     const { x, y } = copy.getBoundingClientRect()
-                    flights[copy.getAttribute('data-flight') ?? ''] =
-                        `${x.toFixed(1)}:${y.toFixed(1)}`
+                    flights[flight] = `${x.toFixed(1)}:${y.toFixed(1)}`
                 }
                 frames.push({
                     at: performance.now(),
@@ -52,29 +51,37 @@ async function framesOf(table: ScenarioTable, act: () => Promise<void>): Promise
                             (piece) =>
                                 piece.getAttribute('transform') || piece.getAttribute('style')
                         )
-                        .map((piece) => piece.getAttribute('data-motion') ?? ''),
+                        .map((piece) => {
+                            const motion = piece.getAttribute('data-motion')
+                            if (motion === null) {
+                                throw new Error('The selector matched a motion id')
+                            }
+                            return motion
+                        }),
                     flights,
                     tokens: [...document.querySelectorAll('[data-transient]')].map(
                         (token) => token.getAttribute('data-token') ?? ''
                     ),
-                    hidden: [...document.querySelectorAll('[style*="visibility: hidden"]')].filter(
-                        (element) => !element.closest('[data-flight-layer]')
-                    ).length,
+                    hiddenSources: [
+                        ...document.querySelectorAll('[style*="visibility: hidden"]')
+                    ].filter((element) => !element.closest('[data-flight-layer]')).length,
                     pawn: [...document.querySelectorAll(`[data-motion="${pawn}"]`)]
                         .map((piece) => {
                             // On the board's own scale, so a view that pans or zooms is no step.
-                            const board = document
-                                .querySelector('[data-board-surface]')
-                                ?.getBoundingClientRect()
+                            const surface = document.querySelector('svg[data-board-surface]')
+                            if (!(surface instanceof SVGSVGElement)) {
+                                throw new Error('The table draws its board')
+                            }
+                            const board = surface.getBoundingClientRect()
                             const { x, y } = piece.getBoundingClientRect()
-                            const scale = (board?.width ?? 1) / 2500
-                            const across = (x - (board?.x ?? 0)) / scale
-                            const down = (y - (board?.y ?? 0)) / scale
+                            const scale = board.width / 2500
+                            const across = (x - board.x) / scale
+                            const down = (y - board.y) / scale
                             return `${across.toFixed(0)}:${down.toFixed(0)}`
                         })
                         .join(),
                     food: document.querySelectorAll(food).length,
-                    good: Math.max(
+                    pilferedGoodOpacity: Math.max(
                         -1,
                         ...[
                             ...document.querySelectorAll('[data-transient][data-token="good"]')
@@ -94,7 +101,10 @@ async function framesOf(table: ScenarioTable, act: () => Promise<void>): Promise
         () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
     )
     return table.page.evaluate(() => {
-        const frames = window.feudumFrames ?? []
+        const frames = window.feudumFrames
+        if (frames === undefined) {
+            throw new Error('The page kept the frames it watched')
+        }
         window.feudumFrames = undefined
         return frames
     })
@@ -102,7 +112,7 @@ async function framesOf(table: ScenarioTable, act: () => Promise<void>): Promise
 
 function orderOf(frames: readonly Frame[]) {
     const end = frames.at(-1)?.pawn
-    const shown = frames.findIndex(({ good }) => good > 0)
+    const shown = frames.findIndex(({ pilferedGoodOpacity }) => pilferedGoodOpacity > 0)
     return {
         arrived: frames.findIndex(({ pawn }) => pawn === end),
         pilfered: shown >= 0 ? shown : frames.findIndex(({ food }) => food === 0)
@@ -121,7 +131,6 @@ function motionSpan(frames: readonly Frame[]): number {
 const standings = (frames: readonly Frame[]) =>
     frames.map(({ pawn }) => pawn).filter((pawn, index, all) => pawn !== all[index - 1])
 
-/** Every board piece's world placement: the table as a fresh page would draw it. */
 const worldOf = (table: ScenarioTable) =>
     table.page
         .locator('[data-board-surface] [data-world]')
@@ -156,7 +165,15 @@ async function moveLine(table: ScenarioTable): Promise<string> {
     await table.press(table.page.getByRole('tab', { name: 'History' }))
     const lines = await table.page
         .locator('[data-history-list] [data-action-line]')
-        .evaluateAll((all) => all.map((line) => line.getAttribute('data-action-line') ?? ''))
+        .evaluateAll((all) =>
+            all.map((line) => {
+                const words = line.getAttribute('data-action-line')
+                if (words === null) {
+                    throw new Error('The locator matched an action line')
+                }
+                return words
+            })
+        )
     await table.press(table.page.getByRole('tab', { name: 'Players' }))
     return lines.filter((line) => / moved /.test(line)).at(-1) ?? 'no line'
 }
@@ -185,7 +202,7 @@ scenario(
             const frames = await framesOf(table, () => table.press(step(table)))
             expect(frames.filter(inMotion).length).toBeGreaterThan(0)
             expect(motionSpan(frames)).toBeLessThanOrEqual(FastMs + FrameSlackMs)
-            expect(frames.at(-1)?.hidden).toBe(0)
+            expect(frames.at(-1)?.hiddenSources).toBe(0)
         }
         expect(await worldOf(table)).toEqual(moved)
     }
@@ -236,7 +253,7 @@ scenario(
         const { arrived, pilfered } = orderOf(frames)
         expect(arrived).toBeGreaterThanOrEqual(0)
         expect(pilfered).toBeGreaterThanOrEqual(arrived)
-        expect(frames.at(-1)?.hidden).toBe(0)
+        expect(frames.at(-1)?.hiddenSources).toBe(0)
         expect(await worldOf(table)).toEqual(after)
     }
 )
@@ -275,7 +292,6 @@ scenario(
     'move-last-step-farmer',
     async (table) => {
         await stageMove(table, true)
-        // The next seat's forfeit reaches the host the frame the Move first moves anything.
         await table.page.evaluate(
             (forfeit) => {
                 const watch = () => {

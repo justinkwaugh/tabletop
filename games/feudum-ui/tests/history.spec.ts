@@ -63,7 +63,7 @@ test('S61 S64 R-2.2 The hotseat log: grouped, jumped and replayed, and the seat 
     await playAMove(page)
     await shot(page, 'log')
 
-    // By hand from setup: four seats` goods and pawns are 0 to 7, the round starts at 8, hands 9 to 12 and their reveal 13.
+    // By hand from setup: four seats' goods and pawns are 0 to 7, the round starts at 8, hands 9 to 12 and their reveal 13.
     const hands = entry(page, 9)
     await expect(hands).toHaveAttribute('data-history-entry', 'hands')
     await expect(hands).toHaveAttribute('data-last-index', '13')
@@ -75,7 +75,6 @@ test('S61 S64 R-2.2 The hotseat log: grouped, jumped and replayed, and the seat 
         'data-action-line',
         /moved/
     )
-    // Newest first: this turn, the hands, then the round that opened them.
     await expect(list(page).locator('[data-history-entry]').first()).toHaveAttribute(
         'data-first-index',
         '14'
@@ -91,23 +90,24 @@ test('S61 S64 R-2.2 The hotseat log: grouped, jumped and replayed, and the seat 
     const frames = await page.evaluate(async () => {
         const session = window.feudumSession
         const list = document.querySelector('[data-history-list]')
+        if (list === null) {
+            throw new Error('The History tab shows its list')
+        }
         const seen: { text: string; viewing: boolean; index?: number; refused: boolean }[] = []
         let running = true
         const sample = () => {
             if (running) {
                 seen.push({
-                    text: list?.textContent ?? '',
+                    text: list.textContent ?? '',
                     viewing: session.isViewingHistory,
                     index: session.currentAction?.index,
-                    refused: [...(list?.querySelectorAll('button') ?? [])].every(
-                        (each) => each.disabled
-                    )
+                    refused: [...list.querySelectorAll('button')].every((each) => each.disabled)
                 })
                 requestAnimationFrame(sample)
             }
         }
         requestAnimationFrame(sample)
-        const button = list?.querySelector<HTMLButtonElement>(
+        const button = list.querySelector<HTMLButtonElement>(
             '[data-first-index="14"] [data-history-replay]'
         )
         button?.click()
@@ -159,7 +159,6 @@ async function openTable(page: Page, call: string) {
 
 type Placed = MotionFrame & Point
 
-/** In board units. */
 function standings(frames: readonly MotionFrame[]): Placed[] {
     return frames
         .filter((frame): frame is Placed => frame.x !== undefined && frame.y !== undefined)

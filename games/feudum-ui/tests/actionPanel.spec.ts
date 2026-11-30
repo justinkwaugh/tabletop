@@ -12,10 +12,7 @@ import {
     shot
 } from './helpers.js'
 
-/**
- * The session specs prove what each says at every moment; this proves they draw, take the press
- * and light the board.
- */
+/** What each panel says at every moment is proved in the session specs. */
 
 const problems = new WeakMap<Page, string[]>()
 
@@ -258,16 +255,14 @@ test('S9 S10 S10a S12 R-3.3 the hand is a row of faces; a Move shows its rows, a
     // R-3.2
     const tray = panel(page).locator('[data-card-tray="Move"]')
     await expect(tray).toBeVisible()
-    const face = await move.locator('button.face').boundingBox()
-    const box = await tray.boundingBox()
-    expect(face && box).toBeTruthy()
-    expect(box!.x).toBeGreaterThanOrEqual(face!.x + face!.width)
-    expect(box!.y).toBeLessThan(face!.y + face!.height)
+    const face = await boxOf(move.locator('button.face'))
+    const box = await boxOf(tray)
+    expect(box.x).toBeGreaterThanOrEqual(face.x + face.width)
+    expect(box.y).toBeLessThan(face.y + face.height)
     await expect(tray.getByRole('button').last()).toHaveText('Forfeit')
     await shot(page, 'move-picked')
 })
 
-/** The seat that opens the round comes back. */
 async function draftForExplore(page: Page) {
     await playToHands(page)
     await page.evaluate(async () => {

@@ -1,12 +1,10 @@
 import type { Page } from '@playwright/test'
+import { assertExists } from '@tabletop/common'
 import { expect, test } from './errorWatch.js'
 import type { FlightFrame, FlightTable } from '../src/lib/testing/flightTablePage.js'
 import { settled } from './helpers.js'
 
-/**
- * The flight layer on the real table: every painted frame's copies read back in page pixels, so a
- * framed board, a phone and full screen are held to the same rectangles.
- */
+/** Page pixels, so a framed board, a phone and full screen are held to the same rectangles. */
 
 declare global {
     interface Window {
@@ -49,8 +47,11 @@ async function openWith(page: Page, call: string) {
     await page.evaluate(() => document.fonts.ready)
 }
 
-const boxOf = (page: Page, selector: string) =>
-    page.evaluate((chosen) => window.flightTable.boxOf(chosen), selector)
+async function boxOf(page: Page, selector: string) {
+    const box = await page.evaluate((chosen) => window.flightTable.boxOf(chosen), selector)
+    assertExists(box, `${selector} is laid out on the page`)
+    return box
+}
 
 const flying = (frames: readonly FlightFrame[]) => frames.filter(({ copies }) => copies.length > 0)
 
@@ -81,14 +82,14 @@ test.describe('at the desk', () => {
         expect(air.length).toBeGreaterThan(5)
         const [first] = air
         expect(first.hidden.join()).toContain(`data-motion="${piece}"`)
-        expect(Math.abs(first.copies[0].x - (pieceBox?.x ?? NaN))).toBeLessThan(12)
-        expect(Math.abs(first.copies[0].y - (pieceBox?.y ?? NaN))).toBeLessThan(12)
+        expect(Math.abs(first.copies[0].x - pieceBox.x)).toBeLessThan(12)
+        expect(Math.abs(first.copies[0].y - pieceBox.y)).toBeLessThan(12)
         for (const frame of air) {
             expect(frame.hidden.join()).toContain(`data-motion="${piece}"`)
         }
         const landed = last.copies[0]
-        expect(landed.x).toBeGreaterThanOrEqual(seatBox?.left ?? NaN)
-        expect(landed.x).toBeLessThanOrEqual(seatBox?.right ?? NaN)
+        expect(landed.x).toBeGreaterThanOrEqual(seatBox.left)
+        expect(landed.x).toBeLessThanOrEqual(seatBox.right)
         expect(landed.inDialog).toBe(false)
         expect(hiddenAfter).toEqual([])
         expect(copiesAfter).toBe(0)
@@ -103,9 +104,9 @@ test.describe('at the desk', () => {
         await settled(page)
         const view = await boxOf(page, '[data-board-view]')
         const { last, boardEnd } = await page.evaluate(() => window.flightTable.goodLeaves())
-        expect(boardEnd).toBeDefined()
-        const heldX = Math.min(view?.right ?? NaN, Math.max(view?.left ?? NaN, boardEnd?.x ?? NaN))
-        const heldY = Math.min(view?.bottom ?? NaN, Math.max(view?.top ?? NaN, boardEnd?.y ?? NaN))
+        assertExists(boardEnd, 'The good leaves from the board')
+        const heldX = Math.min(view.right, Math.max(view.left, boardEnd.x))
+        const heldY = Math.min(view.bottom, Math.max(view.top, boardEnd.y))
         expect(Math.abs(last.copies[0].x - heldX)).toBeLessThan(2)
         expect(Math.abs(last.copies[0].y - heldY)).toBeLessThan(2)
     })
@@ -201,8 +202,8 @@ test.describe('at the desk', () => {
         const air = flying(frames)
         expect(air.length).toBeGreaterThan(5)
         expect(air.every(({ copies }) => copies.every(({ inDialog }) => inDialog))).toBe(true)
-        expect(Math.abs(air[0].copies[0].x - (pieceBox?.x ?? NaN))).toBeLessThan(12)
-        expect(Math.abs(air[0].copies[0].y - (pieceBox?.y ?? NaN))).toBeLessThan(12)
+        expect(Math.abs(air[0].copies[0].x - pieceBox.x)).toBeLessThan(12)
+        expect(Math.abs(air[0].copies[0].y - pieceBox.y)).toBeLessThan(12)
         expect(hiddenAfter).toEqual([])
         await page.locator('dialog:modal').screenshot({
             path: test.info().outputPath('full-screen-after.png')
@@ -281,8 +282,8 @@ test.describe('at phone width', () => {
             window.flightTable.goodLeaves()
         )
         expect(flying(frames).length).toBeGreaterThan(0)
-        expect(Math.abs(flying(frames)[0].copies[0].x - (chip?.x ?? NaN))).toBeLessThan(12)
-        expect(Math.abs(flying(frames)[0].copies[0].y - (chip?.y ?? NaN))).toBeLessThan(12)
+        expect(Math.abs(flying(frames)[0].copies[0].x - chip.x)).toBeLessThan(12)
+        expect(Math.abs(flying(frames)[0].copies[0].y - chip.y)).toBeLessThan(12)
         for (const frame of frames) {
             expect(frame.hidden.join()).not.toContain('data-seat-chip')
         }
@@ -299,22 +300,19 @@ test.describe('at phone width', () => {
         const pieceBox = await boxOf(page, `[data-motion="${piece}"]`)
         const chip = await boxOf(page, `[data-seat-chip="${seat}"]`)
         const view = await boxOf(page, '[data-board-view]')
-        const held = (
-            value: number | undefined,
-            low: number | undefined,
-            high: number | undefined
-        ) => Math.min(high ?? NaN, Math.max(low ?? NaN, value ?? NaN))
+        const held = (value: number, low: number, high: number) =>
+            Math.min(high, Math.max(low, value))
         const { frames, last } = await page.evaluate(() => window.flightTable.pawnHome())
         const air = flying(frames)
         expect(air.length).toBeGreaterThan(5)
-        expect(
-            Math.abs(air[0].copies[0].x - held(pieceBox?.x, view?.left, view?.right))
-        ).toBeLessThan(12)
-        expect(
-            Math.abs(air[0].copies[0].y - held(pieceBox?.y, view?.top, view?.bottom))
-        ).toBeLessThan(12)
-        expect(Math.abs(last.copies[0].x - (chip?.x ?? NaN))).toBeLessThan(2)
-        expect(Math.abs(last.copies[0].y - (chip?.y ?? NaN))).toBeLessThan(2)
+        expect(Math.abs(air[0].copies[0].x - held(pieceBox.x, view.left, view.right))).toBeLessThan(
+            12
+        )
+        expect(Math.abs(air[0].copies[0].y - held(pieceBox.y, view.top, view.bottom))).toBeLessThan(
+            12
+        )
+        expect(Math.abs(last.copies[0].x - chip.x)).toBeLessThan(2)
+        expect(Math.abs(last.copies[0].y - chip.y)).toBeLessThan(2)
         await page.screenshot({ path: test.info().outputPath('phone-after-pawn.png') })
     })
 
@@ -343,7 +341,7 @@ test.describe('at phone width', () => {
         const air = flying(frames)
         expect(air.length).toBeGreaterThan(0)
         expect(air[0].hidden.join()).toContain('data-supply-good')
-        expect(Math.abs(air[0].copies[0].x - (goodBox?.x ?? NaN))).toBeLessThan(12)
+        expect(Math.abs(air[0].copies[0].x - goodBox.x)).toBeLessThan(12)
         expect(hiddenAfter).toEqual([])
     })
 
@@ -376,8 +374,8 @@ test.describe('at phone width', () => {
         const air = flying(frames)
         expect(air.length).toBeGreaterThan(0)
         expect(air[0].hidden).toEqual([])
-        expect(air[0].copies[0].y).toBeGreaterThanOrEqual(sheet?.top ?? NaN)
-        expect(air[0].copies[0].y).toBeLessThanOrEqual(sheet?.bottom ?? NaN)
+        expect(air[0].copies[0].y).toBeGreaterThanOrEqual(sheet.top)
+        expect(air[0].copies[0].y).toBeLessThanOrEqual(sheet.bottom)
         expect(hiddenAfter).toEqual([])
     })
 })

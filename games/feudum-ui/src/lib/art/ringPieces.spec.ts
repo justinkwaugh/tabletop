@@ -14,7 +14,7 @@ const scale = Math.min(BoardWidth / RingSource.width, BoardHeight / RingSource.h
 const left = (BoardWidth - RingSource.width * scale) / 2
 const top = (BoardHeight - RingSource.height * scale) / 2
 
-/** The rects the map and the guild panels cover, in board units: the ring's print is clear there. */
+/** The ring's print is clear under the map and the guild panels. */
 const covered = [
     MapArea,
     ...GuildIds.map((guild) => ({

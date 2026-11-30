@@ -753,8 +753,11 @@ describe('each row of the animation plan that crosses the wrapper', () => {
             action,
             flightRoom: 1.5
         })
-        const scoreAt = (plan: typeof alone) =>
-            plan.motions.find(({ row }) => row === 'score')?.at ?? NaN
+        const scoreAt = (plan: typeof alone) => {
+            const score = plan.motions.find(({ row }) => row === 'score')
+            assertExists(score, 'The plan moves the score')
+            return score.at
+        }
         expect(scoreAt(roomed) - scoreAt(alone)).toBeCloseTo(1.5)
         expect(roomed.flightsAt).toBe(alone.flightsAt)
     })

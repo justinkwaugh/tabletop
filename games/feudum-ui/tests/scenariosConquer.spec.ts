@@ -111,8 +111,7 @@ scenario(
     }
 )
 
-/** As a seat that isn't asked sees it. */
-async function outwardView(table: ScenarioTable, playerId: string) {
+async function unaskedSeatView(table: ScenarioTable, playerId: string) {
     await table.showSeat(playerId)
     await table.page.evaluate(() => document.fonts.ready)
     return {
@@ -129,16 +128,16 @@ scenario('S34 R-3.14.1 Defender without Defend', 'conquer-asked-no-defend', asyn
     expect(await table.activeSeats()).toEqual(['p1'])
 
     const without = {
-        attacker: await outwardView(table, 'p2'),
-        third: await outwardView(table, 'p3')
+        attacker: await unaskedSeatView(table, 'p2'),
+        third: await unaskedSeatView(table, 'p3')
     }
     await table.showSeat('p1')
     await table.press(answer(table, LetStand))
     expect(await table.activeSeats()).toEqual(['p2'])
 
     await openFixture(table.page, 'conquer-asked-defend')
-    const attacker = await outwardView(table, 'p2')
-    const third = await outwardView(table, 'p3')
+    const attacker = await unaskedSeatView(table, 'p2')
+    const third = await unaskedSeatView(table, 'p3')
     expect(attacker.markup).toBe(without.attacker.markup)
     expect(third.markup).toBe(without.third.markup)
     expect(attacker.panel.equals(without.attacker.panel)).toBe(true)

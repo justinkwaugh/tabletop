@@ -115,17 +115,20 @@ async function motionWhile(page: Page, act: () => Promise<void>) {
                 if (getComputedStyle(copy).visibility !== 'visible') {
                     continue
                 }
-                const id = copy.getAttribute('data-flight') ?? ''
+                const id = copy.getAttribute('data-flight')
+                if (id === null) {
+                    throw new Error('The selector matched a flight id')
+                }
+                const row = copy.getAttribute('data-flight-row')
+                if (row === null) {
+                    throw new Error('A flight copy names its row')
+                }
                 const at = centre(copy)
                 const known = seen.flights.get(id)
                 if (known) {
                     known.last = at
                 } else {
-                    seen.flights.set(id, {
-                        row: copy.getAttribute('data-flight-row') ?? '',
-                        first: at,
-                        last: at
-                    })
+                    seen.flights.set(id, { row, first: at, last: at })
                 }
             }
             const view = document.querySelector('[data-guild-view]')
@@ -157,8 +160,9 @@ async function motionWhile(page: Page, act: () => Promise<void>) {
     })
 }
 
-/** The two guild buttons, 45 px each, and their 4 px gaps to the map: what the map gives up. */
-const Gutters = 2 * (45 + 4)
+const SideButtonWidth = 45
+const SideButtonGap = 4
+const Gutters = 2 * (SideButtonWidth + SideButtonGap)
 const printed = existsSync(
     new URL('../src/lib/art/supplied/board.guild.merchant.webp', import.meta.url)
 )
@@ -277,10 +281,10 @@ test.describe('a 1440 px desk', () => {
         const zoom = await boxOf(page.getByRole('button', { name: 'Zoom in' }))
         const key = await boxOf(page.locator('[data-symbol-key-toggle]'))
         const stripFoot = strip.y + strip.height
-        // The band under the strip is 128 board units, scaled with the map.
-        const scale = (await boxOf(page.locator('[data-board-surface]'))).width / 1598
+        const pxPerBoardUnit = (await boxOf(page.locator('[data-board-surface]'))).width / 1598
+        const bandUnderStrip = 128 * pxPerBoardUnit
         expect(zoom.y).toBeGreaterThanOrEqual(stripFoot)
-        expect(key.y + key.height - stripFoot).toBeLessThan(128 * scale + 2)
+        expect(key.y + key.height - stripFoot).toBeLessThan(bandUnderStrip + 2)
         expect(Math.abs(view.y + view.height - (key.y + key.height))).toBeLessThan(8)
         // A few pixels less where the column's height binds first.
         const surface = await boxOf(page.locator('[data-board-surface]'))
@@ -302,13 +306,13 @@ test.describe('a 1440 px desk', () => {
         const west = await boxOf(sideButton(page, 'West'))
         const east = await boxOf(sideButton(page, 'East'))
         for (const button of [west, east]) {
-            expect(Math.abs(button.width - 45)).toBeLessThan(1)
+            expect(Math.abs(button.width - SideButtonWidth)).toBeLessThan(1)
             expect(Math.abs(button.height - map.height)).toBeLessThan(1.5)
             expect(Math.abs(button.y - map.y)).toBeLessThan(1)
         }
         expect(Math.abs(west.x - view.x)).toBeLessThan(1)
-        expect(Math.abs(map.x - (west.x + west.width) - 4)).toBeLessThan(1)
-        expect(Math.abs(east.x - (map.x + map.width) - 4)).toBeLessThan(1)
+        expect(Math.abs(map.x - (west.x + west.width) - SideButtonGap)).toBeLessThan(1)
+        expect(Math.abs(east.x - (map.x + map.width) - SideButtonGap)).toBeLessThan(1)
         // The labels run up the West button and down the East one.
         const turns = await Promise.all(
             ['West', 'East'].map((side) =>
@@ -868,7 +872,7 @@ for (const { handLayout, ...viewport } of [
             expect(surface.width / surface.height).toBeCloseTo(1598 / 833, 1)
             const east = await boxOf(page.locator('[data-guild-side="east"]'))
             expect(Math.abs(east.height - surface.height)).toBeLessThan(1.5)
-            expect(Math.abs(east.x - (surface.x + surface.width) - 4)).toBeLessThan(1)
+            expect(Math.abs(east.x - (surface.x + surface.width) - SideButtonGap)).toBeLessThan(1)
         })
 
         test('R-3.2 in card play the map is back at the column’s full width between the guild buttons, or its full height, and the column holds it all', async ({

@@ -8,11 +8,9 @@ interface Seen extends Readonly<Point> {
 
 interface ReplayFrame {
     readonly replaying: boolean
-    /** Board tokens, flight copies and drawn pieces in motion, each while it shows. */
     readonly movers: readonly Seen[]
     readonly drawn: readonly Seen[]
-    /** Elements hidden outside the flight layer: a source waiting for its copy to land. */
-    readonly hidden: number
+    readonly hiddenOutsideFlightLayer: number
     readonly tokens: number
 }
 
@@ -22,11 +20,14 @@ declare global {
     }
 }
 
-/** A frame short of the landing, and a piece's box drawn off its centre: a third of a pawn, in board units. */
+/** A frame short of the landing and a box off its centre: a third of a pawn, in board units. */
 const LandingSlack = 20
 
-/** Contract, Replay: `drawn` selects the pieces to watch. */
-export async function replayLast(table: ScenarioTable, drawn: string): Promise<ReplayFrame[]> {
+/** Contract, Replay */
+export async function replayLast(
+    table: ScenarioTable,
+    watchedPieces: string
+): Promise<ReplayFrame[]> {
     await table.press(table.page.getByRole('tab', { name: 'History' }))
     // The list is newest first: the entry the spec's own Actions made.
     const replay = table.page.locator('[data-history-list] [data-history-replay]').first()
@@ -36,15 +37,24 @@ export async function replayLast(table: ScenarioTable, drawn: string): Promise<R
         // In the board's own units, so a view the replay frames differently is no step.
         const centre = (element: Element, id: string): Seen => {
             const surface = document.querySelector('svg[data-board-surface]')
-            const board = surface?.getBoundingClientRect()
-            const units = surface instanceof SVGSVGElement ? surface.viewBox.baseVal.width : 0
-            const scale = board && units > 0 ? board.width / units : 1
+            if (!(surface instanceof SVGSVGElement)) {
+                throw new Error('The table draws its board')
+            }
+            const board = surface.getBoundingClientRect()
+            const scale = board.width / surface.viewBox.baseVal.width
             const box = element.getBoundingClientRect()
             return {
                 id,
-                x: (box.x + box.width / 2 - (board?.x ?? 0)) / scale,
-                y: (box.y + box.height / 2 - (board?.y ?? 0)) / scale
+                x: (box.x + box.width / 2 - board.x) / scale,
+                y: (box.y + box.height / 2 - board.y) / scale
             }
+        }
+        const worldOf = (piece: Element): string => {
+            const world = piece.closest('[data-world]')?.getAttribute('data-world')
+            if (typeof world !== 'string') {
+                throw new Error('A watched piece stands in the world')
+            }
+            return world
         }
         const sample = () => {
             if (window.feudumReplay !== frames) {
@@ -76,21 +86,16 @@ export async function replayLast(table: ScenarioTable, drawn: string): Promise<R
                 movers: [...shownTokens, ...copies, ...sliding],
                 drawn: [...document.querySelectorAll(selector)]
                     .filter((piece) => getComputedStyle(piece).visibility !== 'hidden')
-                    .map((piece) =>
-                        centre(
-                            piece,
-                            piece.closest('[data-world]')?.getAttribute('data-world') ?? ''
-                        )
-                    ),
-                hidden: [...document.querySelectorAll('[style*="visibility: hidden"]')].filter(
-                    (element) => !element.closest('[data-flight-layer]')
-                ).length,
+                    .map((piece) => centre(piece, worldOf(piece))),
+                hiddenOutsideFlightLayer: [
+                    ...document.querySelectorAll('[style*="visibility: hidden"]')
+                ].filter((element) => !element.closest('[data-flight-layer]')).length,
                 tokens: tokens.length
             })
             requestAnimationFrame(sample)
         }
         requestAnimationFrame(sample)
-    }, drawn)
+    }, watchedPieces)
     await table.press(replay)
     await expect
         .poll(() => table.page.evaluate(() => window.feudumSession.isViewingHistory))
@@ -101,7 +106,10 @@ export async function replayLast(table: ScenarioTable, drawn: string): Promise<R
         () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
     )
     const frames = await table.page.evaluate(() => {
-        const watched = window.feudumReplay ?? []
+        const watched = window.feudumReplay
+        if (watched === undefined) {
+            throw new Error('The page kept the frames it watched')
+        }
         window.feudumReplay = undefined
         return watched
     })
@@ -139,5 +147,5 @@ export function expectReplayLands(frames: readonly ReplayFrame[]) {
     }
     expect(end.movers).toEqual([])
     expect(end.tokens).toBe(0)
-    expect(end.hidden).toBe(0)
+    expect(end.hiddenOutsideFlightLayer).toBe(0)
 }

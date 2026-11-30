@@ -2,10 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './errorWatch.js'
 import { boxOf, settled, shot } from './helpers.js'
 
-/**
- * At guild boards no short game reaches. The session's offers are proved in its own specs; these
- * prove what draws over the board and takes the press.
- */
+/** Guild boards no short game reaches; the session's offers are proved in its own specs. */
 
 declare global {
     interface Window {
@@ -177,12 +174,13 @@ test('S41 R-4.6.4 barn left, market right; ghosts, the line, the toggle; Undo; S
     await expect(bench(page)).toHaveCount(0)
     await expect
         .poll(() =>
-            page.evaluate(
-                () =>
-                    window.feudumSession.gameState.getPlayerState(
-                        window.feudumSession.myPlayerId ?? ''
-                    ).score
-            )
+            page.evaluate(() => {
+                const seat = window.feudumSession.myPlayerId
+                if (seat === undefined) {
+                    throw new Error('The table shows a seat')
+                }
+                return window.feudumSession.gameState.getPlayerState(seat).score
+            })
         )
         .toBeGreaterThan(0)
     await shot(page, 'merchant-pull-sent')
@@ -533,10 +531,7 @@ test('S70 R-4.6.3 full screen: the bench and its popup stand inside the dialog, 
     await expect(bench(page)).toHaveCount(0)
 })
 
-/**
- * R-1.2.3 +1 clockwise, -1 counter-clockwise. The print lies on its side, its top toward the board's
- * nearer edge.
- */
+/** R-1.2.3 The print lies on its side: +1 a quarter turn clockwise, -1 counter-clockwise. */
 async function turnOf(turned: Locator): Promise<number> {
     const matrix = await turned.evaluate((element) => getComputedStyle(element).transform)
     const [a, b] = (/matrix\(([^)]*)\)/.exec(matrix)?.[1] ?? '').split(',').map(Number)
@@ -575,16 +570,14 @@ test('R-4.6.3 the trade picker stands an east guild upright, its rings turned wi
     await openFunction(page, 'knightTrade', 'knight', /^\s*Trade/)
     const turned = upright(page).locator('> div')
     expect(await turnOf(turned)).toBe(UprightTurn.knight)
-    const area = await upright(page).boundingBox()
+    const area = await boxOf(upright(page))
     const rings = upright(page).locator('[data-bench-place]')
     expect(await rings.count()).toBeGreaterThan(0)
     for (let index = 0; index < (await rings.count()); index++) {
-        const ring = await rings.nth(index).boundingBox()
-        expect(ring && area && ring.x >= area.x - 1 && ring.y >= area.y - 1).toBe(true)
+        const ring = await boxOf(rings.nth(index))
+        expect(ring.x >= area.x - 1 && ring.y >= area.y - 1).toBe(true)
         expect(
-            ring &&
-                area &&
-                ring.x + ring.width <= area.x + area.width + 1 &&
+            ring.x + ring.width <= area.x + area.width + 1 &&
                 ring.y + ring.height <= area.y + area.height + 1
         ).toBe(true)
     }
@@ -652,11 +645,8 @@ test('R-4.6.5 a push bench stands both areas upright, a west and an east guild, 
     await expect(bench(page).locator('[data-bench-area="merchant"] [data-world]')).not.toHaveCount(
         0
     )
-    const [left, right] = await Promise.all([
-        areas.nth(0).boundingBox(),
-        areas.nth(1).boundingBox()
-    ])
-    expect(left?.y).toBe(right?.y)
+    const [left, right] = await Promise.all([boxOf(areas.nth(0)), boxOf(areas.nth(1))])
+    expect(left.y).toBe(right.y)
     const holder = bench(page).locator('[data-bench-areas]')
     const room = await holder.evaluate((node) => node.scrollHeight - node.clientHeight)
     expect(room).toBeLessThanOrEqual(0)
@@ -682,9 +672,13 @@ test('R-4.6.4 a press on a turned bench space picks that space', async ({ page }
     expect(await places.count()).toBeGreaterThan(0)
     for (let index = 0; index < (await places.count()); index++) {
         const press = places.nth(index)
-        const id = await press.evaluate(
-            (node) => node.closest('[data-bench-place]')?.getAttribute('data-bench-place') ?? ''
-        )
+        const id = await press.evaluate((node) => {
+            const place = node.closest('[data-bench-place]')?.getAttribute('data-bench-place')
+            if (typeof place !== 'string') {
+                throw new Error('The selector matched a bench place')
+            }
+            return place
+        })
         const box = await boxOf(press)
         const hit = await page.evaluate(
             ([x, y]) =>
@@ -770,7 +764,14 @@ test.describe('the bench at a desk', () => {
             window.feudumErrorEvents = seen
             window.addEventListener('error', (event) => seen.push(event.message))
         })
-        const errorEvents = () => page.evaluate(() => [...(window.feudumErrorEvents ?? [])])
+        const errorEvents = () =>
+            page.evaluate(() => {
+                const seen = window.feudumErrorEvents
+                if (seen === undefined) {
+                    throw new Error('The page keeps its error events')
+                }
+                return [...seen]
+            })
         await openFunction(page, 'merchantPush', 'merchant', /^\s*Push/)
         await pressAll(page, 'good:sulfur', 'good:sulfur', 'good:iron')
         await undo(page).click()
