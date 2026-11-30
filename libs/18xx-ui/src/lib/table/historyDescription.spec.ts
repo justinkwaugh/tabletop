@@ -10,6 +10,7 @@ import type {
     DiscardTrain,
     FundTrain,
     LayTile,
+    OfferPurchase,
     PresidencyChange,
     ResolveAuction,
     RouteBonus,
@@ -432,4 +433,51 @@ it('names what an outgoing president took for the president’s certificate (184
     expect(describe(['one', 'two'])).toBe(
         'Took two 10% certificates for R’s president’s certificate'
     )
+})
+
+it('itemizes the cash a purchase brought or cost beyond its price', () => {
+    const state = historyStateFixture()
+    const buyer = { kind: 'company' as const, companyId: 'R' }
+    const seller = { kind: 'player' as const, playerId: 'alex' }
+    const purchase: OfferPurchase = {
+        id: 'purchase',
+        gameId: 'history',
+        source: ActionSource.User,
+        type: 'OfferPurchase',
+        playerId: 'alex',
+        companyId: 'R',
+        asset: { kind: 'private', privateCompanyId: 'P' },
+        seller,
+        price: 160,
+        metadata: {
+            offer: {
+                id: 'purchase',
+                buyer,
+                asset: { kind: 'private', privateCompanyId: 'P' },
+                seller,
+                price: 160,
+                buyerPlayerId: 'alex',
+                sellerPlayerId: 'alex'
+            },
+            accepted: true,
+            effects: {
+                assets: {
+                    payment: { from: { kind: 'company', companyId: 'PR' }, to: buyer, amount: 45 },
+                    trainIds: [],
+                    privateIds: [],
+                    loans: 0
+                },
+                charges: [{ from: buyer, to: { kind: 'bank' }, amount: 20 }]
+            }
+        }
+    }
+    const description = historyDescription(purchase, state, TestMarket)
+    expect(description).toMatchObject({
+        text: 'Bought P',
+        value: '$160',
+        itemized: true,
+        detail: 'From alex · Took $45 from PR’s treasury · Paid $20 to Bank'
+    })
+    delete purchase.metadata?.effects
+    expect(historyDescription(purchase, state, TestMarket)).not.toHaveProperty('itemized')
 })

@@ -24,6 +24,7 @@ import {
     trainsOwnedBy,
     type FinancialState,
     type OperatingResult,
+    type PurchaseEffects,
     type PurchaseOffer,
     type RoutePath,
     type RoutePayment,
@@ -345,22 +346,23 @@ function placedStationThisTurn(state: HydratedState1828, companyId: string): boo
  * A company buying the C&P takes its treasury; its railway closes, its station staying in
  * Peterborough unless the buyer replaces it (§13.2.2.5).
  */
-export function cobourgPurchased(state: object, offer: PurchaseOffer): void {
-    if (offer.asset.kind !== 'private' || offer.asset.privateCompanyId !== CpId) return
+export function cobourgPurchased(state: object, offer: PurchaseOffer): PurchaseEffects | undefined {
+    if (offer.asset.kind !== 'private' || offer.asset.privateCompanyId !== CpId) return undefined
     const title = requireState1828(state)
     const railway = getCompany(title, CobourgRailwayId)
-    if (railway.closed) return
-    const cash = finiteCashOwnedBy(title, { kind: 'company', companyId: CobourgRailwayId })
-    if (cash)
-        settleCashPayments(title, [
-            {
-                from: { kind: 'company', companyId: CobourgRailwayId },
-                to: { kind: 'company', companyId: offer.buyer.companyId },
-                amount: cash
-            }
-        ])
+    if (railway.closed) return undefined
+    const amount = finiteCashOwnedBy(title, { kind: 'company', companyId: CobourgRailwayId })
+    const payment = amount
+        ? {
+              from: { kind: 'company' as const, companyId: CobourgRailwayId },
+              to: { kind: 'company' as const, companyId: offer.buyer.companyId },
+              amount
+          }
+        : undefined
+    if (payment) settleCashPayments(title, [payment])
     railway.closed = true
     if (!placedStationThisTurn(title, offer.buyer.companyId)) markTurn(title, ReplacementMark)
+    return payment ? { assets: { payment, trainIds: [], privateIds: [], loans: 0 } } : undefined
 }
 
 /** A company buying the E&K lays a yellow tile in Adrian & Ann Arbor at once (§13.2.2.7). */

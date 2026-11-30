@@ -756,6 +756,27 @@ describe('stations and names', () => {
             })
         ).toEqual([])
     })
+    it('records the C&P’s treasury its buyer takes, apart from the price (§13.2.2.5)', () => {
+        const game = kit.table(4, 7)
+        openAuction(game)
+        floatCompany(game, 'BO')
+        kit.passStockRound(game)
+        edit(game, (state) => setCash(state, { kind: 'company', companyId: 'CPRY' }, 45))
+        const effects = TransferRules1828.afterPurchase(game.hydrated, {
+            id: 'offer',
+            seller: player('p1'),
+            price: 160,
+            buyerPlayerId: 'p1',
+            sellerPlayerId: 'p1',
+            buyer: { kind: 'company', companyId: 'BO' },
+            asset: { kind: 'private', privateCompanyId: 'CP' }
+        })
+        expect(effects?.assets?.payment).toEqual({
+            from: { kind: 'company', companyId: 'CPRY' },
+            to: { kind: 'company', companyId: 'BO' },
+            amount: 45
+        })
+    })
     it('places the Erie’s home as soon as a tile reaches Buffalo/Dunkirk (§13.3.2)', () => {
         const game = kit.table(4, 7)
         openAuction(game)

@@ -189,6 +189,21 @@ export function pricedValue(
     return price?.connective === 'for' ? `for ${price.amount}` : description.value
 }
 
+/**
+ * The value a company's cash ledger shows beside a row's cash change: alone where the change is
+ * nothing, and where the change is the value with other amounts or, for a payout, apart from it.
+ */
+export function ledgerValue(
+    action: GameAction,
+    description: HistoryDescription,
+    delta: number
+): string | undefined {
+    if (!description.value) return undefined
+    return !delta || description.itemized || isDistributeEarnings(action)
+        ? pricedValue(action, description)
+        : undefined
+}
+
 export function payoutRecipients(
     payout: DistributeEarnings,
     ownerName: (owner: Owner) => string,

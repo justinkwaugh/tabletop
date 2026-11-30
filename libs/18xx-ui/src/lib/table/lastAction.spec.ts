@@ -4,6 +4,7 @@ import type { DistributeEarnings, PlaceStation, RunTrains } from '@tabletop/18xx
 import {
     lastActionCredit,
     lastNotableStep,
+    ledgerValue,
     operatingTurnCompany,
     pricedValue,
     turnRecap
@@ -72,6 +73,23 @@ it('reads a run’s revenue and a free station as what they were for, and a payo
     expect(pricedValue(station, { text: 'Station at A1', value: 'Free' })).toBe('for free')
     expect(pricedValue(payout, { text: 'Paid out', value: '$41/share' })).toBe('$41/share')
     expect(pricedValue(run, { text: 'Did not run trains' })).toBeUndefined()
+})
+
+it('keeps a price beside a ledger’s cash change only where other amounts make up that change', () => {
+    const purchase = recorded('purchase', 'OfferPurchase', ActionSource.User, 'R')
+    Object.assign(purchase, {
+        asset: { kind: 'private', privateCompanyId: 'P' },
+        seller: { kind: 'player', playerId: 'alex' },
+        price: 160
+    })
+    const bought = { text: 'Bought P', value: '$160' }
+    expect(ledgerValue(purchase, bought, 0)).toBe('for $160')
+    expect(ledgerValue(purchase, bought, -160)).toBeUndefined()
+    expect(ledgerValue(purchase, { ...bought, itemized: true }, -115)).toBe('for $160')
+    const payout = recorded('pay', 'DistributeEarnings', ActionSource.System, 'R')
+    Object.assign(payout, { choice: 'pay' })
+    expect(ledgerValue(payout, { text: 'Paid out', value: '$41/share' }, 0)).toBe('$41/share')
+    expect(ledgerValue(purchase, { text: 'Bought P' }, -160)).toBeUndefined()
 })
 
 let actionCount = 0

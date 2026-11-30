@@ -121,6 +121,8 @@ export type HistoryDescription = {
     ledgerText?: string
     value?: string
     detail?: string
+    /** Whether amounts in the detail join the value in what the row did to its company's cash. */
+    itemized?: boolean
     /** What the action did where it did several things, a line for each. */
     detailLines?: readonly string[]
     routine?: boolean
@@ -1091,6 +1093,17 @@ function describeShared(
             }
         const purchaseAsset = offer.asset
         const trainDefinitionId = action.metadata.trainDefinitionId
+        const effects = action.metadata.effects
+        const assetCash = effects?.assets?.payment
+        const cashBeyondPrice = [
+            ...(assetCash
+                ? [`Took ${money(assetCash.amount)} from ${nameOf(assetCash.from)}’s treasury`]
+                : []),
+            ...(effects?.charges ?? []).map(
+                (charge) => `Paid ${money(charge.amount)} to ${nameOf(charge.to)}`
+            )
+        ]
+        const itemized = cashBeyondPrice.length ? { itemized: true } : {}
         if (purchaseAsset.kind === 'train' && accepted) {
             assertExists(trainDefinitionId, 'Recorded train purchase names its train')
             return {
@@ -1098,7 +1111,10 @@ function describeShared(
                 trainDefinitionIds: [trainDefinitionId],
                 omitActor: true,
                 value: money(offer.price),
-                detail: [`From ${nameOf(offer.seller)}`, ...closures].join(' · '),
+                detail: [`From ${nameOf(offer.seller)}`, ...cashBeyondPrice, ...closures].join(
+                    ' · '
+                ),
+                ...itemized,
                 important: true
             }
         }
@@ -1117,7 +1133,11 @@ function describeShared(
                 : `Offered to buy ${asset} for ${money(offer.price)}`,
             omitActor: accepted,
             value: accepted ? money(offer.price) : undefined,
-            detail: `From ${offer.seller.kind === 'bank' ? 'Bank' : nameOf(offer.seller)}`,
+            detail: [
+                `From ${offer.seller.kind === 'bank' ? 'Bank' : nameOf(offer.seller)}`,
+                ...cashBeyondPrice
+            ].join(' · '),
+            ...itemized,
             important: accepted
         }
     }
