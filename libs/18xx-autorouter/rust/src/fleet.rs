@@ -331,15 +331,45 @@ fn ranked(mut choices: Vec<Choice>) -> Vec<Choice> {
     choices
 }
 
-/// Drops every choice another one covers.
-fn prune(choices: Vec<Choice>) -> Vec<Choice> {
-    let mut kept: Vec<Choice> = vec![];
-    for choice in ranked(choices) {
-        if !kept.iter().any(|other| other.covers(&choice)) {
-            kept.push(choice);
+/// Drops the choices another one covers, of choices ranked.
+///
+/// Where routes keep to their own track, a choice is held only against those that reach the same
+/// stops: one that reaches more on no more track is too rare to look for among them all, and a
+/// covered choice left in costs the search time, never its answer.
+fn prune(choices: Vec<Choice>, own_track: bool) -> Vec<Choice> {
+    let choices = ranked(choices);
+    if !own_track {
+        let mut kept: Vec<Choice> = vec![];
+        for choice in choices {
+            if !kept.iter().any(|other| other.covers(&choice)) {
+                kept.push(choice);
+            }
+        }
+        return kept;
+    }
+    let mut alike: Vec<(u64, usize)> = choices
+        .iter()
+        .enumerate()
+        .map(|(rank, choice)| {
+            let mut hash = std::collections::hash_map::DefaultHasher::new();
+            (&choice.reach, &choice.ends).hash(&mut hash);
+            (hash.finish(), rank)
+        })
+        .collect();
+    alike.sort_unstable();
+    let mut covered = vec![false; choices.len()];
+    for group in alike.chunk_by(|a, b| a.0 == b.0) {
+        for (place, &(_, rank)) in group.iter().enumerate() {
+            covered[rank] = group[..place]
+                .iter()
+                .any(|&(_, other)| !covered[other] && choices[other].covers(&choices[rank]));
         }
     }
-    kept
+    choices
+        .into_iter()
+        .zip(covered)
+        .filter_map(|(choice, covered)| (!covered).then_some(choice))
+        .collect()
 }
 
 /// The ways a route can spend its train's paying limit, each a choice with nothing left to settle.
@@ -498,10 +528,14 @@ impl<'a> Fleet<'a> {
             let (routes, cut) = fleet.routes(profile, source, only, &path_hex);
             fleet.limited |= cut;
             // A lone train runs the best route that holds as a fleet, covered by another or not.
-            let cleared = if problem.trains.len() == 1 {
-                ranked
-            } else {
-                prune
+            let lone = problem.trains.len() == 1;
+            let own_track = !fleet.policy.shared_track;
+            let cleared = |choices| {
+                if lone {
+                    ranked(choices)
+                } else {
+                    prune(choices, own_track)
+                }
             };
             let mut routes = cleared(routes);
             let policy = fleet.train_policy(profile);
@@ -894,7 +928,7 @@ impl<'a> Fleet<'a> {
         } = chaining;
         self.limited |= cut && !late;
         self.exhausted |= late;
-        let found = prune(found);
+        let found = prune(found, !self.policy.shared_track);
         self.budget -= found
             .iter()
             .map(Choice::bytes)
@@ -923,7 +957,10 @@ impl<'a> Fleet<'a> {
                 }
                 if chaining.found.len() >= chaining.room || chaining.bytes > chaining.budget {
                     // Most chains are covered by better ones, which frees their memory.
-                    chaining.found = prune(std::mem::take(&mut chaining.found));
+                    chaining.found = prune(
+                        std::mem::take(&mut chaining.found),
+                        !self.policy.shared_track,
+                    );
                     chaining.room = (2 * chaining.found.len()).max(CHAIN_BATCH);
                     chaining.bytes = chaining.found.iter().map(Choice::bytes).sum();
                     chaining.cut |= chaining.bytes > chaining.budget / 2;
