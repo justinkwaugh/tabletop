@@ -1312,15 +1312,17 @@ and without an allowance, any stop or none as the root, subsidies at stops a
 train cannot pass, and each case again in three memory budgets small enough to
 cut its search, where the answer may never exceed the best and must equal it
 whenever it is called proved. 180 cases run by default and
-`PASSING_CASES=6000` in ten seconds. Each of the new rules was broken in turn to
-see the cases fail: a floor that asks for too few routes, a bound without the
-stops run through, without the subsidies of required stops, with the way to a
-stop measured short, a root distance one too strict, and dominance that ignores
-the stops reached. Two in-crate tests cover what generated fleets seldom reach:
-that a listing short of memory holds every route worth more than it reports,
-against the whole listing, and that the selector calls a fleet proved exactly
-when the listings' reports allow it. In debug builds the selector asserts that
-an additive fleet's choice is worth what its route was listed at.
+`PASSING_CASES=6000` in ten seconds. Two in-crate tests cover what generated
+fleets seldom reach: that a listing short of memory holds every route worth
+more than it reports, against the whole listing, and that the selector calls a
+fleet proved exactly when the listings' reports allow it. Each of the new rules
+was broken in turn to see a test fail: a floor that asks for too few routes, a
+bound without the stops run through, without the subsidies of required stops,
+with the way to a stop measured too long, a root distance one too strict,
+dominance that ignores the stops reached, a listing that reports too low a
+floor or none, and a selector that takes every cut listing as proved. In debug
+builds the selector asserts that an additive fleet's choice is worth what its
+route was listed at.
 
 ### Recorded play
 
