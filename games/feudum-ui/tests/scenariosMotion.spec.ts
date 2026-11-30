@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import { assertExists } from '@tabletop/common'
 import { ActionType } from '@tabletop/feudum'
 import { scenario, type ScenarioTable } from './scenarioTable.js'
 import { stepBack } from './locators.js'
@@ -126,7 +127,9 @@ function motionSpan(frames: readonly Frame[]): number {
     const moving = frames.filter(inMotion)
     const first = moving.at(0)
     const last = moving.at(-1)
-    return first && last ? last.at - first.at : 0
+    assertExists(first, 'A frame is in motion')
+    assertExists(last, 'A frame is in motion')
+    return last.at - first.at
 }
 
 const standings = (frames: readonly Frame[]) =>
@@ -195,7 +198,8 @@ scenario(
         await stageMove(table, false)
         await table.press(table.primary())
         const entered = await framesOf(table, () => table.press(stepBack(table.page)))
-        expect(motionSpan(entered)).toBeLessThanOrEqual(FastMs + FrameSlackMs)
+        expect(entered.filter(inMotion)).toEqual([])
+        expect(await worldOf(table)).toEqual(moved)
         for (const step of [stepBack, stepForward]) {
             const frames = await framesOf(table, () => table.press(step(table.page)))
             expect(frames.filter(inMotion).length).toBeGreaterThan(0)
