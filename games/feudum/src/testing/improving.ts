@@ -121,3 +121,22 @@ export function showLocation(
     state.spaces[spaceId].location = state.spaces[other].location
     state.spaces[other].location = location
 }
+
+export const RuledSpaces: readonly SpaceId[] = [
+    'space.forest.1',
+    'space.forest.3',
+    'space.desert.1'
+]
+
+export function rule(
+    state: HydratedFeudumGameState,
+    playerId: string,
+    kinds: readonly LocationKind[]
+): void {
+    kinds.forEach((kind, index) => {
+        const space = state.spaces[RuledSpaces[index]]
+        showLocation(state, RuledSpaces[index], kind)
+        space.ruler = { playerId, subject: false }
+        state.getPlayerState(playerId).influenceSupply -= 1
+    })
+}

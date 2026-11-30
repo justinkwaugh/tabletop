@@ -8,7 +8,7 @@ import { FeudumHydrator } from '../definition/hydrator.js'
 import { MachineState } from '../definition/states.js'
 import { FeudumGameState } from '../model/gameState.js'
 import { canonicalOf } from '../testing/state.js'
-import { tableAtPlayingCards, type Table } from '../testing/table.js'
+import { tableAtPlayingCards, type Table, forfeit } from '../testing/table.js'
 import {
     cardPlayOffers,
     reasonCardPlayRefused,
@@ -23,14 +23,6 @@ import { cardTurnSeat } from '../model/turns.js'
 const HAND: ActionCardKind[] = ['move', 'tax', 'defend', 'conquer']
 const HAND_ORDER: ActionCardKind[] = ['move', 'tax', 'defend']
 const NO_SULFUR_ON_POUCH = 'You have no sulfur on your pouch.'
-
-function forfeit(table: Table, playerId: string, kind: ActionCardKind, secondCard?: true) {
-    return table.send(playerId, {
-        type: ActionType.ForfeitCard,
-        kind,
-        ...(secondCard ? { secondCard } : {})
-    })
-}
 
 function allHolding(cards: ActionCardKind[], numPlayers = 4): Table {
     return tableAtPlayingCards(() => ({ cards }), numPlayers)

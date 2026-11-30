@@ -1,6 +1,6 @@
-import { showLocation } from '../testing/improving.js'
+import { showLocation, rule, RuledSpaces } from '../testing/improving.js'
 import { describe, expect, it } from 'vitest'
-import type { SpaceId } from '../data/board.js'
+import type { LocationKind } from '../data/discs.js'
 import { ActionType } from '../definition/actions.js'
 import { FeudumApiActions } from '../definition/apiActions.js'
 import { MachineState } from '../definition/states.js'
@@ -8,22 +8,10 @@ import type { HydratedFeudumGameState } from '../model/gameState.js'
 import { tableAtPlayingCards, type Table } from '../testing/table.js'
 import { reasonTaxRefused, taxPreview, taxShillings } from './tax.js'
 import { knightRows, rowSeat, seatKnightRow } from '../model/knightRows.js'
-
-const SPACES: readonly SpaceId[] = ['space.forest.1', 'space.forest.3', 'space.desert.1']
-
-type Kind = 'outpost' | 'farm' | 'town' | 'feudum'
-
-function rule(state: HydratedFeudumGameState, playerId: string, kinds: readonly Kind[]): void {
-    kinds.forEach((kind, index) => {
-        const space = state.spaces[SPACES[index]]
-        showLocation(state, SPACES[index], kind)
-        space.ruler = { playerId, subject: false }
-        state.getPlayerState(playerId).influenceSupply -= 1
-    })
-}
+import { firstPawnAs } from '../testing/guilds.js'
 
 function tableWith(
-    kinds: readonly Kind[],
+    kinds: readonly LocationKind[],
     edit?: (state: HydratedFeudumGameState, playerId: string) => void
 ): { table: Table; playerId: string } {
     const table = tableAtPlayingCards(() => ({ cards: ['tax', 'migrate', 'guild'] }))
@@ -35,10 +23,6 @@ function tableWith(
         return MachineState.PlayingCards
     })
     return { table, playerId }
-}
-
-function knight(state: HydratedFeudumGameState, playerId: string): void {
-    state.getPlayerState(playerId).pawns[0].character = 'knight'
 }
 
 function emptyColour(state: HydratedFeudumGameState, playerId: string): void {
@@ -64,7 +48,7 @@ describe('Tax: R-3.12.1', () => {
     })
 
     it('R-3.12.1 +1 per other town or feudum ruled; outposts and farms add nothing', () => {
-        const cases: readonly [readonly Kind[], number][] = [
+        const cases: readonly [readonly LocationKind[], number][] = [
             [['town', 'town'], 3],
             [['town', 'feudum'], 3],
             [['town', 'town', 'feudum'], 4],
@@ -80,7 +64,7 @@ describe('Tax: R-3.12.1', () => {
     })
 
     it('R-3.12.1 refuses a seat ruling no town, with the reason', () => {
-        for (const kinds of [[], ['farm'], ['feudum']] satisfies Kind[][]) {
+        for (const kinds of [[], ['farm'], ['feudum']] satisfies LocationKind[][]) {
             const { table, playerId } = tableWith(kinds)
             expect(reasonTaxRefused(table.hydrated(), playerId, {})).toBe('You rule no town.')
             expect(() => table.send(playerId, { type: ActionType.Tax })).toThrow(
@@ -91,8 +75,8 @@ describe('Tax: R-3.12.1', () => {
 
     it('R-4.1.4 a serf or a subject of a town taxes nothing', () => {
         const { table, playerId } = tableWith([], (state, id) => {
-            const space = state.spaces[SPACES[0]]
-            showLocation(state, SPACES[0], 'town')
+            const space = state.spaces[RuledSpaces[0]]
+            showLocation(state, RuledSpaces[0], 'town')
             space.ruler = { playerId: 'p9', subject: false }
             space.serf = { playerId: id }
             state.getPlayerState(id).influenceSupply -= 1
@@ -128,7 +112,9 @@ describe('Tax: R-3.12.1', () => {
 
 describe('Reinforcements: R-3.12.2, R-3.12-H1 (S22)', () => {
     it('R-3.12-H1 with a Knight pawn the seat is asked: Tax without an answer is refused', () => {
-        const { table, playerId } = tableWith(['town'], knight)
+        const { table, playerId } = tableWith(['town'], (state, id) =>
+            firstPawnAs(state, id, 'knight')
+        )
         expect(reasonTaxRefused(table.hydrated(), playerId, {})).toBe(
             'Collect Reinforcements or decline it.'
         )
@@ -140,7 +126,9 @@ describe('Reinforcements: R-3.12.2, R-3.12-H1 (S22)', () => {
     })
 
     it('R-3.12.2 collected: one marker from the general supply', () => {
-        const { table, playerId } = tableWith(['town'], knight)
+        const { table, playerId } = tableWith(['town'], (state, id) =>
+            firstPawnAs(state, id, 'knight')
+        )
         const seat = table.seat(playerId)
         const markers = seat.influenceSupply
         const inSupply = table.state.supply.influence[seat.playerId]
@@ -156,7 +144,9 @@ describe('Reinforcements: R-3.12.2, R-3.12-H1 (S22)', () => {
     })
 
     it('R-3.12-H1 declined: Tax pays, no marker comes, and the card is played for its action', () => {
-        const { table, playerId } = tableWith(['town'], knight)
+        const { table, playerId } = tableWith(['town'], (state, id) =>
+            firstPawnAs(state, id, 'knight')
+        )
         const seat = table.seat(playerId)
         const markers = seat.influenceSupply
         const inSupply = table.state.supply.influence[seat.playerId]
@@ -185,7 +175,7 @@ describe('Reinforcements: R-3.12.2, R-3.12-H1 (S22)', () => {
 
     it("R-3.12.2 with none of the seat's markers in the general supply, from the seat’s own row", () => {
         const { table, playerId } = tableWith(['town'], (state, id) => {
-            knight(state, id)
+            firstPawnAs(state, id, 'knight')
             emptyColour(state, id)
         })
         const rows = knightRows(table.state)
@@ -204,7 +194,7 @@ describe('Reinforcements: R-3.12.2, R-3.12-H1 (S22)', () => {
 
     it('R-3.12.2, R-1.1 with neither, nothing is asked: Tax still pays and no marker comes', () => {
         const { table, playerId } = tableWith(['town'], (state, id) => {
-            knight(state, id)
+            firstPawnAs(state, id, 'knight')
             emptyColour(state, id)
             const row = seatKnightRow(state, id)?.row
             if (row) {
@@ -261,7 +251,9 @@ describe('Reinforcements: R-3.12.2, R-3.12-H1 (S22)', () => {
     })
 
     it('R-3.12 the preview gives the press’s result and changes nothing', () => {
-        const { table, playerId } = tableWith(['town', 'town'], knight)
+        const { table, playerId } = tableWith(['town', 'town'], (state, id) =>
+            firstPawnAs(state, id, 'knight')
+        )
         const before = JSON.stringify(table.state)
         expect(taxPreview(table.hydrated(), playerId, { collect: true })).toEqual({
             shillings: 3,

@@ -11,7 +11,7 @@ import type { HydratedFeudumGameState } from '../model/gameState.js'
 import { rankOf } from '../model/guildStatus.js'
 import { FarmerMandate, giveTile, tableInWindow } from '../testing/atWill.js'
 import { buildFeudum, holdWrit } from '../testing/combat.js'
-import { setMaster, setPawns, StandingSpace } from '../testing/guilds.js'
+import { setMaster, setPawns, StandingSpace, setFood } from '../testing/guilds.js'
 import { playOutCards } from '../testing/roundEnd.js'
 import { canonicalOf } from '../testing/state.js'
 import { tableAtPlayingCards } from '../testing/table.js'
@@ -23,19 +23,7 @@ import {
     nourishPreview,
     type NourishInput
 } from './nourish.js'
-
-/** R-1.4.4 */
-function setFood(state: HydratedFeudumGameState, playerId: string, food: number): void {
-    const seat = state.getPlayerState(playerId)
-    state.supply.haversack.food += seat.goods.food - food
-    seat.goods.food = food
-}
-
-function setBarrel(state: HydratedFeudumGameState, playerId: string, barrel: number): void {
-    const seat = state.getPlayerState(playerId)
-    state.supply.haversack.sulfur += seat.barrel - barrel
-    seat.barrel = barrel
-}
+import { setBarrel } from '../testing/charters.js'
 
 interface Larder {
     readonly pawns?: readonly GuildId[]

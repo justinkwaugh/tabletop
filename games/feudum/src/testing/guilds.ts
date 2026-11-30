@@ -107,6 +107,31 @@ export function setShillings(
     player.shillings = shillings
 }
 
+/** R-1.4.4 */
+export function setFood(state: HydratedFeudumGameState, playerId: string, food: number): void {
+    const seat = state.getPlayerState(playerId)
+    state.supply.haversack.food += seat.goods.food - food
+    seat.goods.food = food
+}
+
+export function setCoffer(state: HydratedFeudumGameState, amount: number): void {
+    state.supply.shillings -= amount - state.guilds.monk.coffer
+    state.guilds.monk.coffer = amount
+}
+
+/** R-4.6-H3 The pot each guild's charity names is provisional, so a spec reads both together. */
+export function charityTotal(state: HydratedFeudumGameState): number {
+    return state.guilds.farmer.purse + state.guilds.monk.coffer
+}
+
+export function firstPawnAs(
+    state: HydratedFeudumGameState,
+    playerId: string,
+    character: GuildId
+): void {
+    state.getPlayerState(playerId).pawns[0].character = character
+}
+
 export function setVesselsForSale(
     state: HydratedFeudumGameState,
     vessels: readonly VesselType[]

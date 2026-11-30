@@ -18,6 +18,7 @@ import { ChooseFavours, chooseFavoursOffer, reasonChooseFavoursRefused } from '.
 import { Harvest, harvestOffers, harvestTotal, reasonHarvestRefused } from './harvest.js'
 import { showLocation } from '../testing/improving.js'
 import { goodsTotal } from '../model/collections.js'
+import { firstPawnAs } from '../testing/guilds.js'
 
 const Farm: SpaceId = 'space.forest.1'
 const Second: SpaceId = 'space.forest.3'
@@ -104,10 +105,6 @@ function harvest(
         ...extra
     })
     return action
-}
-
-function noFarmerPawn(state: HydratedFeudumGameState, playerId: string): void {
-    state.getPlayerState(playerId).pawns[0].character = 'knight'
 }
 
 function firstOf(drawn: GoodCounts, count: number): GoodCounts {
@@ -451,7 +448,7 @@ describe('Harvest with favours: R-3.11.2, R-3.11-H1', () => {
 
 describe('Inspect the Harvest: R-3.11.3', () => {
     it('R-3.11.3 needs a Farmer pawn on the board', () => {
-        const { table, playerId } = tableHarvesting(noFarmerPawn)
+        const { table, playerId } = tableHarvesting((state, id) => firstPawnAs(state, id, 'knight'))
 
         expect(
             reasonHarvestRefused(table.hydrated(), playerId, { spaceId: Farm, mode: 'inspect' })
@@ -635,7 +632,7 @@ describe('What the panel reads (S20, S21)', () => {
     })
 
     it('R-3.11.3 offers Inspect only with a Farmer pawn', () => {
-        const { table, playerId } = tableHarvesting(noFarmerPawn)
+        const { table, playerId } = tableHarvesting((state, id) => firstPawnAs(state, id, 'knight'))
 
         expect(harvestOffers(table.hydrated(), playerId).inspect).toBe(false)
     })

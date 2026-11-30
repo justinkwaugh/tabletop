@@ -3,9 +3,13 @@ import { isScoreGame, type ScoreGameMetadata } from '../actions/scoreGame.js'
 import { LastEpoch } from '../data/tracks.js'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
-import type { HydratedFeudumGameState } from '../model/gameState.js'
+import type { FeudumProjectedState, HydratedFeudumGameState } from '../model/gameState.js'
 import { epochAt } from './state.js'
 import { tableAtPlayingCards, type Table } from './table.js'
+
+export function hasEmptyStack({ regionStacks }: FeudumProjectedState): boolean {
+    return Object.values(regionStacks).some((stack) => stack.length === 0)
+}
 
 /** R-6.2 */
 export function scoredIn(processed: readonly GameAction[]): ScoreGameMetadata {

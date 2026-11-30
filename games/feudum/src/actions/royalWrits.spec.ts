@@ -26,7 +26,7 @@ import { holdWrit } from '../testing/combat.js'
 import { setPawns, setSealPile } from '../testing/guilds.js'
 import { giveGood, giveSeal, showLocation } from '../testing/improving.js'
 import { canonicalOf } from '../testing/state.js'
-import { tableAtPlayingCards, type Table, drawnWrits } from '../testing/table.js'
+import { tableAtPlayingCards, type Table, drawnWrits, shortenWritDeck } from '../testing/table.js'
 import { discardWritOffers, reasonDiscardWritRefused } from './discardWrit.js'
 import { keepWritsOffer, reasonKeepWritsRefused } from './keepWrits.js'
 import { playMandateOffers, reasonPlayMandateRefused } from './playMandate.js'
@@ -82,13 +82,6 @@ function holding(count: number): { table: Table; playerId: string; held: WritId[
         return MachineState.PlayingCards
     })
     return { table, playerId, held }
-}
-
-function shortenDeckTo(state: HydratedFeudumGameState, count: number) {
-    const vault = state.requireVault()
-    const removed = vault.writDeck.length - count
-    vault.writDeck.splice(0, removed)
-    state.writDeck.top += removed
 }
 
 describe('KeepWrits', () => {
@@ -188,7 +181,7 @@ describe('KeepWrits', () => {
 
     it('R-4.4-H2 fewer drawn than stated: keeps all drawn, none going under', () => {
         const { table, playerId, drawn } = afterDraw(2, (state) => {
-            shortenDeckTo(state, 1)
+            shortenWritDeck(state, 1)
         })
         expect(drawn).toHaveLength(1)
         expect(table.hydrated().flow.writDraw).toMatchObject({ drawnCount: 1, keep: 1 })

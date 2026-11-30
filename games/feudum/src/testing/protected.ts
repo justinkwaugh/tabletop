@@ -22,6 +22,10 @@ const engine = new GameEngine(FeudumRuntime)
 
 export const Spectator: Visibility.Perspective = { kind: 'spectator' }
 
+export function asPlayer(playerId: string): Visibility.Perspective {
+    return { kind: 'player', playerId }
+}
+
 export function seedOf(n: number): string {
     return n.toString(16).padStart(32, '0')
 }
@@ -45,10 +49,7 @@ export function started({ game }: Tabled): Game {
 }
 
 export function perspectivesOf({ game }: Tabled): Visibility.Perspective[] {
-    return [
-        Spectator,
-        ...game.players.map(({ id }): Visibility.Perspective => ({ kind: 'player', playerId: id }))
-    ]
+    return [Spectator, ...game.players.map(({ id }) => asPlayer(id))]
 }
 
 /** The host's state: a walk's states are complete, which is what projection starts from. */
@@ -104,7 +105,7 @@ export function runGuarded(
     from?: FeudumProjectedState
 ) {
     const { input, before } = step
-    const perspective: Visibility.Perspective = { kind: 'player', playerId: input.playerId }
+    const perspective = asPlayer(input.playerId)
     try {
         return engine.executeAction({
             game: started(walk),

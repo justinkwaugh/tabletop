@@ -21,7 +21,8 @@ import {
     setScrolls,
     setScrollSeal,
     StandingSpace,
-    tableAtGuild
+    tableAtGuild,
+    setCoffer
 } from '../testing/guilds.js'
 import { setUp } from '../testing/improving.js'
 import { canonicalOf } from '../testing/state.js'
@@ -61,11 +62,6 @@ function feastOn(opponentId: string) {
         guildId: 'merchant',
         params: { goods: [...IronWood] }
     } as const
-}
-
-function setCoffer(state: HydratedFeudumGameState, amount: number): void {
-    state.supply.shillings -= amount - state.guilds.monk.coffer
-    state.guilds.monk.coffer = amount
 }
 
 describe('Feast: R-3.16.3 an opponent’s own function, for barrel sulfur', () => {

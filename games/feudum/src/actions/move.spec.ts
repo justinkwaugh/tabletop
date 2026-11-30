@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RouteMedium, SpaceId } from '../data/board.js'
 import type { ActionCardKind } from '../data/cards.js'
-import type { GuildId, MonsterId, VesselType } from '../data/components.js'
-import type { LandscapeKind } from '../data/regionTiles.js'
+import type { GuildId, MonsterId } from '../data/components.js'
 import { ActionType } from '../definition/actions.js'
 import { FeudumApiActions } from '../definition/apiActions.js'
 import { MachineState } from '../definition/states.js'
@@ -14,6 +13,7 @@ import { canonicalOf } from '../testing/state.js'
 import { tableAtPlayingCards, type Table } from '../testing/table.js'
 import { moveAllowance, moveOffers, reasonMoveRefused, type MoveStep } from './move.js'
 import { showLocation } from '../testing/improving.js'
+import { abandonVessel, giveVessel, landscapeOn, sellOut, serfOn } from '../testing/move.js'
 
 const Start: SpaceId = 'space.desert.3'
 
@@ -62,26 +62,6 @@ function standMonster(
 }
 
 /** R-1.1 */
-function giveVessel(state: HydratedFeudumGameState, playerId: string, vessel: VesselType) {
-    state.supply.vessels[vessel] -= 1
-    state.getPlayerState(playerId).vessels[vessel] += 1
-}
-
-/** R-1.1 */
-function abandonVessel(state: HydratedFeudumGameState, spaceId: SpaceId, vessel: VesselType) {
-    state.supply.vessels[vessel] -= 1
-    state.spaces[spaceId].vessels[vessel] += 1
-}
-
-/** R-4.2.3 The Alchemist's vessels go back to the supply, so the ferries run. */
-function sellOut(state: HydratedFeudumGameState) {
-    for (const vessel of state.guilds.alchemist.vesselsForSale) {
-        state.supply.vessels[vessel] += 1
-    }
-    state.guilds.alchemist.vesselsForSale = []
-}
-
-/** R-1.1 */
 function holdShillings(state: HydratedFeudumGameState, playerId: string, amount: number) {
     const player = state.getPlayerState(playerId)
     state.supply.shillings += player.shillings - amount
@@ -92,34 +72,6 @@ function holdShillings(state: HydratedFeudumGameState, playerId: string, amount:
 function goodOnSpace(state: HydratedFeudumGameState, spaceId: SpaceId) {
     state.supply.haversack.iron -= 1
     state.spaces[spaceId].goods.iron += 1
-}
-
-/** R-4.3.4 */
-function landscapeOn(
-    state: HydratedFeudumGameState,
-    spaceId: SpaceId,
-    kind: LandscapeKind,
-    amount = 1
-) {
-    const { tileLandscapes } = state.requireVault()
-    const stacks = Object.values(state.regionStacks)
-    const stack = stacks.find((tiles) => tiles.some((tile) => tileLandscapes[tile] === kind))
-    const tileId = stack?.find((tile) => tileLandscapes[tile] === kind)
-    if (!stack || !tileId) throw new Error(`no ${kind} in the stacks`)
-    stack.splice(stack.indexOf(tileId), 1)
-    delete tileLandscapes[tileId]
-    state.tileLandscapes[tileId] = kind
-    state.spaces[spaceId].landscape = { tileId, amount }
-    if (kind === 'orchard') state.supply.haversack.food -= amount
-    if (kind === 'sulfur-mine') state.supply.haversack.sulfur -= amount
-    if (kind === 'silver-mine') state.supply.shillings -= amount
-    if (kind === 'archery-butt') state.supply.targets -= amount
-}
-
-/** R-4.1.2 */
-function serfOn(state: HydratedFeudumGameState, spaceId: SpaceId, ruler: string, serf: string) {
-    placeMarker(state, ruler, spaceId)
-    placeMarker(state, serf, spaceId)
 }
 
 function refused(

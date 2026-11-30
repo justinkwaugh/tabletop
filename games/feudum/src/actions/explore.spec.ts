@@ -1,7 +1,7 @@
-import { showLocation } from '../testing/improving.js'
+import { showLocation, rule, RuledSpaces } from '../testing/improving.js'
 import { assertExists, Visibility } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
-import type { SpaceId } from '../data/board.js'
+import type { LocationKind } from '../data/discs.js'
 import type { ActionCardKind } from '../data/cards.js'
 import type { WritId } from '../data/writs.js'
 import { ActionType } from '../definition/actions.js'
@@ -10,11 +10,10 @@ import { MachineState } from '../definition/states.js'
 import { FeudumGameState, type HydratedFeudumGameState } from '../model/gameState.js'
 import { writDeckCount } from '../model/writDeck.js'
 import { canonicalOf } from '../testing/state.js'
-import { tableAtPlayingCards, type Table, drawnWrits } from '../testing/table.js'
+import { tableAtPlayingCards, type Table, drawnWrits, shortenWritDeck } from '../testing/table.js'
 import { exploreDrawCount, exploreOffer, reasonExploreRefused } from './explore.js'
 import { keepWritsOffer, reasonKeepWritsRefused } from './keepWrits.js'
 
-const SPACES: readonly SpaceId[] = ['space.forest.1', 'space.forest.3', 'space.desert.1']
 const HAND: ActionCardKind[] = ['explore', 'migrate', 'guild']
 
 const NEEDS_IRON = 'Shovels & Swords needs an iron.'
@@ -25,19 +24,8 @@ const actionProjector = Visibility.createActionProjector(FeudumApiActions)
 const stateProjector = Visibility.createProjector(FeudumGameState)
 const spectator = { kind: 'spectator' } as const
 
-type Kind = 'outpost' | 'farm' | 'town' | 'feudum'
-
-function rule(state: HydratedFeudumGameState, playerId: string, kinds: readonly Kind[]): void {
-    kinds.forEach((kind, index) => {
-        const space = state.spaces[SPACES[index]]
-        showLocation(state, SPACES[index], kind)
-        space.ruler = { playerId, subject: false }
-        state.getPlayerState(playerId).influenceSupply -= 1
-    })
-}
-
 function tableWith(
-    kinds: readonly Kind[] = ['outpost'],
+    kinds: readonly LocationKind[] = ['outpost'],
     edit?: (state: HydratedFeudumGameState, playerId: string) => void,
     hand: ActionCardKind[] = HAND
 ): { table: Table; playerId: string } {
@@ -50,13 +38,6 @@ function tableWith(
         return MachineState.PlayingCards
     })
     return { table, playerId }
-}
-
-function shortenDeckTo(state: HydratedFeudumGameState, count: number) {
-    const vault = state.requireVault()
-    const removed = vault.writDeck.length - count
-    vault.writDeck.splice(0, removed)
-    state.writDeck.top += removed
 }
 
 function loseIron(state: HydratedFeudumGameState, playerId: string) {
@@ -94,7 +75,7 @@ describe('Explore', () => {
     })
 
     it('R-3.10.1 is refused with no ruled outpost', () => {
-        for (const kinds of [[], ['farm'], ['town'], ['feudum']] satisfies Kind[][]) {
+        for (const kinds of [[], ['farm'], ['town'], ['feudum']] satisfies LocationKind[][]) {
             const { table, playerId } = tableWith(kinds)
             expect(reasonExploreRefused(table.hydrated(), playerId, {})).toBe(
                 'You rule no outpost.'
@@ -143,7 +124,7 @@ describe('Explore', () => {
         })
     })
 
-    it.each<[readonly Kind[], number]>([
+    it.each<[readonly LocationKind[], number]>([
         [['outpost'], 2],
         [['outpost', 'outpost'], 3],
         [['outpost', 'feudum'], 3],
@@ -171,8 +152,8 @@ describe('Explore', () => {
 
     it('R-3.10.1 a serf or subject counts for nothing: only the ruled space does', () => {
         const { table, playerId } = tableWith(['outpost'], (state, id) => {
-            const space = state.spaces[SPACES[1]]
-            showLocation(state, SPACES[1], 'outpost')
+            const space = state.spaces[RuledSpaces[1]]
+            showLocation(state, RuledSpaces[1], 'outpost')
             space.serf = { playerId: id }
         })
         expect(exploreDrawCount(table.hydrated(), playerId)).toBe(2)
@@ -185,7 +166,7 @@ describe('Explore', () => {
 
     it('R-4.4-H2 a short deck draws what is there, and the offer says so', () => {
         const { table, playerId } = tableWith(['outpost', 'outpost', 'feudum'], (state) => {
-            shortenDeckTo(state, 3)
+            shortenWritDeck(state, 3)
         })
         expect(exploreOffer(table.hydrated(), playerId)).toMatchObject({ drawCount: 3 })
         const [action] = explore(table, playerId)
@@ -195,7 +176,7 @@ describe('Explore', () => {
 
     it('R-4.4-H2 an empty deck draws nothing: no keep, and the turn passes; still a barrier', () => {
         const { table, playerId } = tableWith(['outpost'], (state) => {
-            shortenDeckTo(state, 0)
+            shortenWritDeck(state, 0)
         })
         const [action] = explore(table, playerId)
         expect(action.revealsInfo).toBe(true)
@@ -384,7 +365,7 @@ describe('Shovels & Swords', () => {
 
     it('R-3.10-H3 with nothing left to draw it is refused: the iron buys nothing', () => {
         const { table, playerId } = tableWith(['outpost'], (state) => {
-            shortenDeckTo(state, 1)
+            shortenWritDeck(state, 1)
         })
         explore(table, playerId)
         const keep = drawnOf(table)
@@ -398,7 +379,7 @@ describe('Shovels & Swords', () => {
 
     it('R-3.10-H2, R-4.4-H2 the unkept writ goes under first, so a short deck can return it', () => {
         const { table, playerId } = tableWith(['outpost'], (state) => {
-            shortenDeckTo(state, 2)
+            shortenWritDeck(state, 2)
         })
         const { action, first } = exploreThenShovels(table, playerId)
 

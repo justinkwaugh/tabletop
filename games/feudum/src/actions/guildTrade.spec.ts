@@ -28,7 +28,8 @@ import {
     setVesselsForSale,
     tableAtGuild,
     recordedText,
-    type GoodAmounts
+    type GoodAmounts,
+    charityTotal
 } from '../testing/guilds.js'
 import { runGuarded } from '../testing/protected.js'
 import { canonicalOf } from '../testing/state.js'
@@ -55,11 +56,6 @@ function trading(goods: GoodAmounts, edit?: (state: HydratedFeudumGameState) => 
         edit?.(state)
     })
     return { ...guildTable, farmSpaceId }
-}
-
-/** R-4.6-H3 The pot each guild's charity names is provisional, so a spec reads both together. */
-function charityTotal(state: HydratedFeudumGameState): number {
-    return state.guilds.farmer.purse + state.guilds.monk.coffer
 }
 
 function total(counts: Readonly<Record<Good, number>>): number {

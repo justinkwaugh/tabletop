@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { SpaceId } from '../data/board.js'
 import { ProvisionalCards } from '../data/provisional.cards.js'
-import { Charters, Mandates, type CharterId, type KingdomCharter } from '../data/writs.js'
+import { Charters, Mandates, type CharterId } from '../data/writs.js'
 import { holdSealedCharter } from '../testing/atWill.js'
-import { meetCharter, ruleSpaces, setBarrel } from '../testing/charters.js'
+import { meetCharter, ruleSpaces, setBarrel, isKingdom } from '../testing/charters.js'
 import {
     addPawn,
     answer,
@@ -27,10 +27,6 @@ const Southern: CharterId = 'writ.charter.southern-kingdom'
 const Isolated: CharterId = 'writ.charter.isolated-kingdom'
 const Barrel: CharterId = 'writ.charter.sulfur-barrel'
 const Monster: CharterId = 'writ.charter.monster-defeat'
-
-function isKingdom(charter: (typeof Charters)[number]): charter is KingdomCharter {
-    return charter.kind === 'kingdom'
-}
 
 const Kingdoms = Charters.filter(isKingdom)
 const SharedSpace: SpaceId = 'space.badlands.3'

@@ -13,7 +13,8 @@ import {
     setScrolls,
     setScrollSeal,
     setShillings,
-    tableAtGuild
+    tableAtGuild,
+    setCoffer
 } from '../testing/guilds.js'
 import { canonicalOf } from '../testing/state.js'
 import { guildActionOffers, guildActionPreview } from './guildAction.js'
@@ -25,11 +26,6 @@ const Push = { type: ActionType.GuildAction, guildId: 'monk', fn: 'push' } as co
 
 const R1C1 = 'guild.noble.scroll.r1c1'
 const R1C2 = 'guild.noble.scroll.r1c2'
-
-function setCoffer(state: HydratedFeudumGameState, amount: number): void {
-    state.supply.shillings -= amount - state.guilds.monk.coffer
-    state.guilds.monk.coffer = amount
-}
 
 describe('GuildAction: R-4.6.3 the Monk trade', () => {
     function tradeTable(

@@ -1,6 +1,5 @@
 import { assertExists } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
-import type { VesselType } from '../data/components.js'
 import { WineBarrelCapacity } from '../data/components.js'
 import { ActionType } from '../definition/actions.js'
 import { RegionIds } from '../data/regionTiles.js'
@@ -49,6 +48,7 @@ import { keepWritsOffer } from './keepWrits.js'
 import { nourishOffer } from './nourish.js'
 import { cardTurnSeat } from '../model/turns.js'
 import { locationKindOf } from '../model/locationDiscs.js'
+import { giveVessel } from '../testing/move.js'
 
 const Windows: readonly WindowName[] = [
     'before a card',
@@ -560,10 +560,6 @@ describe('R-4.3-H3 Shovels & Swords, asked with no window, takes its own tile', 
 })
 
 describe('PlaceVessel', () => {
-    const giveVessel = (state: HydratedFeudumGameState, seat: string, vessel: VesselType) => {
-        state.supply.vessels[vessel] -= 1
-        state.getPlayerState(seat).vessels[vessel] += 1
-    }
     const atVessel = () =>
         tableInWindow('before a card', (state, seat) => {
             giveVessel(state, seat, 'ship')

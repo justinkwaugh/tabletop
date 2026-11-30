@@ -12,7 +12,6 @@ import { isRollProgressDie } from '../actions/rollProgressDie.js'
 import { isScoreGame } from '../actions/scoreGame.js'
 import { isTendLandscape } from '../actions/tendLandscape.js'
 import { conservationBreaks } from '../model/conservation.js'
-import type { FeudumProjectedState } from '../model/gameState.js'
 import { openTurnSeat } from '../model/turns.js'
 import {
     completeGame,
@@ -35,6 +34,7 @@ import { FeudumRuntime } from './runtime.js'
 import { MachineState } from './states.js'
 import type { Epoch } from '../data/tracks.js'
 import { epochAt } from '../testing/state.js'
+import { hasEmptyStack } from '../testing/gameEnd.js'
 
 const engine = new GameEngine(FeudumRuntime)
 
@@ -68,9 +68,6 @@ const SystemActions: readonly string[] = [
     ActionType.EndRound,
     ActionType.ScoreGame
 ]
-
-const hasEmptyStack = ({ regionStacks }: FeudumProjectedState): boolean =>
-    Object.values(regionStacks).some((stack) => stack.length === 0)
 
 /** R-6.1-H1 */
 function reachedVMidRound(walk: GameWalk): boolean {

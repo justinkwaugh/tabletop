@@ -14,6 +14,7 @@ import {
     type MandateReward,
     type TurnInMandate
 } from './writs.js'
+import { isKingdom } from '../testing/charters.js'
 
 let mandateRows: Record<string, string>[] = []
 let charterRows: Record<string, string>[] = []
@@ -68,10 +69,6 @@ function charter(id: string): Charter {
         throw new Error(`No charter ${id}`)
     }
     return found
-}
-
-function isKingdom(row: Charter): row is KingdomCharter {
-    return row.kind === 'kingdom'
 }
 
 function kingdom(id: string): KingdomCharter {

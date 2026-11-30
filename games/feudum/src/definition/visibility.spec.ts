@@ -8,25 +8,20 @@ import {
     HydratedFeudumGameState
 } from '../model/gameState.js'
 import { HydratedFeudumPlayerState } from '../model/playerState.js'
-import { withoutConcealed } from '../testing/protected.js'
+import { withoutConcealed, asPlayer, Spectator } from '../testing/protected.js'
 import { canonicalState, testGame } from '../testing/state.js'
 import { ActionType } from './actions.js'
 import { FeudumApiActions } from './apiActions.js'
 import { FeudumRuntime } from './runtime.js'
 
 const projector = FeudumRuntime.visibility.state
-const spectator = { kind: 'spectator' } as const
 const CURSOR = { seed: 7, invocations: 3 }
 const MASTER_SEED = '0123456789abcdef0123456789abcdef'
 const DRAWER = 'p2'
 const OWNER_KNOWN = ['hand', 'committedPouch', 'writs', 'sealedCharters', 'deckKnowledge']
 
-function asPlayer(playerId: string) {
-    return { kind: 'player', playerId } as const
-}
-
 function perspectives(state: FeudumGameState): Visibility.Perspective[] {
-    return [spectator, ...state.players.map((player) => asPlayer(player.playerId))]
+    return [Spectator, ...state.players.map((player) => asPlayer(player.playerId))]
 }
 
 function seat(state: FeudumGameState, playerId: string) {
@@ -117,7 +112,7 @@ describe('the projection of a player and a spectator', () => {
                 }
             }
         }
-        for (const player of project(state, spectator).players) {
+        for (const player of project(state, Spectator).players) {
             for (const field of OWNER_KNOWN) {
                 expect(player).not.toHaveProperty(field)
             }
@@ -128,7 +123,7 @@ describe('the projection of a player and a spectator', () => {
         const state = tableInPlay()
         const without = structuredClone(state)
         seat(without, 'p1').committedPouch = undefined
-        for (const perspective of [spectator, asPlayer('p2'), asPlayer('p3')]) {
+        for (const perspective of [Spectator, asPlayer('p2'), asPlayer('p3')]) {
             expect(project(state, perspective)).toStrictEqual(project(without, perspective))
         }
         const committed = seat(state, 'p1').committedPouch
@@ -147,7 +142,7 @@ describe('the projection of a player and a spectator', () => {
             (row) => row.playerId === DRAWER
         )
         expect(drawer?.writsDrawn).toEqual(seat(state, DRAWER).writsDrawn)
-        for (const perspective of [asPlayer('p1'), spectator]) {
+        for (const perspective of [asPlayer('p1'), Spectator]) {
             const { writDraw } = project(state, perspective).flow
             const seen = project(state, perspective).players.find((row) => row.playerId === DRAWER)
             expect(seen).not.toHaveProperty('writsDrawn')
@@ -207,13 +202,13 @@ describe('the projection of a player and a spectator', () => {
         for (const value of concealed) {
             expect(text).not.toContain(`"${value}"`)
         }
-        expect(project(state, spectator).tileLandscapes).toEqual({})
+        expect(project(state, Spectator).tileLandscapes).toEqual({})
     })
 
     it('R-5.1 does not change the canonical state', () => {
         const state = tableInPlay()
         const before = structuredClone(state)
-        project(state, spectator)
+        project(state, Spectator)
         expect(state).toStrictEqual(before)
     })
 })
@@ -234,14 +229,14 @@ describe('hydrating a projection', () => {
     it('R-5-H1 canonical and projected input share one validator, and it still rejects', () => {
         const state = tableInPlay()
         expect(new HydratedFeudumGameState(state).dehydrate()).toStrictEqual(state)
-        const projected = project(state, spectator)
+        const projected = project(state, Spectator)
         expect(() => new HydratedFeudumGameState(projected)).not.toThrow()
         const broken = JSON.parse(JSON.stringify({ ...projected, epoch: 9 }))
         expect(() => new HydratedFeudumGameState(broken)).toThrow()
     })
 
     it('R-5-H1 the strict schemas stay strict: a projection is not a complete state', () => {
-        const projected = project(tableInPlay(), spectator)
+        const projected = project(tableInPlay(), Spectator)
         expect(FeudumGameStateValidator.Check(projected)).toBe(false)
     })
 

@@ -16,6 +16,7 @@ import {
     spendWildTiles
 } from './payments.js'
 import { goodCounts } from './stateSchemas.js'
+import { charityTotal } from '../testing/guilds.js'
 
 function table(guild: GuildId, master?: string, journeyman?: string): HydratedFeudumGameState {
     const state = initialState()
@@ -30,10 +31,6 @@ function table(guild: GuildId, master?: string, journeyman?: string): HydratedFe
         ...(journeyman ? { journeyman: { playerId: journeyman, reeve: false } } : {})
     }
     return state
-}
-
-function charityTotal(state: HydratedFeudumGameState): number {
-    return state.guilds.farmer.purse + state.guilds.monk.coffer
 }
 
 function shillingsInPlay(state: HydratedFeudumGameState): number {

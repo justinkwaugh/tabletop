@@ -213,3 +213,20 @@ export function drawnWrits(state: FeudumProjectedState): WritId[] | undefined {
     const seat = openTurnSeat(state)
     return state.players.find((player) => player.playerId === seat)?.writsDrawn
 }
+
+/** R-4.4-H2 The deck holds only this many writs: the rest are gone, and the slots with them. */
+export function shortenWritDeck(state: HydratedFeudumGameState, count: number): void {
+    const vault = state.requireVault()
+    const removed = vault.writDeck.length - count
+    vault.writDeck.splice(0, removed)
+    state.writDeck.top += removed
+}
+
+/** R-3.2 */
+export function forfeit(table: Table, playerId: string, kind: ActionCardKind, secondCard?: true) {
+    return table.send(playerId, {
+        type: ActionType.ForfeitCard,
+        kind,
+        ...(secondCard ? { secondCard } : {})
+    })
+}

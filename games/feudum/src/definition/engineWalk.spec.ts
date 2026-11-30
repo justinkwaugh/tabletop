@@ -22,6 +22,7 @@ import { FeudumApiActions } from './apiActions.js'
 import { FeudumHydrator } from './hydrator.js'
 import { FeudumStateHandlers } from './stateHandlers.js'
 import { MachineState } from './states.js'
+import { hasEmptyStack } from '../testing/gameEnd.js'
 
 /** A seed whose game goes through every state and ends on a stack emptied mid-round. */
 const WalkSeed = '00000000000000000000000000000036'
@@ -51,9 +52,6 @@ const actions = (played: GameWalk): readonly GameAction[] =>
 
 const statesAfter = (played: GameWalk): readonly FeudumProjectedState[] =>
     played.steps.flatMap(({ after }) => after)
-
-const hasEmptyStack = ({ regionStacks }: FeudumProjectedState): boolean =>
-    Object.values(regionStacks).some((stack) => stack.length === 0)
 
 describe('The machine', () => {
     it('all 18 states map to a handler and no handler lacks a state', () => {

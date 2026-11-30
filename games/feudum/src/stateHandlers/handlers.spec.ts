@@ -28,7 +28,7 @@ import {
     PawnOf,
     tableAtCombat
 } from '../testing/combat.js'
-import { setMaster, setPawns } from '../testing/guilds.js'
+import { setMaster, setPawns, setFood } from '../testing/guilds.js'
 import { setUp } from '../testing/improving.js'
 import { playOutCards, typesOf } from '../testing/roundEnd.js'
 import { giveFood, starve, tableAtStarve } from '../testing/starve.js'
@@ -416,13 +416,6 @@ function tableAtRoundEnd(
         return MachineState.PlayingCards
     })
     return table
-}
-
-/** R-1.4.4 */
-function setFood(state: HydratedFeudumGameState, playerId: string, food: number) {
-    const seat = state.getPlayerState(playerId)
-    state.supply.haversack.food += seat.goods.food - food
-    seat.goods.food = food
 }
 
 function giveBarrel(state: HydratedFeudumGameState, playerId: string) {

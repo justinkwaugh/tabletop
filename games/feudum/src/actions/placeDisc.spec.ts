@@ -10,7 +10,7 @@ import { FeudumGameState, type HydratedFeudumGameState } from '../model/gameStat
 import { writDeckCount } from '../model/writDeck.js'
 import { stateAfterCardStep } from '../stateHandlers/cardTurns.js'
 import { canonicalOf } from '../testing/state.js'
-import { tableAtPlayingCards, type Table, drawnWrits } from '../testing/table.js'
+import { tableAtPlayingCards, type Table, drawnWrits, shortenWritDeck } from '../testing/table.js'
 import {
     HydratedPlaceDisc,
     PlaceDisc,
@@ -309,7 +309,7 @@ describe('PlaceDisc: the epic voyage', () => {
     it('R-4.4-H2 a deck of one draws it and keeps it; the count says so', () => {
         const { table, playerId } = voyageAt(1)
         table.moveTo((state) => {
-            shortenDeckTo(state, 1)
+            shortenWritDeck(state, 1)
             return state.machineState
         })
         expect(placeDiscOffer(table.hydrated(), playerId)).toMatchObject({
@@ -326,7 +326,7 @@ describe('PlaceDisc: the epic voyage', () => {
     it('R-4.4-H2 an empty deck draws nothing: no keep, no barrier, the disc still steps', () => {
         const { table, playerId } = voyageAt(1)
         table.moveTo((state) => {
-            shortenDeckTo(state, 0)
+            shortenWritDeck(state, 0)
             return state.machineState
         })
         expect(placeDiscOffer(table.hydrated(), playerId)).toMatchObject({
@@ -359,11 +359,3 @@ describe('PlaceDisc: the epic voyage', () => {
         expect(drawnWrits(canonicalOf(table.hydrated()))).toHaveLength(2)
     })
 })
-
-/** R-5.1 */
-function shortenDeckTo(state: HydratedFeudumGameState, count: number) {
-    const vault = state.requireVault()
-    const removed = vault.writDeck.length - count
-    vault.writDeck.splice(0, removed)
-    state.writDeck.top += removed
-}

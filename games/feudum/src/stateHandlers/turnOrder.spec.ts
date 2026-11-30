@@ -31,7 +31,8 @@ import {
     type Table,
     tableAtHandSelection,
     tableAtPlayingCards,
-    drawnWrits
+    drawnWrits,
+    forfeit
 } from '../testing/table.js'
 import { stateAfterCardStep } from './cardTurns.js'
 import { cardTurnSeat } from '../model/turns.js'
@@ -192,14 +193,6 @@ function dealt(
         return MachineState.PlayingCards
     })
     return table
-}
-
-function forfeit(table: Table, playerId: string, kind: ActionCardKind, secondCard?: true) {
-    return table.send(playerId, {
-        type: ActionType.ForfeitCard,
-        kind,
-        ...(secondCard ? { secondCard } : {})
-    })
 }
 
 function holdWrits(table: Table, playerId: string, count = 4) {

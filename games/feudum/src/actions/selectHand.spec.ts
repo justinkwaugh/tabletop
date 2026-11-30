@@ -14,6 +14,7 @@ import {
     previewFinaliseHand,
     reasonPouchRefused
 } from './finaliseHand.js'
+import { asPlayer, Spectator } from '../testing/protected.js'
 
 const FOUR: ActionCardKind[] = ['move', 'tax', 'guild', 'explore']
 const FIVE: ActionCardKind[] = [...FOUR, 'harvest']
@@ -21,7 +22,6 @@ const BARREL_SULFUR = "Barrel sulfur can't go in the pouch."
 
 const actionProjector = Visibility.createActionProjector(FeudumApiActions)
 const stateProjector = Visibility.createProjector(FeudumGameState)
-const spectator = { kind: 'spectator' } as const
 
 function finalise(table: Table, playerId: string, cards: string[], pouchGood?: string) {
     return table.send(playerId, {
@@ -30,10 +30,6 @@ function finalise(table: Table, playerId: string, cards: string[], pouchGood?: s
         cards,
         ...(pouchGood === undefined ? {} : { pouchGood })
     })
-}
-
-function asPlayer(playerId: string) {
-    return { kind: 'player', playerId } as const
 }
 
 describe('FinaliseHand', () => {
@@ -234,7 +230,7 @@ describe('FinaliseHand', () => {
             pouchGood: 'saltpeter',
             revealsInfo: true
         })
-        for (const perspective of [asPlayer(second), spectator]) {
+        for (const perspective of [asPlayer(second), Spectator]) {
             const projected = actionProjector.project(action, perspective, { config: {} })
             expect(projected).not.toHaveProperty('cards')
             expect(projected).not.toHaveProperty('pouchGood')
@@ -251,7 +247,7 @@ describe('FinaliseHand', () => {
         finalise(table, first, FIVE, 'saltpeter')
         const canonical = canonicalOf(table.hydrated())
 
-        for (const perspective of [asPlayer(second), spectator]) {
+        for (const perspective of [asPlayer(second), Spectator]) {
             const before = stateProjector.project(unseen, perspective, { config: {} })
             const projected = stateProjector.project(canonical, perspective, { config: {} })
             const row = projected.players.find((player) => player.playerId === first)
@@ -275,7 +271,7 @@ describe('FinaliseHand', () => {
         const [, reveal] = finalise(table, second, FOUR)
         const canonical = canonicalOf(table.hydrated())
 
-        for (const perspective of [asPlayer(first), asPlayer(second), spectator]) {
+        for (const perspective of [asPlayer(first), asPlayer(second), Spectator]) {
             expect(actionProjector.project(reveal, perspective, { config: {} })).toMatchObject({
                 type: ActionType.RevealPouches,
                 metadata: { pouches: [{ playerId: first, good: 'saltpeter' }] }

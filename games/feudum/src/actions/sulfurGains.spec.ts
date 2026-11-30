@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
-import type { HydratedFeudumGameState } from '../model/gameState.js'
 import { fillLandscape } from '../model/landscapes.js'
 import { placeMarker } from '../model/locationControl.js'
 import { canPayGoods, canSpendWildTiles, spendWildTiles } from '../model/payments.js'
@@ -14,14 +13,9 @@ import { endCardTurn, giveCardTurn, tableAtPlayingCards } from '../testing/table
 import { merchantTradeOffers } from '../guilds/merchant.js'
 import { chooseFavoursOffer, reasonChooseFavoursRefused } from './chooseFavours.js'
 import { tendLandscapePreview } from './tendLandscape.js'
+import { setBarrel } from '../testing/charters.js'
 
 const Trade = { type: ActionType.GuildAction, guildId: 'merchant', fn: 'trade' } as const
-
-function setBarrel(state: HydratedFeudumGameState, playerId: string, barrel: number): void {
-    const seat = state.getPlayerState(playerId)
-    state.supply.haversack.sulfur += seat.barrel - barrel
-    seat.barrel = barrel
-}
 
 /** R-4.6.3 */
 function merchant(barrel = 0) {

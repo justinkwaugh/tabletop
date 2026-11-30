@@ -14,7 +14,7 @@ import { RegionIds, type RegionId, type TileId } from '../data/regionTiles.js'
 import { LastEpoch, type Epoch } from '../data/tracks.js'
 import { FeudumGameStateValidator, type FeudumProjectedState } from '../model/gameState.js'
 import { setBarrel } from '../testing/charters.js'
-import { rowOf, scoreFrom } from '../testing/gameEnd.js'
+import { rowOf, scoreFrom, hasEmptyStack } from '../testing/gameEnd.js'
 import { canonicalState, epochAt, initialState } from '../testing/state.js'
 import { walkGame } from '../testing/walk.js'
 import { FeudumApiActions } from './apiActions.js'
@@ -278,9 +278,6 @@ describe('Game Progress', () => {
         const walk = walkGame(WalkSeed, count)
         const states = [walk.initial, ...walk.steps.flatMap(({ after }) => after)]
         const reports = states.map(report)
-        const hasEmptyStack = ({ regionStacks }: FeudumProjectedState) =>
-            Object.values(regionStacks).some((stack) => stack.length === 0)
-
         it('R-4.11.2, R-6.1 never moves backwards, and ends at the whole', () => {
             reports.forEach((progress, index) => {
                 expect(progress.fraction).toBeGreaterThanOrEqual(reports[index - 1]?.fraction ?? 0)

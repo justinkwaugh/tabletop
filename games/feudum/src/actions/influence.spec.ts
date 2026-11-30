@@ -15,6 +15,7 @@ import {
     reasonInfluenceRefused
 } from './influence.js'
 import { giveMonster } from '../testing/combat.js'
+import { firstPawnAs } from '../testing/guilds.js'
 
 /** Every seat's first pawn is a farmer on HOME from setup. */
 const HOME: SpaceId = 'space.desert.3'
@@ -68,22 +69,13 @@ function markersLeft(state: HydratedFeudumGameState, playerId: string, count: nu
     player.influenceSupply = count
 }
 
-function merchant(state: HydratedFeudumGameState, playerId: string): void {
-    state.getPlayerState(playerId).pawns[0].character = 'merchant'
-}
-
-function rivalOf(state: HydratedFeudumGameState, playerId: string): string {
+function rivalOf(
+    state: { readonly players: readonly { readonly playerId: string }[] },
+    playerId: string
+): string {
     const rival = state.players.find((player) => player.playerId !== playerId)
     assertExists(rival, 'The table seats another player')
     return rival.playerId
-}
-
-function opponentOf(table: Table, playerId: string): string {
-    const opponent = table.order.find((id) => id !== playerId)
-    if (!opponent) {
-        throw Error('A table has an opponent')
-    }
-    return opponent
 }
 
 describe('Influence: R-3.8.1, R-4.1', () => {
@@ -127,7 +119,7 @@ describe('Influence: R-3.8.1, R-4.1', () => {
             rulerOf(state, rival, THIRD)
             serfOf(state, id, THIRD)
         })
-        const rival = opponentOf(table, playerId)
+        const rival = rivalOf(table.state, playerId)
 
         const [action] = table.send(playerId, { type: ActionType.Influence })
 
@@ -293,14 +285,14 @@ describe('Markers run short: R-1.1, R-3.8-H1', () => {
 describe('Money is Influence: R-3.8.3 (S10)', () => {
     const underLoneRuler = () =>
         tableWith((state, id) => {
-            merchant(state, id)
+            firstPawnAs(state, id, 'merchant')
             const rival = rivalOf(state, id)
             rulerOf(state, rival, HOME)
         })
 
     it('R-3.8.3 1 shilling to the general supply: their marker is serf, the seat’s rules', () => {
         const { table, playerId } = underLoneRuler()
-        const rival = opponentOf(table, playerId)
+        const rival = rivalOf(table.state, playerId)
         const { shillings, influenceSupply } = table.seat(playerId)
         const { shillings: inSupply } = table.state.supply
 
@@ -334,12 +326,12 @@ describe('Money is Influence: R-3.8.3 (S10)', () => {
 
     it('R-3.8.3, R-3.8-H2 with the seat’s serf there, Money is not offered but accepted at 1s: the serf becomes its subject', () => {
         const { table, playerId } = tableWith((state, id) => {
-            merchant(state, id)
+            firstPawnAs(state, id, 'merchant')
             const rival = rivalOf(state, id)
             rulerOf(state, rival, HOME)
             serfOf(state, id, HOME)
         })
-        const rival = opponentOf(table, playerId)
+        const rival = rivalOf(table.state, playerId)
         const { shillings } = table.seat(playerId)
         expect(influenceOffers(table.hydrated(), playerId).spaces).toContain(HOME)
         expect(influenceOffers(table.hydrated(), playerId).moneyIsInfluence).not.toContain(HOME)
@@ -353,7 +345,7 @@ describe('Money is Influence: R-3.8.3 (S10)', () => {
         const table = tableAtPlayingCards(() => ({ cards: ['influence', 'tax'] }))
         const [rival, seatId] = table.order
         table.moveTo((state) => {
-            merchant(state, seatId)
+            firstPawnAs(state, seatId, 'merchant')
             makeFeudum(state, HOME, 'noble')
             rulerOf(state, rival, HOME)
             state.recomputeRanks()
@@ -400,7 +392,7 @@ describe('Money is Influence: R-3.8.3 (S10)', () => {
 
     it('R-3.8.3 refuses without a shilling, with the reason', () => {
         const { table, playerId } = tableWith((state, id) => {
-            merchant(state, id)
+            firstPawnAs(state, id, 'merchant')
             const rival = rivalOf(state, id)
             rulerOf(state, rival, HOME)
             state.supply.shillings += state.getPlayerState(id).shillings
@@ -413,13 +405,13 @@ describe('Money is Influence: R-3.8.3 (S10)', () => {
 
     it('R-3.8.3 only under an opponent’s single marker', () => {
         const sentence = "Money is Influence needs a space ruled by an opponent's single marker."
-        const bare = tableWith(merchant)
+        const bare = tableWith((state, id) => firstPawnAs(state, id, 'merchant'))
         expect(
             reasonInfluenceRefused(bare.table.hydrated(), bare.playerId, { moneyIsInfluence: HOME })
         ).toBe(sentence)
 
         const own = tableWith((state, id) => {
-            merchant(state, id)
+            firstPawnAs(state, id, 'merchant')
             rulerOf(state, id, HOME)
         })
         expect(
@@ -427,7 +419,7 @@ describe('Money is Influence: R-3.8.3 (S10)', () => {
         ).toBe(sentence)
 
         const doubled = tableWith((state, id) => {
-            merchant(state, id)
+            firstPawnAs(state, id, 'merchant')
             const rival = rivalOf(state, id)
             rulerOf(state, rival, HOME, true)
         })
@@ -440,7 +432,7 @@ describe('Money is Influence: R-3.8.3 (S10)', () => {
 
     it('R-4.1.1 not where two other players hold the space', () => {
         const { table, playerId } = tableWith((state, id) => {
-            merchant(state, id)
+            firstPawnAs(state, id, 'merchant')
             const [rival, third] = state.players
                 .filter((player) => player.playerId !== id)
                 .map((player) => player.playerId)
@@ -455,7 +447,7 @@ describe('Money is Influence: R-3.8.3 (S10)', () => {
 
     it('R-3.8.3, R-1.1 short of markers, the paid space must be one of those chosen', () => {
         const { table, playerId } = tableWith((state, id) => {
-            merchant(state, id)
+            firstPawnAs(state, id, 'merchant')
             const rival = rivalOf(state, id)
             rulerOf(state, rival, HOME)
             standAt(state, id, SECOND)
@@ -481,7 +473,7 @@ describe('Money is Influence: R-3.8.3 (S10)', () => {
 describe('R-3.8 the offers and preview (S10)', () => {
     it('R-3.8.3 lights the Merchant’s space, not one a plain marker already takes', () => {
         const { table, playerId } = tableWith((state, id) => {
-            merchant(state, id)
+            firstPawnAs(state, id, 'merchant')
             const [rival, third] = state.players
                 .filter((player) => player.playerId !== id)
                 .map((player) => player.playerId)
@@ -512,7 +504,7 @@ describe('R-3.8 the offers and preview (S10)', () => {
 
     it('R-3.8.3 no Money is Influence is lit with no marker to put on top', () => {
         const { table, playerId } = tableWith((state, id) => {
-            merchant(state, id)
+            firstPawnAs(state, id, 'merchant')
             const rival = rivalOf(state, id)
             rulerOf(state, rival, HOME)
             markersLeft(state, id, 0)
@@ -535,7 +527,7 @@ describe('R-3.8 the offers and preview (S10)', () => {
     })
 
     it('R-3.8, R-4.5 the preview gives the press’s roles and ranks and changes nothing', () => {
-        const { table, playerId } = tableWith(merchant)
+        const { table, playerId } = tableWith((state, id) => firstPawnAs(state, id, 'merchant'))
         const before = JSON.stringify(table.state)
         expect(influencePreview(table.hydrated(), playerId)).toEqual({
             placements: [{ spaceId: HOME, role: 'ruler' }],
@@ -581,7 +573,7 @@ describe('R-3.15.1 replayed by Repeat: the x2 on the real Action', () => {
         const table = tableAtPlayingCards(() => ({ cards: ['influence', 'repeat', 'tax'] }), 2)
         const [first, second] = table.order
         table.moveTo((state) => {
-            merchant(state, first)
+            firstPawnAs(state, first, 'merchant')
             state.spaces[HOME].ruler = { playerId: second, subject: false }
             state.getPlayerState(second).influenceSupply -= 1
             return MachineState.PlayingCards
