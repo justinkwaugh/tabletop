@@ -22,7 +22,9 @@ import {
     DeskColumnGap,
     DeskColumnWidth,
     deskColumnBox,
-    deskColumnFoot,
+    DeskColumnFoot,
+    DeskColumnSpacing,
+    DeskZoomRow,
     deskColumnOf,
     deskColumnViewWidth,
     MinColumnRailScale,
@@ -285,13 +287,17 @@ describe('Contract, Desk layout: where the map’s height binds, the standings a
     it('the standings stand one a row while they keep 0.85 of their own size; five seats at 880 px tall stand two a row', () => {
         expect(MinColumnRailScale).toBe(0.85)
         expect(deskColumnOf(wide, 4)).toEqual({ perRow: 1, width: DeskColumnWidth })
-        expect(columnRailScale(wide.height - deskColumnFoot(4), 4, 1)).toBeGreaterThanOrEqual(0.85)
-        expect(columnRailScale(wide.height - deskColumnFoot(5), 5, 1)).toBeLessThan(0.85)
+        expect(columnRailScale(wide.height - DeskColumnFoot, 4, 1)).toBeGreaterThanOrEqual(0.85)
+        expect(columnRailScale(wide.height - DeskColumnFoot, 5, 1)).toBeLessThan(0.85)
         expect(deskColumnOf(wide, 5)).toEqual({
             perRow: 2,
             width: 2 * StandingsStrip.drawing.width + 4
         })
-        expect(columnRailScale(wide.height - deskColumnFoot(5), 5, 2)).toBe(1)
+        expect(columnRailScale(wide.height - DeskColumnFoot, 5, 2)).toBe(1)
+    })
+
+    it('the column’s foot is the zoom row alone, since the scores stand in the seat panels', () => {
+        expect(DeskColumnFoot).toBe(DeskZoomRow + DeskColumnSpacing)
     })
 
     it('a standing is drawn at its own size where the column has room, and smaller to fit, never larger', () => {

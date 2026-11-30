@@ -671,28 +671,22 @@ test.describe('a 1440 px desk', () => {
         await expect(page.locator('[data-guild-view="east"] [data-pick-role="lit"]')).toHaveCount(3)
     })
 
-    test('S84 Contract, Supply and Seat panel: the scores in the zoom row and the seat panels, the leader marked, a score flying to its panel', async ({
+    test('S84 Contract, Supply and Seat panel: the scores stand in the seat panels alone, the leader marked, a score flying to its panel', async ({
         page
     }) => {
         await openFixture(page, 'cards-defend')
         await settled(page)
-        const line = page.getByRole('list', { name: 'Scores' })
+        await expect(page.locator('[data-score-line]')).toHaveCount(0)
+        await expect(page.getByRole('list', { name: 'Scores' })).toHaveCount(0)
         const seats = await page
             .locator('[data-seat-panel]')
             .evaluateAll((all) => all.map((one) => one.getAttribute('data-seat-panel')))
-        const entries = line.getByRole('listitem')
-        await expect(entries).toHaveCount(seats.length)
-        expect(
-            await entries.evaluateAll((all) => all.map((one) => one.getAttribute('data-score-of')))
-        ).toEqual(seats)
-        const lineBox = await boxOf(line)
-        const supply = await boxOf(page.locator('[data-supply-toggle]'))
-        const view = await boxOf(page.locator('[data-board-view]'))
-        expect(lineBox.x).toBeGreaterThan(supply.x + supply.width)
-        expect(lineBox.x + lineBox.width).toBeLessThanOrEqual(view.x + view.width)
-        expect(
-            Math.abs(lineBox.y + lineBox.height / 2 - (supply.y + supply.height / 2))
-        ).toBeLessThan(4)
+        for (const seat of seats) {
+            await expect(page.locator(`[data-seat-panel="${seat}"] [data-seat-score]`)).toHaveText(
+                /^\s*\d+ vp$/
+            )
+        }
+        await expect(page.locator('[data-supply-toggle] ~ *')).toHaveCount(0)
         await expect(page.locator('[data-score-leader]')).toHaveCount(0)
 
         const [seat] = seats
@@ -723,10 +717,7 @@ test.describe('a 1440 px desk', () => {
         expect(Math.abs(landing.x - (target.x + target.width / 2))).toBeLessThan(24)
         expect(Math.abs(landing.y - (target.y + target.height / 2))).toBeLessThan(24)
 
-        const mine = line.locator(`[data-score-of="${seat}"]`)
-        await expect(mine).toHaveAttribute('data-score', '1')
-        await expect(mine).toHaveAttribute('data-leading', '')
-        await expect(page.locator('[data-score-leader]')).toHaveCount(2)
+        await expect(page.locator('[data-score-leader]')).toHaveCount(1)
         await expect(page.locator(`[data-seat-panel="${seat}"] [data-score-leader]`)).toHaveCount(1)
         // The lead is a small star, so the start player leading shows one crown, by its name.
         for (const mark of await page.locator('[data-score-leader] path').all()) {
@@ -736,7 +727,6 @@ test.describe('a 1440 px desk', () => {
             page.locator(`[data-seat-panel="${seat}"] [data-start-player-crown]`)
         ).toHaveCount(1)
         const name = await page.locator(`[data-seat-panel="${seat}"] .name`).textContent()
-        await expect(mine).toHaveAccessibleName(`${name}: 1 vp, leading`)
         await expect(
             page.locator(`[data-seat-panel="${seat}"] [data-open-seat-of]`)
         ).toHaveAccessibleName(`Open ${name}'s seat · 1 vp, leading`)
@@ -976,13 +966,12 @@ test.describe('a 1850 x 880 desk, where the map’s height binds', () => {
                 expect(rail.y).toBeGreaterThanOrEqual(rails[index - 1]!.box.bottom - 0.5)
             }
         }
-        const score = await boxOf(page.locator('[data-score-line]'))
+        await expect(page.locator('[data-score-line]')).toHaveCount(0)
         const key = await boxOf(page.locator('[data-symbol-key-toggle]'))
         const supply = await boxOf(page.locator('[data-supply-toggle]'))
         const zoom = await boxOf(page.getByRole('button', { name: 'Zoom in' }))
-        expect(score.y).toBeGreaterThanOrEqual(rails.at(-1)!.box.bottom - 0.5)
-        expect(key.y).toBeGreaterThanOrEqual(score.y + score.height - 0.5)
-        for (const part of [score, key, supply, zoom]) {
+        expect(key.y).toBeGreaterThanOrEqual(rails.at(-1)!.box.bottom - 0.5)
+        for (const part of [key, supply, zoom]) {
             expect(part.x).toBeGreaterThanOrEqual(box.x - 0.5)
             expect(part.x + part.width).toBeLessThanOrEqual(box.x + box.width + 0.5)
         }
@@ -1015,9 +1004,7 @@ test.describe('a 1850 x 880 desk, where the map’s height binds', () => {
         expect(at('merchant').y).toBeGreaterThanOrEqual(at('alchemist').bottom - 0.5)
         expect(at('farmer').y).toBeGreaterThanOrEqual(at('merchant').bottom - 0.5)
         expect(Math.abs(at('alchemist').width - 170)).toBeLessThan(1)
-        const score = await boxOf(page.locator('[data-score-line]'))
-        expect(score.y).toBeGreaterThanOrEqual(at('farmer').bottom - 0.5)
-        expect(await page.locator('[data-desk-column] [data-score-of]').count()).toBe(5)
+        await expect(page.locator('[data-score-line]')).toHaveCount(0)
         expect(await overflowOf(page)).toEqual({ down: 0, across: 0, side: 0, column: 0 })
     })
 

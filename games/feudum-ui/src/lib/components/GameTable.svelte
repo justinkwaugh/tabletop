@@ -20,7 +20,6 @@
     import BoardCorner from '$lib/components/table/BoardCorner.svelte'
     import DeskColumn from '$lib/components/table/DeskColumn.svelte'
     import Header from '$lib/components/table/Header.svelte'
-    import ScoreLine from '$lib/components/table/ScoreLine.svelte'
     import SeatStrip from '$lib/components/table/SeatStrip.svelte'
     import StatusStrip from '$lib/components/table/StatusStrip.svelte'
     import { setTableLayers } from '$lib/components/table/tableLayersContext.js'
@@ -174,11 +173,6 @@
 
 <svelte:window onkeydowncapture={onEscape} />
 
-{#snippet deskRow()}
-    <!-- Contract, Supply: the desk's zoom row ends with the scores. -->
-    <ScoreLine />
-{/snippet}
-
 {#snippet turnControls()}
     <div class="bg-feudum-surface" data-turn-controls>
         <Header />
@@ -288,10 +282,7 @@
                                         {/if}
                                     {/if}
                                 </div>
-                                <BoardCorner
-                                    row={phone.phone || column ? undefined : deskRow}
-                                    end={column !== undefined}
-                                />
+                                <BoardCorner end={column !== undefined} />
                             {/snippet}
                             {#snippet toolbar()}
                                 <div {@attach watchExpansion}>

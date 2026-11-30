@@ -143,27 +143,6 @@ export function leadersOf(state: HydratedFeudumGameState): ReadonlySet<string> {
     )
 }
 
-export interface ScoreLineSeat {
-    readonly playerId: string
-    readonly name: string
-    readonly score: number
-    readonly leading: boolean
-}
-
-/** Contract, Supply: the desk zoom row's score line, the leader marked. */
-export function scoreLineOf(
-    state: HydratedFeudumGameState,
-    nameOf: (playerId: string) => string
-): readonly ScoreLineSeat[] {
-    const leaders = leadersOf(state)
-    return seatOrder(state).map((playerId) => ({
-        playerId,
-        name: nameOf(playerId),
-        score: state.getPlayerState(playerId).score,
-        leading: leaders.has(playerId)
-    }))
-}
-
 export function scoreWords(score: number, leading: boolean): string {
     return `${score} vp${leading ? ', leading' : ''}`
 }

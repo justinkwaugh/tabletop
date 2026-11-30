@@ -72,14 +72,9 @@ export const DeskColumnWidth = 256
 export const DeskColumnRailGap = 4
 export const DeskZoomRow = 36
 export const DeskColumnSpacing = 6
-export const DeskScoreLineRow = 24
-export const DeskScoreLineFrame = 12
+/** Contract, Desk layout: the zoom row along the column's foot, under the standings. */
+export const DeskColumnFoot = DeskZoomRow + DeskColumnSpacing
 export const MinColumnRailScale = 0.85
-
-export function deskColumnFoot(seats: number): number {
-    const scoreLine = Math.ceil(seats / 2) * DeskScoreLineRow + DeskScoreLineFrame
-    return DeskZoomRow + 2 * DeskColumnSpacing + scoreLine
-}
 
 export function columnRailScale(height: number, seats: number, perRow: 1 | 2): number {
     const rows = GuildIds.length / perRow
@@ -107,7 +102,7 @@ export function deskRestScaleOf(
 
 /** Contract, Desk layout: only the room decides, never the view, so the layout never flips. */
 export function deskColumnOf(room: RectangleDimensions, seats: number): DeskColumn | undefined {
-    const one = columnRailScale(room.height - deskColumnFoot(seats), seats, 1)
+    const one = columnRailScale(room.height - DeskColumnFoot, seats, 1)
     const column: DeskColumn =
         one >= MinColumnRailScale
             ? { perRow: 1, width: DeskColumnWidth }
