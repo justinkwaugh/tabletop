@@ -1,16 +1,27 @@
 import type { BoundingBox, Point } from '@tabletop/common'
-import { CityKind, type CityDefinition, type PrairieMap } from '@tabletop/prairie-railroads'
+import {
+    CityKind,
+    RAILROADS,
+    type CityDefinition,
+    type PrairieMap,
+    type RailroadId
+} from '@tabletop/prairie-railroads'
 
 // The map is drawn on the board's grid: a city sits in its square, at the centre or where its
 // offset puts it.
 export const CELL_WIDTH = 150
 export const CELL_HEIGHT = 120
-// The band of grid numbers along the top, and of letters down the right.
+// The margin of sea along the top, which the grid numbers stand under, and down the east edge of
+// the land.
 export const GRID_BAND = 26
 // The band down the west edge that holds the Western Build boxes.
 export const WEST_BAND = 84
 // The band along the bottom that holds the symbol key.
 export const KEY_BAND = 34
+// The band of sea east of the land that holds the start chips.
+export const EAST_BAND = 80
+// The land's outline stands this far inside the board's bands.
+const LAND_INSET = 4
 
 export const TOWN_RADIUS = 11
 export const CITY_RADIUS = 13
@@ -33,6 +44,18 @@ const CHIP_GAP = 3
 export const TARGET_REACH = 24
 export const WESTERN_TARGET_WIDTH = 56
 export const WESTERN_TARGET_HEIGHT = 48
+// A start chip: a railroad's short name in its colour, beside each start city it may leave.
+export const START_CHIP_WIDTH = 40
+export const START_CHIP_HEIGHT = 17
+const START_CHIP_GAP = 2.5
+// The least room between two start cities' groups of chips, and from the board's top.
+const START_GROUP_GAP = 14
+const START_GROUP_TOP = 12
+// The chips' column, this far into the east band.
+const START_CHIP_INSET = 12
+
+// One railroad's chip at one of the start cities its free first segment may leave.
+export type StartChipLayout = BoundingBox & { railroadId: RailroadId; cityId: string }
 
 export type WesternBoxLayout = BoundingBox & {
     id: string
@@ -79,11 +102,15 @@ export class BoardLayout {
     readonly columns: readonly number[]
     // The columns the board numbers: those holding a town or city, not the start cities' alone.
     readonly numberedColumns: readonly number[]
+    // The land's width, from the west edge to the east margin; the east band lies beyond it.
+    readonly landWidth: number
     readonly width: number
     readonly height: number
     readonly cities: Readonly<Record<string, Point>>
     readonly links: Readonly<Record<string, LinkLayout>>
     readonly westernBoxes: readonly WesternBoxLayout[]
+    // Every start chip, each in the place it keeps whichever others go.
+    readonly startChips: readonly StartChipLayout[]
     // Where each segment's income chip and each box's cost chip go when they are lit.
     readonly incomeChips: Readonly<Record<string, BoundingBox>>
     readonly costChips: Readonly<Record<string, BoundingBox>>
@@ -99,7 +126,8 @@ export class BoardLayout {
         this.numberedColumns = this.columns.filter((column) =>
             growing.some((city) => city.position.column === column)
         )
-        this.width = WEST_BAND + this.columns.length * CELL_WIDTH + GRID_BAND
+        this.landWidth = WEST_BAND + this.columns.length * CELL_WIDTH + GRID_BAND
+        this.width = this.landWidth + EAST_BAND
         this.height = GRID_BAND + this.rows.length * CELL_HEIGHT + KEY_BAND
         this.cities = Object.fromEntries(
             map.cities.map((city) => [
@@ -130,6 +158,7 @@ export class BoardLayout {
             })
         )
         this.westernBoxes = this.placeWesternBoxes()
+        this.startChips = this.placeStartChips()
         this.incomeChips = Object.fromEntries(
             map.links.map((trackLink) => [trackLink.id, this.placeIncomeChip(trackLink.id)])
         )
@@ -180,6 +209,86 @@ export class BoardLayout {
 
     get keyY(): number {
         return this.height - KEY_BAND / 2
+    }
+
+    // The land: straight north, west and south edges, and the Missouri river along the north end
+    // of the east edge. Drawn only; nothing is placed by it.
+    get landOutline(): string {
+        const left = WEST_BAND - LAND_INSET * 2
+        const top = GRID_BAND + LAND_INSET
+        const right = this.landWidth - LAND_INSET
+        const bottom = this.height - KEY_BAND - LAND_INSET
+        return [
+            `M ${left} ${top}`,
+            `L ${right - 10} ${top}`,
+            `C ${right + 10} ${top + 40}, ${right} ${top + 90}, ${right + 12} ${top + 130}`,
+            `C ${right + 22} ${top + 175}, ${right - 6} ${top + 220}, ${right} ${top + 270}`,
+            `L ${right} ${bottom}`,
+            `L ${left} ${bottom}`,
+            'Z'
+        ].join(' ')
+    }
+
+    // The grid's inner lines, between its squares.
+    get gridLines(): { from: Point; to: Point }[] {
+        const left = WEST_BAND
+        const right = this.landWidth - LAND_INSET - 10
+        const top = GRID_BAND + LAND_INSET
+        const bottom = this.height - KEY_BAND - LAND_INSET
+        return [
+            ...this.rows.slice(1).map((_, index) => {
+                const y = GRID_BAND + (index + 1) * CELL_HEIGHT
+                return { from: { x: left, y }, to: { x: right, y } }
+            }),
+            ...this.columns.slice(1).map((_, index) => {
+                const x = WEST_BAND + (index + 1) * CELL_WIDTH
+                return { from: { x, y: top }, to: { x, y: bottom } }
+            })
+        ]
+    }
+
+    // Each start city's chips stand in one column in the east band, level with the city and in
+    // the railroads' order; groups that would touch are pushed apart, evenly, until none do.
+    private placeStartChips(): StartChipLayout[] {
+        const byCity = new Map<string, RailroadId[]>()
+        for (const railroad of RAILROADS) {
+            for (const cityId of this.map.freeFirstBuild(railroad.id).originIds) {
+                byCity.set(cityId, [...(byCity.get(cityId) ?? []), railroad.id])
+            }
+        }
+        const groups = [...byCity]
+            .map(([cityId, railroadIds]) => {
+                const height =
+                    railroadIds.length * START_CHIP_HEIGHT +
+                    (railroadIds.length - 1) * START_CHIP_GAP
+                return { cityId, railroadIds, height, top: this.cities[cityId].y - height / 2 }
+            })
+            .toSorted((a, b) => a.top - b.top)
+        for (let pass = 0; pass < 20; pass++) {
+            for (let index = 1; index < groups.length; index++) {
+                const above = groups[index - 1]
+                const below = groups[index]
+                const over = above.top + above.height + START_GROUP_GAP - below.top
+                if (over > 0) {
+                    above.top -= over / 2
+                    below.top += over / 2
+                }
+            }
+            if (groups.length > 0 && groups[0].top < START_GROUP_TOP) {
+                groups[0].top = START_GROUP_TOP
+            }
+        }
+        const x = this.landWidth + START_CHIP_INSET
+        return groups.flatMap((group) =>
+            group.railroadIds.map((railroadId, index) => ({
+                railroadId,
+                cityId: group.cityId,
+                x,
+                y: group.top + index * (START_CHIP_HEIGHT + START_CHIP_GAP),
+                width: START_CHIP_WIDTH,
+                height: START_CHIP_HEIGHT
+            }))
+        )
     }
 
     // One box per grid row on the west edge, in the row nearest its segment's cube circle; a

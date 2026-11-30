@@ -1,8 +1,6 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { railroadPaneOnRight } from '$lib/utils/tableLayout.svelte.js'
     import PlayerState from './PlayerState.svelte'
-    import RailroadsPanel from './RailroadsPanel.svelte'
 
     const gameSession = getGameSession()
 
@@ -22,9 +20,6 @@
     {#each order as playerId (playerId)}
         <PlayerState {playerId} />
     {/each}
-    {#if !railroadPaneOnRight.current}
-        <RailroadsPanel />
-    {/if}
 </div>
 
 <style>

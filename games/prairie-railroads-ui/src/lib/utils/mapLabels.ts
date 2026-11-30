@@ -10,9 +10,9 @@ import {
     type BoardLayout
 } from './boardLayout.js'
 
-// The platform's sans-serif at 12.5px, semibold, measured generously so estimates never
-// undershoot the glyphs.
-export const NAME_FONT_SIZE = 12.5
+// Libre Baskerville at 10.5px, measured generously so estimates never undershoot the glyphs: its
+// widest names (Ransom, Meade) fill the estimate.
+export const NAME_FONT_SIZE = 10.5
 const NAME_CHAR_WIDTH = 7.4
 const NAME_ASCENT = 10
 const NAME_DESCENT = 3
@@ -128,7 +128,7 @@ export class MapLabels {
         return (
             box.x >= 2 &&
             box.y >= GRID_BAND - 4 &&
-            box.x + box.width <= this.layout.width - GRID_BAND &&
+            box.x + box.width <= this.layout.landWidth - GRID_BAND &&
             box.y + box.height <= this.layout.height - KEY_BAND
         )
     }

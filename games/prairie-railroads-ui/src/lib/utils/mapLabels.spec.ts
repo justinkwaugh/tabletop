@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BoundingBox } from '@tabletop/common'
-import { PRAIRIE_MAP } from '@tabletop/prairie-railroads'
-import { CELL_HEIGHT, CELL_WIDTH, boardLayout, cityReach } from './boardLayout.js'
+import { PRAIRIE_MAP, RAILROADS } from '@tabletop/prairie-railroads'
+import { CELL_HEIGHT, CELL_WIDTH, EAST_BAND, boardLayout, cityReach } from './boardLayout.js'
 import { boxesOverlap, mapLabels, nameBox, segmentCrossesBox } from './mapLabels.js'
 
 const layout = boardLayout(PRAIRIE_MAP)
@@ -117,7 +117,84 @@ describe('the board layout', () => {
     })
 })
 
+describe('the start chips', () => {
+    const chipBoxes = layout.startChips.map((chip) => ({
+        id: `${chip.railroadId} at ${chip.cityId}`,
+        box: chip
+    }))
+
+    it('stand a chip for every railroad at each start city its free first segment may leave', () => {
+        const listed = RAILROADS.flatMap((railroad) =>
+            PRAIRIE_MAP.freeFirstBuild(railroad.id).originIds.map(
+                (cityId) => `${railroad.id} at ${cityId}`
+            )
+        )
+        expect(chipBoxes.map((chip) => chip.id).toSorted()).toEqual(listed.toSorted())
+    })
+
+    it('add a band east of the land to the board, and stand in one column inside it', () => {
+        expect(layout.width).toBe(layout.landWidth + EAST_BAND)
+        expect(new Set(layout.startChips.map((chip) => chip.x)).size).toBe(1)
+        for (const chip of layout.startChips) {
+            expect(chip.x).toBeGreaterThan(layout.landWidth)
+            expect(chip.x + chip.width).toBeLessThan(layout.width)
+        }
+    })
+
+    it('stand level with their start city, in the railroads’ order, each city’s group apart', () => {
+        const cityIds = [...new Set(layout.startChips.map((chip) => chip.cityId))]
+        const groups = cityIds
+            .map((cityId) => {
+                const chips = layout.startChips.filter((chip) => chip.cityId === cityId)
+                const top = Math.min(...chips.map((chip) => chip.y))
+                const bottom = Math.max(...chips.map((chip) => chip.y + chip.height))
+                return { cityId, chips, top, bottom }
+            })
+            .toSorted((a, b) => a.top - b.top)
+        const order = RAILROADS.map((railroad) => railroad.id)
+        for (const group of groups) {
+            const y = layout.cities[group.cityId].y
+            expect(Math.abs((group.top + group.bottom) / 2 - y)).toBeLessThan(CELL_HEIGHT / 4)
+            const listed = group.chips.map((chip) => chip.railroadId)
+            expect(listed).toEqual(order.filter((railroadId) => listed.includes(railroadId)))
+            const ys = group.chips.map((chip) => chip.y)
+            expect(ys).toEqual(ys.toSorted((a, b) => a - b))
+        }
+        const touching = groups
+            .slice(1)
+            .filter((group, index) => group.top - groups[index].bottom < 10)
+            .map((group, index) => `${groups[index].cityId} on ${group.cityId}`)
+        expect(touching).toEqual([])
+    })
+
+    it('stand clear of one another, every name and every icon, and on the board', () => {
+        const overlaps = chipBoxes.flatMap((chip, index) =>
+            chipBoxes
+                .slice(index + 1)
+                .filter((other) => boxesOverlap(chip.box, other.box))
+                .map((other) => `${chip.id} on ${other.id}`)
+        )
+        expect(overlaps).toEqual([])
+        expect(clashes(chipBoxes)).toEqual([])
+        const onIcons = chipBoxes.flatMap((chip) =>
+            PRAIRIE_MAP.cities
+                .filter((city) => boxesOverlap(chip.box, labels.cityIconBox(city.id)))
+                .map((city) => `${chip.id} on ${city.id}`)
+        )
+        expect(onIcons).toEqual([])
+        const outside = layout.startChips.filter(
+            (chip) => chip.y < 0 || chip.y + chip.height > layout.height
+        )
+        expect(outside).toEqual([])
+    })
+})
+
 describe('city names', () => {
+    it('keep to the land, out of the east band', () => {
+        const east = names.filter((name) => name.box.x + name.box.width > layout.landWidth)
+        expect(east.map((name) => name.id)).toEqual([])
+    })
+
     it('names every city', () => {
         expect(names.map((name) => name.id).toSorted()).toEqual(
             PRAIRIE_MAP.cities.map((city) => city.id).toSorted()

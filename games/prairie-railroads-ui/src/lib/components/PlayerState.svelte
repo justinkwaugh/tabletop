@@ -2,8 +2,8 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { ticketView } from '$lib/utils/ledgers.js'
     import { railroadDefinition } from '$lib/utils/railroads.js'
+    import { RAILROAD_STYLE } from '$lib/utils/railroadStyle.js'
     import HandCounts from './HandCounts.svelte'
-    import ShareCertificate from './ShareCertificate.svelte'
 
     let { playerId }: { playerId: string } = $props()
 
@@ -13,140 +13,161 @@
     const ticket = $derived(ticketView(gameSession.shownState, playerId))
 </script>
 
+<!-- Preussische Ostbahn's passbook: a head band in the seat's colour, three figures, then a stamp
+     per railroad held and the hand. -->
 <div
     class="ticket"
     class:acting={ticket.acting}
     style:--seat={gameSession.colors.getPlayerUiColor(playerId)}
 >
-    <div class="band">
+    <div class="band" style:color={gameSession.colors.getPlayerTextColorValue(playerId)}>
         <span class="name">{gameSession.getPlayerName(playerId)}</span>
-        <span class="cash"><small>Cash</small> ${ticket.cash}</span>
+        {#if ticket.acting}<span class="tag">to act</span>{/if}
     </div>
-    {#each ticket.lines as line (line.railroadId)}
-        <div class="line">
-            <span class="certs">
-                {#each Array.from({ length: line.shares }, (_, index) => index) as share (share)}
-                    <ShareCertificate railroadId={line.railroadId} />
-                {/each}
-            </span>
-            <span class="railroad">{railroadDefinition(line.railroadId).shortName}</span>
-            {#if line.amount !== undefined}
-                <span class="leader"></span>
-                <span class="amount">+${line.amount}</span>
+    <div class="body">
+        <div class="figures">
+            <div><small>Cash</small><b>${ticket.cash}</b></div>
+            {#if ticket.outlook.kind === 'paid'}
+                <div><small>Final payoff</small><b>+${ticket.outlook.finalPayoff}</b></div>
+                <div><small>Final score</small><b>${ticket.outlook.finalScore}</b></div>
+            {:else if ticket.outlook.kind === 'playing'}
+                <div>
+                    <small>{ticket.outlook.next.label}</small><b>+${ticket.outlook.next.amount}</b>
+                </div>
+                <div>
+                    <small>If it ended now</small><b class="soft">${ticket.outlook.ifEndedNow}</b>
+                </div>
             {/if}
         </div>
-    {:else}
-        <div class="none-yet">No shares yet</div>
-    {/each}
-    {#if ticket.outlook.kind === 'paid'}
-        <div class="total">
-            <span>Final payoff</span><span>+${ticket.outlook.finalPayoff}</span>
+        <div class="row">
+            <span class="stamps">
+                {#each ticket.lines as line (line.railroadId)}
+                    <span
+                        class="stamp"
+                        style:background={RAILROAD_STYLE[line.railroadId].fill}
+                        style:color={RAILROAD_STYLE[line.railroadId].text}
+                        >{railroadDefinition(line.railroadId).shortName}{#if line.shares > 1}<small
+                                >×{line.shares}</small
+                            >{/if}</span
+                    >
+                {:else}
+                    <span class="none-yet">No shares yet</span>
+                {/each}
+            </span>
+            {#if ticket.outlook.kind !== 'paid'}
+                <HandCounts hand={ticket.hand} />
+            {/if}
         </div>
-        <div class="total"><span>Final score</span><span>${ticket.outlook.finalScore}</span></div>
-    {:else if ticket.outlook.kind === 'called'}
-        <HandCounts hand={ticket.hand} />
-    {:else}
-        <HandCounts hand={ticket.hand} />
-        <div class="total">
-            <span>{ticket.outlook.next.label}</span><span>+${ticket.outlook.next.amount}</span>
-        </div>
-        <div class="fine">If it ended now ${ticket.outlook.ifEndedNow}</div>
-    {/if}
+    </div>
 </div>
 
 <style>
     .ticket {
-        border: 1.5px solid var(--pr-line);
-        border-left: 8px solid var(--seat);
-        border-radius: 5px;
-        background: var(--pr-panel);
-        padding: 6px 9px;
+        overflow: hidden;
+        border-radius: 6px;
+        background: var(--pr-card);
         color: var(--pr-ink);
     }
 
     .ticket.acting {
-        border-color: var(--seat);
-        border-width: 2.5px;
-        border-left-width: 8px;
+        outline: 3px solid var(--seat);
+        outline-offset: 1px;
     }
 
     .band {
         display: flex;
-        align-items: baseline;
+        align-items: center;
         justify-content: space-between;
-        margin-bottom: 4px;
-        padding-bottom: 3px;
-        border-bottom: 1px solid var(--pr-line);
+        padding: 3px 10px;
+        background: var(--seat);
+        font-family: 'Prairie Alegreya', Georgia, serif;
+        font-size: 17px;
+        font-weight: 700;
     }
 
     .name {
         overflow: hidden;
-        font-weight: 800;
-        letter-spacing: 0.06em;
         text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .tag {
+        flex: none;
+        font-family: 'Prairie Baskerville', Georgia, serif;
+        font-size: 11px;
+        font-style: italic;
+        font-weight: 400;
+    }
+
+    .body {
+        padding: 6px 10px 8px;
+    }
+
+    .figures {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        column-gap: 6px;
+    }
+
+    .figures small {
+        display: block;
+        color: var(--pr-muted);
+        font-size: 9.5px;
+        letter-spacing: 0.08em;
+        line-height: 1.3;
         text-transform: uppercase;
-        white-space: nowrap;
     }
 
-    .cash {
-        font-size: 15px;
-        font-weight: 800;
-        white-space: nowrap;
-    }
-
-    .cash small {
-        color: var(--pr-muted);
-        font-size: 11px;
-        font-weight: 500;
-    }
-
-    .line {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        height: 20px;
-        font-size: 12.5px;
-    }
-
-    .certs {
-        display: inline-flex;
-        align-items: center;
-    }
-
-    .railroad {
-        color: var(--pr-muted);
-        font-size: 11px;
-    }
-
-    .leader {
-        flex: 1;
-        border-bottom: 1px dotted var(--pr-track);
-    }
-
-    .amount,
-    .total span:last-child {
+    .figures b {
+        font-family: 'Prairie Alegreya', Georgia, serif;
+        font-size: 20px;
         font-variant-numeric: tabular-nums;
         font-weight: 700;
     }
 
-    .none-yet {
+    .figures b.soft {
         color: var(--pr-muted);
-        font-size: 12px;
-        font-style: italic;
+        font-size: 16px;
     }
 
-    .total {
+    .row {
         display: flex;
+        flex-wrap: wrap;
+        align-items: center;
         justify-content: space-between;
-        padding-top: 3px;
-        border-top: 1px solid var(--pr-line);
-        font-size: 12.5px;
+        gap: 4px;
+        min-height: 22px;
+        margin-top: 5px;
+    }
+
+    .stamps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    .stamp {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 40px;
+        height: 22px;
+        border: 1px solid var(--pr-frame);
+        border-radius: 3px;
+        padding: 0 6px;
+        font-family: 'Prairie Alegreya', Georgia, serif;
+        font-size: 12px;
         font-weight: 700;
     }
 
-    .fine {
-        color: var(--pr-muted);
+    .stamp small {
+        margin-left: 3px;
         font-size: 11px;
-        text-align: right;
+    }
+
+    .none-yet {
+        color: var(--pr-muted);
+        font-size: 12.5px;
+        font-style: italic;
     }
 </style>

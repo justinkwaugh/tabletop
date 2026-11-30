@@ -8,7 +8,6 @@
     import { buildPrices, linkName } from '$lib/utils/build.js'
     import AuctionPanel from './AuctionPanel.svelte'
     import BigShareCertificate from './BigShareCertificate.svelte'
-    import CardFace from './CardFace.svelte'
     import CounterStrip from './CounterStrip.svelte'
     import GameEndPanel from './GameEndPanel.svelte'
     import GrowthResult from './GrowthResult.svelte'
@@ -34,6 +33,17 @@
     const singleOnly = $derived(
         building && state.cardInPlay !== undefined && state.buildsSingleOnly()
     )
+    const turnPlayerId = $derived(state.turnPlayerId())
+    // The card in play and its growth roll follow the prompt, on a line of their own.
+    const showInPlay = $derived(
+        !gameSession.isViewingHistory &&
+            !state.result &&
+            gameSession.canAct &&
+            state.cardInPlay !== undefined &&
+            (machineState === MachineState.ChoosingGrowth ||
+                building ||
+                machineState === MachineState.OfferingStock)
+    )
     const prices = $derived(
         gameSession.buildingRailroad && !gameSession.firstLink
             ? buildPrices(state, gameSession.buildingRailroad, singleOnly)
@@ -43,12 +53,14 @@
 
 {#snippet inPlay()}
     {#if state.cardInPlay}
-        <div class="in-play">
-            <CardFace card={state.cardInPlay} small />
+        <p class="in-play">
+            <SeatName playerId={turnPlayerId} />
+            {state.cardInPlay.drawn ? 'drew' : 'played'}
+            {CARD_LOOK[state.cardInPlay.kind].short}
             {#if growth}
                 <GrowthResult result={growth} />
             {/if}
-        </div>
+        </p>
     {/if}
 {/snippet}
 
@@ -95,7 +107,6 @@
                 {/if}
             </div>
         {:else if machineState === MachineState.ChoosingGrowth}
-            {@render inPlay()}
             <p class="prompt">Choose a city to grow.</p>
             <div class="row">
                 {#each growthChoices as choice (choice.cityId)}
@@ -117,7 +128,6 @@
                 {/each}
             </div>
         {:else if building}
-            {@render inPlay()}
             {#if gameSession.delegating && gameSession.selectedRailroad && gameSession.delegateBuilders.length > 1}
                 <p class="prompt">
                     Who builds for <RailroadBadge railroadId={gameSession.selectedRailroad} />?
@@ -166,20 +176,29 @@
                     </button>
                 </div>
             {:else if gameSession.buildingRailroad}
-                <p class="prompt">
-                    Build for <RailroadBadge railroadId={gameSession.buildingRailroad} />: choose a
-                    lit {gameSession.westernTargets.length > 0 ? 'segment or box' : 'segment'}.
-                </p>
-                {#if prices.length > 0}
-                    <div class="row">
-                        {#each prices as price (price.label)}
-                            <span class="price">{price.label} <b>${price.cost}</b></span>
-                        {/each}
+                <div class="lead">
+                    <BigShareCertificate
+                        railroadId={gameSession.buildingRailroad}
+                        label="Treasury"
+                        note="${state.railroad(gameSession.buildingRailroad).treasury}"
+                    />
+                    <div class="lead-text">
+                        <b class="title"
+                            >Build for {railroadDefinition(gameSession.buildingRailroad)
+                                .shortName}</b
+                        >
+                        <span class="sub"
+                            >Choose a lit {gameSession.westernTargets.length > 0
+                                ? 'segment or box'
+                                : 'segment'}
+                            {#each prices as price (price.label)}
+                                <span class="price">{price.label} <b>${price.cost}</b></span>
+                            {/each}
+                        </span>
                     </div>
-                {/if}
+                </div>
             {/if}
         {:else if machineState === MachineState.OfferingStock}
-            {@render inPlay()}
             <p class="prompt">Choose a share to offer.</p>
             {#if offers.treasury.length > 0}
                 <div class="row">
@@ -213,38 +232,73 @@
         {:else}
             <WaitingView />
         {/if}
+        {#if showInPlay}
+            {@render inPlay()}
+        {/if}
     </div>
 </div>
 
 <style>
     .panel {
         position: relative;
-        min-height: 64px;
-        padding: 12px 14px;
+        min-height: 60px;
+        padding: 8px 12px 7px;
     }
 
     .content {
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 6px;
     }
 
     /* Clear of the counter strip at the top right. */
     .prompt,
-    .in-play {
+    .lead {
         padding-right: 160px;
     }
 
     .prompt {
         margin: 0;
-        font-size: 15px;
-        font-weight: 600;
+        font-family: 'Prairie Alegreya', Georgia, serif;
+        font-size: 18px;
+        font-weight: 700;
     }
 
-    .in-play {
+    .lead {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
+    }
+
+    .lead-text {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.2;
+    }
+
+    .title {
+        font-family: 'Prairie Alegreya', Georgia, serif;
+        font-size: 20px;
+        font-weight: 700;
+    }
+
+    .sub {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+        font-size: 13.5px;
+    }
+
+    /* The card in play and the roll: a muted second line. */
+    .in-play {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 6px;
+        margin: 0;
+        color: var(--pr-muted);
+        font-size: 12.5px;
     }
 
     .row,
@@ -262,7 +316,7 @@
         column-gap: 10px;
         min-width: 116px;
         min-height: 50px;
-        border: 2px dashed var(--pr-gold);
+        border: 2px solid var(--pr-lit);
         border-radius: 8px;
         padding: 6px 12px;
         background: var(--card);
@@ -272,6 +326,7 @@
 
     .card-button b {
         grid-row: 1;
+        font-family: 'Prairie Alegreya', Georgia, serif;
         font-size: 20px;
     }
 
@@ -281,10 +336,11 @@
         border: 1.5px solid var(--pr-ink);
         border-radius: 12px;
         padding: 0 8px;
-        background: var(--pr-panel);
+        background: var(--pr-card);
+        font-family: 'Prairie Alegreya', Georgia, serif;
         font-size: 16px;
         font-style: normal;
-        font-weight: 800;
+        font-weight: 700;
     }
 
     .card-button span {
@@ -296,8 +352,7 @@
 
     .card-button.draw {
         min-width: 96px;
-        border: 2px dashed var(--pr-gold);
-        background: var(--pr-panel);
+        background: var(--pr-chit);
     }
 
     .city-button {
@@ -306,10 +361,10 @@
         align-items: flex-start;
         gap: 2px;
         min-height: 36px;
-        border: 2px dashed var(--pr-gold);
+        border: 2px solid var(--pr-lit);
         border-radius: 7px;
         padding: 4px 10px;
-        background: var(--pr-gold-fill);
+        background: var(--pr-lit-fill);
         color: var(--pr-ink);
     }
 
@@ -327,40 +382,43 @@
         align-items: center;
         gap: 6px;
         min-height: 36px;
-        border: 2px dashed var(--pr-gold);
+        border: 2px solid var(--pr-lit);
         border-radius: 7px;
         padding: 4px 10px;
-        background: var(--pr-gold-fill);
+        background: var(--pr-lit-fill);
         color: var(--pr-ink-soft);
-        font-weight: 600;
+        font-weight: 700;
     }
 
     .seat-button {
-        border: 1.5px solid var(--pr-ink);
-        background: var(--pr-panel);
+        border: 2px solid var(--pr-frame);
+        background: var(--pr-chit);
         color: var(--pr-ink);
     }
 
     .dark-button {
         min-height: 36px;
-        border-radius: 7px;
-        padding: 6px 14px;
-        background: var(--pr-ink);
-        color: var(--pr-panel);
+        border: 2px solid var(--pr-lit);
+        border-radius: 18px;
+        padding: 0 16px;
+        background: var(--pr-lit);
+        color: var(--pr-on-lit);
         font-weight: 700;
     }
 
     .price {
         border: 1px solid var(--pr-line);
-        border-radius: 14px;
-        padding: 2px 10px;
+        border-radius: 10px;
+        padding: 1px 9px;
         background: var(--pr-pill);
         color: var(--pr-ink-soft);
-        font-size: 13px;
+        font-size: 12.5px;
+        white-space: nowrap;
     }
 
     .price b {
         color: var(--pr-ink);
+        font-family: 'Prairie Alegreya', Georgia, serif;
     }
 
     .group {
@@ -382,12 +440,20 @@
         }
 
         .prompt,
-        .in-play {
+        .lead {
             padding-right: 0;
         }
 
         .prompt {
-            font-size: 14px;
+            font-size: 16px;
+        }
+
+        .title {
+            font-size: 16px;
+        }
+
+        .sub {
+            font-size: 12.5px;
         }
 
         .hand {

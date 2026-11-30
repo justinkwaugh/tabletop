@@ -2,7 +2,7 @@
     import type { RailroadId } from '@tabletop/prairie-railroads'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import {
-        CHIP_HEIGHT,
+        CHIP_WIDTH,
         CUBE_RADIUS,
         TARGET_REACH,
         type BoardLayout
@@ -16,7 +16,12 @@
     const gameSession = getGameSession()
 
     // Centred chip text sits on the alphabetic baseline, lowered by a share of its size.
-    const CHIP_FONT_SIZE = 10.5
+    const CHIP_FONT_SIZE = 11
+    // The navy "+$n" pill, centred on its chip's place.
+    const TAG_WIDTH = CHIP_WIDTH
+    const TAG_HEIGHT = 17
+    // Preussische Ostbahn's cube: a rounded square with a dark edge.
+    const CUBE_SIZE = 15
 
     const builtBy: Map<string, RailroadId> = $derived(
         new Map(gameSession.shownState.track.map((built) => [built.linkId, built.railroadId]))
@@ -67,87 +72,139 @@
 
 <g class="track">
     {#each segments as segment (segment.id)}
-        {#if segment.gain !== undefined}
-            <line
-                x1={segment.placed.from.x}
-                y1={segment.placed.from.y}
-                x2={segment.placed.to.x}
-                y2={segment.placed.to.y}
-                stroke="var(--pr-gold-fill)"
-                stroke-width="13"
-                stroke-linecap="round"
-            ></line>
-        {/if}
-    {/each}
-    {#each segments as segment (segment.id)}
         <line
             x1={segment.placed.from.x}
             y1={segment.placed.from.y}
             x2={segment.placed.to.x}
             y2={segment.placed.to.y}
-            stroke={segment.fill ?? 'var(--pr-track)'}
-            stroke-width={segment.fill ? 5 : 2.5}
-            stroke-dasharray={segment.pending ? '7 5' : undefined}
+            stroke="var(--pr-track)"
+            stroke-width="2.2"
         ></line>
     {/each}
+    <!-- Built track: the railroad's colour on a dark casing. -->
     {#each segments as segment (segment.id)}
-        {#if segment.arrow}
-            <polygon points={segment.arrow} fill="var(--pr-ink)"></polygon>
-        {/if}
         {#if segment.fill}
-            <circle
-                cx={segment.placed.cube.x}
-                cy={segment.placed.cube.y}
-                r={CUBE_RADIUS}
+            <line
+                x1={segment.placed.from.x}
+                y1={segment.placed.from.y}
+                x2={segment.placed.to.x}
+                y2={segment.placed.to.y}
+                stroke="var(--pr-frame)"
+                stroke-opacity="0.55"
+                stroke-width="7.4"
+                stroke-linecap="round"
+                stroke-dasharray={segment.pending ? '9 6' : undefined}
+            ></line>
+            <line
+                x1={segment.placed.from.x}
+                y1={segment.placed.from.y}
+                x2={segment.placed.to.x}
+                y2={segment.placed.to.y}
+                stroke={segment.fill}
+                stroke-width="5"
+                stroke-linecap="round"
+                stroke-dasharray={segment.pending ? '9 6' : undefined}
+            ></line>
+        {/if}
+    {/each}
+    <!-- A lit segment: a navy ring with a pale fill along it, short of crowded ends. -->
+    {#each segments as segment (segment.id)}
+        {#if segment.gain !== undefined}
+            {@const reach = segment.placed.reach}
+            {@const short = reach.from.x === reach.to.x && reach.from.y === reach.to.y}
+            {@const from = short ? segment.placed.from : reach.from}
+            {@const to = short ? segment.placed.to : reach.to}
+            <line
+                x1={from.x}
+                y1={from.y}
+                x2={to.x}
+                y2={to.y}
+                stroke="var(--pr-lit)"
+                stroke-width="18"
+                stroke-linecap="round"
+            ></line>
+            <line
+                x1={from.x}
+                y1={from.y}
+                x2={to.x}
+                y2={to.y}
+                stroke="var(--pr-lit-fill)"
+                stroke-width="13"
+                stroke-linecap="round"
+            ></line>
+            <line
+                x1={segment.placed.from.x}
+                y1={segment.placed.from.y}
+                x2={segment.placed.to.x}
+                y2={segment.placed.to.y}
+                stroke="var(--pr-lit)"
+                stroke-width="2.2"
+            ></line>
+        {/if}
+    {/each}
+    {#each segments as segment (segment.id)}
+        {#if segment.fill}
+            <rect
+                x={segment.placed.cube.x - CUBE_SIZE / 2}
+                y={segment.placed.cube.y - CUBE_SIZE / 2}
+                width={CUBE_SIZE}
+                height={CUBE_SIZE}
+                rx={CUBE_SIZE / 7}
                 fill={segment.fill}
-                stroke="var(--pr-panel)"
-                stroke-width="1.5"
-            ></circle>
-            <circle
-                cx={segment.placed.cube.x}
-                cy={segment.placed.cube.y}
-                r={segment.pending ? CUBE_RADIUS + 2.5 : CUBE_RADIUS + 0.8}
-                fill="none"
-                stroke={segment.pending ? 'var(--pr-gold)' : 'var(--pr-ink)'}
-                stroke-width={segment.pending ? 2.4 : 0.8}
-            ></circle>
+                stroke="var(--pr-ink)"
+                stroke-opacity="0.55"
+            ></rect>
+            {#if segment.pending}
+                <circle
+                    cx={segment.placed.cube.x}
+                    cy={segment.placed.cube.y}
+                    r={CUBE_RADIUS + 3.5}
+                    fill="none"
+                    stroke="var(--pr-lit)"
+                    stroke-width="2.4"
+                ></circle>
+            {/if}
         {:else if segment.gain !== undefined}
             <circle
                 cx={segment.placed.cube.x}
                 cy={segment.placed.cube.y}
-                r={CUBE_RADIUS - 0.5}
-                fill="var(--pr-gold-fill)"
-                stroke="var(--pr-gold)"
+                r="5.6"
+                fill="var(--pr-white)"
+                stroke="var(--pr-lit)"
                 stroke-width="2"
-                stroke-dasharray="3 2"
             ></circle>
         {:else}
             <circle
                 cx={segment.placed.cube.x}
                 cy={segment.placed.cube.y}
-                r={CUBE_RADIUS - 1}
-                fill="var(--pr-panel)"
-                stroke="var(--pr-cube)"
-                stroke-width="1.3"
+                r="5.2"
+                fill="var(--pr-spot)"
+                stroke="var(--pr-track)"
+                stroke-width="1.4"
             ></circle>
         {/if}
     {/each}
     {#each segments as segment (segment.id)}
+        {#if segment.arrow}
+            <polygon points={segment.arrow} fill="var(--pr-ink)"></polygon>
+        {/if}
+    {/each}
+    {#each segments as segment (segment.id)}
         {#if segment.gain !== undefined}
+            {@const centre = {
+                x: segment.chip.x + segment.chip.width / 2,
+                y: segment.chip.y + segment.chip.height / 2
+            }}
             <rect
-                x={segment.chip.x}
-                y={segment.chip.y}
-                width={segment.chip.width}
-                height={segment.chip.height}
-                rx={CHIP_HEIGHT / 2}
-                fill="var(--pr-gold)"
+                x={centre.x - TAG_WIDTH / 2}
+                y={centre.y - TAG_HEIGHT / 2}
+                width={TAG_WIDTH}
+                height={TAG_HEIGHT}
+                rx={TAG_HEIGHT / 2}
+                fill="var(--pr-lit)"
             ></rect>
-            <text
-                class="chip"
-                x={segment.chip.x + segment.chip.width / 2}
-                y={segment.chip.y + segment.chip.height / 2}
-                dy={CHIP_FONT_SIZE * 0.35}
-                style:font-size="{CHIP_FONT_SIZE}px">+${segment.gain}</text
+            <text class="chip" x={centre.x} y={centre.y} dy={CHIP_FONT_SIZE * 0.35}
+                >+${segment.gain}</text
             >
         {/if}
     {/each}
@@ -210,8 +267,10 @@
     }
 
     .chip {
-        fill: var(--pr-ink);
-        font-weight: 800;
+        fill: var(--pr-on-lit);
+        font-family: 'Prairie Baskerville', Georgia, serif;
+        font-size: 11px;
+        font-weight: 700;
         text-anchor: middle;
     }
 </style>

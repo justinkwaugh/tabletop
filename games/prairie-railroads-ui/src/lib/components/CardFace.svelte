@@ -39,7 +39,7 @@
         border-radius: 3px;
         padding: 0 4px;
         background: var(--pr-ink);
-        color: var(--pr-panel);
+        color: var(--pr-card);
         font-style: normal;
         font-weight: 700;
     }

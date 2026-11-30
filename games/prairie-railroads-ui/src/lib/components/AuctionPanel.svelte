@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { AuctionKind } from '@tabletop/prairie-railroads'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { auctionTerms } from '$lib/utils/auction.js'
     import { railroadDefinition } from '$lib/utils/railroads.js'
@@ -7,7 +6,6 @@
     import BidStepper from './BidStepper.svelte'
     import BigShareCertificate from './BigShareCertificate.svelte'
     import SeatName from './SeatName.svelte'
-    import Stamp from './Stamp.svelte'
 
     const gameSession = getGameSession()
 
@@ -23,14 +21,11 @@
     )
 </script>
 
+<!-- A compact strip: the certificate, the bids in one row and the stepper inline; the terms and
+     what comes up next on a second line. -->
 {#if view && terms}
     <div class="auction">
-        <div class="table">
-            <span class="heading"
-                >{view.kind === AuctionKind.InitialOffering
-                    ? 'Initial offering'
-                    : 'Offer Stock'}</span
-            >
+        <div class="line">
             <BigShareCertificate railroadId={view.railroadId} />
             <div class="seats">
                 {#each view.seats as seat (seat.playerId)}
@@ -43,50 +38,55 @@
                         style:--seat={gameSession.colors.getPlayerUiColor(seat.playerId)}
                     >
                         <span class="name">{gameSession.getPlayerName(seat.playerId)}</span>
-                        <span class="amount"
-                            >{seat.bid !== undefined ? `$${seat.bid}` : current ? '?' : '—'}</span
+                        <b class="amount"
+                            >{seat.passed
+                                ? 'passed'
+                                : seat.bid !== undefined
+                                  ? `$${seat.bid}`
+                                  : current
+                                    ? '?'
+                                    : '—'}</b
                         >
-                        {#if seat.passed}
-                            <span class="stamp"><Stamp label="Passed" /></span>
-                        {/if}
                     </div>
                 {/each}
             </div>
-        </div>
-        <div class="terms">
-            {#if 'openerId' in terms && terms.openerId}
-                Opened by <SeatName playerId={terms.openerId} /> ·
-            {/if}
-            {#if 'sellerId' in terms && terms.sellerId}
-                Offered by <SeatName playerId={terms.sellerId} /> ·
-            {/if}
-            Minimum bid ${terms.minimum}
-        </div>
-        {#if view.upcomingOfferings.length > 0}
-            <div class="upcoming">
-                <span class="label">Up next</span>
-                {#each view.upcomingOfferings as railroadId (railroadId)}
-                    <span
-                        class="small-cert"
-                        style:background={RAILROAD_STYLE[railroadId].fill}
-                        style:color={RAILROAD_STYLE[railroadId].text}
-                        >{railroadDefinition(railroadId).shortName}</span
+            {#if myBid}
+                <div class="controls">
+                    <BidStepper
+                        minimum={view.smallestBid}
+                        maximum={cash}
+                        onbid={(amount) => gameSession.placeBid(amount)}
+                    />
+                    <button type="button" class="pass" onclick={() => gameSession.passBid()}
+                        >Pass</button
                     >
-                {/each}
-            </div>
-        {/if}
-        {#if myBid}
-            <div class="controls">
-                <BidStepper
-                    minimum={view.smallestBid}
-                    maximum={cash}
-                    onbid={(amount) => gameSession.placeBid(amount)}
-                />
-                <button type="button" class="pass" onclick={() => gameSession.passBid()}
-                    >Pass</button
-                >
-            </div>
-        {/if}
+                </div>
+            {/if}
+        </div>
+        <div class="second">
+            <span class="terms">
+                {#if 'openerId' in terms && terms.openerId}
+                    Opened by <SeatName playerId={terms.openerId} /> ·
+                {/if}
+                {#if 'sellerId' in terms && terms.sellerId}
+                    Offered by <SeatName playerId={terms.sellerId} /> ·
+                {/if}
+                Minimum bid ${terms.minimum}
+            </span>
+            {#if view.upcomingOfferings.length > 0}
+                <span class="upcoming">
+                    <span class="label">Up next</span>
+                    {#each view.upcomingOfferings as railroadId (railroadId)}
+                        <span
+                            class="small-cert"
+                            style:background={RAILROAD_STYLE[railroadId].fill}
+                            style:color={RAILROAD_STYLE[railroadId].text}
+                            >{railroadDefinition(railroadId).shortName}</span
+                        >
+                    {/each}
+                </span>
+            {/if}
+        </div>
     </div>
 {/if}
 
@@ -94,145 +94,129 @@
     .auction {
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 5px;
     }
 
-    .table {
+    /* Clear of the counter strip at the top right. */
+    .line {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 12px 16px;
-        padding-right: 160px;
-    }
-
-    .heading {
-        color: var(--pr-muted);
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        writing-mode: vertical-rl;
-        transform: rotate(180deg);
+        gap: 8px;
+        padding-right: 150px;
     }
 
     .seats {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 6px;
     }
 
     .seat {
-        position: relative;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        width: 84px;
-        height: 62px;
-        border: 1.5px solid var(--pr-line);
-        border-top: 6px solid var(--seat);
-        border-radius: 6px;
-        background: var(--pr-panel);
+        width: 72px;
+        height: 44px;
+        border: 2px solid var(--pr-frame);
+        border-top: 5px solid var(--seat);
+        border-radius: 7px;
+        background: var(--pr-chit);
+        line-height: 1.05;
     }
 
-    /* The bidder to act lifts, outlined in gold. */
+    /* The bidder to act wears the lit navy ring. */
     .seat.current {
-        border: 2.5px solid var(--pr-gold);
-        border-top: 6px solid var(--seat);
-        transform: translateY(-5px);
-        box-shadow: 0 4px 0 var(--pr-gold-fill);
+        border-color: var(--pr-lit);
+        border-top-color: var(--seat);
+        box-shadow: 0 0 0 2px var(--pr-lit);
     }
 
     .name {
+        font-size: 12.5px;
         font-weight: 700;
     }
 
     .amount {
-        font-size: 18px;
+        font-family: 'Prairie Alegreya', Georgia, serif;
+        font-size: 17px;
         font-weight: 700;
     }
 
-    .seat.passed .name,
-    .seat.passed .amount {
-        color: var(--pr-grid);
-    }
-
-    .stamp {
-        position: absolute;
-        top: 34px;
-        left: 8px;
-        background: var(--pr-panel);
-    }
-
-    .terms {
-        color: var(--pr-ink-soft);
-        font-size: 13px;
-    }
-
-    .upcoming {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 6px;
-    }
-
-    .label {
-        margin-right: 4px;
+    /* Dimmed by colour, not opacity, so no group is drawn offscreen. */
+    .seat.passed {
+        border-color: var(--pr-line);
+        border-top-color: var(--seat);
         color: var(--pr-muted);
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
     }
 
-    .small-cert {
-        display: inline-block;
-        width: 46px;
-        height: 24px;
-        outline: 1px solid var(--pr-ink-soft);
-        border: 2px solid var(--pr-panel);
-        font-size: 11px;
-        font-weight: 800;
-        line-height: 20px;
-        text-align: center;
+    .seat.passed .amount {
+        font-family: 'Prairie Baskerville', Georgia, serif;
+        font-size: 12px;
+        font-style: italic;
     }
 
     .controls {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
     }
 
     .pass {
-        min-height: 36px;
-        border: 1.6px solid var(--pr-ink);
-        border-radius: 7px;
-        padding: 6px 12px;
-        background: var(--pr-panel);
-        color: var(--pr-ink);
-        font-weight: 600;
+        min-height: 34px;
+        border: 2px solid var(--pr-lit);
+        border-radius: 17px;
+        padding: 0 16px;
+        background: transparent;
+        color: var(--pr-lit);
+        font-size: 14.5px;
+        font-weight: 700;
+    }
+
+    .second {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 14px;
+        color: var(--pr-muted);
+        font-size: 12.5px;
+    }
+
+    .upcoming {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .small-cert {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 34px;
+        height: 17px;
+        border: 1px solid var(--pr-frame);
+        border-radius: 3px;
+        padding: 0 4px;
+        font-family: 'Prairie Alegreya', Georgia, serif;
+        font-size: 11px;
+        font-weight: 700;
     }
 
     @media (max-width: 639px) {
-        .table {
+        .line {
             padding-right: 0;
             gap: 8px;
         }
 
-        .heading {
-            display: none;
-        }
-
         .seats {
             flex-basis: 100%;
-            gap: 6px;
         }
 
-        .seat,
-        .seat.current {
+        .seat {
             width: 70px;
-            height: 54px;
         }
     }
 </style>

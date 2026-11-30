@@ -50,7 +50,7 @@
         width="22"
         height="22"
         rx="4"
-        fill="var(--pr-panel)"
+        fill="var(--pr-card)"
         stroke="var(--pr-ink)"
         stroke-width="1.6"
     ></rect>

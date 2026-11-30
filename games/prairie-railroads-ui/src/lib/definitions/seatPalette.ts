@@ -1,17 +1,17 @@
 import { Color } from '@tabletop/common'
 import type { PlayerColorPalette } from '@tabletop/frontend-components/definition/gameUiDefinition'
 
-const DarkInk = '#1f2a36'
+const Cream = '#f4efe0'
+const Navy = '#1b2b44'
+const Ink = '#2b2418'
 
-// The seat colours, drawn apart from every railroad, from gold (which marks selectable things)
-// and from the table's greys, so no seat reads as a railroad or as nobody's. The railroads keep
-// the platform's purple and brown, so its Purple seat is drawn lilac and its Brown seat orange;
-// its Gray seat is drawn teal and its White seat lime, which read on the white tickets where
-// grey and white would not.
+// Preussische Ostbahn's seat colours: pink, grey, white, teal (Green) and light blue (Blue). Each
+// is drawn apart from every railroad, from the lit navy and the grown wheat, and from the other
+// seats; the white seat sits on the parchment as it does in Preussische Ostbahn.
 export const PrairieSeatPalette: PlayerColorPalette = {
-    [Color.Pink]: { fill: '#d1457f', text: '#ffffff', contrast: '#ffffff' },
-    [Color.Purple]: { fill: '#e1a3f0', text: DarkInk, contrast: DarkInk },
-    [Color.Brown]: { fill: '#ec7a2c', text: DarkInk, contrast: DarkInk },
-    [Color.Gray]: { fill: '#00a6b8', text: DarkInk, contrast: DarkInk },
-    [Color.White]: { fill: '#94b83a', text: DarkInk, contrast: DarkInk }
+    [Color.Pink]: { fill: '#d9609c', text: Cream, contrast: Cream },
+    [Color.Gray]: { fill: '#6c7884', text: Cream, contrast: Cream },
+    [Color.White]: { fill: '#ffffff', text: Ink, contrast: Ink },
+    [Color.Green]: { fill: '#1f9e94', text: Cream, contrast: Cream },
+    [Color.Blue]: { fill: '#8cc8ef', text: Navy, contrast: Navy }
 }

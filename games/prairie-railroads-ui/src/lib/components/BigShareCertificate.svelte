@@ -5,9 +5,14 @@
 
     let {
         railroadId,
+        note = 'one share',
+        label,
         choice
     }: {
         railroadId: RailroadId
+        // The line under the short name, after its label, which a phone leaves out.
+        note?: string
+        label?: string
         // A certificate to choose: what it is called, the line under it, and the press.
         choice?: { label: string; note: string; onchoose: () => void }
     } = $props()
@@ -24,75 +29,63 @@
         <span class="note">{choice.note}</span>
     </button>
 {:else}
-    <div class="big" style:background={style.fill} style:color={style.text}>
-        <div class="inner">
-            <span class="short">{definition.shortName}</span>
-            <span class="name">{definition.name}</span>
-            <span class="one">One share</span>
-        </div>
+    <div class="cert" style:background={style.fill} style:color={style.text}>
+        <b class="short">{definition.shortName}</b>
+        <small
+            >{#if label}<span class="label">{label}</span>{' '}{/if}{note}</small
+        >
     </div>
 {/if}
 
 <style>
-    .big {
-        flex: none;
-        width: 170px;
-        height: 98px;
-        border-radius: 4px;
-        padding: 5px;
-    }
-
-    .inner {
+    .cert {
         display: flex;
+        flex: none;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        height: 100%;
-        border: 1.5px solid currentColor;
-        text-align: center;
+        width: 92px;
+        height: 44px;
+        border: 1px solid var(--pr-frame);
+        border-radius: 6px;
+        line-height: 1.05;
     }
 
     .short {
-        font-size: 26px;
-        font-weight: 800;
-        letter-spacing: 0.08em;
-        line-height: 1.1;
+        font-family: 'Prairie Alegreya', Georgia, serif;
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
     }
 
-    .name {
-        padding: 0 4px;
-        font-size: 10px;
-    }
-
-    .one {
-        margin-top: 4px;
-        font-size: 10px;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
+    .cert small {
+        font-size: 10.5px;
+        white-space: nowrap;
     }
 
     .choice {
         display: inline-flex;
         flex-direction: column;
         align-items: center;
-        border: 2px dashed var(--pr-gold);
+        border: 2px solid var(--pr-lit);
         border-radius: 6px;
         padding: 4px;
-        background: var(--pr-gold-fill);
+        background: var(--pr-lit-fill);
         color: var(--pr-ink);
         cursor: pointer;
     }
 
     .face {
-        display: block;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         width: 58px;
         height: 34px;
-        outline: 1px solid var(--pr-ink-soft);
-        border: 2px solid var(--pr-panel);
-        font-weight: 800;
+        border: 1px solid var(--pr-frame);
+        border-radius: 4px;
+        font-family: 'Prairie Alegreya', Georgia, serif;
+        font-weight: 700;
         letter-spacing: 0.05em;
-        line-height: 30px;
-        text-align: center;
     }
 
     .note {
@@ -102,17 +95,17 @@
     }
 
     @media (max-width: 639px) {
-        .big {
-            width: 120px;
-            height: 72px;
+        .cert {
+            width: 70px;
+            height: 40px;
         }
 
         .short {
-            font-size: 20px;
+            font-size: 16px;
         }
 
-        .name {
-            font-size: 8px;
+        .label {
+            display: none;
         }
     }
 </style>

@@ -2,6 +2,7 @@
     import { untrack } from 'svelte'
     import type { Attachment } from 'svelte/attachments'
     import {
+        CustomFont,
         ScalingWrapper,
         DefaultTableLayout,
         DefaultTabs,
@@ -21,7 +22,9 @@
     import RailroadsPanel from '$lib/components/RailroadsPanel.svelte'
     import { PrairieGameSession } from '$lib/model/session.svelte'
     import { setGameSession } from '$lib/model/sessionContext.svelte'
-    import { railroadPaneOnRight } from '$lib/utils/tableLayout.svelte.js'
+    import AlegreyaBoldFont from '$lib/fonts/Alegreya-Bold.woff2'
+    import LibreBaskervilleFont from '$lib/fonts/LibreBaskerville.woff2'
+    import LibreBaskervilleItalicFont from '$lib/fonts/LibreBaskerville-Italic.woff2'
 
     let {
         gameSession
@@ -67,27 +70,44 @@
     </div>
 {/snippet}
 
+<!-- Preussische Ostbahn's two faces: Libre Baskerville for text and map names, Alegreya Bold for
+     headings, names and figures. -->
+<CustomFont
+    fontFamily="Prairie Baskerville"
+    url={LibreBaskervilleFont}
+    format="woff2"
+    fontWeight="400 700"
+/>
+<CustomFont
+    fontFamily="Prairie Baskerville"
+    url={LibreBaskervilleItalicFont}
+    format="woff2"
+    fontWeight="400 700"
+    fontStyle="italic"
+/>
+<CustomFont fontFamily="Prairie Alegreya" url={AlegreyaBoldFont} format="woff2" fontWeight="700" />
+
 <div class="prairie-table">
     <DefaultTableLayout>
         {#snippet mobileControlsContent()}
             <HistoryControls
-                enabledColor="text-[var(--pr-ink)]"
-                disabledColor="text-[var(--pr-grid)]"
-                borderClass="border-[var(--pr-ink)] border-b-2"
+                enabledColor="text-[var(--pr-table-ink)]"
+                disabledColor="text-[var(--pr-table-ink-off)]"
+                borderClass="border-[var(--pr-table-ink)] border-b-2"
             />
         {/snippet}
         {#snippet sideContent()}
             <div class="max-sm:hidden">
                 <HistoryControls
-                    enabledColor="text-[var(--pr-ink)]"
-                    disabledColor="text-[var(--pr-grid)]"
-                    borderClass="rounded-lg border-2 border-[var(--pr-ink)]"
+                    enabledColor="text-[var(--pr-table-ink)]"
+                    disabledColor="text-[var(--pr-table-ink-off)]"
+                    borderClass="rounded-lg border-2 border-[var(--pr-table-ink)]"
                 />
             </div>
             <DefaultTabs
                 playersTitle="Players"
-                activeTabClass="py-1 px-3 bg-[var(--pr-ink)] border-2 border-transparent rounded-lg text-[var(--pr-panel)] font-semibold"
-                inactiveTabClass="text-[var(--pr-ink)] py-1 px-3 rounded-lg border-2 border-transparent hover:border-[var(--pr-ink)] font-semibold"
+                activeTabClass="py-1 px-3 bg-[var(--pr-table-ink)] border-2 border-transparent rounded-lg text-[var(--pr-table)] font-semibold"
+                inactiveTabClass="text-[var(--pr-table-ink)] py-1 px-3 rounded-lg border-2 border-transparent hover:border-[var(--pr-table-ink)] font-semibold"
             >
                 {#snippet playersPanel()}
                     <PlayersPanel />
@@ -98,8 +118,8 @@
                 {#snippet chat()}
                     <GameChat
                         timeColor="text-[var(--pr-muted)]"
-                        bgColor="bg-[var(--pr-panel)]"
-                        inputBgColor="bg-[var(--pr-panel)]"
+                        bgColor="bg-[var(--pr-card)]"
+                        inputBgColor="bg-[var(--pr-card)]"
                         inputBorderColor="border-[var(--pr-line)]"
                         borderColor="border-[var(--pr-line)]"
                     />
@@ -111,41 +131,35 @@
                 <div class="shrink-0">
                     <Header />
                 </div>
-                <div class="split">
-                    <div class="play">
-                        <div class="shrink-0">
-                            {@render actionControls()}
-                        </div>
-                        <div class="board-frame">
-                            <ScalingWrapper
-                                justify="center"
-                                controls="top-left"
-                                insetTop={CONTROLS_INSET}
-                                maxScale={2.5}
-                                maxFitScale={1.5}
-                                coverBelowScale={0.5}
-                                renderAtViewScale
-                                expandable
-                            >
-                                <Board />
-                                {#snippet toolbar()}
-                                    <!-- Full screen is a modal dialog, so the turn controls come inside it. -->
-                                    <div {@attach watchExpansion}>
-                                        {#if expanded}
-                                            <div class="fullscreen-controls">
-                                                {@render turnControls()}
-                                            </div>
-                                        {/if}
+                <div class="shrink-0">
+                    {@render actionControls()}
+                </div>
+                <div class="board-frame">
+                    <ScalingWrapper
+                        justify="center"
+                        controls="top-left"
+                        insetTop={CONTROLS_INSET}
+                        maxScale={2.5}
+                        maxFitScale={1.5}
+                        coverBelowScale={0.5}
+                        renderAtViewScale
+                        expandable
+                    >
+                        <Board />
+                        {#snippet toolbar()}
+                            <!-- Full screen is a modal dialog, so the turn controls come inside it. -->
+                            <div {@attach watchExpansion}>
+                                {#if expanded}
+                                    <div class="fullscreen-controls">
+                                        {@render turnControls()}
                                     </div>
-                                {/snippet}
-                            </ScalingWrapper>
-                        </div>
-                    </div>
-                    {#if railroadPaneOnRight.current}
-                        <aside class="ledger-pane" aria-label="Railroads">
-                            <RailroadsPanel />
-                        </aside>
-                    {/if}
+                                {/if}
+                            </div>
+                        {/snippet}
+                    </ScalingWrapper>
+                </div>
+                <div class="ledgers">
+                    <RailroadsPanel />
                 </div>
             </div>
         {/snippet}
@@ -155,14 +169,16 @@
 <style>
     .prairie-table {
         background: var(--pr-table);
-        color: var(--pr-ink);
+        color: var(--pr-table-ink);
+        font-family: 'Prairie Baskerville', Georgia, serif;
     }
 
     .action-area {
         margin: 0 8px;
-        border: 1.5px solid var(--pr-ink);
-        border-radius: 10px;
-        background: var(--pr-panel);
+        border: 2px solid var(--pr-frame);
+        border-radius: 12px;
+        background: var(--pr-card);
+        color: var(--pr-ink);
     }
 
     .table-column {
@@ -172,36 +188,19 @@
         min-height: 0;
     }
 
-    .split {
-        display: flex;
-        flex: 1;
-        gap: 8px;
-        min-height: 0;
-    }
-
-    .play {
-        display: flex;
-        flex: 1;
-        flex-direction: column;
-        min-width: 0;
-        min-height: 0;
-    }
-
     .board-frame {
         position: relative;
         flex: 1;
         min-height: 40dvh;
         overflow: hidden;
-        margin: 8px 8px 0;
-        border-radius: 6px;
-        background: var(--pr-board-frame);
+        margin: 6px 8px 0;
+        border-radius: 8px;
+        background: var(--pr-table);
     }
 
-    .ledger-pane {
+    .ledgers {
         flex: none;
-        width: 300px;
-        overflow-y: auto;
-        padding: 0 8px 8px 0;
+        margin: 6px 8px 8px;
     }
 
     .fullscreen-controls {
@@ -216,6 +215,10 @@
 
         .board-frame {
             margin: 6px 6px 0;
+        }
+
+        .ledgers {
+            margin: 6px 6px 8px;
         }
     }
 </style>

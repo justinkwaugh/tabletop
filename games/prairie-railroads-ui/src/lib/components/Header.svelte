@@ -33,13 +33,12 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        height: 44px;
-        padding: 0 14px;
-        color: var(--pr-ink);
-        font-size: 17px;
-        font-weight: 600;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
+        height: 40px;
+        padding: 0 10px;
+        color: var(--pr-table-ink);
+        font-family: 'Prairie Alegreya', Georgia, serif;
+        font-size: 21px;
+        font-weight: 700;
     }
 
     .turn {
@@ -52,27 +51,26 @@
         min-height: 34px;
         padding: 0 8px;
         border-radius: 8px;
-        color: var(--pr-ink);
+        color: var(--pr-table-ink);
+        font-size: 19px;
         font-weight: 700;
-        letter-spacing: 0.08em;
         text-decoration: underline;
-        text-underline-offset: 3px;
-        text-transform: uppercase;
+        text-underline-offset: 4px;
     }
 
     .undo:hover {
-        background: var(--pr-pill);
+        background: var(--pr-frame);
     }
 
     @media (max-width: 639px) {
         .header {
             height: 36px;
             padding: 0 8px;
-            font-size: 14px;
+            font-size: 18px;
         }
 
         .undo {
-            font-size: 13px;
+            font-size: 17px;
         }
     }
 </style>

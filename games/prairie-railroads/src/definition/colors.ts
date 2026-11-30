@@ -1,4 +1,5 @@
 import { Color } from '@tabletop/common'
 
-// Black, orange, yellow, green, red and blue belong to the railroads.
-export const PrairieColors = [Color.Pink, Color.Purple, Color.Brown, Color.Gray, Color.White]
+// The seat colours of Preussische Ostbahn, whose look the table follows: pink, grey, white, teal
+// (Green) and light blue (Blue). The railroads keep black, blue, purple, green, red and brown.
+export const PrairieColors = [Color.Pink, Color.Gray, Color.White, Color.Green, Color.Blue]

@@ -19,6 +19,11 @@ function lab(hex: string): Rgb {
     return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))]
 }
 
+/** CIE lightness (L*, 0 to 100) of an opaque `#rrggbb` colour. */
+export function lightness(colour: string): number {
+    return lab(colour)[0]
+}
+
 /** CIE76 colour difference (ΔE) of two opaque `#rrggbb` colours. */
 export function colourDifference(a: string, b: string): number {
     const [l1, a1, b1] = lab(a)

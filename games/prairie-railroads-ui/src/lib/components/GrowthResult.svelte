@@ -11,42 +11,43 @@
     const cityName = (cityId: string) => gameSession.gameState.map.city(cityId).name
 </script>
 
-<div class="growth">
-    <span class="dice"><Die value={result.dice[0]} /><Die value={result.dice[1]} /></span>
+<!-- One line: the dice, small, then the city that grew and who gains. -->
+<span class="growth">
+    <span class="dice"
+        ><Die value={result.dice[0]} size={18} /><Die value={result.dice[1]} size={18} /></span
+    >
     {#if result.bothGrown}
-        <span>{cityName(result.bothGrown[0])} and {cityName(result.bothGrown[1])} have grown</span>
+        <span>· {cityName(result.bothGrown[0])} and {cityName(result.bothGrown[1])} have grown</span
+        >
     {/if}
     {#if result.grown}
-        <span class="grew">{cityName(result.grown.cityId)} grew</span>
+        <span class="grew">· {cityName(result.grown.cityId)} grew</span>
         {#each result.grown.gains as gain (gain.railroadId)}
             <span class="gain"><RailroadBadge railroadId={gain.railroadId} /> +${gain.gain}</span>
         {/each}
     {/if}
-</div>
+</span>
 
 <style>
     .growth {
-        display: flex;
+        display: inline-flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 6px 10px;
-        font-size: 15px;
+        gap: 4px 8px;
     }
 
     .dice {
         display: inline-flex;
-        gap: 4px;
+        gap: 3px;
     }
 
     .grew {
-        font-weight: 700;
+        color: var(--pr-ink);
     }
 
     .gain {
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        color: var(--pr-ink-soft);
-        font-size: 13px;
     }
 </style>

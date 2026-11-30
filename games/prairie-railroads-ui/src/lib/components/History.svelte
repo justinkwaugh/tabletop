@@ -124,7 +124,7 @@
         border-left: 5px solid var(--seat);
         border-radius: 8px;
         padding: 6px 10px 8px;
-        background: var(--pr-panel);
+        background: var(--pr-card);
     }
 
     .entry.shown {

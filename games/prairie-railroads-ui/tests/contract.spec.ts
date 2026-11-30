@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
+import { PRAIRIE_MAP } from '@tabletop/prairie-railroads'
+import { mapLabels, nameBox } from '../src/lib/utils/mapLabels.js'
 import {
     actionArea,
     expectNoAnimation,
@@ -162,7 +164,7 @@ test('1. Initial auction', async ({ page }) => {
     await viewAs(page, auction.bidderId)
     const panel = actionArea(page)
     await expect(panel.locator('.auction')).toContainText(auction.railroad)
-    await expect(panel).toContainText('One share')
+    await expect(panel).toContainText('one share')
     await expect(panel.locator('.seat .name')).toHaveText(auction.seats)
     await expect(panel.locator('.seat[aria-current="true"] .name')).toHaveText(auction.bidder)
     await expect(panel.locator('.seat.passed')).toHaveCount(auction.passed)
@@ -183,6 +185,36 @@ test('1. Initial auction', async ({ page }) => {
     await expect(panel.locator('.seat .name')).toHaveText(auction.seats)
     await expect(panel.getByLabel('Bid amount')).toHaveCount(0)
     await expect(panel.getByRole('button', { name: 'Pass', exact: true })).toHaveCount(0)
+})
+
+// Each start chip on the map, as "railroad at city".
+async function startChips(page: Page): Promise<string[]> {
+    return map(page)
+        .locator('.start-chips [data-railroad]')
+        .evaluateAll((elements) =>
+            elements
+                .map(
+                    (element) =>
+                        `${element.getAttribute('data-railroad')} at ${element.getAttribute('data-city')}`
+                )
+                .toSorted()
+        )
+}
+
+test('1. Initial auction: a chip stands for each railroad at each of its start cities', async ({
+    page
+}) => {
+    await openScenario(page, 'Initial auction')
+    const listed = await session(page, (s) =>
+        s.gameState.railroads
+            .flatMap((railroad) =>
+                s.gameState.map
+                    .freeFirstBuild(railroad.id)
+                    .originIds.map((cityId) => `${railroad.id} at ${cityId}`)
+            )
+            .toSorted()
+    )
+    expect(await startChips(page)).toEqual(listed)
 })
 
 test('2. Free first segment', async ({ page }) => {
@@ -282,6 +314,24 @@ test('4. Growth result', async ({ page }) => {
     await viewAs(page, growth.otherId)
     await expect(panel.locator('.growth')).toContainText(`${growth.city} grew`)
     await expect(panel.locator('.growth [role="img"]')).toHaveCount(2)
+})
+
+test('4. Growth result: every grown town and city fills wheat, and no other', async ({ page }) => {
+    await openScenario(page, 'Growth result')
+    const grown = await session(page, (s) => [...s.shownState.grown].toSorted())
+    expect(grown.length).toBeGreaterThan(0)
+    const filled = await map(page)
+        .locator('[data-city]')
+        .evaluateAll((elements) =>
+            elements
+                .filter(
+                    (element) =>
+                        element.querySelector('.place')?.getAttribute('fill') === 'var(--pr-grown)'
+                )
+                .map((element) => element.getAttribute('data-city') ?? '')
+                .toSorted()
+        )
+    expect(filled).toEqual(grown)
 })
 
 test('5. Growth fallback', async ({ page }) => {
@@ -393,6 +443,62 @@ test('7. Build targets', async ({ page }) => {
     await expect(litBoxes(page).first()).toHaveAttribute('aria-label', new RegExp(`\\$${cost}$`))
     await expect(map(page).locator('.western')).toContainText(`$${cost}`)
     await expect(actionArea(page)).toContainText(`Western Build $${cost}`)
+})
+
+test('7. Build targets: a started railroad keeps only its chip where it started', async ({
+    page
+}) => {
+    await openScenario(page, 'Build targets')
+    const expected = await session(page, (s) =>
+        s.gameState.railroads
+            .flatMap((railroad) => {
+                const origins = s.gameState.map.freeFirstBuild(railroad.id).originIds
+                const first = s.gameState.track.find((built) => built.railroadId === railroad.id)
+                if (!first) return origins.map((cityId) => `${railroad.id} at ${cityId}`)
+                const start = s.gameState.map
+                    .link(first.linkId)
+                    .ends.find((end) => origins.includes(end))
+                return [`${railroad.id} at ${start}`]
+            })
+            .toSorted()
+    )
+    expect(expected.length).toBeLessThan(
+        await session(page, (s) =>
+            s.gameState.railroads.reduce(
+                (sum, railroad) =>
+                    sum + s.gameState.map.freeFirstBuild(railroad.id).originIds.length,
+                0
+            )
+        )
+    )
+    expect(await startChips(page)).toEqual(expected)
+    // The chips take no press, so none covers anything that does.
+    await expect(map(page).locator('.start-chips')).toHaveCSS('pointer-events', 'none')
+})
+
+test('7. Build targets: every name drawn fits the room its placement keeps clear', async ({
+    page
+}) => {
+    await openScenario(page, 'Build targets')
+    await page.evaluate(() => document.fonts.ready)
+    const placed = Object.fromEntries(
+        PRAIRIE_MAP.cities.map((city) => [
+            city.name,
+            nameBox(city.name, mapLabels(PRAIRIE_MAP).cityLabels[city.id]).width
+        ])
+    )
+    const drawn = await map(page)
+        .locator('text.name')
+        .evaluateAll((texts) =>
+            texts.map((text) => ({
+                name: text.textContent ?? '',
+                width: text instanceof SVGTextElement ? text.getComputedTextLength() : Infinity
+            }))
+        )
+    expect(drawn).toHaveLength(PRAIRIE_MAP.cities.length)
+    expect(drawn.filter(({ name, width }) => width > placed[name]).map(({ name }) => name)).toEqual(
+        []
+    )
 })
 
 test('7. Build targets: a press lands on a target beyond what it draws', async ({ page }) => {

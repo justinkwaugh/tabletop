@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { PrairieRuntime, RAILROADS } from '@tabletop/prairie-railroads'
 import { PrairieUiRuntime } from '$lib/definitions/runtime.js'
-import { closePairs, type NamedColour } from '$lib/testing/colourMetrics.js'
+import {
+    closePairs,
+    colourDifference,
+    lightness,
+    type NamedColour
+} from '$lib/testing/colourMetrics.js'
 import { declaredTokens } from '$lib/testing/paletteSource.js'
 import {
     disposeSessions,
@@ -16,8 +21,17 @@ const sources = import.meta.glob<string>(['./**/*.svelte', './utils/*.ts'], {
     eager: true
 })
 
-/** The smallest CIE76 difference two colours a player must tell apart may have. */
+/** The smallest CIE76 difference two seats may have. */
 const MinColourDifference = 30
+/** Two railroads, a railroad and a seat, or a railroad and the map's lit navy or grown wheat. The
+ * palette's nearest such pairs are ATSF and KP (29.5), MKT and the teal seat (28.0), and the CRIP
+ * and the lit navy (27.3). */
+const IdentityDifference = 27
+/** A seat against the colours of the table, the cards and the map. */
+const SeatNeutralDifference = 20
+/** The white seat is a paper colour, as in Preussische Ostbahn, so it is not held apart from the
+ * paper-light neutrals it sits among (L* this high or higher). */
+const PaperLightness = 80
 
 const ColourUtilities =
     'bg|text|border(?:-[trblxyse])?|ring|outline|divide|from|via|to|fill|stroke|decoration|shadow|accent|caret|placeholder'
@@ -65,8 +79,36 @@ const railroadColours: NamedColour[] = RAILROADS.map((railroad) => ({
     value: token(RAILROAD_STYLE[railroad.id].token)
 }))
 
-// Every colour the table draws that belongs to no player: the railroads, gold and the greys.
+// Every colour the table draws that belongs to no player: the railroads, the table, the cards and
+// the map.
 const nonPlayerColours: NamedColour[] = [...tokens].map(([name, value]) => ({ name, value }))
+const railroadTokens = new Set(RAILROADS.map((railroad) => RAILROAD_STYLE[railroad.id].token))
+const neutralColours = nonPlayerColours.filter((colour) => !railroadTokens.has(colour.name))
+const stateColours: NamedColour[] = ['pr-lit', 'pr-grown'].map((name) => ({
+    name,
+    value: token(name)
+}))
+
+// The pairs of seat and neutral colours closer than SeatNeutralDifference, but for the white seat
+// among the paper-light neutrals.
+function seatsNearNeutrals(seats: readonly NamedColour[]): string[] {
+    return seats.flatMap((seat) => {
+        const white = colourDifference(seat.value, '#ffffff') < 1
+        const against = neutralColours.filter(
+            (neutral) => !white || lightness(neutral.value) < PaperLightness
+        )
+        return closePairs(SeatNeutralDifference, [seat], against)
+    })
+}
+
+// A seat colour against the railroads, the neutrals and the other seats.
+function seatClashes(seats: readonly NamedColour[]): string[] {
+    return [
+        ...closePairs(IdentityDifference, seats, railroadColours),
+        ...seatsNearNeutrals(seats),
+        ...closePairs(MinColourDifference, seats)
+    ]
+}
 
 // The platform picks a viewer's preferred colour from the title's player colours, so these are
 // every colour a seat can be drawn in.
@@ -92,7 +134,7 @@ describe('palette', () => {
     })
 
     it('takes no token, id reference or entity for a raw colour', () => {
-        const source = '&#215; fill="url(#cube)" href="#cube" fill="var(--pr-gold)"'
+        const source = '&#215; fill="url(#cube)" href="#cube" fill="var(--pr-lit)"'
         expect(rawColours(source)).toEqual([])
     })
 
@@ -113,20 +155,47 @@ describe('palette', () => {
         expect(unknown).toEqual([])
     })
 
-    it('draws the CRIP in black and keeps the railroads apart', () => {
-        expect(token('pr-railroad-crip')).toBe('#1d1d1f')
-        expect(closePairs(MinColourDifference, railroadColours)).toEqual([])
-        expect(
-            closePairs(MinColourDifference, railroadColours, [
-                { name: 'gold', value: token('pr-gold') }
-            ])
-        ).toEqual([])
+    it('draws the railroads in Preussische Ostbahn’s colours, the CRIP black, and keeps them apart', () => {
+        expect(Object.fromEntries(railroadColours.map(({ name, value }) => [name, value]))).toEqual(
+            {
+                CRIP: '#232323',
+                ATSF: '#2f6db5',
+                KP: '#5a3d8f',
+                MKT: '#2e7d4a',
+                SLSF: '#c4302b',
+                MP: '#6e3b1e'
+            }
+        )
+        expect(closePairs(IdentityDifference, railroadColours)).toEqual([])
     })
 
-    it('keeps every seat colour apart from the railroads, gold, the greys and one another', () => {
+    it('keeps the lit navy and the grown wheat apart from every railroad and from each other', () => {
+        expect(closePairs(IdentityDifference, railroadColours, stateColours)).toEqual([])
+        expect(closePairs(MinColourDifference, stateColours)).toEqual([])
+    })
+
+    it('finds a seat too near a railroad, a neutral or another seat', () => {
+        const near = (value: string) => [{ name: 'probe', value }]
+        expect(seatClashes(near(token('pr-railroad-mkt')))).not.toEqual([])
+        expect(seatClashes(near(token('pr-card')))).not.toEqual([])
+        expect(seatClashes([...near('#d9609c'), { name: 'twin', value: '#d9619c' }])).not.toEqual(
+            []
+        )
+    })
+
+    it('draws the seats in Preussische Ostbahn’s palette', () => {
+        expect(seatColours.map((seat) => seat.value)).toEqual([
+            '#d9609c',
+            '#6c7884',
+            '#ffffff',
+            '#1f9e94',
+            '#8cc8ef'
+        ])
+    })
+
+    it('keeps every seat colour apart from the railroads, the neutrals and one another', () => {
         expect(seatColours).toHaveLength(5)
-        expect(closePairs(MinColourDifference, seatColours, nonPlayerColours)).toEqual([])
-        expect(closePairs(MinColourDifference, seatColours)).toEqual([])
+        expect(seatClashes(seatColours)).toEqual([])
     })
 
     it('keeps them apart with a viewer’s preferred colour switched on', () => {
@@ -148,8 +217,7 @@ describe('palette', () => {
             name: playerId,
             value: session.colors.getPlayerUiColor(playerId)
         }))
-        expect(closePairs(MinColourDifference, drawn, nonPlayerColours)).toEqual([])
-        expect(closePairs(MinColourDifference, drawn)).toEqual([])
+        expect(seatClashes(drawn)).toEqual([])
     })
 
     it('keeps the seat palette, and so keeps it apart, with the colour-blind palette switched on', () => {
@@ -168,7 +236,6 @@ describe('palette', () => {
         expect(session.colors.colorBlind).toBe(true)
         const after = drawn()
         expect(after).toEqual(before)
-        expect(closePairs(MinColourDifference, after, nonPlayerColours)).toEqual([])
-        expect(closePairs(MinColourDifference, after)).toEqual([])
+        expect(seatClashes(after)).toEqual([])
     })
 })

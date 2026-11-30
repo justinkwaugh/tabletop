@@ -66,17 +66,20 @@
     .stepper {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
+        gap: 4px;
     }
 
+    /* Round steppers either side of the figure, then the navy Bid pill. */
     .step {
         width: 34px;
         height: 34px;
-        border: 1.6px solid var(--pr-ink);
-        border-radius: 7px;
-        background: var(--pr-panel);
-        color: var(--pr-ink);
-        font-weight: 800;
+        border: 2px solid var(--pr-lit);
+        border-radius: 17px;
+        background: var(--pr-chit);
+        color: var(--pr-lit);
+        font-size: 18px;
+        font-weight: 700;
+        line-height: 1;
     }
 
     .step:disabled {
@@ -88,12 +91,13 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-width: 62px;
+        min-width: 58px;
         height: 34px;
-        border: 1.6px solid var(--pr-ink);
+        border: 1.5px solid var(--pr-line);
         border-radius: 7px;
-        background: var(--pr-panel);
-        font-size: 16px;
+        background: var(--pr-chit);
+        font-family: 'Prairie Alegreya', Georgia, serif;
+        font-size: 20px;
         font-weight: 700;
     }
 
@@ -128,13 +132,16 @@
     }
 
     .bid {
-        min-height: 36px;
-        border: 1.6px solid var(--pr-ink);
-        border-radius: 7px;
-        padding: 6px 12px;
-        background: var(--pr-ink);
-        color: var(--pr-panel);
-        font-weight: 600;
+        min-height: 34px;
+        margin-left: 6px;
+        border: 2px solid var(--pr-lit);
+        border-radius: 17px;
+        padding: 0 16px;
+        background: var(--pr-lit);
+        color: var(--pr-on-lit);
+        font-size: 14.5px;
+        font-weight: 700;
+        white-space: nowrap;
     }
 
     .bid:disabled {

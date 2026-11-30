@@ -8,8 +8,9 @@
 
     const gameSession = getGameSession()
 
-    const CUBE_SIZE = 14
-    const CHIP_FONT_SIZE = 10.5
+    // Preussische Ostbahn's cube, as on a segment.
+    const CUBE_SIZE = 15
+    const CHIP_FONT_SIZE = 11
 
     // The boxes the building railroad may take, each lit with what a Western Build costs now.
     const targets = $derived(new Set(gameSession.westernTargets))
@@ -43,9 +44,9 @@
             y1={centre.y}
             x2={box.leaderTo.x}
             y2={box.leaderTo.y}
-            stroke="var(--pr-cube)"
-            stroke-width="1.3"
-            stroke-dasharray="2 3"
+            stroke="var(--pr-track)"
+            stroke-width="1.4"
+            stroke-dasharray="2 4"
         ></line>
         <text class="row" x={centre.x} y={box.y - 3}>{box.row}</text>
         <rect
@@ -54,10 +55,9 @@
             width={box.width}
             height={box.height}
             rx="3"
-            fill={lit ? 'var(--pr-gold-fill)' : 'var(--pr-panel)'}
-            stroke={lit ? 'var(--pr-gold)' : 'var(--pr-ink)'}
-            stroke-width={lit ? 2.4 : 1.5}
-            stroke-dasharray={lit ? '4 2.5' : undefined}
+            fill={lit ? 'var(--pr-lit-fill)' : 'var(--pr-card)'}
+            stroke={lit ? 'var(--pr-lit)' : 'var(--pr-frame)'}
+            stroke-width={lit ? 3 : 2}
         ></rect>
         {#if railroadId}
             <rect
@@ -65,12 +65,13 @@
                 y={centre.y - CUBE_SIZE / 2}
                 width={CUBE_SIZE}
                 height={CUBE_SIZE}
+                rx={CUBE_SIZE / 7}
                 fill={RAILROAD_STYLE[railroadId].fill}
-                stroke="var(--pr-panel)"
-                stroke-width="1.5"
+                stroke="var(--pr-ink)"
+                stroke-opacity="0.55"
             ></rect>
         {:else}
-            <text class="mark" x={centre.x} y={centre.y} dy={14 * 0.35}>W</text>
+            <text class="mark" x={centre.x} y={centre.y} dy={16 * 0.35}>W</text>
         {/if}
         {#if lit}
             {@const chip = layout.costChips[box.id]}
@@ -80,7 +81,7 @@
                 width={chip.width}
                 height={chip.height}
                 rx={CHIP_HEIGHT / 2}
-                fill="var(--pr-gold)"
+                fill="var(--pr-lit)"
             ></rect>
             <text
                 class="chip"
@@ -131,22 +132,24 @@
     }
 
     .chip {
-        fill: var(--pr-ink);
-        font-weight: 800;
+        fill: var(--pr-on-lit);
+        font-family: 'Prairie Baskerville', Georgia, serif;
+        font-weight: 700;
         text-anchor: middle;
     }
 
     .row {
-        fill: var(--pr-muted);
-        font-size: 10px;
-        font-weight: 700;
+        fill: var(--pr-grid);
+        font-family: 'Prairie Baskerville', Georgia, serif;
+        font-size: 9.5px;
         text-anchor: middle;
     }
 
     .mark {
         fill: var(--pr-ink);
-        font-size: 14px;
-        font-weight: 800;
+        font-family: 'Prairie Alegreya', Georgia, serif;
+        font-size: 16px;
+        font-weight: 700;
         text-anchor: middle;
     }
 </style>

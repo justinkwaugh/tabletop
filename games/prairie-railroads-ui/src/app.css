@@ -27,38 +27,52 @@
     --color-secondary-900: #0c4a6e;
 }
 
-/* Prairie Railroads' palette. Components name these tokens, never a raw colour. The scope plugin
-   in postcss.config.js rewrites `:root` to the title root, `[data-game-ui="prairie-railroads"]`.
-   Gold marks anything selectable, so no railroad is gold or yellow. The CRIP is drawn in black;
-   the other railroads in the title's own colours. */
+/* Prairie Railroads' palette, in the style of Preussische Ostbahn: a navy table, parchment cards
+   with navy borders, cream land on a hatched sea. Components name these tokens, never a raw
+   colour. The scope plugin in postcss.config.js rewrites `:root` to the title root,
+   `[data-game-ui="prairie-railroads"]`. Navy rings mark anything selectable and wheat a grown
+   place, so no railroad is navy, wheat or yellow. */
 :root {
-    --pr-ink: #1f2a36;
-    --pr-ink-soft: #38424d;
-    --pr-muted: #66717d;
-    --pr-line: #c9d0d6;
-    --pr-table: #e7ebee;
-    --pr-panel: #ffffff;
-    --pr-pill: #f3f5f7;
-    --pr-paper: #fbfaf6;
-    --pr-board-frame: #dde2e6;
-    --pr-gold: #e0a000;
-    --pr-gold-fill: #fff4d6;
+    --pr-table: #1b2b44;
+    --pr-table-ink: #efe6cc;
+    --pr-table-ink-off: #4d6a9c;
+    --pr-frame: #0f1a2c;
+    --pr-ink: #2b2418;
+    --pr-ink-soft: #4b4234;
+    --pr-muted: #6f6450;
+    --pr-line: #c9bc98;
+    --pr-row-rule: #e4d9bb;
+    --pr-card: #f8f3e4;
+    --pr-pill: #efe7d2;
+    --pr-chit: #fbf8ef;
+    --pr-white: #ffffff;
+    --pr-lit: #1f3a5f;
+    --pr-lit-fill: #dfe5ea;
+    --pr-on-lit: #f6f1e2;
     --pr-stamp: #b42318;
-    --pr-track: #aab2ba;
-    --pr-cube: #8b949c;
-    --pr-start: #2b3440;
-    --pr-grown: #7d8790;
-    --pr-grid: #9aa3ab;
+    --pr-sea: #c4d3d6;
+    --pr-sea-hatch: #aec1c5;
+    --pr-land: #f7f3e7;
+    --pr-land-edge: #b5ab95;
+    --pr-grid-line: #e7dec6;
+    --pr-grid: #8a7d62;
+    --pr-track: #a39a84;
+    --pr-spot: #fbf8ef;
+    --pr-city-rim: #c4c6c6;
+    --pr-hub: #a9c0c4;
+    --pr-start: #2b2418;
+    --pr-grown: #e6bf4f;
+    --pr-grown-ring: #9c7413;
     --pr-card-ct: #dbe7f5;
     --pr-card-os: #dcefdc;
     --pr-card-pd: #f7e7c2;
-    --pr-on-railroad: #ffffff;
-    --pr-railroad-crip: #1d1d1f;
-    --pr-railroad-atsf: #2563b0;
-    --pr-railroad-kp: #7b4fb3;
-    --pr-railroad-mkt: #2f8a43;
-    --pr-railroad-slsf: #c23b2e;
-    --pr-railroad-mp: #7a4b2a;
+    --pr-on-railroad: #f4efe0;
+    --pr-railroad-crip: #232323;
+    --pr-railroad-atsf: #2f6db5;
+    --pr-railroad-kp: #5a3d8f;
+    --pr-railroad-mkt: #2e7d4a;
+    --pr-railroad-slsf: #c4302b;
+    --pr-railroad-mp: #6e3b1e;
 }
 
 @source "../node_modules/flowbite-svelte/dist";
