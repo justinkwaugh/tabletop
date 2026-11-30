@@ -28,6 +28,7 @@
     const id = $props.id()
     let button: HTMLButtonElement | undefined = $state()
     let panel: HTMLDivElement | undefined = $state()
+    let menu: HTMLDivElement | undefined = $state()
     let open = $state(false)
     let bounds = $state<PopoverNear>({ left: 0, maxHeight: 0 })
     const total = (result: OperatingResult) => result.revenue + (result.subsidy ?? 0)
@@ -43,9 +44,33 @@
         open = event.newState === 'open'
         if (open && button) bounds = popoverBelowOrAbove(button, Width)
     }
+    const items = () => [...(menu?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? [])]
+    // The menu opens on the level shown, as a menu of choices does.
+    function focusChosen(event: ToggleEvent) {
+        if (event.newState !== 'open') return
+        items()[chosen ?? 0]?.focus()
+    }
+    function move(event: KeyboardEvent) {
+        const all = items()
+        const at = all.indexOf(document.activeElement as HTMLElement)
+        const to =
+            event.key === 'ArrowDown'
+                ? (at + 1) % all.length
+                : event.key === 'ArrowUp'
+                  ? (at - 1 + all.length) % all.length
+                  : event.key === 'Home'
+                    ? 0
+                    : event.key === 'End'
+                      ? all.length - 1
+                      : undefined
+        if (to === undefined) return
+        event.preventDefault()
+        all[to]?.focus()
+    }
     function choose(index: number) {
         onChoose(index)
         panel?.hidePopover()
+        button?.focus()
     }
 </script>
 
@@ -56,7 +81,7 @@
     popovertarget={id}
     aria-expanded={open}
     aria-controls={id}
-    aria-haspopup="true"
+    aria-haspopup="menu"
 >
     <span class="heading">{presentation.heading}</span>
     {#if shown}
@@ -77,41 +102,47 @@
     popover="auto"
     bind:this={panel}
     onbeforetoggle={prepare}
+    ontoggle={focusChosen}
     style:left={`${bounds.left}px`}
     style:top={bounds.top === undefined ? 'auto' : `${bounds.top}px`}
     style:bottom={bounds.bottom === undefined ? 'auto' : `${bounds.bottom}px`}
     style:max-height={`${bounds.maxHeight}px`}
     style:width={`min(${Width}px, calc(100vw - 16px))`}
 >
-    <fieldset class="levels">
-        <!-- Names the group for assistive technology; the column heading shows it. -->
-        <legend class="named">{presentation.heading}</legend>
-        <div class="row head" aria-hidden="true">
-            <span></span><span>{presentation.heading}</span><span class="amount">Revenue</span><span
-                class="amount">{capitalized(subsidyName)}</span
-            ><span>Against the best</span>
-        </div>
+    <div class="row head" aria-hidden="true">
+        <span></span><span>{presentation.heading}</span><span class="amount">Revenue</span><span
+            class="amount">{capitalized(subsidyName)}</span
+        ><span>Against the best</span>
+    </div>
+    <div
+        class="levels"
+        role="menu"
+        aria-label={presentation.heading}
+        bind:this={menu}
+        tabindex="-1"
+        onkeydown={move}
+    >
         {#each levels as level, index (index)}
             {@const subsidy = level.result.subsidy ?? 0}
-            <label class="row" class:chosen={index === chosen}>
-                <input
-                    type="radio"
-                    name="subsidy-level-{id}"
-                    checked={index === chosen}
-                    onchange={() => choose(index)}
-                /><span>{presentation.count(subsidy)}</span><span class="amount"
-                    >{money(level.result.revenue)}</span
-                ><span class="amount">{money(subsidy)}</span><span
-                    class="against"
-                    class:costs={total(level.result) < bestTotal}
+            <button
+                class="row"
+                role="menuitemradio"
+                aria-checked={index === chosen}
+                tabindex={index === (chosen ?? 0) ? 0 : -1}
+                onclick={() => choose(index)}
+                ><span class="check" aria-hidden="true">{index === chosen ? '✓' : ''}</span><span
+                    >{presentation.count(subsidy)}</span
+                ><span class="amount">{money(level.result.revenue)}</span><span class="amount"
+                    >{money(subsidy)}</span
+                ><span class="against" class:costs={total(level.result) < bestTotal}
                     >{againstBest(level.result)}{level.exhaustive ? '' : ' (best found)'}</span
-                >
-            </label>
+                ></button
+            >
         {/each}
-        {#if !complete}<small
-                >The search ran out of time; a run paying more {subsidyName} may exist.</small
-            >{/if}
-    </fieldset>
+    </div>
+    {#if !complete}<small
+            >The search ran out of time; a run paying more {subsidyName} may exist.</small
+        >{/if}
 </div>
 
 <style>
@@ -158,34 +189,42 @@
         font-size: 14px;
     }
     .levels {
-        margin: 0;
-        padding: 0;
-        border: 0;
-        font-variant-numeric: tabular-nums;
-    }
-    .named {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
+        display: flex;
+        flex-direction: column;
+        outline: none;
     }
     .row {
         display: grid;
-        grid-template-columns: 20px 44px 1fr 1fr 1.4fr;
+        grid-template-columns: 16px 44px 1fr 1fr 1.4fr;
         align-items: center;
         gap: 6px;
-        padding: 3px 4px;
+        width: 100%;
+        padding: 4px;
+        border: 0;
         border-radius: 4px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-variant-numeric: tabular-nums;
         line-height: 18px;
+        text-align: left;
         cursor: pointer;
     }
-    .row:hover {
-        background: var(--rail-hover, #463e350c);
+    .levels .row:hover,
+    .levels .row:focus-visible {
+        background: var(--rail-hover, #463e351f);
+        outline: none;
     }
-    .row.chosen {
+    .levels .row:focus-visible {
+        box-shadow: inset 0 0 0 1px var(--rail-focus, #b8cddd);
+    }
+    .row[aria-checked='true'] {
         background: var(--rail-selected, #463e351a);
+        font-weight: 600;
+    }
+    .check {
+        color: var(--rail-text, #e3e9ef);
+        text-align: center;
     }
     .head {
         padding-top: 0;
@@ -207,17 +246,10 @@
     }
     .levels .against {
         padding-left: 8px;
+        font-weight: 400;
     }
     .against.costs {
         color: var(--rail-warning, #9b4a2f);
-    }
-    input {
-        margin: 0;
-        accent-color: var(--rail-solid, #443e35);
-    }
-    input:focus-visible {
-        outline: 2px solid #bd865e;
-        outline-offset: 2px;
     }
     small {
         display: block;
