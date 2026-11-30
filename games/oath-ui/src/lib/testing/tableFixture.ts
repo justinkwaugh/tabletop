@@ -278,6 +278,8 @@ export type TableName =
     | 'askInquisitorTiles'
     | 'askInquisitorTilesTwo'
     | 'askInquisitorTilesNone'
+    | 'conspiracyLongNames'
+    | 'conspiracyLongNamesShort'
     | 'campaignTwoDefenders'
     | 'heldAttack'
     | 'heldAttackKept'
@@ -4498,8 +4500,14 @@ type TakeEntry = 'facedown' | 'search' | 'inquisitor'
  * Darkest Secret (3 secrets). Scene `two`: Ann, the Chancellor, stands there too with advisers
  * matching two of Dana's, holding the Brass Horse. Scene `none`: Dana's second adviser is a Hearth
  * card, so only one matches Rhys's, and Ann stands there matching two but holding nothing.
+ * Prizes `long`: Rhys holds the Dragonskin Drum, the Cursed Cauldron and the People's Favor
+ * instead, names too wide for one line of a tile; `longShort` adds the Ivory Eye, a short one.
  */
-function conspiracyTilesTable(scene: 'one' | 'two' | 'none', entry: TakeEntry): PlayedTable {
+function conspiracyTilesTable(
+    scene: 'one' | 'two' | 'none',
+    entry: TakeEntry,
+    prizes: 'standard' | 'long' | 'longShort' = 'standard'
+): PlayedTable {
     const [home] = mapSlotsFor(Region.Cradle)
     const none = scene === 'none'
     const conspiracy = { cardId: 'vision.conspiracy', faceUp: false }
@@ -4523,7 +4531,14 @@ function conspiracyTilesTable(scene: 'one' | 'two' | 'none', entry: TakeEntry): 
                 playerId: 'rhys',
                 color: Color.Blue,
                 siteId: home,
-                relicIds: ['relic.grand-scepter'],
+                relicIds:
+                    prizes === 'standard'
+                        ? ['relic.grand-scepter']
+                        : [
+                              'relic.dragonskin-drum',
+                              'relic.cursed-cauldron',
+                              ...(prizes === 'longShort' ? ['relic.ivory-eye'] : [])
+                          ],
                 advisers: [
                     ...(entry === 'inquisitor' ? [conspiracy] : []),
                     faceup('denizen.nomad.lancers'),
@@ -4554,7 +4569,9 @@ function conspiracyTilesTable(scene: 'one' | 'two' | 'none', entry: TakeEntry): 
             siteCards: fixtureSitesOnTheBoard(),
             denizensBySite: { [home]: [] },
             banners: testBanners(
-                { [Banner.PeoplesFavor]: 'rhys', [Banner.DarkestSecret]: 'rhys' },
+                prizes === 'standard'
+                    ? { [Banner.PeoplesFavor]: 'rhys', [Banner.DarkestSecret]: 'rhys' }
+                    : { [Banner.PeoplesFavor]: 'rhys' },
                 3
             ),
             ...(entry === 'inquisitor'
@@ -6000,6 +6017,8 @@ const TABLES: Record<TableName, () => PlayedTable | Promise<PlayedTable>> = {
     askInquisitorTiles: () => conspiracyTilesTable('one', 'inquisitor'),
     askInquisitorTilesTwo: () => conspiracyTilesTable('two', 'inquisitor'),
     askInquisitorTilesNone: () => conspiracyTilesTable('none', 'inquisitor'),
+    conspiracyLongNames: () => conspiracyTilesTable('one', 'facedown', 'long'),
+    conspiracyLongNamesShort: () => conspiracyTilesTable('one', 'facedown', 'longShort'),
     searchPlayTo: searchPlayToTable,
     // R-5.1.4.I, Crop Rotation — Dana searched with Crop Rotation at the full Plains, holding the People's Favor.
     searchFullSite: () => searchFullSiteTable(),

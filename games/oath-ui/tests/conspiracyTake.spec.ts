@@ -461,3 +461,110 @@ test.describe('the facedown play’s take step', () => {
         await expect(consequence(page).locator('img[alt="secrets"]')).toHaveCount(1)
     })
 })
+
+/** Each prize tile against its name's lines and its picture, read from the screen. */
+async function tileLayout(page: Page) {
+    return tiles(page).evaluateAll((buttons) =>
+        buttons.map((tile) => {
+            const box = tile.getBoundingClientRect()
+            const range = document.createRange()
+            range.selectNodeContents(tile.querySelector(':scope > span:last-child') ?? tile)
+            const text = range.getBoundingClientRect()
+            const lines = new Set(
+                [...range.getClientRects()]
+                    .filter((rect) => rect.width > 0)
+                    .map((rect) => Math.round(rect.top))
+            ).size
+            const picture = tile.querySelector('img')?.parentElement?.getBoundingClientRect()
+            return {
+                label: tile.getAttribute('aria-label') ?? '',
+                top: Math.round(box.top),
+                height: box.height,
+                pictureTop: picture?.top ?? Number.NaN,
+                lines,
+                inside:
+                    text.left >= box.left - 0.5 &&
+                    text.right <= box.right + 0.5 &&
+                    text.bottom <= box.bottom + 0.5
+            }
+        })
+    )
+}
+
+/**
+ * Every name inside its tile in at most two lines, and in each row of tiles one height with the
+ * pictures' tops level.
+ */
+async function expectNamesFit(page: Page) {
+    const layout = await tileLayout(page)
+    expect(layout.length).toBeGreaterThan(0)
+    for (const tile of layout) {
+        expect(tile.inside, `${tile.label} inside its tile`).toBe(true)
+        expect(tile.lines, `${tile.label} lines`).toBeGreaterThanOrEqual(1)
+        expect(tile.lines, `${tile.label} lines`).toBeLessThanOrEqual(2)
+    }
+    for (const top of new Set(layout.map((tile) => tile.top))) {
+        const row = layout.filter((tile) => tile.top === top)
+        for (const tile of row) {
+            expect(tile.height, `${tile.label} height`).toBeCloseTo(row[0].height, 0)
+            expect(tile.pictureTop, `${tile.label} picture top`).toBeCloseTo(row[0].pictureTop, 0)
+        }
+    }
+    return layout
+}
+
+const linesOf = (layout: Awaited<ReturnType<typeof tileLayout>>, label: string) =>
+    layout.find((tile) => tile.label === label)?.lines
+
+/** R-5.1.4.IV — Dana's facedown Conspiracy played, Rhys holding prizes with long names. */
+async function openLongNames(
+    page: Page,
+    table: 'conspiracyLongNames' | 'conspiracyLongNamesShort'
+) {
+    await page.goto('/')
+    await call(page, 'open', table)
+    await button(page, 'Adviser').click()
+    await button(page, 'Play it: Conspiracy').click()
+    await expect(heading(page)).toBeVisible()
+}
+
+for (const { name, tag, viewport } of SIZES) {
+    test.describe(`long names in the take tiles on a ${name} (${tag})`, () => {
+        test.use({ viewport })
+
+        test('the Dragonskin Drum, the Cursed Cauldron and the People’s Favor: each name wraps inside its tile in at most two lines, the row one height, the pictures level, a ringed tile too', async ({
+            page
+        }) => {
+            await openLongNames(page, 'conspiracyLongNames')
+            await expect(tiles(page)).toHaveCount(3)
+            let layout = await expectNamesFit(page)
+            expect(linesOf(layout, 'Dragonskin Drum')).toBe(2)
+            expect(linesOf(layout, 'Cursed Cauldron')).toBe(2)
+            await shot(page, `long-names-${tag}`)
+
+            // A ringed tile's name still fits.
+            await tile(page, 'Dragonskin Drum').click()
+            await expect(tile(page, 'Dragonskin Drum')).toHaveAttribute('aria-pressed', 'true')
+            layout = await expectNamesFit(page)
+            expect(linesOf(layout, 'Dragonskin Drum')).toBe(2)
+            await tile(page, 'People’s Favor').click()
+            await expect(consequence(page)).toBeVisible()
+            await expectNamesFit(page)
+            await shot(page, `long-names-ringed-${tag}`)
+        })
+
+        test('a short name, the Ivory Eye, stays on one line beside the long ones, each row one height', async ({
+            page
+        }) => {
+            await openLongNames(page, 'conspiracyLongNamesShort')
+            await expect(tiles(page)).toHaveCount(4)
+            const layout = await expectNamesFit(page)
+            expect(linesOf(layout, 'Ivory Eye')).toBe(1)
+            expect(linesOf(layout, 'Dragonskin Drum')).toBe(2)
+            await expect(
+                grid(page).getByRole('button', { name: 'Enlarge Ivory Eye', exact: true })
+            ).toBeVisible()
+            await shot(page, `long-and-short-names-${tag}`)
+        })
+    })
+}
