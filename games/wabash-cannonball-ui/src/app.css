@@ -29,8 +29,9 @@
 
 /* Wabash Cannonball's palette. Components name these tokens, never a raw colour. The scope plugin
    in postcss.config.js rewrites `:root` to the title root, `[data-game-ui="wabash-cannonball"]`.
-   Gold marks anything selectable. The development cube's purple is kept apart from every seat
-   colour, and the purple seat is drawn lilac. */
+   Gold marks anything selectable; on the map a ring's gold dashes run over an ink line, so the
+   gold coins never read as selectable. The development cube's purple is kept apart from every
+   seat colour, and the purple seat is drawn lilac. */
 :root {
     --wc-ink: #1f2a36;
     --wc-ink-soft: #38424d;
@@ -39,25 +40,16 @@
     --wc-table: #e7ebee;
     --wc-panel: #ffffff;
     --wc-pill: #f3f5f7;
-    --wc-paper: #f7f6f1;
     --wc-board-frame: #dde2e6;
     --wc-disabled: #9aa3ab;
     --wc-disabled-fill: #f2f4f5;
-    --wc-hex-line: #9aa3ab;
-    --wc-hex-letter: #6b7680;
     --wc-hex-figure: #7c858d;
-    --wc-hex-divider: #b7bec4;
-    --wc-farm: #efe8d2;
-    --wc-timber: #d5e3cc;
-    --wc-mine: #d3dbe6;
-    --wc-city: #ffffff;
-    --wc-industrial: #e6ddd3;
-    --wc-chicago: #e4e4e4;
     --wc-gold: #e0a000;
     --wc-gold-fill: #fff4d6;
     --wc-stamp: #8a1c12;
     --wc-tan: #c8a97e;
     --wc-development: #7a1fa2;
+    --wc-on-development: #ffffff;
     --wc-on-railroad: #ffffff;
     --wc-on-co: #1f2a36;
     --wc-railroad-pa: #c62828;
@@ -65,14 +57,38 @@
     --wc-railroad-nyc: #2e7d32;
     --wc-railroad-co: #f5d30f;
     --wc-railroad-wabash: #1b1b1b;
-    --wc-start-pa: #efc2c2;
-    --wc-start-bo: #c0cde6;
-    --wc-start-nyc: #c4dac5;
-    --wc-start-co: #fcf2bb;
+    /* The map. Each kind is a flat fill; farms are edged darker, every other hex in cream. */
+    --wc-cream: #f7f3e7;
+    --wc-farm-edge: #b5ab95;
+    --wc-hex-edge: #f8f4ea;
+    --wc-timber: #d5dcbc;
+    --wc-mine: #e0c9b2;
+    /* Cities: a thin grey rim round a cream centre; Chicago blue-grey. Its rim is greyed, and the
+       frame below too, to stay ΔE 30 from the teal seat. */
+    --wc-city: #c4c6c6;
+    --wc-city-rim: #a3a7a7;
+    --wc-chicago: #a9c0c4;
+    --wc-chicago-rim: #8e9797;
+    /* Industrial cities: tan with a diagonal hatch, drawn solid and kept clear of the brown seat. */
+    --wc-industrial: #c9b9a0;
+    --wc-industrial-hatch: #b19b84;
+    /* Start cities: a rim in the railroad's colour round a tint of it, edged darker. */
+    --wc-start-pa: #de978b;
+    --wc-start-bo: #98a7c0;
+    --wc-start-nyc: #9eba8f;
+    --wc-start-co: #f2df80;
+    --wc-start-edge-pa: #8b1c1c;
+    --wc-start-edge-bo: #163776;
+    --wc-start-edge-nyc: #205823;
+    --wc-start-edge-co: #b2940d;
     /* The ground: a hatched sea and a frame. */
     --wc-sea: #c4d3d6;
     --wc-sea-hatch: #aec1c5;
     --wc-frame: #9ca5a9;
+    /* Marks: a gold coin per dollar, white value cubes edged dark, timber's payment. */
+    --wc-coin: #e2b33c;
+    --wc-value-edge: #5c574d;
+    --wc-timber-pay: #a68308;
 }
 
 @source "../node_modules/flowbite-svelte/dist";

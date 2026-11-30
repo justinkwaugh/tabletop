@@ -1,48 +1,130 @@
 import { describe, expect, it } from 'vitest'
-import { DETROIT, PITTSBURGH, RailroadId, mapHex } from '@tabletop/wabash-cannonball'
+import {
+    CHICAGO,
+    DETROIT,
+    FORT_WAYNE,
+    PITTSBURGH,
+    RailroadId,
+    WHEELING,
+    mapHex,
+    type HexId,
+    type IndustrialCity
+} from '@tabletop/wabash-cannonball'
 import { edited, hydrated, openedTable } from '$lib/testing/sessionHarness.js'
-import { developTag, hexFigures } from './mapLabels.js'
+import { ValueMark, coinCount, developTag, hexCubes, valueRow } from './mapLabels.js'
 
-describe('hex figures', () => {
-    it('prints a farm’s, timber’s or mine’s cost', () => {
-        const state = hydrated(openedTable())
-        expect(hexFigures(state, mapHex('c00r03'))).toEqual({ cost: 1, incomes: [] })
+// One hex of each plain kind, by its printed place: a $1 farm, a $1 timber and a $4 mine.
+const FARM: HexId = 'c00r03'
+const TIMBER: HexId = 'c09r02'
+const MINE: HexId = 'c10r06'
+
+function rowAt(hexId: HexId, developed = false) {
+    const table = developed
+        ? edited(openedTable(), (state) => {
+              state.developed.push(hexId)
+          })
+        : openedTable()
+    return valueRow(hydrated(table), mapHex(hexId))
+}
+
+function industryAt(city: IndustrialCity, box: number) {
+    const table = edited(openedTable(), (state) => {
+        state.industry[city] = box
+    })
+    return valueRow(hydrated(table), mapHex(city))
+}
+
+describe('coins', () => {
+    it('gives every hex one coin per printed dollar, $1 farms included', () => {
+        expect(coinCount(mapHex(FARM))).toBe(1)
+        expect(coinCount(mapHex(TIMBER))).toBe(1)
+        expect(coinCount(mapHex(MINE))).toBe(4)
+        expect(coinCount(mapHex('cleveland'))).toBe(1)
+        expect(coinCount(mapHex(PITTSBURGH))).toBe(4)
+        expect(coinCount(mapHex(CHICAGO))).toBe(3)
     })
 
-    it('prints a city’s cost, then its income and developed income with the one it pays now', () => {
-        const table = openedTable()
-        expect(hexFigures(hydrated(table), mapHex('cleveland'))).toEqual({
-            cost: 1,
-            incomes: [
-                { value: 2, now: true },
-                { value: 4, now: false }
-            ]
-        })
-        const developed = edited(table, (state) => {
-            state.developed.push('cleveland')
-        })
-        expect(hexFigures(hydrated(developed), mapHex('cleveland'))?.incomes).toEqual([
-            { value: 2, now: false },
-            { value: 4, now: true }
+    it('gives a start city none', () => {
+        expect(coinCount(mapHex('new-york'))).toBe(0)
+    })
+})
+
+describe('value row', () => {
+    it('shows a city’s value now in a white cube and what development gives in a purple cube', () => {
+        expect(rowAt('cleveland')).toEqual([
+            { mark: ValueMark.Current, value: 2 },
+            { mark: ValueMark.Development, value: 4 }
         ])
     })
 
-    it('prints an industrial city’s cost and the income its track gives now', () => {
-        const table = edited(openedTable(), (state) => {
-            state.industry[PITTSBURGH] = 1
-        })
-        expect(hexFigures(hydrated(table), mapHex(PITTSBURGH))).toEqual({
-            cost: 4,
-            incomes: [{ value: 6, now: true }]
-        })
-        expect(hexFigures(hydrated(table), mapHex(DETROIT))).toEqual({
-            cost: 1,
-            incomes: [{ value: 1, now: true }]
-        })
+    it('shows a developed city by its purple cube alone', () => {
+        expect(rowAt('cleveland', true)).toEqual([{ mark: ValueMark.Development, value: 4 }])
     })
 
-    it('prints nothing on a start city', () => {
-        expect(hexFigures(hydrated(openedTable()), mapHex('new-york'))).toBeUndefined()
+    it('shows Fort Wayne as a city, developed or not', () => {
+        expect(rowAt(FORT_WAYNE)).toEqual([
+            { mark: ValueMark.Current, value: 1 },
+            { mark: ValueMark.Development, value: 3 }
+        ])
+        expect(rowAt(FORT_WAYNE, true)).toEqual([{ mark: ValueMark.Development, value: 3 }])
+    })
+
+    it('shows a mine as [1] then [3], and the purple cube alone once developed', () => {
+        expect(rowAt(MINE)).toEqual([
+            { mark: ValueMark.Current, value: 1 },
+            { mark: ValueMark.Development, value: 3 }
+        ])
+        expect(rowAt(MINE, true)).toEqual([{ mark: ValueMark.Development, value: 3 }])
+    })
+
+    it('shows a timber as a blank purple cube then $2, and the purple cube alone once developed', () => {
+        expect(rowAt(TIMBER)).toEqual([
+            { mark: ValueMark.Development },
+            { mark: ValueMark.Payment, value: 2 }
+        ])
+        expect(rowAt(TIMBER, true)).toEqual([{ mark: ValueMark.Development }])
+    })
+
+    it('shows Chicago’s value in a white cube', () => {
+        expect(rowAt(CHICAGO)).toEqual([{ mark: ValueMark.Current, value: 7 }])
+    })
+
+    it('shows an industrial city’s value from its marker: the first box, a middle box and the last', () => {
+        expect(industryAt(WHEELING, 0)).toEqual([{ mark: ValueMark.Current, value: 3 }])
+        expect(industryAt(WHEELING, 1)).toEqual([{ mark: ValueMark.Current, value: 4 }])
+        expect(industryAt(WHEELING, 3)).toEqual([{ mark: ValueMark.Current, value: 6 }])
+        expect(industryAt(PITTSBURGH, 1)).toEqual([{ mark: ValueMark.Current, value: 6 }])
+        expect(industryAt(PITTSBURGH, 2)).toEqual([{ mark: ValueMark.Current, value: 8 }])
+        expect(industryAt(DETROIT, 7)).toEqual([{ mark: ValueMark.Current, value: 8 }])
+    })
+
+    it('shows nothing on a farm or a start city', () => {
+        expect(rowAt(FARM)).toEqual([])
+        expect(rowAt('new-york')).toEqual([])
+    })
+})
+
+describe('railroad cubes', () => {
+    it('shows a cube for each railroad in a hex, in the railroads’ order', () => {
+        const table = edited(openedTable(), (state) => {
+            for (const railroad of state.railroads) {
+                if (railroad.id === RailroadId.NYC || railroad.id === RailroadId.PA) {
+                    railroad.track.push('cleveland')
+                }
+            }
+        })
+        expect(hexCubes(hydrated(table), mapHex('cleveland'))).toEqual([
+            RailroadId.PA,
+            RailroadId.NYC
+        ])
+    })
+
+    it('shows no cube in a start city: its rim is its railroad’s colour', () => {
+        const state = hydrated(openedTable())
+        expect(state.railroads.find((railroad) => railroad.id === RailroadId.NYC)?.track).toContain(
+            'new-york'
+        )
+        expect(hexCubes(state, mapHex('new-york'))).toEqual([])
     })
 })
 

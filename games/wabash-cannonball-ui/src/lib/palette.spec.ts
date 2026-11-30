@@ -136,11 +136,71 @@ describe('palette', () => {
         expect(closePairs(MinColourDifference, development, seatColours)).toEqual([])
     })
 
+    it('draws the map in its palette: kinds, rims, hatches, sea, frame, coins and value cubes', () => {
+        const names = [
+            'wc-cream',
+            'wc-farm-edge',
+            'wc-hex-edge',
+            'wc-timber',
+            'wc-mine',
+            'wc-city',
+            'wc-city-rim',
+            'wc-chicago',
+            'wc-chicago-rim',
+            'wc-industrial',
+            'wc-industrial-hatch',
+            'wc-sea',
+            'wc-sea-hatch',
+            'wc-frame',
+            'wc-coin',
+            'wc-value-edge',
+            'wc-timber-pay',
+            'wc-development'
+        ]
+        expect(names.map(token)).toEqual([
+            '#f7f3e7',
+            '#b5ab95',
+            '#f8f4ea',
+            '#d5dcbc',
+            '#e0c9b2',
+            '#c4c6c6',
+            '#a3a7a7',
+            '#a9c0c4',
+            '#8e9797',
+            '#c9b9a0',
+            '#b19b84',
+            '#c4d3d6',
+            '#aec1c5',
+            '#9ca5a9',
+            '#e2b33c',
+            '#5c574d',
+            '#a68308',
+            '#7a1fa2'
+        ])
+    })
+
+    it('keeps every seat colour apart from the coin gold, the timber green and the industrial tan', () => {
+        const map = ['wc-coin', 'wc-timber', 'wc-industrial'].map((name) => ({
+            name,
+            value: token(name)
+        }))
+        expect(closePairs(MinColourDifference, seatColours, map)).toEqual([])
+    })
+
     it('compares the seats with every declared token but the text inks', () => {
         const compared = nonPlayerMarks.map((mark) => mark.name)
-        expect(compared).toHaveLength(tokens.size - 4)
+        expect(compared).toHaveLength(tokens.size - 5)
         expect(compared).toEqual(
-            expect.arrayContaining(['wc-city', 'wc-panel', 'wc-hex-figure', 'wc-muted', 'wc-gold'])
+            expect.arrayContaining([
+                'wc-city',
+                'wc-panel',
+                'wc-hex-figure',
+                'wc-muted',
+                'wc-gold',
+                'wc-coin',
+                'wc-sea-hatch',
+                'wc-start-edge-co'
+            ])
         )
         expect(compared).not.toEqual(expect.arrayContaining(['wc-ink']))
     })

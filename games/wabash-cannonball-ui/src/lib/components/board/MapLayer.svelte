@@ -10,148 +10,196 @@
     } from '@tabletop/wabash-cannonball'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { HEX_RADIUS, centredBaseline, hexCenter, hexPoints } from '$lib/utils/boardGeometry.js'
-    import { LABELS, WABASH_TAG } from '$lib/utils/cubeLayout.js'
-    import { hexFigures } from '$lib/utils/mapLabels.js'
+    import {
+        COIN,
+        START_LABELS,
+        WABASH_TAG,
+        coinCentres,
+        hexLayout,
+        squeezed,
+        valueRowLayout
+    } from '$lib/utils/hexLayout.js'
+    import { INDUSTRIAL_HATCH, industrialHatchPath } from '$lib/utils/mapGround.js'
+    import { coinCount, hexCubes, valueRow } from '$lib/utils/mapLabels.js'
     import { RAILROAD_STYLE } from '$lib/utils/railroadStyle.js'
+    import ValueCube from './ValueCube.svelte'
 
     const gameSession = getGameSession()
 
-    const NAME_WIDTH = 54
-    const START_BORDER = 2.2
+    // A city's cream centre (a railroad's tint on a start city) sits this far inside its rim.
+    const RIM_INSET = 3.6
 
-    const FILLS: Record<HexKind, string> = {
-        [HexKind.Farm]: 'var(--wc-farm)',
+    type Paint = { fill: string; edge: string; width: number }
+    type Ground = { outer: Paint; centre?: Paint }
+
+    const EDGE = { farm: 0.9, hex: 1.4, start: 1.2, centre: 1.1 }
+
+    const KIND_FILLS: Record<Exclude<HexKind, HexKind.StartCity>, string> = {
+        [HexKind.Farm]: 'var(--wc-cream)',
         [HexKind.Timber]: 'var(--wc-timber)',
         [HexKind.Mine]: 'var(--wc-mine)',
         [HexKind.City]: 'var(--wc-city)',
         [HexKind.IndustrialCity]: 'var(--wc-industrial)',
-        [HexKind.Chicago]: 'var(--wc-chicago)',
-        [HexKind.StartCity]: 'var(--wc-city)'
+        [HexKind.Chicago]: 'var(--wc-chicago)'
     }
 
-    const LETTERS: Partial<Record<HexKind, string>> = {
-        [HexKind.Farm]: 'F',
-        [HexKind.Timber]: 'T',
-        [HexKind.Mine]: 'M'
+    const RIMS: Partial<Record<HexKind, string>> = {
+        [HexKind.City]: 'var(--wc-city-rim)',
+        [HexKind.Chicago]: 'var(--wc-chicago-rim)'
     }
 
-    const START_FILLS: Partial<Record<RailroadId, string>> = {
-        [RailroadId.PA]: 'var(--wc-start-pa)',
-        [RailroadId.BO]: 'var(--wc-start-bo)',
-        [RailroadId.NYC]: 'var(--wc-start-nyc)',
-        [RailroadId.CO]: 'var(--wc-start-co)'
+    const START_CENTRES: Partial<Record<RailroadId, Omit<Paint, 'width'>>> = {
+        [RailroadId.PA]: { fill: 'var(--wc-start-pa)', edge: 'var(--wc-start-edge-pa)' },
+        [RailroadId.BO]: { fill: 'var(--wc-start-bo)', edge: 'var(--wc-start-edge-bo)' },
+        [RailroadId.NYC]: { fill: 'var(--wc-start-nyc)', edge: 'var(--wc-start-edge-nyc)' },
+        [RailroadId.CO]: { fill: 'var(--wc-start-co)', edge: 'var(--wc-start-edge-co)' }
     }
-
-    type Ground = { fill: string; stroke: string; width: number; radius: number }
 
     function ground(hex: MapHex): Ground {
-        const railroadId = startCityRailroad(hex.id)
-        if (!railroadId) {
+        if (hex.kind === HexKind.StartCity) {
+            const railroadId = startCityRailroad(hex.id)
+            assertExists(railroadId, `${hex.id} is no railroad's start city`)
+            const centre = START_CENTRES[railroadId]
+            assertExists(centre, `${railroadId} has no start city`)
             return {
-                fill: FILLS[hex.kind],
-                stroke: 'var(--wc-hex-line)',
-                width: 1,
-                radius: HEX_RADIUS
+                outer: {
+                    fill: RAILROAD_STYLE[railroadId].fill,
+                    edge: 'var(--wc-hex-edge)',
+                    width: EDGE.start
+                },
+                centre: { ...centre, width: EDGE.centre }
             }
         }
-        const fill = START_FILLS[railroadId]
-        assertExists(fill, `${railroadId} has no start city`)
-        return {
-            fill,
-            stroke: RAILROAD_STYLE[railroadId].fill,
-            width: START_BORDER,
-            radius: HEX_RADIUS - START_BORDER / 2
+        const farm = hex.kind === HexKind.Farm
+        const outer = {
+            fill: KIND_FILLS[hex.kind],
+            edge: farm ? 'var(--wc-farm-edge)' : 'var(--wc-hex-edge)',
+            width: farm ? EDGE.farm : EDGE.hex
         }
+        const rim = RIMS[hex.kind]
+        return rim
+            ? { outer, centre: { fill: 'var(--wc-cream)', edge: rim, width: EDGE.centre } }
+            : { outer }
     }
 
-    // Long names are compressed to stay inside their hex.
-    function nameLength(name: string, size: number): number | undefined {
-        return name.length * size * 0.56 > NAME_WIDTH ? NAME_WIDTH : undefined
+    // The railroad's short name over a start city's name.
+    function shortName(hex: MapHex): string | undefined {
+        const railroadId = startCityRailroad(hex.id)
+        return railroadId ? RAILROAD_STYLE[railroadId].short : undefined
     }
+
+    const GROUNDS = MAP_HEXES.map((hex) => ({ hex, center: hexCenter(hex), look: ground(hex) }))
+    const HATCH = industrialHatchPath()
+
+    // Every hex top to bottom: coins, value row (the railroad cubes are the track layer's).
+    const marks = $derived(
+        MAP_HEXES.map((hex) => {
+            const layout = hexLayout(hex, hexCubes(gameSession.gameState, hex).length)
+            return {
+                hex,
+                center: hexCenter(hex),
+                coins: coinCentres(coinCount(hex)),
+                name: layout.name,
+                short: shortName(hex),
+                values: valueRowLayout(valueRow(gameSession.gameState, hex), layout.valueY)
+            }
+        })
+    )
 
     const wabashOpen = $derived(gameSession.gameState.isOpen(RailroadId.Wabash))
 </script>
 
 <g class="map-layer">
-    {#each MAP_HEXES as hex (hex.id)}
-        {@const center = hexCenter(hex)}
-        {@const look = ground(hex)}
+    {#each GROUNDS as { hex, center, look } (hex.id)}
         <polygon
-            points={hexPoints(center, look.radius)}
-            fill={look.fill}
-            stroke={look.stroke}
-            stroke-width={look.width}
+            points={hexPoints(center)}
+            fill={look.outer.fill}
+            stroke={look.outer.edge}
+            stroke-width={look.outer.width}
+            role={hex.name ? 'img' : undefined}
+            aria-label={hex.name}
         ></polygon>
+        {#if look.centre}
+            <polygon
+                points={hexPoints(center, HEX_RADIUS - RIM_INSET)}
+                fill={look.centre.fill}
+                stroke={look.centre.edge}
+                stroke-width={look.centre.width}
+            ></polygon>
+        {/if}
     {/each}
-    {#each MAP_HEXES as hex (hex.id)}
-        {@const center = hexCenter(hex)}
-        {@const figures = hexFigures(gameSession.gameState, hex)}
-        {@const letter = LETTERS[hex.kind]}
-        {#if letter && figures}
+    <path
+        d={HATCH}
+        fill="none"
+        stroke="var(--wc-industrial-hatch)"
+        stroke-width={INDUSTRIAL_HATCH.width}
+    ></path>
+    {#each marks as mark (mark.hex.id)}
+        {@const center = mark.center}
+        {#each mark.coins as x, index (index)}
+            <circle
+                cx={center.x + x}
+                cy={center.y + COIN.y}
+                r={COIN.radius}
+                fill="var(--wc-coin)"
+                stroke="var(--wc-coin)"
+                stroke-width={COIN.edge}
+            ></circle>
+        {/each}
+        {#if mark.short}
             <text
                 x={center.x}
-                y={centredBaseline(center.y + LABELS.plainCost.y, LABELS.plainCost.size)}
-                font-size={LABELS.plainCost.size}
-                font-weight="700"
-                text-anchor="middle"
-                fill="var(--wc-ink)">{figures.cost}</text
-            >
-            <text
-                x={center.x}
-                y={centredBaseline(center.y + LABELS.plainLetter.y, LABELS.plainLetter.size)}
-                font-size={LABELS.plainLetter.size}
-                font-weight="600"
-                text-anchor="middle"
-                fill="var(--wc-hex-letter)">{letter}</text
-            >
-        {:else if hex.name}
-            {#if figures}
-                <text
-                    x={center.x}
-                    y={centredBaseline(center.y + LABELS.cityFigures.y, LABELS.cityFigures.size)}
-                    font-size={LABELS.cityFigures.size}
-                    text-anchor="middle"
-                    fill="var(--wc-hex-figure)"
-                    >{figures.cost}{#each figures.incomes as income, index (index)}<tspan
-                            dx="2"
-                            fill="var(--wc-hex-divider)">|</tspan
-                        ><tspan
-                            dx="2"
-                            font-weight={income.now ? 800 : 400}
-                            fill={income.now ? 'var(--wc-ink)' : 'var(--wc-hex-figure)'}
-                            >{income.value}</tspan
-                        >{/each}</text
-                >
-            {/if}
-            {@const label = figures ? LABELS.cityName : LABELS.startName}
-            <text
-                x={center.x}
-                y={centredBaseline(center.y + label.y, label.size)}
-                font-size={label.size}
+                y={center.y + START_LABELS.short.y}
+                font-size={START_LABELS.short.size}
                 font-weight="700"
                 text-anchor="middle"
                 fill="var(--wc-ink)"
-                textLength={nameLength(hex.name, label.size)}
-                lengthAdjust="spacingAndGlyphs">{hex.name}</text
+                textLength={squeezed(mark.short, START_LABELS.short)}
+                lengthAdjust="spacingAndGlyphs">{mark.short}</text
             >
-            {#if hex.id === FORT_WAYNE && !wabashOpen}
-                <rect
-                    x={center.x + WABASH_TAG.x}
-                    y={center.y + WABASH_TAG.y}
-                    width={WABASH_TAG.width}
-                    height={WABASH_TAG.height}
-                    rx="2"
-                    fill="var(--wc-railroad-wabash)"
-                ></rect>
-                <text
-                    x={center.x + WABASH_TAG.x + WABASH_TAG.width / 2}
-                    y={centredBaseline(center.y + WABASH_TAG.y + WABASH_TAG.height / 2, 6.5)}
-                    font-size="6.5"
-                    font-weight="800"
-                    text-anchor="middle"
-                    fill="var(--wc-on-railroad)">W</text
-                >
-            {/if}
+        {/if}
+        {#if mark.name && mark.hex.name}
+            <text
+                x={center.x}
+                y={center.y + mark.name.y}
+                font-size={mark.name.size}
+                font-weight="700"
+                text-anchor="middle"
+                fill="var(--wc-ink)"
+                textLength={squeezed(mark.hex.name, mark.name)}
+                lengthAdjust="spacingAndGlyphs">{mark.hex.name}</text
+            >
+        {/if}
+        {#each mark.values.cubes as cube, index (index)}
+            <ValueCube {center} {cube} />
+        {/each}
+        {#each mark.values.texts as line, index (index)}
+            <text
+                x={center.x + line.x}
+                y={center.y + line.y}
+                font-size={line.size}
+                font-weight="700"
+                text-anchor="middle"
+                fill={line.payment ? 'var(--wc-timber-pay)' : 'var(--wc-ink)'}>{line.text}</text
+            >
+        {/each}
+        {#if mark.hex.id === FORT_WAYNE && !wabashOpen}
+            <rect
+                x={center.x + WABASH_TAG.x}
+                y={center.y + WABASH_TAG.y}
+                width={WABASH_TAG.width}
+                height={WABASH_TAG.height}
+                rx="2"
+                fill="var(--wc-railroad-wabash)"
+            ></rect>
+            <text
+                x={center.x + WABASH_TAG.x + WABASH_TAG.width / 2}
+                y={centredBaseline(center.y + WABASH_TAG.y + WABASH_TAG.height / 2, 6.5)}
+                font-size="6.5"
+                font-weight="800"
+                text-anchor="middle"
+                fill="var(--wc-on-railroad)">W</text
+            >
         {/if}
     {/each}
 </g>

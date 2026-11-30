@@ -1,44 +1,76 @@
 import { assertExists } from '@tabletop/common'
 import {
     HexKind,
+    MINE_DEVELOPMENT_GAIN,
+    MINE_INCOME,
+    TIMBER_DEVELOPMENT_PAYMENT,
     hexIncome,
     isDeveloped,
-    printedCost,
+    occupants,
+    startCityRailroad,
     type BoardState,
+    type RailroadId,
     type DevelopmentEffect,
     type MapHex
 } from '@tabletop/wabash-cannonball'
 
-export type IncomeFigure = { value: number; now: boolean }
-export type HexFigures = { cost: number; incomes: IncomeFigure[] }
+export enum ValueMark {
+    // A white cube with the hex's value now.
+    Current = 'Current',
+    // A purple cube: the value development gives, blank on a timber.
+    Development = 'Development',
+    // The money a timber pays when developed.
+    Payment = 'Payment'
+}
 
-// What a hex prints: its cost and, on a city, the incomes it may pay with the one it pays now.
-export function hexFigures(board: BoardState, hex: MapHex): HexFigures | undefined {
+export type ValueItem =
+    | { mark: ValueMark.Current; value: number }
+    | { mark: ValueMark.Development; value?: number }
+    | { mark: ValueMark.Payment; value: number }
+
+// The railroad cubes a hex shows, in the railroads' order. A start city shows none: its rim is in
+// its railroad's colour, and no other railroad ever enters it.
+export function hexCubes(board: BoardState, hex: MapHex): RailroadId[] {
+    const home = startCityRailroad(hex.id)
+    return occupants(board, hex.id).filter((railroadId) => railroadId !== home)
+}
+
+// The coins a hex shows: one per printed dollar. A start city prints no cost.
+export function coinCount(hex: MapHex): number {
+    return hex.cost ?? 0
+}
+
+function developableRow(board: BoardState, hex: MapHex, developedValue: number): ValueItem[] {
+    const development: ValueItem = { mark: ValueMark.Development, value: developedValue }
+    return isDeveloped(board, hex.id)
+        ? [development]
+        : [{ mark: ValueMark.Current, value: hexIncome(board, hex.id) }, development]
+}
+
+// The value row under a hex's coins, left to right: its value now and what development gives,
+// or the purple cube alone once developed.
+export function valueRow(board: BoardState, hex: MapHex): ValueItem[] {
     switch (hex.kind) {
-        case HexKind.StartCity:
-            return undefined
         case HexKind.Farm:
+        case HexKind.StartCity:
+            return []
         case HexKind.Timber:
+            return isDeveloped(board, hex.id)
+                ? [{ mark: ValueMark.Development }]
+                : [
+                      { mark: ValueMark.Development },
+                      { mark: ValueMark.Payment, value: TIMBER_DEVELOPMENT_PAYMENT }
+                  ]
         case HexKind.Mine:
-            return { cost: printedCost(hex.id), incomes: [] }
-        case HexKind.IndustrialCity:
-            return {
-                cost: printedCost(hex.id),
-                incomes: [{ value: hexIncome(board, hex.id), now: true }]
-            }
-        case HexKind.City:
-        case HexKind.Chicago: {
+            return developableRow(board, hex, MINE_INCOME + MINE_DEVELOPMENT_GAIN)
+        case HexKind.City: {
             const income = hex.income
             assertExists(income, `${hex.id} prints no income`)
-            const developed = isDeveloped(board, hex.id)
-            return {
-                cost: printedCost(hex.id),
-                incomes: [
-                    { value: income.undeveloped, now: !developed },
-                    { value: income.developed, now: developed }
-                ]
-            }
+            return developableRow(board, hex, income.developed)
         }
+        case HexKind.Chicago:
+        case HexKind.IndustrialCity:
+            return [{ mark: ValueMark.Current, value: hexIncome(board, hex.id) }]
     }
 }
 

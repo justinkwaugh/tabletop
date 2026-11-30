@@ -1,0 +1,235 @@
+import { assert } from '@tabletop/common'
+import { FORT_WAYNE, HexKind, type MapHex } from '@tabletop/wabash-cannonball'
+import { ValueMark, type ValueItem } from './mapLabels.js'
+
+// Every offset is from the hex's centre, in board units. A hex reads top to bottom: its coins,
+// its value row, its railroad cubes.
+
+// A square from its top-left corner.
+export type Box = { x: number; y: number; size: number }
+// The reach of something printed on a hex.
+export type Band = { x: number; y: number; width: number; height: number }
+// A line of text on its baseline, compressed to `maxWidth` when longer.
+export type TextLine = { y: number; size: number; maxWidth: number }
+
+export type HexLayout = {
+    // Only start cities, industrial cities, Chicago and Fort Wayne print their names.
+    name?: TextLine
+    // The value row's baseline.
+    valueY: number
+    cubes: Box[]
+}
+
+export const COIN = { y: -17.4, radius: 2.5, step: 6.2, edge: 1 }
+
+// The value row's cubes: a white or purple cube with its value, and timber's blank purple cube.
+export const VALUE_CUBE = { height: 10.5, top: -8.2, digitSize: 8.2, rx: 2, edge: 1.2 }
+const VALUE_CUBE_WIDTH = { one: 11, two: 15 }
+const VALUE_PAIR_OFFSET = 11
+const ARROW = { text: '→', dy: -0.8, size: 7.5 }
+const BLANK_CUBE = { size: 9, top: -7.5, payX: -14 }
+const PAYMENT = { x: 4, size: 8 }
+
+const CUBE_GAP = 1.6
+export const CUBE_RX = 1.6
+
+// Start cities: the railroad's short name over the city's name.
+export const START_LABELS = {
+    short: { y: -4, size: 9.5, maxWidth: 40 },
+    name: { y: 6, size: 6.2, maxWidth: 40 }
+} satisfies Record<string, TextLine>
+
+const NAME: Record<'roomy' | 'crowded', TextLine> = {
+    roomy: { y: -7.5, size: 6.3, maxWidth: 40 },
+    crowded: { y: -9, size: 6, maxWidth: 40 }
+}
+
+// Where the value row and the middle of the cubes sit: a crowded hex (four or five railroads)
+// moves them up to make room for a second row of cubes.
+const ROWS = {
+    named: { roomy: { value: 4.5, cubes: 15.5 }, crowded: { value: 0.5, cubes: 12.5 } },
+    plain: { roomy: { value: -1.5, cubes: 11 }, crowded: { value: -3.5, cubes: 10 } }
+}
+const CROWDED = 4
+const MOST_RAILROADS = 5
+const START_CUBES_Y = 16
+
+// The small Wabash tag Fort Wayne carries until the Wabash opens, right of its coin.
+export const WABASH_TAG: Band = { x: 6, y: -22, width: 11, height: 8 }
+
+// A target ring's tag: over the coins at the top of the hex.
+export const RING_TAG = { y: -19.5, height: 11, size: 9.5, padding: 8, glyph: 5.6 }
+
+// Text reach, estimated from its size: glyphs about 0.6 of it wide, ascenders 0.75 up and
+// descenders 0.2 down.
+const GLYPH = 0.6
+const ASCENT = 0.75
+const DESCENT = 0.2
+
+export function isNamedHex(hex: MapHex): boolean {
+    return (
+        hex.kind === HexKind.StartCity ||
+        hex.kind === HexKind.IndustrialCity ||
+        hex.kind === HexKind.Chicago ||
+        hex.id === FORT_WAYNE
+    )
+}
+
+function cubeRows(count: number): { size: number; rows: number[] } {
+    assert(count <= MOST_RAILROADS, `No hex holds ${count} railroads`)
+    if (count <= 3) return { size: 10.5, rows: count > 0 ? [count] : [] }
+    return count === 4 ? { size: 9.5, rows: [2, 2] } : { size: 8.6, rows: [3, 2] }
+}
+
+// Railroad cubes: up to three in a row; four as two and two, five as three and two, smaller.
+function cubeBoxes(count: number, middle: number): Box[] {
+    const { size, rows } = cubeRows(count)
+    const step = size + CUBE_GAP
+    const centre = middle + (rows.length > 1 ? 1 : 0)
+    return rows.flatMap((inRow, row) => {
+        const width = inRow * size + (inRow - 1) * CUBE_GAP
+        const y = centre + row * step - ((rows.length - 1) * step) / 2 - size / 2
+        return Array.from({ length: inRow }, (_, index) => ({
+            x: -width / 2 + index * step,
+            y,
+            size
+        }))
+    })
+}
+
+export function hexLayout(hex: MapHex, cubeCount: number): HexLayout {
+    if (hex.kind === HexKind.StartCity) {
+        return { name: START_LABELS.name, valueY: 0, cubes: cubeBoxes(cubeCount, START_CUBES_Y) }
+    }
+    const crowded = cubeCount >= CROWDED ? 'crowded' : 'roomy'
+    const named = isNamedHex(hex)
+    const rows = ROWS[named ? 'named' : 'plain'][crowded]
+    return {
+        name: named ? NAME[crowded] : undefined,
+        valueY: rows.value,
+        cubes: cubeBoxes(cubeCount, rows.cubes)
+    }
+}
+
+export function coinCentres(count: number): number[] {
+    return Array.from({ length: count }, (_, index) => (index - (count - 1) / 2) * COIN.step)
+}
+
+export function coinBand(count: number): Band {
+    const reach = COIN.radius + COIN.edge / 2
+    const half = ((count - 1) * COIN.step) / 2 + reach
+    return { x: -half, y: COIN.y - reach, width: half * 2, height: reach * 2 }
+}
+
+export function cubeBand(box: Box): Band {
+    return { x: box.x, y: box.y, width: box.size, height: box.size }
+}
+
+function textWidth(text: string, line: TextLine): number {
+    return Math.min(text.length * line.size * GLYPH, line.maxWidth)
+}
+
+// Whether a line must be compressed to stay inside its hex.
+export function squeezed(text: string, line: TextLine): number | undefined {
+    return text.length * line.size * GLYPH > line.maxWidth ? line.maxWidth : undefined
+}
+
+function textBand(text: string, x: number, line: Omit<TextLine, 'maxWidth'>): Band {
+    const width = textWidth(text, { ...line, maxWidth: Infinity })
+    return {
+        x: x - width / 2,
+        y: line.y - ASCENT * line.size,
+        width,
+        height: (ASCENT + DESCENT) * line.size
+    }
+}
+
+export function nameBand(text: string, line: TextLine): Band {
+    const width = textWidth(text, line)
+    return { ...textBand(text, 0, line), x: -width / 2, width }
+}
+
+// The value row as drawn: its cubes (white with the value now, purple with what development
+// gives, or a blank purple cube on a timber) and its arrow or timber's payment.
+export type ValueCube = {
+    mark: ValueMark.Current | ValueMark.Development
+    value?: number
+    x: number
+    y: number
+    width: number
+    height: number
+}
+export type ValueText = { text: string; x: number; y: number; size: number; payment: boolean }
+export type ValueRowLayout = { cubes: ValueCube[]; texts: ValueText[] }
+
+function valueCube(item: ValueItem, centre: number, y: number): ValueCube {
+    assert(item.mark !== ValueMark.Payment, 'A payment is printed, not a cube')
+    if (item.value === undefined) {
+        return {
+            mark: item.mark,
+            x: centre - BLANK_CUBE.size / 2,
+            y: y + BLANK_CUBE.top,
+            width: BLANK_CUBE.size,
+            height: BLANK_CUBE.size
+        }
+    }
+    const width = item.value < 10 ? VALUE_CUBE_WIDTH.one : VALUE_CUBE_WIDTH.two
+    return {
+        mark: item.mark,
+        value: item.value,
+        x: centre - width / 2,
+        y: y + VALUE_CUBE.top,
+        width,
+        height: VALUE_CUBE.height
+    }
+}
+
+export function valueRowLayout(items: readonly ValueItem[], y: number): ValueRowLayout {
+    const [first, second] = items
+    if (!first) return { cubes: [], texts: [] }
+    if (!second) return { cubes: [valueCube(first, 0, y)], texts: [] }
+    if (second.mark === ValueMark.Payment) {
+        const blank = valueCube(first, BLANK_CUBE.payX + BLANK_CUBE.size / 2, y)
+        return {
+            cubes: [blank],
+            texts: [
+                {
+                    text: `${ARROW.text} $${second.value}`,
+                    x: PAYMENT.x,
+                    y,
+                    size: PAYMENT.size,
+                    payment: true
+                }
+            ]
+        }
+    }
+    return {
+        cubes: [valueCube(first, -VALUE_PAIR_OFFSET, y), valueCube(second, VALUE_PAIR_OFFSET, y)],
+        texts: [{ text: ARROW.text, x: 0, y: y + ARROW.dy, size: ARROW.size, payment: false }]
+    }
+}
+
+function union(bands: Band[]): Band {
+    const left = Math.min(...bands.map((band) => band.x))
+    const top = Math.min(...bands.map((band) => band.y))
+    const right = Math.max(...bands.map((band) => band.x + band.width))
+    const bottom = Math.max(...bands.map((band) => band.y + band.height))
+    return { x: left, y: top, width: right - left, height: bottom - top }
+}
+
+export function valueRowBand(items: readonly ValueItem[], y: number): Band {
+    const { cubes, texts } = valueRowLayout(items, y)
+    return union([
+        ...cubes.map(({ x, y, width, height }) => ({ x, y, width, height })),
+        ...texts.map((text) => textBand(text.text, text.x, text))
+    ])
+}
+
+export function ringTagWidth(tag: string): number {
+    return RING_TAG.padding + RING_TAG.glyph * tag.length
+}
+
+export function ringTagBand(tag: string): Band {
+    const width = ringTagWidth(tag)
+    return { x: -width / 2, y: RING_TAG.y - RING_TAG.height / 2, width, height: RING_TAG.height }
+}
