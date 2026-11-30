@@ -351,18 +351,19 @@ export function cobourgPurchased(state: object, offer: PurchaseOffer): PurchaseE
     const title = requireState1828(state)
     const railway = getCompany(title, CobourgRailwayId)
     if (railway.closed) return undefined
-    const amount = finiteCashOwnedBy(title, { kind: 'company', companyId: CobourgRailwayId })
-    const payment = amount
-        ? {
-              from: { kind: 'company' as const, companyId: CobourgRailwayId },
-              to: { kind: 'company' as const, companyId: offer.buyer.companyId },
-              amount
-          }
-        : undefined
-    if (payment) settleCashPayments(title, [payment])
+    const effects = takeCobourgTreasury(title, offer.buyer.companyId)
     railway.closed = true
     if (!placedStationThisTurn(title, offer.buyer.companyId)) markTurn(title, ReplacementMark)
-    return payment ? { assets: { payment, trainIds: [], privateIds: [], loans: 0 } } : undefined
+    return effects
+}
+
+function takeCobourgTreasury(state: FinancialState, buyerId: string): PurchaseEffects | undefined {
+    const from = { kind: 'company' as const, companyId: CobourgRailwayId }
+    const amount = finiteCashOwnedBy(state, from)
+    if (!amount) return undefined
+    const payment = { from, to: { kind: 'company' as const, companyId: buyerId }, amount }
+    settleCashPayments(state, [payment])
+    return { assets: { payment, trainIds: [], privateIds: [], loans: 0 } }
 }
 
 /** A company buying the E&K lays a yellow tile in Adrian & Ann Arbor at once (§13.2.2.7). */

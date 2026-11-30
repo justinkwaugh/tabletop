@@ -85,7 +85,7 @@ it('keeps a price beside a ledger’s cash change only where other amounts make 
     const bought = { text: 'Bought P', value: '$160' }
     expect(ledgerValue(purchase, bought, 0)).toBe('for $160')
     expect(ledgerValue(purchase, bought, -160)).toBeUndefined()
-    expect(ledgerValue(purchase, { ...bought, itemized: true }, -115)).toBe('for $160')
+    expect(ledgerValue(purchase, { ...bought, cashBeyondValue: true }, -115)).toBe('for $160')
     const payout = recorded('pay', 'DistributeEarnings', ActionSource.System, 'R')
     Object.assign(payout, { choice: 'pay' })
     expect(ledgerValue(payout, { text: 'Paid out', value: '$41/share' }, 0)).toBe('$41/share')

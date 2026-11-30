@@ -475,9 +475,9 @@ it('itemizes the cash a purchase brought or cost beyond its price', () => {
     expect(description).toMatchObject({
         text: 'Bought P',
         value: '$160',
-        itemized: true,
+        cashBeyondValue: true,
         detail: 'From alex · Took $45 from PR’s treasury · Paid $20 to Bank'
     })
     delete purchase.metadata?.effects
-    expect(historyDescription(purchase, state, TestMarket)).not.toHaveProperty('itemized')
+    expect(historyDescription(purchase, state, TestMarket)).not.toHaveProperty('cashBeyondValue')
 })

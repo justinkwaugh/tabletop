@@ -121,8 +121,7 @@ export type HistoryDescription = {
     ledgerText?: string
     value?: string
     detail?: string
-    /** Whether amounts in the detail join the value in what the row did to its company's cash. */
-    itemized?: boolean
+    cashBeyondValue?: boolean
     /** What the action did where it did several things, a line for each. */
     detailLines?: readonly string[]
     routine?: boolean
@@ -1103,7 +1102,9 @@ function describeShared(
                 (charge) => `Paid ${money(charge.amount)} to ${nameOf(charge.to)}`
             )
         ]
-        const itemized = cashBeyondPrice.length ? { itemized: true } : {}
+        const cashBeyondValue = cashBeyondPrice.length ? { cashBeyondValue: true } : {}
+        const purchaseDetail = (...after: string[]) =>
+            [`From ${nameOf(offer.seller)}`, ...cashBeyondPrice, ...after].join(' · ')
         if (purchaseAsset.kind === 'train' && accepted) {
             assertExists(trainDefinitionId, 'Recorded train purchase names its train')
             return {
@@ -1111,10 +1112,8 @@ function describeShared(
                 trainDefinitionIds: [trainDefinitionId],
                 omitActor: true,
                 value: money(offer.price),
-                detail: [`From ${nameOf(offer.seller)}`, ...cashBeyondPrice, ...closures].join(
-                    ' · '
-                ),
-                ...itemized,
+                detail: purchaseDetail(...closures),
+                ...cashBeyondValue,
                 important: true
             }
         }
@@ -1133,11 +1132,8 @@ function describeShared(
                 : `Offered to buy ${asset} for ${money(offer.price)}`,
             omitActor: accepted,
             value: accepted ? money(offer.price) : undefined,
-            detail: [
-                `From ${offer.seller.kind === 'bank' ? 'Bank' : nameOf(offer.seller)}`,
-                ...cashBeyondPrice
-            ].join(' · '),
-            ...itemized,
+            detail: purchaseDetail(),
+            ...cashBeyondValue,
             important: accepted
         }
     }

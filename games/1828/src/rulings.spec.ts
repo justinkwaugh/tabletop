@@ -761,20 +761,41 @@ describe('stations and names', () => {
         openAuction(game)
         floatCompany(game, 'BO')
         kit.passStockRound(game)
-        edit(game, (state) => setCash(state, { kind: 'company', companyId: 'CPRY' }, 45))
-        const effects = TransferRules1828.afterPurchase(game.hydrated, {
-            id: 'offer',
-            seller: player('p1'),
-            price: 160,
-            buyerPlayerId: 'p1',
-            sellerPlayerId: 'p1',
-            buyer: { kind: 'company', companyId: 'BO' },
-            asset: { kind: 'private', privateCompanyId: 'CP' }
+        game.act('FinishTrack', { companyId: 'CPRY' })
+        while (game.state.trackStep?.companyId !== 'BO')
+            game.act('FinishOperatingTurn', { companyId: game.state.trackStep?.companyId })
+        const director = controllingOwner(game.state, 'BO')
+        if (director?.kind !== 'player') throw new Error('A player directs the B&O')
+        edit(game, (state) => {
+            state.phaseId = '3'
+            const certificate = state.certificates.find((entry) => entry.companyId === 'CP')
+            if (!certificate) throw new Error('The C&P is in play')
+            certificate.owner = director
+            setCash(state, { kind: 'company', companyId: 'CPRY' }, 45)
         })
-        expect(effects?.assets?.payment).toEqual({
-            from: { kind: 'company', companyId: 'CPRY' },
-            to: { kind: 'company', companyId: 'BO' },
-            amount: 45
+        game.act(
+            'OfferPurchase',
+            {
+                companyId: 'BO',
+                asset: { kind: 'private', privateCompanyId: 'CP' },
+                seller: director,
+                price: 160
+            },
+            director.playerId
+        )
+        const purchase = game.actions.findLast((action) => action.type === 'OfferPurchase')
+        expect(purchase?.metadata).toMatchObject({
+            accepted: true,
+            offer: { price: 160 },
+            effects: {
+                assets: {
+                    payment: {
+                        from: { kind: 'company', companyId: 'CPRY' },
+                        to: { kind: 'company', companyId: 'BO' },
+                        amount: 45
+                    }
+                }
+            }
         })
     })
     it('places the Erie’s home as soon as a tile reaches Buffalo/Dunkirk (§13.3.2)', () => {
