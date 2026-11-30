@@ -21,6 +21,7 @@ import {
     outOfCardsTable,
     playedEndTable,
     railroadChoiceTable,
+    scriptedTableWhere,
     shareOfferTable,
     tableWhere,
     tiedFinishedTable,
@@ -171,11 +172,16 @@ describe('the harness scenarios', () => {
                     !state.drawDeck.isEmpty()
             )
         )
+        // Random games seldom empty the deck with cards still held; the scripted player
+        // aiming at the out-of-cards end does.
         save(
             'choose-a-card-with-the-deck-empty',
-            cardChoiceWhere(
+            scriptedTableWhere(
                 (state) =>
-                    state.drawDeck.isEmpty() && state.heldCardKinds(state.turnPlayerId()).length > 0
+                    state.machineState === MachineState.ChoosingCard &&
+                    state.drawDeck.isEmpty() &&
+                    state.heldCardKinds(state.turnPlayerId()).length > 0,
+                [4]
             )
         )
         save('growth-result', growthResultTable())

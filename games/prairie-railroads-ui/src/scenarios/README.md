@@ -1,6 +1,6 @@
 # Prairie Railroads scenarios
 
-The dev harness lists the JSON files in this folder under **Scenarios** (see [harness scenarios](../../../../docs/harness-scenarios.md)). Each is a game of random legal moves played to a position, written by `src/lib/testing/scenarios.build.ts`. Write them again, after a change to the state or an action, with:
+The dev harness lists the JSON files in this folder under **Scenarios** (see [harness scenarios](../../../../docs/harness-scenarios.md)). Each is a game of random legal moves, or of the scripted player, played to a position, written by `src/lib/testing/scenarios.build.ts`. Write them again, after a change to the state or an action, with:
 
 ```bash
 cd games/prairie-railroads-ui && pnpm exec vitest run --config vitest.scenarios.config.ts

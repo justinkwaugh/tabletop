@@ -1,6 +1,6 @@
 {
  "game": {
-  "id": "3yexCLvDWhAr5WMUz4he0",
+  "id": "ZdtXva36JH5_WdWQ-9Z02",
   "isPublic": false,
   "status": "started",
   "typeId": "prairie-railroads",
@@ -34,20 +34,20 @@
   "activePlayerIds": [
    "dana"
   ],
-  "createdAt": "2026-11-29T21:52:07.124Z",
+  "createdAt": "2026-11-30T02:40:12.911Z",
   "storage": "remote",
   "parentId": "prairie-test",
   "category": "standard",
-  "startedAt": "2026-11-29T21:52:07.124Z",
+  "startedAt": "2026-11-30T02:40:12.911Z",
   "protectedInformation": true,
-  "updatedAt": "2026-11-29T21:52:07.124Z",
-  "lastActionAt": "2026-11-29T21:52:07.123Z",
+  "updatedAt": "2026-11-30T02:40:12.911Z",
+  "lastActionAt": "2026-11-30T02:40:12.911Z",
   "lastActionPlayerId": "dana"
  },
  "state": {
   "systemVersion": 3,
-  "id": "GMIII0K7e6Gg759O3QWF8",
-  "gameId": "3yexCLvDWhAr5WMUz4he0",
+  "id": "E-OWpB55kKzdJvg5TV5vk",
+  "gameId": "ZdtXva36JH5_WdWQ-9Z02",
   "seed": 3367980177,
   "prng": {
    "seed": 3367980177,
@@ -208,7 +208,7 @@
     "railroadId": "SLSF"
    },
    {
-    "linkId": "erie-fort-scott",
+    "linkId": "ottawa-kansas-city",
     "railroadId": "MP"
    },
    {
@@ -220,7 +220,7 @@
     "railroadId": "CRIP"
    },
    {
-    "linkId": "manhattan-topeka",
+    "linkId": "council-grove-topeka",
     "railroadId": "CRIP"
    }
   ],
@@ -272,12 +272,12 @@
  "actions": [
   {
    "id": "a-0",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "dana",
    "type": "PlaceBid",
    "amount": 3,
-   "createdAt": "2026-11-29T21:52:07.102Z",
+   "createdAt": "2026-11-30T02:40:12.900Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -309,18 +309,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-1",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "ann",
    "type": "PlaceBid",
    "amount": 4,
-   "createdAt": "2026-11-29T21:52:07.102Z",
+   "createdAt": "2026-11-30T02:40:12.900Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -353,18 +353,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-2",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "rhys",
    "type": "PlaceBid",
    "amount": 11,
-   "createdAt": "2026-11-29T21:52:07.103Z",
+   "createdAt": "2026-11-30T02:40:12.900Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -397,18 +397,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-3",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "dana",
    "type": "PlaceBid",
    "amount": 17,
-   "createdAt": "2026-11-29T21:52:07.103Z",
+   "createdAt": "2026-11-30T02:40:12.900Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -442,18 +442,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-4",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "ann",
    "type": "PlaceBid",
    "amount": 19,
-   "createdAt": "2026-11-29T21:52:07.103Z",
+   "createdAt": "2026-11-30T02:40:12.900Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -487,18 +487,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-5",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "rhys",
    "type": "PlaceBid",
    "amount": 24,
-   "createdAt": "2026-11-29T21:52:07.104Z",
+   "createdAt": "2026-11-30T02:40:12.901Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -532,18 +532,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-6",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "dana",
    "type": "PlaceBid",
    "amount": 29,
-   "createdAt": "2026-11-29T21:52:07.104Z",
+   "createdAt": "2026-11-30T02:40:12.901Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -577,18 +577,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-7",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "ann",
    "type": "PlaceBid",
    "amount": 36,
-   "createdAt": "2026-11-29T21:52:07.104Z",
+   "createdAt": "2026-11-30T02:40:12.901Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -622,17 +622,17 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-8",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "rhys",
    "type": "PassBid",
-   "createdAt": "2026-11-29T21:52:07.105Z",
+   "createdAt": "2026-11-30T02:40:12.901Z",
    "metadata": {},
    "index": 8,
    "undoPatch": [
@@ -659,18 +659,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-9",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "dana",
    "type": "PlaceBid",
    "amount": 42,
-   "createdAt": "2026-11-29T21:52:07.105Z",
+   "createdAt": "2026-11-30T02:40:12.901Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -704,18 +704,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-10",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "ann",
    "type": "PlaceBid",
    "amount": 47,
-   "createdAt": "2026-11-29T21:52:07.105Z",
+   "createdAt": "2026-11-30T02:40:12.901Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -749,18 +749,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-11",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "dana",
    "type": "PlaceBid",
    "amount": 53,
-   "createdAt": "2026-11-29T21:52:07.105Z",
+   "createdAt": "2026-11-30T02:40:12.901Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -794,18 +794,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-12",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "ann",
    "type": "PlaceBid",
    "amount": 55,
-   "createdAt": "2026-11-29T21:52:07.105Z",
+   "createdAt": "2026-11-30T02:40:12.902Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -839,17 +839,17 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-13",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "dana",
    "type": "PassBid",
-   "createdAt": "2026-11-29T21:52:07.106Z",
+   "createdAt": "2026-11-30T02:40:12.902Z",
    "metadata": {
     "sale": {
      "railroadId": "CRIP",
@@ -932,13 +932,13 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-14",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "ann",
    "type": "BuildTrack",
@@ -946,7 +946,7 @@
    "linkIds": [
     "troy-whiting"
    ],
-   "createdAt": "2026-11-29T21:52:07.106Z",
+   "createdAt": "2026-11-30T02:40:12.902Z",
    "metadata": {
     "cost": 0,
     "income": 1
@@ -987,18 +987,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-15",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "ann",
    "type": "PlaceBid",
    "amount": 3,
-   "createdAt": "2026-11-29T21:52:07.106Z",
+   "createdAt": "2026-11-30T02:40:12.902Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -1030,18 +1030,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-16",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "rhys",
    "type": "PlaceBid",
    "amount": 4,
-   "createdAt": "2026-11-29T21:52:07.106Z",
+   "createdAt": "2026-11-30T02:40:12.902Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -1074,18 +1074,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-17",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "dana",
    "type": "PlaceBid",
    "amount": 8,
-   "createdAt": "2026-11-29T21:52:07.107Z",
+   "createdAt": "2026-11-30T02:40:12.902Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -1118,18 +1118,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-18",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "ann",
    "type": "PlaceBid",
    "amount": 14,
-   "createdAt": "2026-11-29T21:52:07.107Z",
+   "createdAt": "2026-11-30T02:40:12.903Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -1163,18 +1163,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-19",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "rhys",
    "type": "PlaceBid",
    "amount": 20,
-   "createdAt": "2026-11-29T21:52:07.107Z",
+   "createdAt": "2026-11-30T02:40:12.903Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -1208,18 +1208,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-20",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "dana",
    "type": "PlaceBid",
    "amount": 24,
-   "createdAt": "2026-11-29T21:52:07.107Z",
+   "createdAt": "2026-11-30T02:40:12.903Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -1253,17 +1253,17 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-21",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "ann",
    "type": "PassBid",
-   "createdAt": "2026-11-29T21:52:07.107Z",
+   "createdAt": "2026-11-30T02:40:12.903Z",
    "metadata": {},
    "index": 21,
    "undoPatch": [
@@ -1290,17 +1290,17 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-22",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "rhys",
    "type": "PassBid",
-   "createdAt": "2026-11-29T21:52:07.108Z",
+   "createdAt": "2026-11-30T02:40:12.903Z",
    "metadata": {
     "sale": {
      "railroadId": "ATSF",
@@ -1388,13 +1388,13 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "bg1z7cets1nPj2H8lIrzd",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "system",
    "type": "BuildTrack",
    "playerId": "dana",
@@ -1402,7 +1402,7 @@
    "linkIds": [
     "atchison-topeka"
    ],
-   "createdAt": "2026-11-29T21:52:07.108Z",
+   "createdAt": "2026-11-30T02:40:12.903Z",
    "metadata": {
     "cost": 0,
     "income": 4
@@ -1443,18 +1443,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-24",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "dana",
    "type": "PlaceBid",
    "amount": 4,
-   "createdAt": "2026-11-29T21:52:07.108Z",
+   "createdAt": "2026-11-30T02:40:12.903Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -1486,18 +1486,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-25",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "ann",
    "type": "PlaceBid",
    "amount": 5,
-   "createdAt": "2026-11-29T21:52:07.108Z",
+   "createdAt": "2026-11-30T02:40:12.903Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -1530,18 +1530,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-26",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "rhys",
    "type": "PlaceBid",
    "amount": 10,
-   "createdAt": "2026-11-29T21:52:07.108Z",
+   "createdAt": "2026-11-30T02:40:12.904Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -1574,17 +1574,17 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-27",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "dana",
    "type": "PassBid",
-   "createdAt": "2026-11-29T21:52:07.108Z",
+   "createdAt": "2026-11-30T02:40:12.904Z",
    "metadata": {},
    "index": 27,
    "undoPatch": [
@@ -1611,18 +1611,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-28",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "ann",
    "type": "PlaceBid",
    "amount": 14,
-   "createdAt": "2026-11-29T21:52:07.109Z",
+   "createdAt": "2026-11-30T02:40:12.904Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -1656,18 +1656,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-29",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "rhys",
    "type": "PlaceBid",
    "amount": 19,
-   "createdAt": "2026-11-29T21:52:07.109Z",
+   "createdAt": "2026-11-30T02:40:12.904Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -1701,18 +1701,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-30",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "ann",
    "type": "PlaceBid",
    "amount": 24,
-   "createdAt": "2026-11-29T21:52:07.109Z",
+   "createdAt": "2026-11-30T02:40:12.904Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -1746,18 +1746,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-31",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "rhys",
    "type": "PlaceBid",
    "amount": 31,
-   "createdAt": "2026-11-29T21:52:07.110Z",
+   "createdAt": "2026-11-30T02:40:12.904Z",
    "metadata": {
     "withdrawnPlayerIds": [
      "ann"
@@ -1838,13 +1838,13 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-32",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "rhys",
    "type": "BuildTrack",
@@ -1852,7 +1852,7 @@
    "linkIds": [
     "lawrence-leavenworth"
    ],
-   "createdAt": "2026-11-29T21:52:07.110Z",
+   "createdAt": "2026-11-30T02:40:12.904Z",
    "metadata": {
     "cost": 0,
     "income": 2
@@ -1893,18 +1893,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-33",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "rhys",
    "type": "PlaceBid",
    "amount": 4,
-   "createdAt": "2026-11-29T21:52:07.110Z",
+   "createdAt": "2026-11-30T02:40:12.905Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -1936,18 +1936,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-34",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "dana",
    "type": "PlaceBid",
    "amount": 6,
-   "createdAt": "2026-11-29T21:52:07.110Z",
+   "createdAt": "2026-11-30T02:40:12.905Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -1980,18 +1980,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-35",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "ann",
    "type": "PlaceBid",
    "amount": 13,
-   "createdAt": "2026-11-29T21:52:07.111Z",
+   "createdAt": "2026-11-30T02:40:12.905Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -2024,18 +2024,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-36",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "rhys",
    "type": "PlaceBid",
    "amount": 16,
-   "createdAt": "2026-11-29T21:52:07.111Z",
+   "createdAt": "2026-11-30T02:40:12.905Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -2069,18 +2069,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-37",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "dana",
    "type": "PlaceBid",
    "amount": 18,
-   "createdAt": "2026-11-29T21:52:07.112Z",
+   "createdAt": "2026-11-30T02:40:12.905Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -2114,17 +2114,17 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-38",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "ann",
    "type": "PassBid",
-   "createdAt": "2026-11-29T21:52:07.112Z",
+   "createdAt": "2026-11-30T02:40:12.905Z",
    "metadata": {},
    "index": 38,
    "undoPatch": [
@@ -2151,18 +2151,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-39",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "rhys",
    "type": "PlaceBid",
    "amount": 19,
-   "createdAt": "2026-11-29T21:52:07.113Z",
+   "createdAt": "2026-11-30T02:40:12.905Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -2196,17 +2196,17 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-40",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "dana",
    "type": "PassBid",
-   "createdAt": "2026-11-29T21:52:07.113Z",
+   "createdAt": "2026-11-30T02:40:12.906Z",
    "metadata": {
     "sale": {
      "railroadId": "MKT",
@@ -2289,13 +2289,13 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-41",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "rhys",
    "type": "BuildTrack",
@@ -2303,7 +2303,7 @@
    "linkIds": [
     "ottawa-paola"
    ],
-   "createdAt": "2026-11-29T21:52:07.114Z",
+   "createdAt": "2026-11-30T02:40:12.906Z",
    "metadata": {
     "cost": 0,
     "income": 2
@@ -2344,18 +2344,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-42",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "rhys",
    "type": "PlaceBid",
    "amount": 5,
-   "createdAt": "2026-11-29T21:52:07.114Z",
+   "createdAt": "2026-11-30T02:40:12.906Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -2387,18 +2387,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-43",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "dana",
    "type": "PlaceBid",
    "amount": 6,
-   "createdAt": "2026-11-29T21:52:07.115Z",
+   "createdAt": "2026-11-30T02:40:12.906Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -2431,18 +2431,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-44",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "ann",
    "type": "PlaceBid",
    "amount": 10,
-   "createdAt": "2026-11-29T21:52:07.115Z",
+   "createdAt": "2026-11-30T02:40:12.906Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -2475,18 +2475,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-45",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "rhys",
    "type": "PlaceBid",
    "amount": 13,
-   "createdAt": "2026-11-29T21:52:07.115Z",
+   "createdAt": "2026-11-30T02:40:12.906Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -2520,18 +2520,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-46",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "dana",
    "type": "PlaceBid",
    "amount": 17,
-   "createdAt": "2026-11-29T21:52:07.116Z",
+   "createdAt": "2026-11-30T02:40:12.907Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -2565,18 +2565,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-47",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "ann",
    "type": "PlaceBid",
    "amount": 20,
-   "createdAt": "2026-11-29T21:52:07.116Z",
+   "createdAt": "2026-11-30T02:40:12.907Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -2610,18 +2610,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-48",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "rhys",
    "type": "PlaceBid",
    "amount": 27,
-   "createdAt": "2026-11-29T21:52:07.117Z",
+   "createdAt": "2026-11-30T02:40:12.907Z",
    "metadata": {
     "withdrawnPlayerIds": [
      "ann"
@@ -2662,18 +2662,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-49",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "dana",
    "type": "PlaceBid",
    "amount": 32,
-   "createdAt": "2026-11-29T21:52:07.117Z",
+   "createdAt": "2026-11-30T02:40:12.907Z",
    "metadata": {
     "withdrawnPlayerIds": [
      "rhys"
@@ -2754,13 +2754,13 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-50",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "dana",
    "type": "BuildTrack",
@@ -2768,7 +2768,7 @@
    "linkIds": [
     "iola-fort-scott"
    ],
-   "createdAt": "2026-11-29T21:52:07.117Z",
+   "createdAt": "2026-11-30T02:40:12.907Z",
    "metadata": {
     "cost": 0,
     "income": 2
@@ -2809,18 +2809,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-51",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "dana",
    "type": "PlaceBid",
    "amount": 3,
-   "createdAt": "2026-11-29T21:52:07.117Z",
+   "createdAt": "2026-11-30T02:40:12.907Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -2852,18 +2852,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-52",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "ann",
    "type": "PlaceBid",
    "amount": 9,
-   "createdAt": "2026-11-29T21:52:07.118Z",
+   "createdAt": "2026-11-30T02:40:12.908Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -2896,18 +2896,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-53",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "rhys",
    "type": "PlaceBid",
    "amount": 16,
-   "createdAt": "2026-11-29T21:52:07.118Z",
+   "createdAt": "2026-11-30T02:40:12.908Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -2940,18 +2940,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-54",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "dana",
    "type": "PlaceBid",
    "amount": 22,
-   "createdAt": "2026-11-29T21:52:07.118Z",
+   "createdAt": "2026-11-30T02:40:12.908Z",
    "metadata": {
     "withdrawnPlayerIds": []
    },
@@ -2985,18 +2985,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-55",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "ann",
    "type": "PlaceBid",
    "amount": 24,
-   "createdAt": "2026-11-29T21:52:07.118Z",
+   "createdAt": "2026-11-30T02:40:12.908Z",
    "metadata": {
     "withdrawnPlayerIds": [
      "dana"
@@ -3037,18 +3037,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-56",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "rhys",
    "type": "PlaceBid",
    "amount": 26,
-   "createdAt": "2026-11-29T21:52:07.118Z",
+   "createdAt": "2026-11-30T02:40:12.908Z",
    "metadata": {
     "withdrawnPlayerIds": [
      "ann"
@@ -3138,24 +3138,24 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-57",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "rhys",
    "type": "BuildTrack",
    "railroadId": "MP",
    "linkIds": [
-    "erie-fort-scott"
+    "ottawa-kansas-city"
    ],
-   "createdAt": "2026-11-29T21:52:07.119Z",
+   "createdAt": "2026-11-30T02:40:12.908Z",
    "metadata": {
     "cost": 0,
-    "income": 1
+    "income": 2
    },
    "index": 57,
    "undoPatch": [
@@ -3193,18 +3193,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-58",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "rhys",
    "type": "PlayCard",
    "kind": "PayDividends",
-   "createdAt": "2026-11-29T21:52:07.119Z",
+   "createdAt": "2026-11-30T02:40:12.909Z",
    "index": 58,
    "undoPatch": [
     {
@@ -3249,16 +3249,16 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "9NQuyIv6GgFj8xNnwdo06",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "system",
    "type": "PayDividends",
-   "createdAt": "2026-11-29T21:52:07.119Z",
+   "createdAt": "2026-11-30T02:40:12.909Z",
    "metadata": {
     "dividendNumber": 1,
     "rates": [
@@ -3367,17 +3367,17 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-60",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "dana",
    "type": "DrawCard",
-   "createdAt": "2026-11-29T21:52:07.120Z",
+   "createdAt": "2026-11-30T02:40:12.909Z",
    "revealsInfo": true,
    "metadata": {
     "kind": "ConstructTrack"
@@ -3426,17 +3426,17 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "XcGAM4hhN24pqazHkA9Yz",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "system",
    "type": "RollGrowth",
    "playerId": "dana",
-   "createdAt": "2026-11-29T21:52:07.120Z",
+   "createdAt": "2026-11-30T02:40:12.909Z",
    "revealsInfo": true,
    "metadata": {
     "dice": [
@@ -3475,13 +3475,13 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-62",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "dana",
    "type": "BuildTrack",
@@ -3489,7 +3489,7 @@
    "linkIds": [
     "burlington-iola"
    ],
-   "createdAt": "2026-11-29T21:52:07.120Z",
+   "createdAt": "2026-11-30T02:40:12.909Z",
    "metadata": {
     "cost": 5,
     "income": 5
@@ -3560,18 +3560,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-63",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "ann",
    "type": "PlayCard",
    "kind": "ConstructTrack",
-   "createdAt": "2026-11-29T21:52:07.121Z",
+   "createdAt": "2026-11-30T02:40:12.909Z",
    "index": 63,
    "undoPatch": [
     {
@@ -3611,17 +3611,17 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "TiGAiIvQbwUvCkxANmcdF",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "system",
    "type": "RollGrowth",
    "playerId": "ann",
-   "createdAt": "2026-11-29T21:52:07.121Z",
+   "createdAt": "2026-11-30T02:40:12.910Z",
    "revealsInfo": true,
    "metadata": {
     "dice": [
@@ -3660,25 +3660,25 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-65",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "ann",
    "type": "BuildTrack",
    "railroadId": "CRIP",
    "linkIds": [
     "whiting-topeka",
-    "manhattan-topeka"
+    "council-grove-topeka"
    ],
-   "createdAt": "2026-11-29T21:52:07.122Z",
+   "createdAt": "2026-11-30T02:40:12.910Z",
    "metadata": {
     "cost": 15,
-    "income": 12
+    "income": 11
    },
    "index": 65,
    "undoPatch": [
@@ -3750,17 +3750,17 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-66",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "rhys",
    "type": "DrawCard",
-   "createdAt": "2026-11-29T21:52:07.122Z",
+   "createdAt": "2026-11-30T02:40:12.910Z",
    "revealsInfo": true,
    "metadata": {
     "kind": "PayDividends"
@@ -3814,16 +3814,16 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "FN0HgvMy43YGK6bacMbT3",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "system",
    "type": "PayDividends",
-   "createdAt": "2026-11-29T21:52:07.122Z",
+   "createdAt": "2026-11-30T02:40:12.910Z",
    "metadata": {
     "dividendNumber": 2,
     "rates": [
@@ -3932,18 +3932,18 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "a-68",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "user",
    "playerId": "dana",
    "type": "PlayCard",
    "kind": "ConstructTrack",
-   "createdAt": "2026-11-29T21:52:07.123Z",
+   "createdAt": "2026-11-30T02:40:12.911Z",
    "index": 68,
    "undoPatch": [
     {
@@ -3983,17 +3983,17 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   },
   {
    "id": "fkzxSPnInCmLcy625Dfj9",
-   "gameId": "3yexCLvDWhAr5WMUz4he0",
+   "gameId": "ZdtXva36JH5_WdWQ-9Z02",
    "source": "system",
    "type": "RollGrowth",
    "playerId": "dana",
-   "createdAt": "2026-11-29T21:52:07.123Z",
+   "createdAt": "2026-11-30T02:40:12.911Z",
    "revealsInfo": true,
    "metadata": {
     "dice": [
@@ -4002,12 +4002,7 @@
     ],
     "cityId": "manhattan",
     "choiceOwed": false,
-    "incomeGains": [
-     {
-      "railroadId": "CRIP",
-      "gain": 1
-     }
-    ]
+    "incomeGains": []
    },
    "index": 69,
    "undoPatch": [
@@ -4037,7 +4032,7 @@
     {
      "op": "add",
      "path": "/gameId",
-     "value": "3yexCLvDWhAr5WMUz4he0"
+     "value": "ZdtXva36JH5_WdWQ-9Z02"
     }
    ]
   }

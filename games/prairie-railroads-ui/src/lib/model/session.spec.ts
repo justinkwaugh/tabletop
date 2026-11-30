@@ -10,7 +10,9 @@ import {
     growthChoiceTable,
     initialOfferingTable,
     loneRailroadTable,
+    openAtStartingCity,
     openSessionOn,
+    openStartingCityTable,
     railroadChoiceTable,
     singleBuildTable,
     singlesStartingNoDouble,
@@ -234,6 +236,24 @@ describe('building through a lone railroad', () => {
         expect(session.firstLink).toBeUndefined()
         expect(session.selectedRailroad).toBe(railroadId)
         expect(actionUndo).not.toHaveBeenCalled()
+    })
+})
+
+describe('building out of a railroad’s starting city', () => {
+    it('lights no second segment out of the start city its free first segment left', () => {
+        const session = openSessionOn(openStartingCityTable())
+        const railroadId = session.buildRailroadOptions.find(
+            (option) => openAtStartingCity(session.gameState, option).length > 0
+        )
+        assertExists(railroadId, 'A railroad whose starting city has an open segment')
+        if (session.selectedRailroad !== railroadId) {
+            session.selectRailroad(railroadId)
+        }
+        const barred = openAtStartingCity(session.gameState, railroadId)
+        expect(barred.length).toBeGreaterThan(0)
+        expect(session.linkTargets.filter((linkId) => barred.includes(linkId))).toEqual([])
+        const seconds = session.gameState.doubleBuilds(railroadId).flat()
+        expect(seconds.filter((linkId) => barred.includes(linkId))).toEqual([])
     })
 })
 

@@ -35,3 +35,18 @@ describe('a one-way segment’s arrow', () => {
         }
     })
 })
+
+describe('a segment’s cube circle', () => {
+    it('sits at the midpoint between its two places on every segment, Newton–Wichita and Pratt–Belvidere among them', () => {
+        const layout = boardLayout(PRAIRIE_MAP)
+        const linkIds = PRAIRIE_MAP.links.map((trackLink) => trackLink.id)
+        expect(linkIds).toEqual(expect.arrayContaining(['newton-wichita', 'belvidere-pratt']))
+        for (const trackLink of PRAIRIE_MAP.links) {
+            const [from, to] = trackLink.ends.map((cityId) => layout.cities[cityId])
+            expect(layout.links[trackLink.id].cube).toEqual({
+                x: (from.x + to.x) / 2,
+                y: (from.y + to.y) / 2
+            })
+        }
+    })
+})

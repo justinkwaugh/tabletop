@@ -27,6 +27,8 @@ import {
     PRAIRIE_MAP,
     PrairieRuntime,
     isFinalPayoff,
+    isLinkBuilt,
+    startingCity,
     type PrairieProjectedState,
     type RailroadId
 } from '@tabletop/prairie-railroads'
@@ -334,6 +336,34 @@ export function singleBuildTable(): PlayedTable {
             railroads.some((railroadId) => singlesStartingNoDouble(state, railroadId).length > 0)
         )
     })
+}
+
+// The open segments that touch a railroad's starting city.
+export function openAtStartingCity(
+    state: HydratedPrairieGameState,
+    railroadId: RailroadId
+): string[] {
+    const start = startingCity(state, railroadId)
+    return state.map.links
+        .filter(
+            (trackLink) =>
+                start !== undefined &&
+                trackLink.ends.includes(start) &&
+                !isLinkBuilt(state, trackLink.id)
+        )
+        .map((trackLink) => trackLink.id)
+}
+
+// The turn player builds with a card of their own, through a railroad able to build whose
+// starting city still has an open segment.
+export function openStartingCityTable(): PlayedTable {
+    return tableWhere(
+        (state) =>
+            buildingOwnCard(state) &&
+            state
+                .builderRailroads(state.turnPlayerId(), false)
+                .some((railroadId) => openAtStartingCity(state, railroadId).length > 0)
+    )
 }
 
 // The turn player builds from a drawn Construct Track through one railroad of their own that
