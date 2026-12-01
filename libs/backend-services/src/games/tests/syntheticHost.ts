@@ -28,6 +28,8 @@ import { UpdateValidationResult } from '../../persistence/stores/validator.js'
 import type { TaskService } from '../../tasks/taskService.js'
 import type { NotificationService } from '../../notifications/notificationService.js'
 import { noGameFollows } from './noGameFollows.js'
+import { TurnReminderTask } from '../turnReminders.js'
+import * as Value from 'typebox/value'
 
 export function syntheticUser(id: string): User {
     return { id, status: UserStatus.Active, roles: [Role.User], externalIds: [] }
@@ -281,4 +283,24 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
         summary,
         state: () => state
     }
+}
+
+/** Gives every Player an account and records the turn reminders the host schedules. */
+export function recordTurnReminders(host: Pick<ReturnType<typeof createSyntheticHost>, 'tasks'>) {
+    const cached = new Map<string, unknown>()
+    vi.spyOn(UserService.prototype, 'getUser').mockImplementation(async (id) => syntheticUser(id))
+    vi.spyOn(RedisCacheService.prototype, 'set').mockImplementation(async (key, value) => {
+        cached.set(key, value)
+    })
+    vi.mocked(host.tasks.createPushTask).mockResolvedValue()
+    const reminders = () =>
+        vi
+            .mocked(host.tasks.createPushTask)
+            .mock.calls.map(([{ payload }]) => payload)
+            .filter((payload) => Value.Check(TurnReminderTask, payload))
+    const reminderTimings = () =>
+        reminders().map(({ userId, reminderIndex, delay }) => ({ userId, reminderIndex, delay }))
+    const chainFor = (userId: string) => cached.get(`turn-notification-${userId}-standing`)
+    const forgetReminders = () => vi.mocked(host.tasks.createPushTask).mockClear()
+    return { reminders, reminderTimings, chainFor, forgetReminders }
 }

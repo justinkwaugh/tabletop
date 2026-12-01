@@ -2668,6 +2668,7 @@ export class GameService {
         let gameState = plan.state
         const priorActionCount = gameState.actionCount
         const priorChecksum = gameState.actionChecksum
+        const priorActivePlayerIds = [...gameState.activePlayerIds]
 
         const redoActions = []
         for (const [position, action] of actions.entries()) {
@@ -2706,7 +2707,7 @@ export class GameService {
             gameState = redone.updatedState
         }
 
-        return this.persistReversal({
+        const representation = await this.persistReversal({
             definition,
             gameId: game.id,
             user,
@@ -2720,6 +2721,41 @@ export class GameService {
             priorChecksum,
             resolvingVoteId
         })
+        await this.scheduleTurnNotificationsAfterUndo(
+            representation.game,
+            priorActivePlayerIds,
+            user
+        )
+        return representation
+    }
+
+    /**
+     * An Undo can hand the turn back to anyone. Players it makes active hear about it like a
+     * passed turn; the Player at the screen, who undid or gave the last approval, gets the
+     * later reminder a Player who keeps the turn gets, which also replaces any older chain.
+     */
+    private async scheduleTurnNotificationsAfterUndo(
+        game: Game,
+        priorActivePlayerIds: string[],
+        user: User
+    ): Promise<void> {
+        const activePlayerIds = game.activePlayerIds ?? []
+        const presentPlayerId = game.players.find((player) => player.userId === user.id)?.id
+        await this.scheduleTurnNotifications(
+            game,
+            activePlayerIds.filter(
+                (playerId) =>
+                    playerId !== presentPlayerId && !priorActivePlayerIds.includes(playerId)
+            ),
+            FIRST_TURN_REMINDER_INDEX
+        )
+        if (presentPlayerId !== undefined && activePlayerIds.includes(presentPlayerId)) {
+            await this.scheduleTurnNotifications(
+                game,
+                [presentPlayerId],
+                DEFERRED_TURN_REMINDER_INDEX
+            )
+        }
     }
 
     private async persistReversal({

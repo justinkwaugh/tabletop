@@ -9,7 +9,8 @@ import {
     type Notification
 } from '@tabletop/common'
 import { SyntheticDefinition as Definition } from './tests/syntheticGame.js'
-import { createSyntheticHost, syntheticUser } from './tests/syntheticHost.js'
+import { createSyntheticHost, recordTurnReminders, syntheticUser } from './tests/syntheticHost.js'
+import { DEFERRED_TURN_REMINDER_INDEX, FIRST_TURN_REMINDER_INDEX } from './turnReminders.js'
 import {
     DisallowedActionError,
     DisallowedPlayerVoteError,
@@ -244,6 +245,38 @@ describe('Undo votes', () => {
         await host.vote(true, 'p3')
         expect(host.summary()).toEqual([])
         expect(host.game.vote).toBeUndefined()
+    })
+
+    it('reminds the Player whose turn it becomes when the vote passes', async () => {
+        const host = createHost()
+        const reminders = recordTurnReminders(host)
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.step('s2', 'p2'))
+        await host.request(0, 'p1')
+        await host.vote(true, 'p2')
+        reminders.forgetReminders()
+
+        await host.vote(true, 'p3')
+        expect(host.state().activePlayerIds).toEqual(['p1'])
+        expect(reminders.reminderTimings()).toEqual([
+            { userId: 'p1', reminderIndex: FIRST_TURN_REMINDER_INDEX, delay: 60 }
+        ])
+    })
+
+    it('reminds the last Player to agree later when the turn becomes theirs', async () => {
+        const host = createHost()
+        const reminders = recordTurnReminders(host)
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.step('s2', 'p2'))
+        await host.request(1, 'p1')
+        await host.vote(true, 'p3')
+        reminders.forgetReminders()
+
+        await host.vote(true, 'p2')
+        expect(host.state().activePlayerIds).toEqual(['p2'])
+        expect(reminders.reminderTimings()).toEqual([
+            { userId: 'p2', reminderIndex: DEFERRED_TURN_REMINDER_INDEX, delay: 4 * 60 * 60 }
+        ])
     })
 
     it('needs only the players with accounts to agree', async () => {
