@@ -34,65 +34,71 @@
 </script>
 
 <section class="tracks" class:compact aria-label="Tracks">
-    <div class="decisions">
-        {#each gameSession.decisions as row (row.decision)}
-            <div class="track-row" role="group" aria-label={row.decision}>
-                <span class="label" aria-hidden="true"
-                    >{compact ? SHORT[row.decision] : row.decision}</span
-                >
-                {#each steps(row.end) as step (step)}
-                    <span class="box" class:end={step === row.end}>
-                        {#if step === row.marker}
-                            <span class="marker"></span>
-                        {/if}
-                        {#if step === row.end}
-                            {#if compact}
-                                <span class="word" aria-hidden="true">E</span>
-                                <span class="sr-only">End</span>
-                            {:else}
-                                <span class="word">End</span>
+    <div class="column">
+        <div class="decisions">
+            {#each gameSession.decisions as row (row.decision)}
+                <div class="track-row" role="group" aria-label={row.decision}>
+                    <span class="label" aria-hidden="true"
+                        >{compact ? SHORT[row.decision] : row.decision}</span
+                    >
+                    {#each steps(row.end) as step (step)}
+                        <span class="box" class:end={step === row.end}>
+                            {#if step === row.marker}
+                                <span class="marker"></span>
                             {/if}
-                        {/if}
-                    </span>
-                {/each}
-            </div>
-        {/each}
+                            {#if step === row.end}
+                                {#if compact}
+                                    <span class="word" aria-hidden="true">E</span>
+                                    <span class="sr-only">End</span>
+                                {:else}
+                                    <span class="word">End</span>
+                                {/if}
+                            {/if}
+                        </span>
+                    {/each}
+                </div>
+            {/each}
+        </div>
+        <div class="cubes">
+            <span class="cube"></span>
+            <b>{cubesLeft}</b>
+            {#if compact}
+                <span class="sr-only">cubes left</span>
+            {:else}
+                <span>cubes left</span>
+            {/if}
+        </div>
     </div>
-    <div class="industry">
-        {#each industry as row (row.city)}
-            <div class="track-row" role="group" aria-label={row.name}>
-                <span class="label" aria-hidden="true">{row.name}</span>
-                {#each row.values as value, step (step)}
-                    <span class="box num" class:at={step === row.at}>{value}</span>
-                {/each}
-            </div>
-        {/each}
-    </div>
-    <div class="cubes">
-        <span class="cube"></span>
-        <b>{cubesLeft}</b>
-        {#if compact}
-            <span class="sr-only">cubes left</span>
-        {:else}
-            <span>cubes left</span>
-        {/if}
-    </div>
-    <div class="dividends">
-        {#if compact}
-            <span aria-hidden="true">Dividends</span>
-            <span class="sr-only">General Dividends</span>
-        {:else}
-            <span>General Dividends</span>
-        {/if}
-        <b>{gameSession.gameState.generalDividends}</b>
+    <div class="column">
+        <div class="industry">
+            {#each industry as row (row.city)}
+                <div class="track-row" role="group" aria-label={row.name}>
+                    <span class="label" aria-hidden="true">{row.name}</span>
+                    {#each row.values as value, step (step)}
+                        <span class="box num" class:at={step === row.at}>{value}</span>
+                    {/each}
+                </div>
+            {/each}
+        </div>
+        <div class="dividends">
+            {#if compact}
+                <span aria-hidden="true">Dividends</span>
+                <span class="sr-only">General Dividends</span>
+            {:else}
+                <span>General Dividends</span>
+            {/if}
+            <b>{gameSession.gameState.generalDividends}</b>
+        </div>
     </div>
 </section>
 
 <style>
+    /* Two columns side by side at their natural width; where the block is narrower, the second
+       falls under the first. */
     .tracks {
-        display: grid;
-        flex: none;
-        grid-template-columns: auto auto;
+        display: flex;
+        flex: 0 1 auto;
+        flex-wrap: wrap;
         gap: 2px 16px;
         align-content: start;
         padding: 6px 10px;
@@ -193,9 +199,18 @@
         height: 12px;
     }
 
+    .compact .column,
     .compact .decisions,
     .compact .industry {
         display: contents;
+    }
+
+    .compact .cubes {
+        order: 1;
+    }
+
+    .compact .dividends {
+        order: 2;
     }
 
     .compact .label,

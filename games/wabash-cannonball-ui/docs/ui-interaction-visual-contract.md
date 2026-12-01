@@ -10,7 +10,7 @@ Seats in examples are Dana, Rhys, Ann and Tovah.
     - a sidebar with the history controls and the Players / History / Chat tabs;
     - a game column with the turn header, the action area and the board.
 
-    There is no railroads pane. Wherever the sidebar sits beside the game column (640 px and wider), the map takes the column's full width, the railroad cards sit in a row under it and the tracks beside the action area. On a phone the cards sit in the Players tab under the player tickets. The turn header's left end reads "Your turn", "[Name]'s turn", "History" or "End of game". Its right end holds Undo, the only reversal control.
+    There is no railroads pane. Wherever the sidebar sits beside the game column (640 px and wider), the map's frame takes the column's full width and the whole map is fitted inside it (where that would draw it smaller than 60%, it covers the frame and pans instead, as on a phone), the railroad cards sit in a row under it and the tracks beside the action area. On a phone the cards sit in the Players tab under the player tickets. The turn header's left end reads "Your turn", "[Name]'s turn", "History" or "End of game". Its right end holds Undo, the only reversal control.
 
 - **Action area.** Exactly one of: the action panel for the acting player, the auction panel, the waiting view, the history description, or the game-end panel.
 - **Map.** A flat-top hex map built from the board data, 19 columns with odd columns half a hex lower, on a hatched sea inside a frame:
@@ -26,7 +26,7 @@ Seats in examples are Dana, Rhys, Ann and Tovah.
 
     The map carries no controls other than its targets. Zoom and full screen sit at its top left, in a strip clear of the drawing.
 
-- **Tracks.** One block of small cells beside the action area, each at its natural width; when both do not fit side by side, the block goes under the action area, above the map, and the action area keeps its width:
+- **Tracks.** One block of small cells beside the action area, each at its natural width; when both do not fit side by side, the block goes under the action area, above the map, and the action area keeps its width. Where the block is narrower than its two columns, the industrial city column falls under the decision column:
     - the decision track: three rows (Capitalization, Development, Expansion) of small boxes ending in an End box, with a tan marker;
     - the industrial city track: Detroit 1–8, Wheeling 3–6 and Pittsburgh 4, 6, 8, with the box at each one's value filled tan;
     - the development cubes as one purple cube and "n cubes left";

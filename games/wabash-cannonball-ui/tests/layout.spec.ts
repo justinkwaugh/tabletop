@@ -71,6 +71,26 @@ for (const viewport of [
     })
 }
 
+// Between 640 px, where the sidebar first sits beside the game column, and the width where the
+// tracks fit at their natural width, the block narrows to the column rather than sticking out.
+for (const viewport of [
+    { width: 744, height: 1133 },
+    { width: 640, height: 900 }
+]) {
+    test(`at ${viewport.width} × ${viewport.height} the tracks block fits the game column, nothing scrolling sideways`, async ({
+        page
+    }) => {
+        await page.setViewportSize(viewport)
+        await developmentTurn(page)
+        const column = await boxOf(table(page).locator('.game-column'))
+        const block = await boxOf(tracks(page))
+        expect(block.x).toBeGreaterThanOrEqual(column.x)
+        expect(block.right).toBeLessThanOrEqual(column.right)
+        await expect(tracks(page)).toBeInViewport({ ratio: 1 })
+        await expectNoSidewaysScroll(page)
+    })
+}
+
 // The cards that carry each border, read from the row under the map.
 async function cardMarks(page: Page) {
     return railroadCards(page).evaluateAll((all) =>
