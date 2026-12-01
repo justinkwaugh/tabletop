@@ -450,6 +450,14 @@
                 </g>
             {/if}
 
+            {#if animator.trail}
+                <!-- A travelling ship's yellow comet's tail. -->
+                <g class="trail" {@attach animator.trailAt}>
+                    <polygon class="glow"></polygon>
+                    <polygon class="core"></polygon>
+                </g>
+            {/if}
+
             <!-- The pieces in flight. -->
             {#each flyingPieces as drawn (drawn.piece)}
                 {@render piece(drawn)}
@@ -608,8 +616,19 @@
         pointer-events: none;
     }
 
-    .net {
+    .net,
+    .trail {
         pointer-events: none;
+    }
+
+    .trail .glow {
+        fill: #ffd52a;
+        fill-opacity: 0.4;
+    }
+
+    .trail .core {
+        fill: #fff1a8;
+        fill-opacity: 0.9;
     }
 
     .net circle,

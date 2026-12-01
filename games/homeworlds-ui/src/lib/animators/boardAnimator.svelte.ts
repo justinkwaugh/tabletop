@@ -144,6 +144,11 @@ const NET = {
 }
 // A capture is drawn in red, the colour that captures.
 const CAPTURE_INK = PLASTIC_INK[PyramidColor.Red]
+// A ship that moves or discovers flies in yellow, the colour that travels: a yellow ring where it
+// lifts off and where it lands, and a comet's tail `tail` units long behind it, `wide` across at
+// the ship round a `core` as bright.
+const TRAVEL = { tail: 160, wide: 18, core: 6 }
+const TRAVEL_INK = PLASTIC_INK[PyramidColor.Yellow]
 
 const softly = gsap.parseEase('power1.inOut')
 const settling = gsap.parseEase('power2.inOut')
@@ -171,6 +176,9 @@ export class BoardAnimator implements MoveInterrupter {
     // Whether a capture's beam and net are drawn.
     beam = $state(false)
     net = $state(false)
+    // Whether a travelling ship's trail is drawn.
+    trail = $state(false)
+    private trailNode: SVGGElement | undefined
 
     private readonly parts = new Map<number, Parts>()
     private readonly systemParts = new Map<number, SystemParts>()
@@ -274,6 +282,13 @@ export class BoardAnimator implements MoveInterrupter {
             return () => {
                 if (this.netNodes.get(side) === node) this.netNodes.delete(side)
             }
+        }
+    }
+
+    readonly trailAt: Attachment<SVGGElement> = (node) => {
+        this.trailNode = node
+        return () => {
+            if (this.trailNode === node) this.trailNode = undefined
         }
     }
 
@@ -447,16 +462,30 @@ export class BoardAnimator implements MoveInterrupter {
         // A ship caught in the net waits for the pull before room is made, so the map makes way as
         // it is swung over.
         const roomAt = seized ? NET.lead : 0
+        // A ship that moves or discovers.
+        const travels = !quick && (isMove(action) || isDiscover(action))
+        const traveller = travels
+            ? tracks.find((track) => track.piece === (action as { ship: number }).ship)
+            : undefined
         const ripples: Ripple[] = []
         if (!quick) {
             for (const track of tracks) {
                 const goes = track.spots[2]
                 if (track.kind === undefined || goes.role === 'bank') continue
                 const seen = onTable(view, goes.x, goes.y)
-                const ink = track === seized ? CAPTURE_INK : LANDING_INK
+                const ink =
+                    track === seized
+                        ? CAPTURE_INK
+                        : travels && (track === traveller || track.kind === STAR_IN)
+                          ? TRAVEL_INK
+                          : LANDING_INK
                 ripples.push({ id: track.piece, ...seen, ink })
             }
 
+            if (traveller) {
+                const lifts = onTable(view, traveller.spots[1].x, traveller.spots[1].y)
+                ripples.push({ id: -3, ...lifts, ink: TRAVEL_INK })
+            }
             if (blastAt && isCatastrophe(action)) {
                 const seen = onTable(view, blastAt.x, blastAt.y)
                 ripples.push({ id: -1, ...seen, ink: PLASTIC_INK[action.color] })
@@ -481,6 +510,7 @@ export class BoardAnimator implements MoveInterrupter {
         this.ripples = ripples
         this.beam = seizer !== undefined
         this.net = seized !== undefined
+        this.trail = traveller !== undefined
         const drawing = performance.now()
         await tick()
         // The board as it now stands on screen is read afresh each frame, so the shared view
@@ -557,6 +587,7 @@ export class BoardAnimator implements MoveInterrupter {
             this.ripples = []
             this.beam = false
             this.net = false
+            this.trail = false
         }
         this.landMove = land
 
@@ -710,7 +741,15 @@ export class BoardAnimator implements MoveInterrupter {
         const held = { x: 0, y: 0, body: 0 }
         const holder = { x: 0, body: 0 }
         let drawSeize = () => {}
-        const follows = new Map<number, (x: number, y: number, body: number) => void>()
+        const follows = new Map<
+            number,
+            (x: number, y: number, body: number, flown: number) => void
+        >()
+        // The travelling ship's trail, set once its flight is known.
+        let travelling: (x: number, y: number, body: number, flown: number) => void = () => {}
+        if (traveller) {
+            follows.set(traveller.piece, (x, y, body, flown) => travelling(x, y, body, flown))
+        }
         if (seized) {
             follows.set(seized.piece, (x, y, body) => {
                 Object.assign(held, { x, y, body })
@@ -931,6 +970,17 @@ export class BoardAnimator implements MoveInterrupter {
         for (const ripple of ripples) {
             const node = this.rippleNodes.get(ripple.id)
             if (node === undefined) continue
+            if (ripple.id === -3) {
+                // A ring where the travelling ship lifts off.
+                const flight = traveller ? flights.get(traveller.piece) : undefined
+                if (traveller && flight) {
+                    this.landingRipple(timeline, view, node, traveller.spots[1], flight.start, {
+                        x: ripple.x,
+                        y: ripple.y
+                    })
+                }
+                continue
+            }
             if (ripple.id < 0) {
                 // It goes off as the first piece is flung away.
                 const flung = tracks
@@ -963,6 +1013,70 @@ export class BoardAnimator implements MoveInterrupter {
                 x: goes!.x + (rests!.x - goes!.x) * closing,
                 y: goes!.y + (rests!.y - goes!.y) * closing
             })
+        }
+
+        const travelFlight = traveller ? flights.get(traveller.piece) : undefined
+        const trailNode = this.trailNode
+        if (traveller && travelFlight && trailNode) {
+            // The trail follows the ship's body through the points it has passed.
+            const base = onTable(view, traveller.spots[0].x, traveller.spots[0].y)
+            const lift = PYRAMID_BASE[traveller.spots[0].size] * 0.4 * view.rise
+            const ribbons = [...trailNode.querySelectorAll('.glow, .core')]
+            const passed: Point[] = []
+            const shown = { u: 1 }
+            const ribbon = (wide: number) => {
+                if (passed.length < 2) return ''
+                const left: string[] = []
+                const right: string[] = []
+                passed.forEach((point, index) => {
+                    const before = passed[Math.max(0, index - 1)]!
+                    const after = passed[Math.min(passed.length - 1, index + 1)]!
+                    const dx = after.x - before.x
+                    const dy = after.y - before.y
+                    const length = Math.hypot(dx, dy) || 1
+                    const half = (wide / 2) * (index / (passed.length - 1))
+                    left.push(`${point.x - (dy / length) * half},${point.y + (dx / length) * half}`)
+                    right.push(
+                        `${point.x + (dy / length) * half},${point.y - (dx / length) * half}`
+                    )
+                })
+                return [...left, ...right.reverse()].join(' ')
+            }
+            const drawTrail = () => {
+                trailNode.setAttribute('opacity', String(shown.u))
+                ribbons[0]?.setAttribute('points', ribbon(TRAVEL.wide))
+                ribbons[1]?.setAttribute('points', ribbon(TRAVEL.core))
+            }
+            travelling = (x, _y, body, flown) => {
+                const point = { x: base.x + x, y: base.y + body - lift }
+                const last = passed.at(-1)
+                if (
+                    flown > 0 &&
+                    flown < 1 &&
+                    (!last || Math.hypot(point.x - last.x, point.y - last.y) > 1.5)
+                ) {
+                    passed.push(point)
+                    let length = 0
+                    for (let index = passed.length - 1; index > 0; index--) {
+                        const a = passed[index]!
+                        const b = passed[index - 1]!
+                        length += Math.hypot(a.x - b.x, a.y - b.y)
+                        if (length > TRAVEL.tail) {
+                            passed.splice(0, index - 1)
+                            break
+                        }
+                    }
+                } else if (last) {
+                    passed[passed.length - 1] = point
+                }
+                drawTrail()
+            }
+            drawTrail()
+            timeline.to(
+                this.progress(shown, drawTrail),
+                { u: 0, duration: HOP.duration, ease: 'power1.in' },
+                travelFlight.start + travelFlight.duration
+            )
         }
 
         const seizedFlight = seized ? flights.get(seized.piece) : undefined
@@ -1202,7 +1316,7 @@ export class BoardAnimator implements MoveInterrupter {
         spots: Spots,
         arc: number,
         quick: boolean,
-        follow?: (x: number, y: number, body: number) => void
+        follow?: (x: number, y: number, body: number, flown: number) => void
     ) {
         const seen = spots.map((spot) => onTable(view, spot.x, spot.y))
         const lifts = spots.map(liftOf)
@@ -1234,7 +1348,7 @@ export class BoardAnimator implements MoveInterrupter {
                 ACK.hover * state.hover * (1 - state.f)
             const bodyY = y - (lift - state.drawnLift) * view.rise - height
             if (body) setPose(body, { x, y: bodyY })
-            follow?.(x, y, bodyY)
+            follow?.(x, y, bodyY, state.f)
             if (shadow) {
                 // A piece high over the table casts a smaller, fainter shadow.
                 const high = Math.min(1, height / 70)
