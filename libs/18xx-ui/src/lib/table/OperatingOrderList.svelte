@@ -1,17 +1,36 @@
 <script lang="ts">
-    import { MajorHomes1880 } from '@tabletop/1880'
-    import { homeStationId } from '@tabletop/18xx'
-    import { CompanyToken } from '@tabletop/18xx-ui'
-    import type { Session1880 } from './session.svelte.js'
-    import {
-        operatingOrderList,
-        type OperatingOrderSlot,
-        type OperatingStanding
-    } from './operatingOrder.js'
-    let { session, reveal }: { session: Session1880; reveal: (locationId: string) => void } =
-        $props()
-    const view = $derived(operatingOrderList(session.gameState))
-    const money = $derived(session.presentation.money)
+    import { homeStationId, type HydratedEighteenXXState } from '@tabletop/18xx'
+    import type { StationAppearance } from '../maps/stationPresentation.js'
+    import type { MoneyFormat } from '../presentation/money.js'
+    import CompanyToken from '../tokens/CompanyToken.svelte'
+    import type {
+        OperatingOrderSlot,
+        OperatingOrderView,
+        OperatingStanding
+    } from './operatingOrderList.js'
+    /**
+     * The board's operating order list (1880 §IX, 1880 Romania §VII.1): the par rows of slots and
+     * their companies, faded until floated, ticked once operated, ringed while operating, and the
+     * train marker beside the company that last bought a train.
+     */
+    let {
+        view,
+        state,
+        homes,
+        money,
+        companyName,
+        stations,
+        reveal
+    }: {
+        view: OperatingOrderView
+        state: Pick<HydratedEighteenXXState, 'stations'>
+        /** Each company's printed home hex, shown until its home station stands on the map. */
+        homes: Readonly<Record<string, string>>
+        money: MoneyFormat
+        companyName: (companyId: string) => string
+        stations: Readonly<Record<string, StationAppearance>>
+        reveal: (locationId: string) => void
+    } = $props()
     const TokenSize = 34
 
     const StandingWords: Record<OperatingStanding, string> = {
@@ -22,19 +41,15 @@
     }
 
     function home(companyId: string): string {
-        const station = session.gameState.stations.find(
-            (entry) => entry.id === homeStationId(companyId)
-        )
-        return station?.status === 'placed'
-            ? station.position.locationId
-            : MajorHomes1880[companyId]
+        const station = state.stations.find((entry) => entry.id === homeStationId(companyId))
+        return station?.status === 'placed' ? station.position.locationId : homes[companyId]
     }
 
     function description(price: number, slot: OperatingOrderSlot): string {
         const place = `${slot.place}. ${money(price)}`
         if (!slot.companyId || !slot.standing) return `${place}, free`
         const marker = slot.trainMarker ? '; holds the train marker' : ''
-        return `${place}, ${session.companyName(slot.companyId)}, ${StandingWords[slot.standing]}${marker}`
+        return `${place}, ${companyName(slot.companyId)}, ${StandingWords[slot.standing]}${marker}`
     }
 </script>
 
@@ -55,7 +70,7 @@
                                     aria-label={`Show ${words}`}
                                     onclick={() => reveal(home(companyId))}
                                     ><CompanyToken
-                                        appearance={session.mapView.stations[companyId]}
+                                        appearance={stations[companyId]}
                                         size={TokenSize}
                                     /></button
                                 >
@@ -79,7 +94,7 @@
         {/each}
     </ol>
     {#if view.trainMarkerId}
-        {@const name = session.companyName(view.trainMarkerId)}
+        {@const name = companyName(view.trainMarkerId)}
         <p class="marker-note">
             <span class="note-icon">{@render locomotive()}</span>
             {#if view.finalRound !== undefined}

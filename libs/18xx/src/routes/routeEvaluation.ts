@@ -19,7 +19,7 @@ import { cityIsBlocked, companyStationCenters, sameCenter, usesStationAt } from 
 import type { RailwayMap } from '../map/map.js'
 import type { TileSet } from '../tiles/inventory.js'
 import type { TrainDefinition, Train } from '../trains/train.js'
-import { isHalt, type TileEdge, type TileNode } from '../tiles/tile.js'
+import { countsWithTowns, isHalt, type TileEdge, type TileNode } from '../tiles/tile.js'
 import type { TrainDepot } from '../trains/trainDepot.js'
 import {
     RouteNetwork,
@@ -336,7 +336,7 @@ export function exceedsRouteDistance(train: TrainDefinition, trace: MeasuredTrac
         return distance > maximum + Math.min(extraCrossings, trace.countedCrossings ?? 0)
     if (!extraTowns) return distance > maximum
     const towns = trace.visits.filter(
-        (visit) => visit.node.kind === 'town' && !visit.node.uncounted
+        (visit) => countsWithTowns(visit.node) && !visit.node.uncounted
     ).length
     return distance > maximum + extraTowns || distance - towns > maximum
 }
@@ -689,10 +689,16 @@ export class RouteEvaluation {
             (sum, visit) => sum + this.subsidy(companyId, visit, definition),
             0
         )
+        const attachedDefinitionIds = (route.attachmentIds ?? []).map((id) => {
+            const stock = this.attachments(companyId).find((entry) => entry.id === id)
+            assertExists(stock, 'An attached piece of rolling stock is the company’s')
+            return stock.definitionId
+        })
         return {
             result: {
                 ...route,
                 definitionId: train.definitionId,
+                ...(attachedDefinitionIds.length ? { attachedDefinitionIds } : {}),
                 visits: trace.visits.map(({ locationId, nodeId }) => ({ locationId, nodeId })),
                 payments,
                 ...(bonuses.length ? { bonuses } : {}),
@@ -785,7 +791,8 @@ export class RouteEvaluation {
             (group) =>
                 routes.filter((route) =>
                     route.visits.some(
-                        (visit) => this.rules.map.location(visit.locationId).stopGroup === group
+                        (visit) =>
+                            this.network.mapState.location(visit.locationId).stopGroup === group
                     )
                 ).length > limits[group]
         )
@@ -1000,7 +1007,7 @@ export class RouteEvaluation {
     }
     private repeatedStopGroup(trace: RouteTrace): string | undefined {
         const groups = trace.visits.flatMap(
-            (visit) => this.rules.map.location(visit.locationId).stopGroup ?? []
+            (visit) => this.network.mapState.location(visit.locationId).stopGroup ?? []
         )
         return groups.find((group, index) => groups.indexOf(group) !== index)
     }

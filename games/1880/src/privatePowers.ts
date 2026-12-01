@@ -1,32 +1,29 @@
-import { ActionSource, assert, assertExists, type HydratedAction } from '@tabletop/common'
+import { ActionSource, assert, type HydratedAction } from '@tabletop/common'
 import {
+    TrainPrivatePhaseChanges,
     allPlayersPassed,
     closePrivate,
-    continuePhaseChange,
     controllingOwner,
     getCompany,
+    grantPermits,
     nextOperatingCompany,
-    preparePhaseChange,
     privateOwner,
-    releaseTrains,
     stepAction,
     titleAction,
-    trainsOwnedBy,
+    trainPrivate,
     type PhaseChanges,
+    type TrainMarker,
+    type TrainPrivate,
+    type TrainRules,
     type PrivatePowerRules,
     type StepAction
 } from '@tabletop/18xx'
 import * as Type from 'typebox'
 import { P0Id, P0Payments, P5Id, P7Id } from './companies.js'
 import { PhaseRules1880 } from './operating.js'
-import {
-    ExchangingRocketState,
-    requireState1880,
-    type HydratedState1880,
-    type StateHandler1880
-} from './state.js'
-import { MajorIds1880, receiveSecondCapital, releaseReservedShares } from './stock.js'
-import { TrainRules1880, afterLastOfKind, payP0, trainOnSale } from './trainRules.js'
+import { requireState1880, type HydratedState1880 } from './state.js'
+import { MajorIds1880, PermitCompanies1880 } from './stock.js'
+import { TrainMarker1880, TrainRules1880, payP0 } from './trainRules.js'
 import { Phases1880, TrainDepot1880 } from './trains.js'
 
 const Id = Type.String({ minLength: 1 })
@@ -45,14 +42,7 @@ function privatePlayer(state: HydratedState1880, privateId: string): string | un
 
 /** The majors a player directs. */
 export function directedMajors(state: HydratedState1880, playerId: string): string[] {
-    return MajorIds1880.filter((companyId) => {
-        const company = getCompany(state, companyId)
-        return (
-            company.started &&
-            !company.closed &&
-            controllingOwner(state, companyId)?.playerId === playerId
-        )
-    })
+    return Rocket1880.directedMajors(state, playerId)
 }
 
 // P0, the Woosong Railway (§VI).
@@ -141,8 +131,7 @@ export class HydratedAssignEngineer extends AssignEngineerAction.Base {
     }
     apply(state: HydratedState1880): void {
         assert(this.isValid(state), 'The engineer office cannot be assigned here')
-        const permits = state.permits[this.companyId] ?? ''
-        state.permits = { ...state.permits, [this.companyId]: `${permits}D` }
+        grantPermits(state, this.companyId, 'D')
         closePrivate(state, P5Id)
     }
 }
@@ -157,29 +146,32 @@ export const AssignEngineerStep: StepAction<HydratedState1880> = stepAction(
 
 // P7, the Rocket of China (§VI).
 
-const RocketSteps: readonly string[] = [
-    'LayingTrack',
-    'PlacingStation',
-    'RunningTrains',
-    'BuyingTrains'
-]
+/**
+ * The Rocket's owner may exchange it, free, for the train on sale for one of their majors in its
+ * turn, if its train limit allows; with the first 4-train it is exchanged for the second, its
+ * owner choosing the company, one with room if any, else one that gives up a train; an owner with
+ * no major loses the train, which leaves the game (§VI; R53).
+ */
+export const Rocket1880: TrainPrivate<HydratedState1880> = trainPrivate<HydratedState1880>({
+    privateId: P7Id,
+    forcedPhaseId: 'B3',
+    depot: TrainDepot1880,
+    phases: Phases1880,
+    majorIds: MajorIds1880,
+    get trainRules(): TrainRules {
+        return TrainRules1880
+    },
+    get trainMarker(): TrainMarker<HydratedState1880> {
+        return TrainMarker1880
+    },
+    phaseRules: () => PhaseRules1880,
+    voluntarySteps: ['LayingTrack', 'PlacingStation', 'RunningTrains', 'BuyingTrains'],
+    forcedRoom: 'prefer-room'
+})
 
 /** The company whose turn the Rocket's owner may exchange it in now, if its train limit allows. */
 export function rocketCompany(state: HydratedState1880, playerId: string): string | undefined {
-    if (privatePlayer(state, P7Id) !== playerId || !RocketSteps.includes(state.machineState))
-        return undefined
-    if (state.machineState === 'RunningTrains' && state.routeStep?.result) return undefined
-    const companyId = nextOperatingCompany(state)
-    if (!companyId || !MajorIds1880.includes(companyId)) return undefined
-    if (controllingOwner(state, companyId)?.playerId !== playerId) return undefined
-    return hasRoom(state, companyId) ? companyId : undefined
-}
-
-function hasRoom(state: HydratedState1880, companyId: string): boolean {
-    return (
-        trainsOwnedBy(state, { kind: 'company', companyId }).length <
-        TrainRules1880.trainLimit(state, companyId)
-    )
+    return Rocket1880.exchangeCompany(state, playerId)
 }
 
 /** The majors the forced exchange may give the second 4-train to, and whether one must make room. */
@@ -187,166 +179,38 @@ export function forcedRocketCompanies(state: HydratedState1880): {
     companyIds: string[]
     makesRoom: boolean
 } {
-    const playerId = state.rocketExchanger
-    if (!playerId) return { companyIds: [], makesRoom: false }
-    const companies = directedMajors(state, playerId)
-    const roomy = companies.filter((companyId) => hasRoom(state, companyId))
-    return roomy.length
-        ? { companyIds: roomy, makesRoom: false }
-        : { companyIds: companies, makesRoom: true }
+    return Rocket1880.forcedCompanies(state)
 }
 
-const ExchangeRocketAction = titleAction('ExchangeRocket', {
-    companyId: Id,
-    /** A train the company gives up to make room, in the forced exchange only (§VI). */
-    discardTrainId: Type.Optional(Id),
-    metadata: Type.Optional(
-        Type.Object(
-            { trainId: Id, definitionId: Id, toPhaseId: Type.Optional(Id) },
-            { additionalProperties: false }
-        )
-    )
-})
-export const ExchangeRocket = ExchangeRocketAction.schema
-export type ExchangeRocket = Type.Static<typeof ExchangeRocket>
-export const isExchangeRocket = ExchangeRocketAction.is
-
-/**
- * The Rocket's owner exchanges it for the train on sale, free, for one of their majors: in its
- * turn, or forced with the first 4-train. The train marker stays; the last train of a kind brings
- * a share round, the turn resuming where it was (§VI).
- */
-export class HydratedExchangeRocket extends ExchangeRocketAction.Base {
-    declare playerId: string
-    declare companyId: string
-    declare discardTrainId?: string
-    declare metadata?: ExchangeRocket['metadata']
-    private forced(state: HydratedState1880): boolean {
-        return state.machineState === ExchangingRocketState
-    }
-    isValid(state: HydratedState1880): boolean {
-        if (this.source !== ActionSource.User) return false
-        if (!this.forced(state))
-            return !this.discardTrainId && rocketCompany(state, this.playerId) === this.companyId
-        if (state.rocketExchanger !== this.playerId) return false
-        const { companyIds, makesRoom } = forcedRocketCompanies(state)
-        if (!companyIds.includes(this.companyId)) return false
-        if (!makesRoom) return !this.discardTrainId
-        return trainsOwnedBy(state, { kind: 'company', companyId: this.companyId }).some(
-            (train) => train.id === this.discardTrainId
-        )
-    }
-    apply(state: HydratedState1880): void {
-        assert(this.isValid(state), 'The Rocket of China cannot be exchanged so')
-        const forced = this.forced(state)
-        if (this.discardTrainId)
-            releaseTrains(state.trainInventory, [this.discardTrainId], 'removed')
-        const definitionId = trainOnSale(state)
-        const train = TrainDepot1880.nextTrain(state.trainInventory, definitionId)
-        assertExists(train, 'The bank has a train on sale')
-        const last = TrainDepot1880.remaining(state.trainInventory, definitionId) === 1
-        const toPhaseId = Phases1880.phaseAfterPurchase(state.phaseId, definitionId)
-        TrainDepot1880.purchase(state.trainInventory, train.id, definitionId, {
-            kind: 'company',
-            companyId: this.companyId
-        })
-        closePrivate(state, P7Id)
-        delete state.rocketExchanger
-        const operating = nextOperatingCompany(state)
-        if (!forced)
-            preparePhaseChange(state, train.id, definitionId, toPhaseId, {
-                machineState: state.machineState,
-                companyId: this.companyId
-            })
-        // Taking the last of a kind is as its purchase: a share round, and P0's last payment.
-        if (last && operating)
-            afterLastOfKind(
-                state,
-                definitionId,
-                operating,
-                forced
-                    ? (state.phaseChange?.continuation.machineState ?? 'BuyingTrains')
-                    : state.machineState
-            )
-        this.metadata = {
-            trainId: train.id,
-            definitionId,
-            ...(toPhaseId !== state.phaseId ? { toPhaseId } : {})
-        }
-    }
-}
-
-export const ExchangeRocketStep: StepAction<HydratedState1880> = stepAction(
-    ExchangeRocketAction.type,
-    (action: HydratedAction): action is HydratedExchangeRocket =>
-        action instanceof HydratedExchangeRocket,
-    (state, playerId) => !!rocketCompany(state, playerId)
-)
-
-/**
- * The Rocket's exchange in a company's turn may start a phase; play then changes phase before
- * going on (§VI).
- */
-export function changesPhaseAfterRocket(handler: StateHandler1880): StateHandler1880 {
-    return {
-        isValidAction: (action, context) => handler.isValidAction(action, context),
-        validActionsForPlayer: (playerId, context) =>
-            handler.validActionsForPlayer(playerId, context),
-        enter: (context) => handler.enter(context),
-        onAction(action, context) {
-            const next = handler.onAction(action, context)
-            return action instanceof HydratedExchangeRocket && context.gameState.phaseChange
-                ? 'AdvancingPhase'
-                : next
-        }
-    }
-}
+export const ExchangeRocketStep: StepAction<HydratedState1880> = Rocket1880.exchangeStep
+export const changesPhaseAfterRocket = Rocket1880.changesPhaseAfterExchange
 
 /**
  * The first 3-train releases every major's reserved shares; the first 4-train forces the Rocket's
- * exchange for the second, its owner choosing the company;
- * an owner with no major loses the train, which leaves the game (§VI).
+ * exchange for the second (§VI, §XI, §XII).
  */
 export const PhaseChanges1880: PhaseChanges = {
-    schema: Type.Object(
-        { rocketExchanger: Type.Optional(Id), rocketTrainRemoved: Type.Optional(Id) },
-        { additionalProperties: false }
-    ),
+    schema: TrainPrivatePhaseChanges,
     apply(stateObject, event) {
         const state = requireState1880(stateObject)
         // The first 3-train puts every major's second five shares on sale, and pays the second
         // half of its capital to each with no more than five left in the bank (§XI, §XII).
         if (event.toPhaseId === 'B1') {
-            releaseReservedShares(state)
-            for (const companyId of MajorIds1880) receiveSecondCapital(state, companyId)
+            PermitCompanies1880.releaseReservedShares(state)
+            for (const companyId of MajorIds1880)
+                PermitCompanies1880.receiveSecondCapital(state, companyId)
         }
-        if (event.toPhaseId !== 'B3' || getCompany(state, P7Id).closed) return {}
-        const playerId = privatePlayer(state, P7Id)
-        if (playerId && directedMajors(state, playerId).length) {
-            state.rocketExchanger = playerId
-            return { rocketExchanger: playerId }
-        }
-        const train = TrainDepot1880.export(state.trainInventory, trainOnSale(state))
-        closePrivate(state, P7Id)
-        return { rocketTrainRemoved: train.id }
+        return Rocket1880.applyPhaseChange(state, event)
     }
 }
 
 /** The Rocket's owner chooses where the second 4-train goes; the phase change then goes on. */
-export const ExchangingRocketHandler: StateHandler1880 = {
-    isValidAction: (action, context) =>
-        action instanceof HydratedExchangeRocket && action.isValid(context.gameState),
-    validActionsForPlayer: (playerId, context) =>
-        context.gameState.rocketExchanger === playerId ? [ExchangeRocketAction.type] : [],
-    enter(context) {
-        const playerId = context.gameState.rocketExchanger
-        if (playerId) context.gameState.activePlayerIds = [playerId]
-    },
-    onAction: (_action, context) => continuePhaseChange(context.gameState, PhaseRules1880)
-}
+export const ExchangingRocketHandler = Rocket1880.ExchangingHandler
 
 export const PrivateActions1880 = [
     ClaimWoosongPaymentAction.define((action) => new HydratedClaimWoosongPayment(action)),
     AssignEngineerAction.define((action) => new HydratedAssignEngineer(action)),
-    ExchangeRocketAction.define((action) => new HydratedExchangeRocket(action))
+    ...Rocket1880.actions
 ]
+
+export { ExchangeRocket, isExchangeRocket } from '@tabletop/18xx'

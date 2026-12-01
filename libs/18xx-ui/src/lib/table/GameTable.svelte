@@ -139,7 +139,8 @@
         historySetup,
         privateOperationDescription,
         createRouteWorker,
-        boardPanel
+        boardPanel,
+        playerCardsExtra
     }: {
         session: EighteenXXSessionView
         additionalStockActions?: readonly StockMenuOption[]
@@ -160,6 +161,8 @@
         createRouteWorker: () => QueuedRouteWorker
         /** The title's own panel on the board, given a way to reveal a hex on the map. */
         boardPanel?: { label: string; content: Snippet<[(locationId: string) => void]> }
+        /** A title's card after the players', for a player its rules run, as 1880 Romania's Amira. */
+        playerCardsExtra?: Snippet
     } = $props()
     const money = $derived(session.presentation.money)
     const terms = $derived(session.terms)
@@ -403,7 +406,11 @@
     let orderFirstVisible = $state(-1)
     let orderLastVisible = $state(-1)
     const orderWindowShown = $derived(orderChipsShown && orderOverflowing)
-    const boardAreas = $derived(session.mapView.boardAreas)
+    const boardVariantId = $derived(session.gameState.tileInventory.variantId)
+    const boardAreas = $derived(
+        (boardVariantId ? session.mapView.variantBoardAreas?.[boardVariantId] : undefined) ??
+            session.mapView.boardAreas
+    )
     const bankCash = $derived.by(() => {
         const cash = cashOwnedBy(session.gameState, { kind: 'bank' })
         assertExists(cash, 'The board shows the bank, which requires a cash account')
@@ -1019,7 +1026,7 @@
             ? undefined
             : (companyId) => (shownCompanyCardId = companyId)}
         portfolioCompanyIds={holders?.portfolioCompanyIds ?? portfolioCompanyIds}
-    />{/snippet}
+    />{#if playerCardsExtra && !holders?.playerIds}{@render playerCardsExtra()}{/if}{/snippet}
 
 {#snippet companyCard(
     company: Company,

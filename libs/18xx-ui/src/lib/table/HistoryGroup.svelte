@@ -206,6 +206,7 @@
                                     class="run-trains"
                                     ><TrainBadgeList
                                         definitionIds={row.trainDefinitionIds}
+                                        attachments={row.trainAttachments}
                                         name={trainName}
                                         colors={trainColors}
                                     /></span
@@ -307,6 +308,7 @@
                                     class="run-trains"
                                     ><TrainBadgeList
                                         definitionIds={row.trainDefinitionIds}
+                                        attachments={row.trainAttachments}
                                         name={trainName}
                                         colors={trainColors}
                                     /></span

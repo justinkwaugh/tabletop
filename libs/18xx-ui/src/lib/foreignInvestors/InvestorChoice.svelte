@@ -1,35 +1,50 @@
 <script lang="ts">
-    import { ForeignInvestors1880, investorChooser } from '@tabletop/1880'
     import { placeReference } from '@tabletop/18xx'
-    import { CompanyToken, PlaceText } from '@tabletop/18xx-ui'
-    import type { Session1880 } from './session.svelte.js'
-    import TitlePanel from './TitlePanel.svelte'
-    let { session }: { session: Session1880 } = $props()
-    const chooser = $derived(investorChooser(session.gameState))
+    import type { StationAppearance } from '../maps/stationPresentation.js'
+    import PlaceText from '../places/PlaceText.svelte'
+    import TitlePanel from '../table/TitlePanel.svelte'
+    import CompanyToken from '../tokens/CompanyToken.svelte'
+    /**
+     * A player choosing a foreign investor after the private auction, as 1880's (§VII) and 1880
+     * Romania's (§V.2): each investor's token and home, to choose from.
+     */
+    let {
+        investors,
+        choices,
+        chooserName,
+        stations,
+        busy,
+        onChoose
+    }: {
+        investors: readonly { id: string; name: string; home: string }[]
+        /** The investors the player on turn may choose; none while another player chooses. */
+        choices: readonly string[]
+        chooserName?: string
+        stations: Readonly<Record<string, StationAppearance>>
+        busy: boolean
+        onChoose: (investorId: string) => void
+    } = $props()
     const TokenSize = 44
 </script>
 
 <TitlePanel label="Choose a foreign investor">
-    {#if session.investorChoices.length}
+    {#if choices.length}
         <p>
             Choose a foreign investor, free. It builds a tile a turn and runs the train on sale,
             keeping its income, until it joins your first company’s network.
         </p>
         <ul class="choices" aria-label="Foreign investors">
-            {#each session.investorChoices as investorId (investorId)}
-                {@const investor = ForeignInvestors1880.find((entry) => entry.id === investorId)}
+            {#each choices as investorId (investorId)}
+                {@const investor = investors.find((entry) => entry.id === investorId)}
                 <li>
                     <button
                         class="investor"
-                        disabled={session.busy}
+                        disabled={busy}
                         data-investor={investorId}
                         title={`Choose the ${investor?.name}`}
                         aria-label={`Choose the ${investor?.name}`}
-                        onclick={() => session.chooseInvestor(investorId)}
-                        ><CompanyToken
-                            appearance={session.mapView.stations[investorId]}
-                            size={TokenSize}
-                        /></button
+                        onclick={() => onChoose(investorId)}
+                        ><CompanyToken appearance={stations[investorId]} size={TokenSize} /></button
                     >
                     {#if investor}<span class="home"
                             ><PlaceText text={placeReference(investor.home)} /></span
@@ -37,8 +52,8 @@
                 </li>
             {/each}
         </ul>
-    {:else if chooser}
-        <p>{session.getPlayerName(chooser)} is choosing a foreign investor.</p>
+    {:else if chooserName}
+        <p>{chooserName} is choosing a foreign investor.</p>
     {/if}
 </TitlePanel>
 

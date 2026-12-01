@@ -11,10 +11,25 @@ export type PlayerOwner = Extract<Owner, { kind: 'player' }>
 export type PresidencyClaimTerms = { price: number; claim: PresidencyClaim }
 export type ReceiverPurchase = Omit<TrainPurchaseDetails, 'price'> & { expectedPrice: number }
 
+/** The steps of a turn players may decide for a company in receivership. */
+export const ReceivershipDecidedSteps = ['LayingTrack', 'PlacingStation', 'RunningTrains'] as const
+export type ReceivershipDecidedStep = (typeof ReceivershipDecidedSteps)[number]
+
 /** How a title keeps a company going when nobody holds its presidency. */
 export interface ReceivershipRules {
     /** The players who act for a company in receivership, the first of them first. */
     operators(state: StockState, companyId: string): string[]
+    /**
+     * The players who act for the company in this step of its turn, where they are not the
+     * turn's receivers: 1880 Romania's Amira has one player build her companies' track and the
+     * other place their stations (§XI.3). A track or station step with players named here is
+     * theirs to decide; without, the receiver lays and places nothing.
+     */
+    stepOperators?(
+        state: StockState,
+        companyId: string,
+        step: ReceivershipDecidedStep
+    ): string[] | undefined
     /** What the receiver does with its earnings; one of the title's earnings choices. */
     earningsChoice(state: DistributionState, companyId: string): EarningsChoice
     /** The train the receiver buys, when it needs one and can pay; none to be excused. */

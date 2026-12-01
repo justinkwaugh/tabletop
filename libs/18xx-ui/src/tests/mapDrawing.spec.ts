@@ -4,6 +4,7 @@ import {
     RailwayMap,
     RailwayMapState,
     StandardTileCatalog,
+    TileCatalog,
     TileSet,
     createCityTileFace,
     createOffboardTileFace,
@@ -666,6 +667,53 @@ it('moves a location’s name from the top of its hex by its offset, in its usua
     expect(offset.namePlaced).toBe(false)
 })
 
+it('places a board tile’s name where the tile says, over its hex’s name position', () => {
+    // The full map prints a city at the hex; the variant's board prints its own red area there.
+    const map = new RailwayMap({
+        id: 'board-names',
+        name: 'Board names',
+        orientation: HexOrientation.Pointy,
+        locations: [
+            {
+                id: 'port',
+                name: 'Port',
+                coordinates: { q: 0, r: 0 },
+                buildable: true,
+                preprintedTile: createCityTileFace('white', [], 20, 1)
+            }
+        ]
+    })
+    const area = {
+        id: 'test:area',
+        printedNumber: 'area',
+        aliases: [],
+        scope: 'test',
+        face: createOffboardTileFace([3], { kind: 'fixed', amount: 20 })
+    }
+    const tileSet = new TileSet(
+        { id: 'board-names', entries: [] },
+        [StandardTileCatalog, new TileCatalog([area])],
+        { small: { board: [{ locationId: 'port', definitionId: area.id, rotation: 0 }] } }
+    )
+    const view = {
+        namePositions: { port: { x: 0, y: 30 } },
+        boardTiles: { [area.id]: { name: 'Area', namePosition: { x: -6, y: 12 } } }
+    }
+    const [full] = createMapDrawing(
+        map,
+        { tileSet, inventory: tileSet.createInventory() },
+        view
+    ).locations
+    const [small] = createMapDrawing(
+        map,
+        { tileSet, inventory: tileSet.createInventory([], 'small') },
+        view
+    ).locations
+    expect(full.nameBaseline).toEqual({ x: 0, y: 30 })
+    expect(small.location.name).toBe('Area')
+    expect(small.nameBaseline).toEqual({ x: -6, y: 12 })
+})
+
 it('keeps a hex’s terrain cost on a laid tile only where the view asks, clear of its city', () => {
     const tileSet = new TileSet(
         { id: 'kept', entries: [{ id: 'kept/57', faceDefinitionIds: ['18xx:57'], count: 1 }] },
@@ -889,4 +937,61 @@ it('prints a region’s ground and the chosen upgrade labels until a tile covers
     // A yellow tile keeps the printed label; the tint is the tile's own colour.
     expect(drawn(labelled, 'laid').tint).toBeUndefined()
     expect(drawn(labelled, 'laid').upgradeLabels).toEqual(['K'])
+})
+
+it('draws only the hexes of a tile set variant’s board, as that board prints them', () => {
+    // Three hexes in a row; the variant's board prints the first two, the second with no
+    // mountains and without its political border.
+    const map = new RailwayMap({
+        id: 'variant-board',
+        name: 'Variant board',
+        orientation: HexOrientation.Flat,
+        locations: [0, 1, 2].map((r) => ({
+            id: `0,${r}`,
+            name: `Place ${r}`,
+            coordinates: { q: 0, r },
+            buildable: true,
+            preprintedTile: createTrackTileFace('white', []),
+            terrain: { cost: 30, kinds: ['mountain'] },
+            borders: [{ edge: 0, kind: 'political' as const }]
+        }))
+    })
+    const tileSet = new TileSet({ id: 'variant-board', entries: [] }, [StandardTileCatalog], {
+        small: {
+            locationIds: ['0,0', '0,1'],
+            terrain: { '0,1': null },
+            omittedBorderKinds: ['political']
+        }
+    })
+    const full = createMapDrawing(map, { tileSet, inventory: tileSet.createInventory() })
+    const small = createMapDrawing(map, {
+        tileSet,
+        inventory: tileSet.createInventory([], 'small')
+    })
+    const entry = (scene: typeof full, id: string) => {
+        const found = scene.locations.find((location) => location.location.id === id)
+        assert(found !== undefined, id)
+        return found
+    }
+    expect(entry(full, '0,2').outOfPlay).toBe(false)
+    expect(entry(small, '0,2')).toMatchObject({
+        outOfPlay: true,
+        hidden: true,
+        outline: [],
+        nameShown: false
+    })
+    expect(small.bounds.height).toBeLessThan(full.bounds.height)
+    expect(entry(full, '0,1').location.terrain?.cost).toBe(30)
+    expect(entry(small, '0,1').location.terrain).toBeUndefined()
+    expect(entry(small, '0,0').location.terrain?.cost).toBe(30)
+    expect(entry(full, '0,0').borders).toHaveLength(1)
+    expect(entry(small, '0,0').borders).toHaveLength(0)
+    // A drawing of the full board is not reused for the variant's.
+    const redrawn = createMapDrawing(
+        map,
+        { tileSet, inventory: tileSet.createInventory([], 'small') },
+        {},
+        full
+    )
+    expect(entry(redrawn, '0,2').outOfPlay).toBe(true)
 })

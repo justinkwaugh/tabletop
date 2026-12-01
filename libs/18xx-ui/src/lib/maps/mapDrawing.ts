@@ -263,7 +263,10 @@ export type MapDrawnLocation = {
     upgradeLabelPosition: Point
     /** True for a presentation placement that hides the hex entirely. */
     hidden: boolean
-    /** A board tile marks the hex as taking no part in this game. */
+    /**
+     * The hex takes no part in this game: off the board a tile set variant prints, or marked by
+     * a board tile. It draws nothing, and the map's bounds leave it out.
+     */
     outOfPlay: boolean
     markerArt: Readonly<Record<string, MapMarkerArt>>
     /** Whether the hex's towns are ringed, as a medium city is printed. */
@@ -456,6 +459,7 @@ const drawnLocations = new WeakMap<
         map: RailwayMap
         view: object
         tileSet: TileSet | undefined
+        variantId: string | undefined
         entries: ReadonlyMap<string, DrawnLocationEntry>
     }
 >()
@@ -573,9 +577,13 @@ export function createMapDrawing(
     const liftedPrivateBlocks = supply?.liftedPrivateBlocks ?? []
     const blockLifted = (marker: NonNullable<MapLocation['markers']>[number]) =>
         !!marker.privateCompanyId && liftedPrivateBlocks.includes(marker.privateCompanyId)
+    // Each hex as the game's board prints it, which a tile set variant may reprint.
+    const boardLocations = mapState
+        ? map.definition.locations.map((location) => mapState.location(location.id))
+        : map.definition.locations
     const drawingOrder = [
-        ...map.definition.locations.filter((location) => !drawnLast.includes(location.id)),
-        ...map.definition.locations.filter((location) => drawnLast.includes(location.id))
+        ...boardLocations.filter((location) => !drawnLast.includes(location.id)),
+        ...boardLocations.filter((location) => drawnLast.includes(location.id))
     ]
     const drawLocation = (printed: MapLocation): MapDrawnLocation => {
         const markerArt = { ...sharedMarkerArt, ...locationMarkerArt[printed.id] }
@@ -595,7 +603,8 @@ export function createMapDrawing(
         const boardTile = placement ? boardTiles[placement.definitionId] : undefined
         const tileName = boardTile?.name
         const location = tileName ? { ...marked, name: tileName } : marked
-        const outOfPlay = !!boardTile?.outOfPlay
+        const namePosition = boardTile?.namePosition ?? namePositions[location.id]
+        const outOfPlay = !!boardTile?.outOfPlay || !(mapState?.inPlay(location.id) ?? true)
         const relocation = placement ? undefined : placements[location.id]
         const leads = revenueLeads(location.markers ?? [], markerArt)
         const printedFace = withRevenueLeads(
@@ -632,6 +641,7 @@ export function createMapDrawing(
                   }
                 : {})
         const nameShown =
+            !outOfPlay &&
             hideLocationNames !== true &&
             !hideLocationNames?.includes(location.id) &&
             !(labelsReplaceNames && face.labels.length) &&
@@ -645,7 +655,7 @@ export function createMapDrawing(
                 : undefined)
         const nameScale = (nameStyle?.fontSize ?? NameFontSize) / NameFontSize
         const nameOffset = nameOffsets[location.id]
-        const nameBaseline = namePositions[location.id] ?? {
+        const nameBaseline = namePosition ?? {
             x: nameOffset?.x ?? 0,
             y: -35 + (nameOffset?.y ?? 0)
         }
@@ -684,10 +694,7 @@ export function createMapDrawing(
                 obstacles
             })
         const nameArcs =
-            !nameShown ||
-            !location.name ||
-            !drawingStyle?.cityNameArcs ||
-            namePositions[location.id]
+            !nameShown || !location.name || !drawingStyle?.cityNameArcs || namePosition
                 ? []
                 : ownCityNames
                   ? cityNameArcs(stopDrawing(), ownCityNames, arcAround)
@@ -881,9 +888,7 @@ export function createMapDrawing(
             nameBaseline,
             nameRows,
             ...(nameStyle ? { nameStyle } : {}),
-            namePlaced:
-                !!namePositions[location.id] &&
-                !face.nodes.some((node) => node.kind === 'offboard'),
+            namePlaced: !!namePosition && !face.nodes.some((node) => node.kind === 'offboard'),
             nameArcs,
             terrainPosition: terrainRow,
             ...(terrainCostBelow ? { terrainCostBelow } : {}),
@@ -983,7 +988,10 @@ export function createMapDrawing(
         ])
     const earlier = previous ? drawnLocations.get(previous) : undefined
     const reusable =
-        earlier?.map === map && earlier.view === view && earlier.tileSet === supply?.tileSet
+        earlier?.map === map &&
+        earlier.view === view &&
+        earlier.tileSet === supply?.tileSet &&
+        earlier.variantId === supply?.inventory.variantId
             ? earlier.entries
             : undefined
     const entries = new Map<string, DrawnLocationEntry>()
@@ -1023,7 +1031,13 @@ export function createMapDrawing(
             height: Math.max(...vertices.map((point) => point.y)) - y + 26
         })
     }
-    drawnLocations.set(drawing, { map, view, tileSet: supply?.tileSet, entries })
+    drawnLocations.set(drawing, {
+        map,
+        view,
+        tileSet: supply?.tileSet,
+        variantId: supply?.inventory.variantId,
+        entries
+    })
     return drawing
 }
 
@@ -2073,9 +2087,10 @@ export function isMapSelectionValid(scene: MapDrawing, selection: MapSelection):
     const node = entry.drawing.nodes.find((node) => node.node.id === selection.nodeId)
     return !!node && (selection.kind === 'node' || !!node.slots[selection.slot])
 }
+/** The homes printed on the board drawn, none on hexes out of play. */
 export function printedMapReservations(scene: MapDrawing): StationReservation[] {
-    return scene.locations.flatMap(({ location }) =>
-        (location.reservations ?? []).map((reservation) => ({
+    return scene.locations.flatMap(({ location, outOfPlay }) =>
+        (outOfPlay ? [] : (location.reservations ?? [])).map((reservation) => ({
             ...reservation,
             locationId: location.id
         }))

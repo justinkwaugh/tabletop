@@ -6,6 +6,7 @@ import {
     type MachineStateHandler
 } from '@tabletop/common'
 import { controllingOwner } from '../finance/finance.js'
+import { actsFor, inReceivership } from '../finance/receivership.js'
 import { FinishTrack, isFinishTrack } from './finishTrack.js'
 import type { ConstructionState, TrackRules } from './trackConstruction.js'
 
@@ -21,10 +22,13 @@ export class AutomaticTrackCompletionHandler<
     private canFinish(context: MachineContext<State>, playerId: string): boolean {
         const state = context.gameState
         const step = state.trackStep
+        // The company's controlling owner, or a receiver the step has deciding, as 1880 Romania's
+        // players lay Amira's track.
         if (
             !step ||
             step.completed ||
-            controllingOwner(state, step.companyId)?.playerId !== playerId
+            !actsFor(state, playerId, step.companyId) ||
+            (inReceivership(state, step.companyId) && !state.activePlayerIds.includes(playerId))
         )
             return false
         const actions = this.handler.validActionsForPlayer(playerId, context)
@@ -81,8 +85,12 @@ export class AutomaticTrackCompletionHandler<
 
     enter(context: MachineContext<State>): void {
         this.handler.enter(context)
-        const companyId = context.gameState.trackStep?.companyId
-        const playerId = companyId && controllingOwner(context.gameState, companyId)?.playerId
+        const state = context.gameState
+        const companyId = state.trackStep?.companyId
+        const playerId =
+            companyId &&
+            (controllingOwner(state, companyId)?.playerId ??
+                (inReceivership(state, companyId) ? state.activePlayerIds[0] : undefined))
         if (companyId && playerId && this.canFinish(context, playerId))
             context.addSystemAction(FinishTrack, { playerId, companyId })
     }

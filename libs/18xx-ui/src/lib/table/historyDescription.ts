@@ -121,6 +121,11 @@ export type HistoryDescription = {
     afterActorText?: string
     omitActor?: boolean
     trainDefinitionIds?: string[]
+    /**
+     * The rolling stock each train ran with, by its place in ``trainDefinitionIds``, such as a
+     * Pullman or 1880 Romania's +1 tender.
+     */
+    trainAttachments?: readonly (readonly string[])[]
     beforeText?: string
     ledgerText?: string
     value?: string
@@ -549,9 +554,13 @@ function describeShared(
         }
     if (isRunTrains(action)) {
         assertExists(action.metadata, 'Recorded train run requires its revenue')
+        const trainAttachments = action.metadata.routes.map(
+            (route) => route.attachedDefinitionIds ?? []
+        )
         return {
             text: action.routes.length ? 'Ran' : 'Did not run trains',
             trainDefinitionIds: action.metadata.routes.map((route) => route.definitionId),
+            ...(trainAttachments.some((stock) => stock.length) ? { trainAttachments } : {}),
             value: action.metadata.revenue ? money(action.metadata.revenue) : undefined,
             detail: joinDetails(
                 runBonusesDetail(action.metadata.routes, money, routeBonusName, place),
@@ -987,6 +996,12 @@ function describeShared(
     if (isResolveSelectionAuction(action)) {
         assertExists(action.metadata, 'Recorded selection auction resolution requires its outcome')
         const { resolution } = action.metadata
+        if (resolution.kind === 'award' && resolution.drawn)
+            return {
+                text: 'Every player passed',
+                detail: `${playerName(resolution.award.playerId)}, drawn at random, received ${lotName(resolution.award.lotId)} free`,
+                important: true
+            }
         if (resolution.kind === 'award')
             return {
                 text: 'Auction awarded',

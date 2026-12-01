@@ -309,3 +309,25 @@ export {
     describeSizedCompanyAction,
     type SizedCompanyHistoryTerms
 } from './sizedCompanies/sizedCompanyHistory.js'
+export { default as TitlePanel } from './table/TitlePanel.svelte'
+export { default as OperatingOrderList } from './table/OperatingOrderList.svelte'
+export {
+    operatingOrderList,
+    parSlotChoices,
+    type OperatingOrderOptions,
+    type OperatingOrderRow,
+    type OperatingOrderSlot,
+    type OperatingOrderView,
+    type OperatingStanding
+} from './table/operatingOrderList.js'
+export { default as InvestorChoice } from './foreignInvestors/InvestorChoice.svelte'
+export { default as InvestorMerger } from './foreignInvestors/InvestorMerger.svelte'
+export { default as TrainPrivateExchange } from './privates/TrainPrivateExchange.svelte'
+export { CountryFlags, flagDisc, investorFlags, type Country } from './foreignInvestors/flags.js'
+export { describeInvestorTitleAction } from './foreignInvestors/investorHistory.js'
+export * from './foreignInvestors/foreignInvestorModule.svelte.js'
+export * from './privates/trainPrivateModule.svelte.js'
+export {
+    permitCompanyPresentation,
+    type PermitPresentationOptions
+} from './foreignInvestors/permitPresentation.js'

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { seatsByCash } from '@tabletop/18xx'
 import {
     auctionAtFaceValue,
     cashOf,
@@ -11,7 +12,6 @@ import {
 import { ForeignInvestors1880 } from './companies.js'
 import { investorsInGame, unchosenInvestors } from './investors.js'
 import { isInvestor } from './stock.js'
-import { seatsByCash } from './opening.js'
 
 /** The investors with a home held for them on the map, in number order. */
 function reservedInvestors(game: Table): string[] {

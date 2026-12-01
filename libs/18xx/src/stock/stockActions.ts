@@ -1,3 +1,4 @@
+import { repeatStockRoundActions } from './repeatStockRound.js'
 import { defineAction, type ActionDefinition } from '../actions/actionDefinition.js'
 import type { StockRules } from './stockRules.js'
 import type { ValuationRules } from '../ending/finalWealth.js'
@@ -55,6 +56,7 @@ export function stockActions(
             (action) =>
                 new HydratedCompleteStockRound(action, rules.round, rules.market, valuationRules)
         ),
+        ...repeatStockRoundActions(rules.round),
         defineAction(BuyShares, isBuyShares, (action) => new HydratedBuyShares(action, rules)),
         defineAction(SellShares, isSellShares, (action) => new HydratedSellShares(action, rules)),
         defineAction(

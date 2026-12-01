@@ -373,6 +373,13 @@ export const StandardTileCatalog = new TileCatalog([
     standardTile('888', townFace('green', [[0, 1, 3, 4]], 20)),
     standardTile('895', cityFace('gray', [0, 1, 2, 3, 4, 5], 50, 2)),
     standardTile('915', cityFace('gray', [0, 1, 2, 3, 4], 50, 3)),
+    // The T cities' tiles and a gray OO, first used together by 1880 Romania.
+    standardTile('401', cityFace('yellow', [0, 1], 30, 1, ['T'])),
+    standardTile('447', cityFace('yellow', [0, 4], 30, 1, ['T'])),
+    standardTile('405', cityFace('green', [0, 1, 5], 40, 2, ['T'])),
+    standardTile('497', cityFace('brown', [0, 1, 2], 50, 2, ['T'])),
+    standardTile('494', cityFace('gray', [0, 1, 2], 60, 2, ['T'])),
+    standardTile('123a', cityFace('gray', [0, 1, 2, 3, 4], 60, 3, ['OO'])),
     standardTile('619', cityFace('green', [0, 2, 3, 4], 30, 2)),
     standardTile(
         '624',

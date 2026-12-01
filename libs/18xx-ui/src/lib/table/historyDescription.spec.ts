@@ -109,6 +109,44 @@ it('lists a run’s bonuses beneath it, totalled by what earned them', () => {
     ).toBe('East–West +$80 · Steamboat +$40 · +$20 at G9')
 })
 
+it('lists the rolling stock each train ran with beside it', () => {
+    // The run records the kind of stock it carried, whatever has become of the piece since.
+    const state = historyStateFixture()
+    const route = (trainId: string, attached?: { ids: string[]; definitionIds: string[] }) => ({
+        trainId,
+        definitionId: '2',
+        start: { locationId: 'A1', nodeId: 'city' },
+        paths: [{ locationId: 'A1', pathId: 'edge-0' }],
+        ...(attached
+            ? { attachmentIds: attached.ids, attachedDefinitionIds: attached.definitionIds }
+            : {}),
+        visits: [],
+        payments: [],
+        distance: 2,
+        revenue: 50
+    })
+    const run = (routes: ReturnType<typeof route>[]): RunTrains => ({
+        id: 'run',
+        gameId: 'history',
+        source: ActionSource.User,
+        playerId: 'alex',
+        type: 'RunTrains',
+        companyId: 'R',
+        routes: [],
+        metadata: { companyId: 'R', revenue: 100, routes }
+    })
+    expect(
+        historyDescription(
+            run([route('a'), route('b', { ids: ['pullman'], definitionIds: ['P'] })]),
+            state,
+            TestMarket
+        )
+    ).toMatchObject({ trainDefinitionIds: ['2', '2'], trainAttachments: [[], ['P']] })
+    expect(
+        historyDescription(run([route('a')]), state, TestMarket).trainAttachments
+    ).toBeUndefined()
+})
+
 it('names a run’s bonus beside its routes and the subsidy beside its revenue', () => {
     const run: RunTrains = {
         id: 'run',

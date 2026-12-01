@@ -160,7 +160,7 @@ export function connectedWithin(
 ): boolean {
     let reachable = false
     reachRoutes(
-        network.mapState.map,
+        network.mapState,
         (locationId) => network.face(locationId),
         [from],
         (locationId, node) =>

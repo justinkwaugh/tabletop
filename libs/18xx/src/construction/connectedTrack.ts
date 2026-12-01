@@ -31,7 +31,7 @@ export class ConnectedTrack {
             assertExists(face, `Unknown map location: ${locationId}`)
             return face
         }
-        reachRoutes(mapState.map, face, origins, blocked, {
+        reachRoutes(mapState, face, origins, blocked, {
             reached: (locationId, endpoint) => add(this.reached, locationId, endpointKey(endpoint)),
             used: (locationId, pathId) => add(this.paths, locationId, pathId),
             blocked: (locationId, node) => add(this.blocked, locationId, node.id)

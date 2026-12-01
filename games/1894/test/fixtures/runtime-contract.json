@@ -41,7 +41,7 @@
     "RespondToPurchaseOffer": "eefdb26ff9aeabd8c9b912ebcd4ef17ad82f37e1739e9ec322a116a1dc06218c",
     "RespondToTrackConsent": "e595de13fc2833302ba7751cffc787e5dc10d8a2e53636a2ff6b6f00b8443bba",
     "ReturnStation": "51ab2210917747a211c53c01eafdfdd0657d796f7e255e4263d455255392c121",
-    "RunTrains": "48b6c8d42683f44237c98276a7636fd388b85fffd2a5aefaf8bc1c489e0443fe",
+    "RunTrains": "139d42c876516558234a1ddb1d24e1744e35a79c988eb1a1a516038dc165633d",
     "RustTrains": "04877126159679eab415b42c62724c9a3f1ce24f2765a37d077ab2f791101d64",
     "ScheduleGameEnd": "2f3dadebf2c64a055cd16d371337d9dfb90afc5f2c41f5aad20c5346275c9b8c",
     "SellFundingShares": "1dc406f8cbd23792a8c9d8bcae535af3b7f3d399d57a48d1e51b0903a1f1604c",
@@ -2289,6 +2289,13 @@
                 "items": {
                   "additionalProperties": false,
                   "properties": {
+                    "attachedDefinitionIds": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "attachmentIds": {
                       "items": {
                         "minLength": 1,

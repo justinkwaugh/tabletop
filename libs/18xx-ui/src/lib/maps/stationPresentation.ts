@@ -56,7 +56,15 @@ export type BoardAreas = {
 }
 
 /** A tile that stands on the map from setup; see ``MapViewDefinition.boardTiles``. */
-export type BoardTile = { name?: string; outOfPlay?: true }
+export type BoardTile = {
+    name?: string
+    outOfPlay?: true
+    /**
+     * Baseline of the tile's name, in place of its hex's ``namePositions``, as a variant board
+     * prints its own tile where the full map names a city.
+     */
+    namePosition?: Point
+}
 
 export type MapViewDefinition = {
     boardArtwork?: BoardArtwork
@@ -64,6 +72,11 @@ export type MapViewDefinition = {
     bonusArrows?: readonly MapBonusArrow[]
     /** Empty map regions, in map units, where the board view draws table panels. */
     boardAreas?: BoardAreas
+    /**
+     * The regions on a tile set variant's board, by variant id, where its smaller board leaves
+     * other room, as 1880 Romania's two-player boards (§XI); others use ``boardAreas``.
+     */
+    variantBoardAreas?: Readonly<Record<string, BoardAreas>>
     /** Lines the board prints on untiled hexes, such as a river, by location id. */
     printedLines?: Readonly<Record<string, readonly PrintedLine[]>>
     map: RailwayMap

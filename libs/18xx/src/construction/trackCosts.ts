@@ -40,26 +40,28 @@ export function completedCrossingCost(
     cost: number
 ): number {
     if (!cost) return 0
-    const neighbor = map.neighbor(request.locationId, edge)
+    const mapState = new RailwayMapState(map, tileSet, state.tileInventory)
+    const neighbor = mapState.neighbor(request.locationId, edge)
     assertExists(neighbor, 'Construction validates neighboring hexes before pricing borders')
-    const tile = new RailwayMapState(map, tileSet, state.tileInventory).tile(neighbor.id)
+    const tile = mapState.tile(neighbor.id)
     return faceRunsToEdge(rotateTileFace(tile.face, tile.rotation), rotateTileEdge(edge, 3))
         ? cost
         : 0
 }
 
 /**
- * The printed terrain cost of a hex's first tile, or of replacing its preprinted tile; laid
- * tiles have none left to pay.
+ * The printed terrain cost of a hex's first tile, or of replacing its preprinted tile, as the
+ * game's board prints it; laid tiles have none left to pay.
  */
 export function unpaidTerrainCost(
     { map, tileSet }: TrackData,
     state: ConstructionState,
     locationId: string
 ): number {
-    const tile = new RailwayMapState(map, tileSet, state.tileInventory).tile(locationId)
+    const mapState = new RailwayMapState(map, tileSet, state.tileInventory)
+    const tile = mapState.tile(locationId)
     if (tile.placement) return 0
-    return (map.location(locationId).terrain?.cost ?? 0) + (tile.face.upgradeCost ?? 0)
+    return (mapState.location(locationId).terrain?.cost ?? 0) + (tile.face.upgradeCost ?? 0)
 }
 
 /**

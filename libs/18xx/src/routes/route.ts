@@ -53,6 +53,8 @@ export const RouteResult = Type.Object(
     {
         ...TrainRoute.properties,
         definitionId: Type.String(),
+        /** The kind of each piece of rolling stock attached, in the order of ``attachmentIds``. */
+        attachedDefinitionIds: Type.Optional(Type.Array(Type.String(), { minItems: 1 })),
         visits: Type.Array(RevenueCenter),
         payments: Type.Array(RoutePayment),
         bonuses: Type.Optional(Type.Array(RouteBonus, { minItems: 1 })),

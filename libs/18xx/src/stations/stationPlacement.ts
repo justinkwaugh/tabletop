@@ -95,6 +95,11 @@ export interface StationRules {
     pendingHomes(state: OperatingStationState): HomeStation[]
     /** Titles whose presidents choose a home city return the next operating company's choice. */
     homeChoice?(state: OperatingStationState): HomeStationChoice | undefined
+    /**
+     * Who chooses the home city of a company without a president, such as the player placing
+     * the stations of one of 1880 Romania's Amira's companies (§XI.3).
+     */
+    homeChooser?(state: OperatingStationState, companyId: string): string | undefined
     reservationOccupant?(reservation: StationReservation): string | undefined
     /**
      * Whether the hex's cities are places of their own, each open to a station of the same
@@ -198,7 +203,10 @@ export class StationPlacement {
         return { details: { companyId, stationId, position: { ...position }, cost } }
     }
     openSlots(companyId: string, locationId: string, nodeId: string): number[] {
-        if (!this.rules.map.definition.locations.some((location) => location.id === locationId))
+        if (
+            !this.rules.map.definition.locations.some((location) => location.id === locationId) ||
+            !this.mapState.inPlay(locationId)
+        )
             return []
         const node = this.mapState.tile(locationId).face.nodes.find((node) => node.id === nodeId)
         if (node?.kind !== 'city') return []

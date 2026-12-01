@@ -71,7 +71,12 @@ export const TileNode = Type.Union([
             kind: Type.Literal('city'),
             revenue: TileRevenue,
             stationSlots: Type.Integer({ minimum: 0 }),
-            uncounted: Uncounted
+            uncounted: Uncounted,
+            /**
+             * A port counted with the towns by a plus train's small number, as 1880 Romania's
+             * Black Sea ports (§VII.3.5.1).
+             */
+            countsAsTown: Type.Optional(Type.Literal(true))
         },
         { additionalProperties: false }
     ),
@@ -94,13 +99,26 @@ export const TileNode = Type.Union([
             id: Identifier,
             kind: Type.Literal('offboard'),
             revenue: TileRevenue,
-            uncounted: Uncounted
+            uncounted: Uncounted,
+            /**
+             * A port counted with the towns by a plus train's small number, as 1880 Romania's
+             * Black Sea ports (§VII.3.5.1).
+             */
+            countsAsTown: Type.Optional(Type.Literal(true))
         },
         { additionalProperties: false }
     ),
     Type.Object({ id: Identifier, kind: Type.Literal('junction') }, { additionalProperties: false })
 ])
 export type TileNode = ImmutableTileData<Type.Static<typeof TileNode>>
+
+/** Whether a plus train counts the stop with its towns: a town, or a port counted as one. */
+export function countsWithTowns(node: TileNode): boolean {
+    return (
+        node.kind === 'town' ||
+        ((node.kind === 'city' || node.kind === 'offboard') && node.countsAsTown === true)
+    )
+}
 
 /** Whether the node is a halt: a town whose visit pays the company a subsidy, not the run. */
 export function isHalt(node: TileNode): boolean {

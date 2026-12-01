@@ -1,5 +1,7 @@
 import { HexOrientation } from '@tabletop/common'
 import {
+    BoomtownFace,
+    DoubleBoomtownFace,
     RailwayMap,
     createCityTileFace as cityFace,
     createLetterNumberLocationFactory,
@@ -11,7 +13,6 @@ import {
     type CityReservation,
     type TileEdge,
     type TileFace,
-    type TileNode,
     type TilePath,
     type TileRevenue
 } from '@tabletop/18xx'
@@ -237,35 +238,8 @@ const twoCities = citiesFace(
     [OOLabel]
 )
 
-/**
- * A medium city ("boomtown"): its first yellow tile is a town or a city, chosen by the tile laid
- * (§X Laying Track). Printed as a town within a city.
- */
-export const BoomtownNodes: readonly TileNode[] = [
-    { id: 'boomtown-city', kind: 'city', stationSlots: 1, revenue: { kind: 'fixed', amount: 0 } },
-    { id: 'boomtown-town', kind: 'town', revenue: { kind: 'fixed', amount: 0 } }
-]
-const boomtown: TileFace = { color: 'white', nodes: [...BoomtownNodes], paths: [], labels: [] }
-/** A double medium city: two towns or an OO city, chosen by the yellow tile laid. */
-const doubleBoomtown: TileFace = {
-    color: 'white',
-    nodes: [0, 1].flatMap((index): TileNode[] => [
-        {
-            id: `boomtown-city-${index}`,
-            kind: 'city',
-            stationSlots: 1,
-            revenue: { kind: 'fixed', amount: 0 }
-        },
-        { id: `boomtown-town-${index}`, kind: 'town', revenue: { kind: 'fixed', amount: 0 } }
-    ]),
-    paths: [],
-    labels: []
-}
-
-/** Whether the printed hex is a medium city or a double one, whose first tile chooses. */
-export function isBoomtown(face: TileFace): boolean {
-    return face.nodes.some((node) => node.id.startsWith('boomtown-'))
-}
+// Medium cities and double ones are the family's boomtowns, shared with 1880 Romania (§X).
+export { BoomtownNodes, isBoomtown } from '@tabletop/18xx'
 
 /** The printed yellow Beijing: four cities, each with a starting section (§X Laying Track). */
 const beijing = citiesFace(
@@ -319,15 +293,15 @@ export const Map1880 = new RailwayMap({
         ...locations(ShanghaiLocationId, cityFace('white', [], 0, 1, [ShanghaiLabel])),
         ...locations('A7 C7 D14 G9 G15 L16 M15 P6', town),
         ...locations('B12 H12 O11', twoTowns),
-        ...locations('B14 L14 N10 E9', boomtown),
-        ...locations('F6', boomtown, mountain(30)),
-        ...locations('H8', doubleBoomtown),
-        ...locations('N4', doubleBoomtown, river(20)),
+        ...locations('B14 L14 N10 E9', BoomtownFace),
+        ...locations('F6', BoomtownFace, mountain(30)),
+        ...locations('H8', DoubleBoomtownFace),
+        ...locations('N4', DoubleBoomtownFace, river(20)),
         ...locations('D4 K5 K7 M5 O15 P10', town, mountain(30)),
         ...locations('P4', town, mountain(40)),
         ...locations('J8', twoTowns, mountain(30)),
         ...locations('J6', city, mountain(30)),
-        ...locations('O7', boomtown, mountain(30)),
+        ...locations('O7', BoomtownFace, mountain(30)),
         ...locations('D12 F4 N12', twoCities),
         ...locations('E11', blank, { borders: [{ edge: 4, kind: 'impassable' }] }),
         ...locations('E13', city, { borders: [{ edge: 1, kind: 'impassable' }] })

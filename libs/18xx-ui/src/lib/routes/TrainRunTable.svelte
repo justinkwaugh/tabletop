@@ -7,6 +7,7 @@
         type Train
     } from '@tabletop/18xx'
     import TrainBadge from '../trains/TrainBadge.svelte'
+    import { attachedStockPrefix } from '../trains/trainGroups.js'
     import SwitchTrack from '../table/SwitchTrack.svelte'
     import { capitalized } from '../presentation/words.js'
     import {
@@ -110,7 +111,7 @@
                                 >{/if}{#each attached(route?.attachmentIds) as stock (stock.id)}<span
                                     class="attached"
                                     title={`${trainName(stock.definitionId)} attached`}
-                                    >+<TrainBadge
+                                    >{attachedStockPrefix(trainName(stock.definitionId))}<TrainBadge
                                         name={trainName(stock.definitionId)}
                                         color={trainColors[stock.definitionId]}
                                     /></span

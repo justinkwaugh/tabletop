@@ -44,7 +44,14 @@ export const MapLocation = Type.Object(
                             Type.Literal('water'),
                             Type.Literal('mountain'),
                             /** A passable political border, such as a country's, drawn only. */
-                            Type.Literal('province')
+                            Type.Literal('province'),
+                            /**
+                             * A political border new track may not run to unless the title's
+                             * ``TrackRules.crossesPoliticalBorder`` allows it, as 1880 Romania's
+                             * pre-1919 border in phase A (§VII.3.1). Track across it, once laid,
+                             * carries routes like any other.
+                             */
+                            Type.Literal('political')
                         ]),
                         cost: Type.Optional(Type.Integer({ minimum: 0 }))
                     },
@@ -89,6 +96,11 @@ export const MapLocation = Type.Object(
     { additionalProperties: false }
 )
 export type MapLocation = ImmutableTileData<Type.Static<typeof MapLocation>>
+/** A hex's printed terrain: what a first tile there costs, and the kinds of terrain it shows. */
+export type MapTerrain = NonNullable<MapLocation['terrain']>
+/** A border printed along one side of a hex. */
+export type MapBorder = NonNullable<MapLocation['borders']>[number]
+export type MapBorderKind = MapBorder['kind']
 
 export const RailwayMapDefinition = Type.Object(
     {

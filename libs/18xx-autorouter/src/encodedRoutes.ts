@@ -20,7 +20,8 @@ import {
     type TileEndpoint,
     oppositeTileEndpoint,
     terminusNodeId,
-    isHalt
+    isHalt,
+    countsWithTowns
 } from '@tabletop/18xx'
 import type { SolverArc, SolverProblem, SolverSolution } from './solverProtocol.js'
 
@@ -200,7 +201,7 @@ export class EncodedRoutes {
         const stops = this.centers.map((center, index) => {
             const node = nodes[index]
             assertExists(node, 'Revenue center requires a node')
-            const group = rules.map.location(center.locationId).stopGroup
+            const group = network.mapState.location(center.locationId).stopGroup
             const hexGroup =
                 rules.oneStopPerHex &&
                 this.centers.filter((other) => other.locationId === center.locationId).length > 1
@@ -208,7 +209,7 @@ export class EncodedRoutes {
                     : []
             return {
                 city: node.kind === 'city',
-                town: node.kind === 'town',
+                town: countsWithTowns(node),
                 hex: this.hexOf(center.locationId),
                 token: usesStationAt(state, companyId, center.locationId, center.nodeId),
                 blocked: evaluation.passageBlocked(companyId, center, node),

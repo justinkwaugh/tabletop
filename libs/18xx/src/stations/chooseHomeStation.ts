@@ -52,10 +52,19 @@ export function pendingHomeChoice(
     if (!state.operatingSet?.privateIncomePaid) return undefined
     const choice = rules.homeChoice?.(state)
     assert(
-        !choice || !!controllingOwner(state, choice.companyId),
-        'A home choice belongs to a company with a president'
+        !choice || !!homeChooser(state, rules, choice.companyId),
+        'A home choice belongs to a company with a president or a chooser'
     )
     return choice
+}
+
+/** The player choosing the company's home city: its president, or whom the title names. */
+export function homeChooser(
+    state: OperatingStationState,
+    rules: StationRules,
+    companyId: string
+): string | undefined {
+    return controllingOwner(state, companyId)?.playerId ?? rules.homeChooser?.(state, companyId)
 }
 
 /** Home placement holds the operating set, whether the home is placed automatically or chosen. */
@@ -83,7 +92,7 @@ export class HydratedChooseHomeStation
         return (
             this.source === ActionSource.User &&
             choice?.companyId === this.companyId &&
-            controllingOwner(state, this.companyId)?.playerId === this.playerId &&
+            homeChooser(state, this.#rules, this.companyId) === this.playerId &&
             choice.positions.some(
                 (position) =>
                     position.locationId === this.locationId && position.nodeId === this.nodeId
@@ -130,7 +139,7 @@ export class HomeStationChoiceHandler<
     ) {}
     private president(state: State): string | undefined {
         const choice = pendingHomeChoice(state, this.rules)
-        return choice ? controllingOwner(state, choice.companyId)?.playerId : undefined
+        return choice ? homeChooser(state, this.rules, choice.companyId) : undefined
     }
     isValidAction(action: HydratedAction, context: MachineContext<State>): boolean {
         if (!this.president(context.gameState)) return this.handler.isValidAction(action, context)

@@ -148,7 +148,7 @@ export function applyTrainPurchase(
     })
     // A certificate turned over goes back once the new train has left the depot.
     if (details.exchangeTrainId && exchangeDestination === 'depot')
-        rules.depot.restock(state.trainInventory, details.exchangeTrainId)
+        rules.depot.returnToDepot(state.trainInventory, details.exchangeTrainId)
     if (state.trainPurchaseStep?.companyId === details.companyId) {
         state.trainPurchaseStep.purchasedTrainIds.push(details.trainId)
         if (details.exchangeTrainId)

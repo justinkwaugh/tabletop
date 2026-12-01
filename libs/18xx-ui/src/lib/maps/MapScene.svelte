@@ -200,7 +200,9 @@
               ? '#875e36'
               : kind === 'province'
                 ? '#8a6a3f'
-                : '#b02235'
+                : kind === 'political'
+                  ? '#e8c22e'
+                  : '#b02235'
     }
     const borderCosts = $derived(
         mapBorderCosts(scene).map((cost) => ({
@@ -930,7 +932,9 @@
                     {#each entry.borders as { start, end, border } (border.edge)}
                         {@const width = scene.borderWidths[border.kind] ?? 3}
                         {@const dash =
-                            border.kind === 'province' ? borderDash(start, end) : undefined}
+                            border.kind === 'province' || border.kind === 'political'
+                                ? borderDash(start, end)
+                                : undefined}
                         {#if dash}
                             <line
                                 x1={start.x}
@@ -1152,7 +1156,8 @@
             pointer-events="none"
             aria-hidden="true"
         >
-            {#each entries.filter((entry) => !highlightedLocationIds.includes(entry.location.id)) as entry (entry.location.id)}
+            <!-- A hex the board does not have stays undrawn, its mask too. -->
+            {#each entries.filter((entry) => !entry.outOfPlay && !highlightedLocationIds.includes(entry.location.id)) as entry (entry.location.id)}
                 <polygon
                     data-map-masked={entry.location.id}
                     transform={`translate(${entry.center.x} ${entry.center.y})`}
