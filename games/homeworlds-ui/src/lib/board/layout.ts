@@ -65,7 +65,7 @@ export function nestLift(below: PyramidSize, above: PyramidSize): number {
 }
 
 // Small turns that keep a star from facing the viewer squarely, the same for a piece every time.
-function yawOf(piece: number): number {
+export function yawOf(piece: number): number {
     return (((piece * 37) % 11) / 11 - 0.5) * 0.5 + 0.35
 }
 

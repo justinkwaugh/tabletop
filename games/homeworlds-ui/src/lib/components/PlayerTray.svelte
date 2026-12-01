@@ -12,7 +12,7 @@
     import { FLAT_VIEW } from '$lib/board/view.js'
     import { starsOf } from '$lib/board/layout.js'
     import type { PyramidPose } from '$lib/board/pyramid.js'
-    import { figureBounds } from '$lib/board/figure.js'
+    import { FIGURE_SHIP, figureBounds } from '$lib/board/figure.js'
     import PieceFigure from './PieceFigure.svelte'
     import TurnToken from './TurnToken.svelte'
 
@@ -25,8 +25,7 @@
     const TOKEN_RADIUS = 27
     // Screen pixels per table unit for the pieces on the card.
     const UNIT = 0.36
-    // A ship lying and pointing right, its tip turned a little away across the table.
-    const SHIP: PyramidPose = { kind: 'ship', heading: Math.PI / 2 - 0.3 }
+    const SHIP = FIGURE_SHIP
     // Each colour's row as tall as a Large ship, so the rows hold their places on every card.
     const ROW_HEIGHT = figureBounds([{ size: PyramidSize.Large, pose: SHIP }]).height * UNIT
 

@@ -5,6 +5,8 @@ import { project, TILTED_VIEW } from './view.js'
 // Pyramids drawn off the board, seen from the near side of the table, and the room they take.
 
 export const FIGURE_VIEW = TILTED_VIEW
+// A ship lying and pointing right, its tip turned a little away across the table.
+export const FIGURE_SHIP: PyramidPose = { kind: 'ship', heading: Math.PI / 2 - 0.3 }
 // Room round the pieces for their outlines.
 const PAD = 2
 

@@ -1,47 +1,44 @@
 <script lang="ts">
-    import { pieceColor, pieceSize, PYRAMID_SIZES } from '@tabletop/homeworlds'
-    import { plasticColor } from '$lib/board/pyramid.js'
+    import { pieceColor, pieceSize } from '@tabletop/homeworlds'
+    import type { PyramidPose } from '$lib/board/pyramid.js'
+    import { FIGURE_SHIP, FIGURE_VIEW, figureBounds } from '$lib/board/figure.js'
+    import { yawOf } from '$lib/board/layout.js'
+    import Pyramid from './Pyramid.svelte'
 
-    // A pyramid drawn small in text: standing as a star, lying and pointing right as a ship, its
-    // size by its height and its pips.
+    // A pyramid drawn in a line of text as it looks on the table: standing as a star, turned as
+    // it stands on the map, or lying and pointing right as a ship. Sizes compare: every piece is
+    // drawn at the same scale, in ems so it follows the text.
     let { piece, ship = false }: { piece: number; ship?: boolean } = $props()
+
+    // Ems per table unit.
+    const UNIT = 0.019
 
     const size = $derived(pieceSize(piece))
     const color = $derived(pieceColor(piece))
-    const scale = $derived(0.62 + (size / PYRAMID_SIZES.length) * 0.38)
-    const body = $derived(plasticColor(color, 'body'))
-    const deep = $derived(plasticColor(color, 'deep'))
-    const lit = $derived(plasticColor(color, 'lit'))
+    const pose = $derived<PyramidPose>(
+        ship ? FIGURE_SHIP : { kind: 'star', yaw: yawOf(piece), lift: 0 }
+    )
+    const bounds = $derived(figureBounds([{ size, pose }]))
 </script>
 
 <svg
     class="piece-icon"
-    class:ship
-    viewBox="-10 -10 20 20"
+    viewBox="{bounds.left} {bounds.top} {bounds.width} {bounds.height}"
+    style:width="{bounds.width * UNIT}em"
+    style:height="{bounds.height * UNIT}em"
     aria-label="{['', 'Small', 'Medium', 'Large'][size]} {color} {ship ? 'ship' : 'star'}"
     role="img"
 >
-    <g transform="scale({scale}) rotate({ship ? 90 : 0})">
-        <polygon points="0,-9 -6,8 0,6 " fill={lit} fill-opacity="0.9"></polygon>
-        <polygon points="0,-9 6,8 0,6" fill={body}></polygon>
-        <polygon
-            points="0,-9 -6,8 6,8"
-            fill="none"
-            stroke={deep}
-            stroke-width="1.1"
-            stroke-linejoin="round"
-        ></polygon>
-        {#each { length: size }, index (index)}
-            <circle cx={(index - (size - 1) / 2) * 2.6} cy="5.6" r="0.9" fill={deep}></circle>
-        {/each}
-    </g>
+    <Pyramid {color} {size} {pose} view={FIGURE_VIEW} />
 </svg>
 
 <style>
+    /* Centred on the line, and kept out of the line's height so a Large piece doesn't push
+       the lines apart. */
     .piece-icon {
         display: inline-block;
-        width: 1.15em;
-        height: 1.15em;
-        vertical-align: -0.2em;
+        overflow: visible;
+        vertical-align: middle;
+        margin-block: -0.35em;
     }
 </style>

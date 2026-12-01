@@ -8,15 +8,16 @@ export type Segment =
     | { kind: 'text'; text: string }
     | PieceSegment
     | { kind: 'player'; playerId: string }
-    | { kind: 'homeworld'; seat: number }
+    | { kind: 'system'; name: SystemName }
     | { kind: 'color'; color: PyramidColor }
 
 const text = (value: string): Segment => ({ kind: 'text', text: value })
 const ship = (piece: number): Segment => ({ kind: 'piece', piece, ship: true })
 const star = (piece: number): Segment => ({ kind: 'piece', piece, ship: false })
 
+// A system by the name its label carries on the map.
 function system(name: SystemName): Segment[] {
-    return name.kind === 'homeworld' ? [{ kind: 'homeworld', seat: name.seat }] : [star(name.piece)]
+    return [{ kind: 'system', name }]
 }
 
 const SIZE_WORD = ['', 'Small', 'Medium', 'Large']
@@ -49,7 +50,14 @@ export function stepSegments(entry: ActionEntry, brief = false): Segment[] {
                 ...system(entry.to)
             ]
         case 'discover':
-            return [text(' discovered '), star(entry.star), text(' with '), ship(entry.ship)]
+            return [
+                text(' discovered '),
+                star(entry.star),
+                text(' '),
+                ...system({ kind: 'star', piece: entry.star }),
+                text(' with '),
+                ship(entry.ship)
+            ]
         case 'capture':
             return [
                 text(' captured '),

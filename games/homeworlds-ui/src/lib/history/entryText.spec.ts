@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { piecesOfKind, PyramidColor, PyramidSize } from '@tabletop/homeworlds'
 import { stepSegments, pieceName, type Segment } from './entryText.js'
 import type { ActionEntry } from './historyEntries.js'
+import { starName } from '$lib/board/starNames.js'
 
 function read(segments: Segment[]): string {
     return segments
@@ -13,8 +14,10 @@ function read(segments: Segment[]): string {
                     return `[${pieceName(segment.piece)}${segment.ship ? ' ship' : ' star'}]`
                 case 'player':
                     return `<${segment.playerId}>`
-                case 'homeworld':
-                    return `<home ${segment.seat}>`
+                case 'system':
+                    return segment.name.kind === 'homeworld'
+                        ? `<home ${segment.name.seat}>`
+                        : `<${starName(segment.name.piece)}>`
                 case 'color':
                     return segment.color
             }
@@ -37,10 +40,24 @@ describe('stepSegments', () => {
             abandoned: false
         }
         expect(read(stepSegments(move))).toBe(
-            ' moved [Small yellow ship] from <home 0> to [Large blue star]'
+            ` moved [Small yellow ship] from <home 0> to <${starName(largeBlue ?? 0)}>`
         )
         expect(read(stepSegments(move, true))).toBe(
-            ' moved [Small yellow ship] to [Large blue star]'
+            ` moved [Small yellow ship] to <${starName(largeBlue ?? 0)}>`
+        )
+    })
+
+    it('names a discovered star after its piece', () => {
+        const discover: ActionEntry = {
+            ...span,
+            kind: 'discover',
+            ship: smallYellow ?? 0,
+            from: { kind: 'homeworld', seat: 1 },
+            star: largeBlue ?? 0,
+            abandoned: false
+        }
+        expect(read(stepSegments(discover))).toBe(
+            ` discovered [Large blue star] <${starName(largeBlue ?? 0)}> with [Small yellow ship]`
         )
     })
 
