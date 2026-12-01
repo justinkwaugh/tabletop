@@ -1751,24 +1751,11 @@ export class GameService {
             priorState
         })
 
-        const newlyActivePlayerIds = updatedState.activePlayerIds.filter(
-            (playerId) => !priorState.activePlayerIds.includes(playerId)
-        )
-        await this.scheduleTurnNotifications(
-            representation.game,
-            newlyActivePlayerIds,
-            FIRST_TURN_REMINDER_INDEX
-        )
-        const actingPlayerKeepsTurn =
-            priorState.activePlayerIds.includes(player.id) &&
-            updatedState.activePlayerIds.includes(player.id)
-        if (actingPlayerKeepsTurn) {
-            await this.scheduleTurnNotifications(
-                representation.game,
-                [player.id],
-                DEFERRED_TURN_REMINDER_INDEX
-            )
-        }
+        await this.remindActivePlayers(representation.game, {
+            activePlayerIds: updatedState.activePlayerIds,
+            alreadyActivePlayerIds: priorState.activePlayerIds,
+            actingPlayerId: player.id
+        })
 
         if (!game.result && representation.game.result) {
             await this.sendGameEndEmail(representation.game)
@@ -2016,7 +2003,13 @@ export class GameService {
             }
         }
 
-        return this.reverseActions({ definition, game, user, plan })
+        return this.reverseActions({
+            definition,
+            game,
+            user,
+            plan,
+            actingPlayerId: userPlayer?.id
+        })
     }
 
     @Timed('game.previewUndoVote')
@@ -2208,7 +2201,7 @@ export class GameService {
             return updatedGame
         }
         return vote.kind === PlayerVoteKind.Undo
-            ? this.resolveUndoVote({ user, definition, gameId, vote })
+            ? this.resolveUndoVote({ user, definition, gameId, vote, approvingPlayer: player })
             : this.passCall({ user, definition, game: updatedGame, vote })
     }
 
@@ -2284,12 +2277,14 @@ export class GameService {
         user,
         definition,
         gameId,
-        vote
+        vote,
+        approvingPlayer
     }: {
         user: User
         definition: GameDefinition
         gameId: string
         vote: UndoVote
+        approvingPlayer: Player
     }): Promise<Game> {
         const { game, undoWindow } = await this.readUndoWindow(gameId, {
             actionId: vote.targetActionId
@@ -2311,6 +2306,7 @@ export class GameService {
             game,
             user,
             plan,
+            actingPlayerId: approvingPlayer.id,
             resolvingVoteId: vote.id
         })
         return representation.game
@@ -2656,19 +2652,21 @@ export class GameService {
         game,
         user,
         plan,
+        actingPlayerId,
         resolvingVoteId
     }: {
         definition: GameDefinition
         game: Game
         user: User
         plan: UndoPlan
+        actingPlayerId?: string
         resolvingVoteId?: string
     }): Promise<UndoResultsRepresentation> {
         const { actionToUndo, actions } = plan
         let gameState = plan.state
         const priorActionCount = gameState.actionCount
         const priorChecksum = gameState.actionChecksum
-        const priorActivePlayerIds = [...gameState.activePlayerIds]
+        const priorActivePlayerIds = gameState.activePlayerIds
 
         const redoActions = []
         for (const [position, action] of actions.entries()) {
@@ -2721,41 +2719,13 @@ export class GameService {
             priorChecksum,
             resolvingVoteId
         })
-        await this.scheduleTurnNotificationsAfterUndo(
-            representation.game,
-            priorActivePlayerIds,
-            user
-        )
+        await this.remindActivePlayers(representation.game, {
+            activePlayerIds: gameState.activePlayerIds,
+            // A passed vote can change the position of a Player who keeps the turn.
+            alreadyActivePlayerIds: resolvingVoteId === undefined ? priorActivePlayerIds : [],
+            actingPlayerId
+        })
         return representation
-    }
-
-    /**
-     * An Undo can hand the turn back to anyone. Players it makes active hear about it like a
-     * passed turn; the Player at the screen, who undid or gave the last approval, gets the
-     * later reminder a Player who keeps the turn gets, which also replaces any older chain.
-     */
-    private async scheduleTurnNotificationsAfterUndo(
-        game: Game,
-        priorActivePlayerIds: string[],
-        user: User
-    ): Promise<void> {
-        const activePlayerIds = game.activePlayerIds ?? []
-        const presentPlayerId = game.players.find((player) => player.userId === user.id)?.id
-        await this.scheduleTurnNotifications(
-            game,
-            activePlayerIds.filter(
-                (playerId) =>
-                    playerId !== presentPlayerId && !priorActivePlayerIds.includes(playerId)
-            ),
-            FIRST_TURN_REMINDER_INDEX
-        )
-        if (presentPlayerId !== undefined && activePlayerIds.includes(presentPlayerId)) {
-            await this.scheduleTurnNotifications(
-                game,
-                [presentPlayerId],
-                DEFERRED_TURN_REMINDER_INDEX
-            )
-        }
     }
 
     private async persistReversal({
@@ -3190,6 +3160,35 @@ export class GameService {
             game.activePlayerIds ?? [],
             DEFERRED_TURN_REMINDER_INDEX
         )
+    }
+
+    /**
+     * The acting Player is at the screen, so their reminder comes later, and restarts any older
+     * chain that would otherwise ping them about a turn they are already taking.
+     */
+    private async remindActivePlayers(
+        game: Game,
+        {
+            activePlayerIds,
+            alreadyActivePlayerIds,
+            actingPlayerId
+        }: { activePlayerIds: string[]; alreadyActivePlayerIds: string[]; actingPlayerId?: string }
+    ): Promise<void> {
+        await this.scheduleTurnNotifications(
+            game,
+            activePlayerIds.filter(
+                (playerId) =>
+                    playerId !== actingPlayerId && !alreadyActivePlayerIds.includes(playerId)
+            ),
+            FIRST_TURN_REMINDER_INDEX
+        )
+        if (actingPlayerId !== undefined && activePlayerIds.includes(actingPlayerId)) {
+            await this.scheduleTurnNotifications(
+                game,
+                [actingPlayerId],
+                DEFERRED_TURN_REMINDER_INDEX
+            )
+        }
     }
 
     private async scheduleTurnNotifications(

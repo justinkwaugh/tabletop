@@ -169,7 +169,7 @@ describe('Sequenced Out-of-Turn Actions on the host', () => {
     })
 })
 
-describe('Turn reminders after an Action', () => {
+describe('Turn reminders', () => {
     function remindedHost(options?: { activeSeats?: number }) {
         const host = createHost(options)
         return { ...host, ...recordTurnReminders(host) }
@@ -214,20 +214,17 @@ describe('Turn reminders after an Action', () => {
         expect(host.state().activePlayerIds).toEqual(['p1'])
         expect(host.reminders()).toEqual([])
     })
-})
 
-describe('Turn reminders after an Undo', () => {
     it('restarts the chain of a Player whose own Undo gives them the turn back', async () => {
-        const host = createHost()
-        const reminders = recordTurnReminders(host)
+        const host = remindedHost()
         await host.apply(host.step('s1', 'p1'))
-        reminders.forgetReminders()
+        host.forgetReminders()
 
         await host.undo('s1', 'p1')
         expect(host.state().activePlayerIds).toEqual(['p1'])
-        expect(reminders.reminderTimings()).toEqual([
+        expect(host.reminderTimings()).toEqual([
             { userId: 'p1', reminderIndex: DEFERRED_TURN_REMINDER_INDEX, delay: 4 * 60 * 60 }
         ])
-        expect(reminders.chainFor('p1')).toBe(reminders.reminders()[0].notificationId)
+        expect(host.chainFor('p1')).toBe(host.reminders()[0].notificationId)
     })
 })

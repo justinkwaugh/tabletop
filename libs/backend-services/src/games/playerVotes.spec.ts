@@ -263,6 +263,24 @@ describe('Undo votes', () => {
         ])
     })
 
+    it('reminds the Player whose turn it was and stays when the vote passes', async () => {
+        const host = createHost()
+        const reminders = recordTurnReminders(host)
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.tally('t1', 'p2'))
+        await host.apply(host.tally('t2', 'p2'))
+        await host.request(1, 'p1')
+        await host.vote(true, 'p2')
+        reminders.forgetReminders()
+
+        await host.vote(true, 'p3')
+        expect(host.summary()).toEqual(['0:s1'])
+        expect(host.state().activePlayerIds).toEqual(['p2'])
+        expect(reminders.reminderTimings()).toEqual([
+            { userId: 'p2', reminderIndex: FIRST_TURN_REMINDER_INDEX, delay: 60 }
+        ])
+    })
+
     it('reminds the last Player to agree later when the turn becomes theirs', async () => {
         const host = createHost()
         const reminders = recordTurnReminders(host)
