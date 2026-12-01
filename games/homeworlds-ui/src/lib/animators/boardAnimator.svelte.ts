@@ -80,6 +80,9 @@ const BLAST = { duration: 0.5 * TEMPO, radius: 120, lead: 0.38 * TEMPO, second: 
 // A piece comes down into the board's order, far pieces first, this far through its flight, so
 // what stands nearer covers it as it settles rather than once the whole move is over.
 const DOWN_AMONG = 0.85
+// A piece changing pose turns smoothly through the middle of its flight, from `from` to `to` of
+// the way: a ship stands up as a star, a star lies down as a ship, a captured ship turns round.
+const TURN = { from: 0.2, to: 0.8 }
 // The next kind of piece sets off as the last one touches down.
 const CUE = 0.92
 // In a trade the new ship sets off from the Bank this far through the old ship's flight to it.
@@ -863,10 +866,10 @@ export class BoardAnimator implements MoveInterrupter {
         let building: (settled: Point) => void = () => {}
         if (built) follows.set(built.piece, (_x, _y, _body, _flown, settled) => building(settled))
         // A trade's tether between the ship sent back and the one taken, as they fly.
-        let tethering: (end: number, x: number, body: number, flown: number) => void = () => {}
+        let tethering: (end: number, x: number, body: number) => void = () => {}
         if (traded?.out && traded.in) {
-            follows.set(traded.out.piece, (x, _y, body, flown) => tethering(0, x, body, flown))
-            follows.set(traded.in.piece, (x, _y, body, flown) => tethering(1, x, body, flown))
+            follows.set(traded.out.piece, (x, _y, body) => tethering(0, x, body))
+            follows.set(traded.in.piece, (x, _y, body) => tethering(1, x, body))
         }
         // The travelling ship's trail, set once its flight is known.
         let travelling: (x: number, y: number, body: number, flown: number) => void = () => {}
@@ -927,19 +930,47 @@ export class BoardAnimator implements MoveInterrupter {
                         flight.start + flight.duration
                     )
                 }
-                // It turns into its new pose at the top of its arc: a ship stands up as a star,
-                // a star lies down as a ship, a captured ship turns round.
+                // It turns into its new pose through the middle of its flight: a ship stands up as
+                // a star, a star lies down as a ship, a captured ship turns round. A step without
+                // an action swaps it at the top of its arc.
                 const [start, , goes] = track.spots
                 if (!samePose(start.pose, goes.pose) || start.role !== goes.role) {
-                    timeline.call(
-                        () => {
-                            motion.drawnLift = liftOf(goes)
-                            this.swapPose(start, goes)
+                    const from = start.pose
+                    const to = goes.pose
+                    if (quick || from.kind === 'turning' || to.kind === 'turning') {
+                        timeline.call(
+                            () => {
+                                motion.drawnLift = liftOf(goes)
+                                this.swapPose(start, { ...goes, x: start.x, y: start.y })
+                                motion.write()
+                            },
+                            undefined,
+                            flight.start + flight.duration / 2
+                        )
+                    } else {
+                        const turn = { t: 0 }
+                        const pose = () => {
+                            const t = turn.t
+                            const drawn: DrawnPiece = {
+                                ...(t < 0.5 ? start : goes),
+                                x: start.x,
+                                y: start.y,
+                                pose: t <= 0 ? from : t >= 1 ? to : { kind: 'turning', from, to, t }
+                            }
+                            motion.drawnLift = liftOf(drawn)
+                            this.swapPose(start, drawn)
                             motion.write()
-                        },
-                        undefined,
-                        flight.start + flight.duration / 2
-                    )
+                        }
+                        timeline.to(
+                            this.progress(turn, pose),
+                            {
+                                t: 1,
+                                duration: flight.duration * (TURN.to - TURN.from),
+                                ease: 'power1.inOut'
+                            },
+                            flight.start + flight.duration * TURN.from
+                        )
+                    }
                 }
                 if (!quick) {
                     timeline.call(
@@ -1168,17 +1199,16 @@ export class BoardAnimator implements MoveInterrupter {
             const orbs = tetherFront ? [...tetherFront.querySelectorAll('path')] : []
             // Where the ships swap.
             const swap = tradeIn.spots[2]
-            // Each ship's tip as it flies, from where it stood, as it is drawn: it turns at the top
-            // of its arc.
+            // Each ship's tip as it flies, from where it stood, as it is drawn: it turns as it flies.
             const ends = [tradeOut, tradeIn].map((track) => ({
+                piece: track.piece,
                 from: track.spots[0],
-                to: track.spots[2],
                 x: 0,
-                body: 0,
-                flown: 0
+                body: 0
             }))
             const tipOf = (end: (typeof ends)[number]) => {
-                const shape = solid(end.from.size, end.flown < 0.5 ? end.from.pose : end.to.pose)
+                const pose = this.pieces.get(end.piece)?.pose ?? end.from.pose
+                const shape = solid(end.from.size, pose)
                 const at = project(view, [
                     end.from.x + shape.apex[0],
                     end.from.y + shape.apex[1],
@@ -1186,8 +1216,8 @@ export class BoardAnimator implements MoveInterrupter {
                 ])
                 return { x: at.x + end.x, y: at.y + end.body }
             }
-            tethering = (end, x, body, flown) => {
-                Object.assign(ends[end]!, { x, body, flown })
+            tethering = (end, x, body) => {
+                Object.assign(ends[end]!, { x, body })
                 draw()
             }
             // The ships pass where they are nearest, on their flights as scheduled.
@@ -1865,9 +1895,9 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     // The piece keeps its place while taking its new pose.
-    private swapPose(start: DrawnPiece, landing: DrawnPiece) {
+    private swapPose(start: DrawnPiece, drawn: DrawnPiece) {
         const pieces = new Map(this.pieces)
-        pieces.set(start.piece, { ...landing, x: start.x, y: start.y })
+        pieces.set(start.piece, drawn)
         this.pieces = pieces
     }
 

@@ -29,8 +29,11 @@ export const PYRAMID_HEIGHT: Record<PyramidSize, number> = {
 
 // Standing as a star, turned about its upright axis; or lying on a face as a ship, its tip
 // pointing `heading` radians round from straight away from the viewer.
-export type PyramidPose =
+export type RestingPose =
     { kind: 'star'; yaw: number; lift: number } | { kind: 'ship'; heading: number }
+// Or `t` of the way through turning from one of those to another, as a piece in flight does.
+export type PyramidPose =
+    RestingPose | { kind: 'turning'; from: RestingPose; to: RestingPose; t: number }
 
 export function slantHeight(size: PyramidSize): number {
     return Math.hypot(PYRAMID_HEIGHT[size], PYRAMID_BASE[size] / 2)
@@ -58,6 +61,7 @@ function turn([x, y, z]: Vec3, angle: number): Vec3 {
 
 // The corners about the piece's footprint centre on the table.
 export function solid(size: PyramidSize, pose: PyramidPose): Solid {
+    if (pose.kind === 'turning') return turning(size, pose.from, pose.to, pose.t)
     const half = PYRAMID_BASE[size] / 2
     const height = PYRAMID_HEIGHT[size]
     if (pose.kind === 'star') {
@@ -101,6 +105,92 @@ export function solid(size: PyramidSize, pose: PyramidPose): Solid {
         ],
         apex: turn([0, slant / 2, 0], -pose.heading)
     }
+}
+
+type Quaternion = readonly [number, number, number, number]
+
+function centreOf(points: readonly Vec3[]): Vec3 {
+    return scale(
+        points.reduce<Vec3>((sum, point) => add(sum, point), [0, 0, 0]),
+        1 / points.length
+    )
+}
+
+// A rotation as a quaternion, from the frames it carries one onto the other (Shepperd's method).
+function quaternionOf(from: readonly Vec3[], to: readonly Vec3[]): Quaternion {
+    const m = (row: number, column: number) =>
+        to.reduce((sum, axis, index) => sum + axis[row]! * from[index]![column]!, 0)
+    const trace = m(0, 0) + m(1, 1) + m(2, 2)
+    if (trace > 0) {
+        const s = Math.sqrt(trace + 1) * 2
+        return [s / 4, (m(2, 1) - m(1, 2)) / s, (m(0, 2) - m(2, 0)) / s, (m(1, 0) - m(0, 1)) / s]
+    }
+    if (m(0, 0) > m(1, 1) && m(0, 0) > m(2, 2)) {
+        const s = Math.sqrt(1 + m(0, 0) - m(1, 1) - m(2, 2)) * 2
+        return [(m(2, 1) - m(1, 2)) / s, s / 4, (m(0, 1) + m(1, 0)) / s, (m(0, 2) + m(2, 0)) / s]
+    }
+    if (m(1, 1) > m(2, 2)) {
+        const s = Math.sqrt(1 + m(1, 1) - m(0, 0) - m(2, 2)) * 2
+        return [(m(0, 2) - m(2, 0)) / s, (m(0, 1) + m(1, 0)) / s, s / 4, (m(1, 2) + m(2, 1)) / s]
+    }
+    const s = Math.sqrt(1 + m(2, 2) - m(0, 0) - m(1, 1)) * 2
+    return [(m(1, 0) - m(0, 1)) / s, (m(0, 2) + m(2, 0)) / s, (m(1, 2) + m(2, 1)) / s, s / 4]
+}
+
+// `t` of the way round the rotation, the short way.
+function partway([w, x, y, z]: Quaternion, t: number): Quaternion {
+    const sign = w < 0 ? -1 : 1
+    const angle = 2 * Math.acos(Math.min(1, Math.abs(w)))
+    const sin = Math.sin(angle / 2)
+    if (sin < 1e-6) return [1, 0, 0, 0]
+    const along = Math.sin((angle * t) / 2) / sin
+    return [Math.cos((angle * t) / 2), x * sign * along, y * sign * along, z * sign * along]
+}
+
+function rotate([w, x, y, z]: Quaternion, v: Vec3): Vec3 {
+    const axis: Vec3 = [x, y, z]
+    const twice = scale(cross(axis, v), 2)
+    return add(add(v, scale(twice, w)), cross(axis, twice))
+}
+
+// A piece turning between poses as one solid: its corners carried round about its middle, the
+// short way, as its middle moves from one pose's to the other's. A star and a lying ship list
+// their corners round opposite ways, so from halfway the corners take the order the new pose
+// lists them in, ending on it exactly.
+function turning(size: PyramidSize, from: RestingPose, to: RestingPose, t: number): Solid {
+    const a = solid(size, from)
+    const b = solid(size, to)
+    const middleA = centreOf([...a.base, a.apex])
+    const middleB = centreOf([...b.base, b.apex])
+    const frame = (base: readonly Vec3[], apex: Vec3, corner: Vec3) => {
+        const centre = centreOf(base)
+        const up = normalize(sub(apex, centre))
+        const out = normalize(sub(corner, centre))
+        return [out, cross(up, out), up]
+    }
+    const fromFrame = frame(a.base, a.apex, a.base[0])
+    // The pyramid looks the same turned a quarter about its axis: the least turn of the four.
+    const whole = [0, 1, 2, 3]
+        .map((index) => quaternionOf(fromFrame, frame(b.base, b.apex, b.base[index]!)))
+        .reduce((best, turn) => (Math.abs(turn[0]) > Math.abs(best[0]) ? turn : best))
+    const now = partway(whole, t)
+    const middle = add(middleA, scale(sub(middleB, middleA), t))
+    const carried = (point: Vec3) => add(middle, rotate(now, sub(point, middleA)))
+    const base = a.base.map(carried) as [Vec3, Vec3, Vec3, Vec3]
+    const apex = carried(a.apex)
+    if (t < 0.5) return { base, apex }
+    // Which of the old corners lands on each of the new pose's corners.
+    const landed = a.base.map((point) => add(middleB, rotate(whole, sub(point, middleA))))
+    const order = b.base.map((corner) =>
+        landed.reduce(
+            (best, point, index) =>
+                Math.hypot(...sub(point, corner)) < Math.hypot(...sub(landed[best]!, corner))
+                    ? index
+                    : best,
+            0
+        )
+    )
+    return { base: order.map((index) => base[index]!) as [Vec3, Vec3, Vec3, Vec3], apex }
 }
 
 type Rgb = readonly [number, number, number]

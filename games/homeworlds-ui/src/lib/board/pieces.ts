@@ -86,7 +86,14 @@ export function bankPieces(
 }
 
 export function liftOf(drawn: DrawnPiece): number {
-    return drawn.pose.kind === 'star' ? drawn.pose.lift : 0
+    return poseLift(drawn.pose)
+}
+
+function poseLift(pose: PyramidPose): number {
+    if (pose.kind === 'turning') {
+        return poseLift(pose.from) + (poseLift(pose.to) - poseLift(pose.from)) * pose.t
+    }
+    return pose.kind === 'star' ? pose.lift : 0
 }
 
 // Far first, so nearer pieces stand in front; a nested star after the one it sits on.
