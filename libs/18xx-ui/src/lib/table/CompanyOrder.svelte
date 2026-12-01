@@ -21,6 +21,7 @@
     import type { TrainTokens } from '../session/titlePresentation.js'
     import type { StationAppearance } from '../maps/stationPresentation.js'
     import TrainBadge from '../trains/TrainBadge.svelte'
+    import { inDepotOrder } from '../trains/trainOrder.js'
     import CompanyToken from '../tokens/CompanyToken.svelte'
     import CompanyOrderOverview from './CompanyOrderOverview.svelte'
     let {
@@ -144,10 +145,10 @@
                 company,
                 appearance,
                 amount: cashOwnedBy(gameState, { kind: 'company', companyId: company.id }),
-                trains: trainsOwnedBy(gameState, {
-                    kind: 'company',
-                    companyId: company.id
-                }).map((train) => ({
+                trains: inDepotOrder(
+                    trainDepot,
+                    trainsOwnedBy(gameState, { kind: 'company', companyId: company.id })
+                ).map((train) => ({
                     id: train.id,
                     color: trainColors[train.definitionId],
                     name: trainDepot.trainDefinition(train.definitionId).name,

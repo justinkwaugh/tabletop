@@ -27,6 +27,7 @@ import {
     type PendingPurchaseOffer,
     type Portfolio,
     type TileFace,
+    type Train,
     type TileRotation
 } from '@tabletop/18xx'
 import type { Color, GameAction } from '@tabletop/common'
@@ -50,6 +51,7 @@ import {
 } from '../maps/stationPresentation.js'
 import { createTileDrawing, type TileLayout } from '../tiles/tileDrawing.js'
 import { ownerPortfolio } from '../finance/ownerPortfolio.js'
+import { inDepotOrder } from '../trains/trainOrder.js'
 import {
     draftedCertificates,
     draftedCost,
@@ -901,6 +903,10 @@ export class EighteenXXSession<
             money: this.presentation.money
         }
     }
+    /** The owner's trains as the table lists them: by kind, in the depot's order. */
+    ownedTrains(owner: Owner, state: State = this.gameState): Train[] {
+        return inDepotOrder(this.trainDepot, trainsOwnedBy(state, owner))
+    }
     private trainName(state: State, trainId: string) {
         const train = state.trainInventory.trains.find((train) => train.id === trainId)
         assertExists(train, `Train ${trainId} requires its inventory record`)
@@ -983,10 +989,7 @@ export class EighteenXXSession<
         this.gameState.companies
             .map((company) => ({
                 company,
-                trains: trainsOwnedBy(this.gameState, {
-                    kind: 'company',
-                    companyId: company.id
-                })
+                trains: this.ownedTrains({ kind: 'company', companyId: company.id })
             }))
             .filter((entry) => entry.trains.length)
     )

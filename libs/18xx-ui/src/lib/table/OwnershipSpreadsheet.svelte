@@ -26,7 +26,6 @@
         sameOwner,
         playersWithBankruptLast,
         sharesOwned,
-        trainsOwnedBy,
         type Company,
         type Station,
         type Owner,
@@ -931,7 +930,7 @@
 
 {#snippet companyTrains(companyId: string)}
     <span class="company-trains">
-        {#each trainsOwnedBy(session.gameState, { kind: 'company', companyId }) as train (train.id)}
+        {#each session.ownedTrains({ kind: 'company', companyId }) as train (train.id)}
             <TrainBadge
                 name={session.trainDepot.trainDefinition(train.definitionId).name}
                 color={trainColors[train.definitionId]}

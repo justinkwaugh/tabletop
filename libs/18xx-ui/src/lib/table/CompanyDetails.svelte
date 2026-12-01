@@ -17,7 +17,6 @@
         presides,
         privateOwner,
         sameOwner,
-        trainsOwnedBy,
         sharesOwned,
         type Company,
         type Owner
@@ -117,7 +116,7 @@
     const marketPrice = $derived(marketSpace?.price)
     const valueMark = $derived(marketValueMark(marketSpace, session.presentation.marketZones))
     const shareStatus = $derived(session.companyShareStatus(company.id))
-    const trains = $derived(trainsOwnedBy(gameState, owner))
+    const trains = $derived(session.ownedTrains(owner, gameState))
     const marks = $derived(session.presentation.companyMarks?.(gameState, company.id) ?? [])
     const tokenBadges = $derived(
         session.presentation.companyTokenBadges?.(gameState, company.id) ?? []
