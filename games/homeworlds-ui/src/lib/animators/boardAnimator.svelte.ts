@@ -1348,14 +1348,14 @@ export class BoardAnimator implements MoveInterrupter {
             }
             // The face it lies on first, then the open base standing up, then its ridges.
             const edges: [number, number][] = [
-                [0, 1],
-                [1, 4],
+                [0, 3],
+                [3, 4],
                 [4, 0],
-                [1, 2],
-                [2, 3],
-                [3, 0],
+                [3, 2],
+                [2, 1],
+                [1, 0],
                 [2, 4],
-                [3, 4]
+                [1, 4]
             ]
             const wires = [...buildNode.querySelectorAll<SVGPathElement>('.wire, .wire-glow')]
             const state = { trace: 0, shown: 0 }

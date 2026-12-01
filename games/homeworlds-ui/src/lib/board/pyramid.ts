@@ -90,11 +90,12 @@ export function solid(size: PyramidSize, pose: PyramidPose): Solid {
     const back = -slant / 2
     const lean = base * Math.cos(slope)
     const top = base * Math.sin(slope)
+    // Round the base the same way as a star's, so each face's pips sit towards the same corner.
     const corners: [Vec3, Vec3, Vec3, Vec3] = [
         [-half, back, 0],
-        [half, back, 0],
+        [-half, back + lean, top],
         [half, back + lean, top],
-        [-half, back + lean, top]
+        [half, back, 0]
     ]
     return {
         base: [
@@ -154,9 +155,9 @@ function rotate([w, x, y, z]: Quaternion, v: Vec3): Vec3 {
 }
 
 // A piece turning between poses as one solid: its corners carried round about its middle, the
-// short way, as its middle moves from one pose's to the other's. A star and a lying ship list
-// their corners round opposite ways, so from halfway the corners take the order the new pose
-// lists them in, ending on it exactly.
+// short way, as its middle moves from one pose's to the other's. The turn may carry each corner
+// onto another of the new pose's, the pyramid looking the same a quarter turned, so from halfway
+// the corners take the order the new pose lists them in, ending on it exactly.
 function turning(size: PyramidSize, from: RestingPose, to: RestingPose, t: number): Solid {
     const a = solid(size, from)
     const b = solid(size, to)
