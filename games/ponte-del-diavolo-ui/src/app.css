@@ -1,0 +1,98 @@
+@import 'tailwindcss';
+@plugin 'flowbite/plugin';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --color-primary-50: #fff5f2;
+    --color-primary-100: #fff1ee;
+    --color-primary-200: #ffe4de;
+    --color-primary-300: #ffd5cc;
+    --color-primary-400: #ffbcad;
+    --color-primary-500: #fe795d;
+    --color-primary-600: #ef562f;
+    --color-primary-700: #eb4f27;
+    --color-primary-800: #cc4522;
+    --color-primary-900: #a5371b;
+
+    --color-secondary-50: #f0f9ff;
+    --color-secondary-100: #e0f2fe;
+    --color-secondary-200: #bae6fd;
+    --color-secondary-300: #7dd3fc;
+    --color-secondary-400: #38bdf8;
+    --color-secondary-500: #0ea5e9;
+    --color-secondary-600: #0284c7;
+    --color-secondary-700: #0369a1;
+    --color-secondary-800: #075985;
+    --color-secondary-900: #0c4a6e;
+}
+
+@source "../node_modules/flowbite-svelte/dist";
+@source "../node_modules/flowbite-svelte-icons/dist";
+@source "../../../libs/frontend-components/src/**/*.{html,js,svelte,ts}";
+@source "./**/*.{html,js,svelte,ts}";
+
+@layer base {
+    /* disable chrome cancel button */
+    input[type='search']::-webkit-search-cancel-button {
+        display: none;
+    }
+}
+
+:root {
+    /* A pale plaster table, so the blue board and its stones stand out. */
+    --ponte-table: #e9e0cf;
+    --ponte-table-deep: #ddd1ba;
+    /* Cards and controls on near-white panels, lifted by a soft shadow. */
+    --ponte-panel: #fffdf8;
+    --ponte-panel-edge: rgb(40 36 28 / 0.16);
+    --ponte-panel-shadow: 0 2px 8px rgb(40 36 28 / 0.18);
+    --ponte-panel-hover: color-mix(in srgb, var(--ponte-panel), #2a2418 7%);
+    --ponte-panel-inset: color-mix(in srgb, var(--ponte-panel), #ffffff 50%);
+    --ponte-panel-rule: color-mix(in srgb, var(--ponte-panel), #2a2418 20%);
+    /* The ring round a toggle that is on. */
+    --ponte-toggle-on: #0a8fb0;
+    /* The board: pale water ruled in paler lines, in a blue rim, as the printed board. */
+    --ponte-water: #9cc6e4;
+    --ponte-water-line: #d3e7f5;
+    --ponte-water-closed: rgb(22 58 104 / 0.16);
+    --ponte-rim: #2e62a8;
+    --ponte-rim-wall: #1f4a85;
+    --ponte-rim-front: #234f8b;
+    --ponte-board-shadow: rgb(60 44 24 / 0.14);
+    /* Shadows the tiles and bridges cast on the water. */
+    --ponte-cast: rgb(16 48 88 / 0.22);
+    /* Light tiles of pale stone, dark tiles of Venetian red, and grey stone bridges. */
+    --ponte-light-top: #eee3c8;
+    --ponte-light-front: #cdb88f;
+    --ponte-light-edge: #8f7b55;
+    --ponte-dark-top: #b13c32;
+    --ponte-dark-front: #7c2620;
+    --ponte-dark-edge: #4a1410;
+    --ponte-bridge-joint: rgb(70 64 56 / 0.55);
+    --ponte-bridge-icon: #9c968b;
+    /* Text on each side's name band. */
+    --ponte-light-ink: #2a241a;
+    --ponte-dark-ink: #ffffff;
+    --ponte-label: #3a362e;
+    --ponte-ink: #1d1a15;
+    --ponte-ink-quiet: #67615a;
+    --ponte-control-off: #b5afa4;
+    /* Text standing straight on the table. */
+    --ponte-table-ink: #29251e;
+    --ponte-target: #e08a00;
+    /* Marks on the tiles, drawn over a dark band so they read on both colours. */
+    --ponte-mark: #5ef0ff;
+}
+
+/* A side's colour behind its player's name, on the cards and in the turn header. */
+.ponte-side.white {
+    background: var(--ponte-light-top);
+    color: var(--ponte-light-ink);
+    box-shadow: inset 0 0 0 1px var(--ponte-light-edge);
+}
+
+.ponte-side.red {
+    background: var(--ponte-dark-top);
+    color: var(--ponte-dark-ink);
+}

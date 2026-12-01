@@ -1,0 +1,145 @@
+# Ponte del Diavolo — work plan
+
+The title's build order from here. Everything on screen is a first draft: the squares, bridges,
+board, selectors, panels and layout all need substantial work. Squares and bridges come first,
+since the game's look rests on them. Work in small visible steps, each checked at desktop and phone
+size and shown to the user before the next.
+
+This file is a working note for the build; drop it before the pull request.
+
+## Where things stand (2026-12-01)
+
+- **Rules** settled with the user and recorded in `games/ponte-del-diavolo/docs/rules-interpretations.md`:
+    - boards of 8, 10 (default) or 12 squares;
+    - unlimited tiles and bridges;
+    - straight, diagonal and knight's-move bridges, which may share blocked water but never cross;
+    - pie rule as a toggle, on by default, separate from First player;
+    - a pass only when two tiles no longer fit;
+    - ties go to islands, then bridges, then a draw.
+- **Logic** (`games/ponte-del-diavolo`) done:
+    - one action per tile, the first only where a second still fits;
+    - BuildBridge, Pass and SwapColors;
+    - forced passes recorded on the action before them;
+    - 89 tests, including random playouts on every board with and without the pie rule.
+- **UI** (`games/ponte-del-diavolo-ui`, copied from Hex), a first draft:
+    - board view (tilt 0.75 or flat, quarter turn, far side, labels on all four sides);
+    - tiles drawn as plain raised blocks;
+    - bridges drawn as stone arches built from depth-sorted quads;
+    - shadows on the water, a blue rim;
+    - choosing a bridge's two ends, tap-off;
+    - prompts, player cards, history, rules legend (?), end panel;
+    - no animator.
+
+## 1. Squares (tiles)
+
+Model them on the real pieces: square tiles nearly filling their squares, with wood grain on the
+published ones. The user's direction is stone land rising out of water.
+
+- Settle the material and colours of light and dark (pale stone and Venetian red now; the
+  published natural wood and red). Sample both from the box photo and rulebook art, then show
+  three or four looks side by side.
+- Thickness, bevel or rounded edges, and the gap between neighbouring tiles. Decide whether an
+  island's four tiles should read as one piece of land or as separate tiles.
+- Texture per tile (grain, speckle or chisel marks), seeded by tile id so it never jumps, with no
+  clumps. Pre-render rich looks to bitmaps if drawing them live costs open or move time on phone
+  stand-ins.
+- Lighting from the viewer's fixed light, matching the bridges; a contact shade where a tile
+  meets the water.
+- Islands and sandbanks must read at a glance: test on a crowded board in both colours.
+- The ghost tile under the pointer, and how it looks on touch, where there is no hover.
+
+## 2. Bridges
+
+They should read as arching stone.
+
+- The arch's shape and height for each length (straight, diagonal, knight's move). Its feet on
+  the tiles: where they rest, how far they overhang, and whether they sit on the tile's top or
+  slot into it.
+- Masonry: voussoir joints, deck paving, parapets or not, the stone's colour and texture.
+- Bridges running towards the viewer read flat now. Find what makes their rise show (lighting,
+  underside, shadow, parapet edges) in the tilted and the flat view.
+- Shadows on the water and on tiles they pass over. Draw order against nearer tiles and other
+  bridges in every quarter turn.
+- Parallel knight's-move bridges sharing water: check that they never seem to touch.
+- Performance: hundreds of small faces per board. Measure on phone stand-ins and merge or
+  pre-render faces if needed.
+
+## 3. Board, water and table
+
+- The water: colour, ruled lines, a little surface life without a texture the real board lacks.
+  Choose with the user.
+- The rim and the board's thickness and edge, and the board's shadow on the table (now a hard
+  offset shape).
+- The table colour, taken from the box or rulebook art and checked against a photo with the box
+  in frame. Warm the panels, cards, tabs and history controls to match.
+- Blocked water under bridges, and squares where your tile may not go: how, and whether, to show
+  them.
+- Coordinate labels: size, gap from the rim, and which sides they sit on; behaviour when turned.
+
+## 4. Selectors and marks
+
+- Choice marks follow the house style (cyan over a dark band; the others fade to 40% once one is
+  chosen), but their shape on a square tile is still a first draft.
+- Placing: nothing marks the legal squares. Decide how to show where a tile may go, and where it
+  may not, without marking nearly every square.
+- Bridges:
+    - marks on the tiles a bridge may start from, then on the chosen tile and its possible ends;
+    - a preview bridge on hover, and something in its place on touch;
+    - hit areas for tiles under or beside bridges.
+- The last turn's tiles or bridge, marked so the opponent's move is easy to find.
+- The second tile: a mark on the first, or the prompt alone. Undo walks back one tile at a time.
+- Keyboard focus rings, and checks that every target's real centre is clickable.
+
+## 5. Panels and layout
+
+- Prompts must fit one row at 390 wide with their buttons (Swap, Pass), and the banner holds its
+  height at 375 and narrower.
+- Player cards: points, islands and bridges, possibly with small piece drawings; the active and
+  winning states.
+- History: icons and wording, a turn's two tiles grouped, and forced passes.
+- The end panel's tiebreak wording.
+- Phone: the board is limited by width at 390, with room left below; the toggle row; the zoom
+  bar's room. The board's position must stay the same across your turn, the waiting view and
+  history.
+
+## 6. Animation
+
+Load the `game-ui-animation` skill and the new-game skill's animation lessons first.
+
+- **Placing a tile:** stone rising out of the water with water spilling off it (the user's idea).
+  Prototype, then show timing options as side-by-side videos.
+- **Undo:** the tile sinks back the way it came, within 0.2 s for actionless steps.
+- **Building a bridge:** the arch rising or settling into place. Undo reverses it.
+- **Swap:** colours trade on the cards and prompt.
+- **Passes and the end:** the scores counting up, and network highlights at the end.
+- Never animate on refresh. Interrupts land when a view toggle changes, and history steps take
+  the quick path.
+
+## 7. Scenarios, specs and checks
+
+- Harness scenarios (`add-harness-scenario` skill), replacing Hex's `scripts/build-scenarios.mjs`:
+    - the pie-rule swap;
+    - second tile;
+    - a bridge in every direction;
+    - parallel knight's-move bridges;
+    - an island's touching rule;
+    - one tile fits but not two (Pass);
+    - light passes (dark's last turn);
+    - a forced pass;
+    - near the end on each board size;
+    - a crowded 12 × 12.
+- Rewrite Hex's specs, set aside in `tmp/ponte/hex-tests`, for Ponte:
+    - session staged-selection specs;
+    - scenario-files spec;
+    - Playwright table, motion, undo-timing and coexistence specs;
+    - `tests/harness.ts` (still names `hexSession`).
+- Rewrite the UI interaction and visual contract doc (still Hex's).
+- Measure opening and move times on phone stand-ins; run the bundle check.
+
+## 8. Finish
+
+- Cover: a real board render, with marks, labels and counts hidden, offering a few crops. Replace
+  Hex's cover image.
+- Register the title in `config/config-games/src/games.json`.
+- Readiness review (`game-pr-readiness` skill).
+- Ask the user about permission from Hans im Glück and Martin Ebel before any PR or deploy.
