@@ -388,6 +388,26 @@
                 </g>
             {/if}
 
+            {#if animator.boom}
+                <!-- A catastrophe's heat under the system, its fireball, the glow round its
+                     shockwaves and its shards, in its colour. -->
+                <g class="boom" {@attach animator.boomAt} opacity="0">
+                    <defs>
+                        <radialGradient id="boom-glow">
+                            <stop offset="0" stop-color={animator.boomLight}></stop>
+                            <stop offset="0.45" stop-color={animator.boomInk} stop-opacity="0.7"
+                            ></stop>
+                            <stop offset="1" stop-color={animator.boomInk} stop-opacity="0"></stop>
+                        </radialGradient>
+                    </defs>
+                    <path class="heat" fill="url(#boom-glow)"></path>
+                    <path class="fireball" fill="url(#boom-glow)"></path>
+                    <path class="shock-glow" stroke={animator.boomInk}></path>
+                    <path class="shard-glow" stroke={animator.boomInk}></path>
+                    <path class="shard" stroke={animator.boomLight}></path>
+                </g>
+            {/if}
+
             {#if animator.sacrifice}
                 <!-- A sacrifice's rings closing on the ship over the table, and the glow flaring
                      under it as it lifts off, in its colour. -->
@@ -512,6 +532,20 @@
                     <path class="glow"></path>
                     <path class="core"></path>
                     <path class="current" stroke-dasharray="6 8"></path>
+                </g>
+            {/if}
+            {#if animator.boom}
+                <!-- A catastrophe's flash over its pieces as it goes off. -->
+                <g class="boom" {@attach animator.boomFrontAt} opacity="0">
+                    <defs>
+                        <radialGradient id="boom-flash">
+                            <stop offset="0" stop-color="#fff"></stop>
+                            <stop offset="0.5" stop-color={animator.boomLight} stop-opacity="0.6"
+                            ></stop>
+                            <stop offset="1" stop-color={animator.boomInk} stop-opacity="0"></stop>
+                        </radialGradient>
+                    </defs>
+                    <path class="flash" fill="url(#boom-flash)"></path>
                 </g>
             {/if}
             {#if animator.sacrifice}
@@ -743,8 +777,29 @@
         stroke-linecap: round;
     }
 
-    .sacrifice {
+    .sacrifice,
+    .boom {
         pointer-events: none;
+    }
+
+    .boom path {
+        stroke-linecap: round;
+    }
+
+    .boom .shock-glow {
+        fill: none;
+        stroke-width: 14;
+    }
+
+    .boom .shard-glow {
+        fill: none;
+        stroke-width: 8;
+        stroke-opacity: 0.45;
+    }
+
+    .boom .shard {
+        fill: none;
+        stroke-width: 2.6;
     }
 
     .sacrifice .glow {
