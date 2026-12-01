@@ -388,6 +388,28 @@
                 </g>
             {/if}
 
+            {#if animator.sacrifice}
+                <!-- A sacrifice's rings closing on the ship over the table, and the glow flaring
+                     under it as it lifts off, in its colour. -->
+                <g class="sacrifice" {@attach animator.sacrificeAt} opacity="0">
+                    <path class="glow" stroke={animator.sacrificeInk}></path>
+                    <path class="core" stroke={animator.sacrificeLight}></path>
+                    <defs>
+                        <radialGradient id="sacrifice-glow">
+                            <stop offset="0" stop-color={animator.sacrificeLight}></stop>
+                            <stop
+                                offset="0.4"
+                                stop-color={animator.sacrificeInk}
+                                stop-opacity="0.65"
+                            ></stop>
+                            <stop offset="1" stop-color={animator.sacrificeInk} stop-opacity="0"
+                            ></stop>
+                        </radialGradient>
+                    </defs>
+                    <path class="flash" fill="url(#sacrifice-glow)"></path>
+                </g>
+            {/if}
+
             {#if animator.trade}
                 <!-- A trade's blue spiral on the table where the ships swap. -->
                 <g class="swirl" {@attach animator.swirlAt} opacity="0">
@@ -490,6 +512,18 @@
                     <path class="glow"></path>
                     <path class="core"></path>
                     <path class="current" stroke-dasharray="6 8"></path>
+                </g>
+            {/if}
+            {#if animator.sacrifice}
+                <!-- A sacrifice's sphere of light closing on the ship, and the motes thrown up out
+                     of it, behind it as it flies off. -->
+                <g class="sacrifice" {@attach animator.sacrificeFrontAt} opacity="0">
+                    <path
+                        class="front-glow"
+                        stroke={animator.sacrificeInk}
+                        fill={animator.sacrificeInk}
+                    ></path>
+                    <path class="front-core" fill={animator.sacrificeLight}></path>
                 </g>
             {/if}
             {#if animator.trail}
@@ -707,6 +741,28 @@
         stroke: #fff6c8;
         stroke-width: 2.2;
         stroke-linecap: round;
+    }
+
+    .sacrifice {
+        pointer-events: none;
+    }
+
+    .sacrifice .glow {
+        fill: none;
+        stroke-width: 7;
+        stroke-opacity: 0.5;
+    }
+
+    .sacrifice .core {
+        fill: none;
+        stroke-width: 1.8;
+    }
+
+    .sacrifice .front-glow {
+        stroke-width: 6;
+        stroke-opacity: 0.35;
+        fill-opacity: 0.35;
+        stroke-linejoin: round;
     }
 
     .swirl,

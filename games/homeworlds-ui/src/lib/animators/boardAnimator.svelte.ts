@@ -15,6 +15,7 @@ import {
     isDiscover,
     PyramidColor,
     isMove,
+    isSacrifice,
     isTrade,
     type HydratedHomeworldsGameState,
     type StarSystem
@@ -182,6 +183,12 @@ const TRADE = {
     orb: 0.24,
     release: 0.16 * TEMPO
 }
+// A ship sacrificed gives up its power in its own colour: for `lead` before it lifts off, rings
+// close in on it over the table, faster and faster, and a sphere of light closes on it. As they
+// meet a glow flares under it, and one mote for each pip, each an action it grants, bursts out of
+// it over `burst` and is thrown up out of sight, all gone `after` it lifts off, as it flies on to
+// the Bank.
+const SACRIFICE = { lead: 0.24 * TEMPO, burst: 0.1 * TEMPO, after: 0.42 * TEMPO }
 const TRADE_INK = PLASTIC_INK[PyramidColor.Blue]
 const BUILD_INK = PLASTIC_INK[PyramidColor.Green]
 const TRAVEL_INK = PLASTIC_INK[PyramidColor.Yellow]
@@ -227,6 +234,12 @@ export class BoardAnimator implements MoveInterrupter {
     trail = $state(false)
     private trailNode: SVGGElement | undefined
     private sparksNode: SVGGElement | undefined
+    // Whether a sacrifice's rings, light and motes are drawn, and in what colour.
+    sacrifice = $state(false)
+    sacrificeInk = $state('#fff')
+    sacrificeLight = $state('#fff')
+    private sacrificeNode: SVGGElement | undefined
+    private sacrificeFrontNode: SVGGElement | undefined
 
     private readonly parts = new Map<number, Parts>()
     // While a move plays, how to draw each piece it moves, for a piece drawn anew as it comes down
@@ -374,6 +387,20 @@ export class BoardAnimator implements MoveInterrupter {
         this.sparksNode = node
         return () => {
             if (this.sparksNode === node) this.sparksNode = undefined
+        }
+    }
+
+    readonly sacrificeAt: Attachment<SVGGElement> = (node) => {
+        this.sacrificeNode = node
+        return () => {
+            if (this.sacrificeNode === node) this.sacrificeNode = undefined
+        }
+    }
+
+    readonly sacrificeFrontAt: Attachment<SVGGElement> = (node) => {
+        this.sacrificeFrontNode = node
+        return () => {
+            if (this.sacrificeFrontNode === node) this.sacrificeFrontNode = undefined
         }
     }
 
@@ -570,6 +597,11 @@ export class BoardAnimator implements MoveInterrupter {
                       in: tracks.find((track) => track.kind === FROM_BANK)
                   }
                 : undefined
+        // A ship sacrificed.
+        const given =
+            !quick && isSacrifice(action)
+                ? tracks.find((track) => track.piece === action.ship)
+                : undefined
         const ripples: Ripple[] = []
         if (!quick) {
             for (const track of tracks) {
@@ -621,6 +653,11 @@ export class BoardAnimator implements MoveInterrupter {
         this.trail = traveller !== undefined
         this.build = built !== undefined
         this.trade = traded?.in !== undefined && traded.out !== undefined
+        this.sacrifice = given !== undefined
+        if (given) {
+            this.sacrificeInk = PLASTIC_INK[given.spots[0].color]
+            this.sacrificeLight = lighter(PLASTIC_INK[given.spots[0].color], 0.65)
+        }
         const drawing = performance.now()
         await tick()
         // The board as it now stands on screen is read afresh each frame, so the shared view
@@ -705,6 +742,7 @@ export class BoardAnimator implements MoveInterrupter {
             this.trail = false
             this.build = false
             this.trade = false
+            this.sacrifice = false
         }
         this.landMove = land
 
@@ -790,7 +828,8 @@ export class BoardAnimator implements MoveInterrupter {
             const start =
                 cursor +
                 (kindOfPiece === TO_BANK && blastAt ? BLAST.lead : 0) +
-                (kindOfPiece === SHIP_MOVE && seized ? NET.lead : 0)
+                (kindOfPiece === SHIP_MOVE && seized ? NET.lead : 0) +
+                (kindOfPiece === TO_BANK && given ? SACRIFICE.lead : 0)
             const each =
                 group.length > 1 ? Math.min(STAGGER.each, STAGGER.most / (group.length - 1)) : 0
             let last = 0
@@ -1521,6 +1560,86 @@ export class BoardAnimator implements MoveInterrupter {
             )
         }
 
+        const givenFlight = given ? flights.get(given.piece) : undefined
+        const sacrificeNode = this.sacrificeNode
+        const sacrificeFront = this.sacrificeFrontNode
+        if (given && givenFlight && sacrificeNode && sacrificeFront) {
+            const size = PYRAMID_BASE[given.spots[0].size]
+            const spot = given.spots[1]
+            const base = onTable(view, spot.x, spot.y)
+            const middle = { x: base.x, y: base.y - size * 0.4 * view.rise }
+            const [rings, ringCores, flash] = ['.glow', '.core', '.flash'].map((part) =>
+                sacrificeNode.querySelector(part)
+            )
+            const [lightGlow, light] = ['.front-glow', '.front-core'].map((part) =>
+                sacrificeFront.querySelector(part)
+            )
+            const pips = given.spots[0].size
+            const ellipse = (centre: Point, rx: number, ry: number) =>
+                `M ${centre.x - rx} ${centre.y} a ${rx} ${ry} 0 1 0 ${rx * 2} 0 a ${rx} ${ry} 0 1 0 ${-rx * 2} 0`
+            const clamp = (value: number) => Math.min(1, Math.max(0, value))
+            // Seconds since the rings began to close.
+            const state = { t: 0 }
+            const lasts = SACRIFICE.lead + SACRIFICE.after
+            const draw = () => {
+                const live = state.t > 0 && state.t < lasts
+                sacrificeNode.setAttribute('opacity', live ? '1' : '0')
+                sacrificeFront.setAttribute('opacity', live ? '1' : '0')
+                const inward = clamp(state.t / SACRIFICE.lead)
+                const after = state.t - SACRIFICE.lead
+                // Three rings, one after another, each closing faster as it nears the ship.
+                let table = ''
+                for (const index of [0, 1, 2]) {
+                    const p = clamp((inward - index * 0.2) / 0.6)
+                    if (p <= 0 || p >= 1) continue
+                    const radius = size * (0.4 + 1.9 * (1 - p * p))
+                    table += ellipse(base, radius, radius * view.tilt)
+                }
+                rings?.setAttribute('d', table)
+                ringCores?.setAttribute('d', table)
+                rings?.setAttribute('opacity', String(0.5 * Math.min(1, inward * 2)))
+                ringCores?.setAttribute('opacity', String(Math.min(1, inward * 2)))
+                let air = ''
+                if (after <= 0) {
+                    // The sphere closing on the ship, brighter as it shrinks.
+                    const shrink = inward * inward
+                    const radius = size * (0.55 + 1.3 * (1 - shrink))
+                    if (inward > 0) air = ellipse(middle, radius, radius)
+                    lightGlow?.setAttribute('opacity', String(0.35 * shrink))
+                    light?.setAttribute('opacity', String(0.8 * shrink))
+                } else {
+                    // The motes, spreading out of the ship, then thrown up as they fade.
+                    const out = clamp(after / SACRIFICE.burst)
+                    const up = clamp(
+                        (after - SACRIFICE.burst / 2) / (SACRIFICE.after - SACRIFICE.burst / 2)
+                    )
+                    for (let index = 0; index < pips; index++) {
+                        const turn = -Math.PI / 2 + ((index - (pips - 1) / 2) * Math.PI) / 3.2
+                        const spread = size * 0.75 * (1 - (1 - out) ** 3)
+                        const x = middle.x + Math.cos(turn) * spread
+                        const y = middle.y + Math.sin(turn) * spread * 0.9 - size * 3.2 * up * up
+                        const radius = size * 0.15 * (1 - up) ** 0.5
+                        if (radius > 0) air += ellipse({ x, y }, radius, radius)
+                    }
+                    lightGlow?.setAttribute('opacity', '0.5')
+                    light?.setAttribute('opacity', '1')
+                }
+                lightGlow?.setAttribute('d', air)
+                light?.setAttribute('d', air)
+                // The glow flaring under the ship as it lifts off.
+                const flare = clamp(after / SACRIFICE.after)
+                const radius = size * (0.7 + 1.1 * (1 - (1 - flare) ** 2))
+                flash?.setAttribute('d', after > 0 ? ellipse(base, radius, radius * view.tilt) : '')
+                flash?.setAttribute('opacity', String((1 - flare) ** 1.5))
+            }
+            draw()
+            timeline.to(
+                this.progress(state, draw),
+                { t: lasts, duration: lasts, ease: 'none' },
+                Math.max(0, givenFlight.start - SACRIFICE.lead)
+            )
+        }
+
         const seizedFlight = seized ? flights.get(seized.piece) : undefined
         if (seized && seizedFlight) {
             const netSides = [this.netNodes.get('back'), this.netNodes.get('front')]
@@ -1916,6 +2035,12 @@ export class BoardAnimator implements MoveInterrupter {
         }
         return motion
     }
+}
+
+// A colour mixed `share` of the way to white.
+function lighter(hex: string, share: number): string {
+    const channels = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
+    return `rgb(${channels.map((value) => Math.round(value + (255 - value) * share)).join(' ')})`
 }
 
 function moved(a: Point, b: Point): boolean {
