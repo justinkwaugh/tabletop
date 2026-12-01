@@ -756,6 +756,41 @@ describe('stations and names', () => {
             })
         ).toEqual([])
     })
+    it('has the C&P’s buyer choose about its station before the turn goes on (§13.2.2.5)', () => {
+        const game = kit.table(4, 7)
+        openAuction(game)
+        floatCompany(game, 'BO')
+        kit.passStockRound(game)
+        game.act('FinishTrack', { companyId: 'CPRY' })
+        while (game.state.trackStep?.companyId !== 'BO')
+            game.act('FinishOperatingTurn', { companyId: game.state.trackStep?.companyId })
+        const director = controllingOwner(game.state, 'BO')
+        if (director?.kind !== 'player') throw new Error('A player directs the B&O')
+        edit(game, (state) => {
+            state.phaseId = '3'
+            const certificate = state.certificates.find((entry) => entry.companyId === 'CP')
+            if (!certificate) throw new Error('The C&P is in play')
+            certificate.owner = director
+        })
+        expect(game.valid(director.playerId)).toContain('FinishTrack')
+        game.act(
+            'OfferPurchase',
+            {
+                companyId: 'BO',
+                asset: { kind: 'private', privateCompanyId: 'CP' },
+                seller: director,
+                price: 160
+            },
+            director.playerId
+        )
+        expect(game.valid(director.playerId)).toContain('ReplaceCobourgStation')
+        expect(game.valid(director.playerId)).not.toContain('FinishTrack')
+        expect(game.valid(director.playerId)).not.toContain('LayTile')
+        expect(() => game.act('FinishTrack', { companyId: 'BO' }, director.playerId)).toThrow()
+        game.act('ReplaceCobourgStation', { companyId: 'BO', replace: false }, director.playerId)
+        expect(game.valid(director.playerId)).not.toContain('ReplaceCobourgStation')
+        expect(game.valid(director.playerId)).toContain('FinishTrack')
+    })
     it('records the C&P’s treasury its buyer takes, apart from the price (§13.2.2.5)', () => {
         const game = kit.table(4, 7)
         openAuction(game)
