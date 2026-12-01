@@ -63,6 +63,14 @@ describe('RideTheRailsInfo', () => {
         expect(RideTheRailsInfo.metadata.visibility).toBeUndefined()
     })
 
+    it('records final scores, so finished games show and export each seat’s money (R-6.2)', () => {
+        expect(RideTheRailsInfo.metadata.hasScores).toBe(true)
+    })
+
+    it('names its BoardGameGeek entry', () => {
+        expect(RideTheRailsInfo.metadata.bggId).toBe(297486)
+    })
+
     it('reports the generated game version', () => {
         expect(RideTheRailsInfo.metadata.version).toBe(GAME_VERSION)
     })
