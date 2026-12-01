@@ -9,6 +9,7 @@ import type {
 } from '@tabletop/frontend-components'
 import type { Point } from '@tabletop/common'
 import {
+    isBuild,
     isCapture,
     isCatastrophe,
     isDiscover,
@@ -31,9 +32,9 @@ import {
     systemsOf,
     tradesSwapped
 } from '$lib/board/stage.js'
-import { PYRAMID_BASE } from '$lib/board/pyramid.js'
+import { PYRAMID_BASE, solid } from '$lib/board/pyramid.js'
 import { PLASTIC_INK } from '$lib/board/ink.js'
-import { onTable, type BoardView } from '$lib/board/view.js'
+import { onTable, project, type BoardView } from '$lib/board/view.js'
 import { lanePath, lanesOf } from '$lib/board/lanes.js'
 import { setPose } from './svgPose.js'
 import { TEMPO } from './tempo.js'
@@ -153,6 +154,11 @@ const LET_GO = { at: 0.7, taper: 0.9 }
 // As it lifts off, `count` sparks thrown out across the table, gone by `duration` however far the
 // ship flies.
 const SPARKS = { count: 11, duration: 0.5 * TEMPO }
+// A ship built is drawn in green, the colour that builds: as it leaves the Bank its wireframe is
+// traced edge by edge where it will land, through `trace` of its flight, and it settles into the
+// frame, which fades over `fade` hops; a green ripple where it lands.
+const WIRE = { show: 0.04 * TEMPO, trace: 0.8, fade: 1.6 }
+const BUILD_INK = PLASTIC_INK[PyramidColor.Green]
 const TRAVEL_INK = PLASTIC_INK[PyramidColor.Yellow]
 
 const softly = gsap.parseEase('power1.inOut')
@@ -181,6 +187,9 @@ export class BoardAnimator implements MoveInterrupter {
     // Whether a capture's beam and net are drawn.
     beam = $state(false)
     net = $state(false)
+    // Whether a build's wireframe is drawn.
+    build = $state(false)
+    private buildNode: SVGGElement | undefined
     // Whether a travelling ship's trail is drawn.
     trail = $state(false)
     private trailNode: SVGGElement | undefined
@@ -288,6 +297,13 @@ export class BoardAnimator implements MoveInterrupter {
             return () => {
                 if (this.netNodes.get(side) === node) this.netNodes.delete(side)
             }
+        }
+    }
+
+    readonly buildAt: Attachment<SVGGElement> = (node) => {
+        this.buildNode = node
+        return () => {
+            if (this.buildNode === node) this.buildNode = undefined
         }
     }
 
@@ -480,6 +496,9 @@ export class BoardAnimator implements MoveInterrupter {
         const traveller = travels
             ? tracks.find((track) => track.piece === (action as { ship: number }).ship)
             : undefined
+        // A ship built.
+        const built =
+            !quick && isBuild(action) ? tracks.find((track) => track.kind === FROM_BANK) : undefined
         const ripples: Ripple[] = []
         if (!quick) {
             for (const track of tracks) {
@@ -489,9 +508,11 @@ export class BoardAnimator implements MoveInterrupter {
                 const ink =
                     track === seized
                         ? CAPTURE_INK
-                        : travels && (track === traveller || track.kind === STAR_IN)
-                          ? TRAVEL_INK
-                          : LANDING_INK
+                        : track === built
+                          ? BUILD_INK
+                          : travels && (track === traveller || track.kind === STAR_IN)
+                            ? TRAVEL_INK
+                            : LANDING_INK
                 ripples.push({ id: track.piece, ...seen, ink })
             }
 
@@ -524,6 +545,7 @@ export class BoardAnimator implements MoveInterrupter {
         this.beam = seizer !== undefined
         this.net = seized !== undefined
         this.trail = traveller !== undefined
+        this.build = built !== undefined
         const drawing = performance.now()
         await tick()
         // The board as it now stands on screen is read afresh each frame, so the shared view
@@ -601,6 +623,7 @@ export class BoardAnimator implements MoveInterrupter {
             this.beam = false
             this.net = false
             this.trail = false
+            this.build = false
         }
         this.landMove = land
 
@@ -756,8 +779,11 @@ export class BoardAnimator implements MoveInterrupter {
         let drawSeize = () => {}
         const follows = new Map<
             number,
-            (x: number, y: number, body: number, flown: number) => void
+            (x: number, y: number, body: number, flown: number, settled: Point) => void
         >()
+        // The wireframe a ship built settles into, set once its flight is known.
+        let building: (settled: Point) => void = () => {}
+        if (built) follows.set(built.piece, (_x, _y, _body, _flown, settled) => building(settled))
         // The travelling ship's trail, set once its flight is known.
         let travelling: (x: number, y: number, body: number, flown: number) => void = () => {}
         if (traveller) {
@@ -1026,6 +1052,68 @@ export class BoardAnimator implements MoveInterrupter {
                 x: goes!.x + (rests!.x - goes!.x) * closing,
                 y: goes!.y + (rests!.y - goes!.y) * closing
             })
+        }
+
+        const buildFlight = built ? flights.get(built.piece) : undefined
+        const buildNode = this.buildNode
+        if (built && buildFlight && buildNode) {
+            // The new ship's wireframe where it lands, carried as the map closes up.
+            const goes = built.spots[2]
+            const shape = solid(goes.size, goes.pose)
+            const corners = [...shape.base, shape.apex]
+            const settledAt = { x: 0, y: 0 }
+            const seen = (index: number) => {
+                const [x, y, z] = corners[index]!
+                const point = project(view, [goes.x + x, goes.y + y, z])
+                return { x: point.x + settledAt.x, y: point.y + settledAt.y }
+            }
+            // The face it lies on first, then the open base standing up, then its ridges.
+            const edges: [number, number][] = [
+                [0, 1],
+                [1, 4],
+                [4, 0],
+                [1, 2],
+                [2, 3],
+                [3, 0],
+                [2, 4],
+                [3, 4]
+            ]
+            const wires = [...buildNode.querySelectorAll<SVGPathElement>('.wire, .wire-glow')]
+            const state = { trace: 0, shown: 0 }
+            const draw = () => {
+                const traced = state.trace * edges.length
+                const d = edges
+                    .map(([a, b], index) => {
+                        const part = Math.min(1, Math.max(0, traced - index))
+                        if (part <= 0) return ''
+                        const start = seen(a)
+                        const end = seen(b)
+                        const x = start.x + (end.x - start.x) * part
+                        const y = start.y + (end.y - start.y) * part
+                        return `M ${start.x} ${start.y} L ${x} ${y}`
+                    })
+                    .join(' ')
+                for (const wire of wires) wire.setAttribute('d', d)
+                buildNode.setAttribute('opacity', String(state.shown))
+            }
+            building = (settled) => {
+                Object.assign(settledAt, settled)
+                draw()
+            }
+            const motion = this.progress(state, draw)
+            draw()
+            const lands = buildFlight.start + buildFlight.duration
+            timeline.to(motion, { shown: 1, duration: WIRE.show, ease: 'none' }, buildFlight.start)
+            timeline.to(
+                motion,
+                { trace: 1, duration: buildFlight.duration * WIRE.trace, ease: 'power1.inOut' },
+                buildFlight.start
+            )
+            timeline.to(
+                motion,
+                { shown: 0, duration: HOP.duration * WIRE.fade, ease: 'power1.in' },
+                lands
+            )
         }
 
         const travelFlight = traveller ? flights.get(traveller.piece) : undefined
@@ -1391,7 +1479,7 @@ export class BoardAnimator implements MoveInterrupter {
         spots: Spots,
         arc: number,
         quick: boolean,
-        follow?: (x: number, y: number, body: number, flown: number) => void
+        follow?: (x: number, y: number, body: number, flown: number, settled: Point) => void
     ) {
         const seen = spots.map((spot) => onTable(view, spot.x, spot.y))
         const lifts = spots.map(liftOf)
@@ -1423,7 +1511,10 @@ export class BoardAnimator implements MoveInterrupter {
                 ACK.hover * state.hover * (1 - state.f)
             const bodyY = y - (lift - state.drawnLift) * view.rise - height
             if (body) setPose(body, { x, y: bodyY })
-            follow?.(x, y, bodyY, state.f)
+            follow?.(x, y, bodyY, state.f, {
+                x: (p3.x - p2.x) * state.g3,
+                y: (p3.y - p2.y) * state.g3
+            })
             if (shadow) {
                 // A piece high over the table casts a smaller, fainter shadow.
                 const high = Math.min(1, height / 70)

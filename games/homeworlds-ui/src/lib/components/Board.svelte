@@ -459,6 +459,13 @@
                 </g>
             {/if}
 
+            {#if animator.build}
+                <!-- A ship built: its green wireframe where it lands. -->
+                <g class="build" {@attach animator.buildAt} opacity="0">
+                    <path class="wire-glow"></path>
+                    <path class="wire"></path>
+                </g>
+            {/if}
             {#if animator.trail}
                 <!-- A travelling ship's yellow comet's tail. -->
                 <g class="trail" {@attach animator.trailAt}>
@@ -626,8 +633,24 @@
     }
 
     .net,
-    .trail {
+    .trail,
+    .build {
         pointer-events: none;
+    }
+
+    .build .wire-glow {
+        fill: none;
+        stroke: #36d45e;
+        stroke-width: 6;
+        stroke-opacity: 0.3;
+        stroke-linecap: round;
+    }
+
+    .build .wire {
+        fill: none;
+        stroke: #b8ffc6;
+        stroke-width: 1.6;
+        stroke-linecap: round;
     }
 
     .sparks {
