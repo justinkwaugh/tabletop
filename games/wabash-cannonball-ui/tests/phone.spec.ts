@@ -5,11 +5,13 @@ import {
     expectNoSidewaysScroll,
     failOnPageErrors,
     map,
+    openChicagoTurn,
     openScenario,
     playOpeningsByHand,
     press,
     session,
-    table
+    table,
+    tracks
 } from './table.js'
 
 failOnPageErrors()
@@ -223,11 +225,36 @@ test('long seat names stay on one line inside their auction chips at 390 px', as
     await expectSeatNamesInside(page)
 })
 
+// The Development turn of the Chicago scenario: the tracks block sits under the map, short, and the
+// railroad cards stay in the Players tab.
+async function expectTracksUnderMap(page: Page) {
+    await openChicagoTurn(page)
+    await chooseDecision(page, 'Development')
+    await expect(actionArea(page)).toContainText('Choose a hex to develop')
+    await expect(tracks(page)).toBeVisible()
+    const frame = await table(page).locator('.board-frame').boundingBox()
+    const block = await tracks(page).boundingBox()
+    if (!frame || !block) throw Error('The map or the tracks block has no box')
+    expect(block.y).toBeGreaterThanOrEqual(frame.y + frame.height)
+    expect(block.height).toBeLessThanOrEqual(110)
+    await expect(table(page).locator('.side-column [data-railroad]')).toHaveCount(5)
+    await expect(table(page).locator('.game-column [data-railroad]')).toHaveCount(0)
+    await expectNoSidewaysScroll(page)
+}
+
+test('the tracks block sits under the map at 390 px, at most 110 px tall', async ({ page }) => {
+    await expectTracksUnderMap(page)
+})
+
 test.describe('on a 375 px phone', () => {
     test.use({ viewport: { width: 375, height: 812 } })
 
     test('long seat names stay on one line inside their auction chips', async ({ page }) => {
         await expectSeatNamesInside(page)
+    })
+
+    test('the tracks block sits under the map, at most 110 px tall', async ({ page }) => {
+        await expectTracksUnderMap(page)
     })
 
     test('the panel and the map both show, with nothing scrolling sideways', async ({ page }) => {

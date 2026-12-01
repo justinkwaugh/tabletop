@@ -20,7 +20,7 @@
     import PlayersPanel from './PlayersPanel.svelte'
     import RailroadsPanel from './RailroadsPanel.svelte'
     import TracksStrip from './TracksStrip.svelte'
-    import { railroadPaneOnRight } from '$lib/utils/tableLayout.svelte.js'
+    import { wideTable } from '$lib/utils/tableLayout.svelte.js'
     import { fitsInView, targetsRect } from '$lib/utils/targetFocus.js'
 
     let { gameSession }: { gameSession: GameSession<WabashGameState, HydratedWabashGameState> } =
@@ -110,37 +110,37 @@
                 <div class="shrink-0">
                     <Header />
                 </div>
-                <div class="split">
-                    <div class="play">
-                        <div class="shrink-0">
-                            <div class="action-area">
-                                <ActionArea />
-                            </div>
+                <div class="play">
+                    <div class="top">
+                        <div class="action-area">
+                            <ActionArea />
                         </div>
-                        <div class="board-frame" {@attach revealTargets}>
-                            <ScalingWrapper
-                                bind:this={wrapper}
-                                justify="center"
-                                controls="top-left"
-                                insetTop={CONTROLS_INSET}
-                                maxScale={3}
-                                maxFitScale={1.5}
-                                coverBelowScale={0.6}
-                                renderAtViewScale
-                                expandable
-                            >
-                                <Board />
-                            </ScalingWrapper>
-                        </div>
-                        <div class="shrink-0">
+                        {#if wideTable.current}
                             <TracksStrip />
-                        </div>
+                        {/if}
                     </div>
-                    {#if railroadPaneOnRight.current}
-                        <aside class="ledger-pane" aria-label="Railroads">
+                    <div class="board-frame" {@attach revealTargets}>
+                        <ScalingWrapper
+                            bind:this={wrapper}
+                            justify="center"
+                            controls="top-left"
+                            insetTop={CONTROLS_INSET}
+                            maxScale={3}
+                            maxFitScale={1.5}
+                            coverBelowScale={0.6}
+                            renderAtViewScale
+                            expandable
+                        >
+                            <Board />
+                        </ScalingWrapper>
+                    </div>
+                    <div class="under">
+                        {#if wideTable.current}
                             <RailroadsPanel />
-                        </aside>
-                    {/if}
+                        {:else}
+                            <TracksStrip compact />
+                        {/if}
+                    </div>
                 </div>
             </div>
         {/snippet}
@@ -153,8 +153,17 @@
         color: var(--wc-ink);
     }
 
-    .action-area {
+    .top {
+        display: flex;
+        flex-wrap: wrap;
+        flex-shrink: 0;
+        gap: 8px;
         margin: 0 8px;
+    }
+
+    /* Each keeps its natural width; when both do not fit, the tracks go under the action area. */
+    .action-area {
+        flex: 1 1 auto;
         border: 1.5px solid var(--wc-ink);
         border-radius: 10px;
         background: var(--wc-panel);
@@ -164,13 +173,6 @@
         display: flex;
         flex-direction: column;
         height: 100%;
-        min-height: 0;
-    }
-
-    .split {
-        display: flex;
-        flex: 1;
-        gap: 8px;
         min-height: 0;
     }
 
@@ -184,13 +186,6 @@
         padding-bottom: 8px;
     }
 
-    .ledger-pane {
-        flex: none;
-        width: 280px;
-        overflow-y: auto;
-        padding: 0 8px 8px 0;
-    }
-
     .board-frame {
         position: relative;
         flex: 1;
@@ -201,13 +196,25 @@
         background: var(--wc-board-frame);
     }
 
+    .under {
+        flex-shrink: 0;
+        margin: 8px 8px 0;
+    }
+
     @media (max-width: 639px) {
-        .action-area {
+        .top {
             margin: 0 6px;
         }
 
-        .board-frame {
+        .board-frame,
+        .under {
             margin: 6px 6px 0;
+        }
+
+        /* A fixed height, so the map keeps its fit and any reveal when the panel above changes. */
+        .board-frame {
+            flex: none;
+            height: 40dvh;
         }
     }
 </style>

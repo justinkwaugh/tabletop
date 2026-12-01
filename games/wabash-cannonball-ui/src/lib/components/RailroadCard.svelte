@@ -57,7 +57,7 @@
     </div>
     {#if ledger.open}
         <div class="row">
-            <span>Cubes left</span>
+            <span>Cubes</span>
             <span class="cubes"
                 ><span class="mini" style:background={style.fill}></span><b>{ledger.cubesLeft}</b
                 ></span
@@ -110,7 +110,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 6px;
-        min-height: 22px;
+        min-height: 20px;
         padding: 0 8px;
         color: var(--wc-ink-soft);
     }

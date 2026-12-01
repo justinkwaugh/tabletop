@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { ActionType, DETROIT, RailroadId, railroadIncome } from '@tabletop/wabash-cannonball'
+import { ActionType, RailroadId } from '@tabletop/wabash-cannonball'
 import { act, edited, hydrated, openedTable, seatId } from '$lib/testing/sessionHarness.js'
-import { incomeTrack, ledgerView, INCOME_TRACK_TOP } from './ledgers.js'
+import { ledgerView } from './ledgers.js'
 
 describe('railroad ledgers', () => {
     it('shows an open railroad’s treasury, income, dividend per share, owners and cubes left', () => {
@@ -50,59 +50,5 @@ describe('railroad ledgers', () => {
             unsold: 2,
             cubesLeft: 10
         })
-    })
-})
-
-describe('the income track', () => {
-    it('places each open railroad’s marker on its income, stacking ties', () => {
-        const table = edited(openedTable(), (state) => {
-            state.railroad(RailroadId.CO).track.push(DETROIT)
-        })
-        const track = incomeTrack(hydrated(table))
-        expect(track.cells).toHaveLength(INCOME_TRACK_TOP)
-        expect(track.cells[5]).toEqual({ value: 6, railroadIds: [RailroadId.BO, RailroadId.CO] })
-        expect(track.cells[6]).toEqual({ value: 7, railroadIds: [RailroadId.PA] })
-        expect(track.cells[7]).toEqual({ value: 8, railroadIds: [RailroadId.NYC] })
-        expect(track.over).toEqual([])
-    })
-
-    it('leaves the Wabash off until it opens', () => {
-        const track = incomeTrack(hydrated(openedTable()))
-        expect(track.cells.flatMap((cell) => cell.railroadIds)).not.toContain(RailroadId.Wabash)
-    })
-
-    it('shows an income past 50 as a number in the box beyond the track', () => {
-        const table = edited(openedTable(), (state) => {
-            state.railroad(RailroadId.NYC).track.push('chicago', 'buffalo', 'cleveland', 'albany')
-            state.developed.push('buffalo', 'cleveland', 'albany')
-            state.industry[DETROIT] = 7
-            state
-                .railroad(RailroadId.NYC)
-                .track.push(
-                    DETROIT,
-                    'syracuse',
-                    'utica',
-                    'indianapolis',
-                    'cincinnati',
-                    'south-bend',
-                    'fort-wayne',
-                    'toledo'
-                )
-            state.developed.push(
-                'syracuse',
-                'utica',
-                'indianapolis',
-                'cincinnati',
-                'south-bend',
-                'fort-wayne',
-                'toledo'
-            )
-        })
-        const state = hydrated(table)
-        const income = railroadIncome(state, RailroadId.NYC)
-        expect(income).toBeGreaterThan(INCOME_TRACK_TOP)
-        const track = incomeTrack(state)
-        expect(track.over).toEqual([{ railroadId: RailroadId.NYC, income }])
-        expect(track.cells.flatMap((cell) => cell.railroadIds)).not.toContain(RailroadId.NYC)
     })
 })

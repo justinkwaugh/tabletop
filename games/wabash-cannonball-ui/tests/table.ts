@@ -116,6 +116,21 @@ export async function openScenario(page: Page, name: string) {
     await settle(page)
 }
 
+// Opens the Chicago scenario and passes its Wabash auction out, so Dana is choosing a Decision.
+export async function openChicagoTurn(page: Page) {
+    await openScenario(page, 'Chicago and the wabash auction')
+    for (let step = 0; step < 10; step++) {
+        if (!(await session(page, (s) => s.gameState.machineState === 'ShareBidding'))) break
+        await press(page, actionArea(page).getByRole('button', { name: 'Pass', exact: true }))
+    }
+    await expect(actionArea(page)).toContainText('Choose a Decision')
+}
+
+// The tracks block: the Decision and industrial city tracks, the cubes and General Dividends.
+export function tracks(page: Page) {
+    return table(page).getByRole('region', { name: 'Tracks' })
+}
+
 // Waits until a finger could tap the target where it is: enabled, wholly on screen, the game
 // column scrolled to its rest at the end of the sideways scroller, and the target the element
 // found at its centre. Just after a press the page can find nothing but the document there for a

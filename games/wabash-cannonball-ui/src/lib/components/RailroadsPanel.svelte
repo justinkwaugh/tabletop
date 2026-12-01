@@ -3,22 +3,22 @@
     import RailroadCard from './RailroadCard.svelte'
 </script>
 
-<div class="railroads" aria-label="Railroads">
+<section class="railroads" aria-label="Railroads">
     {#each RAILROAD_IDS as railroadId (railroadId)}
         <RailroadCard {railroadId} />
     {/each}
-</div>
+</section>
 
 <style>
+    /* One row under the map; when five do not fit at the cards' least width, a second row. */
     .railroads {
-        display: flex;
-        flex-direction: column;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
         gap: 8px;
     }
 
     @media (max-width: 639px) {
         .railroads {
-            display: grid;
             grid-template-columns: 1fr 1fr;
         }
     }

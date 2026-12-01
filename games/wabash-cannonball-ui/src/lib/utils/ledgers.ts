@@ -1,5 +1,4 @@
 import {
-    RAILROAD_IDS,
     cubesLeft,
     generalDividendPerShare,
     railroadDefinition,
@@ -31,29 +30,5 @@ export function ledgerView(state: HydratedWabashGameState, railroadId: RailroadI
         ownerIds: [...railroad.owners],
         unsold: railroadDefinition(railroadId).shares - sold,
         cubesLeft: cubesLeft(railroad)
-    }
-}
-
-export const INCOME_TRACK_TOP = 50
-
-export type IncomeCell = { value: number; railroadIds: RailroadId[] }
-export type IncomeTrackView = {
-    cells: IncomeCell[]
-    over: { railroadId: RailroadId; income: number }[]
-}
-
-// Each open railroad's marker on the income track 1-50; an income past it shows as a number.
-export function incomeTrack(state: HydratedWabashGameState): IncomeTrackView {
-    const incomes = RAILROAD_IDS.filter((railroadId) => state.isOpen(railroadId)).map(
-        (railroadId) => ({ railroadId, income: railroadIncome(state, railroadId) })
-    )
-    return {
-        cells: Array.from({ length: INCOME_TRACK_TOP }, (_, index) => ({
-            value: index + 1,
-            railroadIds: incomes
-                .filter((entry) => entry.income === index + 1)
-                .map((entry) => entry.railroadId)
-        })),
-        over: incomes.filter((entry) => entry.income > INCOME_TRACK_TOP)
     }
 }

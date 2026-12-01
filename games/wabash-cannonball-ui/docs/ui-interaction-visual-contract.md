@@ -10,7 +10,7 @@ Seats in examples are Dana, Rhys, Ann and Tovah.
     - a sidebar with the history controls and the Players / History / Chat tabs;
     - a game column with the turn header, the action area and the board.
 
-    At 1280 px and wider, the railroad ledgers sit in a pane right of the map. Below that they sit in the Players tab under the player tickets. The turn header's left end reads "Your turn", "[Name]'s turn", "History" or "End of game". Its right end holds Undo, the only reversal control.
+    There is no railroads pane. Wherever the sidebar sits beside the game column (640 px and wider), the map takes the column's full width, the railroad cards sit in a row under it and the tracks beside the action area. On a phone the cards sit in the Players tab under the player tickets. The turn header's left end reads "Your turn", "[Name]'s turn", "History" or "End of game". Its right end holds Undo, the only reversal control.
 
 - **Action area.** Exactly one of: the action panel for the acting player, the auction panel, the waiting view, the history description, or the game-end panel.
 - **Map.** A flat-top hex map built from the board data, 19 columns with odd columns half a hex lower, on a hatched sea inside a frame:
@@ -26,12 +26,14 @@ Seats in examples are Dana, Rhys, Ann and Tovah.
 
     The map carries no controls other than its targets. Zoom and full screen sit at its top left, in a strip clear of the drawing.
 
-- **Tracks strip.** Under the map:
-    - the decision track: three rows (Capitalization, Development, Expansion), each a Start box, plain boxes and an End box, with a tan marker;
+- **Tracks.** One block of small cells beside the action area, each at its natural width; when both do not fit side by side, the block goes under the action area, above the map, and the action area keeps its width:
+    - the decision track: three rows (Capitalization, Development, Expansion) of small boxes ending in an End box, with a tan marker;
     - the industrial city track: Detroit 1–8, Wheeling 3–6 and Pittsburgh 4, 6, 8, with the box at each one's value filled tan;
-    - the development cubes as 20 dots, the used ones hollow, and "n left";
-    - "General Dividends n";
-    - the railroad income track 1–50 and a 50+ box, with each open railroad's marker on its income; tied markers stack, and an income past 50 shows its number beside the 50+ box.
+    - the development cubes as one purple cube and "n cubes left";
+    - "General Dividends n".
+
+    There is no railroad income track: the railroad cards show each income.
+
 - **Player tickets.** One card per player, with a stripe in the player's colour, holding:
     - the name and "Cash $n";
     - one line per railroad held, with a certificate per share and "+$n", what those shares pay at the next General Dividends;
@@ -39,13 +41,13 @@ Seats in examples are Dana, Rhys, Ann and Tovah.
 
     The player who must act has a border in their colour. At the game end the ticket reads "Final cash" and each line shows its share count.
 
-- **Railroad ledgers.** One card per railroad, in the order PA, B&O, NYC, C&O, Wabash, holding:
+- **Railroad cards.** One compact card per railroad, in the order PA, B&O, NYC, C&O, Wabash, in one row under the map that wraps to a second row when five do not fit at the cards' least width (never a sideways scroll). Each holds:
     - a band in the railroad's colour with its short name and "Treasury $n";
-    - "Income $n" and "Dividend $n" (per share now, or a dash with none sold);
+    - "Income $n" and "Dividend $n" on one line (per share now, or a dash with none sold);
     - an owner chip per sold share (the owner's initial in their colour) and an empty dashed slot per unsold share, with "n left" or "All sold";
-    - "Cubes left n".
+    - "Cubes" with a cube in the railroad's colour and the count.
 
-    The Wabash ledger is greyed (muted text, no figures) and reads "Not open" until the Wabash opens.
+    The Wabash card is greyed (muted text, no figures) and reads "Not open" until the Wabash opens.
 
 - **Auctions.** Every player sees the auction in the action area:
     - a side label: "Initial auction", "Capitalization" or "Wabash opens";
@@ -53,7 +55,7 @@ Seats in examples are Dana, Rhys, Ann and Tovah.
     - a seat card per bidder in bidding order from the opener, with their name on one line (a long name clipped with an ellipsis, its text whole) and their bid. The bidder to act lifts with a gold border, and a pass is stamped PASSED;
     - a terms line, "Opened by [name] · Minimum bid $n", and during the initial auctions "Up next" with the railroads still to come.
 
-    The bidder gets a stepper (−, the amount, +, "Bid $n") that starts at the smallest bid and stops at their cash, and Pass. The auctioned railroad's ledger has a solid gold border.
+    The bidder gets a stepper (−, the amount, +, "Bid $n") that starts at the smallest bid and stops at their cash, and Pass. The auctioned railroad's card has a solid gold border.
 
 - **Events.** When an Expansion that entered Chicago ends, the next panel opens with one line per event: "[railroad] reached Chicago · Chicago Dividend $n a share: [name] +$n, …", and on the first entry "Wabash opens at Fort Wayne · income $n". The waiting view and the history list show the same lines.
 - **Waiting view.** For a player who is not acting, the action area lists every action of the last step: the player's action and the system actions it set off, such as builds with their costs, a development, an award, dividends or the Wabash opening. A line naming the player being waited on and their step follows ("Ann is choosing a Decision").
@@ -61,7 +63,7 @@ Seats in examples are Dana, Rhys, Ann and Tovah.
     - a turn's entry has the Decision taken and what followed: the railroad and each track with its cost, then income and treasury; the hex developed and who gained; the share, the buyer and the price;
     - a General Dividends entry has each player's payout, then "Markers back to Start · Detroit to n".
 
-    A jump enters History View at that step. In History View the header reads "History", the action area describes the step, and the map, tickets, ledgers and tracks show the state it produced. A General Dividends description lists each railroad's dividend a share with what each holder got, then each player's total. Every line is built from the action's input and metadata, never from patches.
+    A jump enters History View at that step. In History View the header reads "History", the action area describes the step, and the map, tickets, railroad cards and tracks show the state it produced. A General Dividends description lists each railroad's dividend a share with what each holder got, then each player's total. Every line is built from the action's input and metadata, never from patches.
 
 - **Game end.** The panel names the winner, or "[names] share the win" on a tie, and ranks every player by final cash, with "+$n last dividends" in small print.
 
@@ -83,9 +85,9 @@ The platform default: the game column fills the screen, and the sidebar is a sid
 2. a compact turn header with Undo;
 3. the action area;
 4. the map, in a box about 300 px tall at a cover fit that pans, with zoom and full screen above it; when rings appear the map pans the least it can to show them all, and not at all if they are already in view; when panning cannot show them all, it zooms out only as far as it must to show them, never past the fit of the whole map;
-5. the tracks strip, stacked, with the income track in rows of 17.
+5. the tracks as a compact block of about 70 px: "Cap", "Dev" and "Exp" rows with an "E" end box (each row named by its full name), then the three industrial city tracks, then the purple cube with its count and "Dividends n", wrapping in turn.
 
-The sidebar holds the tabs. In the Players tab, the tickets run full width and the ledgers follow in two columns. The History tab shows only the history list. There is no horizontal scroll at 390 px. Button rows wrap, the Decision buttons stack one per row, and the certificate shrinks above the seat cards. Every target is at least 34 px tall. Hover adds nothing.
+The sidebar holds the tabs. In the Players tab, the tickets run full width and the railroad cards follow in two columns. The History tab shows only the history list. There is no horizontal scroll at 390 px. Button rows wrap, the Decision buttons stack one per row, and the certificate shrinks above the seat cards. Every target is at least 34 px tall. Hover adds nothing.
 
 The board is one SVG drawn at its displayed size (`renderAtViewScale`); every effect on it is piece-sized, and nothing on it uses a filter, mask or gradient. The sea's hatch and the industrial cities' hatch are each one path of lines cut to their shape, never a pattern fill; the sea's rounded corners are its one clip path.
 
@@ -99,19 +101,19 @@ Each intent belongs to exactly one machine state and one player, the one who act
 
 1. **Bid in an auction** (share bidding, all three kinds). The bidder to act gets the stepper and Pass, and their seat card lifts. Nothing on the map is interactive.
 2. **Choose a Decision** (choosing a Decision, nothing staged). The panel shows three Decision buttons, each with its small track and where the marker would go ("→ 3 of 5", "→ End"). Each button with its marker short of End gets a dashed gold border. A Decision at End is a greyed panel reading "At End". The map has no targets.
-3. **Choose a share to offer** (Capitalization staged). The panel shows a certificate for each railroad with an unsold share it may offer, each with "min $n", plus "Offer no share". The Wabash appears only once it is open. The matching ledgers get a dashed gold border. Choosing a certificate sends the Decision with that share and opens the auction.
+3. **Choose a share to offer** (Capitalization staged). The panel shows a certificate for each railroad with an unsold share it may offer, each with "min $n", plus "Offer no share". The Wabash appears only once it is open. The matching railroad cards get a dashed gold border. Choosing a certificate sends the Decision with that share and opens the auction.
 4. **Choose a hex to develop** (Development staged). Each hex that may be developed gets a dashed gold ring and a tag: "+$n" for the income each railroad there gains, or "$2" on a timber. The panel reads "Choose a hex to develop" with "Develop nothing". Tapping a ring sends the Decision with that hex.
-5. **Choose a railroad to build** (Expansion staged). The panel shows a button for each railroad the player holds a share in, with its treasury and cubes left, plus "Build nothing". Their ledgers get a dashed gold border. Choosing a railroad sends the Decision with that railroad, one press and one action, and the build rings follow.
-6. **Build track** (expanding). Every hex the railroad may enter next, and can pay for, gets a dashed gold ring with a tag giving that one track's cost ("$3"). The panel reads "Build [railroad] track (n left)" with the railroad's treasury and income, and "End expansion". The building railroad's ledger has a dark outline. Tapping a ring builds that track as its own action: the cube appears, the figures update, and the rings refresh. The Expansion ends by itself after the third track, or when nothing more can be built.
+5. **Choose a railroad to build** (Expansion staged). The panel shows a button for each railroad the player holds a share in, with its treasury and cubes left, plus "Build nothing". Their railroad cards get a dashed gold border. Choosing a railroad sends the Decision with that railroad, one press and one action, and the build rings follow.
+6. **Build track** (expanding). Every hex the railroad may enter next, and can pay for, gets a dashed gold ring with a tag giving that one track's cost ("$3"). The panel reads "Build [railroad] track (n left)" with the railroad's treasury and income, and "End expansion". The building railroad's card has a dark outline. Tapping a ring builds that track as its own action: the cube appears, the figures update, and the rings refresh. The Expansion ends by itself after the third track, or when nothing more can be built.
 
 ## Coexistence and precedence
 
-Only one intent is live at a time, because each belongs to one machine state or one staged Decision. A staged Decision replaces intent 2 until Undo pops it. Event lines (Chicago Dividend, Wabash opening) are panel text above the next intent and never change the map. During an auction the auctioned railroad's solid gold border stays, whatever else the ledgers show.
+Only one intent is live at a time, because each belongs to one machine state or one staged Decision. A staged Decision replaces intent 2 until Undo pops it. Event lines (Chicago Dividend, Wabash opening) are panel text above the next intent and never change the map. During an auction the auctioned railroad's solid gold border stays, whatever else the cards show.
 
 ## Shared visual state
 
-- **Decision stage.** Owned by the session as a staged selection holding the chosen Decision, set by a manual press. Read by the panel, the map (development rings) and the ledgers (dashed borders). Lifetime: cleared when a new game state is presented. Validity: applies only on the acting player's own turn while choosing a Decision. Undo pops the stage first, and only then undoes the last action, so Undo after a railroad was chosen for an Expansion takes back that choice and returns to Choose a Decision.
-- **History View.** No targets and no stages: `canAct` is false. The action area, map, tickets, ledgers and tracks show the displayed state.
+- **Decision stage.** Owned by the session as a staged selection holding the chosen Decision, set by a manual press. Read by the panel, the map (development rings) and the railroad cards (dashed borders). Lifetime: cleared when a new game state is presented. Validity: applies only on the acting player's own turn while choosing a Decision. Undo pops the stage first, and only then undoes the last action, so Undo after a railroad was chosen for an Expansion takes back that choice and returns to Choose a Decision.
+- **History View.** No targets and no stages: `canAct` is false. The action area, map, tickets, railroad cards and tracks show the displayed state.
 - **Save in flight.** While the session is busy with an action (the platform's `busy`), `canAct` is false: the panel and the staged Decision stay as they are, but the map shows no rings, every panel button, the stepper, Pass and Undo are disabled, and a press stages nothing. All of them return when the save lands.
 
 ## Render ownership
@@ -120,18 +122,18 @@ The ground (sea, hatch, frame) sits beneath the map layer (fills, rims, hatch, t
 
 ## Verification scenarios
 
-Each scenario names its starting state, input and expected result; the figures are examples, not fixtures. Where each runs: 10, 11, 14, 16 and 17 in Playwright on the harness scenarios (`tests/scenarios.spec.ts`), 13 in `tests/history.spec.ts`, 15 in `tests/phone.spec.ts` (390 × 844, touch, and 375 px), 5 to 9 in the smoke test (`tests/play.spec.ts`) and the session specs, and 1 to 4 and 12 in the session and view specs under `src/lib`. The manual parts are marked.
+Each scenario names its starting state, input and expected result; the figures are examples, not fixtures. Where each runs: 10, 11, 14, 16 and 17 in Playwright on the harness scenarios (`tests/scenarios.spec.ts`), 13 in `tests/history.spec.ts`, 15 in `tests/phone.spec.ts` (390 × 844, touch, and 375 px), the desktop layout at 1280 and 1440 px and the cards' borders in `tests/layout.spec.ts`, 5 to 9 in the smoke test (`tests/play.spec.ts`) and the session specs, and 1 to 4 and 12 in the session and view specs under `src/lib`. The manual parts are marked.
 
-1. **Opening auction.** PA auction opened by Dana: Dana $8, Rhys $10, Ann passed, Tovah to act with $30. Expected: PA certificate; seats Dana, Rhys, Ann, Tovah with Tovah lifted and Ann stamped PASSED; "Opened by Dana · Minimum bid $7"; "Up next" B&O, C&O, NYC; stepper at $11, capped at $30; no Undo; PA ledger gold. Other seats see the panel without stepper or Pass.
+1. **Opening auction.** PA auction opened by Dana: Dana $8, Rhys $10, Ann passed, Tovah to act with $30. Expected: PA certificate; seats Dana, Rhys, Ann, Tovah with Tovah lifted and Ann stamped PASSED; "Opened by Dana · Minimum bid $7"; "Up next" B&O, C&O, NYC; stepper at $11, capped at $30; no Undo; PA card gold. Other seats see the panel without stepper or Pass.
 2. **Choose a Decision.** Capitalization at End, Development one short of End, Expansion at 2 of 5. Expected: Capitalization greyed "At End", Development "→ End", Expansion "→ 3 of 5"; no rings.
 3. **Share to offer.** Capitalization chosen with B&O 3 of 4 sold at income 21. Expected: a B&O certificate with "min $6", certificates for the other railroads with unsold shares, none for the Wabash before it opens, and "Offer no share". Undo returns to scenario 2.
 4. **Capitalization auction.** Tovah opened B&O at $8, Dana to act. Expected: "Opened by Tovah · Minimum bid $6", Dana lifted, stepper at $9.
-5. **Railroad to build.** Expansion chosen by Rhys, holding B&O and NYC. Expected: two buttons with treasuries and cubes left, and two dashed ledgers. Choosing NYC shows the rings; Undo takes back that choice and returns to Choose a Decision.
+5. **Railroad to build.** Expansion chosen by Rhys, holding B&O and NYC. Expected: two buttons with treasuries and cubes left, and two dashed railroad cards. Choosing NYC shows the rings; Undo takes back that choice and returns to Choose a Decision.
 6. **Build rings.** NYC with treasury $14, Cleveland holding PA and B&O. Expected: Cleveland ringed "$3"; the farm next to New York "$1"; no ring on a timber or mine another railroad holds, on another start city, or on a hex costing more than the treasury; "Build NYC track (3 left)" and "End expansion".
 7. **Build a track.** Tap Cleveland. Expected: an NYC cube in Cleveland beside PA and B&O; NYC treasury $11, income +$2; "(2 left)"; the rings refresh. Undo removes the track.
 8. **Expansion ends itself.** Build a third track. Expected: the panel moves on without a press.
 9. **Develop.** Development chosen. Expected: rings on every timber, mine and city with a railroad and no development cube, and on each industrial city with a railroad below its top value; Pittsburgh at 6 tagged "+$2"; Detroit with no railroad unringed; "Develop nothing". Tapping Cleveland leaves its purple cube alone in its value row, adds +$2 income to every railroad there, and moves the Development marker.
-10. **Chicago and the Wabash.** NYC's Expansion enters Chicago and ends. Expected: the event lines with the Chicago Dividend per holder; a Wabash cube in Fort Wayne; the Wabash ledger live at income $1; the Wabash auction with "Opened by Rhys · Minimum bid $1".
+10. **Chicago and the Wabash.** NYC's Expansion enters Chicago and ends. Expected: the event lines with the Chicago Dividend per holder; a Wabash cube in Fort Wayne; the Wabash card live at income $1; the Wabash auction with "Opened by Rhys · Minimum bid $1".
 11. **General Dividends.** Two markers reach End. Expected: payouts added to cash; markers back at Start; Detroit one box right; the history entry with each player's payout. In History View: header "History", each railroad's dividend a share and each player's total.
 12. **Waiting view.** Dana during Rhys's Expansion. Expected: Rhys's builds with costs, then "Rhys is building NYC track"; no targets for Dana.
 13. **History.** Jump to a General Dividends from the History tab. Expected: as scenario 11's History View, and returning to live view restores the current state. Manual: step back and forward through three turns.
