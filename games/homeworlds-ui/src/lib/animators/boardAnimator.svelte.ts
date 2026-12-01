@@ -945,6 +945,14 @@ export class BoardAnimator implements MoveInterrupter {
             if (acked === track.piece) {
                 timeline.to(motion, { hover: 1, duration: ackFor, ease: 'power1.out' }, 0)
             }
+            if (flight && track.kind === TO_BANK && blastAt) {
+                // A piece the catastrophe destroys trembles harder and harder until it goes off.
+                timeline.to(
+                    motion,
+                    { shake: 1, duration: BLAST.lead - 0.04 * TEMPO, ease: 'power1.in' },
+                    flight.start - BLAST.lead
+                )
+            }
             if (flight && track === seized) {
                 // Caught in the net, the ship rises as the beam strikes it.
                 timeline.to(
