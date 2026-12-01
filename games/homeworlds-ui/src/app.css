@@ -42,23 +42,24 @@
 :root {
     /* Deep space, as on the box: the pyramids glow on it like the real ones on a dark table. */
     --hw-table: #151320;
-    /* Cards and controls in the box's cream with its navy ink, lifted by a soft shadow. */
-    --hw-panel: #f1ebda;
-    --hw-panel-edge: rgb(20 20 50 / 0.18);
+    /* Panels and controls dark like the player cards, a step up from the table, in the table's
+       light ink, lifted by a soft shadow. */
+    --hw-panel: #24213a;
+    --hw-panel-edge: rgb(236 230 211 / 0.14);
     --hw-panel-shadow: 0 2px 10px rgb(0 0 0 / 0.45);
-    --hw-panel-hover: color-mix(in srgb, var(--hw-panel), #1d2550 8%);
-    --hw-panel-inset: color-mix(in srgb, var(--hw-panel), #ffffff 50%);
-    --hw-panel-rule: color-mix(in srgb, var(--hw-panel), #1d2550 20%);
+    --hw-panel-hover: color-mix(in srgb, var(--hw-panel), #ece6d3 8%);
+    --hw-panel-inset: color-mix(in srgb, var(--hw-panel), #000000 30%);
+    --hw-panel-rule: rgb(236 230 211 / 0.18);
     /* The ring round a toggle that is on. */
-    --hw-toggle-on: #0a8fb0;
-    --hw-ink: #1d2550;
-    --hw-ink-quiet: #5c6184;
-    --hw-control-off: #a9a9bd;
+    --hw-toggle-on: var(--hw-mark);
+    --hw-ink: #ece6d3;
+    --hw-ink-quiet: rgb(236 230 211 / 0.62);
+    --hw-control-off: rgb(236 230 211 / 0.3);
     /* Text standing straight on the table. */
     --hw-table-ink: #ece6d3;
     --hw-table-ink-quiet: rgb(236 230 211 / 0.62);
     /* Player cards: dark, a step up from the table. */
-    --hw-card: #24213a;
+    --hw-card: var(--hw-panel);
     --hw-card-edge: rgb(236 230 211 / 0.14);
     /* The active player's card, in the box's orange. */
     --hw-target: #e8542a;

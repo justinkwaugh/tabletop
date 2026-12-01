@@ -80,7 +80,7 @@
                 />
             </div>
             <DefaultTabs
-                activeTabClass="py-1 px-3 max-sm:[&_svg]:hidden bg-(--hw-panel) shadow-(--hw-panel-shadow) border-2 border-transparent rounded-lg text-(--hw-ink)"
+                activeTabClass="py-1 px-3 max-sm:[&_svg]:hidden bg-(--hw-panel) shadow-(--hw-panel-shadow) ring-1 ring-(--hw-panel-edge) border-2 border-transparent rounded-lg text-(--hw-ink)"
                 inactiveTabClass="text-(--hw-table-ink) py-1 px-3 max-sm:[&_svg]:hidden rounded-lg border-2 border-transparent hover:border-[rgb(236_230_211/0.25)]"
             >
                 {#snippet playersPanel()}
