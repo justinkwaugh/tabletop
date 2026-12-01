@@ -1,0 +1,31 @@
+/** The share companies, as the rulebook abbreviates them (§II.3.3). */
+export const GwrId = 'GWR'
+export const VrlId = 'VRL'
+export const MrId = 'MR'
+export const LcrId = 'LCR'
+export const CrId = 'CR'
+export const DrId = 'DR'
+export const LwrId = 'LWR'
+export const SzId = 'SZ'
+export const CfrId = 'CFR'
+export const BessId = 'Bess'
+export const BrId = 'BR'
+export const TrId = 'TR'
+
+/** The foreign investors, numbered as their charters (§II.3.2). */
+export const F1Id = 'F1'
+export const F2Id = 'F2'
+export const F3Id = 'F3'
+export const F4Id = 'F4'
+export const F5Id = 'F5'
+export const F6Id = 'F6'
+
+/** The private companies (§II.3.1). */
+export const P1Id = 'P1'
+export const P2Id = 'P2'
+export const P3Id = 'P3'
+export const P4Id = 'P4'
+export const P5Id = 'P5'
+export const P6Id = 'P6'
+export const P7Id = 'P7'
+export const P8Id = 'P8'
