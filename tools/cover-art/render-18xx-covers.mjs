@@ -201,6 +201,19 @@ const covers = {
 <div class="abs cities">CHICAGO · DETROIT · CLEVELAND · TOLEDO<br>CINCINNATI · ST. LOUIS · PITTSBURGH</div>
 <div class="artist">vignette after Currier &amp; Ives, Lightning Express Trains, 1874</div>`
     },
+    1848: {
+        file: 'File:Arthur Streeton - The railway station, Redfern - Google Art Project.jpg',
+        crop: { left: 0.355, right: 0.845, top: 0 },
+        css: `
+.scrim{background:linear-gradient(#0000 55%,#1f1b1855 100%)}
+.board{position:absolute;left:44px;right:44px;top:498px;height:140px;background:#6e2a1f;border-radius:30px;box-shadow:0 4px 14px #0007;outline:2px solid #efe6d2;outline-offset:-10px}
+.num{top:508px;font:700 90px/1 Oswald;color:#efe6d2;letter-spacing:.14em;padding-left:.14em}
+.sub{top:602px;font:600 16px/1 Oswald;color:#efe6d2;letter-spacing:.62em;padding-left:.62em}
+.credit{left:0;right:0;top:20px;bottom:auto;text-align:center;color:#2a2622}.artist{left:0;right:0;top:36px;bottom:auto;text-align:center;color:#2a2622cc}`,
+        html: `<div class="scrim"></div><div class="board"></div>
+<div class="abs num">1848</div><div class="abs sub">AUSTRALIA</div>
+<div class="credit">Leonhard Orgler · Helmut Ohley</div><div class="artist">after Arthur Streeton, The Railway Station, Redfern, 1893</div>`
+    },
     1849: {
         file: 'File:Mount Etna From Taormina, Sicily, Explore Thomas Cole.png',
         crop: { left: 0.47, right: 0.959, top: 0 },

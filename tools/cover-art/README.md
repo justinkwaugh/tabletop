@@ -1,6 +1,6 @@
 # Cover art
 
-`render-18xx-covers.mjs` renders the catalogue covers of seventeen 18xx titles,
+`render-18xx-covers.mjs` renders the catalogue covers of eighteen 18xx titles,
 `games/<title>-ui/src/lib/images/cover.webp`: a painting, print, map or engraving from Wikimedia
 Commons or the title's public rulebook, under new title lettering. Each cover names the title's
 designers and the artwork.
@@ -20,6 +20,7 @@ source, lettering and colours are in the script's `covers` table.
 | 1830         | Joseph Keppler, _The Modern Colossus of (Rail) Roads_, _Puck_, 1879, with the fold of the bound volume patched (Library of Congress)                          |
 | 1832         | after an engraving of the _Best Friend of Charleston_, 1830, printed in gilt on cloth (Library of Congress)                                                   |
 | 1833NE       | O. H. Bailey & J. C. Hazen, _City of Fall River, Mass._, 1877, the Fall River Line wharf, with the printed “Mount Hope Bay” painted out (Library of Congress) |
+| 1848         | Arthur Streeton, _The Railway Station, Redfern_, 1893 (Art Gallery of New South Wales)                                                                        |
 | 1846         | a letterpress-style poster around a vignette after Currier & Ives, _Lightning Express Trains_, 1874 (Library of Congress)                                     |
 | 1849         | Thomas Cole, _Mount Etna from Taormina_                                                                                                                       |
 | 1850         | Detroit Publishing Co., _Stone bridge over the Mississippi, Minneapolis_, c. 1905, in two inks (Library of Congress)                                          |
