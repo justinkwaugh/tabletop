@@ -432,10 +432,38 @@
                 </g>
             {/each}
 
+            {#if animator.net}
+                <!-- A capture's laser net, a lattice sphere round the ship: its far side here, behind
+                     the ship in flight. -->
+                <g class="net" {@attach animator.netAt('back')} opacity="0">
+                    <circle data-part="glow"></circle>
+                    {#each [0, 1, 2, 3, 4, 5] as index (index)}
+                        <path data-part="line"></path>
+                    {/each}
+                </g>
+            {/if}
+            {#if animator.beam}
+                <!-- A capture's beam over the pieces, a soft glow round a bright core. -->
+                <g class="beam" {@attach animator.beamAt} opacity="0">
+                    <path stroke="#ff4a3d" stroke-width="10" stroke-opacity="0.35"></path>
+                    <path stroke="#ffd0c8" stroke-width="2.4"></path>
+                </g>
+            {/if}
+
             <!-- The pieces in flight. -->
             {#each flyingPieces as drawn (drawn.piece)}
                 {@render piece(drawn)}
             {/each}
+
+            {#if animator.net}
+                <!-- The near side of a capture's net, over the ship. -->
+                <g class="net near" {@attach animator.netAt('front')} opacity="0">
+                    {#each [0, 1, 2, 3, 4, 5] as index (index)}
+                        <path data-part="line"></path>
+                    {/each}
+                    <circle data-part="rim"></circle>
+                </g>
+            {/if}
 
             <!-- Hit areas over the pieces, nearest last so it takes the overlap. -->
             <g class="hits">
@@ -572,6 +600,43 @@
 
     .stack-count.away {
         opacity: 0;
+    }
+
+    .beam path {
+        fill: none;
+        stroke-linecap: round;
+        pointer-events: none;
+    }
+
+    .net {
+        pointer-events: none;
+    }
+
+    .net circle,
+    .net path {
+        fill: none;
+    }
+
+    .net [data-part='glow'] {
+        stroke: #ff4a3d;
+        stroke-width: 7;
+        stroke-opacity: 0.3;
+    }
+
+    .net path {
+        stroke: #ff8a7f;
+        stroke-width: 1.2;
+        stroke-opacity: 0.5;
+    }
+
+    .net.near path {
+        stroke-width: 1.4;
+        stroke-opacity: 0.95;
+    }
+
+    .net [data-part='rim'] {
+        stroke: #ffc4bc;
+        stroke-width: 2;
     }
 
     .ripples ellipse {

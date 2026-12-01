@@ -9,8 +9,10 @@ import type {
 } from '@tabletop/frontend-components'
 import type { Point } from '@tabletop/common'
 import {
+    isCapture,
     isCatastrophe,
     isDiscover,
+    PyramidColor,
     isMove,
     type HydratedHomeworldsGameState,
     type StarSystem
@@ -123,6 +125,26 @@ const ACK = { pulse: 0.3 * TEMPO, hover: 16, rise: 0.2 * TEMPO }
 // The pieces a catastrophe destroys tremble harder and harder, side to side, until it goes off.
 const TREMBLE = { amplitude: 2.6, shakes: 7 }
 
+// A ship captured is caught in a laser net: a beam lashes out like a whip from the ship it is
+// captured with, over the pieces between, bowing by `bow` of its length, and reaches it in
+// `shoot`; its lash dies down over `settle`. Where it strikes a net opens round the ship, a sphere
+// of lattice `size` times the ship, tilted `tilt` degrees and turning `turns` half-turns, and lifts
+// it. The ship is held for `lead` in all, then pulled over to its captor's side `pull` times slower
+// than a flight, on an arc `tow` times as high, as room is made for it.
+const NET = {
+    shoot: 0.09 * TEMPO,
+    settle: 0.16 * TEMPO,
+    bow: 0.35,
+    size: 1.05,
+    tilt: -16,
+    turns: 1.6,
+    lead: 0.32 * TEMPO,
+    pull: 1.6,
+    tow: 0.6
+}
+// A capture is drawn in red, the colour that captures.
+const CAPTURE_INK = PLASTIC_INK[PyramidColor.Red]
+
 const softly = gsap.parseEase('power1.inOut')
 const settling = gsap.parseEase('power2.inOut')
 
@@ -146,11 +168,16 @@ export class BoardAnimator implements MoveInterrupter {
     reachedBank: ReadonlySet<number> = $state(new Set())
     // The ripples a move's landings leave on the table.
     ripples: readonly Ripple[] = $state([])
+    // Whether a capture's beam and net are drawn.
+    beam = $state(false)
+    net = $state(false)
 
     private readonly parts = new Map<number, Parts>()
     private readonly systemParts = new Map<number, SystemParts>()
     private readonly rippleNodes = new Map<number, SVGEllipseElement>()
     private readonly laneNodes = new Map<string, SVGGElement>()
+    private beamNode: SVGGElement | undefined
+    private readonly netNodes = new Map<'back' | 'front', SVGGElement>()
     // The Bank's board and its counts, which move with it.
     private readonly bankNodes = new Set<SVGGElement>()
     // Everything on the board, held where it stood on screen when a move frames the board anew,
@@ -238,6 +265,22 @@ export class BoardAnimator implements MoveInterrupter {
             return () => {
                 if (this.laneNodes.get(key) === node) this.laneNodes.delete(key)
             }
+        }
+    }
+
+    netAt(side: 'back' | 'front'): Attachment<SVGGElement> {
+        return (node) => {
+            this.netNodes.set(side, node)
+            return () => {
+                if (this.netNodes.get(side) === node) this.netNodes.delete(side)
+            }
+        }
+    }
+
+    readonly beamAt: Attachment<SVGGElement> = (node) => {
+        this.beamNode = node
+        return () => {
+            if (this.beamNode === node) this.beamNode = undefined
         }
     }
 
@@ -378,14 +421,42 @@ export class BoardAnimator implements MoveInterrupter {
         )
 
         const blastAt = isCatastrophe(action) ? systemById(startLayout, action.systemId) : undefined
+        // A ship captured, and the ship it is captured with: the one the player chose, else the
+        // captor's largest ship beside it.
+        const seized =
+            !quick && isCapture(action)
+                ? tracks.find((track) => track.piece === action.ship)
+                : undefined
+        const captors =
+            seized && isCapture(action)
+                ? [...before.values()]
+                      .filter(
+                          (drawn) =>
+                              drawn.role === 'ship' &&
+                              drawn.systemId === seized.spots[0].systemId &&
+                              drawn.ownerId === action.playerId &&
+                              drawn.piece !== action.ship
+                      )
+                      .sort((a, b) => PYRAMID_BASE[b.size] - PYRAMID_BASE[a.size])
+                : []
+        const chosen = this.session.capturedBy
+        const seizer =
+            (own && isCapture(action) && chosen?.target === action.ship
+                ? captors.find((drawn) => drawn.piece === chosen.ship)
+                : undefined) ?? captors[0]
+        // A ship caught in the net waits for the pull before room is made, so the map makes way as
+        // it is swung over.
+        const roomAt = seized ? NET.lead : 0
         const ripples: Ripple[] = []
         if (!quick) {
             for (const track of tracks) {
                 const goes = track.spots[2]
                 if (track.kind === undefined || goes.role === 'bank') continue
                 const seen = onTable(view, goes.x, goes.y)
-                ripples.push({ id: track.piece, ...seen, ink: LANDING_INK })
+                const ink = track === seized ? CAPTURE_INK : LANDING_INK
+                ripples.push({ id: track.piece, ...seen, ink })
             }
+
             if (blastAt && isCatastrophe(action)) {
                 const seen = onTable(view, blastAt.x, blastAt.y)
                 ripples.push({ id: -1, ...seen, ink: PLASTIC_INK[action.color] })
@@ -408,6 +479,8 @@ export class BoardAnimator implements MoveInterrupter {
         )
         this.moving = !quick
         this.ripples = ripples
+        this.beam = seizer !== undefined
+        this.net = seized !== undefined
         const drawing = performance.now()
         await tick()
         // The board as it now stands on screen is read afresh each frame, so the shared view
@@ -482,6 +555,8 @@ export class BoardAnimator implements MoveInterrupter {
             this.reachedBank = new Set()
             this.moving = false
             this.ripples = []
+            this.beam = false
+            this.net = false
         }
         this.landMove = land
 
@@ -549,13 +624,25 @@ export class BoardAnimator implements MoveInterrupter {
             // The longest flight leaves first, so pieces sent off together land close together.
             const group = tracks
                 .filter((track) => track.kind === kindOfPiece)
-                .map((track) => ({
-                    track,
-                    flight: this.flightOf(view, track.spots[1], track.spots[2])
-                }))
+                .map((track) => {
+                    const flight = this.flightOf(view, track.spots[1], track.spots[2])
+                    return {
+                        track,
+                        flight:
+                            track === seized
+                                ? {
+                                      duration: flight.duration * NET.pull,
+                                      arc: flight.arc * NET.tow
+                                  }
+                                : flight
+                    }
+                })
                 .sort((a, b) => b.flight.duration - a.flight.duration)
             const next = present[present.indexOf(kindOfPiece) + 1]
-            const start = cursor + (kindOfPiece === TO_BANK && blastAt ? BLAST.lead : 0)
+            const start =
+                cursor +
+                (kindOfPiece === TO_BANK && blastAt ? BLAST.lead : 0) +
+                (kindOfPiece === SHIP_MOVE && seized ? NET.lead : 0)
             const each =
                 group.length > 1 ? Math.min(STAGGER.each, STAGGER.most / (group.length - 1)) : 0
             let last = 0
@@ -581,7 +668,7 @@ export class BoardAnimator implements MoveInterrupter {
         // The map starts closing up halfway through the last flight, so a piece lands on it
         // as it settles.
         const lastHalfway = Math.max(
-            room,
+            roomAt + room,
             ...[...flights.values()].map((flight) => flight.start + flight.duration * SETTLE_CUE)
         )
         const settleFor = quick
@@ -610,36 +697,63 @@ export class BoardAnimator implements MoveInterrupter {
         // centre, and it closes up with the map, or sooner, as soon as every system closing is
         // empty, so it moves while the pieces still fly rather than after them.
         const bankCentre = ringCentre(roomLayout.bank.outline)
-        const bankRoomAt = wave(arrivals, bankCentre)
+        const bankRoomAt = roomAt + wave(arrivals, bankCentre)
         const closing = rings.filter(({ keys }) => keys[1]!.shown > 0 && keys[2]!.shown === 0)
         const bankSettleAt = Math.min(
             settleAt + wave(departures, bankCentre),
             closing.length > 0 ? Math.max(...closing.map(({ id }) => emptiedAt(id))) : Infinity
         )
         const ackFor = Math.max(ACK.rise, room)
+        // How far the beam and net have come, and where the ship seized and the ship seizing it
+        // are drawn as they move.
+        const seize = { beam: 0, reach: 0, net: 0, spin: 0, whip: 0 }
+        const held = { x: 0, y: 0, body: 0 }
+        const holder = { x: 0, body: 0 }
+        let drawSeize = () => {}
+        const follows = new Map<number, (x: number, y: number, body: number) => void>()
+        if (seized) {
+            follows.set(seized.piece, (x, y, body) => {
+                Object.assign(held, { x, y, body })
+                drawSeize()
+            })
+        }
+        if (seizer) {
+            follows.set(seizer.piece, (x, _y, body) => {
+                Object.assign(holder, { x, body })
+                drawSeize()
+            })
+        }
         for (const track of tracks) {
             const parts = this.parts.get(track.piece)
             if (parts?.body === undefined) throw Error('A piece is drawn before it moves')
             touchedPieces.push(parts.body)
             if (parts.shadow) touchedPieces.push(parts.shadow)
             const flight = flights.get(track.piece)
-            const motion = this.pieceMotion(view, parts, track.spots, flight?.arc ?? 0, quick)
+            const motion = this.pieceMotion(
+                view,
+                parts,
+                track.spots,
+                flight?.arc ?? 0,
+                quick,
+                follows.get(track.piece)
+            )
             const [first, , third] = track.spots.map((spot) => onTable(view, spot.x, spot.y))
             if (acked === track.piece) {
                 timeline.to(motion, { hover: 1, duration: ackFor, ease: 'power1.out' }, 0)
             }
-            if (flight && track.kind === TO_BANK && blastAt) {
+            if (flight && track === seized) {
+                // Caught in the net, the ship rises as the beam strikes it.
                 timeline.to(
                     motion,
-                    { shake: 1, duration: BLAST.lead - 0.04 * TEMPO, ease: 'power1.in' },
-                    flight.start - BLAST.lead
+                    { hover: 1, duration: NET.lead - NET.shoot, ease: 'power1.out' },
+                    flight.start - NET.lead + NET.shoot
                 )
             }
             if (room > 0) {
                 timeline.to(
                     motion,
                     { g1: 1, duration: roomFor, ease: 'power2.inOut' },
-                    track.spots[1].role === 'bank' ? bankRoomAt : wave(arrivals, first!)
+                    track.spots[1].role === 'bank' ? bankRoomAt : roomAt + wave(arrivals, first!)
                 )
             } else motion.g1 = 1
             if (flight) {
@@ -706,7 +820,7 @@ export class BoardAnimator implements MoveInterrupter {
                 timeline.to(
                     motion,
                     { g1: 1, duration: roomFor, ease: 'power2.inOut' },
-                    wave(arrivals, middle)
+                    roomAt + wave(arrivals, middle)
                 )
             } else motion.g1 = 1
             // A system left empty closes as its last piece lifts away, not once the rest land.
@@ -751,7 +865,7 @@ export class BoardAnimator implements MoveInterrupter {
                     timeline.to(
                         motion,
                         { g1: 1, duration: roomFor, ease: 'power2.inOut' },
-                        wave(arrivals, at)
+                        roomAt + wave(arrivals, at)
                     )
                 } else motion.g1 = 1
                 if (settle > 0) {
@@ -849,6 +963,124 @@ export class BoardAnimator implements MoveInterrupter {
                 x: goes!.x + (rests!.x - goes!.x) * closing,
                 y: goes!.y + (rests!.y - goes!.y) * closing
             })
+        }
+
+        const seizedFlight = seized ? flights.get(seized.piece) : undefined
+        if (seized && seizedFlight) {
+            const netSides = [this.netNodes.get('back'), this.netNodes.get('front')]
+            const netLines = netSides.map((node) => [
+                ...(node?.querySelectorAll('[data-part="line"]') ?? [])
+            ])
+            const netRims = netSides.flatMap((node) => [
+                ...(node?.querySelectorAll('circle') ?? [])
+            ])
+            const beamNode = this.beamNode
+            const lines = beamNode ? [...beamNode.querySelectorAll('path')] : []
+            const [base] = [seized.spots[0]].map((spot) => onTable(view, spot.x, spot.y))
+            const source = seizer ? onTable(view, seizer.x, seizer.y) : undefined
+            const reach = PYRAMID_BASE[seized.spots[0].size] * 0.75
+            const aim = (size: DrawnPiece['size']) => PYRAMID_BASE[size] * 0.4 * view.rise
+            drawSeize = () => {
+                if (netSides.some(Boolean) && base) {
+                    // A lattice sphere round the ship: its rim, three lines of latitude, and three
+                    // meridians turning about its upright axis, each line's far half behind the
+                    // ship and its near half in front.
+                    const grown = settling(Math.min(1, seize.net))
+                    const fading = Math.max(0, seize.net - 1)
+                    const radius = reach * NET.size * grown
+                    const x = base.x + held.x
+                    const y = base.y + held.body - aim(seized.spots[0].size)
+                    const halves: [string, string][] = []
+                    for (const index of [0, 1, 2]) {
+                        // A line of latitude: its upper half is the far side.
+                        const height = (index - 1) * 0.55
+                        const across = radius * Math.sqrt(1 - height * height)
+                        const cy = height * radius
+                        const ry = across * 0.3
+                        const arc = (sweep: number) =>
+                            `M ${-across} ${cy} A ${across} ${ry} 0 0 ${sweep} ${across} ${cy}`
+                        halves.push([arc(1), arc(0)])
+                    }
+                    for (const index of [0, 1, 2]) {
+                        // A meridian: the half turned towards the viewer is near.
+                        const angle = seize.spin * Math.PI * NET.turns + (index * Math.PI) / 3
+                        const rx = radius * Math.abs(Math.cos(angle))
+                        const arc = (sweep: number) =>
+                            `M 0 ${-radius} A ${rx} ${radius} 0 0 ${sweep} 0 ${radius}`
+                        const right = arc(1)
+                        const left = arc(0)
+                        halves.push(
+                            Math.sin(angle) * Math.cos(angle) >= 0 ? [left, right] : [right, left]
+                        )
+                    }
+                    netSides.forEach((node, side) => {
+                        node?.setAttribute('transform', `translate(${x} ${y}) rotate(${NET.tilt})`)
+                        node?.setAttribute(
+                            'opacity',
+                            String(seize.net === 0 ? 0 : Math.min(1, seize.net * 3) * (1 - fading))
+                        )
+                        netLines[side]?.forEach((line, index) =>
+                            line.setAttribute('d', halves[index]?.[side] ?? '')
+                        )
+                    })
+                    for (const rim of netRims) rim.setAttribute('r', String(radius))
+                }
+                if (source && seizer && base && lines.length > 0) {
+                    const x1 = source.x + holder.x
+                    const y1 = source.y + holder.body - aim(seizer.size)
+                    const x2 = base.x + held.x
+                    const y2 = base.y + held.body - aim(seized.spots[0].size)
+                    // A curve bowed up over the pieces between, lashing and snaking as it shoots
+                    // out and dying down to a steady arc; drawn as far as it has reached.
+                    const length = Math.hypot(x2 - x1, y2 - y1)
+                    const slack = Math.pow(1 - seize.whip, 1.5)
+                    const bow = NET.bow * (1 + 0.9 * slack * Math.cos(seize.whip * Math.PI * 2.5))
+                    const sway = 0.35 * slack * Math.sin(seize.whip * Math.PI * 3)
+                    const across =
+                        length > 0
+                            ? { x: -(y2 - y1) / length, y: (x2 - x1) / length }
+                            : { x: 0, y: 0 }
+                    const cx = (x1 + x2) / 2 + across.x * sway * length
+                    const cy = (y1 + y2) / 2 - bow * length + across.y * sway * length
+                    const t = seize.reach
+                    const ax = x1 + (cx - x1) * t
+                    const ay = y1 + (cy - y1) * t
+                    const tipX = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * cx + t * t * x2
+                    const tipY = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * cy + t * t * y2
+                    for (const line of lines) {
+                        line.setAttribute('d', `M ${x1} ${y1} Q ${ax} ${ay} ${tipX} ${tipY}`)
+                    }
+                    beamNode?.setAttribute('opacity', String(seize.beam))
+                }
+            }
+            const seizing = this.progress(seize, drawSeize)
+            drawSeize()
+            const seizeAt = seizedFlight.start - NET.lead
+            const lands = seizedFlight.start + seizedFlight.duration
+            // The beam lashes out to the ship, the net opens where it strikes and turns as the ship
+            // is held and pulled over, and both fade as it lands.
+            timeline.to(seizing, { beam: 1, duration: 0.02, ease: 'none' }, seizeAt)
+            timeline.to(
+                seizing,
+                { whip: 1, duration: NET.shoot + NET.settle, ease: 'none' },
+                seizeAt
+            )
+            timeline.to(seizing, { reach: 1, duration: NET.shoot, ease: 'power1.in' }, seizeAt)
+            timeline.to(
+                seizing,
+                { net: 1, duration: NET.lead - NET.shoot, ease: 'none' },
+                seizeAt + NET.shoot
+            )
+            timeline.to(
+                seizing,
+                { spin: 1, duration: lands - seizeAt - NET.shoot, ease: 'none' },
+                seizeAt + NET.shoot
+            )
+            timeline.to(
+                seizing,
+                { net: 2, beam: 0, duration: seizedFlight.duration * 0.4, ease: 'power1.in' },
+                lands - seizedFlight.duration * 0.4
+            )
         }
 
         const bound = tracks.find((track) => track.piece === acked)?.spots[2].systemId
@@ -964,7 +1196,14 @@ export class BoardAnimator implements MoveInterrupter {
     // A piece's place on screen as a sum of its phases: room made (g1), its flight (f) with the
     // hop it lands with, and the map closing up (g3). Each progress writes the pose as it is set,
     // so a seek leaves it right.
-    private pieceMotion(view: BoardView, parts: Parts, spots: Spots, arc: number, quick: boolean) {
+    private pieceMotion(
+        view: BoardView,
+        parts: Parts,
+        spots: Spots,
+        arc: number,
+        quick: boolean,
+        follow?: (x: number, y: number, body: number) => void
+    ) {
         const seen = spots.map((spot) => onTable(view, spot.x, spot.y))
         const lifts = spots.map(liftOf)
         const { body, shadow } = parts
@@ -993,7 +1232,9 @@ export class BoardAnimator implements MoveInterrupter {
                 arc * 4 * state.f * (1 - state.f) +
                 HOP.height * Math.sin(Math.PI * state.hop) +
                 ACK.hover * state.hover * (1 - state.f)
-            if (body) setPose(body, { x, y: y - (lift - state.drawnLift) * view.rise - height })
+            const bodyY = y - (lift - state.drawnLift) * view.rise - height
+            if (body) setPose(body, { x, y: bodyY })
+            follow?.(x, y, bodyY)
             if (shadow) {
                 // A piece high over the table casts a smaller, fainter shadow.
                 const high = Math.min(1, height / 70)

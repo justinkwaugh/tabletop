@@ -493,8 +493,13 @@ export class HomeworldsGameSession extends GameSession<
         this.act(this.createPlayerAction(Move, { ship, systemId }))
     }
 
+    // The ship the player chose to capture with, which the capture's beam comes from.
+    capturedBy: { target: number; ship: number } | undefined
+
     capture(target: number) {
         if (this.quiet || !this.captureTargets.has(target)) return
+        const ship = this.selectedShip
+        this.capturedBy = ship === undefined ? undefined : { target, ship }
         this.act(this.createPlayerAction(Capture, { ship: target }))
     }
 
