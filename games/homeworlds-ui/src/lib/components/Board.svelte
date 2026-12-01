@@ -388,6 +388,14 @@
                 </g>
             {/if}
 
+            {#if animator.trade}
+                <!-- A trade's blue spiral on the table where the ships swap. -->
+                <g class="swirl" {@attach animator.swirlAt} opacity="0">
+                    <path class="glow"></path>
+                    <path class="core"></path>
+                </g>
+            {/if}
+
             <!-- Marks on the table round the pieces that can be chosen. -->
             <g class="marks">
                 {#each layout.systems as system (system.id)}
@@ -476,6 +484,14 @@
                     <path class="wire"></path>
                 </g>
             {/if}
+            {#if animator.trade}
+                <!-- A trade's blue tether between the swapping ships. -->
+                <g class="tether" {@attach animator.tetherAt} opacity="0">
+                    <path class="glow"></path>
+                    <path class="core"></path>
+                    <path class="current" stroke-dasharray="6 8"></path>
+                </g>
+            {/if}
             {#if animator.trail}
                 <!-- A travelling ship's yellow comet's tail. -->
                 <g class="trail" {@attach animator.trailAt}>
@@ -489,6 +505,13 @@
                 {@render piece(drawn)}
             {/each}
 
+            {#if animator.trade}
+                <!-- The orbs at the swapping ships' tips the tether is tied to, over the ships. -->
+                <g class="tether" {@attach animator.tetherFrontAt} opacity="0">
+                    <path class="orb-glow"></path>
+                    <path class="orb"></path>
+                </g>
+            {/if}
             {#if animator.net}
                 <!-- The near side of a capture's net, over the ship. -->
                 <g class="net near" {@attach animator.netAt('front')} opacity="0">
@@ -684,6 +707,57 @@
         stroke: #fff6c8;
         stroke-width: 2.2;
         stroke-linecap: round;
+    }
+
+    .swirl,
+    .tether {
+        pointer-events: none;
+    }
+
+    .swirl path,
+    .tether path {
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .swirl .glow {
+        stroke: #3d8bff;
+        stroke-width: 7;
+        stroke-opacity: 0.35;
+    }
+
+    .swirl .core {
+        stroke: #cfe2ff;
+        stroke-width: 1.8;
+    }
+
+    .tether .glow {
+        stroke: #3d8bff;
+        stroke-width: 12;
+        stroke-opacity: 0.22;
+    }
+
+    .tether .core {
+        stroke: #6aa8ff;
+        stroke-width: 2.4;
+        stroke-opacity: 0.6;
+    }
+
+    .tether .current {
+        stroke: #e2eeff;
+        stroke-width: 2.4;
+    }
+
+    .tether .orb-glow {
+        fill: #3d8bff;
+        fill-opacity: 0.35;
+        stroke: none;
+    }
+
+    .tether .orb {
+        fill: #eef5ff;
+        stroke: none;
     }
 
     .trail .glow {
