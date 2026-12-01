@@ -19,6 +19,7 @@ import {
     edited,
     hydrated,
     onTheClock,
+    openSessionHoldingSaves,
     openSessionOn,
     openedTable,
     played,
@@ -42,10 +43,15 @@ function sent(apply: ReturnType<typeof spyOnApply>): GameAction[] {
 }
 
 // Opened after the opening auctions, Dana (who bought the PA share) chooses the first Decision.
-function decisionSession(table: PlayedTable = openedTable()): WabashGameSession {
-    const session = openSessionOn(table)
+async function decisionSession(table: PlayedTable = openedTable()): Promise<WabashGameSession> {
+    const session = await openSessionOn(table)
     expect(session.choosingDecision).toBe(true)
     return session
+}
+
+// Dana has chosen Expansion with the PA and builds its first track.
+function expandingTable(): PlayedTable {
+    return act(openedTable(), { type: ActionType.Expand, railroadId: RailroadId.PA })
 }
 
 describe('the opening auctions', () => {
@@ -59,7 +65,7 @@ describe('the opening auctions', () => {
         let table = startTable(4)
         for (let step = 0; table.state.machineState === MachineState.ShareBidding; step++) {
             expect(step).toBeLessThan(40)
-            const session = openSessionOn(table)
+            const session = await openSessionOn(table)
             const auction = session.auction
             assertExists(auction, 'An opening auction is open')
             expect(session.bidding).toBe(true)
@@ -90,9 +96,9 @@ describe('the opening auctions', () => {
         })
     })
 
-    it('shows the PA auction with its minimum, the railroads up next and every seat', () => {
+    it('shows the PA auction with its minimum, the railroads up next and every seat', async () => {
         const table = startTable(4)
-        const session = openSessionOn(table)
+        const session = await openSessionOn(table)
         expect(session.auction).toMatchObject({
             kind: ShareAuctionKind.Initial,
             railroadId: RailroadId.PA,
@@ -107,7 +113,7 @@ describe('the opening auctions', () => {
     it('runs the bidder’s range from the smallest bid to their cash, and sends no bid outside it', async () => {
         let table = startTable(4)
         table = act(table, { type: ActionType.PlaceBid, amount: 10 })
-        const session = openSessionOn(table)
+        const session = await openSessionOn(table)
         expect(session.bidRange).toEqual({ lowest: 11, highest: 30 })
         const apply = spyOnApply()
         await session.placeBid(10)
@@ -116,20 +122,20 @@ describe('the opening auctions', () => {
         expect(sent(apply)).toMatchObject([{ type: ActionType.PlaceBid, amount: 11 }])
     })
 
-    it('marks the auctioned railroad’s ledger', () => {
-        const session = openSessionOn(startTable(4))
+    it('marks the auctioned railroad’s ledger', async () => {
+        const session = await openSessionOn(startTable(4))
         expect(session.ledgerMarks.get(RailroadId.PA)).toBe(LedgerMark.Auctioned)
     })
 })
 
 describe('available Decisions', () => {
-    it('lists each Decision with its marker, and none at End as available', () => {
+    it('lists each Decision with its marker, and none at End as available', async () => {
         const table = edited(openedTable(), (state) => {
             state.decisions[Decision.Capitalization] = 3
             state.decisions[Decision.Development] = 3
             state.decisions[Decision.Expansion] = 2
         })
-        const session = decisionSession(table)
+        const session = await decisionSession(table)
         expect(session.decisions).toEqual([
             { decision: Decision.Capitalization, marker: 3, end: 3, available: false },
             { decision: Decision.Development, marker: 3, end: 4, available: true },
@@ -137,11 +143,11 @@ describe('available Decisions', () => {
         ])
     })
 
-    it('stages an available Decision and not one at End', () => {
+    it('stages an available Decision and not one at End', async () => {
         const table = edited(openedTable(), (state) => {
             state.decisions[Decision.Capitalization] = 3
         })
-        const session = decisionSession(table)
+        const session = await decisionSession(table)
         session.chooseDecision(Decision.Capitalization)
         expect(session.stagedDecision).toBeUndefined()
         session.chooseDecision(Decision.Development)
@@ -149,7 +155,7 @@ describe('available Decisions', () => {
     })
 
     it('pops the staged Decision on Undo without undoing an action, then undoes the last action', async () => {
-        const session = decisionSession()
+        const session = await decisionSession()
         const undoAction = vi
             .spyOn(GameSession.prototype, 'undoCommittedAction')
             .mockResolvedValue()
@@ -162,9 +168,9 @@ describe('available Decisions', () => {
         expect(undoAction).toHaveBeenCalledOnce()
     })
 
-    it('offers nothing to a player who is not acting', () => {
+    it('offers nothing to a player who is not acting', async () => {
         const table = startTable(4)
-        const session = openSessionOn(table)
+        const session = await openSessionOn(table)
         session.chooseDecision(Decision.Expansion)
         expect(session.choosingDecision).toBe(false)
         expect(session.stagedDecision).toBeUndefined()
@@ -172,9 +178,9 @@ describe('available Decisions', () => {
 })
 
 describe('offerable shares', () => {
-    it('offers each railroad with an unsold share at its minimum, and not the Wabash before it opens', () => {
+    it('offers each railroad with an unsold share at its minimum, and not the Wabash before it opens', async () => {
         const table = openedTable()
-        const session = decisionSession(table)
+        const session = await decisionSession(table)
         expect(session.shareOffers).toEqual([])
         session.chooseDecision(Decision.Capitalization)
         const state = hydrated(table)
@@ -190,7 +196,7 @@ describe('offerable shares', () => {
     })
 
     it('sends the Decision with the share chosen, or with none', async () => {
-        const session = decisionSession()
+        const session = await decisionSession()
         session.chooseDecision(Decision.Capitalization)
         const apply = spyOnApply()
         await session.capitalize(RailroadId.Wabash)
@@ -203,11 +209,11 @@ describe('offerable shares', () => {
         expect(withNone).not.toHaveProperty('railroadId')
     })
 
-    it('drops a sold-out railroad', () => {
+    it('drops a sold-out railroad', async () => {
         const table = edited(openedTable(), (state) => {
             state.railroad(RailroadId.PA).owners = ['dana', 'rhys', 'ann']
         })
-        const session = decisionSession(table)
+        const session = await decisionSession(table)
         session.chooseDecision(Decision.Capitalization)
         expect(session.shareOffers.map((offer) => offer.railroadId)).not.toContain(RailroadId.PA)
     })
@@ -221,9 +227,9 @@ describe('developable hexes', () => {
         })
     }
 
-    it('rings every hex that may be developed, with what each railroad there gains', () => {
+    it('rings every hex that may be developed, with what each railroad there gains', async () => {
         const table = withNycInAlbany()
-        const session = decisionSession(table)
+        const session = await decisionSession(table)
         expect(session.developTargets).toEqual([])
         session.chooseDecision(Decision.Development)
         const state = hydrated(table)
@@ -240,7 +246,7 @@ describe('developable hexes', () => {
     })
 
     it('sends the Decision with the hex tapped, or with none, and nothing for an unringed hex', async () => {
-        const session = decisionSession(withNycInAlbany())
+        const session = await decisionSession(withNycInAlbany())
         session.chooseDecision(Decision.Development)
         const apply = spyOnApply()
         await session.develop('buffalo')
@@ -251,7 +257,7 @@ describe('developable hexes', () => {
         expect(sent(apply)[1]).not.toHaveProperty('hexId')
     })
 
-    it('hands the next seat the Development step once an Expansion ends itself on its third track', () => {
+    it('hands the next seat the Development step once an Expansion ends itself on its third track', async () => {
         let table = act(openedTable(), { type: ActionType.Expand, railroadId: RailroadId.PA })
         // The costliest hex each time, as the table's screenshot does: timber, which may be
         // developed once PA holds it.
@@ -266,7 +272,7 @@ describe('developable hexes', () => {
         expect(table.actions.at(-1)?.type).toBe(ActionType.CompleteExpansion)
         const next = onTheClock(table)
         expect(next).not.toBe(seatId('Dana'))
-        const session = decisionSession(table)
+        const session = await decisionSession(table)
         expect(session.myPlayerId).toBe(next)
         session.chooseDecision(Decision.Development)
         expect(session.stagedDecision).toBe(Decision.Development)
@@ -284,7 +290,7 @@ describe('buildable hexes', () => {
         const table = edited(openedTable(), (state) => {
             state.railroad(RailroadId.BO).owners.push(seatId('Dana'))
         })
-        const session = decisionSession(table)
+        const session = await decisionSession(table)
         session.chooseDecision(Decision.Expansion)
         expect(session.expandChoices).toEqual([
             { railroadId: RailroadId.PA, treasury: 7, cubesLeft: 19 },
@@ -300,13 +306,9 @@ describe('buildable hexes', () => {
         expect(sent(apply)[1]).not.toHaveProperty('railroadId')
     })
 
-    function expandingTable(): PlayedTable {
-        return act(openedTable(), { type: ActionType.Expand, railroadId: RailroadId.PA })
-    }
-
-    it('rings each hex the building railroad may enter and pay for, with that track’s cost', () => {
+    it('rings each hex the building railroad may enter and pay for, with that track’s cost', async () => {
         const table = expandingTable()
-        const session = openSessionOn(table)
+        const session = await openSessionOn(table)
         expect(session.expanding).toBe(true)
         const state = hydrated(table)
         const choices = buildChoices(state, RailroadId.PA, 0)
@@ -324,7 +326,7 @@ describe('buildable hexes', () => {
     })
 
     it('builds the hex tapped as its own action, ends the expansion, and refuses an unringed hex', async () => {
-        const session = openSessionOn(expandingTable())
+        const session = await openSessionOn(expandingTable())
         const [target] = session.buildTargets
         assertExists(target, 'A hex is ringed')
         const apply = spyOnApply()
@@ -337,21 +339,93 @@ describe('buildable hexes', () => {
         ])
     })
 
-    it('counts the tracks left after one is built', () => {
+    it('counts the tracks left after one is built', async () => {
         let table = expandingTable()
         const [hexId] = buildChoices(hydrated(table), RailroadId.PA, 0)
         assertExists(hexId, 'PA can build')
         table = act(table, { type: ActionType.BuildTrack, hexId })
-        const session = openSessionOn(table)
+        const session = await openSessionOn(table)
         expect(session.expansion?.tracksLeft).toBe(2)
     })
 
-    it('lets Undo take back the railroad chosen and each track built, within the turn', () => {
+    it('lets Undo take back the railroad chosen and each track built, within the turn', async () => {
         let table = expandingTable()
-        expect(openSessionOn(table).undoableAction?.type).toBe(ActionType.Expand)
+        expect((await openSessionOn(table)).undoableAction?.type).toBe(ActionType.Expand)
         const [hexId] = buildChoices(hydrated(table), RailroadId.PA, 0)
         assertExists(hexId, 'PA can build')
         table = act(table, { type: ActionType.BuildTrack, hexId })
-        expect(openSessionOn(table).undoableAction?.type).toBe(ActionType.BuildTrack)
+        expect((await openSessionOn(table)).undoableAction?.type).toBe(ActionType.BuildTrack)
+    })
+})
+
+describe('a save in flight', () => {
+    it('rings no hex and sends no End expansion until a track’s save lands, then rings the next', async () => {
+        const { session, release } = await openSessionHoldingSaves(expandingTable())
+        const [target] = session.buildTargets
+        assertExists(target, 'A hex is ringed')
+        const saving = session.buildTrack(target.hexId)
+        expect(session.busy).toBe(true)
+        expect(session.canAct).toBe(false)
+        expect(session.buildTargets).toEqual([])
+        expect(session.expansion?.railroadId).toBe(RailroadId.PA)
+        const apply = spyOnApply()
+        await session.endExpansion()
+        expect(apply).not.toHaveBeenCalled()
+        apply.mockRestore()
+        release()
+        await saving
+        await session.waitForVisibleTransitionSettled()
+        expect(session.busy).toBe(false)
+        expect(session.canAct).toBe(true)
+        expect(session.expansion?.tracksLeft).toBe(2)
+        expect(session.buildTargets.length).toBeGreaterThan(0)
+    })
+
+    it('changes no staged Decision while a save is in flight, and stages one once it lands', async () => {
+        const { session, release } = await openSessionHoldingSaves(openedTable())
+        session.chooseDecision(Decision.Development)
+        const saving = session.develop()
+        expect(session.busy).toBe(true)
+        expect(session.choosingDecision).toBe(true)
+        expect(session.stagedDecision).toBe(Decision.Development)
+        session.chooseDecision(Decision.Expansion)
+        expect(session.stagedDecision).toBe(Decision.Development)
+        release()
+        await saving
+        await session.waitForVisibleTransitionSettled()
+        expect(session.myPlayerId).not.toBe(seatId('Dana'))
+        expect(session.stagedDecision).toBeUndefined()
+        session.chooseDecision(Decision.Expansion)
+        expect(session.stagedDecision).toBe(Decision.Expansion)
+    })
+
+    it('sends no bid or pass while the last bid’s save is in flight, and takes a pass once it lands', async () => {
+        const { session, release } = await openSessionHoldingSaves(startTable(4))
+        const opening = session.auction
+        assertExists(opening, 'The PA auction is open')
+        const saving = session.placeBid(opening.smallestBid)
+        expect(session.busy).toBe(true)
+        expect(session.bidding).toBe(true)
+        expect(session.myPlayerId).not.toBe(seatId('Dana'))
+        const apply = spyOnApply()
+        await session.placeBid(opening.smallestBid + 1)
+        await session.passBid()
+        expect(apply).not.toHaveBeenCalled()
+        release()
+        await saving
+        await session.waitForVisibleTransitionSettled()
+        await session.passBid()
+        expect(sent(apply)).toMatchObject([{ type: ActionType.PassBid }])
+    })
+
+    it('keeps a staged Decision through Undo while the session is busy, and pops it after', async () => {
+        const session = await decisionSession()
+        session.chooseDecision(Decision.Expansion)
+        session.processingActions = true
+        await session.undo()
+        expect(session.stagedDecision).toBe(Decision.Expansion)
+        session.processingActions = false
+        await session.undo()
+        expect(session.stagedDecision).toBeUndefined()
     })
 })

@@ -106,10 +106,21 @@ export class WabashGameSession extends GameSession<WabashGameState, HydratedWaba
 
     myPlayerId = $derived(this.myPlayer?.id)
 
-    canAct = $derived(this.isMyTurn && !this.isViewingHistory && !this.gameState.result)
+    // Whose step it is decides which panel shows, and it stays up while a save is in flight.
+    private myStep = $derived(this.isMyTurn && !this.isViewingHistory && !this.gameState.result)
+
+    // The platform drops an action applied while a save is in flight, so no control is offered
+    // and no choice is staged until it lands.
+    canAct = $derived(this.myStep && !this.busy)
+
+    // Undo, of a staged choice or of an action, waits for a save in flight like every control.
+    override async undo() {
+        if (this.busy) return
+        await super.undo()
+    }
 
     private actingIn(state: MachineState): boolean {
-        return this.canAct && this.gameState.machineState === state
+        return this.myStep && this.gameState.machineState === state
     }
 
     playerInitial(playerId: string): string {
@@ -138,7 +149,7 @@ export class WabashGameSession extends GameSession<WabashGameState, HydratedWaba
 
     chooseDecision(decision: Decision) {
         const view = this.decisions.find((candidate) => candidate.decision === decision)
-        if (this.choosingDecision && view?.available) {
+        if (this.canAct && this.choosingDecision && view?.available) {
             this.turnSelection = stageDecision(this.turnSelection, decision)
         }
     }
@@ -154,7 +165,7 @@ export class WabashGameSession extends GameSession<WabashGameState, HydratedWaba
     })
 
     async capitalize(railroadId?: RailroadId) {
-        if (this.stagedDecision !== Decision.Capitalization) {
+        if (!this.canAct || this.stagedDecision !== Decision.Capitalization) {
             return
         }
         if (railroadId === undefined) {
@@ -167,7 +178,7 @@ export class WabashGameSession extends GameSession<WabashGameState, HydratedWaba
     }
 
     developTargets: DevelopTarget[] = $derived.by(() => {
-        if (this.stagedDecision !== Decision.Development) {
+        if (!this.canAct || this.stagedDecision !== Decision.Development) {
             return []
         }
         return developableHexes(this.gameState).map((hexId) => ({
@@ -177,7 +188,7 @@ export class WabashGameSession extends GameSession<WabashGameState, HydratedWaba
     })
 
     async develop(hexId?: HexId) {
-        if (this.stagedDecision !== Decision.Development) {
+        if (!this.canAct || this.stagedDecision !== Decision.Development) {
             return
         }
         if (hexId === undefined) {
@@ -204,7 +215,7 @@ export class WabashGameSession extends GameSession<WabashGameState, HydratedWaba
     })
 
     async expand(railroadId?: RailroadId) {
-        if (this.stagedDecision !== Decision.Expansion) {
+        if (!this.canAct || this.stagedDecision !== Decision.Expansion) {
             return
         }
         if (railroadId === undefined) {
@@ -232,7 +243,7 @@ export class WabashGameSession extends GameSession<WabashGameState, HydratedWaba
 
     buildTargets: BuildTarget[] = $derived.by(() => {
         const expansion = this.gameState.expansion
-        if (!this.expanding || !expansion) {
+        if (!this.canAct || !this.expanding || !expansion) {
             return []
         }
         const railroadId = expansion.railroadId
@@ -249,7 +260,7 @@ export class WabashGameSession extends GameSession<WabashGameState, HydratedWaba
     }
 
     async endExpansion() {
-        if (this.expanding) {
+        if (this.canAct && this.expanding) {
             await this.applyAction(this.createPlayerAction(EndExpansion, {}))
         }
     }
@@ -293,13 +304,13 @@ export class WabashGameSession extends GameSession<WabashGameState, HydratedWaba
 
     async placeBid(amount: number) {
         const range = this.bidRange
-        if (range && amount >= range.lowest && amount <= range.highest) {
+        if (this.canAct && range && amount >= range.lowest && amount <= range.highest) {
             await this.applyAction(this.createPlayerAction(PlaceBid, { amount }))
         }
     }
 
     async passBid() {
-        if (this.bidding) {
+        if (this.canAct && this.bidding) {
             await this.applyAction(this.createPlayerAction(PassBid, {}))
         }
     }

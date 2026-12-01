@@ -1,7 +1,11 @@
 <script lang="ts">
     import { stepBid, type BidRange } from '$lib/utils/bidding.js'
 
-    let { range, onbid }: { range: BidRange; onbid: (amount: number) => void } = $props()
+    let {
+        range,
+        disabled,
+        onbid
+    }: { range: BidRange; disabled: boolean; onbid: (amount: number) => void } = $props()
 
     let amount = $derived(range.lowest)
 
@@ -14,7 +18,7 @@
     }
 
     function bid() {
-        if (valid) {
+        if (valid && !disabled) {
             onbid(amount)
         }
     }
@@ -26,7 +30,7 @@
         class="step"
         aria-label="Lower the bid"
         onclick={() => adjust(-1)}
-        disabled={Number.isInteger(amount) && amount <= range.lowest}>−</button
+        disabled={disabled || (Number.isInteger(amount) && amount <= range.lowest)}>−</button
     >
     <label class="value" class:invalid={!valid}>
         $<input
@@ -36,6 +40,7 @@
             min={range.lowest}
             max={range.highest}
             step="1"
+            {disabled}
             value={amount}
             oninput={(event) => (amount = event.currentTarget.valueAsNumber)}
             onkeydown={(event) => {
@@ -50,9 +55,9 @@
         class="step"
         aria-label="Raise the bid"
         onclick={() => adjust(1)}
-        disabled={Number.isInteger(amount) && amount >= range.highest}>+</button
+        disabled={disabled || (Number.isInteger(amount) && amount >= range.highest)}>+</button
     >
-    <button type="button" class="primary" disabled={!valid} onclick={bid}
+    <button type="button" class="primary" disabled={disabled || !valid} onclick={bid}
         >{valid ? `Bid $${amount}` : 'Bid'}</button
     >
 </div>

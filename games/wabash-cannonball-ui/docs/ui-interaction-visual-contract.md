@@ -112,6 +112,7 @@ Only one intent is live at a time, because each belongs to one machine state or 
 
 - **Decision stage.** Owned by the session as a staged selection holding the chosen Decision, set by a manual press. Read by the panel, the map (development rings) and the ledgers (dashed borders). Lifetime: cleared when a new game state is presented. Validity: applies only on the acting player's own turn while choosing a Decision. Undo pops the stage first, and only then undoes the last action, so Undo after a railroad was chosen for an Expansion takes back that choice and returns to Choose a Decision.
 - **History View.** No targets and no stages: `canAct` is false. The action area, map, tickets, ledgers and tracks show the displayed state.
+- **Save in flight.** While the session is busy with an action (the platform's `busy`), `canAct` is false: the panel and the staged Decision stay as they are, but the map shows no rings, every panel button, the stepper, Pass and Undo are disabled, and a press stages nothing. All of them return when the save lands.
 
 ## Render ownership
 

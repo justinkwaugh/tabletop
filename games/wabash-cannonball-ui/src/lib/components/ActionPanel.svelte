@@ -20,8 +20,11 @@
             Treasury ${expansion.treasury} · Income ${expansion.income}
         </p>
         <div class="buttons">
-            <button type="button" class="plain" onclick={() => gameSession.endExpansion()}
-                >End expansion</button
+            <button
+                type="button"
+                class="plain"
+                disabled={!gameSession.canAct}
+                onclick={() => gameSession.endExpansion()}>End expansion</button
             >
         </div>
     {:else if gameSession.stagedDecision === Decision.Capitalization}
@@ -31,21 +34,28 @@
                 <button
                     type="button"
                     class="offer"
+                    disabled={!gameSession.canAct}
                     onclick={() => gameSession.capitalize(offer.railroadId)}
                 >
                     <ShareCertificate railroadId={offer.railroadId} size="small" />
                     <small>min ${offer.minimum}</small>
                 </button>
             {/each}
-            <button type="button" class="plain" onclick={() => gameSession.capitalize()}
-                >Offer no share</button
+            <button
+                type="button"
+                class="plain"
+                disabled={!gameSession.canAct}
+                onclick={() => gameSession.capitalize()}>Offer no share</button
             >
         </div>
     {:else if gameSession.stagedDecision === Decision.Development}
         <h2>Choose a hex to develop</h2>
         <div class="buttons">
-            <button type="button" class="plain" onclick={() => gameSession.develop()}
-                >Develop nothing</button
+            <button
+                type="button"
+                class="plain"
+                disabled={!gameSession.canAct}
+                onclick={() => gameSession.develop()}>Develop nothing</button
             >
         </div>
     {:else if gameSession.stagedDecision === Decision.Expansion}
@@ -55,21 +65,29 @@
                 <button
                     type="button"
                     class="railroad"
+                    disabled={!gameSession.canAct}
                     onclick={() => gameSession.expand(choice.railroadId)}
                 >
                     <RailroadBadge railroadId={choice.railroadId} />
                     <span>Treasury ${choice.treasury} · {choice.cubesLeft} cubes left</span>
                 </button>
             {/each}
-            <button type="button" class="plain" onclick={() => gameSession.expand()}
-                >Build nothing</button
+            <button
+                type="button"
+                class="plain"
+                disabled={!gameSession.canAct}
+                onclick={() => gameSession.expand()}>Build nothing</button
             >
         </div>
     {:else if gameSession.choosingDecision}
         <h2>Choose a Decision</h2>
         <div class="buttons decisions">
             {#each gameSession.decisions as view (view.decision)}
-                <DecisionButton {view} onchoose={() => gameSession.chooseDecision(view.decision)} />
+                <DecisionButton
+                    {view}
+                    disabled={!gameSession.canAct}
+                    onchoose={() => gameSession.chooseDecision(view.decision)}
+                />
             {/each}
         </div>
     {/if}
@@ -106,6 +124,12 @@
         border-radius: 8px;
         color: var(--wc-ink);
         font-weight: 600;
+    }
+
+    /* While a save is in flight, until the table can take the next choice. */
+    button:disabled {
+        color: var(--wc-disabled);
+        cursor: default;
     }
 
     .plain {

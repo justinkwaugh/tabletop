@@ -2,7 +2,11 @@
     import type { DecisionView } from '$lib/model/session.svelte.js'
     import { decisionStep } from '$lib/utils/decisions.js'
 
-    let { view, onchoose }: { view: DecisionView; onchoose: () => void } = $props()
+    let {
+        view,
+        disabled,
+        onchoose
+    }: { view: DecisionView; disabled: boolean; onchoose: () => void } = $props()
 
     const steps = $derived(Array.from({ length: view.end + 1 }, (_, index) => index))
 </script>
@@ -16,7 +20,7 @@
 {/snippet}
 
 {#if view.available}
-    <button type="button" class="decision" onclick={onchoose}>
+    <button type="button" class="decision" {disabled} onclick={onchoose}>
         <span class="name">{view.decision}</span>
         {@render track()}
         <small>{decisionStep(view)}</small>
@@ -45,8 +49,13 @@
         text-align: left;
     }
 
-    button.decision:hover {
+    button.decision:hover:enabled {
         border-style: solid;
+    }
+
+    button.decision:disabled {
+        color: var(--wc-disabled);
+        cursor: default;
     }
 
     .decision.off {

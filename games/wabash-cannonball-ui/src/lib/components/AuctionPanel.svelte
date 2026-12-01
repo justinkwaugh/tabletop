@@ -69,10 +69,17 @@
         {#if gameSession.bidding && range}
             <div class="controls">
                 {#if affordable(range)}
-                    <BidStepper {range} onbid={(amount) => gameSession.placeBid(amount)} />
+                    <BidStepper
+                        {range}
+                        disabled={!gameSession.canAct}
+                        onbid={(amount) => gameSession.placeBid(amount)}
+                    />
                 {/if}
-                <button type="button" class="pass" onclick={() => gameSession.passBid()}
-                    >Pass</button
+                <button
+                    type="button"
+                    class="pass"
+                    disabled={!gameSession.canAct}
+                    onclick={() => gameSession.passBid()}>Pass</button
                 >
             </div>
         {/if}
@@ -205,6 +212,12 @@
         background: var(--wc-panel);
         color: var(--wc-ink);
         font-weight: 700;
+    }
+
+    /* While a save is in flight. */
+    .pass:disabled {
+        color: var(--wc-disabled);
+        cursor: default;
     }
 
     @media (max-width: 639px) {

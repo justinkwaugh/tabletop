@@ -31,7 +31,12 @@
         {/if}
     </div>
     {#if gameSession.hasLocalSelection || gameSession.undoableAction}
-        <button type="button" class="undo" onclick={() => gameSession.undo()}>Undo</button>
+        <button
+            type="button"
+            class="undo"
+            disabled={gameSession.busy}
+            onclick={() => gameSession.undo()}>Undo</button
+        >
     {/if}
 </div>
 
@@ -67,8 +72,14 @@
         text-transform: uppercase;
     }
 
-    .undo:hover {
+    .undo:hover:enabled {
         background: var(--wc-pill);
+    }
+
+    /* While a save is in flight. */
+    .undo:disabled {
+        color: var(--wc-disabled);
+        cursor: default;
     }
 
     @media (max-width: 639px) {

@@ -8,6 +8,7 @@ import {
     playOpeningsByHand,
     press,
     session,
+    settle,
     table
 } from './table.js'
 
@@ -91,4 +92,61 @@ test('plays the opening auctions, an Expansion, an Undo, a Development and a Cap
     await expect.poll(() => machineState(page)).toBe('ChoosingDecision')
     await table(page).getByRole('tab', { name: 'History' }).click()
     await expect(table(page).locator('.history .entry')).toHaveCount(4 + 3)
+})
+
+// Holds the next save open until released, as a slow connection would: the harness's local store
+// keeps that save's transaction busy, so the save does not land.
+async function holdNextSave(page: Page) {
+    await page.evaluate(() => {
+        const put = IDBObjectStore.prototype.put
+        let held = true
+        window.addEventListener('release-save', () => (held = false), { once: true })
+        const keepOpen = (store: IDBObjectStore) => {
+            if (held) store.count().onsuccess = () => keepOpen(store)
+        }
+        IDBObjectStore.prototype.put = function (
+            this: IDBObjectStore,
+            ...args: Parameters<IDBObjectStore['put']>
+        ) {
+            IDBObjectStore.prototype.put = put
+            const request = put.apply(this, args)
+            keepOpen(this)
+            return request
+        }
+    })
+}
+
+function releaseSave(page: Page) {
+    return page.evaluate(() => window.dispatchEvent(new Event('release-save')))
+}
+
+test('offers no ring, End expansion or Undo while a track’s save is in flight, and all three once it lands', async ({
+    page
+}) => {
+    test.setTimeout(90_000)
+    await createGame(page)
+    await playOpeningsByHand(page)
+    await press(page, actionArea(page).locator('button.decision', { hasText: 'Expansion' }))
+    await press(page, actionArea(page).locator('button.railroad').first())
+    const rings = map(page).locator('g.ring')
+    const endExpansion = actionArea(page).getByRole('button', { name: 'End expansion' })
+    const undo = table(page).getByRole('button', { name: 'Undo', exact: true })
+    await expect(endExpansion).toBeEnabled()
+    await expect(undo).toBeEnabled()
+    const before = await trackCount(page)
+
+    await holdNextSave(page)
+    await (await costliestRing(page)).click()
+    await expect.poll(() => session(page, (s) => s.busy)).toBe(true)
+    await expect(rings).toHaveCount(0)
+    await expect(endExpansion).toBeDisabled()
+    await expect(undo).toBeDisabled()
+
+    await releaseSave(page)
+    await settle(page)
+    await expect.poll(() => trackCount(page)).toBe(before + 1)
+    await expect(actionArea(page)).toContainText(/\(2 left\)/)
+    await expect(rings.first()).toBeVisible()
+    await expect(endExpansion).toBeEnabled()
+    await expect(undo).toBeEnabled()
 })

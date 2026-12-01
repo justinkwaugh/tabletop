@@ -72,11 +72,7 @@ export function header(page: Page) {
 // Waits until the session has published its state and is not busy with an action.
 export async function settle(page: Page) {
     await expect
-        .poll(() =>
-            page.evaluate(
-                () => !!window.wabashSession && !window.wabashSession.updatingVisibleState
-            )
-        )
+        .poll(() => page.evaluate(() => !!window.wabashSession && !window.wabashSession.busy))
         .toBe(true)
 }
 
