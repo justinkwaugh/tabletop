@@ -12,6 +12,8 @@ import {
     purchaseChoices,
     type EighteenXXState,
     type EighteenXXTitleRules,
+    trainBorrowing,
+    type TrainBorrowing,
     type PurchaseOfferRequest,
     type TrainPurchaseDetails,
     type TrainPurchaseRequest,
@@ -229,6 +231,10 @@ export class TrainBuyingModule {
             'Choose a legal company train purchase'
         )
         await this.session.applyAction(this.session.createPlayerAction(OfferPurchase, request))
+    }
+    /** Where the loans for a train from the bank would leave the company, where it may borrow for it. */
+    borrowing(details: TrainPurchaseDetails): TrainBorrowing | undefined {
+        return trainBorrowing(this.session.state, this.session.rules.trainRules, details)
     }
     select(request: TrainPurchaseRequest) {
         assert(this.canBuy && this.model.evaluate(request).details, 'Choose a legal train purchase')

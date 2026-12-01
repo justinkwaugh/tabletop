@@ -3,6 +3,7 @@ import { ActionSource, GameCallKind, assertExists, type CallGameAction } from '@
 import type {
     AuctionAwardDetails,
     BuyAuctionLot,
+    BuyLotAtPrice,
     BuyShares,
     CompleteStockRound,
     CorporateFinance,
@@ -10,9 +11,11 @@ import type {
     DiscardTrain,
     FundTrain,
     LayTile,
+    LowerLotPrice,
     OfferPurchase,
     PresidencyChange,
     ResolveAuction,
+    ResolveDescendingSale,
     RouteBonus,
     RunTrains,
     StartCompany,
@@ -480,4 +483,62 @@ it('itemizes the cash a purchase brought or cost beyond its price', () => {
     })
     delete purchase.metadata?.effects
     expect(historyDescription(purchase, state, TestMarket)).not.toHaveProperty('cashBeyondValue')
+})
+
+it('describes a sale at falling prices: purchases, cuts and the income when all pass', () => {
+    const state = historyStateFixture()
+    const user = { gameId: 'history', source: ActionSource.User, playerId: 'alex' } as const
+    const buy: BuyLotAtPrice = {
+        ...user,
+        id: 'buy',
+        type: 'BuyLotAtPrice',
+        lotId: 'private',
+        metadata: {
+            award: {
+                lotId: 'private',
+                playerId: 'alex',
+                price: 85,
+                shares: [
+                    { certificateId: 'A:share:1', companyId: 'A', shares: 1, president: false }
+                ]
+            }
+        }
+    }
+    const lower: LowerLotPrice = {
+        ...user,
+        id: 'lower',
+        type: 'LowerLotPrice',
+        lotId: 'private',
+        metadata: { from: 90, to: 85 }
+    }
+    const income: ResolveDescendingSale = {
+        id: 'resolve',
+        gameId: 'history',
+        source: ActionSource.System,
+        type: 'ResolveDescendingSale',
+        metadata: {
+            resolution: {
+                kind: 'income',
+                payments: [
+                    {
+                        from: { kind: 'bank' },
+                        to: { kind: 'player', playerId: 'alex' },
+                        amount: 15
+                    }
+                ]
+            }
+        }
+    }
+    expect(historyDescription(buy, state, TestMarket)).toMatchObject({
+        text: 'Bought private, with 1 A',
+        value: '$85'
+    })
+    expect(historyDescription(lower, state, TestMarket)).toMatchObject({
+        text: 'Lowered private to $85',
+        detail: 'From $90'
+    })
+    expect(historyDescription(income, state, TestMarket)).toMatchObject({
+        text: 'Everyone passed: the sold privates paid their income',
+        detail: 'alex $15'
+    })
 })

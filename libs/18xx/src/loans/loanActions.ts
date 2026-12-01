@@ -7,8 +7,14 @@ import { HydratedTakeLoan, TakeLoan, isTakeLoan } from './takeLoan.js'
 
 export function loanActions(loans: LoanRules | undefined, stocks: StockRules): ActionDefinition[] {
     if (!loans || loans.automatic) return []
+    const borrowing = defineAction(
+        TakeLoan,
+        isTakeLoan,
+        (action) => new HydratedTakeLoan(action, loans, stocks)
+    )
+    if (loans.neverRepaid) return [borrowing]
     return [
-        defineAction(TakeLoan, isTakeLoan, (action) => new HydratedTakeLoan(action, loans, stocks)),
+        borrowing,
         defineAction(RepayLoan, isRepayLoan, (action) => new HydratedRepayLoan(action, loans)),
         defineAction(PayInterest, isPayInterest, (action) => new HydratedPayInterest(action, loans))
     ]

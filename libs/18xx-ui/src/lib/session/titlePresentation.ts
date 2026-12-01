@@ -285,6 +285,11 @@ export type TitlePresentation<State extends GameState = EighteenXXState> = {
         /** Where a company's debt its president cannot raise fails it, rather than a train. */
         debtExplanation?: string
         choices: Readonly<Record<string, { label: string; description: string }>>
+        /**
+         * What ends the crisis once no sale pays the debt and the title offers no choice, as
+         * 1848's director borrowing the rest of the compensation from the bank.
+         */
+        settlement?: { label: string; description: string }
     }
     openingRound?: Pick<TitleRound<State>, 'name' | 'abbreviation' | 'inProgress'>
     titleRounds?: readonly TitleRound<State>[]

@@ -54,6 +54,17 @@ export type BestStopBonus = {
     sourceId?: string
 }
 
+/**
+ * A bonus by how many of the listed places one route stops at, as 1848's K-K bonus (§10.4).
+ * ``amounts`` gives what a route earns for each count from none; a count past its end earns
+ * its last. The amounts never fall as the count grows.
+ */
+export type StopCountBonus = {
+    locationIds: readonly string[]
+    amounts: readonly number[]
+    sourceId?: string
+}
+
 export type RouteRevenuePolicy = {
     /** How many of the stops counting toward the train pay; stops it calls at uncounted always pay. */
     payingStopLimit?: number
@@ -65,6 +76,7 @@ export type RouteRevenuePolicy = {
     requirePayingStation?: true
     connectionBonuses?: readonly PaidConnectionBonus[]
     interconnections?: readonly Interconnection[]
+    stopCountBonus?: StopCountBonus
     /**
      * Bonuses count every stop the route runs from its first paid stop to its last, which are its
      * ends: stops an N/M train passes without paying stay on its route, those skipped off an
@@ -156,15 +168,35 @@ export function routeConnectionBonuses(
     )
 }
 
-/** Every bonus a route's paid stops earn: its connection bonuses and its interconnection. */
+/** What a stop count bonus pays for the listed places among the route's stops, at the last of them. */
+export function routeStopCountBonus(
+    stops: readonly RouteRevenueStop[],
+    bonus: StopCountBonus | undefined
+): RouteBonus | undefined {
+    if (!bonus) return undefined
+    const listed = stops.filter((stop) => bonus.locationIds.includes(stop.locationId))
+    const counted = new Set(listed.map((stop) => stop.locationId)).size
+    const amount = bonus.amounts[Math.min(counted, bonus.amounts.length - 1)] ?? 0
+    const last = listed.at(-1)
+    return last && amount > 0
+        ? { locationId: last.locationId, amount, ...bonusSources(bonus.sourceId, undefined) }
+        : undefined
+}
+
+/**
+ * Every bonus a route's paid stops earn: its connection bonuses, its stop count bonus and its
+ * interconnection.
+ */
 export function routeStopBonuses(
     stops: readonly RouteRevenueStop[],
     policy: RouteRevenuePolicy,
     shape?: RouteShape
 ): RouteBonus[] {
     const interconnection = routeInterconnectionBonus(stops, policy, shape)
+    const counted = routeStopCountBonus(stops, policy.stopCountBonus)
     return [
         ...routeConnectionBonuses(stops, policy, shape),
+        ...(counted ? [counted] : []),
         ...(interconnection ? [interconnection] : [])
     ]
 }

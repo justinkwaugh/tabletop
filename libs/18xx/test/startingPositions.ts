@@ -18,11 +18,15 @@ function rotations(playerIds: readonly string[]): string[][] {
 
 /** The opening auction with seat one as its first actor. */
 function openingSeated(
-    state: Pick<EighteenXXState, 'openingAuction' | 'selectionAuction' | 'offerAuction'>,
+    state: Pick<
+        EighteenXXState,
+        'openingAuction' | 'selectionAuction' | 'offerAuction' | 'descendingSale'
+    >,
     seatOne: string
 ): Partial<EighteenXXState> {
-    const { openingAuction, selectionAuction, offerAuction } = state
+    const { openingAuction, selectionAuction, offerAuction, descendingSale } = state
     return {
+        ...(descendingSale && { descendingSale: { ...descendingSale, playerId: seatOne } }),
         ...(openingAuction && { openingAuction: { ...openingAuction, nextPlayerId: seatOne } }),
         ...(selectionAuction && {
             selectionAuction: { ...selectionAuction, nominatorId: seatOne }

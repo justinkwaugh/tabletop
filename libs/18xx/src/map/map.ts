@@ -232,17 +232,27 @@ export class RailwayMap {
  */
 export type HexLetterLines = 'columns' | 'rows'
 
+/**
+ * Numbers counting the hexes one after another along each lettered line, as 1848's board does,
+ * rather than every other number. Alternate lines begin half a hex further in; the first line
+ * does when it is indented.
+ */
+export type ConsecutiveHexNumbers = { firstLineIndented: boolean }
+
 export function letterNumberHexCoordinates(
     id: string,
     orientation: HexOrientation,
     numberOffset: number,
-    letters: HexLetterLines = orientation === HexOrientation.Flat ? 'columns' : 'rows'
+    letters: HexLetterLines = orientation === HexOrientation.Flat ? 'columns' : 'rows',
+    consecutive?: ConsecutiveHexNumbers
 ): AxialCoordinates {
     const match = /^([A-Z]+)(\d+)$/.exec(id)
     assertExists(match, `Invalid letter-number coordinate: ${id}`)
     const letter =
         [...match[1]].reduce((total, character) => total * 26 + character.charCodeAt(0) - 64, 0) - 1
-    const number = Number(match[2]) - numberOffset
+    const printed = Number(match[2])
+    const indented = consecutive && (letter % 2 === 0) === consecutive.firstLineIndented
+    const number = (consecutive ? 2 * printed - (indented ? 0 : 1) : printed) - numberOffset
     const flat = orientation === HexOrientation.Flat
     // Straight lines of hexes (flat columns, pointy rows) are numbered by one axis; the zigzag
     // lines across them number every other hex.
@@ -257,6 +267,7 @@ export function createLetterNumberLocationFactory(options: {
     orientation: HexOrientation
     numberOffset: number
     letters?: HexLetterLines
+    consecutive?: ConsecutiveHexNumbers
     fixedColors: readonly string[]
     names: Readonly<Record<string, string>>
     /**
@@ -279,7 +290,8 @@ export function createLetterNumberLocationFactory(options: {
                 id,
                 options.orientation,
                 options.numberOffset,
-                options.letters
+                options.letters,
+                options.consecutive
             ),
             preprintedTile,
             buildable: !options.fixedColors.includes(preprintedTile.color),

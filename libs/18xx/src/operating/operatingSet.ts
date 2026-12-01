@@ -2,6 +2,7 @@ import type { DestinationRunState } from '../destinations/destinationRuns.js'
 import * as Type from 'typebox'
 import { assert } from '@tabletop/common'
 import { getCompany, type Owner } from '../finance/finance.js'
+import type { CashPayment } from '../finance/cashPayments.js'
 import type { StockMarketChart } from '../stock/stockMarket.js'
 import type { CompanyCharters } from '../company/companyCharters.js'
 import type { StockState } from '../stock/stockState.js'
@@ -86,6 +87,13 @@ export interface OperatingRules {
         state: OperatingState & TrainState & Pick<MapStateData, 'tileInventory'>,
         privateId: string
     ): number
+    /**
+     * What else the bank pays as an operating round starts, after the privates' income, as 1848's
+     * Bank of England dividend before any company operates (§7.2).
+     */
+    roundStartPayments?(
+        state: OperatingState & TrainState & Pick<MapStateData, 'tileInventory'>
+    ): CashPayment[]
     /** Who receives a private's income, when it is not simply the private's owner. */
     privateIncomeRecipient?(
         state: OperatingState & TrainState,

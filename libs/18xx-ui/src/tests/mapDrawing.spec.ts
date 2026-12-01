@@ -844,3 +844,49 @@ it('redraws from an earlier drawing only the locations whose tile, markers or ci
     const otherView = createMapDrawing(map, base, { ...view }, first)
     expect(otherView.locations.some((entry, index) => entry === first.locations[index])).toBe(false)
 })
+
+it('prints a region’s ground and the chosen upgrade labels until a tile covers the hex', () => {
+    const locations = ['plain', 'laid'].map((id, index) => ({
+        id,
+        coordinates: { q: index, r: 0 },
+        buildable: true,
+        preprintedTile: createCityTileFace('white', [], 0, 1),
+        upgradeLabels: [{ color: 'green', label: 'K' }]
+    }))
+    const map = new RailwayMap({
+        id: 'tint-example',
+        name: 'Tint example',
+        orientation: HexOrientation.Pointy,
+        locations
+    })
+    const tileSet = new TileSet(
+        { id: 'tint-example', entries: [{ id: '57', faceDefinitionIds: ['18xx:57'], count: 1 }] },
+        [StandardTileCatalog]
+    )
+    const empty = tileSet.createInventory()
+    const [piece] = tileSet.availablePieces(empty, '18xx:57')
+    assert(piece, 'The set has a 57')
+    const inventory = tileSet.replace(empty, {
+        locationId: 'laid',
+        placement: { pieceId: piece.id, definitionId: '18xx:57', rotation: 0 },
+        returnPrevious: false
+    })
+    const view = { locationTints: { plain: '#abcdef', laid: '#abcdef' } }
+    const drawn = (scene: ReturnType<typeof createMapDrawing>, id: string) => {
+        const entry = scene.locations.find((location) => location.location.id === id)
+        assert(entry, `${id} is drawn`)
+        return entry
+    }
+    const unlabelled = createMapDrawing(map, { tileSet, inventory }, view)
+    expect(drawn(unlabelled, 'plain').tint).toBe('#abcdef')
+    expect(drawn(unlabelled, 'plain').upgradeLabels).toEqual([])
+    const labelled = createMapDrawing(
+        map,
+        { tileSet, inventory },
+        { ...view, printedUpgradeLabels: ['K'] }
+    )
+    expect(drawn(labelled, 'plain').upgradeLabels).toEqual(['K'])
+    // A yellow tile keeps the printed label; the tint is the tile's own colour.
+    expect(drawn(labelled, 'laid').tint).toBeUndefined()
+    expect(drawn(labelled, 'laid').upgradeLabels).toEqual(['K'])
+})

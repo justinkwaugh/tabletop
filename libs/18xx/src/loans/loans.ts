@@ -1,7 +1,7 @@
 import * as Type from 'typebox'
 import { assert, assertExists } from '@tabletop/common'
 import { CashPayment, settleCashPayments } from '../finance/cashPayments.js'
-import { finiteCashOwnedBy, getCompany } from '../finance/finance.js'
+import { finiteCashOwnedBy, getCompany, type Owner } from '../finance/finance.js'
 import { StockMarketMove, type StockMarketChart } from '../stock/stockMarket.js'
 import type { StockState } from '../stock/stockState.js'
 import { nextOperatingCompany, type OperatingSet } from '../operating/operatingSet.js'
@@ -48,7 +48,9 @@ export const LoanRecord = Type.Object(
         payment: CashPayment,
         /** The interest paid as the loan was taken, where the title charges it then. */
         interest: Type.Optional(CashPayment),
-        marketMove: Type.Optional(StockMarketMove)
+        marketMove: Type.Optional(StockMarketMove),
+        /** The lending company's move, as the Bank of England's price rises with each loan. */
+        lenderMarketMove: Type.Optional(StockMarketMove)
     },
     { additionalProperties: false }
 )
@@ -137,8 +139,24 @@ export interface LoanRules {
      * follows, where it rises with the loans outstanding (1817).
      */
     rate: ((state: LoanState) => number) | LoanRateTable | LoanRateTables
-    takeMove?: LoanMarketMove
+    /**
+     * How a loan moves the borrower's price, by the loans it has already taken in this turn, as
+     * 1848's two spaces left and three for each further loan of the turn (§5.6.2).
+     */
+    takeMove?: LoanMarketMove | ((earlierLoansThisTurn: number) => LoanMarketMove)
     repayMove?: LoanMarketMove
+    /**
+     * Who lends the money: the bank unless a company does, as 1848's Bank of England, whose loan
+     * markers the companies take (§5.6.1).
+     */
+    lender?: Owner
+    /** How a loan moves the lending company's price, as the Bank of England's (§5.6.1). */
+    lenderMove?: LoanMarketMove
+    /**
+     * Loans are never repaid and charge no interest, as 1848's (§5.6.1): companies borrow at any
+     * point of their turn, and the family's loan step and its repayment are left out.
+     */
+    neverRepaid?: true
     /** The title's consequence when a company cannot pay interest after borrowing all it can. */
     interestDefault(state: LoanState, companyId: string, owed: number): InterestDefault
     /** Interest a company owes each operating round beyond its loans'. */
@@ -174,6 +192,28 @@ export interface LoanRules {
      * its interest is paid (18USA §12.8–§12.9).
      */
     noRepaymentAfterBorrowing?: true
+}
+
+/** How a loan moves its borrower's price, after the loans it has already taken this turn. */
+export function loanTakeMove(
+    rules: Pick<LoanRules, 'takeMove'>,
+    earlierLoansThisTurn: number
+): LoanMarketMove | undefined {
+    const { takeMove } = rules
+    return typeof takeMove === 'function' ? takeMove(earlierLoansThisTurn) : takeMove
+}
+
+/**
+ * Whether a loan's effects depend on the loans taken earlier in the turn, so that each turn's
+ * loans are counted as they are taken.
+ */
+function countsTurnLoans(rules: LoanRules, state: LoanState, companyId: string): boolean {
+    return (
+        interestOnTaking(state, rules, companyId) ||
+        rules.loansPerTurn !== undefined ||
+        typeof rules.takeMove === 'function' ||
+        (!!rules.noRepaymentAfterBorrowing && nextOperatingCompany(state) === companyId)
+    )
 }
 
 export function companyLoans(state: LoanState, companyId: string): number {
@@ -235,6 +275,7 @@ export function repayLoanReason(
     rules: LoanRules,
     companyId: string
 ): string | undefined {
+    if (rules.neverRepaid) return 'Loans are never repaid.'
     if (!companyLoans(state, companyId)) return 'The company has no loans.'
     if (finiteCashOwnedBy(state, { kind: 'company', companyId }) < rules.value)
         return 'The company cannot afford to repay a loan.'
@@ -245,26 +286,28 @@ export function takeLoan(state: LoanState, rules: LoanRules, companyId: string):
     const reason = takeLoanReason(state, rules, companyId)
     assert(!reason, reason ?? 'Invalid loan')
     const payment: CashPayment = {
-        from: { kind: 'bank' },
+        from: rules.lender ?? { kind: 'bank' },
         to: { kind: 'company', companyId },
         amount: rules.value
     }
     settleCashPayments(state, [payment])
     const company = getCompany(state, companyId)
     company.loans = (company.loans ?? 0) + 1
-    const record = withMarketMove(
-        state,
-        rules.marketFor?.(state) ?? rules.market,
-        companyId,
-        payment,
-        rules.takeMove
-    )
+    const earlier = state.turnLoans?.companyId === companyId ? state.turnLoans.loans : 0
+    const market = rules.marketFor?.(state) ?? rules.market
+    const borrowed = withMarketMove(state, market, companyId, payment, loanTakeMove(rules, earlier))
+    const lenderMarketMove =
+        rules.lender?.kind === 'company' && rules.lenderMove
+            ? market.moveCompanyMarker(
+                  state.stockMarket,
+                  rules.lender.companyId,
+                  rules.lenderMove.direction,
+                  rules.lenderMove.steps
+              )
+            : undefined
+    const record = lenderMarketMove ? { ...borrowed, lenderMarketMove } : borrowed
     const charged = interestOnTaking(state, rules, companyId)
-    if (
-        charged ||
-        rules.loansPerTurn !== undefined ||
-        (rules.noRepaymentAfterBorrowing && nextOperatingCompany(state) === companyId)
-    )
+    if (countsTurnLoans(rules, state, companyId))
         state.turnLoans =
             state.turnLoans?.companyId === companyId
                 ? { companyId, loans: state.turnLoans.loans + 1 }
@@ -304,7 +347,7 @@ export function repayLoan(state: LoanState, rules: LoanRules, companyId: string)
     assert(!reason, reason ?? 'Invalid repayment')
     const payment: CashPayment = {
         from: { kind: 'company', companyId },
-        to: { kind: 'bank' },
+        to: rules.lender ?? { kind: 'bank' },
         amount: rules.value
     }
     settleCashPayments(state, [payment])

@@ -54,6 +54,7 @@ export interface CashCrisisRules extends Pick<
     | 'presidencyExchange'
     | 'afterSale'
     | 'holdsMarketMove'
+    | 'presidentless'
 > {
     saleTerms(
         state: StockState,

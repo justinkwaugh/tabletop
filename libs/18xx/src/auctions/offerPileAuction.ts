@@ -1,4 +1,5 @@
 import * as Type from 'typebox'
+import { playersFollowing } from './auctionTurnOrder.js'
 import {
     SimpleAuction,
     HydratedSimpleAuction,
@@ -214,8 +215,10 @@ export class OfferAuction {
         } else this.auction.completed = true
         return resolution
     }
+    /** The player `offset` places on in turn order, wrapping round; the player themself at none. */
     private nextPlayer(playerId: string, offset: number) {
-        const order = this.state.turnManager.turnOrder
-        return order[(order.indexOf(playerId) + offset) % order.length]
+        if (offset === 0) return playerId
+        const following = playersFollowing(this.state.turnManager.turnOrder, playerId)
+        return following[(offset - 1) % following.length]
     }
 }

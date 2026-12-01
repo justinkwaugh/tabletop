@@ -7,6 +7,12 @@
     const debt = $derived(session.cashCrisis.debt)
     const companyName = (id: string) => session.actionCompanyName(id)
     // A failing company's choices, worded by the title (TitlePresentation.insolvency).
+    // Where no choice is offered and no sale is left, as 1848's loan from the bank.
+    const settlement = $derived(
+        session.cashCrisis.insolvencyChoices.length
+            ? undefined
+            : session.presentation.insolvency?.settlement
+    )
     const insolvency = $derived.by(() => {
         const choices = session.cashCrisis.insolvencyChoices
         if (!choices.length) return undefined
@@ -59,6 +65,15 @@
                             <small>{description}</small>
                         </button>
                     {/each}
+                </div>
+            {:else if settlement}
+                <p>{settlement.description}</p>
+                <div class="choices">
+                    <button
+                        disabled={!session.cashCrisis.canAct}
+                        onclick={() => session.cashCrisis.settleInsolvency()}
+                        >{settlement.label}</button
+                    >
                 </div>
             {:else}
                 <p>No shares can be sold to raise it.</p>

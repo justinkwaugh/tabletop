@@ -9,6 +9,7 @@ import {
     ActionSource,
     HydratableAction,
     assert,
+    assertExists,
     type GameAction,
     type HydratedGameState
 } from '@tabletop/common'
@@ -17,6 +18,7 @@ import { LoanRecord } from '../loans/loans.js'
 import {
     TrainPurchase,
     TrainPurchaseRequest,
+    trainBorrowing,
     TrainPurchaseDetails,
     type TrainRules
 } from './trainPurchase.js'
@@ -41,7 +43,9 @@ export const BuyTrain = Type.Object(
                     companyChanges: Type.Optional(CompanyChanges),
                     departurePayments: DeparturePayments,
                     /** The loans taken to pay for the train. */
-                    loans: Type.Optional(Type.Array(LoanRecord))
+                    loans: Type.Optional(Type.Array(LoanRecord)),
+                    /** The loans fell short of the price, and the train was not bought. */
+                    unfunded: Type.Optional(Type.Literal(true))
                 },
                 { additionalProperties: false }
             )
@@ -91,9 +95,24 @@ export class HydratedBuyTrain extends HydratableAction<typeof BuyTrain> implemen
         assert(result.details, result.reason ?? 'Invalid train purchase')
         assert(result.details.price === this.expectedPrice, 'Train price has changed')
         const companies = new CompanyChangeRecorder(state)
-        const loans = this.#rules.borrowing?.allowed(state, this)
-            ? this.#rules.borrowing.loans.borrowFor(state, this.companyId, result.details.price)
-            : []
+        const lending = this.#rules.borrowing
+        const borrowing = lending && trainBorrowing(state, this.#rules, result.details)
+        const loans =
+            lending && borrowing
+                ? lending.loans.borrowFor(state, this.companyId, result.details.price)
+                : []
+        // Loans that end at zero, or run out, short of the price leave the train in the bank.
+        if (lending && borrowing?.fallsShort) {
+            assertExists(lending.fallsShort, 'Borrowing falls short only where the title says how')
+            lending.fallsShort(state, this.companyId)
+            this.metadata = {
+                companyChanges: companies.changes(state),
+                ...result.details,
+                loans,
+                unfunded: true
+            }
+            return
+        }
         const payments = applyTrainPurchase(state, result.details, this.#rules)
         this.metadata = {
             companyChanges: companies.changes(state),

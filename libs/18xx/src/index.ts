@@ -237,6 +237,8 @@ export * from './auctions/offerAuctionLot.js'
 export * from './auctions/offerPileAuction.js'
 export * from './auctions/passSelectionAuction.js'
 export * from './auctions/resolveSelectionAuction.js'
+export * from './auctions/descendingSale.js'
+export * from './auctions/descendingSaleActions.js'
 export * from './auctions/selectionAuction.js'
 export * from './auctions/selectionAuctionHandler.js'
 
@@ -284,6 +286,8 @@ export {
     type BestStopBonus,
     routeInterconnectionBonus,
     routeStopBonuses,
+    routeStopCountBonus,
+    type StopCountBonus,
     type Interconnection,
     type PaidConnectionBonus,
     type RouteRevenuePolicy,

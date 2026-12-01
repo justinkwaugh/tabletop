@@ -559,7 +559,7 @@
             ),
             cash: cashOwnedBy(session.gameState, { kind: 'company', companyId: company.id }),
             loans:
-                session.loans.rules && company.started && company.kind !== 'private'
+                session.loans.borrows(company.id) && company.started && company.kind !== 'private'
                     ? session.loans.loans(company.id)
                     : undefined,
             lastRun: companyLastRun(session.actions, session.gameState.actionCount, company.id),

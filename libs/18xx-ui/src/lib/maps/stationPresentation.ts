@@ -238,6 +238,16 @@ export type MapViewDefinition = {
     borderWidths?: Readonly<Record<string, number>>
     /** A hex whose tile prints a label, such as Pr, shows the label in place of its name. */
     labelsReplaceNames?: true
+    /**
+     * The ground each hex prints under its tile, by location id, where the board colours its land
+     * by region, such as 1848's colonies; a laid tile covers it.
+     */
+    locationTints?: Readonly<Record<string, string>>
+    /**
+     * The yellow and green upgrade labels a hex prints beside its city until its green tile, such
+     * as 1848's K; X and T unless given.
+     */
+    printedUpgradeLabels?: readonly string[]
 }
 /** The view with art that changes with play laid over its own location marker art. */
 export function withPlayedMarkerArt(

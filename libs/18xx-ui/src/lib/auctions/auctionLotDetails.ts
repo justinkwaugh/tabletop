@@ -75,6 +75,17 @@ export function selectionLotDetail(
     return privateLotDetail(session, lot)
 }
 
+export function descendingLotDetail(
+    session: EighteenXXSessionView,
+    lotId: string
+): PrivateLotDetail {
+    const model = session.descendingSale.model
+    assertExists(model, 'Sale lots require a descending sale')
+    const lot = model.lots.find((item) => item.id === lotId)
+    assertExists(lot, `Sale lot ${lotId} must be known`)
+    return privateLotDetail(session, lot)
+}
+
 export function selectionLotName(session: EighteenXXSessionView, lotId: string): string {
     return session.lotName(selectionLotDetail(session, lotId))
 }

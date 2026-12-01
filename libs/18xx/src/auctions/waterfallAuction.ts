@@ -9,6 +9,7 @@ import {
     type GameState
 } from '@tabletop/common'
 import * as Type from 'typebox'
+import { playersFollowing } from './auctionTurnOrder.js'
 import { PendingParFields } from '../company/pendingPar.js'
 import { CashPayment, settleCashPayments } from '../finance/cashPayments.js'
 import { finiteCashOwnedBy, type FinancialState } from '../finance/finance.js'
@@ -451,14 +452,11 @@ export class ReserveBidAuction {
         this.auction.passedPlayerIds = []
     }
     private nextPlayer(playerId: string, eligible?: string[]): string {
-        const order = this.state.turnManager.turnOrder
-        const start = order.indexOf(playerId)
-        assert(start >= 0, 'Unknown auction player')
-        for (let offset = 1; offset <= order.length; offset++) {
-            const id = order[(start + offset) % order.length]
-            if (!eligible || eligible.includes(id)) return id
-        }
-        throw Error('Auction has no eligible next bidder')
+        const next = playersFollowing(this.state.turnManager.turnOrder, playerId).find(
+            (id) => !eligible || eligible.includes(id)
+        )
+        assertExists(next, 'Auction has no eligible next bidder')
+        return next
     }
     private nextBidder(playerId: string): string {
         const participants = this.auction.bidding!.auction.participants.filter((p) => !p.passed)

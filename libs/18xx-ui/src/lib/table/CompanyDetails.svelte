@@ -456,7 +456,8 @@
                 <span>Par</span><strong>{parPrice}</strong>
             </div>{/if}
         {@render marketValue()}
-        {#if session.loans.rules && company.kind !== 'private' && company.started}<div>
+        {#if session.loans.borrows(company.id) && company.kind !== 'private' && company.started}<div
+            >
                 <span>{session.presentation.loanTerms?.name ?? 'Loans'}</span><strong
                     >{session.loans.held(company.id)}</strong
                 >

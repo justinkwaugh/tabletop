@@ -214,6 +214,31 @@ type RevenueCaption = Extract<RevenueAnnotation, { kind: 'caption' }>
 const RevenueRadius = 8.7
 const TokenRadius = 10.5
 const DefaultBorderWidths: Readonly<Record<string, number>> = { impassable: 5 }
+const DefaultPrintedUpgradeLabels: readonly string[] = ['X', 'T']
+/** Where a printed upgrade label stands, left of the hex's stops, wherever that is clear. */
+const UpgradeLabelHome: Point = { x: -30, y: 0 }
+const PrintedUpgradeLabelColors: readonly string[] = ['yellow', 'green']
+
+/**
+ * The upgrade labels a hex prints beside its stops while untiled or yellow, other than any its
+ * face prints already.
+ */
+function printedUpgradeLabelsOf(
+    location: MapLocation,
+    face: TileFace,
+    placed: boolean,
+    shown: readonly string[]
+): string[] {
+    if (placed && face.color !== 'yellow') return []
+    return (location.upgradeLabels ?? []).flatMap(({ color, label }) =>
+        label &&
+        PrintedUpgradeLabelColors.includes(color) &&
+        shown.includes(label) &&
+        !face.labels.includes(label)
+            ? [label]
+            : []
+    )
+}
 export const TokenTabReach = 18
 // Between a station circle and the baseline of the name curved over it.
 const NameArcGap = 2.2
@@ -230,6 +255,12 @@ export type MapDrawnLocation = {
     face: TileFace
     rotation: TileRotation
     placed: boolean
+    /** The ground the board prints the untiled hex in, in place of its tile colour. */
+    tint?: string
+    /** Upgrade labels printed beside the hex's stops until its green tile, such as X. */
+    upgradeLabels: readonly string[]
+    /** Where they print: left of the stops, or the nearest spot clear of the track laid there. */
+    upgradeLabelPosition: Point
     /** True for a presentation placement that hides the hex entirely. */
     hidden: boolean
     /** A board tile marks the hex as taking no part in this game. */
@@ -483,6 +514,8 @@ export function createMapDrawing(
         | 'terrainSymbolsBelow'
         | 'terrainKeptOnTiles'
         | 'bonusArrows'
+        | 'locationTints'
+        | 'printedUpgradeLabels'
     > = {},
     previous?: MapDrawing
 ): MapDrawing {
@@ -525,7 +558,9 @@ export function createMapDrawing(
         terrainCostsBelow = [],
         terrainSymbolsBelow = [],
         terrainKeptOnTiles = false,
-        bonusArrows = []
+        bonusArrows = [],
+        locationTints = {},
+        printedUpgradeLabels = DefaultPrintedUpgradeLabels
     } = view
     const mapState = supply ? new RailwayMapState(map, supply.tileSet, supply.inventory) : undefined
     const placedMarkers = (locationId: string) =>
@@ -760,36 +795,43 @@ export function createMapDrawing(
             y: point.y - geometry.center.y
         }))
         const terrainShown = !!location.terrain && (!placement || terrainKeptOnTiles)
+        // Marks keep clear of a smaller disc, but a cost or printed label must clear the tokens
+        // that fill each space as drawn, the tile's captions and its own label.
+        const laidMarks: Obstacle[] = [
+            ...drawing.nodes.flatMap(({ node, center, slots, slotRadius }) =>
+                node.kind !== 'city'
+                    ? []
+                    : slots.length
+                      ? slots.map((slot) => disc(slot, slotRadius))
+                      : [disc(center, slotRadius)]
+            ),
+            ...captions.map((caption) =>
+                box(
+                    caption,
+                    (caption.caption.length * CaptionCharacterWidth) / 2,
+                    CaptionFontSize / 2
+                )
+            ),
+            ...(face.labels.length
+                ? [box(drawing.labelPosition, face.labels.join(' ').length * 4.5, 7)]
+                : [])
+        ]
         // A laid tile keeps the cost in its own clear space, clear of its stops, values and label.
         const laidTerrain =
             placement && terrainShown && location.terrain
                 ? clearTerrainSpot(
-                      hexSpace(drawing, hexVertices, [
-                          // Marks keep clear of a smaller disc, but the cost must clear the
-                          // tokens that fill each space as drawn.
-                          ...drawing.nodes.flatMap(({ node, center, slots, slotRadius }) =>
-                              node.kind !== 'city'
-                                  ? []
-                                  : slots.length
-                                    ? slots.map((slot) => disc(slot, slotRadius))
-                                    : [disc(center, slotRadius)]
-                          ),
-                          ...captions.map((caption) =>
-                              box(
-                                  caption,
-                                  (caption.caption.length * CaptionCharacterWidth) / 2,
-                                  CaptionFontSize / 2
-                              )
-                          ),
-                          ...(face.labels.length
-                              ? [box(drawing.labelPosition, face.labels.join(' ').length * 4.5, 7)]
-                              : [])
-                      ]),
+                      hexSpace(drawing, hexVertices, laidMarks),
                       location.terrain,
                       terrainCostPrefix
                   )
                 : undefined
         const terrainRow = laidTerrain?.row ?? terrainRowOf(drawing)
+        const upgradeLabels = printedUpgradeLabelsOf(
+            location,
+            face,
+            !!placement,
+            printedUpgradeLabels
+        )
         const terrainCostBelow =
             (laidTerrain ? laidTerrain.costBelow : terrainCostsBelow.includes(location.id)) ||
             undefined
@@ -797,12 +839,33 @@ export function createMapDrawing(
             (!laidTerrain && terrainSymbolsBelow.includes(location.id)) || undefined
         const divides = (edge: TileEdge) =>
             isOffboard(location) && isOffboard(map.neighbor(location.id, edge))
+        const tint = placement ? undefined : locationTints[location.id]
         return {
             location,
             center: geometry.center,
             face,
             rotation,
             placed: !!placement,
+            ...(tint ? { tint } : {}),
+            upgradeLabels,
+            upgradeLabelPosition: upgradeLabels.length
+                ? clearUpgradeLabelSpot(
+                      hexSpace(drawing, hexVertices, [
+                          ...laidMarks,
+                          ...(laidTerrain && location.terrain
+                              ? [
+                                    terrainBox(
+                                        location.terrain,
+                                        terrainCostPrefix,
+                                        laidTerrain.row,
+                                        laidTerrain.costBelow
+                                    )
+                                ]
+                              : [])
+                      ]),
+                      upgradeLabels.join(' ')
+                  )
+                : UpgradeLabelHome,
             hidden: !!relocation?.hidden || outOfPlay,
             outOfPlay,
             drawing,
@@ -1660,6 +1723,18 @@ function laidTerrainLines(): readonly Point[] {
         y: Math.floor(index / 49) * 2 - 44
     })).sort((a, b) => distanceBetween(a, LaidTerrainHome) - distanceBetween(b, LaidTerrainHome))
     return terrainLinesByNearness
+}
+
+/** A printed upgrade label at its home, or at the nearest spot clear of the hex's track and marks. */
+function clearUpgradeLabelSpot(space: HexSpace, text: string): Point {
+    const radius = Math.max(7, text.length * 4)
+    const spot = searchSpot(
+        space,
+        (at) => [at],
+        radius,
+        (at) => distanceBetween(at, UpgradeLabelHome)
+    )
+    return spot && fit(spot) > 0 ? spot.points[0] : UpgradeLabelHome
 }
 
 function isClearPoint(space: HexSpace, point: Point, radius: number): boolean {

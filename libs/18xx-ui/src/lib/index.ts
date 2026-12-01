@@ -186,6 +186,12 @@ export { default as OfferAuctionBidding } from './auctions/OfferAuctionBidding.s
 export { default as WaterfallAuctionLots } from './auctions/WaterfallAuctionLots.svelte'
 export { default as SelectionAuctionLots } from './auctions/SelectionAuctionLots.svelte'
 export { default as SelectionAuctionBidding } from './auctions/SelectionAuctionBidding.svelte'
+export { default as DescendingSaleLots } from './auctions/DescendingSaleLots.svelte'
+export {
+    DescendingSaleModule,
+    type DescendingSaleLot,
+    type DescendingSaleSession
+} from './session/descendingSaleModule.svelte.js'
 export { default as CompanyAuctionBidding } from './stock/CompanyAuctionBidding.svelte'
 export { default as CompanyFormation } from './stock/CompanyFormation.svelte'
 export { default as CompanyPar } from './stock/CompanyPar.svelte'
@@ -201,7 +207,7 @@ export {
     type ShareActionNames
 } from './stock/shareActions.svelte.js'
 export { describeShareAction } from './stock/shareActionHistory.js'
-export { marketMoveText } from './stock/marketMoveText.js'
+export { combinedMarketMove, marketMoveText } from './stock/marketMoveText.js'
 export { default as StockPanelHeading } from './stock/StockPanelHeading.svelte'
 export { default as CompanyActionPanel } from './stock/CompanyActionPanel.svelte'
 

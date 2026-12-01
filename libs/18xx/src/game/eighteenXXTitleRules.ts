@@ -5,6 +5,7 @@ import type { ActionDefinition } from '../actions/actionDefinition.js'
 import type { BidBoxRules } from '../auctions/bidBoxes.js'
 import type { OfferPileAuctionRules } from '../auctions/offerPileAuction.js'
 import type { SelectionAuctionRules } from '../auctions/selectionAuction.js'
+import type { DescendingSaleRules } from '../auctions/descendingSale.js'
 import type { WaterfallAuctionRules } from '../auctions/waterfallAuction.js'
 import type { CompanyRules } from '../company/companyRules.js'
 import type { TrackRules } from '../construction/trackConstruction.js'
@@ -83,6 +84,8 @@ export interface EighteenXXTitleRules<
     offerAuctionRules?: OfferPileAuctionRules
     auctionRules?: WaterfallAuctionRules<State>
     selectionAuctionRules?: SelectionAuctionRules
+    /** Lots sold at falling prices, as 1848's privates (§3.1). */
+    descendingSaleRules?: DescendingSaleRules
     /** Lots bid on in boxes through each stock round and bought as it ends, as in 1822. */
     bidBoxRules?: BidBoxRules
     /** The family's emergency train funding; a title funding trains its own way supplies none. */

@@ -54,7 +54,16 @@ export const StationPlacementDetails = Type.Object(
     { additionalProperties: false }
 )
 export type StationPlacementDetails = Type.Static<typeof StationPlacementDetails>
-export type HomeStation = { stationId: string; locationId: string; nodeId: string }
+export type HomeStation = {
+    stationId: string
+    locationId: string
+    nodeId: string
+    /**
+     * With no space open, the home goes beside the city, as 1848's COM home beside a full
+     * Sydney or Adelaide (§5.3.6); it fills a space once an upgrade adds one.
+     */
+    besideWhenFull?: true
+}
 export type HomePosition = Pick<StationPosition, 'locationId' | 'nodeId'>
 export type HomeStationChoice = {
     companyId: string
@@ -294,6 +303,21 @@ export class StationPlacement {
             )
         }, 0)
     }
+    /** The space beside a home's city, if no station stands there yet. */
+    private besideSlot(state: StationPlacementState, home: HomeStation): number | undefined {
+        const node = this.mapState
+            .tile(home.locationId)
+            .face.nodes.find((entry) => entry.id === home.nodeId)
+        assert(node?.kind === 'city', 'A home is a city')
+        const taken = state.stations.some(
+            (station) =>
+                station.status === 'placed' &&
+                station.position.locationId === home.locationId &&
+                station.position.nodeId === home.nodeId &&
+                station.position.slot === node.stationSlots
+        )
+        return taken ? undefined : node.stationSlots
+    }
     homePlacements(): StationPlacementDetails[] {
         const planned = stateWith(this.state, {
             stations: [...this.state.stations],
@@ -303,11 +327,12 @@ export class StationPlacement {
         for (const home of this.rules.pendingHomes(this.state)) {
             const station = planned.stations.find((station) => station.id === home.stationId)
             assert(station?.status === 'available', 'Home requires an available station')
-            const slot = new StationPlacement(planned, this.rules).openSlots(
-                station.companyId,
-                home.locationId,
-                home.nodeId
-            )[0]
+            const slot =
+                new StationPlacement(planned, this.rules).openSlots(
+                    station.companyId,
+                    home.locationId,
+                    home.nodeId
+                )[0] ?? (home.besideWhenFull ? this.besideSlot(planned, home) : undefined)
             assert(slot !== undefined, 'Reserved home requires an available city slot')
             const details = {
                 companyId: station.companyId,

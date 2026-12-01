@@ -472,7 +472,20 @@ export const StandardTileCatalog = new TileCatalog([
     standardTile('88', townFace('green', [[0, 1, 3, 4]], 10)),
     standardTile('204', townFace('green', [[0, 2, 3, 4]], 10)),
     standardTile('911', townFace('brown', [[0, 1, 2, 3, 4]], 10)),
-    standardTile('171', cityFace('gray', [0, 1, 2, 3, 4, 5], 60, 3))
+    standardTile('171', cityFace('gray', [0, 1, 2, 3, 4, 5], 60, 3)),
+    standardTile(
+        '235',
+        citiesFace(
+            'yellow',
+            [
+                { edges: [0], revenue: 30, stationSlots: 1 },
+                { edges: [], revenue: 30, stationSlots: 1 }
+            ],
+            ['OO']
+        )
+    ),
+    standardTile('239', cityFace('brown', [0, 1, 2, 3], 60, 3, ['K'])),
+    standardTile('240', cityFace('gray', [0, 1, 2, 3], 80, 3, ['K']))
 ])
 
 function standardTile(printedNumber: string, face: TileFace): TileDefinition {

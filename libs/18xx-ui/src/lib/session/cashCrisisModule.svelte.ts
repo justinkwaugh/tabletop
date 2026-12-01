@@ -71,6 +71,14 @@ export class CashCrisisModule {
         )
         await this.session.applyAction(this.session.createPlayerAction(GoBankrupt, { choice }))
     }
+    /** Ends a failing company's crisis where no sale is left and its title offers no choice. */
+    async settleInsolvency() {
+        assert(
+            this.canAct && this.insolvent && !this.sales.length && !this.insolvencyChoices.length,
+            'The failing company’s debt cannot be settled so now'
+        )
+        await this.session.applyAction(this.session.createPlayerAction(GoBankrupt, {}))
+    }
     chooseBankruptcy() {
         assert(this.canAct, 'Bankruptcy is not available now')
         this.bankruptcy.choose('choice', true)

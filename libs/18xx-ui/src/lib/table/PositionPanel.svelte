@@ -68,6 +68,7 @@
         WaterfallAuction: 'Private auction',
         AuctionBidding: 'Auction bidding',
         SelectionAuction: 'Private auction',
+        DescendingSale: 'Private sale',
         LayingTrack: 'Track construction',
         PlacingStation: 'Station placement',
         RunningTrains: 'Train operations',

@@ -15,6 +15,7 @@ import type { BidBoxes } from '../auctions/bidBoxes.js'
 import type { FinalPhaseAt, TrainlessMajors } from '../company/phaseNationalisation.js'
 import { OfferPileFields } from '../auctions/offerPileAuction.js'
 import { SelectionAuctionFields } from '../auctions/selectionAuction.js'
+import { DescendingSaleFields } from '../auctions/descendingSale.js'
 import { AuctionFields } from '../auctions/waterfallAuction.js'
 import { CompanyFields, CompanyTranche, OwnershipLimitExemption } from '../company/companyState.js'
 import { PendingParFields } from '../company/pendingPar.js'
@@ -77,6 +78,7 @@ export const RailwayMachineStates = [
 export const OfferAuctionMachineStates = ['OfferingLot', 'OfferBidding'] as const
 export const WaterfallAuctionMachineStates = ['WaterfallAuction', 'AuctionBidding'] as const
 export const SelectionAuctionMachineStates = ['SelectionAuction'] as const
+export const DescendingSaleMachineStates = ['DescendingSale'] as const
 export const LoanMachineStates = ['RepayingLoans'] as const
 export const CashCrisisMachineStates = ['RaisingCash'] as const
 export type EighteenXXMachineState =
@@ -84,6 +86,7 @@ export type EighteenXXMachineState =
     | (typeof OfferAuctionMachineStates)[number]
     | (typeof WaterfallAuctionMachineStates)[number]
     | (typeof SelectionAuctionMachineStates)[number]
+    | (typeof DescendingSaleMachineStates)[number]
     | (typeof LoanMachineStates)[number]
     | (typeof CashCrisisMachineStates)[number]
 
@@ -117,6 +120,7 @@ type RuntimeFields = Omit<typeof RailwayFields, 'companies' | 'certificates' | '
     typeof PresidencyExchangeFields &
     typeof AuctionFields &
     typeof SelectionAuctionFields &
+    typeof DescendingSaleFields &
     typeof OfferPileFields &
     typeof LocationMarkerFields &
     typeof CompanyAuctionFields &

@@ -10,7 +10,7 @@ import type {
 import { moneyFormat, type MoneyFormat } from '../presentation/money.js'
 import { capitalized, lowerFirst } from '../presentation/words.js'
 import { numberedPhaseLabel } from '../phases/phaseChart.js'
-import { marketMoveText } from '../stock/marketMoveText.js'
+import { combinedMarketMove, marketMoveText } from '../stock/marketMoveText.js'
 import { titleRunNames, type RunNames } from '../routes/routePresentation.js'
 import {
     companyShareCount,
@@ -69,6 +69,10 @@ import {
     isRespondToPurchaseOffer,
     isBuyPrivateTrain,
     isBuyAuctionLot,
+    isBuyLotAtPrice,
+    isLowerLotPrice,
+    isPassDescendingSale,
+    isResolveDescendingSale,
     isPassAuction,
     isResolveAuction,
     isNominateLot,
@@ -606,14 +610,35 @@ function describeShared(
             important: true
         }
     }
-    if (isBuyTrain(action) || isBuyPrivateTrain(action))
+    if (isBuyTrain(action) || isBuyPrivateTrain(action)) {
+        const loans = isBuyTrain(action) ? (action.metadata?.loans ?? []) : []
+        const loanMove = combinedMarketMove(
+            loans.flatMap((loan) => (loan.marketMove ? [loan.marketMove] : []))
+        )
+        const borrowing = loans.length
+            ? [
+                  `Borrowed ${counted(loans.length, 'loan')}`,
+                  ...(loanMove ? [`Market ${marketMoveText(chart, loanMove)}`] : [])
+              ]
+            : []
+        // Loans that ended short of the price left the train in the bank.
+        if (isBuyTrain(action) && action.metadata?.unfunded)
+            return {
+                text: loans.length
+                    ? `Borrowed ${counted(loans.length, 'loan')} and could not buy`
+                    : 'Could not borrow for',
+                trainDefinitionIds: [action.definitionId],
+                detail: [...borrowing.slice(1), ...closures].join(' · ') || undefined,
+                important: true
+            }
         return {
             text: `Bought`,
             trainDefinitionIds: [action.definitionId],
             value: money(action.expectedPrice),
-            detail: closures.join(' · ') || undefined,
+            detail: [...borrowing, ...closures].join(' · ') || undefined,
             important: true
         }
+    }
     if (isTakeLoan(action) || isRepayLoan(action)) {
         assertExists(action.metadata, 'Recorded loan requires its payment')
         const move = action.metadata.marketMove
@@ -891,6 +916,33 @@ function describeShared(
             value: money(action.expectedPrice),
             important: true
         }
+    if (isBuyLotAtPrice(action)) {
+        assertExists(action.metadata, 'A recorded purchase has its award')
+        return {
+            text: `Bought ${lotName(action.lotId)}${awardExtras(action.metadata.award)}`,
+            value: money(action.metadata.award.price),
+            important: true
+        }
+    }
+    if (isLowerLotPrice(action)) {
+        assertExists(action.metadata, 'A recorded price cut has its prices')
+        return {
+            text: `Lowered ${lotName(action.lotId)} to ${money(action.metadata.to)}`,
+            detail: `From ${money(action.metadata.from)}`
+        }
+    }
+    if (isPassDescendingSale(action)) return { text: 'Passed' }
+    if (isResolveDescendingSale(action)) {
+        assertExists(action.metadata, 'A recorded sale resolution has its outcome')
+        const { resolution } = action.metadata
+        return resolution.kind === 'income'
+            ? {
+                  ...privateIncome(resolution.payments),
+                  text: 'Everyone passed: the sold privates paid their income',
+                  important: true
+              }
+            : { text: 'Every private sold', important: true }
+    }
     if (isPassAuction(action)) return { text: 'Passed' }
     if (isResolveAuction(action)) {
         if (!action.metadata) return { text: 'Auction resolved', routine: true }

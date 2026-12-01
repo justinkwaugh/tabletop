@@ -34,6 +34,7 @@
         mapBorderCosts,
         terrainRowWidths,
         type MapDrawing,
+        type MapDrawnLocation,
         type MapSelection,
         type MapToken,
         type MapRoute,
@@ -182,6 +183,16 @@
     })
     const selectedPath = $derived(selection?.kind === 'path' ? selection.pathId : undefined)
 
+    /** The colour a hex prints its ground in: the board's tint for its region, or its tile's. */
+    function groundColor(entry: MapDrawnLocation): string {
+        return entry.tint ?? appearance.colors[entry.face.color]
+    }
+    function printedAppearance(entry: MapDrawnLocation): TileAppearance {
+        const ground = entry.tint
+            ? { ...appearance, colors: { ...appearance.colors, [entry.face.color]: entry.tint } }
+            : appearance
+        return entry.outline.length < 6 ? { ...ground, edge: { color: 'none', width: 0 } } : ground
+    }
     function borderColor(kind: string): string {
         return kind === 'water'
             ? '#226db5'
@@ -249,13 +260,6 @@
     {/if}
     {#each entries as entry (entry.location.id)}
         {@const id = entry.location.id}
-        {@const yellowUpgradeLabels = (entry.location.upgradeLabels ?? []).filter(
-            (label) =>
-                ['yellow', 'green'].includes(label.color) && ['X', 'T'].includes(label.label ?? '')
-        )}
-        {@const overlayLabels = yellowUpgradeLabels.filter(
-            (label) => !entry.face.labels.includes(label.label ?? '')
-        )}
 
         {@const available =
             !!onselect &&
@@ -299,9 +303,7 @@
                     <TileArtwork
                         face={entry.face}
                         drawing={entry.drawing}
-                        appearance={entry.outline.length < 6
-                            ? { ...appearance, edge: { color: 'none', width: 0 } }
-                            : appearance}
+                        appearance={printedAppearance(entry)}
                         {revenueStageColors}
                         showZeroRevenue={false}
                         joints={entry.joints}
@@ -466,7 +468,7 @@
                         fill="#202c31"
                         text-anchor="middle"
                         paint-order="stroke"
-                        stroke={appearance.colors[entry.face.color]}
+                        stroke={groundColor(entry)}
                         stroke-width="1.7"
                     >
                         {#if entry.terrainShown && entry.location.terrain}
@@ -547,14 +549,14 @@
                                 >
                             {/each}
                         {/if}
-                        {#if (!entry.placed || entry.face.color === 'yellow') && overlayLabels.length}
-                            {@const text = overlayLabels.map((label) => label.label).join(' ')}
+                        {#if entry.upgradeLabels.length}
+                            {@const text = entry.upgradeLabels.join(' ')}
                             {@const font = appearance.labelFont ?? DefaultLabelFont}
                             {@const size = labelFontSize(text, font.size, font.longSize)}
                             <g
                                 data-map-upgrade-label
-                                transform="translate(-30 0)"
-                                aria-label={`${overlayLabels.map((label) => label.label).join(' ')} upgrade location`}
+                                transform={`translate(${entry.upgradeLabelPosition.x} ${entry.upgradeLabelPosition.y})`}
+                                aria-label={`${text} upgrade location`}
                                 fill={appearance.ink}
                                 stroke="none"
                             >
@@ -977,7 +979,7 @@
                         transform={`translate(${entry.center.x + arc.center.x} ${entry.center.y + arc.center.y})`}
                         fill={appearance.ink}
                         paint-order="stroke"
-                        stroke={appearance.colors[entry.face.color]}
+                        stroke={groundColor(entry)}
                         stroke-width="1.4"
                     >
                         <path
@@ -1007,7 +1009,7 @@
                     fill={style?.color ?? (curved ? appearance.ink : '#202c31')}
                     text-anchor="middle"
                     paint-order="stroke"
-                    stroke={appearance.colors[entry.face.color]}
+                    stroke={groundColor(entry)}
                     stroke-width={style ? 1 : curved ? 1.4 : 1.7}
                 >
                     <text
@@ -1118,7 +1120,7 @@
                             font-size="8"
                             font-weight="850"
                             paint-order="stroke"
-                            stroke={appearance.colors[entry.face.color]}
+                            stroke={groundColor(entry)}
                             stroke-width="2.4"
                             stroke-linejoin="round">{marker.label}</text
                         >

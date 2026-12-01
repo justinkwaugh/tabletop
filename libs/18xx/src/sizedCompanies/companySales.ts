@@ -16,6 +16,7 @@ import {
     companyLoans,
     loansRemaining,
     repayLoan,
+    loanTakeMove,
     takeLoan,
     type LoanRules
 } from '../loans/loans.js'
@@ -323,7 +324,7 @@ export class CompanySales {
     /** Each inherited loan the buyer still holds moves its price as taking a loan does. */
     moveBuyerForUnpaidLoans(state: State, acquisition: Acquisition): StockMarketMove[] {
         const { loanRules } = this.rules
-        const move = loanRules.takeMove
+        const move = loanTakeMove(loanRules, 0)
         if (!move) return []
         const chart = loanRules.marketFor?.(state) ?? loanRules.market
         const marketMoves: StockMarketMove[] = []

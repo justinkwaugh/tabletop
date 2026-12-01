@@ -76,6 +76,11 @@ export class LoanModule {
         () => this.session.interactive && this.session.validActionTypes.includes('RepayLoan')
     )
 
+    /** Whether a company holds loans: any but a lending company, as 1848's Bank of England. */
+    borrows(companyId: string): boolean {
+        const lender = this.rules?.lender
+        return !!this.rules && !(lender?.kind === 'company' && lender.companyId === companyId)
+    }
     loans(companyId: string): number {
         return companyLoans(this.session.state, companyId)
     }

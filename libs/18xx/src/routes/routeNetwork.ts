@@ -1,6 +1,6 @@
 import { assertExists } from '@tabletop/common'
 import { routePathResources } from './routeResources.js'
-import type { TileEndpoint, TileFace, TileNode, TilePath } from '../tiles/tile.js'
+import type { TileEdge, TileEndpoint, TileFace, TileNode, TilePath } from '../tiles/tile.js'
 import {
     oppositeTileEndpoint,
     rotateTileFace,
@@ -20,10 +20,14 @@ export type RouteVisit = RevenueCenter & {
 }
 /** Track a route runs between two stops, or from its last stop on, and the hex sides it crosses. */
 export type TrackStretch = { gauge: StretchGauge; crossings: number }
+/** A hex side a route crosses, as the hex it leaves names it. */
+export type CrossedSide = { locationId: string; edge: TileEdge }
 export type RouteTrace = {
     visits: RouteVisit[]
     resources: string[]
     crossings: number
+    /** The hex sides the route crosses, in order. */
+    sides: CrossedSide[]
     /** The route's track from stop to stop, the last unfinished where the route ends off a stop. */
     stretches: TrackStretch[]
     end: { locationId: string; endpoint: TileEndpoint }
@@ -81,6 +85,7 @@ export class RouteNetwork {
             visits: [{ ...start, node }],
             resources: [],
             crossings: 0,
+            sides: [],
             stretches: [],
             end: { locationId: start.locationId, endpoint: { kind: 'node', nodeId: start.nodeId } }
         }
@@ -94,6 +99,11 @@ export class RouteNetwork {
             if (!arrival) return { reason: 'The route leaves connected track.' }
             const { locationId, endpoint } = arrival
             trace.crossings += arrival.crossed
+            if (arrival.crossed && trace.end.endpoint.kind === 'edge')
+                trace.sides.push({
+                    locationId: trace.end.locationId,
+                    edge: trace.end.endpoint.edge
+                })
             if (locationId !== segment.locationId) return { reason: 'The route is disconnected.' }
             const path = this.faces
                 .get(locationId)

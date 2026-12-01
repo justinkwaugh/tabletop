@@ -1,4 +1,5 @@
 import * as Type from 'typebox'
+import { playersFollowing } from './auctionTurnOrder.js'
 import {
     assert,
     assertExists,
@@ -363,10 +364,7 @@ export class SelectionAuctionModel {
     }
     // Players who have passed are skipped until a lot is sold, as in the reference.
     private nextNominator(playerId: string): string {
-        const order = this.state.turnManager.turnOrder
-        const index = order.indexOf(playerId)
-        assert(index >= 0, 'Unknown auction player')
-        const following = order.map((_, offset) => order[(index + 1 + offset) % order.length])
+        const following = playersFollowing(this.state.turnManager.turnOrder, playerId)
         return following.find((id) => !this.auction.passedPlayerIds.includes(id)) ?? following[0]
     }
 }
