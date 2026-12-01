@@ -43,6 +43,7 @@ import { TunnelLocationId } from './map.js'
 import { mohawkOffers } from './mohawkOffers.js'
 import { IpoPoolId1828 } from './names.js'
 import { PrivateRules1828, TransferRules1828, dumpsTrainSeller } from './operating.js'
+import { PrivatePowerRules1828 } from './privatePowers.js'
 import { AuctionRules1828 } from './opening.js'
 import { RouteRules1828 } from './routes.js'
 import type { HydratedState1828, Merger1828, State1828 } from './state.js'
@@ -756,7 +757,8 @@ describe('stations and names', () => {
             })
         ).toEqual([])
     })
-    it('has the C&P’s buyer choose about its station before the turn goes on (§13.2.2.5)', () => {
+    /** The B&O in its track step, its director about to buy the C&P from themself. */
+    function cobourgBuyer(change: (state: State1828) => void = () => {}) {
         const game = kit.table(4, 7)
         openAuction(game)
         floatCompany(game, 'BO')
@@ -771,25 +773,46 @@ describe('stations and names', () => {
             const certificate = state.certificates.find((entry) => entry.companyId === 'CP')
             if (!certificate) throw new Error('The C&P is in play')
             certificate.owner = director
+            change(state)
         })
-        expect(game.valid(director.playerId)).toContain('FinishTrack')
-        game.act(
-            'OfferPurchase',
-            {
-                companyId: 'BO',
-                asset: { kind: 'private', privateCompanyId: 'CP' },
-                seller: director,
-                price: 160
-            },
-            director.playerId
-        )
-        expect(game.valid(director.playerId)).toContain('ReplaceCobourgStation')
-        expect(game.valid(director.playerId)).not.toContain('FinishTrack')
-        expect(game.valid(director.playerId)).not.toContain('LayTile')
-        expect(() => game.act('FinishTrack', { companyId: 'BO' }, director.playerId)).toThrow()
-        game.act('ReplaceCobourgStation', { companyId: 'BO', replace: false }, director.playerId)
-        expect(game.valid(director.playerId)).not.toContain('ReplaceCobourgStation')
-        expect(game.valid(director.playerId)).toContain('FinishTrack')
+        const buy = () =>
+            game.act(
+                'OfferPurchase',
+                {
+                    companyId: 'BO',
+                    asset: { kind: 'private', privateCompanyId: 'CP' },
+                    seller: director,
+                    price: 160
+                },
+                director.playerId
+            )
+        return { game, playerId: director.playerId, buy }
+    }
+    it('has the C&P’s buyer choose about its station before the turn goes on (§13.2.2.5)', () => {
+        const { game, playerId, buy } = cobourgBuyer()
+        expect(game.valid(playerId)).toContain('FinishTrack')
+        buy()
+        expect(game.valid(playerId)).toContain('ReplaceCobourgStation')
+        expect(game.valid(playerId)).not.toContain('FinishTrack')
+        expect(game.valid(playerId)).not.toContain('LayTile')
+        expect(() => game.act('FinishTrack', { companyId: 'BO' }, playerId)).toThrow()
+        game.act('ReplaceCobourgStation', { companyId: 'BO', replace: false }, playerId)
+        expect(game.valid(playerId)).not.toContain('ReplaceCobourgStation')
+        expect(game.valid(playerId)).toContain('FinishTrack')
+    })
+    it('holds the D&H’s station in Scranton until the C&P’s buyer has chosen (§13.2.2.5)', () => {
+        const { game, playerId, buy } = cobourgBuyer((state) => {
+            const charter = state.certificates.find((entry) => entry.id === 'DH:charter')
+            if (!charter) throw new Error('The D&H has a charter')
+            charter.owner = { kind: 'company', companyId: 'BO' }
+            setCash(state, { kind: 'company', companyId: 'BO' }, 1000)
+        })
+        const terms = () => PrivatePowerRules1828.trackTerms(game.hydrated, 'DH', playerId)
+        expect(terms()).toBeDefined()
+        buy()
+        expect(terms()).toBeUndefined()
+        game.act('ReplaceCobourgStation', { companyId: 'BO', replace: false }, playerId)
+        expect(terms()).toBeDefined()
     })
     it('records the C&P’s treasury its buyer takes, apart from the price (§13.2.2.5)', () => {
         const game = kit.table(4, 7)

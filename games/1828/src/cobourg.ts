@@ -434,14 +434,6 @@ export const ReplaceCobourgStationStep: StepAction<HydratedState1828> = director
     cobourgReplacementOpen
 )
 
-/** The director who must say whether the C&P's buyer replaces its station, before anything else. */
-function cobourgChoicePlayerId(state: HydratedState1828): string | undefined {
-    const companyId = nextOperatingCompany(state)
-    return companyId && cobourgReplacementOpen(state, companyId)
-        ? controllingOwner(state, companyId)?.playerId
-        : undefined
-}
-
 /**
  * The C&P's buyer says at once whether it replaces the C&P's station, so the choice is never made
  * by ending the turn or placing a station elsewhere (§13.2.2.5).
@@ -450,18 +442,17 @@ export function offersCobourgStation(handler: StateHandler1828): StateHandler182
     const offering = new StepActionsHandler(handler, [ReplaceCobourgStationStep])
     return {
         isValidAction(action, context) {
-            const choosing = cobourgChoicePlayerId(context.gameState)
             if (
-                choosing !== undefined &&
                 action.source === ActionSource.User &&
-                action.playerId === choosing &&
-                !(action instanceof HydratedReplaceCobourgStation)
+                action.playerId !== undefined &&
+                !(action instanceof HydratedReplaceCobourgStation) &&
+                ReplaceCobourgStationStep.available(context.gameState, action.playerId)
             )
                 return false
             return offering.isValidAction(action, context)
         },
         validActionsForPlayer(playerId, context) {
-            return cobourgChoicePlayerId(context.gameState) === playerId
+            return ReplaceCobourgStationStep.available(context.gameState, playerId)
                 ? ['ReplaceCobourgStation']
                 : offering.validActionsForPlayer(playerId, context)
         },

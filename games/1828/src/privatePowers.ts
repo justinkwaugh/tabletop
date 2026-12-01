@@ -8,8 +8,10 @@ import {
     type PrivatePowerRules,
     type PrivateTrackTerms
 } from '@tabletop/18xx'
+import { ReplaceCobourgStationStep } from './cobourg.js'
 import { CslId, DhId, EkId } from './ids.js'
 import { AdrianLocationId } from './map.js'
+import { requireState1828 } from './state.js'
 import { TileSet1828 } from './tiles.js'
 import { TrackRules1828, laidErieKalamazooExtra } from './track.js'
 
@@ -82,7 +84,9 @@ function delawareTerms(
     if (
         !companyId ||
         !DelawareHudsonSteps.includes(state.machineState) ||
-        state.trackStep?.companyId !== companyId
+        state.trackStep?.companyId !== companyId ||
+        // Its station would end the C&P buyer's choice unmade, so it waits for it (§13.2.2.5).
+        ReplaceCobourgStationStep.available(requireState1828(state), playerId)
     )
         return undefined
     return {
