@@ -81,8 +81,9 @@ const TRADE_CUE = 0.25
 const STAR_CUE = 0.5
 // Pieces set off once the map is halfway through making room for them.
 const ROOM_CUE = 0.5
-// A ship built sets off from the Bank as room is made for it, and a ship captured as its old side
-// closes up: its flight outlasts the room.
+// A ship built sets off from the Bank as room is made for it, a star discovered or a homeworld's
+// first star as its ring opens, and a ship captured as its old side closes up: each flight
+// outlasts the room.
 const AT_ONCE_ROOM_CUE = 0
 // The map closes up from halfway through the last flight.
 const SETTLE_CUE = 0.5
@@ -539,7 +540,10 @@ export class BoardAnimator implements MoveInterrupter {
         const captured = tracks.some(
             ({ spots, kind }) => kind === SHIP_MOVE && spots[0].systemId === spots[3].systemId
         )
-        const roomCue = present[0] === FROM_BANK || captured ? AT_ONCE_ROOM_CUE : ROOM_CUE
+        const roomCue =
+            present[0] === FROM_BANK || present[0] === STAR_IN || captured
+                ? AT_ONCE_ROOM_CUE
+                : ROOM_CUE
         let cursor = room > 0 ? latest + roomFor * roomCue : 0
         for (const kindOfPiece of quick ? [] : present) {
             // The longest flight leaves first, so pieces sent off together land close together.
@@ -1022,7 +1026,9 @@ export class BoardAnimator implements MoveInterrupter {
                   : g1 > 0.5
                     ? b.outline
                     : a.outline
-            const shown = a.shown + (b.shown - a.shown) * g1 + (c.shown - b.shown) * g3
+            // A ring opening is at full strength a third of the way, so it is seen to grow.
+            const opens = b.shown > a.shown ? Math.min(1, g1 * 3) : g1
+            const shown = a.shown + (b.shown - a.shown) * opens + (c.shown - b.shown) * g3
             parts.ring?.setAttribute('points', ringPoints(view, outline))
             parts.ring?.setAttribute('opacity', String(shown))
             const spot = labelSpot(view, outline)
