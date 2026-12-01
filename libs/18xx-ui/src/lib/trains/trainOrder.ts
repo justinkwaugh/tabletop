@@ -1,31 +1,35 @@
-import type { TrainDepot } from '@tabletop/18xx'
+import type { TrainDefinition, TrainDepot } from '@tabletop/18xx'
+
+/** One supply certificate's faces, cheapest first, as the depot chart lists them. */
+export function facesByPrice(depot: TrainDepot, definitionId: string): TrainDefinition[] {
+    return depot
+        .certificateDefinitions(definitionId)
+        .map((id) => depot.trainDefinition(id))
+        .toSorted((first, second) => first.price - second.price)
+}
 
 /**
- * A company's trains in the depot chart's order: by supply, then by price within one certificate's
- * faces (a 3/5 before the 4 it shares a certificate with). A train it inherited or bought late
- * sits with its kind rather than where it joined the inventory; same-kind trains keep their order.
+ * The depot chart's train order. Trains no supply certificate holds, such as a title's assigned
+ * private trains, come after it, cheapest first.
  */
+export function depotChartOrder(depot: TrainDepot): string[] {
+    const supplied = depot.definition.supply.flatMap(({ definitionId }) =>
+        facesByPrice(depot, definitionId).map(({ id }) => id)
+    )
+    const unsupplied = depot.definition.trains
+        .filter(({ id }) => !supplied.includes(id))
+        .toSorted((first, second) => first.price - second.price)
+        .map(({ id }) => id)
+    return [...supplied, ...unsupplied]
+}
+
+/** Trains in the depot chart's order; trains of one kind keep their order. */
 export function inDepotOrder<T extends { definitionId: string }>(
     depot: TrainDepot,
     trains: readonly T[]
 ): T[] {
-    const { supply, trains: definitions } = depot.definition
-    const supplyIndex = (definitionId: string) => {
-        const index = supply.findIndex(
-            (entry) =>
-                entry.definitionId === definitionId ||
-                entry.variantDefinitionIds?.includes(definitionId)
-        )
-        return index < 0 ? supply.length : index
-    }
-    const rank = (definitionId: string) => [
-        supplyIndex(definitionId),
-        depot.trainDefinition(definitionId).price,
-        definitions.findIndex((definition) => definition.id === definitionId)
-    ]
-    const compare = (first: T, second: T) => {
-        const [these, those] = [rank(first.definitionId), rank(second.definitionId)]
-        return these.map((value, index) => value - those[index]).find((delta) => delta) ?? 0
-    }
-    return [...trains].sort(compare)
+    const order = depotChartOrder(depot)
+    return trains.toSorted(
+        (first, second) => order.indexOf(first.definitionId) - order.indexOf(second.definitionId)
+    )
 }

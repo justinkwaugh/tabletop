@@ -33,7 +33,7 @@
             {companyId}
             title={session.companyName(companyId)}
             value={money(rules.market.price(gameState, companyId))}
-            facts={companyRoundFacts(rules, gameState, companyId, money, (id) =>
+            facts={companyRoundFacts(rules, gameState, session.trainDepot, companyId, money, (id) =>
                 session.companyName(id)
             )}
             {actions}

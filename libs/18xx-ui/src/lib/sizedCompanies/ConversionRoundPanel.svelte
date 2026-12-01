@@ -132,8 +132,12 @@
                     value={money(rules.market.price(gameState, target.companyId))}
                     facts={[
                         ...companyFinanceFacts(rules, gameState, target.companyId, money),
-                        ...companyAssetFacts(rules, gameState, target.companyId, (id) =>
-                            session.companyName(id)
+                        ...companyAssetFacts(
+                            rules,
+                            gameState,
+                            session.trainDepot,
+                            target.companyId,
+                            (id) => session.companyName(id)
                         )
                     ]}
                     actions={[

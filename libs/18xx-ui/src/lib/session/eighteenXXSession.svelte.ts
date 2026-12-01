@@ -903,9 +903,8 @@ export class EighteenXXSession<
             money: this.presentation.money
         }
     }
-    /** The owner's trains as the table lists them: by kind, in the depot's order. */
-    ownedTrains(owner: Owner, state: State = this.gameState): Train[] {
-        return inDepotOrder(this.trainDepot, trainsOwnedBy(state, owner))
+    ownedTrains(owner: Owner): Train[] {
+        return inDepotOrder(this.trainDepot, trainsOwnedBy(this.gameState, owner))
     }
     private trainName(state: State, trainId: string) {
         const train = state.trainInventory.trains.find((train) => train.id === trainId)

@@ -2,6 +2,7 @@
     import { finiteCashOwnedBy, isObsoleteTrain, presidentOf } from '@tabletop/18xx'
     import TrainBadge from '../trains/TrainBadge.svelte'
     import { trainsFact } from '../trains/trainsFact.js'
+    import { inDepotOrder } from '../trains/trainOrder.js'
     import CompanyActionCard, { type CardAction } from '../stock/CompanyActionCard.svelte'
     import StockPanelHeading from '../stock/StockPanelHeading.svelte'
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
@@ -212,7 +213,7 @@
         {#if mergers.discards}
             <h3>Discard a train to the bank pool</h3>
             <div class="choices">
-                {#each mergers.discards as train (train.id)}
+                {#each inDepotOrder(session.trainDepot, mergers.discards) as train (train.id)}
                     <button
                         class="action-button"
                         disabled={busy}

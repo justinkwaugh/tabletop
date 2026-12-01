@@ -17,6 +17,7 @@ import {
     type TrainPurchaseRequest,
     isCompanyPurchaseOffer
 } from '@tabletop/18xx'
+import { inDepotOrder } from '../trains/trainOrder.js'
 import type { ModuleSession } from './moduleSession.js'
 import { StagedSelection, singleChoice } from './stagedSelection.svelte.js'
 import {
@@ -56,18 +57,21 @@ export class TrainBuyingModule {
             (this.sources.length && !this.sources.includes('depot') ? this.sources[0] : 'depot')
     )
     companyChoices = $derived.by(() =>
-        this.purchaseOptions().flatMap((option) => {
-            const { asset, seller } = option.request
-            if (asset.kind !== 'train' || seller.kind !== 'company') return []
-            const evaluation = this.evaluateOffer(option.request)
-            const train = this.session.state.trainInventory.trains.find(
-                (candidate) => candidate.id === asset.trainId
-            )
-            assertExists(train, 'Train purchase choice requires a train')
-            const source: TrainSource =
-                evaluation.buyerPlayerId === evaluation.sellerPlayerId ? 'mine' : 'others'
-            return [{ ...option, definitionId: train.definitionId, source }]
-        })
+        inDepotOrder(
+            this.session.rules.trainRules.depot,
+            this.purchaseOptions().flatMap((option) => {
+                const { asset, seller } = option.request
+                if (asset.kind !== 'train' || seller.kind !== 'company') return []
+                const evaluation = this.evaluateOffer(option.request)
+                const train = this.session.state.trainInventory.trains.find(
+                    (candidate) => candidate.id === asset.trainId
+                )
+                assertExists(train, 'Train purchase choice requires a train')
+                const source: TrainSource =
+                    evaluation.buyerPlayerId === evaluation.sellerPlayerId ? 'mine' : 'others'
+                return [{ ...option, definitionId: train.definitionId, source }]
+            })
+        )
     )
     /** The prices the chosen company train may change hands at. */
     companyPriceRange = $derived.by(() => {

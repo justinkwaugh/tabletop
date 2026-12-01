@@ -1,4 +1,5 @@
 import type { PhaseTable, TrainDepot, TrainInventory } from '@tabletop/18xx'
+import { facesByPrice } from '../trains/trainOrder.js'
 
 export type PhaseChartDepotState = {
     depot: TrainDepot
@@ -82,13 +83,6 @@ export type TrainRosterRow = {
     faces: ChartTrain[]
     remainingRowSpan: number
     rustRowSpan: number
-}
-
-function facesByPrice(depot: TrainDepot, definitionId: string) {
-    return depot
-        .certificateDefinitions(definitionId)
-        .map((id) => depot.trainDefinition(id))
-        .toSorted((first, second) => first.price - second.price)
 }
 
 export function currentDepotCertificates({

@@ -3,8 +3,10 @@ import {
     finiteCashOwnedBy,
     privateOwningCompany,
     trainsOwnedBy,
-    type SizedCompanyState
+    type SizedCompanyState,
+    type TrainDepot
 } from '@tabletop/18xx'
+import { inDepotOrder } from '../trains/trainOrder.js'
 import type { MoneyFormat } from '../presentation/money.js'
 import { trainsFact } from '../trains/trainsFact.js'
 import type { CardAction } from '../stock/CompanyActionCard.svelte'
@@ -60,10 +62,11 @@ export function companyFinanceFacts(
 export function companyAssetFacts(
     rules: FactRules,
     state: SizedCompanyState,
+    trainDepot: TrainDepot,
     companyId: string,
     companyName: (companyId: string) => string
 ): TitleFact[] {
-    const trains = trainsOwnedBy(state, { kind: 'company', companyId })
+    const trains = inDepotOrder(trainDepot, trainsOwnedBy(state, { kind: 'company', companyId }))
     const privates = state.companies.filter(
         (company) =>
             company.kind === 'private' && privateOwningCompany(state, company.id) === companyId
@@ -97,6 +100,7 @@ export function companyAssetFacts(
 export function companyRoundFacts(
     rules: FactRules,
     state: SizedCompanyState,
+    trainDepot: TrainDepot,
     companyId: string,
     money: MoneyFormat,
     companyName: (companyId: string) => string
@@ -106,7 +110,7 @@ export function companyRoundFacts(
         { label: 'Size', value: String(rules.market.shareCount(state, companyId)) },
         ...(zone ? [zone] : []),
         ...companyFinanceFacts(rules, state, companyId, money),
-        ...companyAssetFacts(rules, state, companyId, companyName)
+        ...companyAssetFacts(rules, state, trainDepot, companyId, companyName)
     ]
 }
 
