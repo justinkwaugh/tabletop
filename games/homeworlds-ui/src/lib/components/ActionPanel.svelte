@@ -120,8 +120,11 @@
         background: rgb(236 230 211 / 0.1);
     }
 
+    /* Room for two lines from the start: the move prompt and a waiting line with long names
+       wrap on a phone, and every game reaches them, so the board never steps down for one. */
     @media (max-width: 639px) {
         .panel {
+            min-height: 2lh;
             font-size: 15px;
             padding: 0 8px;
         }
