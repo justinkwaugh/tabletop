@@ -332,8 +332,7 @@
                             {#each ends as end, index (index)}
                                 {#if end}
                                     {@const seen = onTable(view, end.x, end.y)}
-                                    <circle class="lane-end" cx={seen.x} cy={seen.y} r="2.4"
-                                    ></circle>
+                                    <circle class="lane-end" cx={seen.x} cy={seen.y} r="3"></circle>
                                 {/if}
                             {/each}
                         {/if}

@@ -42,7 +42,6 @@
 :root {
     /* Deep space, as on the box: the pyramids glow on it like the real ones on a dark table. */
     --hw-table: #151320;
-    --hw-table-deep: #0c0b14;
     /* Cards and controls in the box's cream with its navy ink, lifted by a soft shadow. */
     --hw-panel: #f1ebda;
     --hw-panel-edge: rgb(20 20 50 / 0.18);

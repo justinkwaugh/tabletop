@@ -192,10 +192,22 @@
 </div>
 
 <style>
+    /* Fine stars (pre-rendered tiles, scripts/generate-stars.mjs) over faint nebulae, still behind
+       the map as it pans and zooms, on the page and behind the full-screen board alike. */
+    .hw-table,
+    .fullscreen-backdrop {
+        background:
+            url('../images/stars-near.webp') 0 0 / 331px 331px,
+            url('../images/stars-far.webp') 0 0 / 211px 211px,
+            radial-gradient(ellipse 70% 45% at 18% 82%, rgb(122 58 170 / 0.21), transparent 70%),
+            radial-gradient(ellipse 60% 40% at 86% 18%, rgb(46 92 170 / 0.17), transparent 70%),
+            radial-gradient(ellipse 45% 30% at 60% 55%, rgb(190 70 140 / 0.07), transparent 70%),
+            var(--hw-table);
+    }
+
     .hw-table {
         position: relative;
         isolation: isolate;
-        background: var(--hw-table);
         touch-action: manipulation;
         color: var(--hw-table-ink);
     }
@@ -228,7 +240,6 @@
     }
 
     .fullscreen-backdrop {
-        background: var(--hw-table-deep);
         position: fixed;
         inset: 0;
         z-index: -2;
