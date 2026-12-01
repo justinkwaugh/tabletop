@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { CompanyToken, TitlePrompt, TrainBadge } from '@tabletop/18xx-ui'
+    import { CompanyToken, TrainBadge } from '@tabletop/18xx-ui'
     import type { Session1828 } from './session.svelte.js'
     let { session }: { session: Session1828 } = $props()
     const initials = (companyId: string) => session.companyInitials(companyId)
@@ -21,27 +21,6 @@
             : `Pick the ${name} in the ${initials(shell.companyId)} shell to swap`
     }
 </script>
-
-{#if session.cobourgReplacementCompanyId}
-    {@const companyId = session.cobourgReplacementCompanyId}
-    <TitlePrompt
-        text="Replace the C&P station in Peterborough with a {initials(
-            companyId
-        )} station, as this round’s station?"
-    >
-        <span class="choices"
-            ><button
-                class="action-button inline-action"
-                disabled={session.actionsLocked}
-                onclick={() => session.replaceCobourgStation(true)}>Replace</button
-            ><button
-                class="action-button inline-action"
-                disabled={session.actionsLocked}
-                onclick={() => session.replaceCobourgStation(false)}>Leave it blocking</button
-            ></span
-        >
-    </TitlePrompt>
-{/if}
 
 {#if session.shellArrangement}
     {@const arrangement = session.shellArrangement}
@@ -110,13 +89,6 @@
 {/if}
 
 <style>
-    /* A prompt's choices wrap below its question together, never one by one. */
-    .choices {
-        display: inline-flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 6px;
-    }
     .shells {
         display: flex;
         flex-direction: column;

@@ -16,6 +16,7 @@
     import MergerProgress from './MergerProgress.svelte'
     import TitleActions from './TitleActions.svelte'
     import CobourgRun from './CobourgRun.svelte'
+    import CobourgStationChoice from './CobourgStationChoice.svelte'
     import { requireSession1828 } from './session.svelte.js'
     let { gameSession }: { gameSession: GameSession<State1828, HydratedState1828> } = $props()
     const session = $derived(requireSession1828(gameSession))
@@ -61,6 +62,8 @@
             <MohawkExchange {session} />
         {:else if session.cobourgRunning}
             <CobourgRun {session} />
+        {:else if session.cobourgReplacementCompanyId}
+            <CobourgStationChoice {session} companyId={session.cobourgReplacementCompanyId} />
         {:else}
             <TitleActions {session} />
             <OperatingActions {privateOperationDescription} onFocusRoute={focusRoute} {session} />
