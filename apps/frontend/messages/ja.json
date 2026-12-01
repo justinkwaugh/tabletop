@@ -1238,7 +1238,7 @@
     "push_call_vote_title": "{initiator}がゲームの終了を提案しています",
     "push_undo_vote_title": "{initiator}が巻き戻しを依頼しています",
     "push_vote_body": "ゲーム「{game}」で投票してください",
-    "push_undo_vote_declined_title": "{player}が巻き戻しを断りました",
+    "push_undo_vote_declined_title": "{player}が巻き戻しの依頼を断りました",
     "push_undo_vote_declined_body": "ゲーム「{game}」はそのまま続きます",
     "push_took_over_seat_title": "進行中のゲームに参加しました",
     "push_took_over_seat_body": "{formerHolder}の席を「{game}」で引き継ぎました",

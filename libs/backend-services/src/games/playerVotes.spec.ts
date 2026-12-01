@@ -189,14 +189,18 @@ describe('Undo votes', () => {
         expect(host.sentUserNotifications()).toEqual([])
     })
 
-    it('tells nobody when the player who asked withdraws', async () => {
+    it.each([
+        ['withdraws', (host: ReturnType<typeof createHost>) => host.withdraw('p1')],
+        ['declines', (host: ReturnType<typeof createHost>) => host.vote(false, 'p1')]
+    ])('tells nobody when the player who asked %s', async (_, close) => {
         const host = createHost()
         await host.apply(host.step('s1', 'p1'))
         await host.apply(host.step('s2', 'p2'))
         await host.request(0, 'p1')
         vi.mocked(host.notifications.sendNotification).mockClear()
 
-        await host.withdraw('p1')
+        await close(host)
+        expect(host.game.vote).toBeUndefined()
         expect(host.sentUserNotifications()).toEqual([])
     })
 
@@ -404,9 +408,11 @@ describe('Call votes', () => {
         expect(
             host.game.vote?.kind === PlayerVoteKind.Call && host.game.vote.decliningPlayerIds
         ).toEqual(['p2'])
+        vi.mocked(host.notifications.sendNotification).mockClear()
         await host.vote(false, 'p3')
         expect(host.game.vote).toBeUndefined()
         expect(host.state().result).toBeUndefined()
+        expect(host.sentUserNotifications()).toEqual([])
         await host.apply(host.step('s1', 'p1'))
     })
 

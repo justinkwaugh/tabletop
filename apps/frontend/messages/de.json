@@ -1616,7 +1616,7 @@
     "push_call_vote_title": "{initiator} möchte die Partie beenden",
     "push_undo_vote_title": "{initiator} möchte zu einem früheren Stand zurück",
     "push_vote_body": "Stimme in der Partie „{game}“ ab",
-    "push_undo_vote_declined_title": "{player} lehnt die Rücknahme ab",
+    "push_undo_vote_declined_title": "{player} hat deine Bitte abgelehnt, zu einem früheren Stand zurückzukehren",
     "push_undo_vote_declined_body": "Die Partie „{game}“ geht weiter",
     "push_took_over_seat_title": "Du bist einer laufenden Partie beigetreten",
     "push_took_over_seat_body": "Du hast in der Partie „{game}“ den Platz von {formerHolder} übernommen",

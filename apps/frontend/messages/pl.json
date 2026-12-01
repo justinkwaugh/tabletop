@@ -1829,7 +1829,7 @@
     "push_call_vote_title": "{initiator} prosi o zakończenie gry",
     "push_undo_vote_title": "{initiator} prosi o cofnięcie gry",
     "push_vote_body": "Zagłosuj w grze „{game}”",
-    "push_undo_vote_declined_title": "{player} odrzuca cofnięcie gry",
+    "push_undo_vote_declined_title": "{player} odrzuca Twoją prośbę o cofnięcie gry",
     "push_undo_vote_declined_body": "Gra „{game}” toczy się dalej",
     "push_took_over_seat_title": "Dołączasz do trwającej gry",
     "push_took_over_seat_body": "Przejmujesz miejsce gracza {formerHolder} w grze „{game}”",

@@ -1614,7 +1614,7 @@
     "push_call_vote_title": "{initiator} beder om at afslutte spillet",
     "push_undo_vote_title": "{initiator} beder om at fortryde træk",
     "push_vote_body": "Stem i spillet {game}",
-    "push_undo_vote_declined_title": "{player} har afslået at fortryde træk",
+    "push_undo_vote_declined_title": "{player} har afslået din anmodning om at fortryde træk",
     "push_undo_vote_declined_body": "Spillet {game} fortsætter",
     "push_took_over_seat_title": "Du er kommet med i et igangværende spil",
     "push_took_over_seat_body": "Du har overtaget pladsen efter {formerHolder} i {game}",

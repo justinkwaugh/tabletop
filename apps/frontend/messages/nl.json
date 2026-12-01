@@ -1681,7 +1681,7 @@
     "push_call_vote_title": "{initiator} vraagt om het spel te beëindigen",
     "push_undo_vote_title": "{initiator} vraagt om terug te gaan",
     "push_vote_body": "Stem in het spel {game}",
-    "push_undo_vote_declined_title": "{player} wil niet teruggaan",
+    "push_undo_vote_declined_title": "{player} heeft je verzoek afgewezen om terug te gaan naar een eerder moment",
     "push_undo_vote_declined_body": "Het spel {game} gaat verder",
     "push_took_over_seat_title": "Je doet mee aan een lopend spel",
     "push_took_over_seat_body": "Je hebt de plek van {formerHolder} in {game} overgenomen",

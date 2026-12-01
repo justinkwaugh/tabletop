@@ -1779,7 +1779,7 @@
     "push_call_vote_title": "{initiator} demande à arrêter la partie",
     "push_undo_vote_title": "{initiator} demande à revenir en arrière",
     "push_vote_body": "Votez dans la partie {game}",
-    "push_undo_vote_declined_title": "{player} a refusé de revenir en arrière",
+    "push_undo_vote_declined_title": "{player} a refusé votre demande de revenir en arrière",
     "push_undo_vote_declined_body": "La partie {game} continue",
     "push_took_over_seat_title": "Vous rejoignez une partie en cours",
     "push_took_over_seat_body": "Vous remplacez {formerHolder} dans la partie {game}",

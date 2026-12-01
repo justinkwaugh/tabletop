@@ -1699,7 +1699,7 @@
     "push_call_vote_title": "{initiator} asks to end the game",
     "push_undo_vote_title": "{initiator} asks to go back",
     "push_vote_body": "Vote in game {game}",
-    "push_undo_vote_declined_title": "{player} declined to go back",
+    "push_undo_vote_declined_title": "{player} declined your request to go back",
     "push_undo_vote_declined_body": "Play continues in {game}",
     "push_took_over_seat_title": "You've joined a game in progress",
     "push_took_over_seat_body": "You've taken over {formerHolder}'s seat in {game}",

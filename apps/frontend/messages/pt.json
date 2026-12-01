@@ -1772,7 +1772,7 @@
     "push_call_vote_title": "{initiator} pede para encerrar a partida",
     "push_undo_vote_title": "{initiator} pede para voltar atrás",
     "push_vote_body": "Dê o seu voto na partida {game}",
-    "push_undo_vote_declined_title": "{player} recusou voltar atrás",
+    "push_undo_vote_declined_title": "{player} recusou o seu pedido para voltar atrás",
     "push_undo_vote_declined_body": "A partida {game} continua",
     "push_took_over_seat_title": "Entrou numa partida em curso",
     "push_took_over_seat_body": "O lugar de {formerHolder} na partida {game} agora é seu",

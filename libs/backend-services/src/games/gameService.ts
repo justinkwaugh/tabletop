@@ -2220,7 +2220,10 @@ export class GameService {
         const player = this.findVotingPlayer({ user, game })
         if (game.vote?.kind !== PlayerVoteKind.Call) {
             const [updatedGame, closedVote] = await this.closeVote(game, voteId)
-            if (closedVote && closedVote.initiatorPlayerId !== player.id) {
+            if (
+                closedVote?.kind === PlayerVoteKind.Undo &&
+                closedVote.initiatorPlayerId !== player.id
+            ) {
                 await this.notifyUndoVoteDeclined(updatedGame, closedVote, player)
             }
             return updatedGame
@@ -2484,7 +2487,6 @@ export class GameService {
         }
     }
 
-    /** Closes the vote if it is still open, and returns the vote this request closed. */
     private async closeVote(game: Game, voteId: string): Promise<[Game, PlayerVote | undefined]> {
         let openVote: PlayerVote | undefined
         const [updatedGame, updatedFields] = await this.gameStore.updateGame({
@@ -3346,7 +3348,8 @@ export class GameService {
         decliner: Player
     ): Promise<void> {
         const initiator = this.findPlayerByPlayerId(game, vote.initiatorPlayerId)
-        if (!initiator?.userId) {
+        assertExists(initiator, 'Vote initiator is not a player')
+        if (!initiator.userId) {
             return
         }
         const notification: UndoVoteDeclinedNotification = {
