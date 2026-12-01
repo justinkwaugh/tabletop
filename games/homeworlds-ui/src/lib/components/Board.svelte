@@ -369,6 +369,15 @@
                 {/each}
             </g>
 
+            {#if animator.trail}
+                <!-- Sparks thrown across the table where a travelling ship lifts off, under the pieces. -->
+                <g class="sparks" {@attach animator.sparksAt} opacity="0">
+                    <polygon class="flash"></polygon>
+                    <path class="glow"></path>
+                    <path class="spark"></path>
+                </g>
+            {/if}
+
             <!-- Marks on the table round the pieces that can be chosen. -->
             <g class="marks">
                 {#each layout.systems as system (system.id)}
@@ -619,6 +628,29 @@
     .net,
     .trail {
         pointer-events: none;
+    }
+
+    .sparks {
+        pointer-events: none;
+    }
+
+    .sparks .flash {
+        fill: #ffe680;
+    }
+
+    .sparks .glow {
+        fill: none;
+        stroke: #ffd52a;
+        stroke-width: 6;
+        stroke-opacity: 0.4;
+        stroke-linecap: round;
+    }
+
+    .sparks .spark {
+        fill: none;
+        stroke: #fff6c8;
+        stroke-width: 2.2;
+        stroke-linecap: round;
     }
 
     .trail .glow {
