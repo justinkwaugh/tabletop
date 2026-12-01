@@ -33,11 +33,16 @@
 
     // Still pieces far first; pieces in flight over everything, the Bank's counts too, so they pass
     // over what they cross.
-    const stillPieces: DrawnPiece[] = $derived(
-        drawOrder(
-            [...animator.pieces.values()].filter((drawn) => !animator.flying.has(drawn.piece))
+    // A piece come down from flight takes its place in the order where it lands.
+    const stillPieces: DrawnPiece[] = $derived.by(() => {
+        const still = [...animator.pieces.values()].filter(
+            (drawn) => !animator.flying.has(drawn.piece)
         )
-    )
+        const drawn = new Map(still.map((piece) => [piece.piece, piece]))
+        return drawOrder(still.map((piece) => animator.landed.get(piece.piece) ?? piece)).map(
+            (piece) => drawn.get(piece.piece)!
+        )
+    })
     const flyingPieces: DrawnPiece[] = $derived(
         drawOrder([...animator.pieces.values()].filter((drawn) => animator.flying.has(drawn.piece)))
     )
@@ -60,7 +65,7 @@
                 const count = all.filter(
                     (drawn) =>
                         here(drawn) &&
-                        (animator.flying.has(drawn.piece)
+                        (animator.flying.has(drawn.piece) || animator.landed.has(drawn.piece)
                             ? animator.leavingBank.has(drawn.piece) ||
                               animator.reachedBank.has(drawn.piece)
                             : drawn.role === 'bank')
@@ -84,7 +89,12 @@
             { x: number; y: number; size: PyramidSize; color: PyramidColor; count: number }
         >()
         for (const drawn of pieces) {
-            if (drawn.role !== 'star' || animator.flying.has(drawn.piece)) continue
+            if (
+                drawn.role !== 'star' ||
+                animator.flying.has(drawn.piece) ||
+                animator.landed.has(drawn.piece)
+            )
+                continue
             const key = `${drawn.x},${drawn.y},${drawn.size}`
             const stack = stacks.get(key)
             if (stack) stack.count += 1

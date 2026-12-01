@@ -76,6 +76,9 @@ const RIPPLE = { duration: HOP.duration, grow: 1.9, opacity: 0.5 }
 // A catastrophe goes off as two shockwaves in its colour, the second just after the first, and
 // flings its pieces off to the Bank; `lead` is how long they tremble first.
 const BLAST = { duration: 0.5 * TEMPO, radius: 120, lead: 0.38 * TEMPO, second: 0.08 * TEMPO }
+// A piece comes down into the board's order, far pieces first, this far through its flight, so
+// what stands nearer covers it as it settles rather than once the whole move is over.
+const DOWN_AMONG = 0.85
 // The next kind of piece sets off as the last one touches down.
 const CUE = 0.92
 // In a trade the new ship sets off from the Bank this far through the old ship's flight to it.
@@ -176,6 +179,9 @@ export class BoardAnimator implements MoveInterrupter {
         void this.session.gameState
         return new Set<number>()
     })
+    // Pieces come down from flight where they land, drawn in order by that spot until the move
+    // is over.
+    landed: ReadonlyMap<number, DrawnPiece> = $state(new Map())
     // Whether a move is playing: the counts on stacks in systems step aside until it lands.
     moving = $state(false)
     // The pieces in flight still to lift off the Bank, and those landed in it, while a move plays:
@@ -196,6 +202,10 @@ export class BoardAnimator implements MoveInterrupter {
     private sparksNode: SVGGElement | undefined
 
     private readonly parts = new Map<number, Parts>()
+    // While a move plays, how to draw each piece it moves, for a piece drawn anew as it comes down
+    // from flight, and the nodes to put back at rest when it is over.
+    private readonly rewrites = new Map<number, () => void>()
+    private touched: SVGElement[] | undefined
     private readonly systemParts = new Map<number, SystemParts>()
     private readonly rippleNodes = new Map<number, SVGEllipseElement>()
     private readonly laneNodes = new Map<string, SVGGElement>()
@@ -240,6 +250,11 @@ export class BoardAnimator implements MoveInterrupter {
             if (kind === 'body' && node instanceof SVGGElement) own.body = node
             if (kind === 'shadow') own.shadow = node
             this.parts.set(piece, own)
+            const rewrite = this.rewrites.get(piece)
+            if (rewrite) {
+                this.touched?.push(node)
+                rewrite()
+            }
             return () => {
                 const current = this.parts.get(piece)
                 if (current?.[kind] !== node) return
@@ -540,6 +555,7 @@ export class BoardAnimator implements MoveInterrupter {
         this.flying = new Set(
             tracks.filter((track) => track.kind !== undefined).map((track) => track.piece)
         )
+        this.landed = new Map()
         this.moving = !quick
         this.ripples = ripples
         this.beam = seizer !== undefined
@@ -579,6 +595,8 @@ export class BoardAnimator implements MoveInterrupter {
         animationContext.actionTimeline.add(timeline, wait)
         this.timeline = timeline
         const touchedPieces: SVGElement[] = []
+        this.touched = touchedPieces
+        this.rewrites.clear()
         const touchedSystems: SVGElement[] = []
         const touchedLanes: SVGGElement[] = []
         // Nodes given a passing inline style: the ring a tapped move is bound for.
@@ -616,6 +634,9 @@ export class BoardAnimator implements MoveInterrupter {
             this.layout = endLayout
             this.pieces = after
             this.flying = new Set()
+            this.landed = new Map()
+            this.rewrites.clear()
+            this.touched = undefined
             this.leavingBank = new Set()
             this.reachedBank = new Set()
             this.moving = false
@@ -809,7 +830,7 @@ export class BoardAnimator implements MoveInterrupter {
             const flight = flights.get(track.piece)
             const motion = this.pieceMotion(
                 view,
-                parts,
+                track.piece,
                 track.spots,
                 flight?.arc ?? 0,
                 quick,
@@ -855,6 +876,18 @@ export class BoardAnimator implements MoveInterrupter {
                         },
                         undefined,
                         flight.start + flight.duration / 2
+                    )
+                }
+                if (!quick) {
+                    timeline.call(
+                        () => {
+                            const flying = new Set(this.flying)
+                            flying.delete(track.piece)
+                            this.flying = flying
+                            this.landed = new Map([...this.landed, [track.piece, goes]])
+                        },
+                        undefined,
+                        flight.start + flight.duration * DOWN_AMONG
                     )
                 }
                 if (start.role === 'bank') {
@@ -1475,7 +1508,7 @@ export class BoardAnimator implements MoveInterrupter {
     // so a seek leaves it right.
     private pieceMotion(
         view: BoardView,
-        parts: Parts,
+        piece: number,
         spots: Spots,
         arc: number,
         quick: boolean,
@@ -1483,9 +1516,10 @@ export class BoardAnimator implements MoveInterrupter {
     ) {
         const seen = spots.map((spot) => onTable(view, spot.x, spot.y))
         const lifts = spots.map(liftOf)
-        const { body, shadow } = parts
         const state = { g1: 0, f: 0, g3: 0, hop: 0, hover: 0, shake: 0, drawnLift: lifts[0]! }
         const write = () => {
+            // The piece's nodes as drawn now: it is drawn anew as it comes down from flight.
+            const { body, shadow } = this.parts.get(piece) ?? {}
             const [p0, p1, p2, p3] = seen as [Point, Point, Point, Point]
             const along = quick ? state.f : softly(state.f)
             // A doomed piece trembles harder and harder until it is flung away.
@@ -1523,6 +1557,7 @@ export class BoardAnimator implements MoveInterrupter {
             }
         }
         const motion = this.progress(state, write)
+        this.rewrites.set(piece, write)
         return Object.assign(motion, { write })
     }
 
