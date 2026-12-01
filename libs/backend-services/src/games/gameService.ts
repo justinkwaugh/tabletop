@@ -35,6 +35,7 @@ import {
     PlayerVoteOutcome,
     playerVoteOutcome,
     PlayerVoteRequestedNotification,
+    UndoVoteDeclinedNotification,
     TookOverSeatNotification,
     LostSeatNotification,
     isActiveNamedAccount,
@@ -2218,7 +2219,11 @@ export class GameService {
         const game = await this.requireGame(gameId)
         const player = this.findVotingPlayer({ user, game })
         if (game.vote?.kind !== PlayerVoteKind.Call) {
-            return this.closeVote(game, voteId)
+            const [updatedGame, closedVote] = await this.closeVote(game, voteId)
+            if (closedVote && closedVote.initiatorPlayerId !== player.id) {
+                await this.notifyUndoVoteDeclined(updatedGame, closedVote, player)
+            }
+            return updatedGame
         }
         const [updatedGame, updatedFields] = await this.gameStore.updateGame({
             game,
@@ -2266,7 +2271,8 @@ export class GameService {
                 reason: 'only the player who asked can withdraw it'
             })
         }
-        return this.closeVote(game, voteId)
+        const [updatedGame] = await this.closeVote(game, voteId)
+        return updatedGame
     }
 
     @Retryable({
@@ -2297,7 +2303,8 @@ export class GameService {
             plan = this.planUndo({ definition, game, undoWindow, actionId: vote.targetActionId })
         } catch (error) {
             if (error instanceof DisallowedUndoError) {
-                return this.closeVote(game, vote.id)
+                const [updatedGame] = await this.closeVote(game, vote.id)
+                return updatedGame
             }
             throw error
         }
@@ -2477,19 +2484,24 @@ export class GameService {
         }
     }
 
-    private async closeVote(game: Game, voteId: string): Promise<Game> {
+    /** Closes the vote if it is still open, and returns the vote this request closed. */
+    private async closeVote(game: Game, voteId: string): Promise<[Game, PlayerVote | undefined]> {
+        let openVote: PlayerVote | undefined
         const [updatedGame, updatedFields] = await this.gameStore.updateGame({
             game,
             fields: { vote: undefined },
-            validator: (existingGame) =>
-                existingGame.vote?.id === voteId
+            validator: (existingGame) => {
+                openVote = existingGame.vote
+                return openVote?.id === voteId
                     ? UpdateValidationResult.Proceed
                     : UpdateValidationResult.Cancel
+            }
         })
-        if (updatedFields.length > 0) {
-            await this.notifyGamePlayers(GameNotificationAction.Update, { game: updatedGame })
+        if (updatedFields.length === 0) {
+            return [updatedGame, undefined]
         }
-        return updatedGame
+        await this.notifyGamePlayers(GameNotificationAction.Update, { game: updatedGame })
+        return [updatedGame, openVote]
     }
 
     private async requireGame(gameId: string): Promise<Game> {
@@ -3326,6 +3338,28 @@ export class GameService {
             }
             await this.notifyUser(notification)
         }
+    }
+
+    private async notifyUndoVoteDeclined(
+        game: Game,
+        vote: PlayerVote,
+        decliner: Player
+    ): Promise<void> {
+        const initiator = this.findPlayerByPlayerId(game, vote.initiatorPlayerId)
+        if (!initiator?.userId) {
+            return
+        }
+        const notification: UndoVoteDeclinedNotification = {
+            id: nanoid(),
+            type: NotificationCategory.User,
+            action: UserNotificationAction.UndoVoteDeclined,
+            data: {
+                user: { id: initiator.userId },
+                game: this.notificationGame(game),
+                decliner: { id: decliner.id, name: decliner.name }
+            }
+        }
+        await this.notifyUser(notification)
     }
 
     private async notifySeatHolders(

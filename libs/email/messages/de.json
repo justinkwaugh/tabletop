@@ -237,6 +237,8 @@
     "notification_call_vote_heading": "{player} bittet alle, die Partie zu beenden",
     "notification_undo_vote_summary": "{player} möchte in der Partie {game} zu einem früheren Stand zurück",
     "notification_undo_vote_heading": "{player} bittet alle, zu einem früheren Stand zurückzukehren",
+    "notification_undo_vote_declined_summary": "{player} hat deine Bitte abgelehnt, in der Partie {game} zu einem früheren Stand zurückzukehren",
+    "notification_undo_vote_declined_heading": "{player} hat deine Bitte abgelehnt, zu einem früheren Stand zurückzukehren",
     "notification_vote_button": "Abstimmen",
     "notification_took_over_seat_summary": "Du hast in der Partie {game} den Platz von {player} übernommen",
     "notification_took_over_seat_heading": "Ein Administrator hat dir den Platz von {player} gegeben",

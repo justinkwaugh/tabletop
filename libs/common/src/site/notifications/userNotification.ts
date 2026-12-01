@@ -12,6 +12,7 @@ export enum UserNotificationAction {
     GameStarted = 'gameStarted',
     IsYourTurn = 'isYourTurn',
     PlayerVoteRequested = 'playerVoteRequested',
+    UndoVoteDeclined = 'undoVoteDeclined',
     TookOverSeat = 'tookOverSeat',
     LostSeat = 'lostSeat',
     GameStartable = 'gameStartable',
@@ -113,6 +114,22 @@ export const PlayerVoteRequestedNotification = Type.Evaluate(
     ])
 )
 
+export type UndoVoteDeclinedNotification = Type.Static<typeof UndoVoteDeclinedNotification>
+export const UndoVoteDeclinedNotification = Type.Evaluate(
+    Type.Intersect([
+        Type.Omit(Notification, ['type', 'action', 'data']),
+        Type.Object({
+            type: Type.Literal(NotificationCategory.User),
+            action: Type.Literal(UserNotificationAction.UndoVoteDeclined),
+            data: Type.Object({
+                user: Type.Pick(User, ['id']),
+                game: Type.Pick(Game, ['id', 'typeId', 'name']),
+                decliner: Type.Pick(Player, ['id', 'name'])
+            })
+        })
+    ])
+)
+
 export type TookOverSeatNotification = Type.Static<typeof TookOverSeatNotification>
 export const TookOverSeatNotification = Type.Evaluate(
     Type.Intersect([
@@ -196,6 +213,7 @@ export type UserNotification =
     | GameStartedNotification
     | IsYourTurnNotification
     | PlayerVoteRequestedNotification
+    | UndoVoteDeclinedNotification
     | TookOverSeatNotification
     | LostSeatNotification
     | GameStartableNotification

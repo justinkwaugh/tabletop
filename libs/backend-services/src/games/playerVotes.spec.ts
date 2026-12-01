@@ -166,6 +166,40 @@ describe('Undo votes', () => {
         expect(host.summary()).toEqual(['0:s1', '1:s2'])
     })
 
+    it('tells the player who asked when their undo request is declined', async () => {
+        const host = createHost()
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.step('s2', 'p2'))
+        await host.request(0, 'p1')
+        vi.mocked(host.notifications.sendNotification).mockClear()
+
+        await host.vote(false, 'p3')
+        expect(host.sentUserNotifications()).toEqual([
+            expect.objectContaining({
+                action: UserNotificationAction.UndoVoteDeclined,
+                data: expect.objectContaining({
+                    user: { id: 'p1' },
+                    decliner: { id: 'p3', name: 'p3' }
+                })
+            })
+        ])
+
+        vi.mocked(host.notifications.sendNotification).mockClear()
+        await host.vote(false, 'p2')
+        expect(host.sentUserNotifications()).toEqual([])
+    })
+
+    it('tells nobody when the player who asked withdraws', async () => {
+        const host = createHost()
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.step('s2', 'p2'))
+        await host.request(0, 'p1')
+        vi.mocked(host.notifications.sendNotification).mockClear()
+
+        await host.withdraw('p1')
+        expect(host.sentUserNotifications()).toEqual([])
+    })
+
     it('lets only the player who asked withdraw the vote', async () => {
         const host = createHost()
         await host.apply(host.step('s1', 'p1'))

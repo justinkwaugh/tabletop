@@ -1727,6 +1727,8 @@
     "push_call_vote_title": "{initiator} chiede di chiudere la partita",
     "push_undo_vote_title": "{initiator} chiede di tornare indietro",
     "push_vote_body": "Vota nella partita {game}",
+    "push_undo_vote_declined_title": "{player} ha rifiutato di tornare indietro",
+    "push_undo_vote_declined_body": "La partita {game} continua",
     "push_took_over_seat_title": "Ora fai parte di una partita in corso",
     "push_took_over_seat_body": "Hai preso il posto di {formerHolder} nella partita {game}",
     "push_lost_seat_title": "Il tuo posto è passato a un altro giocatore",

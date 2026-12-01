@@ -255,6 +255,8 @@
     "notification_call_vote_heading": "{player} demande à tout le monde d’arrêter la partie",
     "notification_undo_vote_summary": "{player} demande à revenir en arrière dans la partie {game}",
     "notification_undo_vote_heading": "{player} demande à tout le monde de revenir en arrière",
+    "notification_undo_vote_declined_summary": "{player} a refusé votre demande de revenir en arrière dans la partie {game}",
+    "notification_undo_vote_declined_heading": "{player} a refusé votre demande de revenir en arrière",
     "notification_vote_button": "Voter",
     "notification_took_over_seat_summary": "Vous remplacez {player} dans la partie {game}",
     "notification_took_over_seat_heading": "Un administrateur vous a attribué la place qu’occupait {player}",

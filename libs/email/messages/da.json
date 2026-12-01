@@ -237,6 +237,8 @@
     "notification_call_vote_heading": "{player} beder alle om at afslutte spillet",
     "notification_undo_vote_summary": "{player} beder om at fortryde træk i {game}",
     "notification_undo_vote_heading": "{player} beder alle om at fortryde træk",
+    "notification_undo_vote_declined_summary": "{player} har afslået din anmodning om at fortryde træk i {game}",
+    "notification_undo_vote_declined_heading": "{player} har afslået din anmodning om at fortryde træk",
     "notification_vote_button": "Stem",
     "notification_took_over_seat_summary": "Du har overtaget pladsen efter {player} i {game}",
     "notification_took_over_seat_heading": "En administrator har givet dig pladsen efter {player}",

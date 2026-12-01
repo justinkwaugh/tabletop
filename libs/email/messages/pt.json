@@ -264,6 +264,8 @@
     "notification_call_vote_heading": "{player} pede a todos para encerrar a partida",
     "notification_undo_vote_summary": "{player} pede para voltar atrás na partida {game}",
     "notification_undo_vote_heading": "{player} pede a todos para voltar atrás",
+    "notification_undo_vote_declined_summary": "{player} recusou o seu pedido para voltar atrás na partida {game}",
+    "notification_undo_vote_declined_heading": "{player} recusou o seu pedido para voltar atrás",
     "notification_vote_button": "Votar",
     "notification_took_over_seat_summary": "O lugar de {player} na partida {game} agora é seu",
     "notification_took_over_seat_heading": "O lugar de {player} agora é seu, por decisão de um administrador",

@@ -257,6 +257,8 @@
     "notification_call_vote_heading": "{player} asks everyone to end the game",
     "notification_undo_vote_summary": "{player} asks to go back in {game}",
     "notification_undo_vote_heading": "{player} asks everyone to go back",
+    "notification_undo_vote_declined_summary": "{player} declined your request to go back in {game}",
+    "notification_undo_vote_declined_heading": "{player} declined your request to go back",
     "notification_vote_button": "Vote",
     "notification_took_over_seat_summary": "You've taken over {player}'s seat in {game}",
     "notification_took_over_seat_heading": "An administrator gave you {player}'s seat",

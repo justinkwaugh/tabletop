@@ -262,6 +262,8 @@
     "notification_call_vote_heading": "{player} prosi wszystkich o zakończenie gry",
     "notification_undo_vote_summary": "{player} prosi o cofnięcie gry: {game}",
     "notification_undo_vote_heading": "{player} prosi wszystkich o cofnięcie gry",
+    "notification_undo_vote_declined_summary": "{player} odrzuca Twoją prośbę o cofnięcie gry: {game}",
+    "notification_undo_vote_declined_heading": "{player} odrzuca Twoją prośbę o cofnięcie gry",
     "notification_vote_button": "Zagłosuj",
     "notification_took_over_seat_summary": "Przejmujesz miejsce gracza {player} w grze: {game}",
     "notification_took_over_seat_heading": "Administrator przydzielił Ci miejsce gracza {player}",

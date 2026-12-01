@@ -246,6 +246,8 @@
     "notification_call_vote_heading": "{player} frågar alla om partiet ska avslutas",
     "notification_undo_vote_summary": "{player} vill ångra drag i {game}",
     "notification_undo_vote_heading": "{player} ber alla om att få ångra drag",
+    "notification_undo_vote_declined_summary": "{player} har nekat din begäran om att ångra drag i {game}",
+    "notification_undo_vote_declined_heading": "{player} har nekat din begäran om att ångra drag",
     "notification_vote_button": "Rösta",
     "notification_took_over_seat_summary": "Du har tagit över platsen efter {player} i {game}",
     "notification_took_over_seat_heading": "En administratör har gett dig platsen efter {player}",

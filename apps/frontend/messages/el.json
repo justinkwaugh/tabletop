@@ -1781,6 +1781,8 @@
     "push_call_vote_title": "{initiator} ζητά να λήξει το παιχνίδι",
     "push_undo_vote_title": "{initiator} ζητά αναίρεση",
     "push_vote_body": "Ψήφισε στο παιχνίδι «{game}»",
+    "push_undo_vote_declined_title": "{player} απέρριψε την αναίρεση",
+    "push_undo_vote_declined_body": "Το παιχνίδι «{game}» συνεχίζεται",
     "push_took_over_seat_title": "Συμμετέχεις σε παιχνίδι σε εξέλιξη",
     "push_took_over_seat_body": "Πήρες τη θέση του παίκτη {formerHolder} στο παιχνίδι «{game}»",
     "push_lost_seat_title": "Η θέση σου δόθηκε σε άλλον παίκτη",

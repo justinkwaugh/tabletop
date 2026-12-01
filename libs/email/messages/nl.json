@@ -246,6 +246,8 @@
     "notification_call_vote_heading": "{player} vraagt iedereen om het spel te beëindigen",
     "notification_undo_vote_summary": "{player} vraagt om in {game} terug te gaan naar een eerder moment",
     "notification_undo_vote_heading": "{player} vraagt iedereen om terug te gaan naar een eerder moment",
+    "notification_undo_vote_declined_summary": "{player} heeft je verzoek afgewezen om in {game} terug te gaan naar een eerder moment",
+    "notification_undo_vote_declined_heading": "{player} heeft je verzoek afgewezen om terug te gaan naar een eerder moment",
     "notification_vote_button": "Stemmen",
     "notification_took_over_seat_summary": "Je hebt de plek van {player} in {game} overgenomen",
     "notification_took_over_seat_heading": "Een beheerder heeft je de plek van {player} gegeven",

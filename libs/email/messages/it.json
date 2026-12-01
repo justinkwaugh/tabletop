@@ -246,6 +246,8 @@
     "notification_call_vote_heading": "{player} chiede a tutti di chiudere la partita",
     "notification_undo_vote_summary": "{player} chiede di tornare indietro nella partita {game}",
     "notification_undo_vote_heading": "{player} chiede a tutti di tornare indietro",
+    "notification_undo_vote_declined_summary": "{player} ha rifiutato la tua richiesta di tornare indietro nella partita {game}",
+    "notification_undo_vote_declined_heading": "{player} ha rifiutato la tua richiesta di tornare indietro",
     "notification_vote_button": "Vota",
     "notification_took_over_seat_summary": "Hai preso il posto di {player} nella partita {game}",
     "notification_took_over_seat_heading": "Un amministratore ti ha assegnato il posto di {player}",

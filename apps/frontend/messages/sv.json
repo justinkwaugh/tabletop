@@ -1575,6 +1575,8 @@
     "push_call_vote_title": "{initiator} vill avsluta partiet",
     "push_undo_vote_title": "{initiator} vill ångra drag",
     "push_vote_body": "Rösta i partiet {game}",
+    "push_undo_vote_declined_title": "{player} vill inte ångra drag",
+    "push_undo_vote_declined_body": "Partiet {game} fortsätter",
     "push_took_over_seat_title": "Du är med i ett pågående parti",
     "push_took_over_seat_body": "Du har tagit över platsen efter {formerHolder} i {game}",
     "push_lost_seat_title": "En annan spelare har fått din plats",

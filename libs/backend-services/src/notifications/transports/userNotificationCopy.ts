@@ -92,6 +92,15 @@ export function userNotificationCopy(
                 buttonLabel: m.notification_vote_button({}, options)
             }
         }
+        case UserNotificationAction.UndoVoteDeclined: {
+            const player = format.person(notification.data.decliner.name)
+            return {
+                summary: m.notification_undo_vote_declined_summary({ player, game }, options),
+                heading: m.notification_undo_vote_declined_heading({ player }, options),
+                path,
+                buttonLabel: m.notification_open_game_button({}, options)
+            }
+        }
         case UserNotificationAction.TookOverSeat: {
             const player = format.person(notification.data.formerHolder.name)
             return {
@@ -134,6 +143,7 @@ function userNotificationPath(notification: UserNotification): string {
         case UserNotificationAction.IsYourTurn:
         case UserNotificationAction.GameStarted:
         case UserNotificationAction.PlayerVoteRequested:
+        case UserNotificationAction.UndoVoteDeclined:
         case UserNotificationAction.TookOverSeat:
             return `/game/${notification.data.game.id}`
         case UserNotificationAction.WasInvited:

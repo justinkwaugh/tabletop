@@ -264,6 +264,8 @@
     "notification_call_vote_heading": "{player} ζητά από όλους να λήξει το παιχνίδι",
     "notification_undo_vote_summary": "{player} ζητά αναίρεση στο παιχνίδι «{game}»",
     "notification_undo_vote_heading": "{player} ζητά από όλους αναίρεση",
+    "notification_undo_vote_declined_summary": "{player} απέρριψε το αίτημά σου για αναίρεση στο παιχνίδι «{game}»",
+    "notification_undo_vote_declined_heading": "{player} απέρριψε το αίτημά σου για αναίρεση",
     "notification_vote_button": "Ψήφισε",
     "notification_took_over_seat_summary": "Πήρες τη θέση του παίκτη {player} στο παιχνίδι «{game}»",
     "notification_took_over_seat_heading": "Ένας διαχειριστής σού έδωσε τη θέση του παίκτη {player}",

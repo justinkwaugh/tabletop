@@ -1793,6 +1793,8 @@
     "push_call_vote_title": "{initiator} propone terminar la partida",
     "push_undo_vote_title": "{initiator} propone deshacer jugadas",
     "push_vote_body": "Vota en la partida {game}",
+    "push_undo_vote_declined_title": "{player} ha rechazado deshacer jugadas",
+    "push_undo_vote_declined_body": "La partida {game} continúa",
     "push_took_over_seat_title": "Te has unido a una partida en curso",
     "push_took_over_seat_body": "Has ocupado el asiento de {formerHolder} en {game}",
     "push_lost_seat_title": "Han dado tu asiento a otro jugador",

@@ -1239,6 +1239,8 @@
     "push_call_vote_title": "{initiator} a játszma befejezését kéri",
     "push_undo_vote_title": "{initiator} visszavonást kér",
     "push_vote_body": "Szavazz ebben a játszmában: {game}",
+    "push_undo_vote_declined_title": "{player} elutasította a visszavonást",
+    "push_undo_vote_declined_body": "A játszma folytatódik: {game}",
     "push_took_over_seat_title": "Csatlakoztál egy folyamatban lévő játszmához",
     "push_took_over_seat_body": "Átvetted {formerHolder} helyét: {game}",
     "push_lost_seat_title": "A helyedet egy másik játékos kapta meg",

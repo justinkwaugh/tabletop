@@ -246,6 +246,8 @@
     "notification_call_vote_heading": "{player} propone a todos terminar la partida",
     "notification_undo_vote_summary": "{player} propone deshacer jugadas en {game}",
     "notification_undo_vote_heading": "{player} propone a todos deshacer jugadas",
+    "notification_undo_vote_declined_summary": "{player} ha rechazado tu propuesta de deshacer jugadas en {game}",
+    "notification_undo_vote_declined_heading": "{player} ha rechazado tu propuesta de deshacer jugadas",
     "notification_vote_button": "Votar",
     "notification_took_over_seat_summary": "Has ocupado el asiento de {player} en {game}",
     "notification_took_over_seat_heading": "Un administrador te ha dado el asiento de {player}",
