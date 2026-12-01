@@ -267,22 +267,38 @@ fn exhaustive_oracle(p: &Value, edges: &[(usize, usize)]) -> i64 {
     let mut candidates = vec![];
     for train in p["trains"].as_array().unwrap() {
         let mut choices = vec![(0, 0u64, 0usize, 0u64)];
+        let ends_at =
+            |n: usize| stops[n]["endpoint"] != false && train["ends"][n].as_bool() != Some(false);
         for path in &paths {
-            if !path.iter().any(|&n| stops[n]["token"] == true)
+            // A train that calls only at its route's ends passes every stop between.
+            let called: Vec<usize> = if train["ends_only"] == true {
+                vec![path[0], path[path.len() - 1]]
+            } else {
+                path.clone()
+            };
+            let token_stops = if train["ends_only"] == true {
+                &called
+            } else {
+                path
+            };
+            if !token_stops.iter().any(|&n| stops[n]["token"] == true)
                 || path.iter().any(|&n| stops[n]["allowed"] == false)
-                || stops[path[0]]["endpoint"] == false
-                || stops[*path.last().unwrap()]["endpoint"] == false
+                || !ends_at(path[0])
+                || !ends_at(path[path.len() - 1])
                 || path[1..path.len() - 1]
                     .iter()
                     .any(|&n| stops[n]["blocked"] == true)
-                || path
+                || called
                     .iter()
                     .map(|&n| train["visit_costs"][n].as_u64().unwrap())
                     .sum::<u64>()
                     > train["distance"].as_u64().unwrap()
                 || train["major_limit"].as_u64().is_some_and(|limit| {
-                    path.iter().filter(|&&n| stops[n]["town"] != true).count() as u64 > limit
+                    called.iter().filter(|&&n| stops[n]["town"] != true).count() as u64 > limit
                 })
+                || train["required_stops"]
+                    .as_array()
+                    .is_some_and(|required| !called.iter().any(|&n| required[n] == true))
             {
                 continue;
             }
@@ -317,7 +333,9 @@ fn exhaustive_oracle(p: &Value, edges: &[(usize, usize)]) -> i64 {
             };
             // The paying limit chooses among the counted stops; uncounted ones always pay.
             let uncounted = |node: usize| train["uncounted"][node].as_bool() == Some(true);
-            let counted: Vec<usize> = (0..path.len()).filter(|&i| !uncounted(path[i])).collect();
+            let counted: Vec<usize> = (0..called.len())
+                .filter(|&i| !uncounted(called[i]))
+                .collect();
             let paying_count = train["paying_stop_limit"]
                 .as_u64()
                 .map_or(counted.len(), |n| n as usize)
@@ -331,7 +349,7 @@ fn exhaustive_oracle(p: &Value, edges: &[(usize, usize)]) -> i64 {
                             .position(|&at| at == index)
                             .is_some_and(|k| bits & (1 << k) != 0)
                     };
-                    let paid: Vec<_> = path
+                    let paid: Vec<_> = called
                         .iter()
                         .enumerate()
                         .filter(|&(index, &node)| uncounted(node) || chosen(index))
@@ -2561,4 +2579,177 @@ fn a_route_does_not_enter_a_hex_it_has_left() {
     p["arcs"][2]["hex"] = json!(1);
     p["arcs"][3]["hex"] = json!(1);
     assert_eq!(solve(&p)["revenue"], 60);
+}
+
+/// A line of stops, as 1848's 2E runs: the company's station (0, £40), a city (1, £10), a
+/// second station (2, £20) and Alice Springs (3, £60), an offboard. Train 0 calls only at its
+/// ends, which are the stations and Alice Springs, and must call at Alice Springs; train 1 is
+/// a 2-train.
+fn ghan_line() -> Value {
+    let mut p = graph(4, &[(0, 1), (1, 2), (2, 3)], &[2, 2]);
+    for (stop, token) in [(0, true), (1, false), (2, true), (3, false)] {
+        p["stops"][stop]["token"] = json!(token);
+    }
+    p["stops"][3]["blocked"] = json!(true);
+    for train in p["trains"].as_array_mut().unwrap() {
+        train["revenues"] = json!([40, 10, 20, 60]);
+    }
+    p["trains"][0]["ends_only"] = json!(true);
+    p["trains"][0]["ends"] = json!([true, false, true, true]);
+    p["trains"][0]["required_stops"] = json!([false, false, false, true]);
+    p
+}
+
+/// The problem with the track the routes run on closed.
+fn closing(p: &Value, routes: &Value) -> Value {
+    let used: Vec<u64> = routes
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|route| route["connections"].as_array().unwrap().clone())
+        .flat_map(|connection| connection["paths"].as_array().unwrap().clone())
+        .map(|path| path.as_u64().unwrap())
+        .collect();
+    let mut closed = p.clone();
+    for arc in closed["arcs"].as_array_mut().unwrap() {
+        if used.contains(&arc["path"].as_u64().unwrap()) {
+            arc["from"] = Value::Null;
+            arc["to"] = Value::Null;
+        }
+    }
+    closed
+}
+
+fn alone(p: &Value, train: usize) -> Value {
+    let mut lone = p.clone();
+    lone["trains"] = json!([p["trains"][train].clone()]);
+    lone
+}
+
+#[test]
+fn an_ends_only_train_is_routed_with_the_others_to_their_joint_best() {
+    let p = ghan_line();
+    let joint = solve(&p);
+    assert_eq!(joint["revenue"], 130);
+    assert_eq!(
+        joint["revenue"],
+        exhaustive_oracle(&p, &[(0, 1), (1, 2), (2, 3)])
+    );
+    let ghan = joint["routes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|route| route["train"] == 0)
+        .unwrap();
+    assert_eq!(
+        ghan["connections"],
+        json!([{ "from": 2, "to": 3, "paths": [2] }])
+    );
+    // Each best alone, the other routed beside it, earns less: the 2E's best runs over all the
+    // track, and the 2-train's best takes Alice Springs.
+    let ghan_first = solve(&alone(&p, 0));
+    let beside_ghan = solve(&closing(&alone(&p, 1), &ghan_first["routes"]));
+    assert_eq!(ghan_first["revenue"], 100);
+    assert_eq!(beside_ghan["revenue"], 0);
+    let train_first = solve(&alone(&p, 1));
+    let beside_train = solve(&closing(&alone(&p, 0), &train_first["routes"]));
+    assert_eq!(train_first["revenue"], 80);
+    assert_eq!(beside_train["revenue"], 0);
+}
+
+#[test]
+fn an_ends_only_train_counts_only_its_ends() {
+    let p = alone(&ghan_line(), 0);
+    let result = solve(&p);
+    // From the first station, through the city and the second station, to Alice Springs.
+    assert_eq!(result["revenue"], 100);
+    assert_eq!(
+        result["routes"][0]["connections"].as_array().unwrap().len(),
+        3
+    );
+    let mut calling = p.clone();
+    calling["trains"][0]["ends_only"] = json!(false);
+    calling["trains"][0]["distance"] = json!(4);
+    assert_eq!(solve(&calling)["revenue"], 130);
+}
+
+#[test]
+fn an_ends_only_train_ends_only_where_it_may() {
+    let mut p = alone(&ghan_line(), 0);
+    p["trains"][0]["required_stops"] = json!([]);
+    // Without Alice Springs required it may end at the second station, but not at the city.
+    p["stops"][3]["allowed"] = json!(false);
+    assert_eq!(solve(&p)["revenue"], 60);
+    p["trains"][0]["ends"] = json!([true, false, false, true]);
+    assert_eq!(solve(&p)["revenue"], 0);
+    p["trains"][0]["ends"] = json!([true, true, false, true]);
+    assert_eq!(solve(&p)["revenue"], 50);
+}
+
+#[test]
+fn an_ends_only_train_meets_its_station_and_required_stop_at_its_ends() {
+    let mut p = alone(&ghan_line(), 0);
+    p["trains"][0]["ends"] = json!([]);
+    // The stations are passed by a route between the city and Alice Springs: it counts neither.
+    p["stops"][0]["token"] = json!(false);
+    assert_eq!(solve(&p)["revenue"], 80);
+    p["stops"][2]["token"] = json!(false);
+    p["stops"][1]["token"] = json!(true);
+    assert_eq!(solve(&p)["revenue"], 70);
+    // A required stop it only passes is not called at.
+    let mut p = alone(&ghan_line(), 0);
+    p["trains"][0]["required_stops"] = json!([false, true, false, false]);
+    assert_eq!(solve(&p)["revenue"], 0);
+}
+
+#[test]
+fn ends_only_trains_agree_with_the_permutation_oracle_on_generated_graphs() {
+    let mut seed = 1848u64;
+    let mut random = || {
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        seed >> 32
+    };
+    for case in 0..150 {
+        let mut edges = vec![];
+        for a in 0..5 {
+            for b in a + 1..5 {
+                if random() % 2 == 0 {
+                    edges.push((a, b));
+                }
+            }
+        }
+        let trains: Vec<u32> = (0..1 + case % 3)
+            .map(|_| 2 + (random() % 3) as u32)
+            .collect();
+        let mut p = graph(5, &edges, &trains);
+        for stop in p["stops"].as_array_mut().unwrap() {
+            stop["token"] = json!(random() % 3 == 0);
+            stop["blocked"] = json!(random() % 6 == 0);
+            stop["endpoint"] = json!(random() % 6 != 0);
+            stop["town"] = json!(random() % 4 == 0);
+        }
+        p["stops"][0]["token"] = json!(true);
+        for train in p["trains"].as_array_mut().unwrap() {
+            for revenue in train["revenues"].as_array_mut().unwrap() {
+                *revenue = json!(10 + random() % 6 * 10);
+            }
+        }
+        let ghan = &mut p["trains"][0];
+        ghan["ends_only"] = json!(true);
+        ghan["ends"] = json!((0..5).map(|_| random() % 3 != 0).collect::<Vec<_>>());
+        if random() % 2 == 0 {
+            ghan["required_stops"] = json!((0..5).map(|stop| stop == 4).collect::<Vec<_>>());
+        }
+        if case % 4 == 0 {
+            p["trains"][1 % trains.len()]["ends"] =
+                json!((0..5).map(|_| random() % 3 != 0).collect::<Vec<_>>());
+        }
+        assert_eq!(
+            solve(&p)["revenue"].as_i64().unwrap(),
+            exhaustive_oracle(&p, &edges),
+            "case {case}: {p}"
+        );
+    }
 }

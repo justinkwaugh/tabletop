@@ -142,6 +142,14 @@ discarded immediately by streaming.
   TypeScript checks exact revenue and subsidy against family settlement.
 - N+s trains (`extraTowns`): at most N+s stops, of which at most N are not towns.
   Only revenue-center trains may carry extra towns.
+- Trains that stop only at some stops (`RouteRules.stopsAt`, 1822's E trains): the stops they
+  pass cost and pay nothing.
+- Route ends by train: where a route may end is the stop's rules (`RouteRules.endsRoutes`
+  without a train, halts, a fleet's end kinds) and the train's own (`endsRoutes` with the train,
+  and only where it stops), so trains that end in different places share one search.
+- Trains that call only at their route's ends (`distance.endsOnly`, 1848's 2E): every stop
+  between is passed at no cost and pays nothing, and the company's station and any required
+  stop must be among the ends. They are routed with the company's other trains.
 - Revenue policies chosen from the state and operating company, and connection
   bonuses whose destination pays only at a route's first or last stop
   (`destinationAtEnd`).
@@ -160,9 +168,7 @@ discarded immediately by streaming.
     - station-run trains (`distance.stationRun`, 1822's L trains): their few runs from the
       company's stations, one of them at a station on no track, are listed and the other trains
       routed beside each choice that could still beat the best found;
-    - trains that share track (`sharesTrack`) are routed alone, and a train that stops only at some
-      stops (`RouteRules.stopsAt`, 1822's E trains) must be one of them: the stops it passes cost and
-      pay nothing and it may end only where it stops;
+    - trains that share track (`sharesTrack`, 1822's E trains) are routed alone;
     - attached rolling stock (`attachment`, 1822's Pullman): each distinct attachment is tried;
     - a bonus one route of a run earns (`oncePerRun`): every train is first routed with it, and if
       more than one route earns it each train in turn is routed as its only earner.

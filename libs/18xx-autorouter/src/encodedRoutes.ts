@@ -162,6 +162,10 @@ export class EncodedRoutes {
                     departs_terminal:
                         departure.kind === 'node' && terminusNodeId(path) === departure.nodeId,
                     crossings: arrival.kind === 'edge' ? 1 : 0,
+                    ...(arrival.kind === 'edge' &&
+                    rules.countedCrossings?.side(locationId, arrival.edge)
+                        ? { counted_crossings: 1 }
+                        : {}),
                     gauge: path.gauge ?? 'standard'
                 })
             }
@@ -182,17 +186,10 @@ export class EncodedRoutes {
             })
         for (const { train, attachmentIds } of fleet)
             if (attachmentIds?.length) this.attachmentIds.set(train.id, attachmentIds)
-        // Where each train stops; a train that passes stops is routed in a search of its own, as
-        // the stops it may end at are the search's.
         const stopsAt = fleet.map(({ definition }) =>
             this.centers.map(
                 (center) => rules.stopsAt?.(state, companyId, center, definition) ?? true
             )
-        )
-        const passesStops = stopsAt.some((flags) => flags.includes(false))
-        assert(
-            !passesStops || fleet.length === 1,
-            'A train that passes stops is routed apart from the others'
         )
         const blockedPasses = rules.blockedCityPasses?.(state, companyId) ?? 0
         assert(
@@ -217,7 +214,6 @@ export class EncodedRoutes {
                 blocked: evaluation.passageBlocked(companyId, center, node),
                 endpoint:
                     (rules.fleet?.routeShape?.endKinds.includes(node.kind) ?? true) &&
-                    (stopsAt[0]?.[index] ?? true) &&
                     !isHalt(node) &&
                     (rules.endsRoutes?.(state, companyId, center) ?? true),
                 allowed: rules.stopAllowed?.(state, companyId, center) ?? true,
@@ -245,14 +241,26 @@ export class EncodedRoutes {
         const trains = fleet.map(({ train, definition, withoutOncePerRun }, trainIndex) => {
             const stopping = stopsAt[trainIndex]
             assertExists(stopping, 'Each train has its stops')
+            // A train ends only where it stops and its title lets it end, of the stops any may.
+            const ends = this.centers.map(
+                (center, index) =>
+                    !!stopping[index] &&
+                    (rules.endsRoutes?.(state, companyId, center, definition) ?? true)
+            )
+            const { endsOnly } = definition.distance
             const countsCrossings = definition.distance.measure === 'hex-edges'
-            const { measure, maximum, extraTowns = 0 } = definition.distance
+            const { measure, maximum, extraTowns = 0, extraCrossings = 0 } = definition.distance
+            const required = rules.requiredLocations?.(definition) ?? []
+            const chargesCountedCrossings =
+                maximum !== 'unlimited' && !!rules.countedCrossings?.counts(definition)
             const unlimitedDistance = (costs: readonly number[]) =>
                 nodes.length +
                 arcs.reduce((sum, arc) => sum + arc.crossings, 0) * Math.max(1, ...costs)
             // A train kept off narrow gauge finds each narrow hex side past its whole reach.
             const crossingCosts = this.crossingCosts(definition.distance, (costs) =>
-                maximum === 'unlimited' ? unlimitedDistance(costs) + 1 : maximum + extraTowns + 1
+                maximum === 'unlimited'
+                    ? unlimitedDistance(costs) + 1
+                    : maximum + extraTowns + extraCrossings + 1
             )
             const visitCosts = nodes.map((node, index) =>
                 countsCrossings ||
@@ -286,6 +294,7 @@ export class EncodedRoutes {
             })
             const optional = this.centers.map(
                 (center, index) =>
+                    !endsOnly &&
                     (stopping[index] ?? false) &&
                     (rules.stopOptional?.(state, companyId, center, definition) ?? false)
             )
@@ -325,6 +334,8 @@ export class EncodedRoutes {
                     (center) => rules.stopAllowed?.(state, companyId, center, definition) ?? true
                 ),
                 optional,
+                ...(stops.some((stop, index) => stop.endpoint && !ends[index]) ? { ends } : {}),
+                ...(endsOnly ? { ends_only: true } : {}),
                 subsidies,
                 ...(rules.fleet
                     ? {
@@ -353,9 +364,34 @@ export class EncodedRoutes {
                                       ? [crossingCosts[0], crossingCosts[2]]
                                       : crossingCosts)
                               )
-                        : maximum + extraTowns,
-                major_limit: extraTowns && maximum !== 'unlimited' ? maximum : null,
+                        : maximum + extraTowns + (chargesCountedCrossings ? extraCrossings : 0),
+                major_limit:
+                    (extraTowns || (chargesCountedCrossings && extraCrossings)) &&
+                    maximum !== 'unlimited'
+                        ? maximum
+                        : null,
                 crossing_costs: crossingCosts,
+                ...(chargesCountedCrossings ? { counted_crossing_cost: 1 } : {}),
+                ...(required.length
+                    ? {
+                          required_stops: this.centers.map((center) =>
+                              required.includes(center.locationId)
+                          )
+                      }
+                    : {}),
+                ...(policy?.stopCountBonus
+                    ? {
+                          stop_count_bonus: {
+                              stops: this.centers.map((center, index) => {
+                                  const listed = policy.stopCountBonus?.locationIds.includes(
+                                      center.locationId
+                                  )
+                                  return !!listed && !!stopping[index]
+                              }),
+                              amounts: [...policy.stopCountBonus.amounts]
+                          }
+                      }
+                    : {}),
                 visit_costs: visitCosts,
                 requires_city: rules.requiresCity(definition),
                 paying_stop_limit: policy?.payingStopLimit ?? null,
@@ -630,6 +666,22 @@ export class EncodedRoutes {
                     requires_city: train.requires_city,
                     allowed_stops: perStop(train.allowed_stops.map(Number)),
                     optional: perStop(train.optional.map(Number)),
+                    ...(train.ends ? { ends: perStop(train.ends.map(Number)) } : {}),
+                    ...(train.ends_only ? { ends_only: true } : {}),
+                    ...(train.counted_crossing_cost
+                        ? { counted_crossing_cost: train.counted_crossing_cost }
+                        : {}),
+                    ...(train.required_stops
+                        ? { required_stops: perStop(train.required_stops.map(Number)) }
+                        : {}),
+                    ...(train.stop_count_bonus
+                        ? {
+                              stop_count_bonus: {
+                                  stops: perStop(train.stop_count_bonus.stops.map(Number)),
+                                  amounts: train.stop_count_bonus.amounts
+                              }
+                          }
+                        : {}),
                     subsidies: perStop(train.subsidies),
                     ...(train.fleet ? { fleet: train.fleet } : {}),
                     major_limit: train.major_limit,

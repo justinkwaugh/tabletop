@@ -961,8 +961,9 @@ impl<'a> Fleet<'a> {
             };
             // Each way of calling at the passable stops is a way of the one choice, on the same
             // track; what the stops it must call at pay is the same in each.
-            let passable =
-                |stop: &usize| stops[1..stops.len() - 1].contains(stop) && train.optional(*stop);
+            let passable = |stop: &usize| {
+                stops[1..stops.len() - 1].contains(stop) && train.calls_by_choice(*stop)
+            };
             let (required_add, required_subsidy) = called
                 .iter()
                 .filter(|stop| !passable(stop))
@@ -2719,6 +2720,7 @@ mod tests {
                 last_terminal: false,
                 departs_terminal: false,
                 crossings: 0,
+                counted_crossings: 0,
                 gauge: crate::Stretch::Standard,
             })
             .collect()

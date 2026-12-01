@@ -162,6 +162,18 @@ fn train(random: &mut Random, id: &str, stops: usize) -> Value {
     if random.one_in(8) {
         train["allowed_stops"] = json!((0..stops).map(|_| !random.one_in(6)).collect::<Vec<_>>());
     }
+    if random.one_in(6) {
+        train["stop_count_bonus"] = json!({
+            "stops": (0..stops).map(|_| random.one_in(2)).collect::<Vec<_>>(),
+            "amounts": [random.pick(&[0, 10]), 10, 40, 90],
+        });
+    }
+    if random.one_in(8) {
+        train["ends"] = json!((0..stops).map(|_| !random.one_in(3)).collect::<Vec<_>>());
+    }
+    if random.one_in(10) {
+        train["ends_only"] = json!(true);
+    }
     if random.one_in(10) {
         train["optional"] = json!((0..stops).map(|_| random.one_in(3)).collect::<Vec<_>>());
         // The game chooses the stops such a train calls at by what they pay alone.

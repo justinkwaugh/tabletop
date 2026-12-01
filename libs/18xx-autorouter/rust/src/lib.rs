@@ -192,6 +192,10 @@ struct Arc {
     #[serde(default)]
     departs_terminal: bool,
     crossings: u32,
+    /// Hex sides the arc crosses that count toward a counting train's distance as stops worth
+    /// nothing, as 1848's gauge changes.
+    #[serde(default)]
+    counted_crossings: u32,
     #[serde(default)]
     gauge: Gauge,
 }
@@ -249,6 +253,15 @@ struct Train {
     distance: u32,
     /// What each hex side a connection crosses costs, by the connection's stretch gauge.
     crossing_costs: [u32; 3],
+    /// What each counted crossing a connection makes costs the train's distance.
+    #[serde(default)]
+    counted_crossing_cost: u32,
+    /// Stops one of which each of the train's routes must call at; none where empty.
+    #[serde(default)]
+    required_stops: Vec<bool>,
+    /// A bonus by how many hexes of the marked stops the route calls at.
+    #[serde(default)]
+    stop_count_bonus: Option<StopCountBonus>,
     requires_city: bool,
     visit_costs: Vec<u32>,
     revenues: Vec<i32>,
@@ -276,9 +289,46 @@ struct Train {
     /// its distance nor pays.
     #[serde(default)]
     optional: Vec<bool>,
+    /// The stops the train's routes may begin or end at, of those the stops' own rules allow;
+    /// every one where empty.
+    #[serde(default)]
+    ends: Vec<bool>,
+    /// The train calls only at its route's two ends, passing every stop between them.
+    #[serde(default)]
+    ends_only: bool,
     /// What calling at each stop pays the treasury beside the route's revenue.
     #[serde(default)]
     subsidies: Vec<i32>,
+}
+
+/// What a route earns by how many hexes of the marked stops it calls at, from none; a count past
+/// the last amount earns the last.
+#[derive(Deserialize, PartialEq)]
+struct StopCountBonus {
+    stops: Vec<bool>,
+    amounts: Vec<i32>,
+}
+
+impl StopCountBonus {
+    fn amount(&self, paid: &[usize], stops: &[Stop]) -> i32 {
+        let mut hexes: Vec<usize> = paid
+            .iter()
+            .filter(|&&id| self.stops[id])
+            .map(|&id| stops[id].hex)
+            .collect();
+        hexes.sort_unstable();
+        hexes.dedup();
+        self.amounts[hexes.len().min(self.amounts.len() - 1)]
+    }
+
+    /// The most one marked stop can add to a route.
+    fn step(&self) -> i32 {
+        self.amounts
+            .windows(2)
+            .map(|pair| pair[1] - pair[0])
+            .max()
+            .unwrap_or(0)
+    }
 }
 
 #[derive(Deserialize, PartialEq)]
@@ -430,12 +480,25 @@ impl Train {
                 .max()
                 .unwrap_or(0)
         });
-        paid.iter().map(|&id| self.revenues[id]).sum::<i32>() + bonuses + interconnection
+        let counted = self
+            .stop_count_bonus
+            .as_ref()
+            .map_or(0, |bonus| bonus.amount(bonused, payment.stops));
+        paid.iter().map(|&id| self.revenues[id]).sum::<i32>() + bonuses + counted + interconnection
+    }
+
+    /// What a marked stop may add to a route through the train's stop count bonus.
+    fn stop_count_share(&self, stop: usize) -> i32 {
+        self.stop_count_bonus
+            .as_ref()
+            .filter(|bonus| bonus.stops[stop])
+            .map_or(0, StopCountBonus::step)
     }
 
     fn scores_payments(&self) -> bool {
         self.paying_stop_limit.is_some()
             || self.blocked_passes > 0
+            || self.stop_count_bonus.is_some()
             || !self.connection_bonuses.is_empty()
             || !self.interconnections.is_empty()
     }
@@ -444,8 +507,31 @@ impl Train {
         u32::from(self.major_limit.is_some() && !stop.town)
     }
 
+    /// Whether the train may run through the stop without calling there: a stop it may pass,
+    /// or any for a train that calls only at its ends.
     fn optional(&self, stop: usize) -> bool {
-        self.optional.get(stop) == Some(&true)
+        self.ends_only || self.optional.get(stop) == Some(&true)
+    }
+
+    /// Whether the train calls at the stop, between its route's ends, only if that is chosen: a
+    /// stop it may pass, never one of a train that calls only at its ends.
+    fn calls_by_choice(&self, stop: usize) -> bool {
+        !self.ends_only && self.optional.get(stop) == Some(&true)
+    }
+
+    /// Whether the train's route may begin or end at the stop.
+    fn ends_at(&self, id: usize, stop: &Stop) -> bool {
+        stop.endpoint && self.ends.get(id) != Some(&false)
+    }
+
+    /// Whether a route between the stops counts a station of its company, where `through` is
+    /// whether it runs through one: one of its ends for a train that calls only there.
+    fn counts_station(&self, stops: &[Stop], start: usize, end: usize, through: bool) -> bool {
+        if self.ends_only {
+            stops[start].token || stops[end].token
+        } else {
+            through
+        }
     }
 
     fn subsidy(&self, stop: usize) -> i32 {
@@ -453,7 +539,7 @@ impl Train {
     }
 
     fn calls_selectively(&self) -> bool {
-        self.optional.contains(&true)
+        self.ends_only || self.optional.contains(&true)
     }
 
     fn subsidizes(&self) -> bool {
@@ -495,7 +581,7 @@ impl Train {
             .collect();
         let worth = |stop: usize| self.revenues[stop] + self.subsidy(stop);
         let mut optional: Vec<usize> = (1..last)
-            .filter(|&index| !called[index] && worth(stops[index]) > 0)
+            .filter(|&index| self.calls_by_choice(stops[index]) && worth(stops[index]) > 0)
             .collect();
         optional.sort_by_key(|&index| {
             (
@@ -523,7 +609,7 @@ impl Train {
         stops[1..stops.len() - 1]
             .iter()
             .copied()
-            .filter(|&stop| self.optional(stop))
+            .filter(|&stop| self.calls_by_choice(stop))
             .collect()
     }
 
@@ -596,7 +682,12 @@ impl Train {
     }
 
     fn crossing_cost(&self, connection: &Connection) -> u32 {
-        self.crossing_costs[connection.gauge as usize].saturating_mul(connection.crossings)
+        self.crossing_costs[connection.gauge as usize]
+            .saturating_mul(u32::from(connection.crossings))
+            .saturating_add(
+                self.counted_crossing_cost
+                    .saturating_mul(u32::from(connection.counted_crossings)),
+            )
     }
 }
 
@@ -609,7 +700,9 @@ struct Connection {
     first_terminal: bool,
     last_terminal: bool,
     departs_terminal: bool,
-    crossings: u32,
+    // Half-width counts keep the stored connection at its size within the search's budget.
+    crossings: u16,
+    counted_crossings: u16,
     gauge: Stretch,
 }
 
@@ -1194,7 +1287,15 @@ fn validate(problem: &Problem) -> Result<(), String> {
                         .any(|&hex| hex >= problem.hex_bonuses.len())
             })
             || train.first_bonus.len() != n
+            || (!train.required_stops.is_empty() && train.required_stops.len() != n)
+            || train.stop_count_bonus.as_ref().is_some_and(|bonus| {
+                bonus.stops.len() != n
+                    || bonus.amounts.is_empty()
+                    || bonus.amounts[0] < 0
+                    || bonus.amounts.windows(2).any(|pair| pair[1] < pair[0])
+            })
             || (!train.optional.is_empty() && train.optional.len() != n)
+            || (!train.ends.is_empty() && train.ends.len() != n)
             || (!train.uncounted.is_empty() && train.uncounted.len() != n)
             || (!train.subsidies.is_empty() && train.subsidies.len() != n)
             || train
@@ -1237,7 +1338,7 @@ fn validate(problem: &Problem) -> Result<(), String> {
         && (!fleet::additive(problem)
             || problem.trains.iter().any(|train| {
                 (0..problem.stops.len()).any(|stop| {
-                    train.optional(stop)
+                    train.calls_by_choice(stop)
                         && (train.visit_costs[stop] != 1 || train.majors(&problem.stops[stop]) != 0)
                 })
             }))
@@ -1412,11 +1513,14 @@ impl Compiler<'_> {
                         first_terminal: self.problem.arcs[self.walking[0]].terminal,
                         last_terminal: arc.terminal,
                         departs_terminal: self.problem.arcs[self.walking[0]].departs_terminal,
-                        crossings: self
-                            .walking
-                            .iter()
-                            .map(|&a| self.problem.arcs[a].crossings)
-                            .sum(),
+                        crossings: half_width(
+                            self.walking.iter().map(|&a| self.problem.arcs[a].crossings),
+                        ),
+                        counted_crossings: half_width(
+                            self.walking
+                                .iter()
+                                .map(|&a| self.problem.arcs[a].counted_crossings),
+                        ),
                         gauge: stretch,
                     };
                     let bytes = connection_bytes(&connection)
@@ -1638,8 +1742,10 @@ impl<'a> Search<'a> {
                 arrival.last_terminal && arrival.departs_terminal
             });
         if (node > start || across_link)
-            && token
-            && stop.endpoint
+            && self
+                .train
+                .counts_station(&self.problem.stops, start, node, token)
+            && self.train.ends_at(node, stop)
             && (!self.train.requires_city || city)
             && places >= self.problem.minimum_cities_and_towns
         {
@@ -1673,7 +1779,7 @@ impl<'a> Search<'a> {
             first_bonus,
             last_bonus,
             passes: passes + u32::from(passed),
-            unpaid: if passed && self.train.blocked_passes > 0 {
+            unpaid: if passed && self.train.blocked_passes > 0 && !self.train.optional(node) {
                 unpaid + self.train.revenues[node]
             } else {
                 unpaid
@@ -1976,6 +2082,11 @@ impl<'a> Search<'a> {
         &stays[skip..]
     }
 
+    /// The stops of the route walked so far, from its start, each it calls at or runs through.
+    fn walked_stops(&self, start: usize) -> impl Iterator<Item = usize> + '_ {
+        std::iter::once(start).chain(self.walking.iter().map(|&id| self.connections[id].to))
+    }
+
     fn record(&mut self, start: usize, end: usize, value: RouteValue) {
         let RouteValue {
             mut cost,
@@ -2013,16 +2124,17 @@ impl<'a> Search<'a> {
                 return;
             }
         }
+        let reversed = last_bonus > first_bonus;
+        if !train.required_stops.is_empty() && !self.calls_required(start, reversed, cost, majors) {
+            return;
+        }
         self.count += 1;
         let visits = self.walking.len() + 1;
-        let reversed = last_bonus > first_bonus;
         if !train.scores_payments() && !train.calls_selectively() && !train.subsidizes() {
             self.offer(revenue + first_bonus.max(last_bonus), reversed, vec![]);
             return;
         }
-        let stops: Vec<_> = std::iter::once(start)
-            .chain(self.walking.iter().map(|&id| self.connections[id].to))
-            .collect();
+        let stops: Vec<_> = self.walked_stops(start).collect();
         let called = self.called_stops(&stops, reversed, cost, majors);
         let fixed = revenue
             - stops
@@ -2071,6 +2183,14 @@ impl<'a> Search<'a> {
                 self.offer(value, reversed, extension);
             }
         }
+    }
+
+    /// Whether the route calls at one of the stops the train's routes must call at.
+    fn calls_required(&self, start: usize, reversed: bool, cost: u32, majors: u32) -> bool {
+        let stops: Vec<_> = self.walked_stops(start).collect();
+        self.called_stops(&stops, reversed, cost, majors)
+            .iter()
+            .any(|&stop| self.train.required_stops[stop])
     }
 
     /// The route's stops the train calls at, in the order it was walked, chosen in the order the
@@ -2375,6 +2495,11 @@ impl<'a> Search<'a> {
         extension.reverse();
         extension
     }
+}
+
+/// A connection's count of hex sides, which no map comes near the half-width limit of.
+fn half_width(counts: impl Iterator<Item = u32>) -> u16 {
+    u16::try_from(counts.sum::<u32>()).expect("a connection crosses fewer than 65,536 hex sides")
 }
 
 // What one compiled connection costs: itself, its lists with allocator overhead, and its entry in
@@ -4529,7 +4654,10 @@ impl<'a> Network<'a> {
         }
         for (place, id) in starts.into_iter().enumerate().skip(resume.start) {
             let stop = &problem.stops[id];
-            if stop.allowed && stop.endpoint && !stop.groups.iter().any(|&g| search.groups[g]) {
+            if stop.allowed
+                && train.ends_at(id, stop)
+                && !stop.groups.iter().any(|&g| search.groups[g])
+            {
                 if let Some(alike) = &mut search.alike {
                     alike.start(stop.hex);
                 }
@@ -4603,6 +4731,11 @@ fn same_profile(problem: &Problem, train_id: usize) -> Option<usize> {
     problem.trains[..train_id].iter().position(|other| {
         other.fleet == train.fleet
             && other.allowed_stops == train.allowed_stops
+            && other.ends == train.ends
+            && other.ends_only == train.ends_only
+            && other.counted_crossing_cost == train.counted_crossing_cost
+            && other.required_stops == train.required_stops
+            && other.stop_count_bonus == train.stop_count_bonus
             && other.distance == train.distance
             && other.visit_costs == train.visit_costs
             && other.crossing_costs == train.crossing_costs
@@ -4676,6 +4809,7 @@ mod tests {
                         last_terminal: false,
                         departs_terminal: false,
                         crossings: 0,
+                        counted_crossings: 0,
                         gauge: Stretch::Standard,
                     })
                     .collect(),
