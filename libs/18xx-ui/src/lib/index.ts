@@ -16,6 +16,7 @@ export {
     type TileDrawingStyle,
     type TileLayout
 } from './tiles/tileDrawing.js'
+export { tilePathPoint } from './tiles/tileTrackGeometry.js'
 export { TileColors } from './tiles/tilePresentation.js'
 export {
     StandardTileLayouts,

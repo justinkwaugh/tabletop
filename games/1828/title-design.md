@@ -170,6 +170,14 @@ Table:
 - **Impassable hexside width.** `mapDrawing` now defaults impassable borders to 5 where the map
   view sets none, in place of 3. Unlike the entries above, this changes how every title with
   impassable borders draws.
+- **Track drawn as two joined curves** (`TileLayout.pathControls`, `TileJoinedCurve`) **and curved
+  names clear of it** (`nameClearances`). Altoona's through track uses the same two sides as its
+  city's own track, so it must be drawn around the station. The board bows it below a centred
+  station, leaving each side straight, which one cubic curve cannot draw. 1830's Altoona, the only
+  other such hex in this repository, prints its city off-centre beside a straight track
+  (`nodePositions`) and keeps that; every other layout keeps its single curves and its names just
+  outside the station. A bow of more than two curves is left until a board prints one.
+  `altoona.spec.ts` checks the bow, value and name.
 
 The title's own modules: `merger.ts` (proposal, consent, shared-hex stations, single shares,
 formation), `mergerPreview.ts` (the outcome the table shows before it is settled), `shells.ts` (placing new trains, naming the shell for the next one, moving and

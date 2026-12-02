@@ -166,7 +166,9 @@ name follows the city's drawn centre, so an off-centre city (1830's Altoona) is 
 by its name. A map view may instead curve a lone city's name under the city, reading
 along its foot (`namesBelow`), where track leaves over its top: TOP's Souris and
 Wellington, 1846's Huntington, 1832's New Orleans. Styles that print names straight
-across the top keep them there.
+across the top keep them there. `nameClearances` sets how
+far a curved name stands from its city's middle where track passes just outside the
+station: 1828's Altoona, whose name runs under the through track bowing below it.
 
 A map view's joined edges draw no outline, in the hex artwork or the map's outline
 layer, so neighbouring hexes read as one area (1830's Canada and Gulf). A tile layout

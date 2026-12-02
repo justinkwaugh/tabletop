@@ -508,6 +508,7 @@ export function createMapDrawing(
         | 'cityNames'
         | 'namesBelow'
         | 'nameTurns'
+        | 'nameClearances'
         | 'symbolPositions'
         | 'nameLines'
         | 'offboardNames'
@@ -553,6 +554,7 @@ export function createMapDrawing(
         cityNames = {},
         namesBelow = [],
         nameTurns = {},
+        nameClearances = {},
         symbolPositions = {},
         nameLines = {},
         offboardNames,
@@ -685,7 +687,9 @@ export function createMapDrawing(
         const arcAround = (text: string, center: Point, obstacles: readonly Point[] = []) =>
             arcAroundCity({
                 name: text,
-                clearance: (drawingStyle?.citySlotRadius ?? DefaultCitySlotRadius) + NameArcGap,
+                clearance:
+                    nameClearances[location.id] ??
+                    (drawingStyle?.citySlotRadius ?? DefaultCitySlotRadius) + NameArcGap,
                 below: namesBelow.includes(location.id),
                 fixedTurn: nameTurns[location.id],
                 paths: stopDrawing().paths,
