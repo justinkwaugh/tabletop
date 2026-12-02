@@ -40,8 +40,22 @@ export function bridgeName(run: { dx: number; dy: number }, view: BoardView): st
     return `bridge-${runName(run)}-${viewKey(view)}`
 }
 
-// The bridge between two squares: its picture's name and box on the board, and its shadow on
-// the water.
+// The squares beside a diagonal bridge's ends, whose corners its feet rest on: the board draws
+// the bridge after any tile there, so its feet lie on that tile in every view.
+function besideEnds(near: Square, far: Square): Square[] {
+    const dx = Math.sign(far.column - near.column)
+    const dy = Math.sign(far.row - near.row)
+    if (Math.abs(far.column - near.column) !== 2 || Math.abs(far.row - near.row) !== 2) return []
+    return [
+        { column: near.column + dx, row: near.row },
+        { column: near.column, row: near.row + dy },
+        { column: far.column - dx, row: far.row },
+        { column: far.column, row: far.row - dy }
+    ]
+}
+
+// The bridge between two squares: its picture's name and box on the board, its shadow on the
+// water, and the squares beside its ends that it rests on.
 export function bridgeAt(view: BoardView, a: Square, b: Square) {
     const [near, far] = ordered(a, b)
     const run = { dx: far.column - near.column, dy: far.row - near.row }
@@ -51,6 +65,7 @@ export function bridgeAt(view: BoardView, a: Square, b: Square) {
     return {
         name,
         box: { ...box, x: box.x + here.x, y: box.y + here.y },
-        shadow: bridgeShadow(view, near, far)
+        shadow: bridgeShadow(view, near, far),
+        beside: besideEnds(near, far)
     }
 }

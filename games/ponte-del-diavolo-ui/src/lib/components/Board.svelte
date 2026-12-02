@@ -60,22 +60,19 @@
         })
     )
 
-    // A bridge's picture and shadow, placed between its ends.
-    function bridgePlace(a: Square, b: Square) {
-        const { name, box, shadow } = bridgeAt(view, a, b)
-        return { look: name, box, shadow }
-    }
-
     function bridgeItem(key: string, from: string, to: string, ghost: boolean): BridgeItem {
         const a = grid.squareOf(from)
         const b = grid.squareOf(to)
+        const { name, box, shadow, beside } = bridgeAt(view, a, b)
         return {
             kind: 'bridge',
             key,
-            ...bridgePlace(a, b),
+            look: name,
+            box,
+            shadow,
             ghost,
-            // After both its tiles, before the next row nearer you.
-            depth: Math.max(view.depthOf(a), view.depthOf(b)) + 1
+            // After both its tiles and any its feet rest on, before the next row nearer you.
+            depth: Math.max(...[a, b, ...beside].map((square) => view.depthOf(square))) + 1
         }
     }
 
