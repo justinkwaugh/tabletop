@@ -3,12 +3,17 @@ import { describe, expect, it } from 'vitest'
 import {
     bidHeading,
     contractRequirement,
-    contractSummary,
     contractTerms,
     contractValue,
     kingInTalonPrompt,
     meinSpielSummary
 } from './contractText.js'
+
+// A contract's terms in one line, as the popup reads them top to bottom.
+function contractSummary(...args: Parameters<typeof contractTerms>): string {
+    const { traits, notes } = contractTerms(...args)
+    return [traits, ...notes].join(' ')
+}
 
 describe('contract text', () => {
     it('shows one value when win and loss match, and both when they differ', () => {

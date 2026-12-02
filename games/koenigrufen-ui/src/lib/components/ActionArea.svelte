@@ -6,12 +6,12 @@
     import AnnouncementChoices from './AnnouncementChoices.svelte'
     import {
         bidHeading,
-        contractSummary,
         kingInTalonPrompt,
         LayAwayRuleText,
         meinSpielSummary
     } from '$lib/utils/contractText.js'
     import CalledKingBadge from './CalledKingBadge.svelte'
+    import ContractTerms from './ContractTerms.svelte'
     import KingChip from './KingChip.svelte'
     import ContractMenu from './ContractMenu.svelte'
 
@@ -198,14 +198,15 @@
     {#if standingContract && !gameSession.isViewingHistory}
         <p class="standing">
             <span>{standingContract.label}:</span>
-            <strong
-                >{gameSession.getPlayerName(standingContract.playerId)}’s {bidHeading(
-                    standingContract.choice
-                )}{#if standingContract.calledKing}, <CalledKingBadge
-                        king={standingContract.calledKing}
-                    />{/if}.</strong
+            <ContractTerms choice={standingContract.choice}
+                ><strong
+                    >{gameSession.getPlayerName(standingContract.playerId)}’s {bidHeading(
+                        standingContract.choice
+                    )}{#if standingContract.calledKing}, <CalledKingBadge
+                            king={standingContract.calledKing}
+                        />{/if}</strong
+                ></ContractTerms
             >
-            {contractSummary(standingContract.choice, gameSession.tableRules)}
         </p>
     {/if}
 </div>

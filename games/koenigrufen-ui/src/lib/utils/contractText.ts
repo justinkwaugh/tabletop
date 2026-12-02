@@ -173,12 +173,6 @@ export function contractTerms(choice: BidChoice, rules: TableRules = StandardRul
     return { traits: `${traits.join(' - ')}.`, notes }
 }
 
-// The terms in one line, for the action panel.
-export function contractSummary(choice: BidChoice, rules: TableRules = StandardRules): string {
-    const { traits, notes } = contractTerms(choice, rules)
-    return [traits, ...notes].join(' ')
-}
-
 // Declarer's choice when the called King lies in the talon. Giving up a Besserrufer also pays the
 // bird named with the bid (house rule); played alone, that bird stays announced.
 export function kingInTalonPrompt(choice: BidChoice): string {
