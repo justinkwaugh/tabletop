@@ -1,7 +1,7 @@
 <script lang="ts">
     import { assertExists } from '@tabletop/common'
     import type { Company } from '@tabletop/18xx'
-    import { companyOwnership, isInvestor } from '../finance/companyOwnership.js'
+    import { companyOwnership, hasInvestors } from '../finance/companyOwnership.js'
     import CompanyToken from '../tokens/CompanyToken.svelte'
     import PlaceLink from '../places/PlaceLink.svelte'
     import CompanyOwnershipTable from './CompanyOwnershipTable.svelte'
@@ -30,8 +30,7 @@
     const crowded = $derived(!wide && sessionStationTokens(session, company.id).groups.length > 1)
     const startKind = $derived(session.cardStarts.kind(company.id))
     const startLabel = $derived(startKind === 'auction' ? 'Auction' : 'Start')
-    const ownership = $derived(companyOwnership(session.gameState, company.id))
-    const held = $derived(ownership.some((entry) => isInvestor(entry.owner, company.id)))
+    const held = $derived(hasInvestors(session.gameState, company.id))
     let card = $state<HTMLElement>()
     function toggleStart(pointerY: number) {
         assertExists(card, 'An unstarted company card opens its start')
@@ -83,7 +82,12 @@
             >{/if}
     </div>
     {#if held}<div class="owners">
-            <CompanyOwnershipTable {session} companyId={company.id} {ownership} vertical={!wide} />
+            <CompanyOwnershipTable
+                {session}
+                companyId={company.id}
+                ownership={companyOwnership(session.gameState, company.id)}
+                vertical={!wide}
+            />
         </div>{/if}
 </article>
 

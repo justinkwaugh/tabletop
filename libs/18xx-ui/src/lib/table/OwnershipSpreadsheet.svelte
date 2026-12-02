@@ -145,7 +145,7 @@
             operatingCompanyId ? [] : session.gameState.activePlayerIds.map((id) => `player:${id}`)
         )
     )
-    const unstartedCompanies = $derived(
+    const notStartedCompanies = $derived(
         heldUnstartedCompanies(session.gameState, session.charters, includedCompanyIds)
     )
     const companies = $derived([
@@ -157,7 +157,7 @@
             companyOrder,
             includedCompanyIds
         ),
-        ...unstartedCompanies
+        ...notStartedCompanies
     ])
     const periods = ['Current', 'Player income', 'Company payouts'] as const
     let period = $state<(typeof periods)[number]>('Current')
@@ -544,7 +544,7 @@
     const companyRows = $derived(
         companies.map((company) => ({
             company,
-            unstarted: unstartedCompanies.some(({ id }) => id === company.id),
+            unstarted: notStartedCompanies.some(({ id }) => id === company.id),
             value: marketSpaces.get(company.id)?.price,
             valueMark: marketValueMark(
                 marketSpaces.get(company.id),
@@ -612,15 +612,15 @@
             }
         }
     )
-    const unstartedRows = $derived(companyRows.filter((row) => row.unstarted))
-    const startedRows = $derived(
+    const notStartedRows = $derived(companyRows.filter((row) => row.unstarted))
+    const statisticRows = $derived(
         sortedForSpreadsheet(
             companyRows.filter((row) => !row.unstarted),
             companySort,
             companySortColumns
         )
     )
-    const rows = $derived([...startedRows, ...unstartedRows])
+    const rows = $derived([...statisticRows, ...notStartedRows])
     const statistics = $derived(
         new Map([
             ...seatedPlayers.map((player): [string, OwnerStatistics] => [
@@ -865,7 +865,7 @@
 {#snippet titleRow(column: (typeof titleColumns)[number])}
     <tr class="company-stat-start financial-row">
         {@render titleHeader('row', column)}
-        {#each startedRows as row (row.company.id)}<td
+        {#each statisticRows as row (row.company.id)}<td
                 class:operating-column={row.company.id === operatingCompanyId}
                 class="bright-cell">{@render titleCell(column, row.company.id)}</td
             >{/each}
@@ -1435,11 +1435,11 @@
                                         pricePresentation.label,
                                         'value'
                                     )}
-                                    {#each startedRows as row (row.company.id)}{@render companyValueCell(
+                                    {#each statisticRows as row (row.company.id)}{@render companyValueCell(
                                             row,
                                             false,
                                             row.company.id === operatingCompanyId
-                                        )}{/each}{#each unstartedRows as row (row.company.id)}<td
+                                        )}{/each}{#each notStartedRows as row (row.company.id)}<td
                                             class="not-started"
                                             rowspan={companyStatisticSpan}
                                             >{@render notStarted()}</td
@@ -1449,7 +1449,7 @@
                                 {#if showCompanyPrivates}
                                     <tr class="company-stat-start financial-row">
                                         <th scope="row">Privates</th>
-                                        {#each startedRows as row (row.company.id)}<td
+                                        {#each statisticRows as row (row.company.id)}<td
                                                 class:operating-column={row.company.id ===
                                                     operatingCompanyId}
                                                 class="bright-cell"
@@ -1462,7 +1462,7 @@
                                 {/if}
                                 <tr class="company-stat-start financial-row">
                                     {@render companySortHeader('row', 'Cash', 'cash')}
-                                    {#each startedRows as row (row.company.id)}<td
+                                    {#each statisticRows as row (row.company.id)}<td
                                             class:operating-column={row.company.id ===
                                                 operatingCompanyId}
                                             class="bright-cell">{@render companyCash(row.cash)}</td
@@ -1471,7 +1471,7 @@
                                 </tr>
                                 <tr class="financial-row">
                                     <th scope="row">Trains</th>
-                                    {#each startedRows as row (row.company.id)}<td
+                                    {#each statisticRows as row (row.company.id)}<td
                                             class:operating-column={row.company.id ===
                                                 operatingCompanyId}
                                             class="bright-cell"
@@ -1481,7 +1481,7 @@
                                 </tr>
                                 <tr class="financial-row">
                                     <th scope="row">{session.terms.stationTokensHeading}</th>
-                                    {#each startedRows as row (row.company.id)}
+                                    {#each statisticRows as row (row.company.id)}
                                         <td
                                             class:operating-column={row.company.id ===
                                                 operatingCompanyId}
@@ -1494,7 +1494,7 @@
                                 {#if loansLabel}
                                     <tr class="company-stat-start financial-row">
                                         {@render companySortHeader('row', loansLabel, 'loans')}
-                                        {#each startedRows as row (row.company.id)}<td
+                                        {#each statisticRows as row (row.company.id)}<td
                                                 class:operating-column={row.company.id ===
                                                     operatingCompanyId}
                                                 class="bright-cell">{@render loansCell(row)}</td
@@ -1507,7 +1507,7 @@
                                     )}{/each}
                                 <tr class="company-stat-start financial-row">
                                     {@render companySortHeader('row', 'Last run', 'lastRun')}
-                                    {#each startedRows as row (row.company.id)}<td
+                                    {#each statisticRows as row (row.company.id)}<td
                                             class:operating-column={row.company.id ===
                                                 operatingCompanyId}>{@render lastRunCell(row)}</td
                                         >{/each}
@@ -2281,8 +2281,10 @@
     th.unstarted .company-token {
         opacity: 0.5;
     }
-    td.not-started,
-    tbody tr:hover td.not-started {
+    td.not-started {
+        --cell-fill: var(--sheet-financial);
+    }
+    .transposed tbody tr:hover td.not-started {
         background: var(--sheet-financial);
     }
     .transposed td.not-started {

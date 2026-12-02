@@ -1,5 +1,4 @@
 <script lang="ts">
-    import type { Snippet } from 'svelte'
     import { controllingOwner, presides, sameOwner, type Owner } from '@tabletop/18xx'
     import {
         type CompanyOwnership,
@@ -16,25 +15,20 @@
         companyId,
         ownership,
         sellers = [],
-        vertical,
-        purchaseSources,
-        canPurchase
+        vertical
     }: {
         session: EighteenXXSessionView
         companyId: string
         ownership: readonly CompanyOwnership[]
         sellers?: readonly Owner[]
         vertical: boolean
-        purchaseSources?: Snippet<[CompanyOwnership]>
-        canPurchase?: (entry: CompanyOwnership) => boolean
     } = $props()
     const gameState = $derived(session.gameState)
     function investorTint(investor: Owner) {
-        if (!isInvestor(investor, companyId)) return undefined
         const playerId =
             investor.kind === 'player'
                 ? investor.playerId
-                : investor.kind === 'company'
+                : investor.kind === 'company' && isInvestor(investor, companyId)
                   ? controllingOwner(gameState, investor.companyId)?.playerId
                   : undefined
         return playerId ? session.playerColorValue(playerId) : undefined
@@ -75,26 +69,20 @@
                 class:player-tinted-row={!!tint}
                 style:--player-color={tint}
             >
-                {#if purchaseSources && canPurchase?.(entry)}
-                    <td class="purchase-cell" colspan={numberedShares ? 3 : 2}
-                        >{@render purchaseSources(entry)}</td
-                    >
-                {:else}
-                    <th scope="row" title={presidency}
-                        ><PresidentName
-                            name={shareSourceName({ ...entry, companyId }, session)}
-                            president={!!presidency}
-                            label={session.presidentMark(companyId)}
-                            title={session.terms.president}
-                        />{@render multiShareBadge(entry)}</th
-                    >
-                    {#if numberedShares}<td class="certificate-numbers" title="Certificate numbers"
-                            >{#if entry.certificateNumbers.length}#{entry.certificateNumbers.join(
-                                    ', '
-                                )}{/if}</td
-                        >{/if}
-                    <td title="Shares">{entry.shares || '—'}</td>
-                {/if}
+                <th scope="row" title={presidency}
+                    ><PresidentName
+                        name={shareSourceName({ ...entry, companyId }, session)}
+                        president={!!presidency}
+                        label={session.presidentMark(companyId)}
+                        title={session.terms.president}
+                    />{@render multiShareBadge(entry)}</th
+                >
+                {#if numberedShares}<td class="certificate-numbers" title="Certificate numbers"
+                        >{#if entry.certificateNumbers.length}#{entry.certificateNumbers.join(
+                                ', '
+                            )}{/if}</td
+                    >{/if}
+                <td title="Shares">{entry.shares || '—'}</td>
             </tr>
         {/each}
     </tbody>
@@ -110,9 +98,6 @@
     .vertical tr.investor-owner:has(+ .pool-divider) > th,
     .vertical tr.investor-owner:has(+ .pool-divider) > td {
         border-bottom: 6px solid transparent;
-    }
-    td.purchase-cell {
-        padding: 0;
     }
     .vertical tr.pool-divider > th,
     .vertical tr.pool-divider > td {

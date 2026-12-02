@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { createOrdinaryShareCertificates, type FinancialState } from '@tabletop/18xx'
-import { companyOwnership, holdsReceiverPresidentCertificate } from './companyOwnership.js'
+import { createOrdinaryShareCertificates, type FinancialState, type Owner } from '@tabletop/18xx'
+import {
+    companyOwnership,
+    hasInvestors,
+    holdsReceiverPresidentCertificate
+} from './companyOwnership.js'
 
 describe('company ownership', () => {
     it('keeps share quantities, corporate owners and certificate pools distinct', () => {
@@ -107,4 +111,22 @@ describe('a pool holding the president’s certificate of a company in receivers
             )
         ).toBe(false)
     })
+})
+
+it('counts players and other companies as investors, never the bank or the company itself', () => {
+    const investorsWith = (owner: Owner) =>
+        hasInvestors(
+            {
+                bank: {},
+                companies: [{ id: 'A', kind: 'major' }],
+                cash: [],
+                certificatePools: [],
+                certificates: [{ id: 'A:1', companyId: 'A', kind: 'share', shares: 1, owner }]
+            },
+            'A'
+        )
+    expect(investorsWith({ kind: 'player', playerId: 'p1' })).toBe(true)
+    expect(investorsWith({ kind: 'company', companyId: 'B' })).toBe(true)
+    expect(investorsWith({ kind: 'company', companyId: 'A' })).toBe(false)
+    expect(investorsWith({ kind: 'bank' })).toBe(false)
 })

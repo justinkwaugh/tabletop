@@ -26,9 +26,12 @@ export function holdsReceiverPresidentCertificate(
     )
 }
 
-/** Whether the owner invests in the company: a player, or a company other than itself. */
 export function isInvestor(owner: Owner, companyId: string): boolean {
     return owner.kind === 'player' || (owner.kind === 'company' && owner.companyId !== companyId)
+}
+
+export function hasInvestors(state: FinancialState, companyId: string): boolean {
+    return companyOwnership(state, companyId).some((row) => isInvestor(row.owner, companyId))
 }
 
 export function companyOwnership(
@@ -64,7 +67,7 @@ export function companyOwnership(
     for (const row of rows) row.certificateNumbers.sort((a, b) => a - b)
     const investors: CompanyOwnership[] = []
     const corporate = rows.filter(
-        (row) => row.owner.kind === 'company' && row.owner.companyId !== companyId
+        (row) => row.owner.kind === 'company' && isInvestor(row.owner, companyId)
     )
     for (const row of rows.filter((row) => row.owner.kind === 'player')) {
         investors.push(row)
@@ -78,12 +81,5 @@ export function companyOwnership(
         }
     }
     for (const entry of corporate) if (!investors.includes(entry)) investors.push(entry)
-    return [
-        ...investors,
-        ...rows.filter(
-            (row) =>
-                row.owner.kind === 'bank' ||
-                (row.owner.kind === 'company' && row.owner.companyId === companyId)
-        )
-    ]
+    return [...investors, ...rows.filter((row) => !isInvestor(row.owner, companyId))]
 }

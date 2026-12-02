@@ -6,7 +6,7 @@ import {
     type StockState
 } from '@tabletop/18xx'
 import type { GameAction } from '@tabletop/common'
-import { isInvestor } from '../finance/companyOwnership.js'
+import { hasInvestors } from '../finance/companyOwnership.js'
 
 export function spreadsheetCompanies(
     state: StockState,
@@ -68,24 +68,13 @@ export function companiesOnOffer(
     return unstartedCompanies(state, charters).filter((company) => onOffer(company.id))
 }
 
-/**
- * The companies no one has started in which a player or another company already holds shares,
- * such as a share that comes with a private, in charter order.
- */
 export function heldUnstartedCompanies(
     state: StockState,
     charters: CompanyCharters,
     includedCompanyIds: readonly string[] = []
 ) {
     return unstartedCompanies(state, charters).filter(
-        (company) =>
-            !includedCompanyIds.includes(company.id) &&
-            state.certificates.some(
-                (certificate) =>
-                    certificate.kind === 'share' &&
-                    certificate.companyId === company.id &&
-                    isInvestor(certificate.owner, company.id)
-            )
+        (company) => !includedCompanyIds.includes(company.id) && hasInvestors(state, company.id)
     )
 }
 

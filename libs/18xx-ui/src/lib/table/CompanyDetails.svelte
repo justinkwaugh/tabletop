@@ -1,7 +1,6 @@
 <script lang="ts">
     import { chainSidewaysScroll } from '@tabletop/frontend-components'
     import { NationalCompanyKind, privatePowerUsed, isObsoleteTrain } from '@tabletop/18xx'
-    import type { Snippet } from 'svelte'
     import {
         companyMarketSpace,
         DefaultCompanyPricePresentation,
@@ -22,7 +21,7 @@
         CompanyShareStatus,
         EighteenXXSessionView
     } from '../session/eighteenXXSession.svelte.js'
-    import { type CompanyOwnership, companyOwnership } from '../finance/companyOwnership.js'
+    import { companyOwnership } from '../finance/companyOwnership.js'
     import TrainBadge from '../trains/TrainBadge.svelte'
     import CompanyToken from '../tokens/CompanyToken.svelte'
     import PrivateDescription from '../privates/PrivateDescription.svelte'
@@ -45,8 +44,6 @@
         pricePresentation = DefaultCompanyPricePresentation,
         layout = 'wide',
         unavailable = false,
-        purchaseSources,
-        canPurchase,
         trainColors,
         offersTrades = true
     }: {
@@ -55,8 +52,6 @@
         unavailable?: boolean
         /** `wide-fill` is the wide card stretched to its container's width. */
         layout?: 'wide' | 'wide-fill' | 'vertical'
-        canPurchase?: (entry: CompanyOwnership) => boolean
-        purchaseSources?: Snippet<[CompanyOwnership]>
         onPreviewMap?: (action: GameAction) => void
         onFocusConnection?: (connection: PlaceConnection) => void
         session: EighteenXXSessionView
@@ -283,8 +278,6 @@
                     {ownership}
                     {sellers}
                     {vertical}
-                    {purchaseSources}
-                    {canPurchase}
                 />
             {:else}<p class="empty">
                     {company.kind === NationalCompanyKind
