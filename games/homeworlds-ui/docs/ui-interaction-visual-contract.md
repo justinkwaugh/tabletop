@@ -25,7 +25,7 @@ Choice marks are cyan (`--hw-mark`) and lie on the table round a piece's footpri
 - **Turn token.** It lies on the active player's card. When a step passes the turn, the board's animator passes the token on its own timeline: both cards hold it (`model/turnToken.svelte.ts`) while it scales out of one and into the other (0.18 s, at once in a step without an action), ending with the board's motion; then the state shown decides again. A silent swap moves it without motion. It is a picture, not a control.
 - **Prompt row.** One row above the board shows the last move while the viewer waits, their prompt on their turn, and the result at the end. History lines name systems in small capitals and draw pieces as they stand on the table.
 - **Board views.** Toggles at the board's bottom right: Top-down view, Map turned 45° (the map laid flatter, for a wide screen), and Far side (the table seen from the other player's side). Each is a title preference.
-- **Counts.** Every Bank tower shows its count on a chip at its near right corner. In the top-down view, a stack of same-size stars in a system shows its count too.
+- **Counts.** Every Bank tower shows its count on a chip at its near right, just above the tip of the tower in front of it, on the part of the tower left in view, so no count sits on another tower (`board/bank.ts`, `bank.spec.ts`). In the top-down view the chip sits at the tower's near right corner. In the top-down view, a stack of same-size stars in a system shows its count too.
 - **Help.** The ? button in the header opens a popover listing what each colour does, plus sacrifice and catastrophe.
 - **Replay a turn.** A turn in the History panel is a button that replays it on the board, highlighted while it plays.
 - **At rest.** Page loads, server syncs, view switches and the board's own reframing show the table as it is, without motion. A player whose system asks for reduced motion sees every state at rest.
@@ -122,7 +122,7 @@ Choice marks are cyan (`--hw-mark`) and lie on the table round a piece's footpri
 - **Hit areas.** These are drawn last, over every piece, so a tap reaches its choice among crowded pieces:
     - a ship's area is its drawn outline
     - a system's area is its ring
-    - a Bank tower's area is a box as tall as the tower
+    - a Bank tower's area is the tower as drawn, from its mark round its foot to its tip, nearer towers over further ones so each takes what it covers (`board/bank.ts`, `bank.spec.ts`)
 - **Tap off.** `Board.svelte` wraps the board in a tap catcher that lets go unless the tap lands on an enabled `role="button"`.
 - **One board surface.**
     - The board is one SVG under `ScalingWrapper`'s `renderAtViewScale`.

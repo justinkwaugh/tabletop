@@ -6,7 +6,8 @@
     import { onTable } from '$lib/board/view.js'
     import { starName } from '$lib/board/starNames.js'
     import { drawPyramid, PYRAMID_BASE } from '$lib/board/pyramid.js'
-    import { BANK_YAW, type SystemPlacement } from '$lib/board/layout.js'
+    import type { SystemPlacement } from '$lib/board/layout.js'
+    import { badgeSpot, towerMark, towerOutline } from '$lib/board/bank.js'
     import { lanePath, lanesOf } from '$lib/board/lanes.js'
     import { roundedOutline, shipFootprint, starFootprint } from '$lib/board/marks.js'
     import type { Point } from '@tabletop/common'
@@ -18,7 +19,6 @@
 
     // How far each mark stands off its piece's footprint, in table units.
     const SHIP_MARGIN = 7
-    const TOWER_MARGIN = 7
     const SYSTEM_MARGIN = 11
 
     const SIZE_NAME = ['', 'Small', 'Medium', 'Large']
@@ -56,29 +56,47 @@
 
     // Every tower in the Bank wears its count, nested pyramids being hard to count at a glance.
     // While a move plays a count changes only as a piece lifts off its tower or lands on it.
-    const bankCounts = $derived.by(() => {
+    const towerCounts = $derived.by(() => {
         const all = [...animator.pieces.values()]
-        return layout.towers
-            .map((tower) => {
-                const here = (drawn: DrawnPiece) =>
-                    drawn.color === tower.color && drawn.size === tower.size
-                const count = all.filter(
-                    (drawn) =>
-                        here(drawn) &&
-                        (animator.flying.has(drawn.piece) || animator.landed.has(drawn.piece)
-                            ? animator.leavingBank.has(drawn.piece) ||
-                              animator.reachedBank.has(drawn.piece)
-                            : drawn.role === 'bank')
-                ).length
-                return {
-                    key: `${tower.color} ${tower.size}`,
-                    color: tower.color,
-                    count,
-                    at: cornerOf(tower.x, tower.y, tower.size)
-                }
-            })
-            .filter((tower) => tower.count > 0)
+        return layout.towers.map((tower) => {
+            const here = (drawn: DrawnPiece) =>
+                drawn.color === tower.color && drawn.size === tower.size
+            const count = all.filter(
+                (drawn) =>
+                    here(drawn) &&
+                    (animator.flying.has(drawn.piece) || animator.landed.has(drawn.piece)
+                        ? animator.leavingBank.has(drawn.piece) ||
+                          animator.reachedBank.has(drawn.piece)
+                        : drawn.role === 'bank')
+            ).length
+            return { tower, count }
+        })
     })
+    const bankCounts = $derived(
+        towerCounts
+            .filter(({ count }) => count > 0)
+            .map(({ tower, count }) => ({
+                key: towerKey(tower),
+                color: tower.color,
+                count,
+                at: badgeSpot(view, towerCounts, tower, count)
+            }))
+    )
+
+    // Each tower's tap area is the tower as drawn with its mark, far towers first so a nearer one
+    // takes what it covers.
+    const towerHits = $derived(
+        towerCounts
+            .filter(({ tower }) => session.towerTargets.has(towerKey(tower)))
+            .map(({ tower, count }) => ({
+                tower,
+                points: towerOutline(view, tower, Math.max(1, count))
+                    .map((point) => `${point.x},${point.y}`)
+                    .join(' '),
+                near: onTable(view, tower.x, tower.y).y
+            }))
+            .toSorted((a, b) => a.near - b.near)
+    )
 
     // Seen from straight above, pieces of one size stacked in one spot look like one, so a
     // homeworld of two stars the same size wears its count too.
@@ -178,9 +196,7 @@
             (candidate) => candidate.color === kind.color && candidate.size === kind.size
         )
         if (!tower) return undefined
-        return onTablePoints(
-            roundedOutline(starFootprint(tower, tower.size, BANK_YAW), TOWER_MARGIN)
-        )
+        return onTablePoints(towerMark(tower))
     }
 
     function starHalf(system: SystemPlacement): number {
@@ -632,22 +648,16 @@
                         </g>
                     {/if}
                 {/each}
-                {#each layout.towers as tower (towerKey(tower))}
-                    {#if session.towerTargets.has(towerKey(tower))}
-                        {@const centre = onTable(view, tower.x, tower.y)}
-                        <rect
-                            class="hit"
-                            x={centre.x - PYRAMID_BASE[tower.size] / 2 - 8}
-                            y={centre.y - 150 * view.rise - 10}
-                            width={PYRAMID_BASE[tower.size] + 16}
-                            height={150 * view.rise + 30}
-                            role="button"
-                            tabindex="0"
-                            aria-label="Bank {SIZE_NAME[tower.size]} {tower.color}"
-                            onclick={() => session.tapTower(tower)}
-                            onkeydown={(event) => onKey(event, () => session.tapTower(tower))}
-                        ></rect>
-                    {/if}
+                {#each towerHits as hit (towerKey(hit.tower))}
+                    <polygon
+                        class="hit"
+                        points={hit.points}
+                        role="button"
+                        tabindex="0"
+                        aria-label="Bank {SIZE_NAME[hit.tower.size]} {hit.tower.color}"
+                        onclick={() => session.tapTower(hit.tower)}
+                        onkeydown={(event) => onKey(event, () => session.tapTower(hit.tower))}
+                    ></polygon>
                 {/each}
             </g>
 
