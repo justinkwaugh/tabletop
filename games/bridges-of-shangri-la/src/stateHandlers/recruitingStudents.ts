@@ -3,7 +3,7 @@ import { MachineState } from '../definition/states.js'
 import { ActionType } from '../definition/actions.js'
 import { HydratedRecruitStudents, isRecruitStudents } from '../actions/recruitStudents.js'
 import { HydratedBridgesGameState } from '../model/gameState.js'
-import { MasterType } from '../definition/masterType.js'
+import { Discipline } from '../definition/discipline.js'
 import { Placement } from '../components/gameBoard.js'
 import { HydratedPass, isPass } from '../actions/pass.js'
 
@@ -64,17 +64,18 @@ export class RecruitingStudentsStateHandler implements MachineStateHandler<
 
         switch (actionType) {
             case ActionType.RecruitStudents: {
-                if (gameState.turnManager.turnCount(playerId) < 7) {
+                if (gameState.isDeploying(playerId)) {
                     return false
                 }
                 for (let village = 0; village < gameState.board.villages.length; village++) {
-                    for (const masterType of Object.values(MasterType)) {
+                    for (const masterType of Object.values(Discipline)) {
                         if (!playerState.hasPiece(masterType)) {
                             continue
                         }
                         const placement: Placement = { masterType, village }
                         if (
                             HydratedRecruitStudents.isValidPlacement(gameState, playerId, placement)
+                                .valid
                         ) {
                             return true
                         }

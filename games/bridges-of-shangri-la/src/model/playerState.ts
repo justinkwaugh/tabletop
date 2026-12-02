@@ -1,7 +1,7 @@
 import { Hydratable, PlayerState } from '@tabletop/common'
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
-import { MasterType } from '../definition/masterType.js'
+import { Discipline, SCHOLARS_PER_DISCIPLINE } from '../definition/discipline.js'
 import { Color } from '@tabletop/common'
 
 export type PlayerTile = Type.Static<typeof PlayerTile>
@@ -12,7 +12,7 @@ export const BridgesPlayerState = Type.Evaluate(
     Type.Intersect([
         PlayerState,
         Type.Object({
-            pieces: Type.Record(Type.Enum(MasterType), Type.Number()),
+            pieces: Type.Record(Type.Enum(Discipline), Type.Number()),
             score: Type.Number()
         })
     ])
@@ -26,18 +26,18 @@ export class HydratedBridgesPlayerState
 {
     declare playerId: string
     declare color: Color
-    declare pieces: Record<MasterType, number>
+    declare pieces: Record<Discipline, number>
     declare score: number
 
     constructor(data: BridgesPlayerState) {
         super(data, BridgesPlayerStateValidator)
     }
 
-    hasPiece(masterType: MasterType) {
+    hasPiece(masterType: Discipline) {
         return this.pieces[masterType] > 0
     }
 
-    removePiece(masterType: MasterType) {
+    removePiece(masterType: Discipline) {
         if (this.pieces[masterType] === 0) {
             throw Error(`Player ${this.playerId} has no ${masterType} to remove`)
         }
@@ -45,10 +45,10 @@ export class HydratedBridgesPlayerState
         this.pieces[masterType]--
     }
 
-    addPiece(masterType: MasterType) {
+    addPiece(masterType: Discipline) {
         this.pieces[masterType]++
 
-        if (this.pieces[masterType] > 6) {
+        if (this.pieces[masterType] > SCHOLARS_PER_DISCIPLINE) {
             throw Error(`Player ${this.playerId} has too many ${masterType} pieces`)
         }
     }

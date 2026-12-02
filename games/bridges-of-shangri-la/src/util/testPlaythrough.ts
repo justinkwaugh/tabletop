@@ -15,7 +15,7 @@ import type { Placement } from '../components/gameBoard.js'
 import { ActionType } from '../definition/actions.js'
 import { Definition } from '../definition/gameDefinition.js'
 import { BridgesInfo } from '../definition/info.js'
-import { MasterType } from '../definition/masterType.js'
+import { Discipline } from '../definition/discipline.js'
 import { BridgesRuntime } from '../definition/runtime.js'
 import { MachineState } from '../definition/states.js'
 import type { BridgesGameState, HydratedBridgesGameState } from '../model/gameState.js'
@@ -46,7 +46,7 @@ export function createGame(count: number) {
 
 function placements(state: HydratedBridgesGameState): Placement[] {
     return state.board.villages.flatMap((_, village) =>
-        Object.values(MasterType).map((masterType) => ({ masterType, village }))
+        Object.values(Discipline).map((masterType) => ({ masterType, village }))
     )
 }
 
@@ -63,7 +63,7 @@ function journey(state: HydratedBridgesGameState, playerId: string) {
 }
 
 function recruitment(state: HydratedBridgesGameState, playerId: string) {
-    if (state.turnManager.turnCount(playerId) < 7) return undefined
+    if (state.isDeploying(playerId)) return undefined
     return placements(state).find(
         (placement) => HydratedRecruitStudents.isValidPlacement(state, playerId, placement).valid
     )
@@ -90,7 +90,7 @@ export function chooseAction(state: HydratedBridgesGameState, index: number): Br
             ? { ...base, type: ActionType.RecruitStudents, placement: recruit }
             : { ...base, type: ActionType.Pass }
     }
-    const route = state.turnManager.turnCount(playerId) >= 7 ? journey(state, playerId) : undefined
+    const route = !state.isDeploying(playerId) ? journey(state, playerId) : undefined
     if (route) return { ...base, type: ActionType.BeginJourney, ...route }
     if (recruit) return { ...base, type: ActionType.RecruitStudents, placement: recruit }
     const placement = masterPlacement(state, playerId)

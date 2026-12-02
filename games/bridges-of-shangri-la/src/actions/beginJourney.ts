@@ -1,9 +1,9 @@
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
-import { GameAction, HydratableAction } from '@tabletop/common'
+import { assertExists, GameAction, HydratableAction, range } from '@tabletop/common'
 import { HydratedBridgesGameState } from '../model/gameState.js'
 import { ActionType } from '../definition/actions.js'
-import { HydratedVillage } from '../components/village.js'
+import { type Migrant, Migration, MigrationOutcome, resolveMigration } from '../model/migration.js'
 
 export type BeginJourney = Type.Static<typeof BeginJourney>
 export const BeginJourney = Type.Evaluate(
@@ -13,7 +13,8 @@ export const BeginJourney = Type.Evaluate(
             type: Type.Literal(ActionType.BeginJourney),
             playerId: Type.String(),
             from: Type.Number(),
-            to: Type.Number()
+            to: Type.Number(),
+            metadata: Type.Optional(Migration)
         })
     ])
 )
@@ -32,6 +33,7 @@ export class HydratedBeginJourney
     declare playerId: string
     declare from: number
     declare to: number
+    declare metadata?: Migration
 
     constructor(data: BeginJourney) {
         super(data, BeginJourneyValidator)
@@ -50,105 +52,49 @@ export class HydratedBeginJourney
             throw Error(destErrorReason)
         }
 
-        // Journey
-        const sourceVillage = state.board.villages[this.from]
-        const destVillage = state.board.villages[this.to]
-
-        if (this.isSourceStronger(sourceVillage, destVillage)) {
-            this.doStrongerSourceJourney(state, sourceVillage, destVillage)
-        } else {
-            this.doStrongerDestinationJourney(state, sourceVillage, destVillage)
+        const migration = resolveMigration(state.board, this.from, this.to)
+        this.metadata = migration
+        for (const migrant of migration.migrants) {
+            this.migrate(state, migrant)
         }
 
-        // Break the bridge
-        sourceVillage.neighbors = sourceVillage.neighbors.filter((v) => v !== this.to)
-        destVillage.neighbors = destVillage.neighbors.filter((v) => v !== this.from)
+        const origin = state.board.villages[this.from]
+        const destination = state.board.villages[this.to]
+        origin.neighbors = origin.neighbors.filter((neighbor) => neighbor !== this.to)
+        destination.neighbors = destination.neighbors.filter((neighbor) => neighbor !== this.from)
 
-        // Add stones if need be
-        if (sourceVillage.neighbors.length === 0) {
-            sourceVillage.stone = true
-            state.stones--
-        }
-
-        if (destVillage.neighbors.length === 0) {
-            destVillage.stone = true
+        for (const village of migration.peace) {
+            state.board.villages[village].stone = true
             state.stones--
         }
 
         state.score()
     }
 
-    doStrongerSourceJourney(
-        state: HydratedBridgesGameState,
-        sourceVillage: HydratedVillage,
-        destVillage: HydratedVillage
-    ) {
-        for (const space of Object.values(sourceVillage.spaces)) {
-            if (space === undefined || !space.student) {
-                continue
-            }
+    private migrate(state: HydratedBridgesGameState, migrant: Migrant) {
+        const { discipline, playerId, outcome, displaced } = migrant
+        const origin = state.board.villages[this.from]
+        const destination = state.board.villages[this.to]
 
-            space.student = false
+        origin.getMasterAndStudents(discipline).student = false
 
-            const displacedSpace = destVillage.spaces[space.masterType]
-            let hasStudent = false
-            if (displacedSpace !== undefined) {
-                const displacedPlayer = state.getPlayerState(displacedSpace.playerId)
-                if (space.playerId !== displacedSpace.playerId) {
-                    displacedPlayer.addPiece(space.masterType)
-                    if (displacedSpace.student) {
-                        displacedPlayer.addPiece(space.masterType)
-                    }
-                } else {
-                    if (displacedSpace.student) {
-                        displacedPlayer.addPiece(space.masterType)
-                    }
-                    hasStudent = true
-                }
-            }
-
-            destVillage.spaces[space.masterType] = {
-                masterType: space.masterType,
-                playerId: space.playerId,
-                student: hasStudent
-            }
-        }
-    }
-
-    doStrongerDestinationJourney(
-        state: HydratedBridgesGameState,
-        sourceVillage: HydratedVillage,
-        destVillage: HydratedVillage
-    ) {
-        for (const space of Object.values(sourceVillage.spaces)) {
-            if (space === undefined || !space.student) {
-                continue
-            }
-
-            space.student = false
-
-            const destinationSpace = destVillage.spaces[space.masterType]
-            if (destinationSpace === undefined) {
-                destVillage.spaces[space.masterType] = {
-                    masterType: space.masterType,
-                    playerId: space.playerId,
-                    student: false
-                }
-            } else {
-                const sourcePlayer = state.getPlayerState(space.playerId)
-                sourcePlayer.addPiece(space.masterType)
-            }
-        }
-    }
-
-    isSourceStronger(sourceVillage: HydratedVillage, destVillage: HydratedVillage): boolean {
-        const sourceStrength = sourceVillage.strength()
-        const destStrength = destVillage.strength()
-
-        if (sourceStrength === destStrength) {
-            return sourceVillage.numberOfMasters() > destVillage.numberOfMasters()
-        } else {
-            return sourceStrength > destStrength
+        switch (outcome) {
+            case MigrationOutcome.Returns:
+                state.getPlayerState(playerId).addPiece(discipline)
+                return
+            case MigrationOutcome.Joins:
+                destination.addStudent(discipline, playerId)
+                return
+            case MigrationOutcome.Displaces:
+                assertExists(displaced, 'A displacing student displaces someone')
+                range(0, displaced.scholars).forEach(() =>
+                    state.getPlayerState(displaced.playerId).addPiece(discipline)
+                )
+                destination.removeScholars(discipline)
+                destination.addMaster(discipline, playerId)
+                return
+            case MigrationOutcome.Settles:
+                destination.addMaster(discipline, playerId)
         }
     }
 

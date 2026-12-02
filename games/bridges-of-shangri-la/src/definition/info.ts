@@ -1,20 +1,22 @@
 import type { GameInfo } from '@tabletop/common'
+import { BridgesConfigurator } from './gameConfig.js'
 import { GAME_VERSION } from './version.js'
 
 export const BridgesInfo: GameInfo = {
     id: 'bridges',
     metadata: {
-        name: 'The Bridges of Shangri-La',
+        name: 'Bridges of Shangri-La',
         bggId: 8190,
         hasScores: true,
         designer: 'Leo Colovini',
         description:
-            'The Bridges of Shangri-La is a simple yet highly interactive strategy game in which players send their intellectual and spiritual masters and students to the villages high in the mountains. As the game progresses, the students make journeys from village to village spreading their influence, but every journey is a one way trip.  The connecting bridges collapse upon use, leaving the villages ultimately isolated.',
+            'Lead a guild of scholars schooled in seven mystical disciplines. Install masters in the mountain-top villages of Shangri-La, recruit students, and send them across the bridges to settle in neighbouring villages and displace the scholars of rival guilds. Every bridge falls once it is crossed, and when a village has lost its last bridge it is at peace.',
         year: '2003',
-        minPlayers: 3,
+        minPlayers: 2,
         maxPlayers: 4,
         defaultPlayerCount: 3,
         version: GAME_VERSION,
         beta: false
-    }
+    },
+    configurator: new BridgesConfigurator()
 }
