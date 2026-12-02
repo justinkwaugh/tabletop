@@ -4,6 +4,7 @@ import { assertExists, type BoundingBox, type HexOrientation, type Point } from 
 import type {
     Company,
     NeutralStations,
+    StationReservation,
     StationState,
     RailwayMap,
     TileEdge,
@@ -115,6 +116,11 @@ export type MapViewDefinition = {
      * source, shown until a token stands there, such as a joint token's city.
      */
     printedReservations?: readonly { locationId: string; nodeId: string; companyId: string }[]
+    /**
+     * Homes shown like reservations though the rules hold no space for them, in a title whose
+     * printed homes any company may build in, such as 1862's.
+     */
+    unreservedHomes?: (state: object) => readonly StationReservation[]
     /**
      * Reserved spaces other than a company's printed home draw their token in greyscale, such as
      * 1846's reservations in other cities; homes keep their faded colours. Only for titles whose

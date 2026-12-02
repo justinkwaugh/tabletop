@@ -26,6 +26,7 @@ import {
     type LocationMarkerArt,
     type MapViewDefinition
 } from './stationPresentation.js'
+import { shownReservations, type ShownReservation } from './shownReservations.js'
 import type { TitlePresentation } from '../session/titlePresentation.js'
 
 /** Where an action changed the map, for the map preview its history row opens. */
@@ -155,7 +156,7 @@ export class HistoricalMaps<State extends GameState = EighteenXXState> {
                 withPlayedMarkerArt(view, this.playedMarkerArt(snapshotState))
             ),
             tokens: stationMapTokens(snapshot, view),
-            reservations: this.openReservations(snapshot),
+            reservations: shownReservations(this.openReservations(snapshot), view, snapshot),
             stationAppearances: view.stations,
             routes,
             outlinedLocationIds: pieceIds,
@@ -174,7 +175,7 @@ export type HistoricalMap = {
     revenue?: number
     scene: ReturnType<typeof createMapDrawing>
     tokens: ReturnType<typeof stationMapTokens>
-    reservations: EighteenXXState['stationReservations']
+    reservations: ShownReservation[]
     stationAppearances: MapViewDefinition['stations']
     routes: MapRoute[]
     /** The hexes the action placed on. */

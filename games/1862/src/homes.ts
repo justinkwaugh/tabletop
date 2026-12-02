@@ -21,12 +21,21 @@ import { TileUpgrades1862 } from './tileRules.js'
 
 type HomeState = MapStateData & Pick<ConstructionState, 'phaseId'>
 
-/** The company's home city as the map shows it now: its spaces and the stations in them. */
-export function homeCity(state: HomeState, companyId: string) {
+/** The company's home city on the map as it stands. */
+export function homeNode(map: RailwayMapState, companyId: string) {
     const locationId = company1862(companyId).home
-    const tile = new RailwayMapState(Map1862, TileSet1862, state.tileInventory).tile(locationId)
+    const tile = map.tile(locationId)
     const city = tile.face.nodes.find((node) => node.kind === 'city')
     assertExists(city, 'Every home is a large station')
+    return { locationId, city, placement: tile.placement }
+}
+
+/** The company's home city as the map shows it now: its spaces and the stations in them. */
+export function homeCity(state: HomeState, companyId: string) {
+    const { locationId, city, placement } = homeNode(
+        new RailwayMapState(Map1862, TileSet1862, state.tileInventory),
+        companyId
+    )
     const stations = state.stations.flatMap((station) =>
         station.status === 'placed' &&
         station.position.locationId === locationId &&
@@ -39,7 +48,7 @@ export function homeCity(state: HomeState, companyId: string) {
         nodeId: city.id,
         slots: city.kind === 'city' ? city.stationSlots : 0,
         stations,
-        placement: tile.placement
+        placement
     }
 }
 

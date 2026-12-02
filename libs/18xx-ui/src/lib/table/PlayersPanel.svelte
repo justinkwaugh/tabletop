@@ -164,7 +164,11 @@
                 .filter(
                     (company) =>
                         !mapFocusExcludedCompanyIds.includes(company.id) &&
-                        companyFocusLocations(session.stations.displayState, company.id).length > 0
+                        companyFocusLocations(
+                            session.stations.displayState,
+                            company.id,
+                            session.map.homes
+                        ).length > 0
                 )
                 .map((company) => company.id)
         )

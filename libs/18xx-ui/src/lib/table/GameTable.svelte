@@ -340,7 +340,8 @@
                     session.gameState.tileInventory
                 ),
                 session.stations.displayState,
-                companyId
+                companyId,
+                session.map.homes
             )
             if (locations.length) focusLocations(locations)
         })
@@ -669,7 +670,8 @@
                 if (current !== request) return
                 const locations = companyFocusLocations(
                     session.stations.displayState,
-                    selected.companyId
+                    selected.companyId,
+                    session.map.homes
                 )
                 if (locations.length) autoFocusLocations(locations)
             })
@@ -685,7 +687,7 @@
 
     const historicalFocus = $derived.by(() => {
         if (!session.isViewingHistory) return undefined
-        return historyMapFocus(session.gameState, session.actions.at(-1))
+        return historyMapFocus(session.gameState, session.mapView, session.actions.at(-1))
     })
     const historyMapSettled = $derived(
         !session.updatingVisibleState &&

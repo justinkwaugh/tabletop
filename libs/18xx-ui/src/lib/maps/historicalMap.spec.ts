@@ -50,6 +50,12 @@ it('shows the selected historical company and reservations, with cache invalidat
     view = { ...view, stations: { R: { label: 'R', color: 'red' } } }
     expect(maps.preview(state, actions, lay)).not.toBe(preview)
     expect(maps.preview(state, [lay], lay).label).toBe('Railway')
+    const home = { companyId: 'R', locationId: '0', nodeId: 'city' }
+    view = { ...view, unreservedHomes: () => [home] }
+    expect(maps.preview(state, actions, lay).reservations).toEqual([
+        ...then.stationReservations,
+        { ...home, unreserved: true }
+    ])
     expect(state).toEqual(original)
     expect(actions).toEqual(records)
 })

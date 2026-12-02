@@ -1,14 +1,15 @@
 import { expect, it } from 'vitest'
 import { companyFocusLocations } from './companyFocusLocations.js'
 
-it('focuses an unplaced company on its reserved home, then its actual stations', () => {
+it('focuses an unplaced company on its home, then its actual stations', () => {
+    const homes = [{ companyId: 'S', locationId: 'home', nodeId: 'city' }]
     expect(
         companyFocusLocations(
             {
-                stations: [{ id: 'S:home', companyId: 'S', status: 'available' }],
-                stationReservations: [{ companyId: 'S', locationId: 'home', nodeId: 'city' }]
+                stations: [{ id: 'S:home', companyId: 'S', status: 'available' }]
             },
-            'S'
+            'S',
+            homes
         )
     ).toEqual(['home'])
     expect(
@@ -27,10 +28,10 @@ it('focuses an unplaced company on its reserved home, then its actual stations',
                         status: 'placed',
                         position: { locationId: 'second', nodeId: 'city', slot: 0 }
                     }
-                ],
-                stationReservations: [{ companyId: 'S', locationId: 'home', nodeId: 'city' }]
+                ]
             },
-            'S'
+            'S',
+            homes
         )
     ).toEqual(['first', 'second'])
 })
