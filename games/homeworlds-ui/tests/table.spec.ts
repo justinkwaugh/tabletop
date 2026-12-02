@@ -218,3 +218,24 @@ test('on a phone the board stays put through every prompt', async ({ page }) => 
     await settle(page)
     expect(await top()).toBe(start)
 })
+
+test('on a phone held sideways the side column folds to a rail, and opens at a tab', async ({
+    page
+}) => {
+    await page.setViewportSize({ width: 844, height: 390 })
+    await openScenario(page, 'Middle game')
+    const fold = page.getByRole('button', { name: 'Show side panel' })
+    await expect(fold).toBeVisible()
+    // The game column starts past the rail, not past a 320 px column.
+    const column = await page.locator('.game-column').boundingBox()
+    expect(column?.x).toBeLessThan(100)
+    await page.getByRole('button', { name: 'History', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Hide side panel' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'History' })).toHaveAttribute(
+        'aria-selected',
+        'true'
+    )
+    // Held upright again, the column is back as on any phone.
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(page.getByRole('button', { name: /side panel/ })).toHaveCount(0)
+})

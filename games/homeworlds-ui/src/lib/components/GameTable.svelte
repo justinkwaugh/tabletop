@@ -1,8 +1,10 @@
 <script lang="ts">
     import type { Attachment } from 'svelte/attachments'
+    import { MediaQuery } from 'svelte/reactivity'
     import {
         DefaultTableLayout,
         DefaultTabs,
+        type DefaultTab,
         GameChat,
         GameSession,
         HistoryControls,
@@ -16,6 +18,7 @@
     import Header from '$lib/components/Header.svelte'
     import ActionPanel from '$lib/components/ActionPanel.svelte'
     import OverlayToggle from '$lib/components/OverlayToggle.svelte'
+    import SideRail from '$lib/components/SideRail.svelte'
     import { HomeworldsGameSession } from '$lib/model/session.svelte.js'
     import { getGameSession, setGameSession } from '$lib/model/sessionContext.svelte.js'
 
@@ -24,6 +27,25 @@
     }: { gameSession: GameSession<HomeworldsGameState, HydratedHomeworldsGameState> } = $props()
     assert(gameSession instanceof HomeworldsGameSession, 'Homeworlds needs its own game session')
     setGameSession(gameSession)
+
+    // On a phone held sideways the side column folds to a rail, so the board has the width; a
+    // fold or unfold the player makes holds until the phone turns.
+    const sideways = new MediaQuery('(max-height: 520px) and (orientation: landscape)')
+    let foldChoice: { sideways: boolean; folded: boolean } | undefined = $state()
+    const sideFolded = $derived(
+        foldChoice !== undefined && foldChoice.sideways === sideways.current
+            ? foldChoice.folded
+            : sideways.current
+    )
+    function foldSide(folded: boolean) {
+        foldChoice = { sideways: sideways.current, folded }
+    }
+
+    let sideTab: DefaultTab | undefined = $state()
+    function openSideAt(tab: DefaultTab) {
+        sideTab = tab
+        foldSide(false)
+    }
 
     // The shared wrapper exposes full screen only as its dialog becoming modal.
     let expanded = $state(false)
@@ -60,7 +82,7 @@
 {/snippet}
 
 <div class="hw-table">
-    <DefaultTableLayout>
+    <DefaultTableLayout bind:sideFolded={() => sideFolded, foldSide}>
         {#snippet mobileControlsContent()}
             <!-- Faded controls in a colour that still shows on the panels. -->
             <HistoryControls
@@ -69,6 +91,9 @@
                 borderClass="border-b border-(--hw-panel-edge)"
                 bgClass="bg-(--hw-panel) shadow-(--hw-panel-shadow)"
             />
+        {/snippet}
+        {#snippet foldedSideContent()}
+            <SideRail onopen={openSideAt} />
         {/snippet}
         {#snippet sideContent()}
             <div class="max-sm:hidden">
@@ -80,6 +105,7 @@
                 />
             </div>
             <DefaultTabs
+                bind:selectedTab={sideTab}
                 activeTabClass="py-1 px-3 max-sm:[&_svg]:hidden bg-(--hw-panel) shadow-(--hw-panel-shadow) ring-1 ring-(--hw-panel-edge) border-2 border-transparent rounded-lg text-(--hw-ink)"
                 inactiveTabClass="text-(--hw-table-ink) py-1 px-3 max-sm:[&_svg]:hidden rounded-lg border-2 border-transparent hover:border-[rgb(236_230_211/0.25)]"
             >
