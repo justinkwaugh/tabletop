@@ -1039,3 +1039,111 @@ test('20. Save in flight: no certificate, ledger row or Undo until a card’s sa
     await expect(undo(page)).toBeEnabled()
     await expect(table(page).locator('.railroads button').first()).toBeEnabled()
 })
+
+function relativeLuminance(colour: string): number {
+    const channels = colour
+        .match(/[\d.]+/g)
+        ?.slice(0, 3)
+        .map(Number)
+    if (!channels || channels.length < 3) throw Error(`Not an rgb colour: ${colour}`)
+    const [r, g, b] = channels.map((value) => {
+        const c = value / 255
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+function contrast(a: string, b: string): number {
+    const [light, dark] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x)
+    return (light + 0.05) / (dark + 0.05)
+}
+
+test('21. Chat: message, composer, time and system text meet AA on the panel and the hover tint', async ({
+    page
+}) => {
+    await openScenario(page, 'Choose a card')
+    await table(page).getByRole('tab', { name: 'Chat' }).click({ force: true })
+    const composer = table(page).locator('textarea[name="message"]')
+    await composer.fill('Rhys, your bid.')
+    const rows = table(page).locator('div.group.relative:has(> div.flex-col)')
+    await expect(rows.first()).toBeVisible()
+    await rows.first().scrollIntoViewIfNeeded()
+
+    const colours = await table(page).evaluate((root) => {
+        // Any CSS colour (the platform's palette computes to oklch) as sRGB channels, by painting
+        // it on a pixel.
+        const pixel = document.createElement('canvas').getContext('2d', {
+            willReadFrequently: true
+        })
+        if (!pixel) throw Error('No canvas')
+        const channels = (value: string) => {
+            pixel.clearRect(0, 0, 1, 1)
+            pixel.fillStyle = value
+            pixel.fillRect(0, 0, 1, 1)
+            return [...pixel.getImageData(0, 0, 1, 1).data]
+        }
+        const rgb = (value: string) => `rgb(${channels(value).slice(0, 3).join(', ')})`
+        const colour = (element: Element) => rgb(getComputedStyle(element).color)
+        const background = (element: Element | null): string => {
+            for (let at = element; at; at = at.parentElement) {
+                const fill = getComputedStyle(at).backgroundColor
+                if (channels(fill)[3] > 0) return rgb(fill)
+            }
+            return 'rgb(255, 255, 255)'
+        }
+        const rows = [...root.querySelectorAll('div.group.relative')].filter((row) =>
+            row.querySelector(':scope > div.flex-col')
+        )
+        const texts = rows.flatMap((row) => {
+            const [time, ...lines] = row.querySelectorAll(':scope > div.flex-col > p')
+            const system = row.querySelector('[aria-label="Admin"]') !== null
+            return [
+                { kind: 'time', colour: colour(time) },
+                ...lines.map((line) => ({
+                    kind: system ? 'system' : 'message',
+                    colour: colour(line)
+                }))
+            ]
+        })
+        const composer = root.querySelector('textarea[name="message"]')
+        if (!composer) throw Error('No composer')
+        // The hover tint as the browser resolves it, read from a swatch in the table.
+        const swatch = document.createElement('div')
+        swatch.style.backgroundColor = 'var(--pr-chat-hover)'
+        root.append(swatch)
+        const hoverFill = getComputedStyle(swatch).backgroundColor
+        swatch.remove()
+        return {
+            texts: [...texts, { kind: 'composer', colour: colour(composer) }],
+            panel: background(rows[0]),
+            composerPanel: background(composer),
+            hover: rgb(hoverFill),
+            hoverFill,
+            hoverClass: rows.every((row) =>
+                row.classList.contains('hover:bg-[var(--pr-chat-hover)]')
+            )
+        }
+    })
+    expect(colours.texts.map((text) => text.kind)).toEqual(
+        expect.arrayContaining(['time', 'message', 'system', 'composer'])
+    )
+    const below = colours.texts.flatMap((text) =>
+        [text.kind === 'composer' ? colours.composerPanel : colours.panel, colours.hover].flatMap(
+            (fill) => {
+                const ratio = contrast(text.colour, fill)
+                return ratio < 4.5
+                    ? [`${text.kind} ${text.colour} on ${fill}: ${ratio.toFixed(2)}`]
+                    : []
+            }
+        )
+    )
+    expect(below).toEqual([])
+    expect(colours.hoverClass).toBe(true)
+
+    // Where a pointer can hover, the row takes the tint itself.
+    if (!test.info().project.use.hasTouch) {
+        await rows.first().hover()
+        await expect(rows.first()).toHaveCSS('background-color', colours.hoverFill)
+    }
+    await page.screenshot({ path: test.info().outputPath('chat.png') })
+})

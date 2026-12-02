@@ -118,6 +118,9 @@
                 {#snippet chat()}
                     <GameChat
                         timeColor="text-[var(--pr-muted)]"
+                        messageTextColor="text-[var(--pr-ink)]"
+                        composerTextColor="text-[var(--pr-ink)]"
+                        messageHoverColor="hover:bg-[var(--pr-chat-hover)]"
                         bgColor="bg-[var(--pr-card)]"
                         inputBgColor="bg-[var(--pr-card)]"
                         inputBorderColor="border-[var(--pr-line)]"
