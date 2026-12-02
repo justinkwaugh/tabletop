@@ -3,10 +3,10 @@
     import type { AuctionView } from '$lib/model/session.svelte.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { affordable } from '$lib/utils/bidding.js'
+    import { RAILROAD_STYLE } from '$lib/utils/railroadStyle.js'
+    import { wideTable } from '$lib/utils/tableLayout.svelte.js'
     import BidStepper from './BidStepper.svelte'
     import RailroadBadge from './RailroadBadge.svelte'
-    import SeatName from './SeatName.svelte'
-    import ShareCertificate from './ShareCertificate.svelte'
 
     let { auction }: { auction: AuctionView } = $props()
 
@@ -18,53 +18,69 @@
         [ShareAuctionKind.Wabash]: 'Wabash opens'
     }
 
+    const style = $derived(RAILROAD_STYLE[auction.railroadId])
+
+    // The auction's kind, then on a desktop frame "one share" and who opened it; a phone's band
+    // keeps the kind alone, so the band and the high bid share one line.
+    const terms = $derived.by(() => {
+        const kind = KIND_LABELS[auction.kind]
+        if (!wideTable.current) return kind
+        const opener = auction.openerId
+            ? ` · opened by ${gameSession.getPlayerName(auction.openerId)}`
+            : ''
+        return `${kind} · one share${opener}`
+    })
     const range = $derived(gameSession.bidRange)
+
+    function bidText(seat: AuctionView['seats'][number]): string {
+        if (seat.passed) return 'passed'
+        if (seat.bid !== undefined) return `$${seat.bid}`
+        return seat.playerId === auction.currentBidderId ? '?' : '—'
+    }
 </script>
 
 <div class="auction">
-    <span class="kind">{KIND_LABELS[auction.kind]}</span>
-    <div class="share">
-        <ShareCertificate railroadId={auction.railroadId} />
+    <div class="band" style:background={style.fill} style:color={style.text}>
+        <b class="railroad">{style.short}</b>
+        <span class="kicker">{terms}</span>
+        {#if auction.upNext.length > 0}
+            <span class="up-next">
+                <span class="kicker">Up next</span>
+                {#each auction.upNext as railroadId (railroadId)}
+                    <RailroadBadge {railroadId} />
+                {/each}
+            </span>
+        {/if}
+        {#if auction.high}
+            <span class="high">
+                high <b>${auction.high.amount}</b>
+                {gameSession.getPlayerName(auction.high.playerId)}
+            </span>
+        {/if}
     </div>
-    <div class="body">
-        <div class="seats">
+    <div class="row">
+        <div class="tokens">
             {#each auction.seats as seat (seat.playerId)}
-                {@const toAct = seat.playerId === auction.currentBidderId}
                 <div
                     class="seat"
-                    class:to-act={toAct}
+                    class:to-act={seat.playerId === auction.currentBidderId}
                     class:passed={seat.passed}
-                    style:--seat={gameSession.colors.getPlayerUiColor(seat.playerId)}
                 >
+                    <span
+                        class="token"
+                        aria-hidden="true"
+                        style:background={seat.passed
+                            ? undefined
+                            : gameSession.colors.getPlayerBgColorValue(seat.playerId)}
+                        style:color={seat.passed
+                            ? undefined
+                            : gameSession.colors.getPlayerTextColorValue(seat.playerId)}
+                        >{gameSession.playerInitial(seat.playerId)}</span
+                    >
                     <span class="name">{gameSession.getPlayerName(seat.playerId)}</span>
-                    <span class="bid">
-                        {#if seat.bid !== undefined}
-                            ${seat.bid}
-                        {:else if toAct}
-                            ?
-                        {:else}
-                            —
-                        {/if}
-                    </span>
-                    {#if seat.passed}
-                        <span class="stamp">Passed</span>
-                    {/if}
+                    <span class="bid">{bidText(seat)}</span>
                 </div>
             {/each}
-        </div>
-        <div class="terms">
-            {#if auction.openerId}
-                <span>Opened by <SeatName playerId={auction.openerId} /> ·</span>
-            {/if}
-            <span>Minimum bid ${auction.minimum}</span>
-            {#if auction.upNext.length > 0}
-                <span class="up-next">
-                    <span class="label">Up next</span>
-                    {#each auction.upNext as railroadId (railroadId)}
-                        <RailroadBadge {railroadId} />
-                    {/each}
-                </span>
-            {/if}
         </div>
         {#if gameSession.bidding && range}
             <div class="controls">
@@ -87,121 +103,124 @@
 </div>
 
 <style>
-    .auction {
+    /* The band in the railroad's colour: the railroad, the auction's kind and terms, the high bid. */
+    .band {
         display: flex;
         flex-wrap: wrap;
-        gap: 12px;
-        align-items: flex-start;
-        padding: 10px 14px 12px;
+        gap: 2px 10px;
+        align-items: baseline;
+        padding: 6px 14px;
     }
 
-    .kind {
-        align-self: center;
-        color: var(--wc-muted);
+    .railroad {
+        font-size: 16px;
+        font-weight: 800;
+    }
+
+    .kicker {
         font-size: 10.5px;
         font-weight: 700;
         letter-spacing: 0.1em;
         text-transform: uppercase;
-        writing-mode: vertical-rl;
-        transform: rotate(180deg);
-    }
-
-    .body {
-        display: flex;
-        flex: 1;
-        flex-direction: column;
-        gap: 8px;
-        min-width: 0;
-    }
-
-    .seats {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-    }
-
-    .seat {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        min-width: 76px;
-        max-width: 100%;
-        padding: 4px 10px 6px;
-        border: 1.5px solid var(--wc-line);
-        border-top: 5px solid var(--seat);
-        border-radius: 6px;
-        background: var(--wc-panel);
-    }
-
-    .seat.to-act {
-        border: 2.5px solid var(--wc-gold);
-        border-top: 5px solid var(--seat);
-        transform: translateY(-3px);
-    }
-
-    .seat.passed {
-        color: var(--wc-disabled);
-    }
-
-    /* A long name stays on one line inside the chip, clipped with an ellipsis; its text is whole. */
-    .name {
-        max-width: 100%;
-        overflow: hidden;
-        font-size: 14px;
-        font-weight: 700;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .bid {
-        font-size: 17px;
-        font-weight: 800;
-    }
-
-    .stamp {
-        position: absolute;
-        bottom: 4px;
-        padding: 0 4px;
-        border: 2px solid var(--wc-stamp);
-        border-radius: 2px;
-        background: var(--wc-panel);
-        color: var(--wc-stamp);
-        font-size: 10px;
-        font-weight: 800;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        transform: rotate(-8deg);
-    }
-
-    .terms {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px 10px;
-        align-items: center;
-        color: var(--wc-ink-soft);
-        font-size: 13px;
     }
 
     .up-next {
         display: inline-flex;
         gap: 5px;
-        align-items: center;
+        align-items: baseline;
     }
 
-    .label {
+    .high {
+        margin-left: auto;
+        font-size: 12.5px;
+    }
+
+    .high b {
+        font-size: 14px;
+    }
+
+    /* The seats' tokens on the left, the bid controls on the right, in one row. */
+    .row {
+        display: flex;
+        gap: 8px 12px;
+        align-items: center;
+        padding: 8px 12px;
+    }
+
+    .tokens {
+        display: flex;
+        flex: 1 1 auto;
+        flex-wrap: wrap;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    /* A seat: a round token in the seat's colour with the initial, then the name and the bid. */
+    .seat {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        min-width: 0;
+        max-width: 100%;
+        padding: 2px 10px 2px 2px;
+        border-radius: 999px;
+        background: var(--wc-pill);
+    }
+
+    .seat.to-act {
+        background: var(--wc-gold-fill);
+        box-shadow: inset 0 0 0 2px var(--wc-gold);
+    }
+
+    .seat.passed {
+        background: var(--wc-panel);
+        box-shadow: inset 0 0 0 1px var(--wc-line);
         color: var(--wc-muted);
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
+    }
+
+    .token {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        font-size: 12px;
+        font-weight: 800;
+    }
+
+    .passed .token {
+        background: var(--wc-disabled);
+        color: var(--wc-panel);
+    }
+
+    /* A long name stays on one line inside its token, clipped with an ellipsis; its text is whole. */
+    .name {
+        min-width: 0;
+        overflow: hidden;
+        font-size: 13px;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .bid {
+        flex: none;
+        font-size: 14px;
+        font-weight: 800;
+    }
+
+    .passed .bid {
+        font-size: 12px;
+        font-weight: 600;
     }
 
     .controls {
         display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
+        flex: none;
+        gap: 6px;
         align-items: center;
+        margin-left: auto;
     }
 
     .pass {
@@ -220,25 +239,39 @@
         cursor: default;
     }
 
+    /* Phones: the tokens two by two, then the controls on one row. */
     @media (max-width: 639px) {
-        .auction {
+        .band {
+            padding: 6px 10px;
+        }
+
+        .row {
             flex-direction: column;
-            padding: 8px 10px 10px;
+            align-items: stretch;
+            padding: 8px;
         }
 
-        .kind {
-            align-self: flex-start;
-            writing-mode: horizontal-tb;
-            transform: none;
-        }
-
-        .body {
-            width: 100%;
+        .tokens {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 4px;
         }
 
         .seat {
-            min-width: 0;
-            flex: 1 1 22%;
+            padding-right: 9px;
+        }
+
+        .bid {
+            margin-left: auto;
+        }
+
+        .controls {
+            gap: 5px;
+            margin-left: 0;
+        }
+
+        .pass {
+            padding: 0 10px;
         }
     }
 </style>

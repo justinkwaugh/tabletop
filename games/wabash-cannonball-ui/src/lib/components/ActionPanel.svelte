@@ -2,86 +2,106 @@
     import { Decision } from '@tabletop/wabash-cannonball'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { RAILROAD_STYLE } from '$lib/utils/railroadStyle.js'
+    import { wideTable } from '$lib/utils/tableLayout.svelte.js'
     import DecisionButton from './DecisionButton.svelte'
-    import RailroadBadge from './RailroadBadge.svelte'
-    import ShareCertificate from './ShareCertificate.svelte'
 
     const gameSession = getGameSession()
 </script>
 
+<!-- Every turn is one band (dark for a plain prompt, the railroad's colour while one is in play)
+     plus at most one row of choices; a turn with a single button keeps it in the band. -->
 <div class="panel">
     {#if gameSession.expansion}
         {@const expansion = gameSession.expansion}
-        <h2>
-            Build {RAILROAD_STYLE[expansion.railroadId].short} track ({expansion.tracksLeft} left)
-        </h2>
-        <p class="sub">
-            <RailroadBadge railroadId={expansion.railroadId} />
-            Treasury ${expansion.treasury} · Income ${expansion.income}
-        </p>
-        <div class="buttons">
+        {@const style = RAILROAD_STYLE[expansion.railroadId]}
+        <div class="band" style:background={style.fill} style:color={style.text}>
+            <b class="title">{style.short}</b>
+            <span class="kicker">Build track · {expansion.tracksLeft} left</span>
+            <span class="figures"
+                >Treasury <b>${expansion.treasury}</b> · Income <b>${expansion.income}</b></span
+            >
             <button
                 type="button"
-                class="plain"
+                class="in-band"
                 disabled={!gameSession.canAct}
                 onclick={() => gameSession.endExpansion()}>End expansion</button
             >
         </div>
     {:else if gameSession.stagedDecision === Decision.Capitalization}
-        <h2>Choose a share to offer</h2>
-        <div class="buttons">
+        <div class="band dark">
+            <b class="title">Choose a share to offer</b>
+            <span class="kicker">Capitalization</span>
+        </div>
+        <div class="row choices">
             {#each gameSession.shareOffers as offer (offer.railroadId)}
+                {@const style = RAILROAD_STYLE[offer.railroadId]}
                 <button
                     type="button"
                     class="offer"
+                    style:background={style.fill}
+                    style:color={style.text}
                     disabled={!gameSession.canAct}
                     onclick={() => gameSession.capitalize(offer.railroadId)}
                 >
-                    <ShareCertificate railroadId={offer.railroadId} size="small" />
-                    <small>min ${offer.minimum}</small>
+                    <b>{style.short}</b>
+                    <span>min ${offer.minimum}</span>
                 </button>
             {/each}
             <button
                 type="button"
-                class="plain"
+                class="plain last"
                 disabled={!gameSession.canAct}
                 onclick={() => gameSession.capitalize()}>Offer no share</button
             >
         </div>
     {:else if gameSession.stagedDecision === Decision.Development}
-        <h2>Choose a hex to develop</h2>
-        <div class="buttons">
+        <div class="band dark">
+            <b class="title">{wideTable.current ? 'Choose a hex to develop' : 'Develop a hex'}</b>
+            {#if wideTable.current}
+                <span class="kicker">Development</span>
+            {/if}
             <button
                 type="button"
-                class="plain"
+                class="in-band"
                 disabled={!gameSession.canAct}
                 onclick={() => gameSession.develop()}>Develop nothing</button
             >
         </div>
     {:else if gameSession.stagedDecision === Decision.Expansion}
-        <h2>Choose a railroad to build</h2>
-        <div class="buttons">
+        <div class="band dark">
+            <b class="title">Choose a railroad to build</b>
+            <span class="kicker">Expansion</span>
+        </div>
+        <div class="row choices">
             {#each gameSession.expandChoices as choice (choice.railroadId)}
+                {@const style = RAILROAD_STYLE[choice.railroadId]}
                 <button
                     type="button"
                     class="railroad"
+                    style:background={style.fill}
+                    style:color={style.text}
                     disabled={!gameSession.canAct}
                     onclick={() => gameSession.expand(choice.railroadId)}
                 >
-                    <RailroadBadge railroadId={choice.railroadId} />
-                    <span>Treasury ${choice.treasury} · {choice.cubesLeft} cubes left</span>
+                    <b>{style.short}</b>
+                    <span
+                        >{wideTable.current ? 'Treasury ' : ''}${choice.treasury} · {choice.cubesLeft}
+                        track</span
+                    >
                 </button>
             {/each}
             <button
                 type="button"
-                class="plain"
+                class="plain last"
                 disabled={!gameSession.canAct}
                 onclick={() => gameSession.expand()}>Build nothing</button
             >
         </div>
     {:else if gameSession.choosingDecision}
-        <h2>Choose a Decision</h2>
-        <div class="buttons decisions">
+        <div class="band dark">
+            <b class="title">Choose a Decision</b>
+        </div>
+        <div class="row decisions">
             {#each gameSession.decisions as view (view.decision)}
                 <DecisionButton
                     {view}
@@ -94,77 +114,155 @@
 </div>
 
 <style>
-    .panel {
-        padding: 10px 14px 12px;
-    }
-
-    h2 {
-        margin: 0 0 8px;
-        font-size: 16px;
-        font-weight: 700;
-    }
-
-    .sub {
-        display: flex;
-        gap: 8px;
-        align-items: center;
-        margin: -2px 0 10px;
-        color: var(--wc-ink-soft);
-    }
-
-    .buttons {
+    .band {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
-        align-items: stretch;
+        gap: 4px 10px;
+        align-items: center;
+        min-height: 36px;
+        padding: 5px 14px;
+    }
+
+    .band.dark {
+        background: var(--wc-ink);
+        color: var(--wc-panel);
+    }
+
+    .title {
+        font-size: 16px;
+        font-weight: 800;
+    }
+
+    .kicker {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+    }
+
+    .figures {
+        margin-left: auto;
+        font-size: 13px;
+    }
+
+    .figures b {
+        font-size: 14px;
+    }
+
+    .figures + .in-band {
+        margin-left: 0;
     }
 
     button {
         min-height: 34px;
         border-radius: 8px;
-        color: var(--wc-ink);
-        font-weight: 600;
+        font-weight: 700;
     }
 
     /* While a save is in flight, until the table can take the next choice. */
     button:disabled {
+        border-color: var(--wc-line);
+        background: var(--wc-disabled-fill);
         color: var(--wc-disabled);
         cursor: default;
+    }
+
+    .in-band {
+        margin-left: auto;
+        padding: 0 14px;
+        border: 1.5px solid var(--wc-panel);
+        background: var(--wc-panel);
+        color: var(--wc-ink);
+        font-size: 14px;
+    }
+
+    .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: stretch;
+        padding: 10px 14px;
     }
 
     .plain {
         padding: 0 14px;
         border: 1.5px solid var(--wc-ink);
         background: var(--wc-panel);
+        color: var(--wc-ink);
+        font-size: 15px;
     }
 
+    .last {
+        margin-left: auto;
+    }
+
+    /* A share or a railroad: a solid button in the railroad's colour. */
     .offer,
     .railroad {
-        display: flex;
+        display: inline-flex;
         gap: 8px;
-        align-items: center;
-        padding: 4px 10px;
-        border: 2px dashed var(--wc-gold);
-        background: var(--wc-gold-fill);
+        align-items: baseline;
+        padding: 8px 14px;
+        border: 1.5px solid var(--wc-ink);
+        font-size: 13px;
+        font-weight: 600;
     }
 
-    .offer {
-        flex-direction: column;
-        gap: 2px;
+    .offer b,
+    .railroad b {
+        font-size: 15px;
+        font-weight: 800;
     }
 
-    .offer small {
-        color: var(--wc-ink-soft);
-        font-size: 12px;
-    }
-
+    /* Phones: choices two by two, the plain choice full width; the figures on a second line. */
     @media (max-width: 639px) {
-        .panel {
-            padding: 8px 10px 10px;
+        .band {
+            padding: 5px 10px;
+        }
+
+        .figures {
+            order: 1;
+            flex-basis: 100%;
+            margin-left: 0;
+        }
+
+        .row {
+            padding: 8px 10px;
+        }
+
+        .kicker {
+            font-size: 10px;
+            letter-spacing: 0.06em;
+        }
+
+        .in-band {
+            padding: 0 10px;
+            font-size: 13.5px;
+        }
+
+        .choices {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .offer,
+        .railroad {
+            gap: 6px;
+            justify-content: center;
+            padding: 8px 6px;
+            font-size: 12.5px;
+        }
+
+        .last {
+            grid-column: 1 / -1;
+            margin-left: 0;
+            min-height: 40px;
         }
 
         .decisions {
-            flex-direction: column;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
         }
     }
 </style>

@@ -55,14 +55,14 @@ test('plays the opening auctions, an Expansion, an Undo, a Development and a Cap
     // An Expansion: the railroad chosen, a track built, then taken back with Undo.
     await press(page, actionArea(page).locator('button.decision', { hasText: 'Expansion' }))
     await press(page, actionArea(page).locator('button.railroad').first())
-    await expect(actionArea(page)).toContainText(/Build .+ track \(3 left\)/)
+    await expect(actionArea(page)).toContainText(/Build track · 3 left/)
     const before = await trackCount(page)
     await press(page, await costliestPick(page))
     await expect.poll(() => trackCount(page)).toBe(before + 1)
     await expect(actionArea(page)).toContainText(/2 left/)
     await press(page, table(page).getByRole('button', { name: 'Undo', exact: true }))
     await expect.poll(() => trackCount(page)).toBe(before)
-    await expect(actionArea(page)).toContainText(/\(3 left\)/)
+    await expect(actionArea(page)).toContainText(/3 left/)
 
     // The Expansion played out: three tracks, and it ends itself.
     for (let track = 1; track <= 3; track++) {

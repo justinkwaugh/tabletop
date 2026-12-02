@@ -1,10 +1,7 @@
 import type { DecisionView } from '$lib/model/session.svelte.js'
 
-// Where a Decision's marker would go if it were taken now.
+// A Decision's place on its track: the box its marker stands on, counted from 1, of the boxes
+// before End; or At End.
 export function decisionStep(view: DecisionView): string {
-    if (!view.available) {
-        return 'At End'
-    }
-    const next = view.marker + 1
-    return next === view.end ? '→ End' : `→ ${next} of ${view.end}`
+    return view.available ? `${view.marker + 1} of ${view.end}` : 'At End'
 }

@@ -27,10 +27,10 @@ for (const scenario of SCENARIOS) {
     })
 }
 
-test('the opening auction shows the PA certificate and a bidder', async ({ page }) => {
+test('the opening auction names PA in its band and offers a bidder Pass', async ({ page }) => {
     await openScenario(page, 'Opening auction')
     await expect(actionArea(page)).toContainText('Initial auction')
-    await expect(actionArea(page)).toContainText('Pennsylvania')
+    await expect(actionArea(page).locator('.band')).toContainText('PA')
     await expect(actionArea(page).getByRole('button', { name: 'Pass', exact: true })).toBeVisible()
 })
 
@@ -75,8 +75,9 @@ function commonestColour(page: Page, png: Buffer): Promise<string> {
     }, png.toString('base64'))
 }
 
-// The colour drawn at a point of a hex's ground, clear of its coins, name, value row and cubes:
-// left of the value row, inside a city's cream centre. Read from a screenshot of that one pixel.
+// The colour drawn at a point of a hex's ground, clear of its coins, tag, value row and cubes:
+// between the coins and the value row, left of both, well inside a city's cream centre. Read from
+// a screenshot of that one pixel.
 async function groundColour(page: Page, hexId: string): Promise<string> {
     const point = await map(page).evaluate((svg, id) => {
         const hex = svg.querySelector(`.map-layer polygon[data-hex="${id}"]`)
@@ -88,7 +89,7 @@ async function groundColour(page: Page, hexId: string): Promise<string> {
         }
         const box = svg.getBoundingClientRect()
         const scale = box.width / svg.viewBox.baseVal.width
-        return { x: box.x + (centre.x - 23) * scale, y: box.y + (centre.y - 5) * scale }
+        return { x: box.x + (centre.x - 15) * scale, y: box.y + (centre.y - 12) * scale }
     }, hexId)
     if (!point) throw Error(`No hex ${hexId}`)
     const shot = await page.screenshot({ clip: { x: point.x, y: point.y, width: 1, height: 1 } })
@@ -125,21 +126,11 @@ test('a development pick keeps its own colours, and a hex that is not a pick is 
     }
 })
 
-test('the first entry into Chicago shows its events above the Wabash auction', async ({ page }) => {
-    await openScenario(page, 'Chicago and the wabash auction')
-    const events = actionArea(page).getByLabel('Events')
-    await expect(events).toContainText(/reached Chicago · Chicago Dividend \$\d+ a share/)
-    await expect(events).toContainText(/opens at Fort Wayne · income \$\d+/)
-    await expect(actionArea(page)).toContainText('Wabash opens')
-})
-
-test('General Dividends show each player’s payout, and the history numbers them', async ({
-    page
-}) => {
+test('General Dividends stay in History, numbered, not above the action box', async ({ page }) => {
     await openScenario(page, 'General dividends')
-    await expect(actionArea(page).getByLabel('Events')).toContainText(/General Dividends \d+/)
-    await expect(actionArea(page).getByLabel('Events')).toContainText(/Detroit to \d+/)
+    await expect(actionArea(page).getByLabel('Events')).toHaveCount(0)
     await table(page).getByRole('tab', { name: 'History' }).click()
+    await expect(table(page).locator('.history')).toContainText(/Detroit to \d+/)
     await expect(
         table(page).getByRole('button', { name: /^Show General Dividends \d+$/ })
     ).not.toHaveCount(0)

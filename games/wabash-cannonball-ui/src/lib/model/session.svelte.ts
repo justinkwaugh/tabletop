@@ -74,15 +74,28 @@ export type ExpansionView = {
     income: number
 }
 
+export type HighBid = { playerId: string; amount: number }
+
 export type AuctionView = {
     kind: ShareAuctionKind
     railroadId: RailroadId
     openerId: string | undefined
-    minimum: number
+    high: HighBid | undefined
     seats: AuctionParticipant[]
     currentBidderId: string | undefined
     smallestBid: number
     upNext: RailroadId[]
+}
+
+// The highest bid made so far and who made it, if anyone has bid.
+function highBid(seats: readonly AuctionParticipant[]): HighBid | undefined {
+    let high: HighBid | undefined
+    for (const seat of seats) {
+        if (seat.bid !== undefined && (!high || seat.bid > high.amount)) {
+            high = { playerId: seat.playerId, amount: seat.bid }
+        }
+    }
+    return high
 }
 
 export enum LedgerMark {
@@ -289,7 +302,7 @@ export class WabashGameSession extends GameSession<WabashGameState, HydratedWaba
             kind: auction.kind,
             railroadId: auction.railroadId,
             openerId: auction.bidding.auctioneerId,
-            minimum: minimumBid(this.gameState, auction.railroadId),
+            high: highBid(auction.bidding.participants),
             seats: auction.bidding.participants,
             currentBidderId: this.gameState.bidding().currentBidderId,
             smallestBid: smallestBid(this.gameState),

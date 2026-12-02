@@ -126,9 +126,9 @@ export async function openChicagoTurn(page: Page) {
     await expect(actionArea(page)).toContainText('Choose a Decision')
 }
 
-// The tracks block: the Decision and industrial city tracks, the cubes and General Dividends.
+// The phone's tracks block under the map: the decision and industrial city tracks and the cubes.
 export function tracks(page: Page) {
-    return table(page).getByRole('region', { name: 'Tracks' })
+    return table(page).getByRole('region', { name: 'Tracks', exact: true })
 }
 
 // The zoom strip at the top of the map's frame, which the map keeps its drawing below.

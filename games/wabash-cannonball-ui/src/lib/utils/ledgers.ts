@@ -13,7 +13,6 @@ export type LedgerView = {
     treasury: number
     income: number
     dividend: number | undefined
-    ownerIds: string[]
     unsold: number
     cubesLeft: number
 }
@@ -27,7 +26,6 @@ export function ledgerView(state: HydratedWabashGameState, railroadId: RailroadI
         treasury: railroad.treasury,
         income: railroadIncome(state, railroadId),
         dividend: sold > 0 ? generalDividendPerShare(state, railroadId) : undefined,
-        ownerIds: [...railroad.owners],
         unsold: railroadDefinition(railroadId).shares - sold,
         cubesLeft: cubesLeft(railroad)
     }

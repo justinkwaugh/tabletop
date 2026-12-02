@@ -155,7 +155,7 @@
 
     .pending {
         margin: 0;
-        border: 1.5px dashed var(--wc-line);
+        border: 1.5px solid var(--wc-line);
         border-radius: 8px;
         padding: 6px 10px;
         color: var(--wc-muted);

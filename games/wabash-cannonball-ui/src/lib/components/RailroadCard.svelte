@@ -5,6 +5,7 @@
     import { ledgerView } from '$lib/utils/ledgers.js'
     import { RAILROAD_STYLE } from '$lib/utils/railroadStyle.js'
 
+    // A railroad's figures; the Players list shows who holds its shares.
     let { railroadId }: { railroadId: RailroadId } = $props()
 
     const gameSession = getGameSession()
@@ -12,7 +13,6 @@
     const style = $derived(RAILROAD_STYLE[railroadId])
     const ledger = $derived(ledgerView(gameSession.gameState, railroadId))
     const mark = $derived(gameSession.ledgerMarks.get(railroadId))
-    const emptySlots = $derived(Array.from({ length: ledger.unsold }, (_, index) => index))
 </script>
 
 <div
@@ -25,7 +25,7 @@
 >
     <div class="band" style:background={style.fill} style:color={style.text}>
         <span class="short">{style.short}</span>
-        <span class="treasury">Treasury ${ledger.treasury}</span>
+        <span class="treasury">Treasury <b>${ledger.treasury}</b></span>
     </div>
     {#if ledger.open}
         <div class="row">
@@ -34,35 +34,16 @@
                 >Dividend <b>{ledger.dividend === undefined ? '—' : `$${ledger.dividend}`}</b></span
             >
         </div>
-    {:else}
-        <div class="row muted">Not open</div>
-    {/if}
-    <div class="row">
-        <span class="slots">
-            {#each ledger.ownerIds as ownerId, index (index)}
-                <span
-                    class="owner"
-                    style:background={gameSession.colors.getPlayerBgColorValue(ownerId)}
-                    style:color={gameSession.colors.getPlayerTextColorValue(ownerId)}
-                    >{gameSession.playerInitial(ownerId)}</span
-                >
-            {/each}
-            {#each emptySlots as slot (slot)}
-                <span class="owner empty"></span>
-            {/each}
-        </span>
-        {#if ledger.open}
-            <span class="left">{ledger.unsold > 0 ? `${ledger.unsold} left` : 'All sold'}</span>
-        {/if}
-    </div>
-    {#if ledger.open}
         <div class="row">
-            <span>Cubes</span>
-            <span class="cubes"
-                ><span class="mini" style:background={style.fill}></span><b>{ledger.cubesLeft}</b
+            <span>Shares <b>{ledger.unsold > 0 ? `${ledger.unsold} left` : 'All sold'}</b></span>
+            <span class="track"
+                >Track <span class="mini" style:background={style.fill}></span><b
+                    >{ledger.cubesLeft}</b
                 ></span
             >
         </div>
+    {:else}
+        <div class="row muted">Not open</div>
     {/if}
 </div>
 
@@ -72,16 +53,13 @@
         border: 1.5px solid var(--wc-line);
         border-radius: 8px;
         background: var(--wc-panel);
-        font-size: 13px;
+        font-size: 12.5px;
     }
 
-    .ledger.auctioned {
-        border: 3px solid var(--wc-gold);
-    }
-
+    /* The railroad being auctioned, or one the player may pick: a solid gold edge. */
+    .ledger.auctioned,
     .ledger.selectable {
-        border: 2px dashed var(--wc-gold);
-        background: var(--wc-gold-fill);
+        border: 2.5px solid var(--wc-gold);
     }
 
     .ledger.building {
@@ -92,17 +70,21 @@
         display: flex;
         align-items: baseline;
         justify-content: space-between;
-        padding: 3px 8px;
+        padding: 2px 8px;
         font-weight: 800;
     }
 
     .short {
-        font-size: 15px;
+        font-size: 14px;
     }
 
     .treasury {
-        font-size: 12px;
+        font-size: 11.5px;
         font-weight: 600;
+    }
+
+    .treasury b {
+        font-size: 13px;
     }
 
     .row {
@@ -110,7 +92,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 6px;
-        min-height: 20px;
+        min-height: 19px;
         padding: 0 8px;
         color: var(--wc-ink-soft);
     }
@@ -119,46 +101,24 @@
         color: var(--wc-ink);
     }
 
+    .row > span {
+        white-space: nowrap;
+    }
+
     .muted,
     .closed .row {
         color: var(--wc-disabled);
     }
 
-    .slots {
+    .track {
         display: inline-flex;
-        flex-wrap: wrap;
-        gap: 3px;
-    }
-
-    .owner {
-        display: inline-grid;
-        place-items: center;
-        width: 16px;
-        height: 16px;
-        border: 1px solid var(--wc-ink);
-        border-radius: 3px;
-        font-size: 10px;
-        font-weight: 800;
-    }
-
-    .owner.empty {
-        border: 1.5px dashed var(--wc-disabled);
-        background: var(--wc-panel);
-    }
-
-    .left {
-        font-size: 12px;
-    }
-
-    .cubes {
-        display: inline-flex;
-        gap: 5px;
+        gap: 4px;
         align-items: center;
     }
 
     .mini {
-        width: 10px;
-        height: 10px;
+        width: 9px;
+        height: 9px;
         border: 1px solid var(--wc-ink);
         border-radius: 1.5px;
     }

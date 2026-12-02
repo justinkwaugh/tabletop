@@ -19,17 +19,23 @@ function railroadCards(page: Page) {
     return table(page).getByRole('region', { name: 'Railroads' }).locator('[data-railroad]')
 }
 
+// The two panels over the map's frame: the decision track and the industrial city tracks.
+function decisionPanel(page: Page) {
+    return table(page).getByRole('region', { name: 'Decision track' })
+}
+
+function industryPanel(page: Page) {
+    return table(page).getByRole('region', { name: 'Industrial city tracks' })
+}
+
 async function boxOf(target: Locator) {
     const box = await target.boundingBox()
     if (!box) throw Error('The element has no box on screen')
     return { ...box, right: box.x + box.width, bottom: box.y + box.height }
 }
 
-async function developmentTurn(page: Page) {
-    await openChicagoTurn(page)
-    await press(page, actionArea(page).locator('button.decision', { hasText: 'Development' }))
-    await expect(actionArea(page)).toContainText('Choose a hex to develop')
-}
+// The zoom strip at the top of the map's frame.
+const ZOOM_STRIP = 44
 
 for (const viewport of [
     { width: 1280, height: 900 },
@@ -38,12 +44,30 @@ for (const viewport of [
     test.describe(`at ${viewport.width} × ${viewport.height}`, () => {
         test.use({ viewport })
 
-        test('the map takes the column’s width, the five railroad cards sit in a row under it, and the tracks sit beside the action area', async ({
+        test('the action box spans the frame’s width, the track panels sit inside the frame, and the five railroad cards in a row under it', async ({
             page
         }) => {
-            await developmentTurn(page)
+            await openChicagoTurn(page)
             const frame = await boxOf(table(page).locator('.board-frame'))
-            if (viewport.width === 1280) expect(frame.width).toBeGreaterThanOrEqual(900)
+            if (viewport.width === 1280) expect(frame.height).toBeGreaterThanOrEqual(520)
+
+            const action = await boxOf(actionArea(page))
+            expect(Math.abs(action.x - frame.x)).toBeLessThan(1)
+            expect(Math.abs(action.right - frame.right)).toBeLessThan(1)
+
+            // The decision track at the top left, under the zoom strip; the city tracks at the
+            // bottom left; no tracks block anywhere else.
+            const decisions = await boxOf(decisionPanel(page))
+            expect(decisions.x).toBeGreaterThanOrEqual(frame.x)
+            expect(decisions.x - frame.x).toBeLessThan(20)
+            expect(decisions.y).toBeGreaterThanOrEqual(frame.y + ZOOM_STRIP)
+            expect(decisions.y - frame.y).toBeLessThan(ZOOM_STRIP + 20)
+            const industry = await boxOf(industryPanel(page))
+            expect(industry.x - frame.x).toBeLessThan(20)
+            expect(industry.bottom).toBeLessThanOrEqual(frame.bottom)
+            expect(frame.bottom - industry.bottom).toBeLessThan(20)
+            expect(industry.y).toBeGreaterThan(decisions.bottom)
+            await expect(tracks(page)).toHaveCount(0)
 
             const cards = railroadCards(page)
             await expect(cards).toHaveCount(RAILROAD_ORDER.length)
@@ -59,53 +83,108 @@ for (const viewport of [
                 if (index > 0) expect(box.x).toBeGreaterThan(boxes[index - 1].right)
             }
 
-            const action = await boxOf(actionArea(page))
-            const block = await boxOf(tracks(page))
-            expect(block.x).toBeGreaterThanOrEqual(action.right)
-            expect(block.y).toBeLessThan(action.bottom)
-            expect(block.bottom).toBeLessThanOrEqual(frame.y)
-
             await expect(table(page).getByText('50+')).toHaveCount(0)
             await expectNoSidewaysScroll(page)
         })
     })
 }
 
-// Between 640 px, where the sidebar first sits beside the game column, and the width where the
-// tracks fit at their natural width, the block narrows to the column rather than sticking out.
+test('the track panels read short labels with full names, the cube count as Development Cubes, and no General Dividends count', async ({
+    page
+}) => {
+    await openChicagoTurn(page)
+    const decisions = decisionPanel(page)
+    for (const [name, short] of [
+        ['Capitalization', 'Cap'],
+        ['Development', 'Dev'],
+        ['Expansion', 'Exp']
+    ]) {
+        const row = decisions.getByRole('group', { name, exact: true })
+        await expect(row).toContainText(short)
+        await expect(row).toContainText('End')
+    }
+    const cubes = await session(page, (s) => s.gameState.developmentCubesLeft())
+    await expect(decisions).toContainText(new RegExp(`${cubes}\\s*Development Cubes`))
+    await expect(decisions).not.toContainText('left')
+    for (const city of ['Detroit', 'Wheeling', 'Pittsburgh']) {
+        await expect(industryPanel(page).getByRole('group', { name: city })).toBeVisible()
+    }
+    await expect(table(page).locator('.game-column')).not.toContainText(/Dividends\s*\d/)
+})
+
+// From 640 px, where the sidebar first sits beside the game column, the panels stay inside the
+// frame and nothing scrolls sideways.
 for (const viewport of [
     { width: 744, height: 1133 },
     { width: 640, height: 900 }
 ]) {
-    test(`at ${viewport.width} × ${viewport.height} the tracks block fits the game column, nothing scrolling sideways`, async ({
+    test(`at ${viewport.width} × ${viewport.height} the track panels sit inside the map’s frame, nothing scrolling sideways`, async ({
         page
     }) => {
         await page.setViewportSize(viewport)
-        await developmentTurn(page)
-        const column = await boxOf(table(page).locator('.game-column'))
-        const block = await boxOf(tracks(page))
-        expect(block.x).toBeGreaterThanOrEqual(column.x)
-        expect(block.right).toBeLessThanOrEqual(column.right)
-        await expect(tracks(page)).toBeInViewport({ ratio: 1 })
+        await openChicagoTurn(page)
+        const frame = await boxOf(table(page).locator('.board-frame'))
+        for (const panel of [decisionPanel(page), industryPanel(page)]) {
+            const box = await boxOf(panel)
+            expect(box.x).toBeGreaterThanOrEqual(frame.x)
+            expect(box.right).toBeLessThanOrEqual(frame.right)
+            expect(box.y).toBeGreaterThanOrEqual(frame.y)
+            expect(box.bottom).toBeLessThanOrEqual(frame.bottom)
+        }
         await expectNoSidewaysScroll(page)
     })
 }
 
-// The cards that carry each border, read from the row under the map.
-async function cardMarks(page: Page) {
-    return railroadCards(page).evaluateAll((all) =>
-        all.flatMap((card) => {
-            const style = getComputedStyle(card)
-            return style.borderTopStyle === 'dashed'
-                ? [`${card.dataset.railroad} dashed`]
-                : card.classList.contains('building')
-                  ? [`${card.dataset.railroad} building`]
-                  : []
-        })
+test('a railroad card reads its Treasury, Income and Dividend, its shares left and its track, with no owners', async ({
+    page
+}) => {
+    await openChicagoTurn(page)
+    const ledgers = await session(page, (s) =>
+        s.gameState.railroads.map((railroad) => ({
+            id: railroad.id,
+            treasury: railroad.treasury,
+            owners: railroad.owners.length
+        }))
     )
+    for (const ledger of ledgers) {
+        const card = railroadCards(page).and(table(page).locator(`[data-railroad="${ledger.id}"]`))
+        await expect(card.locator('.band')).toContainText(`Treasury $${ledger.treasury}`)
+        await expect(card).toContainText(/Income \$\d+/)
+        await expect(card).toContainText(/Dividend (\$\d+|—)/)
+        await expect(card).toContainText(/Shares (\d+ left|All sold)/)
+        await expect(card).toContainText(/Track\s*\d+/)
+        await expect(card.locator('.mini')).toHaveCount(1)
+    }
+    await expect(railroadCards(page).locator('.owner')).toHaveCount(0)
+})
+
+// The cards that carry each edge, read from the row under the map.
+async function cardMarks(page: Page) {
+    return railroadCards(page).evaluateAll((all) => {
+        const colour = (value: string) => {
+            const probe = document.createElement('span')
+            probe.style.color = value
+            all[0]?.append(probe)
+            const resolved = getComputedStyle(probe).color
+            probe.remove()
+            return resolved
+        }
+        const gold = colour('var(--wc-gold)')
+        const ink = colour('var(--wc-ink)')
+        return all.flatMap((card) => {
+            const style = getComputedStyle(card)
+            const edge =
+                style.borderTopColor === gold
+                    ? 'gold'
+                    : style.borderTopColor === ink
+                      ? 'ink'
+                      : undefined
+            return edge ? [`${card.dataset.railroad} ${style.borderTopStyle} ${edge}`] : []
+        })
+    })
 }
 
-test('choosing a share or a railroad outlines the matching cards under the map, and the building railroad’s card is outlined dark', async ({
+test('choosing a share or a railroad edges the matching cards in solid gold, and the building railroad’s card is outlined dark', async ({
     page
 }) => {
     await openChicagoTurn(page)
@@ -113,32 +192,15 @@ test('choosing a share or a railroad outlines the matching cards under the map, 
     await press(page, actionArea(page).locator('button.decision', { hasText: 'Capitalization' }))
     const offered = await session(page, (s) => s.shareOffers.map((offer) => offer.railroadId))
     expect(offered.length).toBeGreaterThan(0)
-    expect(await cardMarks(page)).toEqual(offered.map((railroadId) => `${railroadId} dashed`))
+    expect(await cardMarks(page)).toEqual(offered.map((railroadId) => `${railroadId} solid gold`))
 
     await press(page, table(page).getByRole('button', { name: 'Undo', exact: true }))
     await press(page, actionArea(page).locator('button.decision', { hasText: 'Expansion' }))
     const held = await session(page, (s) => s.expandChoices.map((choice) => choice.railroadId))
     expect(held.length).toBeGreaterThan(0)
-    expect(await cardMarks(page)).toEqual(held.map((railroadId) => `${railroadId} dashed`))
+    expect(await cardMarks(page)).toEqual(held.map((railroadId) => `${railroadId} solid gold`))
 
     await press(page, actionArea(page).locator('button.railroad').first())
     const building = await session(page, (s) => s.expansion?.railroadId)
-    expect(await cardMarks(page)).toEqual([`${building} building`])
-    // Dark: the card's border is drawn in the table's ink.
-    const outline = await railroadCards(page)
-        .filter({ visible: true })
-        .evaluateAll((all, id) => {
-            const card = all.find((element) => element.dataset.railroad === id)
-            if (!card) return 'no card'
-            const ink = document.createElement('span')
-            ink.style.color = 'var(--wc-ink)'
-            card.append(ink)
-            const inkColour = getComputedStyle(ink).color
-            ink.remove()
-            const style = getComputedStyle(card)
-            return style.borderTopStyle === 'solid' && style.borderTopColor === inkColour
-                ? 'ink'
-                : `${style.borderTopStyle} ${style.borderTopColor}`
-        }, building)
-    expect(outline).toBe('ink')
+    expect(await cardMarks(page)).toEqual([`${building} solid ink`])
 })

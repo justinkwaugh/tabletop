@@ -162,13 +162,8 @@
                     <Header />
                 </div>
                 <div class="play">
-                    <div class="top">
-                        <div class="action-area">
-                            <ActionArea />
-                        </div>
-                        {#if wideTable.current}
-                            <TracksStrip />
-                        {/if}
+                    <div class="action-area">
+                        <ActionArea />
                     </div>
                     <div class="board-frame" {@attach followPicks}>
                         <ScalingWrapper
@@ -185,12 +180,20 @@
                         >
                             <Board />
                         </ScalingWrapper>
+                        {#if wideTable.current}
+                            <div class="map-panel" style:top="{CONTROLS_INSET + 6}px">
+                                <TracksStrip layout="decisions" />
+                            </div>
+                            <div class="map-panel industry">
+                                <TracksStrip layout="industry" />
+                            </div>
+                        {/if}
                     </div>
                     <div class="under">
                         {#if wideTable.current}
                             <RailroadsPanel />
                         {:else}
-                            <TracksStrip compact />
+                            <TracksStrip layout="phone" />
                         {/if}
                     </div>
                 </div>
@@ -205,17 +208,11 @@
         color: var(--wc-ink);
     }
 
-    .top {
-        display: flex;
-        flex-wrap: wrap;
-        flex-shrink: 0;
-        gap: 8px;
-        margin: 0 8px;
-    }
-
-    /* Each keeps its natural width; when both do not fit, the tracks go under the action area. */
+    /* The column's full width; the map's frame takes the rest of the height. */
     .action-area {
-        flex: 1 1 auto;
+        flex-shrink: 0;
+        overflow: hidden;
+        margin: 0 8px;
         border: 1.5px solid var(--wc-ink);
         border-radius: 10px;
         background: var(--wc-panel);
@@ -248,13 +245,26 @@
         background: var(--wc-board-frame);
     }
 
+    /* The track panels over the frame's left margin: HTML over the frame, like the zoom strip,
+       never part of the map. They take no taps or gestures, so the map under them still does. */
+    .map-panel {
+        position: absolute;
+        left: 8px;
+        z-index: 1;
+        pointer-events: none;
+    }
+
+    .map-panel.industry {
+        bottom: 8px;
+    }
+
     .under {
         flex-shrink: 0;
         margin: 8px 8px 0;
     }
 
     @media (max-width: 639px) {
-        .top {
+        .action-area {
             margin: 0 6px;
         }
 

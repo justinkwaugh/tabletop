@@ -215,20 +215,48 @@ test('long seat names stay on one line inside their auction chips at 390 px', as
     await expectSeatNamesInside(page)
 })
 
-// The Development turn of the Chicago scenario: the tracks block sits under the map, short, and the
-// railroad cards stay in the Players tab.
+// The Development turn of the Chicago scenario: the tracks block sits under the map, at most
+// 80 px tall in three rows (Cap, Dev, Exp; Detroit and Wheeling; Pittsburgh and the cube count),
+// and the railroad cards sit in the Players tab in two columns.
 async function expectTracksUnderMap(page: Page) {
     await openChicagoTurn(page)
     await chooseDecision(page, 'Development')
-    await expect(actionArea(page)).toContainText('Choose a hex to develop')
+    await expect(actionArea(page)).toContainText('Develop a hex')
     await expect(tracks(page)).toBeVisible()
     const frame = await table(page).locator('.board-frame').boundingBox()
     const block = await tracks(page).boundingBox()
     if (!frame || !block) throw Error('The map or the tracks block has no box')
     expect(block.y).toBeGreaterThanOrEqual(frame.y + frame.height)
-    expect(block.height).toBeLessThanOrEqual(110)
-    await expect(table(page).locator('.side-column [data-railroad]')).toHaveCount(5)
+    expect(block.height).toBeLessThanOrEqual(80)
+    const rows = await tracks(page)
+        .locator('[role="group"]')
+        .evaluateAll((groups) => {
+            // Groups whose tops are within a few pixels of a line's first share that line.
+            const lines: { top: number; names: string[] }[] = []
+            for (const group of groups) {
+                const top = group.getBoundingClientRect().top
+                const name = group.getAttribute('aria-label') ?? ''
+                const line = lines.find((other) => Math.abs(other.top - top) < 6)
+                if (line) line.names.push(name)
+                else lines.push({ top, names: [name] })
+            }
+            return lines.map((line) => line.names)
+        })
+    expect(rows).toEqual([
+        ['Capitalization', 'Development', 'Expansion'],
+        ['Detroit', 'Wheeling'],
+        ['Pittsburgh']
+    ])
+    await expect(tracks(page)).toContainText(/\d+\s*Development Cubes/)
+    await expect(table(page).locator('.game-column')).not.toContainText(/Dividends\s*\d/)
+    const cards = table(page).locator('.side-column [data-railroad]')
+    await expect(cards).toHaveCount(5)
     await expect(table(page).locator('.game-column [data-railroad]')).toHaveCount(0)
+    const lefts = await cards.evaluateAll((all) =>
+        all.map((card) => Math.round(card.getBoundingClientRect().left))
+    )
+    expect(new Set(lefts).size).toBe(2)
+    await expect(cards.locator('.owner')).toHaveCount(0)
     await expectNoSidewaysScroll(page)
 }
 
@@ -279,6 +307,52 @@ async function expectNearestPicksTappable(page: Page) {
     expect(report.untappable).toEqual([])
 }
 
+test('on a phone the auction’s tokens sit two by two over one row of controls, shares sit two by two over a full-width Offer no share, and developing reads Develop a hex', async ({
+    page
+}) => {
+    await openScenario(page, 'Chicago and the wabash auction')
+    const seats = await actionArea(page).locator('.seat').all()
+    expect(seats.length).toBeGreaterThanOrEqual(4)
+    const [a, b, c] = await Promise.all(seats.slice(0, 3).map((seat) => seat.boundingBox()))
+    if (!a || !b || !c) throw Error('A token has no box')
+    expect(Math.abs(a.y - b.y)).toBeLessThan(1)
+    expect(b.x).toBeGreaterThan(a.x + a.width - 1)
+    expect(c.y).toBeGreaterThan(a.y + a.height - 1)
+    expect(Math.abs(c.x - a.x)).toBeLessThan(1)
+    const controls = await Promise.all(
+        [
+            actionArea(page).getByRole('button', { name: 'Lower the bid' }),
+            actionArea(page).getByRole('button', { name: /^Bid \$\d+$/ }),
+            actionArea(page).getByRole('button', { name: 'Pass', exact: true })
+        ].map((control) => control.boundingBox())
+    )
+    const tops = controls.map((box) => box?.y ?? -1)
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1)
+    await expectOnScreen(page, actionArea(page).getByRole('button', { name: 'Pass', exact: true }))
+
+    await finishAuction(page)
+    await chooseDecision(page, 'Capitalization')
+    const offers = actionArea(page).locator('button.offer')
+    expect(await offers.count()).toBeGreaterThanOrEqual(2)
+    const [first, second] = await Promise.all([
+        offers.nth(0).boundingBox(),
+        offers.nth(1).boundingBox()
+    ])
+    const none = await actionArea(page)
+        .getByRole('button', { name: 'Offer no share' })
+        .boundingBox()
+    const area = await actionArea(page).boundingBox()
+    if (!first || !second || !none || !area) throw Error('A share button has no box')
+    expect(Math.abs(first.y - second.y)).toBeLessThan(1)
+    expect(none.width).toBeGreaterThan(area.width - 30)
+    await expectNoSidewaysScroll(page)
+
+    await press(page, table(page).getByRole('button', { name: 'Undo', exact: true }))
+    await chooseDecision(page, 'Development')
+    await expect(actionArea(page).locator('.band')).toContainText('Develop a hex')
+    await expectOnScreen(page, actionArea(page).getByRole('button', { name: 'Develop nothing' }))
+})
+
 test('placing track zooms to the picks at 37 px a hex or more, each in view tappable at its centre, and End expansion returns the view', async ({
     page
 }) => {
@@ -299,7 +373,9 @@ test('placing track zooms to the picks at 37 px a hex or more, each in view tapp
     await expect.poll(place).toEqual(before)
 })
 
-test('the tracks block sits under the map at 390 px, at most 110 px tall', async ({ page }) => {
+test('the tracks block sits under the map at 390 px, at most 80 px tall, and the cards in the Players tab in two columns', async ({
+    page
+}) => {
     await expectTracksUnderMap(page)
 })
 
@@ -310,7 +386,9 @@ test.describe('on a 375 px phone', () => {
         await expectSeatNamesInside(page)
     })
 
-    test('the tracks block sits under the map, at most 110 px tall', async ({ page }) => {
+    test('the tracks block sits under the map, at most 80 px tall, and the cards in the Players tab in two columns', async ({
+        page
+    }) => {
         await expectTracksUnderMap(page)
     })
 
@@ -329,7 +407,7 @@ test.describe('on a 375 px phone', () => {
         await openScenario(page, 'Chicago and the wabash auction')
         await finishAuction(page)
         await chooseDecision(page, 'Development')
-        await expect(actionArea(page)).toContainText('Choose a hex to develop')
+        await expect(actionArea(page)).toContainText('Develop a hex')
         // The scenario's picks run from Chicago to the coast, wider than the frame at 37 px a hex.
         expect(await session(page, (s) => s.picks.length)).toBeGreaterThan(20)
         await expectNearestPicksTappable(page)

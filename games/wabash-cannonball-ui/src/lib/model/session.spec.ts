@@ -97,18 +97,30 @@ describe('the opening auctions', () => {
         })
     })
 
-    it('shows the PA auction with its minimum, the railroads up next and every seat', async () => {
+    it('shows the PA auction with no high bid yet, the railroads up next and every seat', async () => {
         const table = startTable(4)
         const session = await openSessionOn(table)
         expect(session.auction).toMatchObject({
             kind: ShareAuctionKind.Initial,
             railroadId: RailroadId.PA,
-            minimum: 7,
+            high: undefined,
             smallestBid: 7,
             currentBidderId: onTheClock(table),
             upNext: [RailroadId.BO, RailroadId.CO, RailroadId.NYC]
         })
         expect(session.auction?.seats.map((seat) => seat.playerId)).toHaveLength(4)
+    })
+
+    it('names the high bid and its bidder once bids are made', async () => {
+        let table = startTable(4)
+        const opener = onTheClock(table)
+        table = act(table, { type: ActionType.PlaceBid, amount: 9 })
+        const second = onTheClock(table)
+        table = act(table, { type: ActionType.PlaceBid, amount: 12 })
+        table = act(table, { type: ActionType.PassBid })
+        const session = await openSessionOn(table)
+        expect(opener).not.toBe(second)
+        expect(session.auction?.high).toEqual({ playerId: second, amount: 12 })
     })
 
     it('runs the bidder’s range from the smallest bid to their cash, and sends no bid outside it', async () => {

@@ -63,9 +63,10 @@
 </div>
 
 <style>
+    /* One row with Pass, on a phone too. */
     .stepper {
         display: inline-flex;
-        flex-wrap: wrap;
+        flex: none;
         gap: 8px;
         align-items: center;
     }
@@ -127,5 +128,28 @@
         border-color: var(--wc-line);
         background: var(--wc-disabled-fill);
         color: var(--wc-disabled);
+    }
+
+    /* Phones: narrower, so the stepper and Pass share one row at 375 px. */
+    @media (max-width: 639px) {
+        .stepper {
+            gap: 5px;
+        }
+
+        .step {
+            width: 34px;
+        }
+
+        .value {
+            padding: 0 6px;
+        }
+
+        input {
+            width: 2.2em;
+        }
+
+        .primary {
+            padding: 0 10px;
+        }
     }
 </style>

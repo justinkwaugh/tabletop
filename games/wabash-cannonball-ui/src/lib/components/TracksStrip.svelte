@@ -5,10 +5,14 @@
         INDUSTRIAL_CITY_TRACKS,
         mapHex
     } from '@tabletop/wabash-cannonball'
+    import type { DecisionView } from '$lib/model/session.svelte.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
-    // Compact: the phone's block under the map, with short labels that keep the full names.
-    let { compact = false }: { compact?: boolean } = $props()
+    // The tracks, in one of three places: on a desktop frame, the decision track with the
+    // development cubes in a panel at its top left, and the industrial city tracks in a panel at
+    // its bottom left; on a phone, one block under the map. Short labels keep the full names as
+    // accessible names.
+    let { layout }: { layout: 'decisions' | 'industry' | 'phone' } = $props()
 
     const gameSession = getGameSession()
 
@@ -18,14 +22,16 @@
         [Decision.Expansion]: 'Exp'
     }
 
+    type IndustryRow = { city: string; name: string; values: readonly number[]; at: number }
+
     function steps(end: number): number[] {
         return Array.from({ length: end + 1 }, (_, index) => index)
     }
 
-    const industry = $derived(
+    const industry: IndustryRow[] = $derived(
         INDUSTRIAL_CITIES.map((city) => ({
             city,
-            name: mapHex(city).name,
+            name: mapHex(city).name ?? city,
             values: INDUSTRIAL_CITY_TRACKS[city],
             at: gameSession.gameState.industry[city]
         }))
@@ -33,96 +39,127 @@
     const cubesLeft = $derived(gameSession.gameState.developmentCubesLeft())
 </script>
 
-<section class="tracks" class:compact aria-label="Tracks">
-    <div class="column">
-        <div class="decisions">
+{#snippet decisionRow(row: DecisionView)}
+    <div class="track-row" role="group" aria-label={row.decision}>
+        <span class="label" aria-hidden="true">{SHORT[row.decision]}</span>
+        {#each steps(row.end) as step (step)}
+            <span class="box" class:end={step === row.end}>
+                {#if step === row.marker}
+                    <span class="marker"></span>
+                {/if}
+                {#if step === row.end}
+                    <span class="word" aria-hidden="true">E</span>
+                    <span class="sr-only">End</span>
+                {/if}
+            </span>
+        {/each}
+    </div>
+{/snippet}
+
+{#snippet industryRow(row: IndustryRow)}
+    <div class="track-row" role="group" aria-label={row.name}>
+        <span class="label city" aria-hidden="true">{row.name}</span>
+        {#each row.values as value, step (step)}
+            <span class="box num" class:at={step === row.at}>{value}</span>
+        {/each}
+    </div>
+{/snippet}
+
+{#snippet cubes()}
+    <div class="cubes">
+        <span class="cube"></span>
+        <b>{cubesLeft}</b>
+        <span>Development Cubes</span>
+    </div>
+{/snippet}
+
+{#if layout === 'decisions'}
+    <section class="tracks panel" aria-label="Decision track">
+        {#each gameSession.decisions as row (row.decision)}
+            {@render decisionRow(row)}
+        {/each}
+        {@render cubes()}
+    </section>
+{:else if layout === 'industry'}
+    <section class="tracks panel" aria-label="Industrial city tracks">
+        {#each industry as row (row.city)}
+            {@render industryRow(row)}
+        {/each}
+    </section>
+{:else}
+    <section class="tracks phone" aria-label="Tracks">
+        <div class="line">
             {#each gameSession.decisions as row (row.decision)}
-                <div class="track-row" role="group" aria-label={row.decision}>
-                    <span class="label" aria-hidden="true"
-                        >{compact ? SHORT[row.decision] : row.decision}</span
-                    >
-                    {#each steps(row.end) as step (step)}
-                        <span class="box" class:end={step === row.end}>
-                            {#if step === row.marker}
-                                <span class="marker"></span>
-                            {/if}
-                            {#if step === row.end}
-                                {#if compact}
-                                    <span class="word" aria-hidden="true">E</span>
-                                    <span class="sr-only">End</span>
-                                {:else}
-                                    <span class="word">End</span>
-                                {/if}
-                            {/if}
-                        </span>
-                    {/each}
-                </div>
+                {@render decisionRow(row)}
             {/each}
         </div>
-        <div class="cubes">
-            <span class="cube"></span>
-            <b>{cubesLeft}</b>
-            {#if compact}
-                <span class="sr-only">cubes left</span>
-            {:else}
-                <span>cubes left</span>
-            {/if}
-        </div>
-    </div>
-    <div class="column">
-        <div class="industry">
-            {#each industry as row (row.city)}
-                <div class="track-row" role="group" aria-label={row.name}>
-                    <span class="label" aria-hidden="true">{row.name}</span>
-                    {#each row.values as value, step (step)}
-                        <span class="box num" class:at={step === row.at}>{value}</span>
-                    {/each}
-                </div>
+        <div class="line">
+            {#each industry.slice(0, 2) as row (row.city)}
+                {@render industryRow(row)}
             {/each}
         </div>
-        <div class="dividends">
-            {#if compact}
-                <span aria-hidden="true">Dividends</span>
-                <span class="sr-only">General Dividends</span>
-            {:else}
-                <span>General Dividends</span>
-            {/if}
-            <b>{gameSession.gameState.generalDividends}</b>
+        <div class="line">
+            {#each industry.slice(2) as row (row.city)}
+                {@render industryRow(row)}
+            {/each}
+            {@render cubes()}
         </div>
-    </div>
-</section>
+    </section>
+{/if}
 
 <style>
-    /* Two columns side by side at their natural width; where the block is narrower, the second
-       falls under the first. */
     .tracks {
-        display: flex;
-        flex: 0 1 auto;
-        flex-wrap: wrap;
-        gap: 2px 16px;
-        align-content: start;
-        padding: 6px 10px;
-        border: 1.5px solid var(--wc-line);
-        border-radius: 8px;
+        border: 1px solid var(--wc-line);
+        border-radius: 6px;
         background: var(--wc-panel);
         color: var(--wc-ink-soft);
         font-size: 12px;
         line-height: 16px;
     }
 
+    /* A small panel over the map's frame: rows stacked. */
+    .panel {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 5px 8px;
+    }
+
+    /* The phone's block: three lines, each wrapping only if it must. */
+    .phone {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        padding: 5px 8px;
+    }
+
+    .line {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 10px;
+        align-items: center;
+    }
+
     .track-row {
         display: flex;
         gap: 2px;
         align-items: center;
-        min-height: 17px;
+        min-height: 16px;
     }
 
     .label {
-        width: 84px;
+        margin-right: 3px;
+        color: var(--wc-ink);
+        font-size: 11.5px;
+        font-weight: 700;
     }
 
-    .industry .label {
-        width: 60px;
+    .panel .label {
+        min-width: 26px;
+    }
+
+    .panel .city {
+        min-width: 64px;
     }
 
     .box {
@@ -165,17 +202,33 @@
         font-weight: 800;
     }
 
-    .cubes,
-    .dividends {
+    .cubes {
         display: flex;
         gap: 5px;
         align-items: center;
-        margin-top: 3px;
     }
 
-    .cubes b,
-    .dividends b {
+    .panel .cubes {
+        margin-top: 2px;
+    }
+
+    .cubes b {
         color: var(--wc-ink);
+    }
+
+    /* The phone's boxes are a little smaller, so each line fits a 375 px phone. */
+    .phone .line {
+        gap: 2px 7px;
+    }
+
+    .phone .box {
+        min-width: 11px;
+        height: 12px;
+    }
+
+    .phone .label {
+        margin-right: 2px;
+        font-size: 11px;
     }
 
     .cube {
@@ -184,46 +237,5 @@
         border: 1px solid var(--wc-ink);
         border-radius: 2px;
         background: var(--wc-development);
-    }
-
-    /* The phone's block: every track row, then the cubes and General Dividends, wrapping in turn. */
-    .tracks.compact {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px 8px;
-        padding: 5px 8px;
-    }
-
-    .compact .box {
-        min-width: 12px;
-        height: 12px;
-    }
-
-    .compact .column,
-    .compact .decisions,
-    .compact .industry {
-        display: contents;
-    }
-
-    .compact .cubes {
-        order: 1;
-    }
-
-    .compact .dividends {
-        order: 2;
-    }
-
-    .compact .label,
-    .compact .industry .label {
-        width: auto;
-        margin-right: 1px;
-        color: var(--wc-ink);
-        font-size: 11.5px;
-        font-weight: 700;
-    }
-
-    .compact .cubes,
-    .compact .dividends {
-        margin-top: 0;
     }
 </style>

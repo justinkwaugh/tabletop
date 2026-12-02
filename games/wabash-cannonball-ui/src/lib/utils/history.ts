@@ -5,9 +5,7 @@ import {
     isCapitalize,
     isDevelop,
     isExpand,
-    isOpenWabash,
     isPassBid,
-    isPayChicagoDividend,
     isPayGeneralDividends,
     isPlaceBid,
     type RailroadId
@@ -112,14 +110,6 @@ export function dividendRound(
     }
     const index = actions.filter(isPayGeneralDividends).findIndex((paid) => paid.id === action.id)
     return index < 0 ? undefined : index + 1
-}
-
-// The Chicago Dividend, the Wabash opening and General Dividends among the actions.
-export function eventActions(actions: readonly GameAction[]): GameAction[] {
-    return actions.filter(
-        (action) =>
-            isPayChicagoDividend(action) || isOpenWabash(action) || isPayGeneralDividends(action)
-    )
 }
 
 export function entryActions(entry: HistoryEntry): GameAction[] {

@@ -4,14 +4,13 @@ import { act, edited, hydrated, openedTable, seatId } from '$lib/testing/session
 import { ledgerView } from './ledgers.js'
 
 describe('railroad ledgers', () => {
-    it('shows an open railroad’s treasury, income, dividend per share, owners and cubes left', () => {
+    it('shows an open railroad’s treasury, income, dividend per share, shares unsold and cubes left', () => {
         const state = hydrated(openedTable())
         expect(ledgerView(state, RailroadId.NYC)).toEqual({
             open: true,
             treasury: 8,
             income: 8,
             dividend: 8,
-            ownerIds: [seatId('Tovah')],
             unsold: 4,
             cubesLeft: 23
         })
@@ -46,7 +45,6 @@ describe('railroad ledgers', () => {
             treasury: 0,
             income: 0,
             dividend: undefined,
-            ownerIds: [],
             unsold: 2,
             cubesLeft: 10
         })
