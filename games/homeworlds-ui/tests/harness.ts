@@ -151,3 +151,36 @@ export function seenEffects(page: Page) {
         return [...(Reflect.get(window, 'seenEffects') as Set<string>)].toSorted()
     })
 }
+
+// The share of two screenshots' pixels that differ by more than anti-aliasing does.
+export function differingShare(page: Page, a: Buffer, b: Buffer) {
+    return page.evaluate(
+        async ([a, b]) => {
+            const pixels = async (data: string) => {
+                const image = new Image()
+                image.src = `data:image/png;base64,${data}`
+                await image.decode()
+                const canvas = document.createElement('canvas')
+                canvas.width = image.width
+                canvas.height = image.height
+                const context = canvas.getContext('2d')
+                if (context === null) throw Error('A canvas draws')
+                context.drawImage(image, 0, 0)
+                return context.getImageData(0, 0, canvas.width, canvas.height).data
+            }
+            const [p, q] = await Promise.all([pixels(a), pixels(b)])
+            if (p.length !== q.length) return 1
+            let differing = 0
+            for (let i = 0; i < p.length; i += 4) {
+                const most = Math.max(
+                    Math.abs(p[i]! - q[i]!),
+                    Math.abs(p[i + 1]! - q[i + 1]!),
+                    Math.abs(p[i + 2]! - q[i + 2]!)
+                )
+                if (most > 24) differing += 1
+            }
+            return differing / (p.length / 4)
+        },
+        [a.toString('base64'), b.toString('base64')]
+    )
+}
