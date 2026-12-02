@@ -27,8 +27,7 @@
         PickZoom,
         pickFocus,
         picksInView,
-        restingScale,
-        restsAtCover,
+        restingShown,
         type BoardRect,
         type ViewSize
     } from '$lib/utils/pickFocus.js'
@@ -70,12 +69,26 @@
     const pickZoom = new PickZoom()
     let restoreView: (() => void) | undefined
 
-    // How to return to the view as it is now: a desktop frame at rest on the whole map rests
-    // again (it may have changed size by then); any other view is put back as it was.
-    function rememberView(view: ScalingWrapper, size: ViewSize): () => void {
-        const atRest =
-            !restsAtCover(size) && Math.abs(view.viewScale() - restingScale(size)) < 0.005
-        return atRest ? () => view.fitToContent() : view.captureView()
+    // Whether the map rests where the wrapper lays it out: the whole map fitted, or a phone's
+    // cover fit. It starts there, before the wrapper has measured its frame; a zoom to picks or a
+    // pan or zoom by hand moves it off, and a return to the rest puts it back.
+    let resting = true
+
+    function movedByHand() {
+        resting = false
+        pickZoom.moveByHand()
+    }
+
+    // How to return to the view as it is now: a view at rest rests again (the frame may have
+    // changed size by then); any other view is put back as it was.
+    function rememberView(view: ScalingWrapper): () => void {
+        if (!resting) {
+            return view.captureView()
+        }
+        return () => {
+            view.fitToContent()
+            resting = true
+        }
     }
 
     // The map follows a step's picks (building track, developing a hex): it zooms to the first
@@ -99,12 +112,14 @@
                 return
             }
             const size = viewOf(frame)
-            const shown = shownOf(frame)
-            if (!shown) {
+            // At rest the board shown follows from the frame's size, so a table that opens on a
+            // step needs nothing the wrapper has yet to measure; off it, it is read from the map.
+            const shown = resting ? restingShown(size) : shownOf(frame)
+            if (!shown || size.width <= 0 || size.height <= 0) {
                 return
             }
             if (move.kind === 'fit' && move.remember) {
-                restoreView = rememberView(view, size)
+                restoreView = rememberView(view)
             }
             if (move.kind === 'keep-in-view' && picksInView(move.picks, shown)) {
                 return
@@ -112,6 +127,7 @@
             const focus = pickFocus(move.picks, size, shown)
             if (focus) {
                 view.focusRect(focus.rect, { maxScale: focus.maxScale, padding: 0 })
+                resting = false
             }
         })
     }
@@ -176,7 +192,7 @@
                             coverBelowScale={BOARD_VIEW.coverBelowScale}
                             renderAtViewScale
                             expandable
-                            onManualViewChange={() => pickZoom.moveByHand()}
+                            onManualViewChange={movedByHand}
                         >
                             <Board />
                         </ScalingWrapper>

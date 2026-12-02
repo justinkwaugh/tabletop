@@ -101,6 +101,7 @@ describe('the scenarios the harness offers', () => {
                 'shared-city',
                 'chicago-and-the-wabash-auction',
                 'general-dividends',
+                'expansion',
                 'game-end-track-built',
                 'game-end-shares-sold',
                 'game-end-development-cubes',

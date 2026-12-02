@@ -1,12 +1,16 @@
 import { expect, test, type Page } from '@playwright/test'
 import {
     actionArea,
+    expectMapAtRest,
     expectMapStill,
     failOnPageErrors,
+    hexWidth,
     map,
     openChicagoTurn,
+    openScenario,
     picksInFrame,
     press,
+    restingHexWidth,
     session,
     table
 } from './table.js'
@@ -95,16 +99,6 @@ async function expectPicksLikeRideTheRails(page: Page) {
     await expect(map(page).locator('[fill="var(--wc-gold-fill)"]')).toHaveCount(0)
 }
 
-// The width of a hex on screen: a flat-top hex's corner-to-corner width, 60 map units, at the
-// scale the map is drawn (a hex's own box would add its stroke's miter allowance).
-function hexWidth(page: Page): Promise<number> {
-    return map(page).evaluate((svg) =>
-        svg instanceof SVGSVGElement
-            ? (60 * svg.getBoundingClientRect().width) / svg.viewBox.baseVal.width
-            : 0
-    )
-}
-
 async function expansionPicks(page: Page) {
     await press(page, actionArea(page).locator('button.decision', { hasText: 'Expansion' }))
     await press(page, actionArea(page).locator('button.railroad').first())
@@ -169,4 +163,19 @@ test('development picks spread over the map leave every one in view, at the rest
     await expect.poll(() => picksInFrame(page)).toEqual(picks)
     expect(await hexWidth(page)).toBeGreaterThanOrEqual(rest - 0.5)
     expect(await hexWidth(page)).toBeLessThanOrEqual(64.5)
+})
+
+test('a table opened mid-expansion zooms to the picks, and End expansion returns the map to the resting fit', async ({
+    page
+}) => {
+    await openScenario(page, 'Expansion')
+    const picks = await session(page, (s) => s.picks)
+    expect(picks.length).toBeGreaterThan(0)
+    await expect.poll(() => picksInFrame(page)).toEqual(picks)
+    await expectMapStill(page)
+    expect(await hexWidth(page)).toBeGreaterThan((await restingHexWidth(page)) + 0.5)
+    expect(await hexWidth(page)).toBeLessThanOrEqual(64.5)
+    await press(page, actionArea(page).getByRole('button', { name: 'End expansion' }))
+    await expect(actionArea(page)).not.toContainText('End expansion')
+    await expectMapAtRest(page)
 })

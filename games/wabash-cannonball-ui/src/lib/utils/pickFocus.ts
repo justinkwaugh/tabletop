@@ -44,6 +44,15 @@ export function restingScale(view: ViewSize): number {
     return Math.min(Math.max(view.width / BOARD.width, view.height / BOARD.height), cap)
 }
 
+// The part of the board a view at rest shows: the board centred, at the resting scale. Known
+// from the view's size alone, so it holds before the wrapper has measured anything.
+export function restingShown(view: ViewSize): BoardRect {
+    const scale = restingScale(view)
+    const width = view.width / scale
+    const height = view.height / scale
+    return { x: BOARD.width / 2 - width / 2, y: BOARD.height / 2 - height / 2, width, height }
+}
+
 function hexBox(hexId: HexId): BoardRect {
     const centre = hexCenter(mapHex(hexId))
     return {

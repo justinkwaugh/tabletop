@@ -109,6 +109,11 @@ function generalDividends(): PlayedTable {
     })
 }
 
+// A railroad's expansion under way: the seat on the clock is placing track.
+function expansion(): PlayedTable {
+    return tableWhere((_table, state) => state.machineState === MachineState.Expanding)
+}
+
 const ENDS: Record<EndCondition, Policy> = {
     [EndCondition.TrackBuilt]: SPENDS_TRACK,
     [EndCondition.SharesSold]: {
@@ -165,6 +170,7 @@ describe('the harness scenarios', () => {
         save('shared-city', sharedCity())
         save('chicago-and-the-wabash-auction', chicagoAndTheWabash())
         save('general-dividends', generalDividends())
+        save('expansion', expansion())
         save('game-end-track-built', gameEnd(EndCondition.TrackBuilt))
         save('game-end-shares-sold', gameEnd(EndCondition.SharesSold))
         save('game-end-development-cubes', gameEnd(EndCondition.DevelopmentCubes))

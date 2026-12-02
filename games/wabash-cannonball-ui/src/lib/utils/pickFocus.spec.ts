@@ -11,6 +11,7 @@ import {
     pickFocus,
     picksInView,
     restingScale,
+    restingShown,
     restsAtCover,
     zoomRect,
     type BoardRect
@@ -58,6 +59,20 @@ describe('the resting fit', () => {
         expect(restingScale(PHONE)).toBeCloseTo(
             Math.max(PHONE.width / BOARD_WIDTH, PHONE.height / BOARD_HEIGHT)
         )
+    })
+
+    it('shows the board centred in the view at the resting scale, so a view at rest is known before it is measured', () => {
+        const middle = { x: BOARD_WIDTH / 2, y: BOARD_HEIGHT / 2 }
+        expect(restingShown(PHONE)).toEqual(shownAt(middle, restingScale(PHONE)))
+        expect(restingShown(DESKTOP)).toEqual(shownAt(middle, restingScale(DESKTOP), DESKTOP))
+        // A desktop frame at rest shows the whole map; a phone's cover fit shows part of it.
+        const desktop = restingShown(DESKTOP)
+        expect(desktop.x).toBeLessThanOrEqual(0)
+        expect(desktop.y).toBeLessThanOrEqual(0)
+        expect(desktop.x + desktop.width).toBeGreaterThanOrEqual(BOARD_WIDTH)
+        expect(desktop.y + desktop.height).toBeGreaterThanOrEqual(BOARD_HEIGHT)
+        const phone = restingShown(PHONE)
+        expect(phone.width * phone.height).toBeLessThan(BOARD_WIDTH * BOARD_HEIGHT)
     })
 })
 

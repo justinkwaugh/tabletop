@@ -13,6 +13,7 @@ export const SCENARIOS = [
     'Shared city',
     'Chicago and the wabash auction',
     'General dividends',
+    'Expansion',
     'Game end track built',
     'Game end shares sold',
     'Game end development cubes',
@@ -147,6 +148,53 @@ export async function expectMapStill(page: Page) {
 
 // The zoom strip at the top of the map's frame, which the map keeps its drawing below.
 const ZOOM_STRIP = 44
+
+// The width of a hex on screen: a flat-top hex's corner-to-corner width, 60 map units, at the
+// scale the map is drawn (a hex's own box would add its stroke's miter allowance).
+export function hexWidth(page: Page): Promise<number> {
+    return map(page).evaluate((svg) =>
+        svg instanceof SVGSVGElement
+            ? (60 * svg.getBoundingClientRect().width) / svg.viewBox.baseVal.width
+            : 0
+    )
+}
+
+// The width of a hex at the map's rest in its frame now: the whole map fitted under the zoom
+// strip, at most 1.5 times its size; where that is below 0.6 times (a phone), the frame covered.
+export function restingHexWidth(page: Page): Promise<number> {
+    return map(page).evaluate((svg, strip) => {
+        const frame = svg.closest('.board-frame')
+        if (!(svg instanceof SVGSVGElement) || !frame) return 0
+        const width = frame.clientWidth / svg.viewBox.baseVal.width
+        const height = (frame.clientHeight - strip) / svg.viewBox.baseVal.height
+        const fit = Math.min(width, height, 1.5)
+        return 60 * (fit < 0.6 ? Math.min(Math.max(width, height), 1.5) : fit)
+    }, ZOOM_STRIP)
+}
+
+// Waits until the map rests in its frame: hexes at the resting width, the map centred under the
+// zoom strip, and either all of it inside the frame or, at a cover fit, the frame all map.
+export async function expectMapAtRest(page: Page) {
+    await expectMapStill(page)
+    expect(await hexWidth(page)).toBeCloseTo(await restingHexWidth(page), 0)
+    const frame = await table(page).locator('.board-frame').boundingBox()
+    const board = await map(page).boundingBox()
+    if (!frame || !board) throw Error('No frame or map box')
+    const view = { ...frame, y: frame.y + ZOOM_STRIP, height: frame.height - ZOOM_STRIP }
+    expect(board.x + board.width / 2).toBeCloseTo(view.x + view.width / 2, 0)
+    const fits = board.width <= view.width + 0.5 && board.height <= view.height + 0.5
+    if (fits) {
+        expect(board.x).toBeGreaterThanOrEqual(view.x - 0.5)
+        expect(board.y).toBeGreaterThanOrEqual(view.y - 0.5)
+        expect(board.x + board.width).toBeLessThanOrEqual(view.x + view.width + 0.5)
+        expect(board.y + board.height).toBeLessThanOrEqual(view.y + view.height + 0.5)
+    } else {
+        expect(board.x).toBeLessThanOrEqual(view.x + 0.5)
+        expect(board.y).toBeLessThanOrEqual(view.y + 0.5)
+        expect(board.x + board.width).toBeGreaterThanOrEqual(view.x + view.width - 0.5)
+        expect(board.y + board.height).toBeGreaterThanOrEqual(view.y + view.height - 0.5)
+    }
+}
 
 // The picks drawn whole inside the map's frame, under its zoom strip, by hex.
 export function picksInFrame(page: Page): Promise<string[]> {

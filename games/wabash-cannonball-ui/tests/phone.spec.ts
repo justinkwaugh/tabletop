@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import {
     actionArea,
     createGame,
+    expectMapAtRest,
     expectMapStill,
     expectNoSidewaysScroll,
     failOnPageErrors,
@@ -373,6 +374,19 @@ test('placing track zooms to the picks at 37 px a hex or more, each in view tapp
     await press(page, end)
     await expect(actionArea(page)).toContainText('Choose a Decision')
     await expect.poll(place).toEqual(before)
+})
+
+test('a table opened mid-expansion at 390 × 844 zooms to the picks, and End expansion returns the map to the cover rest', async ({
+    page
+}) => {
+    await openScenario(page, 'Expansion')
+    await expectNearestPicksTappable(page)
+    await expectMapStill(page)
+    const end = actionArea(page).getByRole('button', { name: 'End expansion' })
+    await expectOnScreen(page, end)
+    await press(page, end)
+    await expect(actionArea(page)).not.toContainText('End expansion')
+    await expectMapAtRest(page)
 })
 
 test('the tracks block sits under the map at 390 px, at most 80 px tall, and the cards in the Players tab in two columns', async ({
