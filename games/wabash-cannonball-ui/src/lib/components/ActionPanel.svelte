@@ -3,7 +3,7 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { RAILROAD_STYLE } from '$lib/utils/railroadStyle.js'
     import { wideTable } from '$lib/utils/tableLayout.svelte.js'
-    import DecisionButton from './DecisionButton.svelte'
+    import DecisionTracks from './DecisionTracks.svelte'
 
     const gameSession = getGameSession()
 </script>
@@ -101,15 +101,7 @@
         <div class="band dark">
             <b class="title">Pick an Action</b>
         </div>
-        <div class="row decisions">
-            {#each gameSession.decisions as view (view.decision)}
-                <DecisionButton
-                    {view}
-                    disabled={!gameSession.canAct}
-                    onchoose={() => gameSession.chooseDecision(view.decision)}
-                />
-            {/each}
-        </div>
+        <DecisionTracks />
     {/if}
 </div>
 
@@ -267,12 +259,6 @@
             grid-column: 1 / -1;
             margin-left: 0;
             min-height: 40px;
-        }
-
-        .decisions {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 6px;
         }
     }
 </style>

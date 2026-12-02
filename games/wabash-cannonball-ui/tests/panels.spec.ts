@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import {
     actionArea,
+    chooseDecision,
     failOnPageErrors,
     openChicagoTurn,
     openScenario,
@@ -139,7 +140,7 @@ test('the Chicago events stay in History, not above the action box', async ({ pa
     await expect(history).toContainText(/opens at Fort Wayne Â· income \$\d+/)
 })
 
-test('a Decision turn is a dark band and three solid Decision buttons, each with its place on its track', async ({
+test('a Decision turn is a dark band and three solid Decision buttons, each named with its place on its track', async ({
     page
 }) => {
     await openChicagoTurn(page)
@@ -151,8 +152,8 @@ test('a Decision turn is a dark band and three solid Decision buttons, each with
     const buttons = actionArea(page).locator('.decision')
     await expect(buttons).toHaveCount(3)
     for (const [index, view] of views.entries()) {
-        const place = view.available ? `${view.marker + 1} of ${view.end}` : 'At End'
-        await expect(buttons.nth(index)).toHaveText(new RegExp(`^${view.decision}\\s*${place}$`))
+        const place = view.available ? `${view.marker + 1} of ${view.end}` : 'at End'
+        await expect(buttons.nth(index)).toHaveAccessibleName(`${view.decision}, ${place}`)
     }
     await expect(actionArea(page).locator('.pip')).toHaveCount(0)
     expect(await dashed(page)).toEqual([])
@@ -165,7 +166,7 @@ test('shares to offer and railroads to build are solid buttons in each railroadâ
     page
 }) => {
     await openChicagoTurn(page)
-    await press(page, actionArea(page).locator('button.decision', { hasText: 'Capitalization' }))
+    await chooseDecision(page, 'Capitalization')
     await expect(band(page)).toContainText('Choose a share to offer')
     const offers = await session(page, (s) => s.shareOffers)
     const shares = actionArea(page).locator('button.offer')
@@ -182,7 +183,7 @@ test('shares to offer and railroads to build are solid buttons in each railroadâ
     expect(await dashed(page)).toEqual([])
 
     await press(page, table(page).getByRole('button', { name: 'Undo', exact: true }))
-    await press(page, actionArea(page).locator('button.decision', { hasText: 'Expansion' }))
+    await chooseDecision(page, 'Expansion')
     await expect(band(page)).toContainText('Choose a railroad to build')
     const choices = await session(page, (s) => s.expandChoices)
     const railroads = actionArea(page).locator('button.railroad')
@@ -200,7 +201,7 @@ test('placing track is one band in the railroadâ€™s colour with the count, Treas
     page
 }) => {
     await openChicagoTurn(page)
-    await press(page, actionArea(page).locator('button.decision', { hasText: 'Expansion' }))
+    await chooseDecision(page, 'Expansion')
     await press(page, actionArea(page).locator('button.railroad').first())
     const expansion = await session(page, (s) => s.expansion)
     if (!expansion) throw Error('No expansion')
@@ -220,7 +221,7 @@ test('placing track is one band in the railroadâ€™s colour with the count, Treas
 
 test('developing is one dark band with the prompt and Develop nothing', async ({ page }) => {
     await openChicagoTurn(page)
-    await press(page, actionArea(page).locator('button.decision', { hasText: 'Development' }))
+    await chooseDecision(page, 'Development')
     await expect(band(page)).toContainText('Choose a hex to develop')
     await expect(band(page).getByRole('button', { name: 'Develop nothing' })).toBeVisible()
     expect((await boxOf(actionArea(page))).height).toBeLessThanOrEqual(

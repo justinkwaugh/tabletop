@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import {
     actionArea,
+    chooseDecision,
     expectNoSidewaysScroll,
     failOnPageErrors,
     openChicagoTurn,
@@ -189,13 +190,13 @@ test('choosing a share or a railroad edges the matching cards in solid gold, and
 }) => {
     await openChicagoTurn(page)
 
-    await press(page, actionArea(page).locator('button.decision', { hasText: 'Capitalization' }))
+    await chooseDecision(page, 'Capitalization')
     const offered = await session(page, (s) => s.shareOffers.map((offer) => offer.railroadId))
     expect(offered.length).toBeGreaterThan(0)
     expect(await cardMarks(page)).toEqual(offered.map((railroadId) => `${railroadId} solid gold`))
 
     await press(page, table(page).getByRole('button', { name: 'Undo', exact: true }))
-    await press(page, actionArea(page).locator('button.decision', { hasText: 'Expansion' }))
+    await chooseDecision(page, 'Expansion')
     const held = await session(page, (s) => s.expandChoices.map((choice) => choice.railroadId))
     expect(held.length).toBeGreaterThan(0)
     expect(await cardMarks(page)).toEqual(held.map((railroadId) => `${railroadId} solid gold`))

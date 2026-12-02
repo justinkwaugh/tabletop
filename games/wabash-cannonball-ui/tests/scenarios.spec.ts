@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import {
     SCENARIOS,
     actionArea,
+    chooseDecision,
     expectNoAnimation,
     expectNoRulesText,
     failOnPageErrors,
@@ -10,7 +11,6 @@ import {
     expectMapStill,
     openScenario,
     picksInFrame,
-    press,
     session,
     table
 } from './table.js'
@@ -106,7 +106,7 @@ test('a development pick keeps its own colours, and a hex that is not a pick is 
     page
 }) => {
     await openScenario(page, 'Shared city')
-    await press(page, actionArea(page).locator('button.decision', { hasText: 'Development' }))
+    await chooseDecision(page, 'Development')
     await expect(actionArea(page)).toContainText('Choose a hex to develop')
     const picks = await session(page, (s) => s.picks)
     // The zoom to the picks done and the map still, so a pixel read lands where it was aimed.

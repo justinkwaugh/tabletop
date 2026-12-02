@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import {
     actionArea,
+    chooseDecision,
     createGame,
     failOnPageErrors,
     header,
@@ -53,7 +54,7 @@ test('plays the opening auctions, an Expansion, an Undo, a Development and a Cap
     expect(owners.slice(0, 4)).toEqual([1, 1, 1, 1])
 
     // An Expansion: the railroad chosen, a track built, then taken back with Undo.
-    await press(page, actionArea(page).locator('button.decision', { hasText: 'Expansion' }))
+    await chooseDecision(page, 'Expansion')
     await press(page, actionArea(page).locator('button.railroad').first())
     await expect(actionArea(page)).toContainText(/Build track · 3 left/)
     const before = await trackCount(page)
@@ -76,14 +77,14 @@ test('plays the opening auctions, an Expansion, an Undo, a Development and a Cap
     await expect.poll(() => machineState(page)).toBe('ChoosingDecision')
 
     // A Development on a picked hex.
-    await press(page, actionArea(page).locator('button.decision', { hasText: 'Development' }))
+    await chooseDecision(page, 'Development')
     await expect(actionArea(page)).toContainText('Choose a hex to develop')
     const developed = await session(page, (s) => s.gameState.developed.length)
     await press(page, await costliestPick(page))
     await expect.poll(() => session(page, (s) => s.gameState.developed.length)).toBe(developed + 1)
 
     // A Capitalization: a share offered, then its auction played out.
-    await press(page, actionArea(page).locator('button.decision', { hasText: 'Capitalization' }))
+    await chooseDecision(page, 'Capitalization')
     await press(page, actionArea(page).locator('button.offer').first())
     await expect(actionArea(page)).toContainText('Capitalization')
     for (let step = 0; step < 10 && (await machineState(page)) === 'ShareBidding'; step++) {
@@ -126,7 +127,7 @@ test('offers no pick, End expansion or Undo while a track’s save is in flight,
     test.setTimeout(90_000)
     await createGame(page)
     await playOpeningsByHand(page)
-    await press(page, actionArea(page).locator('button.decision', { hasText: 'Expansion' }))
+    await chooseDecision(page, 'Expansion')
     await press(page, actionArea(page).locator('button.railroad').first())
     const picks = map(page).locator('g.pick')
     const endExpansion = actionArea(page).getByRole('button', { name: 'End expansion' })

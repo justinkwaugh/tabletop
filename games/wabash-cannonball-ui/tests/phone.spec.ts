@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import {
     actionArea,
     createGame,
+    decisionButton,
     expectMapAtRest,
     expectMapStill,
     expectNoSidewaysScroll,
@@ -53,9 +54,12 @@ async function tapPick(page: Page, panelButton: Locator) {
 }
 
 async function chooseDecision(page: Page, name: string) {
-    const button = actionArea(page).locator('button.decision', { hasText: name })
+    const button = decisionButton(page, name)
     await expectOnScreen(page, button)
     await press(page, button)
+    await expect
+        .poll(() => page.evaluate(() => window.wabashSession.stagedDecision ?? 'none'))
+        .toBe(name)
 }
 
 // Bids or passes until the auction under way is settled, every press made on screen.
@@ -430,8 +434,59 @@ test('the tracks block sits under the map at 390 px, at most 80 px tall, and the
     await expectTracksUnderMap(page)
 })
 
+// The Decisions stack in three rows under the band: each button the same width at the left, its
+// track after it with the cube on the box its marker stands on, nothing scrolling sideways.
+async function expectDecisionRows(page: Page) {
+    await openChicagoTurn(page)
+    const views = await session(page, (s) => s.decisions)
+    const area = await actionArea(page).boundingBox()
+    if (!area) throw Error('No action area box')
+    let above = area.y
+    let width = 0
+    for (const view of views) {
+        const group = actionArea(page).locator(`[data-decision="${view.decision}"]`)
+        const button = group.getByRole('button')
+        await expect(button).toHaveAccessibleName(
+            `${view.decision}, ${view.marker + 1} of ${view.end}`
+        )
+        await expect(group.locator('.box')).toHaveCount(view.end + 1)
+        const cubeAt = await group.evaluate((element) => {
+            const cube = element.querySelector('.cube')?.getBoundingClientRect()
+            const centre = cube ? cube.x + cube.width / 2 : -1
+            return [...element.querySelectorAll('.box')].findIndex((box) => {
+                const edges = box.getBoundingClientRect()
+                return centre >= edges.left && centre <= edges.right
+            })
+        })
+        expect(cubeAt).toBe(view.marker)
+        const row = await group.boundingBox()
+        const face = await button.boundingBox()
+        if (!row || !face) throw Error('No Decision box')
+        expect(row.y).toBeGreaterThanOrEqual(above)
+        expect(face.x - area.x).toBeLessThan(20)
+        expect(row.x + row.width).toBeLessThanOrEqual(area.x + area.width)
+        expect(face.height).toBeGreaterThanOrEqual(34)
+        if (width) expect(Math.abs(face.width - width)).toBeLessThan(0.5)
+        width = face.width
+        above = row.y + row.height
+    }
+    await expectNoSidewaysScroll(page)
+}
+
+test('the Decisions stack in three rows at 390 px, the buttons one width, nothing scrolling sideways', async ({
+    page
+}) => {
+    await expectDecisionRows(page)
+})
+
 test.describe('on a 375 px phone', () => {
     test.use({ viewport: { width: 375, height: 812 } })
+
+    test('the Decisions stack in three rows, the buttons one width, nothing scrolling sideways', async ({
+        page
+    }) => {
+        await expectDecisionRows(page)
+    })
 
     test('long seat names stay on one line inside their auction chips', async ({ page }) => {
         await expectSeatNamesInside(page)

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import {
     actionArea,
+    chooseDecision,
     expectMapAtRest,
     expectMapStill,
     failOnPageErrors,
@@ -100,7 +101,7 @@ async function expectPicksLikeRideTheRails(page: Page) {
 }
 
 async function expansionPicks(page: Page) {
-    await press(page, actionArea(page).locator('button.decision', { hasText: 'Expansion' }))
+    await chooseDecision(page, 'Expansion')
     await press(page, actionArea(page).locator('button.railroad').first())
     await expect.poll(() => session(page, (s) => s.picks.length)).toBeGreaterThan(0)
 }
@@ -117,7 +118,7 @@ test('developing dims every land hex but the picks, the sea never, with no ring 
     page
 }) => {
     await openChicagoTurn(page)
-    await press(page, actionArea(page).locator('button.decision', { hasText: 'Development' }))
+    await chooseDecision(page, 'Development')
     await expectPicksLikeRideTheRails(page)
 })
 
@@ -158,7 +159,7 @@ test('development picks spread over the map leave every one in view, at the rest
     await openChicagoTurn(page)
     await expectMapStill(page)
     const rest = await hexWidth(page)
-    await press(page, actionArea(page).locator('button.decision', { hasText: 'Development' }))
+    await chooseDecision(page, 'Development')
     const picks = await session(page, (s) => s.picks)
     await expect.poll(() => picksInFrame(page)).toEqual(picks)
     expect(await hexWidth(page)).toBeGreaterThanOrEqual(rest - 0.5)

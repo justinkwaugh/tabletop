@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import {
     actionArea,
+    chooseDecision,
     failOnPageErrors,
     openChicagoTurn,
     openScenario,
@@ -155,7 +156,7 @@ test('the table is bank-note green with a cross-hatch, the panels cream, band ti
 
 test('the turn line is cream Playfair, letterspaced, on the green table', async ({ page }) => {
     await openChicagoTurn(page)
-    await press(page, actionArea(page).locator('button.decision', { hasText: 'Capitalization' }))
+    await chooseDecision(page, 'Capitalization')
     const cream = await resolved(page, '--wc-on-table')
     for (const part of [
         table(page).locator('.header .turn'),
@@ -325,13 +326,13 @@ test('band, button and card text reads at AA on its fill: the five railroads, th
     await expectReadable(table(page).getByRole('region', { name: 'Decision track' }))
 
     // Shares to offer: buttons in each railroad's colour.
-    await press(page, actionArea(page).locator('button.decision', { hasText: 'Capitalization' }))
+    await chooseDecision(page, 'Capitalization')
     await expect(actionArea(page).locator('button.offer').first()).toBeVisible()
     await expectReadable(actionArea(page))
     await press(page, table(page).getByRole('button', { name: 'Undo', exact: true }))
 
     // Railroads to build, then the building railroad's band.
-    await press(page, actionArea(page).locator('button.decision', { hasText: 'Expansion' }))
+    await chooseDecision(page, 'Expansion')
     await expectReadable(actionArea(page))
     await press(page, actionArea(page).locator('button.railroad').first())
     await expectReadable(actionArea(page))
@@ -437,7 +438,7 @@ test('the initial auction draws the share certificate of the railroad on the blo
 
 test('a Capitalization auction of an NYC share draws the NYC certificate', async ({ page }) => {
     await openChicagoTurn(page)
-    await press(page, actionArea(page).locator('button.decision', { hasText: 'Capitalization' }))
+    await chooseDecision(page, 'Capitalization')
     await press(page, actionArea(page).locator('button.offer', { hasText: 'NYC' }))
     expect(await session(page, (s) => [s.auction?.kind, s.auction?.railroadId])).toEqual([
         'Capitalization',
@@ -457,7 +458,7 @@ test('the Wabash opening draws the Wabash certificate, and no certificate shows 
     }
     await expect(actionArea(page)).toContainText('Pick an Action')
     await expect(certificates(page)).toHaveCount(0)
-    await press(page, actionArea(page).locator('button.decision', { hasText: 'Expansion' }))
+    await chooseDecision(page, 'Expansion')
     await press(page, actionArea(page).locator('button.railroad').first())
     await expect(certificates(page)).toHaveCount(0)
 })
