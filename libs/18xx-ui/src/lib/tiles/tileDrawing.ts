@@ -26,6 +26,7 @@ import {
     createStraightTilePath,
     tilePathPoint,
     trackCrossings,
+    type CurveControls,
     type TileDrawnPath,
     type TileJoinedCurve,
     type TrackCrossing,
@@ -49,9 +50,7 @@ export type TileLayout = {
     annotationExclusions?: readonly Point[]
     nodePositions?: Readonly<Record<string, Point>>
     townTrackPositions?: Readonly<Record<string, number>>
-    pathControls?: Readonly<Record<string, readonly [Point, Point]>>
-    /** Track drawn as two joined curves, by path id, such as one bowing around a station. */
-    joinedPaths?: Readonly<Record<string, TileJoinedCurve>>
+    pathControls?: Readonly<Record<string, CurveControls | TileJoinedCurve>>
     revenuePositions?: Readonly<Record<string, Point>>
     revenuePositionsByRotation?: Partial<Record<TileRotation, Readonly<Record<string, Point>>>>
     revenuePositionsByOrientation?: Partial<Record<HexOrientation, Readonly<Record<string, Point>>>>
@@ -350,21 +349,19 @@ export function createTileDrawing(
         }
     }
 
-    const orientPair = ([a, b]: readonly [Point, Point]): readonly [Point, Point] => [
-        orientPoint(a, angle),
-        orientPoint(b, angle)
+    const orientControls = ([leave, reach]: CurveControls): CurveControls => [
+        orientPoint(leave, angle),
+        orientPoint(reach, angle)
     ]
 
     function plainPath(path: TilePath, start: Point, end: Point): TileDrawnPath {
-        const joined = layout.joinedPaths?.[path.id]
-        if (joined) {
-            return createJoinedTilePath(path.id, start, end, {
-                first: orientPair(joined.first),
-                middle: orientPoint(joined.middle, angle),
-                second: orientPair(joined.second)
-            })
-        }
         const hint = layout.pathControls?.[path.id]
+        if (hint && 'middle' in hint)
+            return createJoinedTilePath(path.id, start, end, {
+                first: orientControls(hint.first),
+                middle: orientPoint(hint.middle, angle),
+                second: orientControls(hint.second)
+            })
         if (!hint && laned(path)) {
             const reach = Math.hypot(end.x - start.x, end.y - start.y) * 0.45
             return createCubicTilePath(path.id, start, end, [
@@ -375,8 +372,8 @@ export function createTileDrawing(
         if (!hint && path.endpoints.every((endpoint) => endpoint.kind === 'edge'))
             return createEdgeTilePath(path.id, start, end)
         const handleLength = Math.hypot(end.x - start.x, end.y - start.y) * 0.45
-        const controls: readonly [Point, Point] = hint
-            ? orientPair(hint)
+        const controls: CurveControls = hint
+            ? orientControls(hint)
             : [
                   path.endpoints[0].kind === 'edge' ? inwardControl(start, handleLength) : start,
                   path.endpoints[1].kind === 'edge' ? inwardControl(end, handleLength) : end

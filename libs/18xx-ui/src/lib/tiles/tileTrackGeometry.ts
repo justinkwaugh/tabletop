@@ -5,8 +5,7 @@ export type TileDrawnPath = {
     id: string
     start: Point
     end: Point
-    controls: readonly [Point, Point]
-    /** The two curves of a track drawn as one curve joined to another. */
+    controls: CurveControls
     joined?: readonly [TileDrawnPath, TileDrawnPath]
     arc?: { center: Point; radius: number; sweep: number }
     d: string
@@ -17,12 +16,8 @@ export type TileDrawnPath = {
     hidden?: true
     gauge?: TrackGauge
 }
-/** Two curves joined at ``middle``, each by its two control points. */
-export type TileJoinedCurve = {
-    first: readonly [Point, Point]
-    middle: Point
-    second: readonly [Point, Point]
-}
+export type CurveControls = readonly [Point, Point]
+export type TileJoinedCurve = { first: CurveControls; middle: Point; second: CurveControls }
 export type TrackSpike = { base: Point; tip: Point }
 
 export function spikePoints({ base, tip }: TrackSpike, width: number): string {
@@ -48,18 +43,22 @@ export function createStraightTilePath(id: string, start: Point, end: Point): Ti
     }
 }
 
+function curveCommand([leave, reach]: CurveControls, end: Point): string {
+    return `C ${leave.x} ${leave.y} ${reach.x} ${reach.y} ${end.x} ${end.y}`
+}
+
 export function createCubicTilePath(
     id: string,
     start: Point,
     end: Point,
-    controls: readonly [Point, Point]
+    controls: CurveControls
 ): TileDrawnPath {
     return {
         id,
         start,
         end,
         controls,
-        d: `M ${start.x} ${start.y} C ${controls[0].x} ${controls[0].y} ${controls[1].x} ${controls[1].y} ${end.x} ${end.y}`
+        d: `M ${start.x} ${start.y} ${curveCommand(controls, end)}`
     }
 }
 
@@ -77,7 +76,7 @@ export function createJoinedTilePath(
         end,
         controls: [first[0], second[1]],
         joined: [toMiddle, fromMiddle],
-        d: `${toMiddle.d} C ${second[0].x} ${second[0].y} ${second[1].x} ${second[1].y} ${end.x} ${end.y}`
+        d: `${toMiddle.d} ${curveCommand(second, end)}`
     }
 }
 

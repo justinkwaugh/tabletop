@@ -79,7 +79,7 @@ describe('tile drawing geometry', () => {
         const face = createTrackTileFace('gray', [[1, 4]])
         for (const rotation of rotations) {
             const [path] = createTileDrawing(face, HexOrientation.Flat, rotation, {
-                joinedPaths: {
+                pathControls: {
                     'path-0': {
                         first: [
                             { x: -20, y: 0 },

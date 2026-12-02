@@ -141,12 +141,13 @@ const PrintedNewYork = twoCities(towardTileEdge(0, 22), towardTileEdge(3, 15), {
 })
 
 /** Altoona's through track bows below the PRR's station, its value above, as the board prints it. */
+const AltoonaBowDepth = 23
 const PrintedAltoona: TileLayout = {
-    joinedPaths: {
+    pathControls: {
         bypass: {
-            first: [onDrawnHex({ x: -19.3, y: 0 }), onDrawnHex({ x: -24, y: 23 })],
-            middle: onDrawnHex({ x: 0, y: 23 }),
-            second: [onDrawnHex({ x: 24, y: 23 }), onDrawnHex({ x: 19.3, y: 0 })]
+            first: [onDrawnHex({ x: -19.3, y: 0 }), onDrawnHex({ x: -24, y: AltoonaBowDepth })],
+            middle: onDrawnHex({ x: 0, y: AltoonaBowDepth }),
+            second: [onDrawnHex({ x: 24, y: AltoonaBowDepth }), onDrawnHex({ x: 19.3, y: 0 })]
         }
     },
     revenuePositions: { city: onDrawnHex({ x: 0, y: -32 }) },
@@ -241,7 +242,7 @@ export const MapView1828: MapViewDefinition = {
     },
     terrainSymbolsBelow: ['G23'],
     namesBelow: ['H16'],
-    nameClearances: { H16: 30.5 },
+    nameClearances: { H16: AltoonaBowDepth + 7.5 },
     nameTurns: { [PeterboroughLocationId]: 0 },
     layouts: {
         ...StandardTileLayouts,
