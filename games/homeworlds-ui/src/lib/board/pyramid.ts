@@ -280,10 +280,10 @@ function roundedDot(ax: number, ay: number, bx: number, by: number, at: Point): 
     const major = q + r
     const minor = Math.max(Math.abs(q - r), major * PIP_LEAST_ROUNDNESS)
     const angle = (Math.atan2(g, f) + Math.atan2(h, e)) / 2
-    const cos = Math.cos(angle)
-    const sin = Math.sin(angle)
+    // Not matrix(): Firefox leaves a matrix's offset out of the CSS zoom the board is drawn
+    // under.
     return {
-        transform: `matrix(${round(cos * major)} ${round(sin * major)} ${round(-sin * minor)} ${round(cos * minor)} ${round(at.x)} ${round(at.y)})`,
+        transform: `translate(${round(at.x)} ${round(at.y)}) rotate(${round((angle * 180) / Math.PI)}) scale(${round(major)} ${round(minor)})`,
         x: round(at.x),
         y: round(at.y),
         r: round(major)
