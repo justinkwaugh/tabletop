@@ -4,16 +4,16 @@
 // of time by a script.
 import { seeded } from './tileLooks.js'
 
-type Rgb = [number, number, number]
+export type Rgb = [number, number, number]
 type Light = { x: number; y: number; z: number }
 
-const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value))
-const smoothstep = (from: number, to: number, value: number) => {
+export const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value))
+export const smoothstep = (from: number, to: number, value: number) => {
     const t = clamp((value - from) / (to - from))
     return t * t * (3 - 2 * t)
 }
 
-function linear(color: string): Rgb {
+export function linear(color: string): Rgb {
     const value = parseInt(color.slice(1), 16)
     const channel = (shift: number) => {
         const c = ((value >> shift) & 255) / 255
@@ -22,18 +22,18 @@ function linear(color: string): Rgb {
     return [channel(16), channel(8), channel(0)]
 }
 
-function srgb(channel: number): number {
+export function srgb(channel: number): number {
     const value = clamp(channel)
     return value <= 0.0031308 ? 12.92 * value : 1.055 * value ** (1 / 2.4) - 0.055
 }
 
-const mix = (a: Rgb, b: Rgb, t: number): Rgb => [
+export const mix = (a: Rgb, b: Rgb, t: number): Rgb => [
     a[0] + (b[0] - a[0]) * t,
     a[1] + (b[1] - a[1]) * t,
     a[2] + (b[2] - a[2]) * t
 ]
 
-function noise2(seed: number): (x: number, y: number) => number {
+export function noise2(seed: number): (x: number, y: number) => number {
     const next = seeded(seed)
     const size = 256
     const values = Array.from({ length: size * size }, () => next())
@@ -50,7 +50,7 @@ function noise2(seed: number): (x: number, y: number) => number {
     }
 }
 
-function fractal(noise: (x: number, y: number) => number, octaves: number) {
+export function fractal(noise: (x: number, y: number) => number, octaves: number) {
     return (x: number, y: number) => {
         let total = 0
         let weight = 1
@@ -66,12 +66,12 @@ function fractal(noise: (x: number, y: number) => number, octaves: number) {
     }
 }
 
-const roughness = fractal(noise2(23), 3)
+export const roughness = fractal(noise2(23), 3)
 const pitField = noise2(37)
 const finePits = noise2(39)
-const erosion = fractal(noise2(31), 3)
-const chips = fractal(noise2(41), 2)
-const tint = fractal(noise2(11), 2)
+export const erosion = fractal(noise2(31), 3)
+export const chips = fractal(noise2(41), 2)
+export const tint = fractal(noise2(11), 2)
 
 // How much relief a surface carries, each part 0 for none and 1 for the usual amount.
 export type Relief = { rough: number; pits: number; erosion: number; wear: number }
@@ -147,11 +147,11 @@ function rollOver(inside: number, round: number): number {
 // Pits: a scatter of larger ones and many fine, each a bowl deepest in its middle. The noise is
 // read on turned axes, so the pits do not line up with the square's sides.
 const TURN = { cos: Math.cos(0.55), sin: Math.sin(0.55) }
-function turned(noise: (x: number, y: number) => number, x: number, y: number): number {
+export function turned(noise: (x: number, y: number) => number, x: number, y: number): number {
     return noise(x * TURN.cos - y * TURN.sin, x * TURN.sin + y * TURN.cos)
 }
 
-function pitDepth(x: number, y: number, amount: number): number {
+export function pitDepth(x: number, y: number, amount: number): number {
     if (amount === 0) return 0
     const large = clamp((turned(pitField, x * 15, y * 15) - 0.66) / 0.24) ** 1.3 * 0.007
     const fine = clamp((turned(finePits, x * 38, y * 38) - 0.7) / 0.22) ** 1.3 * 0.003

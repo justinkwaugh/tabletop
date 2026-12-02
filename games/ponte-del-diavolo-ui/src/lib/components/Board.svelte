@@ -2,13 +2,9 @@
     import type { Square, TileColor } from '@tabletop/ponte-del-diavolo'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { LABEL_SIZE } from '$lib/board/view.js'
-    import {
-        bridgeFaces,
-        bridgeShadow,
-        tileShape,
-        tileTopPath,
-        type BridgeFace
-    } from '$lib/board/pieces.js'
+    import { tileShape, tileTopPath } from '$lib/board/pieces.js'
+    import { bridgeAt } from '$lib/board/bridgeSprite.js'
+    import type { Box } from '$lib/board/view.js'
     import {
         spriteAt,
         spriteName,
@@ -41,7 +37,10 @@
     type BridgeItem = {
         kind: 'bridge'
         key: string
-        faces: BridgeFace[]
+        look: string
+        box: Box
+        shadow: string
+        shift: { x: number; y: number }
         ghost: boolean
         depth: number
     }
@@ -62,13 +61,19 @@
         })
     )
 
+    // A bridge's picture and shadow, placed between its ends.
+    function bridgePlace(a: Square, b: Square) {
+        const { name, box, shadow, shift } = bridgeAt(view, a, b)
+        return { look: name, box, shadow, shift }
+    }
+
     function bridgeItem(key: string, from: string, to: string, ghost: boolean): BridgeItem {
         const a = grid.squareOf(from)
         const b = grid.squareOf(to)
         return {
             kind: 'bridge',
             key,
-            faces: bridgeFaces(view, a, b),
+            ...bridgePlace(a, b),
             ghost,
             // After both its tiles, before the next row nearer you.
             depth: Math.max(view.depthOf(a), view.depthOf(b)) + 1
@@ -189,11 +194,6 @@
         if (event.target instanceof Element && event.target.closest('.target')) return
         session.letGo()
     }
-
-    function stone(shade: number): string {
-        const [r, g, b] = [199, 192, 178].map((c) => Math.round(c * shade))
-        return `rgb(${r} ${g} ${b})`
-    }
 </script>
 
 <div class="tap-off" role="presentation" onclick={tapOff}>
@@ -218,13 +218,8 @@
             {#each tiles as tile (tile.key)}
                 <path d={tileShadow(view, tile.at)}></path>
             {/each}
-            {#each board.bridges as bridge (bridge.id)}
-                <path
-                    d={bridgeShadow(
-                        view,
-                        grid.squareOf(bridge.ends[0]),
-                        grid.squareOf(bridge.ends[1])
-                    )}
+            {#each bridges as bridge (bridge.key)}
+                <path d={bridge.shadow} transform="translate({bridge.shift.x} {bridge.shift.y})"
                 ></path>
             {/each}
         </g>
@@ -256,12 +251,14 @@
                 </g>
             {:else}
                 <g class="bridge" class:ghost={item.ghost}>
-                    {#each item.faces as face, index (index)}
-                        <path d={face.d} fill={stone(face.shade)} stroke={stone(face.shade)}></path>
-                        {#if face.joint}
-                            <path d={face.joint} class="joint"></path>
-                        {/if}
-                    {/each}
+                    <image
+                        href={LOOK_URLS[item.look]}
+                        data-look={item.look}
+                        x={item.box.x}
+                        y={item.box.y}
+                        width={item.box.width}
+                        height={item.box.height}
+                    ></image>
                 </g>
             {/if}
         {/each}
@@ -354,15 +351,8 @@
         opacity: 0.55;
     }
 
-    .bridge path {
-        stroke-width: 0.4;
-        stroke-linejoin: round;
-    }
-
-    .bridge .joint {
-        fill: none;
-        stroke: var(--ponte-bridge-joint);
-        stroke-width: 0.7;
+    .bridge image {
+        pointer-events: none;
     }
 
     .mark .band {

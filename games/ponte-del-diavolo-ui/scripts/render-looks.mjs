@@ -1,6 +1,7 @@
-// Saves the tiles' pictures the /looks page draws (board/tileLooks.ts, board/stoneTexture.ts) as
-// the images in ../src/lib/images/looks that the board shows: drawing them as a game opens would
-// take minutes. It also writes board/lookUrls.ts, importing each file by name. Rerun after
+// Saves the tiles' and bridges' pictures the /looks page draws (board/tileLooks.ts,
+// board/stoneTexture.ts, board/bridgeShape.ts, board/bridgeLooks.ts) as the images in
+// ../src/lib/images/looks that the board shows: drawing them as a game opens would take
+// minutes. It also writes board/lookUrls.ts, importing each file by name. Rerun after
 // changing any look, with the harness running:
 //   pnpm run render-looks   (PORT defaults to 5221)
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'

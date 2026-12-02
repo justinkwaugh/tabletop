@@ -1,4 +1,68 @@
 // Written by scripts/render-looks.mjs: the file of every look, by name.
+import bridgeM1p2Flat0 from '../images/looks/bridge-m1p2-flat0.webp'
+import bridgeM1p2Flat1 from '../images/looks/bridge-m1p2-flat1.webp'
+import bridgeM1p2Flat2 from '../images/looks/bridge-m1p2-flat2.webp'
+import bridgeM1p2Flat3 from '../images/looks/bridge-m1p2-flat3.webp'
+import bridgeM1p2Tilt0 from '../images/looks/bridge-m1p2-tilt0.webp'
+import bridgeM1p2Tilt1 from '../images/looks/bridge-m1p2-tilt1.webp'
+import bridgeM1p2Tilt2 from '../images/looks/bridge-m1p2-tilt2.webp'
+import bridgeM1p2Tilt3 from '../images/looks/bridge-m1p2-tilt3.webp'
+import bridgeP0p2Flat0 from '../images/looks/bridge-p0p2-flat0.webp'
+import bridgeP0p2Flat1 from '../images/looks/bridge-p0p2-flat1.webp'
+import bridgeP0p2Flat2 from '../images/looks/bridge-p0p2-flat2.webp'
+import bridgeP0p2Flat3 from '../images/looks/bridge-p0p2-flat3.webp'
+import bridgeP0p2Tilt0 from '../images/looks/bridge-p0p2-tilt0.webp'
+import bridgeP0p2Tilt1 from '../images/looks/bridge-p0p2-tilt1.webp'
+import bridgeP0p2Tilt2 from '../images/looks/bridge-p0p2-tilt2.webp'
+import bridgeP0p2Tilt3 from '../images/looks/bridge-p0p2-tilt3.webp'
+import bridgeP1p2Flat0 from '../images/looks/bridge-p1p2-flat0.webp'
+import bridgeP1p2Flat1 from '../images/looks/bridge-p1p2-flat1.webp'
+import bridgeP1p2Flat2 from '../images/looks/bridge-p1p2-flat2.webp'
+import bridgeP1p2Flat3 from '../images/looks/bridge-p1p2-flat3.webp'
+import bridgeP1p2Tilt0 from '../images/looks/bridge-p1p2-tilt0.webp'
+import bridgeP1p2Tilt1 from '../images/looks/bridge-p1p2-tilt1.webp'
+import bridgeP1p2Tilt2 from '../images/looks/bridge-p1p2-tilt2.webp'
+import bridgeP1p2Tilt3 from '../images/looks/bridge-p1p2-tilt3.webp'
+import bridgeP2m1Flat0 from '../images/looks/bridge-p2m1-flat0.webp'
+import bridgeP2m1Flat1 from '../images/looks/bridge-p2m1-flat1.webp'
+import bridgeP2m1Flat2 from '../images/looks/bridge-p2m1-flat2.webp'
+import bridgeP2m1Flat3 from '../images/looks/bridge-p2m1-flat3.webp'
+import bridgeP2m1Tilt0 from '../images/looks/bridge-p2m1-tilt0.webp'
+import bridgeP2m1Tilt1 from '../images/looks/bridge-p2m1-tilt1.webp'
+import bridgeP2m1Tilt2 from '../images/looks/bridge-p2m1-tilt2.webp'
+import bridgeP2m1Tilt3 from '../images/looks/bridge-p2m1-tilt3.webp'
+import bridgeP2m2Flat0 from '../images/looks/bridge-p2m2-flat0.webp'
+import bridgeP2m2Flat1 from '../images/looks/bridge-p2m2-flat1.webp'
+import bridgeP2m2Flat2 from '../images/looks/bridge-p2m2-flat2.webp'
+import bridgeP2m2Flat3 from '../images/looks/bridge-p2m2-flat3.webp'
+import bridgeP2m2Tilt0 from '../images/looks/bridge-p2m2-tilt0.webp'
+import bridgeP2m2Tilt1 from '../images/looks/bridge-p2m2-tilt1.webp'
+import bridgeP2m2Tilt2 from '../images/looks/bridge-p2m2-tilt2.webp'
+import bridgeP2m2Tilt3 from '../images/looks/bridge-p2m2-tilt3.webp'
+import bridgeP2p0Flat0 from '../images/looks/bridge-p2p0-flat0.webp'
+import bridgeP2p0Flat1 from '../images/looks/bridge-p2p0-flat1.webp'
+import bridgeP2p0Flat2 from '../images/looks/bridge-p2p0-flat2.webp'
+import bridgeP2p0Flat3 from '../images/looks/bridge-p2p0-flat3.webp'
+import bridgeP2p0Tilt0 from '../images/looks/bridge-p2p0-tilt0.webp'
+import bridgeP2p0Tilt1 from '../images/looks/bridge-p2p0-tilt1.webp'
+import bridgeP2p0Tilt2 from '../images/looks/bridge-p2p0-tilt2.webp'
+import bridgeP2p0Tilt3 from '../images/looks/bridge-p2p0-tilt3.webp'
+import bridgeP2p1Flat0 from '../images/looks/bridge-p2p1-flat0.webp'
+import bridgeP2p1Flat1 from '../images/looks/bridge-p2p1-flat1.webp'
+import bridgeP2p1Flat2 from '../images/looks/bridge-p2p1-flat2.webp'
+import bridgeP2p1Flat3 from '../images/looks/bridge-p2p1-flat3.webp'
+import bridgeP2p1Tilt0 from '../images/looks/bridge-p2p1-tilt0.webp'
+import bridgeP2p1Tilt1 from '../images/looks/bridge-p2p1-tilt1.webp'
+import bridgeP2p1Tilt2 from '../images/looks/bridge-p2p1-tilt2.webp'
+import bridgeP2p1Tilt3 from '../images/looks/bridge-p2p1-tilt3.webp'
+import bridgeP2p2Flat0 from '../images/looks/bridge-p2p2-flat0.webp'
+import bridgeP2p2Flat1 from '../images/looks/bridge-p2p2-flat1.webp'
+import bridgeP2p2Flat2 from '../images/looks/bridge-p2p2-flat2.webp'
+import bridgeP2p2Flat3 from '../images/looks/bridge-p2p2-flat3.webp'
+import bridgeP2p2Tilt0 from '../images/looks/bridge-p2p2-tilt0.webp'
+import bridgeP2p2Tilt1 from '../images/looks/bridge-p2p2-tilt1.webp'
+import bridgeP2p2Tilt2 from '../images/looks/bridge-p2p2-tilt2.webp'
+import bridgeP2p2Tilt3 from '../images/looks/bridge-p2p2-tilt3.webp'
 import tileRed0Flat0 from '../images/looks/tile-red-0-flat0.webp'
 import tileRed0Flat1 from '../images/looks/tile-red-0-flat1.webp'
 import tileRed0Flat2 from '../images/looks/tile-red-0-flat2.webp'
@@ -129,6 +193,70 @@ import tileWhite7Tilt2 from '../images/looks/tile-white-7-tilt2.webp'
 import tileWhite7Tilt3 from '../images/looks/tile-white-7-tilt3.webp'
 
 export const LOOK_URLS: Record<string, string> = {
+    'bridge-m1p2-flat0': bridgeM1p2Flat0,
+    'bridge-m1p2-flat1': bridgeM1p2Flat1,
+    'bridge-m1p2-flat2': bridgeM1p2Flat2,
+    'bridge-m1p2-flat3': bridgeM1p2Flat3,
+    'bridge-m1p2-tilt0': bridgeM1p2Tilt0,
+    'bridge-m1p2-tilt1': bridgeM1p2Tilt1,
+    'bridge-m1p2-tilt2': bridgeM1p2Tilt2,
+    'bridge-m1p2-tilt3': bridgeM1p2Tilt3,
+    'bridge-p0p2-flat0': bridgeP0p2Flat0,
+    'bridge-p0p2-flat1': bridgeP0p2Flat1,
+    'bridge-p0p2-flat2': bridgeP0p2Flat2,
+    'bridge-p0p2-flat3': bridgeP0p2Flat3,
+    'bridge-p0p2-tilt0': bridgeP0p2Tilt0,
+    'bridge-p0p2-tilt1': bridgeP0p2Tilt1,
+    'bridge-p0p2-tilt2': bridgeP0p2Tilt2,
+    'bridge-p0p2-tilt3': bridgeP0p2Tilt3,
+    'bridge-p1p2-flat0': bridgeP1p2Flat0,
+    'bridge-p1p2-flat1': bridgeP1p2Flat1,
+    'bridge-p1p2-flat2': bridgeP1p2Flat2,
+    'bridge-p1p2-flat3': bridgeP1p2Flat3,
+    'bridge-p1p2-tilt0': bridgeP1p2Tilt0,
+    'bridge-p1p2-tilt1': bridgeP1p2Tilt1,
+    'bridge-p1p2-tilt2': bridgeP1p2Tilt2,
+    'bridge-p1p2-tilt3': bridgeP1p2Tilt3,
+    'bridge-p2m1-flat0': bridgeP2m1Flat0,
+    'bridge-p2m1-flat1': bridgeP2m1Flat1,
+    'bridge-p2m1-flat2': bridgeP2m1Flat2,
+    'bridge-p2m1-flat3': bridgeP2m1Flat3,
+    'bridge-p2m1-tilt0': bridgeP2m1Tilt0,
+    'bridge-p2m1-tilt1': bridgeP2m1Tilt1,
+    'bridge-p2m1-tilt2': bridgeP2m1Tilt2,
+    'bridge-p2m1-tilt3': bridgeP2m1Tilt3,
+    'bridge-p2m2-flat0': bridgeP2m2Flat0,
+    'bridge-p2m2-flat1': bridgeP2m2Flat1,
+    'bridge-p2m2-flat2': bridgeP2m2Flat2,
+    'bridge-p2m2-flat3': bridgeP2m2Flat3,
+    'bridge-p2m2-tilt0': bridgeP2m2Tilt0,
+    'bridge-p2m2-tilt1': bridgeP2m2Tilt1,
+    'bridge-p2m2-tilt2': bridgeP2m2Tilt2,
+    'bridge-p2m2-tilt3': bridgeP2m2Tilt3,
+    'bridge-p2p0-flat0': bridgeP2p0Flat0,
+    'bridge-p2p0-flat1': bridgeP2p0Flat1,
+    'bridge-p2p0-flat2': bridgeP2p0Flat2,
+    'bridge-p2p0-flat3': bridgeP2p0Flat3,
+    'bridge-p2p0-tilt0': bridgeP2p0Tilt0,
+    'bridge-p2p0-tilt1': bridgeP2p0Tilt1,
+    'bridge-p2p0-tilt2': bridgeP2p0Tilt2,
+    'bridge-p2p0-tilt3': bridgeP2p0Tilt3,
+    'bridge-p2p1-flat0': bridgeP2p1Flat0,
+    'bridge-p2p1-flat1': bridgeP2p1Flat1,
+    'bridge-p2p1-flat2': bridgeP2p1Flat2,
+    'bridge-p2p1-flat3': bridgeP2p1Flat3,
+    'bridge-p2p1-tilt0': bridgeP2p1Tilt0,
+    'bridge-p2p1-tilt1': bridgeP2p1Tilt1,
+    'bridge-p2p1-tilt2': bridgeP2p1Tilt2,
+    'bridge-p2p1-tilt3': bridgeP2p1Tilt3,
+    'bridge-p2p2-flat0': bridgeP2p2Flat0,
+    'bridge-p2p2-flat1': bridgeP2p2Flat1,
+    'bridge-p2p2-flat2': bridgeP2p2Flat2,
+    'bridge-p2p2-flat3': bridgeP2p2Flat3,
+    'bridge-p2p2-tilt0': bridgeP2p2Tilt0,
+    'bridge-p2p2-tilt1': bridgeP2p2Tilt1,
+    'bridge-p2p2-tilt2': bridgeP2p2Tilt2,
+    'bridge-p2p2-tilt3': bridgeP2p2Tilt3,
     'tile-red-0-flat0': tileRed0Flat0,
     'tile-red-0-flat1': tileRed0Flat1,
     'tile-red-0-flat2': tileRed0Flat2,

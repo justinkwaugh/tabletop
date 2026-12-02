@@ -13,10 +13,14 @@
     } from '$lib/board/tileSprite.js'
     import { AMBIENT, tileFrame } from '$lib/board/tileLooks.js'
     import { renderBrick, renderSide, renderStone, type Relief } from '$lib/board/stoneTexture.js'
+    import { bridgeLook } from '$lib/board/bridgeShape.js'
+    import { rasterBridge } from '$lib/board/bridgeRaster.js'
+    import { shadeBridge } from '$lib/board/bridgeLooks.js'
+    import { BRIDGE_RUNS, DRAWN_FROM, bridgeName } from '$lib/board/bridgeSprite.js'
 
-    // Every tile's picture, for scripts/render-looks.mjs to save: each colour's looks, in each
-    // of the eight ways the board is seen. Drawn here, and nowhere else in the game; the page
-    // takes a minute or two.
+    // Every tile's and bridge's picture, for scripts/render-looks.mjs to save: each colour's
+    // looks and each way a bridge runs, in each of the eight ways the board is seen. Drawn
+    // here, and nowhere else in the game; the page takes a few minutes.
 
     const RELIEF: Relief = { rough: 1, pits: 1, erosion: 1, wear: 1 }
     const COLORS: TileColor[] = [Color.White, Color.Red] as TileColor[]
@@ -25,6 +29,7 @@
     // then halved.
     const TEXTURE = 384
     const SUPER = 2
+    const TOTAL = (COLORS.length * TILE_VARIANTS + BRIDGE_RUNS.length) * 8
 
     let looks: string | undefined = $state()
     let shown: { name: string; url: string }[] = $state([])
@@ -80,13 +85,49 @@
                         out[name] = compose(view, color, top, side)
                         shown = [...shown, { name, url: out[name] }]
                     }
-                    progress = `${Object.keys(out).length} of ${COLORS.length * TILE_VARIANTS * 8}`
+                    progress = `${Object.keys(out).length} of ${TOTAL}`
+                    await pause()
+                }
+            }
+        }
+        for (const run of BRIDGE_RUNS) {
+            for (const turns of TURNS) {
+                for (const flat of [false, true]) {
+                    const view = boardView(BoardSize.Eight, flat, turns)
+                    const name = bridgeName(run, view)
+                    out[name] = drawBridge(view, run)
+                    shown = [...shown, { name, url: out[name] }]
+                    progress = `${Object.keys(out).length} of ${TOTAL}`
                     await pause()
                 }
             }
         }
         looks = JSON.stringify(out)
     })
+
+    // A bridge drawn from DRAWN_FROM along `run`, twice the size it is saved, then halved.
+    function drawBridge(view: ReturnType<typeof boardView>, run: { dx: number; dy: number }) {
+        const to = { column: DRAWN_FROM.column + run.dx, row: DRAWN_FROM.row + run.dy }
+        const look = bridgeLook(view, DRAWN_FROM, to)
+        const context = { sun: lightOf(view), look, seed: 1 }
+        const { pixels } = rasterBridge(
+            view,
+            look.faces,
+            (face, u, v, z) => shadeBridge(face, u, v, z, context),
+            SPRITE_PIXELS * SUPER
+        )
+        const big = document.createElement('canvas')
+        big.width = pixels.width
+        big.height = pixels.height
+        big.getContext('2d')!.putImageData(pixels, 0, 0)
+        const small = document.createElement('canvas')
+        small.width = Math.round(pixels.width / SUPER)
+        small.height = Math.round(pixels.height / SUPER)
+        const halve = small.getContext('2d')!
+        halve.imageSmoothingQuality = 'high'
+        halve.drawImage(big, 0, 0, small.width, small.height)
+        return small.toDataURL('image/webp', 0.9)
+    }
 
     function compose(
         view: ReturnType<typeof boardView>,
