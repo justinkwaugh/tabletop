@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import {
     actionArea,
+    expectMapStill,
     failOnPageErrors,
     map,
     openChicagoTurn,
@@ -130,6 +131,7 @@ test('the first track picks zoom the map to them, at most 64 px a hex; a placeme
     page
 }) => {
     await openChicagoTurn(page)
+    await expectMapStill(page)
     const rest = await hexWidth(page)
     await expansionPicks(page)
     const picks = await session(page, (s) => s.picks)
@@ -160,6 +162,7 @@ test('development picks spread over the map leave every one in view, at the rest
     page
 }) => {
     await openChicagoTurn(page)
+    await expectMapStill(page)
     const rest = await hexWidth(page)
     await press(page, actionArea(page).locator('button.decision', { hasText: 'Development' }))
     const picks = await session(page, (s) => s.picks)

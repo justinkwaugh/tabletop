@@ -131,6 +131,20 @@ export function tracks(page: Page) {
     return table(page).getByRole('region', { name: 'Tracks', exact: true })
 }
 
+// Waits until the map's place on screen is the same in two reads a quarter second apart.
+export async function expectMapStill(page: Page) {
+    let last = ''
+    await expect
+        .poll(async () => {
+            await page.waitForTimeout(250)
+            const box = JSON.stringify(await map(page).boundingBox())
+            const still = box === last
+            last = box
+            return still
+        })
+        .toBe(true)
+}
+
 // The zoom strip at the top of the map's frame, which the map keeps its drawing below.
 const ZOOM_STRIP = 44
 

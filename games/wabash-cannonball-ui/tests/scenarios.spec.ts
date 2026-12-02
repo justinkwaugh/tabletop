@@ -7,7 +7,9 @@ import {
     failOnPageErrors,
     header,
     map,
+    expectMapStill,
     openScenario,
+    picksInFrame,
     press,
     session,
     table
@@ -107,6 +109,9 @@ test('a development pick keeps its own colours, and a hex that is not a pick is 
     await press(page, actionArea(page).locator('button.decision', { hasText: 'Development' }))
     await expect(actionArea(page)).toContainText('Choose a hex to develop')
     const picks = await session(page, (s) => s.picks)
+    // The zoom to the picks done and the map still, so a pixel read lands where it was aimed.
+    await expect.poll(() => picksInFrame(page)).toEqual(picks)
+    await expectMapStill(page)
     // Two unnamed cities, one a pick and one not, each with its development mark.
     const cities = await map(page)
         .locator('.map-layer polygon[data-hex][fill="var(--wc-city)"]')

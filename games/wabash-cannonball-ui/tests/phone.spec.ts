@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import {
     actionArea,
     createGame,
+    expectMapStill,
     expectNoSidewaysScroll,
     failOnPageErrors,
     map,
@@ -357,6 +358,7 @@ test('placing track zooms to the picks at 37 px a hex or more, each in view tapp
     page
 }) => {
     await openChicagoTurn(page)
+    await expectMapStill(page)
     // The map's place on screen, to the pixel.
     const place = async () => {
         const box = await map(page).boundingBox()
