@@ -232,6 +232,30 @@ write(
         { stars: ['y1'], ships: [['g1', 'B']] }
     ])
 )
+// Alice's homeworld is overpopulated in green, and her Large green is her only ship there. Blowing
+// it up leaves her none at home, but her Small yellow at a Large red can still move home.
+write(
+    'home-catastrophe',
+    'Home catastrophe',
+    position([
+        {
+            home: 'A',
+            stars: ['g2', 'b1'],
+            ships: [
+                ['g3', 'A'],
+                ['g1', 'B'],
+                ['g1', 'B']
+            ]
+        },
+        {
+            home: 'B',
+            stars: ['y3', 'b2'],
+            ships: [['g3', 'B']]
+        },
+        { stars: ['r3'], ships: [['y1', 'A']] }
+    ])
+)
+
 // Alice's Large green at home has every power: red and blue from the stars, yellow from her
 // Small yellow, green from itself, and Bob's Small green there to capture.
 write(

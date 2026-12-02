@@ -24,8 +24,16 @@
     const ship = $derived(session.selectedShip)
 </script>
 
+<!-- With no ship of the player's at home, ending loses: the button says so, and every other
+     choice stays in reach, as a move may still bring a ship home. -->
 {#snippet endButton(label: string)}
-    <button type="button" class="inline" onclick={() => session.endTurn()}>{label}</button>
+    <button
+        type="button"
+        class="inline"
+        class:loses={session.endingLoses}
+        onclick={() => session.endTurn()}
+        >{session.endingLoses ? `${label} and lose` : label}</button
+    >
 {/snippet}
 
 <!-- One row: the last move while you wait, the prompt on your turn, the winner at the end. -->
@@ -55,10 +63,11 @@
                 ></span
             >
         {/if}
-    {:else if session.endingLoses}
-        <span>No ship of yours at home: ending loses {@render endButton('End turn')}</span>
     {:else if machineState === MachineState.FinishingTurn}
-        <span>Blow up a system or {@render endButton('End turn')}</span>
+        <span
+            >{session.endingLoses && !blowUp ? 'No ship of yours at home:' : 'Blow up a system or'}
+            {@render endButton('End turn')}</span
+        >
     {:else if ship !== undefined && session.selectedPower === ShipPower.Travel}
         <span
             >Move <PieceIcon piece={ship} ship /> along a lane, or discover a star in the Bank</span
@@ -118,6 +127,11 @@
 
     .inline:active {
         background: rgb(236 230 211 / 0.1);
+    }
+
+    .inline.loses {
+        border-color: rgb(255 120 100 / 0.8);
+        color: rgb(255 170 155);
     }
 
     /* Room for two lines from the start: the move prompt and a waiting line with long names

@@ -151,6 +151,26 @@ test('an overpopulated system can be blown up, and Undo brings it back', async (
     expect((await marks(page)).badges).toBe(1)
 })
 
+test('with no ship left at home, every choice stays and Pass says it loses', async ({ page }) => {
+    await openScenario(page, 'Home catastrophe')
+    await press(page, /^Blow up green in system /)
+    await expect.poll(() => actionCount(page)).toBe(1)
+    await settle(page)
+    await expect(prompt(page)).toContainText('Choose a ship')
+    await expect(page.getByRole('button', { name: 'Pass and lose', exact: true })).toBeVisible()
+
+    await press(page, 'Ship Small yellow')
+    await expect(page.getByRole('menuitem')).toHaveText(['Move', 'Sacrifice'])
+    await power(page, 'Move')
+    await press(page, /^Move to system /)
+    await expect.poll(() => actionCount(page)).toBe(2)
+    await settle(page)
+    expect(await page.evaluate(() => window.hwSession.gameState.result)).toBeUndefined()
+    expect(await page.evaluate(() => window.hwSession.gameState.activePlayerIds)).toEqual([
+        'player-2'
+    ])
+})
+
 test('a sacrifice gives three actions of its colour, and Undo takes it back', async ({ page }) => {
     await openScenario(page, 'Every power')
     await press(page, 'Ship Large green')
