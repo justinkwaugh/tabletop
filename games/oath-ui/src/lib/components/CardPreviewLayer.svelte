@@ -503,6 +503,9 @@
         onclick={closeGoalCards}
         onkeydown={(event) => {
             if (event.key === 'Enter' || event.key === ' ') closeGoalCards(event)
+            // Nothing inside takes the focus, so Tab and Shift+Tab leave it here: the sheet
+            // beneath cannot be reached until the goal cards close.
+            else if (event.key === 'Tab') event.preventDefault()
         }}
     >
         <div class="card-preview__area" {@attach measureArea}>

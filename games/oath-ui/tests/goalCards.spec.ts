@@ -244,6 +244,48 @@ for (const size of SIZES) {
     })
 }
 
+/** True when the keyboard focus is on the goal cards or inside them. */
+const holdsTheFocus = (popup: Locator) =>
+    popup.evaluate((node) => node.contains(document.activeElement))
+
+// Tab and Shift+Tab keep the focus in the goal cards, so the sheet beneath cannot be reached.
+for (const size of SIZES.filter((size) => size.name !== 'a short phone')) {
+    test.describe(`by keyboard on ${size.name} (${size.width} × ${size.height})`, () => {
+        test.use({ viewport: { width: size.width, height: size.height } })
+
+        test('Tab and Shift+Tab keep the focus in the goal cards; Escape closes them alone', async ({
+            page
+        }) => {
+            await openTable(page, 'goalsRail')
+            const popup = await openGoalCards(page)
+            await page.keyboard.press('Shift+Tab')
+            expect(await holdsTheFocus(popup)).toBe(true)
+            for (let press = 0; press < 6; press++) {
+                await page.keyboard.press('Tab')
+                expect(await holdsTheFocus(popup), `after Tab ${press + 1}`).toBe(true)
+            }
+            await expect(popup).toBeVisible()
+            await expect(goalsSheet(page)).toBeVisible()
+            await page.keyboard.press('Escape')
+            await expect(popup).toHaveCount(0)
+            await expect(goalsSheet(page)).toBeVisible()
+            await expect(goalCardsButton(page)).toBeFocused()
+        })
+
+        test('Shift+Tab then Enter closes only the goal cards, never the sheet', async ({
+            page
+        }) => {
+            await openTable(page, 'goalsRail')
+            const popup = await openGoalCards(page)
+            await page.keyboard.press('Shift+Tab')
+            await page.keyboard.press('Enter')
+            await expect(popup).toHaveCount(0)
+            await expect(goalsSheet(page)).toBeVisible()
+            await expect(goalCardsButton(page)).toBeFocused()
+        })
+    })
+}
+
 test('each sworn Oath leads the goal cards, the others in a fixed order', async ({ page }) => {
     const tables = [
         ['goalsRail', 'Supremacy', ['This game', 'Protection', 'Devotion', 'The People']],
