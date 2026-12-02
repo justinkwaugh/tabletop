@@ -124,7 +124,7 @@ export async function openChicagoTurn(page: Page) {
         if (!(await session(page, (s) => s.gameState.machineState === 'ShareBidding'))) break
         await press(page, actionArea(page).getByRole('button', { name: 'Pass', exact: true }))
     }
-    await expect(actionArea(page)).toContainText('Choose a Decision')
+    await expect(actionArea(page)).toContainText('Pick an Action')
 }
 
 // The phone's tracks block under the map: the decision and industrial city tracks and the cubes.

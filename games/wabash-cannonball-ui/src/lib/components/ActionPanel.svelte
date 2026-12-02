@@ -99,7 +99,7 @@
         </div>
     {:else if gameSession.choosingDecision}
         <div class="band dark">
-            <b class="title">Choose a Decision</b>
+            <b class="title">Pick an Action</b>
         </div>
         <div class="row decisions">
             {#each gameSession.decisions as view (view.decision)}

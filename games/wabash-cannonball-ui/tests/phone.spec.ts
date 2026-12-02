@@ -100,14 +100,14 @@ test('a full turn of each Decision is playable at 390 × 844, every control on s
     if (await session(page, (s) => s.expanding)) {
         await press(page, actionArea(page).getByRole('button', { name: 'End expansion' }))
     }
-    await expect(actionArea(page)).toContainText('Choose a Decision')
+    await expect(actionArea(page)).toContainText('Pick an Action')
 
     // Development: a pick tapped on the map, with the panel still on screen.
     await chooseDecision(page, 'Development')
     const developed = await count(page, 'developed')
     await tapPick(page, actionArea(page).getByRole('button', { name: 'Develop nothing' }))
     expect(await count(page, 'developed')).toBe(developed + 1)
-    await expect(actionArea(page)).toContainText('Choose a Decision')
+    await expect(actionArea(page)).toContainText('Pick an Action')
 
     // Capitalization: a share offered from the panel, then its auction.
     await chooseDecision(page, 'Capitalization')
@@ -117,7 +117,7 @@ test('a full turn of each Decision is playable at 390 × 844, every control on s
     expect(await session(page, (s) => s.gameState.shareAuction?.kind)).toBe('Capitalization')
     await expectOnScreen(page, actionArea(page).getByRole('button', { name: /^Bid \$\d+$/ }))
     await finishAuction(page)
-    await expect(actionArea(page)).toContainText('Choose a Decision')
+    await expect(actionArea(page)).toContainText('Pick an Action')
 })
 
 test('opens on the game column with the sidebar a swipe away, nothing scrolling sideways', async ({
@@ -372,7 +372,7 @@ test('placing track zooms to the picks at 37 px a hex or more, each in view tapp
     const end = actionArea(page).getByRole('button', { name: 'End expansion' })
     await expectOnScreen(page, end)
     await press(page, end)
-    await expect(actionArea(page)).toContainText('Choose a Decision')
+    await expect(actionArea(page)).toContainText('Pick an Action')
     await expect.poll(place).toEqual(before)
 })
 

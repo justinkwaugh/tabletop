@@ -143,7 +143,7 @@ test('a Decision turn is a dark band and three solid Decision buttons, each with
     page
 }) => {
     await openChicagoTurn(page)
-    await expect(band(page)).toHaveText('Choose a Decision')
+    await expect(band(page)).toHaveText('Pick an Action')
     expect(await band(page).evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
         await resolved(page, '--wc-ink')
     )

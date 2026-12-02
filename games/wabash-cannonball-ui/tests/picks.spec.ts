@@ -142,7 +142,7 @@ test('the first track picks zoom the map to them, at most 64 px a hex; a placeme
         await expect.poll(() => picksInFrame(page)).toEqual(next)
         await press(page, actionArea(page).getByRole('button', { name: 'End expansion' }))
     }
-    await expect(actionArea(page)).toContainText('Choose a Decision')
+    await expect(actionArea(page)).toContainText('Pick an Action')
     await expect.poll(() => hexWidth(page)).toBeCloseTo(rest, 0)
     const frame = await table(page).locator('.board-frame').boundingBox()
     const board = await map(page).boundingBox()

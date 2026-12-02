@@ -46,7 +46,7 @@ test('the shared city draws four railroads’ cubes in one hex', async ({ page }
         return Math.max(...counts.values())
     })
     expect(most).toBeGreaterThanOrEqual(4)
-    await expect(actionArea(page)).toContainText('Choose a Decision')
+    await expect(actionArea(page)).toContainText('Pick an Action')
 })
 
 // The colour most of a screenshot shows, as #rrggbb, read back through a canvas on the page.
