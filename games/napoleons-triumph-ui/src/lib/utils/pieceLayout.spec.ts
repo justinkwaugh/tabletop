@@ -50,6 +50,23 @@ function topOf(block: BlockSprite): Point {
     return { x: Math.sin(radians), y: -Math.cos(radians) }
 }
 
+function corps(locale: number, commanderId: string, units: number) {
+    return Array.from({ length: units }, (_, index) => ({
+        id: `${commanderId}-${index}`,
+        side: Side.Allied,
+        face: infantry(2),
+        locale,
+        commanderId
+    }))
+}
+
+function corpsInReserve(locale: number, commanderId: string, units: number) {
+    const game = new TestGame()
+    game.deployBoth()
+    arrangeBattlefield(game, corps(locale, commanderId, units))
+    return game
+}
+
 function blocking(view: BoardView) {
     const game = new TestGame()
     game.deployBoth()
@@ -443,17 +460,11 @@ describe('a reserve that cannot stand at its anchor', () => {
     function laidOut() {
         const game = new TestGame()
         game.deployBoth()
-        const corps = { bagration: 3, constantine: 6, kollowrath: 3, prebyshevsky: 3 }
+        const sizes = { bagration: 3, constantine: 6, kollowrath: 3, prebyshevsky: 3 }
         arrangeBattlefield(
             game,
-            Object.entries(corps).flatMap(([commanderId, units]) =>
-                Array.from({ length: units }, (_, index) => ({
-                    id: `${commanderId}-${index}`,
-                    side: Side.Allied,
-                    face: infantry(2),
-                    locale: CROWDED,
-                    commanderId
-                }))
+            Object.entries(sizes).flatMap(([commanderId, units]) =>
+                corps(CROWDED, commanderId, units)
             )
         )
         return () => layoutPieces(game.hydrated, { rotation: viewRotation(BoardView.Allied) })
@@ -481,18 +492,7 @@ describe('stacks short of room', () => {
     const ROOMY = 94
 
     function stackIn(locale: number, looseLocales: number[] = []) {
-        const game = new TestGame()
-        game.deployBoth()
-        arrangeBattlefield(
-            game,
-            Array.from({ length: 5 }, (_, index) => ({
-                id: `inf-${index}`,
-                side: Side.Allied,
-                face: infantry(2),
-                locale,
-                commanderId: 'langeron'
-            }))
-        )
+        const game = corpsInReserve(locale, 'langeron', 5)
         const [stack] = layoutPieces(game.hydrated, { rotation: 0, looseLocales })
         const [first, second] = stack.blocks
         const spacing = Math.hypot(
@@ -524,48 +524,93 @@ describe('stacks short of room', () => {
         const stack = stackIn(SMALL)
         const lowestOnTheBoard = stack.blocks.toSorted((a, b) => b.centre.y - a.centre.y)
         expect(stack.blocks).toEqual(lowestOnTheBoard)
-        expect(stack.blocks.at(-1)?.unit.id).toBe('inf-0')
+        expect(stack.blocks.at(-1)?.unit.id).toBe('langeron-0')
     })
 })
 
 describe('a reserve spread out', () => {
-    function corpsInReserve(locale: number, commanderId: string, units: number, view: BoardView) {
+    function beforeAndSpread(game: TestGame, locale: number, view: BoardView) {
+        const reserve = (looseLocales: number[]) =>
+            layoutPieces(game.hydrated, { rotation: viewRotation(view), looseLocales }).filter(
+                (sprite) => sprite.group.position.approach === undefined
+            )
+        return { before: reserve([]), spread: reserve([locale]) }
+    }
+
+    function moveOf(game: TestGame, locale: number, view: BoardView) {
+        const { before, spread } = beforeAndSpread(game, locale, view)
+        return Math.hypot(
+            spread[0].centre.x - before[0].centre.x,
+            spread[0].centre.y - before[0].centre.y
+        )
+    }
+
+    function besideBlockers(locale: number, facing: number) {
         const game = new TestGame()
         game.deployBoth()
-        arrangeBattlefield(
-            game,
-            Array.from({ length: units }, (_, index) => ({
-                id: `${commanderId}-${index}`,
-                side: Side.Allied,
-                face: infantry(2),
-                locale,
-                commanderId
+        arrangeBattlefield(game, [
+            { id: 'reserve', side: Side.Allied, face: infantry(2), locale },
+            ...corps(locale, 'blocking', 4).map((unit) => ({
+                ...unit,
+                facing,
+                commanderId: undefined
             }))
-        )
-        const corps = (looseLocales: number[]) => {
-            const [sprite] = layoutPieces(game.hydrated, {
-                rotation: viewRotation(view),
-                looseLocales
-            })
-            return sprite
-        }
-        return { before: corps([]), spread: corps([locale]) }
+        ])
+        return game
     }
 
     // From a reported game: tapping Miloradovich's corps at locale 106 moved it a block's length away.
     it('opens where it stood closed up, over an approach bar it was clear of', () => {
-        const { before, spread } = corpsInReserve(106, 'miloradovich', 7, BoardView.French)
-        expect(before.closedUp).toBe(true)
-        expect(spread.closedUp).toBe(false)
-        expect(spread.centre.x).toBeCloseTo(before.centre.x)
-        expect(spread.centre.y).toBeCloseTo(before.centre.y)
+        const game = corpsInReserve(106, 'miloradovich', 7)
+        const { before, spread } = beforeAndSpread(game, 106, BoardView.French)
+        expect(before[0].closedUp).toBe(true)
+        expect(spread[0].closedUp).toBe(false)
+        expect(moveOf(game, 106, BoardView.French)).toBeCloseTo(0)
     })
 
     it('stays aside from an approach bar it stood aside from already', () => {
-        const { before, spread } = corpsInReserve(18, 'langeron', 2, BoardView.North)
-        expect(before.closedUp).toBe(false)
-        expect(spread.centre.x).toBeCloseTo(before.centre.x)
-        expect(spread.centre.y).toBeCloseTo(before.centre.y)
+        expect(moveOf(corpsInReserve(18, 'langeron', 2), 18, BoardView.North)).toBeCloseTo(0)
+    })
+
+    it('makes way for blockers that spread over it by no more than it must', () => {
+        const game = besideBlockers(40, 53)
+        const { spread } = beforeAndSpread(game, 40, BoardView.North)
+        const blockers = layoutPieces(game.hydrated, { rotation: 0, looseLocales: [40] })
+            .filter((sprite) => sprite.group.position.approach !== undefined)
+            .flatMap((sprite) => sprite.blocks)
+        const reserve = spread.flatMap((sprite) => sprite.blocks)
+        expect(reserve.flatMap(blockSamples).filter(coveredBy(blockers))).toEqual([])
+        const move = moveOf(game, 40, BoardView.North)
+        expect(move).toBeGreaterThan(0)
+        expect(move).toBeLessThan(BLOCK_THICKNESS)
+    })
+
+    it('keeps inside its locale what its anchor can hold there', () => {
+        const game = new TestGame()
+        game.deployBoth()
+        arrangeBattlefield(game, [...corps(167, 'langeron', 6), ...corps(167, 'dokhturov', 2)])
+        const { spread } = beforeAndSpread(game, 167, BoardView.Allied)
+        const { outline } = LOCALE_GEOMETRY[167]
+        const blocks = spread.flatMap((sprite) => sprite.blocks)
+        expect(blocks).toHaveLength(8)
+        for (const block of blocks) {
+            expect(insidePolygon(block.centre, outline)).toBe(true)
+        }
+    })
+
+    it('stands clear of the target bar of an offered approach', () => {
+        const game = corpsInReserve(106, 'miloradovich', 7)
+        const offered = game.hydrated.map.approachBetween(106, 121).id
+        const coveredWhenOffered = (offeredApproaches: number[]) => {
+            const blocks = layoutPieces(game.hydrated, {
+                rotation: viewRotation(BoardView.French),
+                looseLocales: [106],
+                offeredApproaches
+            }).flatMap((sprite) => sprite.blocks)
+            return boxSamples(targetBarBox(offered)).filter(coveredBy(blocks))
+        }
+        expect(coveredWhenOffered([])).not.toEqual([])
+        expect(coveredWhenOffered([offered])).toEqual([])
     })
 })
 
