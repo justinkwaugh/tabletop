@@ -528,6 +528,47 @@ describe('stacks short of room', () => {
     })
 })
 
+describe('a reserve spread out', () => {
+    function corpsInReserve(locale: number, commanderId: string, units: number, view: BoardView) {
+        const game = new TestGame()
+        game.deployBoth()
+        arrangeBattlefield(
+            game,
+            Array.from({ length: units }, (_, index) => ({
+                id: `${commanderId}-${index}`,
+                side: Side.Allied,
+                face: infantry(2),
+                locale,
+                commanderId
+            }))
+        )
+        const corps = (looseLocales: number[]) => {
+            const [sprite] = layoutPieces(game.hydrated, {
+                rotation: viewRotation(view),
+                looseLocales
+            })
+            return sprite
+        }
+        return { before: corps([]), spread: corps([locale]) }
+    }
+
+    // From a reported game: tapping Miloradovich's corps at locale 106 moved it a block's length away.
+    it('opens where it stood closed up, over an approach bar it was clear of', () => {
+        const { before, spread } = corpsInReserve(106, 'miloradovich', 7, BoardView.French)
+        expect(before.closedUp).toBe(true)
+        expect(spread.closedUp).toBe(false)
+        expect(spread.centre.x).toBeCloseTo(before.centre.x)
+        expect(spread.centre.y).toBeCloseTo(before.centre.y)
+    })
+
+    it('stays aside from an approach bar it stood aside from already', () => {
+        const { before, spread } = corpsInReserve(18, 'langeron', 2, BoardView.North)
+        expect(before.closedUp).toBe(false)
+        expect(spread.centre.x).toBeCloseTo(before.centre.x)
+        expect(spread.centre.y).toBeCloseTo(before.centre.y)
+    })
+})
+
 describe('a corps fronting an approach of a locale short of depth', () => {
     const SHALLOW = { locale: 121, facing: 120 }
 
