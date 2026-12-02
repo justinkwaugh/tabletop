@@ -24,8 +24,16 @@ export type HexLayout = {
 
 export const COIN = { y: -17.4, radius: 2.5, step: 6.2, edge: 1 }
 
-// The value row's cubes: a white or purple cube with its value, and timber's blank purple cube.
-export const VALUE_CUBE = { height: 10.5, top: -8.2, digitSize: 8.2, rx: 2, edge: 1.2 }
+// The value row's cubes with their value (a white cube, the development mark or the development
+// cube), timber's blank ones, and the development mark's dashed outline.
+export const VALUE_CUBE = {
+    height: 10.5,
+    top: -8.2,
+    digitSize: 8.2,
+    rx: 2,
+    edge: 1.2,
+    dashes: '2 1.3'
+}
 const VALUE_CUBE_WIDTH = { one: 11, two: 15 }
 const VALUE_PAIR_OFFSET = 11
 const ARROW = { text: '→', dy: -0.8, size: 7.5 }
@@ -171,10 +179,11 @@ export function nameBand(text: string, line: TextLine): Band {
     return { ...textBand(text, 0, line), x: -width / 2, width }
 }
 
-// The value row as drawn: its cubes (white with the value now, purple with what development
-// gives, or a blank purple cube on a timber) and its arrow or timber's payment.
+// The value row as drawn: its cubes (white with the value now, the development mark with what
+// development gives, the development cube on a developed hex, each blank on a timber) and its
+// arrow or timber's payment.
 export type ValueCube = {
-    mark: ValueMark.Current | ValueMark.Development
+    mark: ValueMark.Current | ValueMark.Development | ValueMark.Developed
     value?: number
     x: number
     y: number

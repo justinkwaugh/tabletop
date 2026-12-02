@@ -75,14 +75,16 @@ function commonestColour(page: Page, png: Buffer): Promise<string> {
     }, png.toString('base64'))
 }
 
-test('a development ring leaves the purple cube in its hex its own colour', async ({ page }) => {
+test('a development ring leaves the development mark in its hex its own colours', async ({
+    page
+}) => {
     await openScenario(page, 'Shared city')
     await press(page, actionArea(page).locator('button.decision', { hasText: 'Development' }))
     await expect(actionArea(page)).toContainText('Choose a hex to develop')
     const ring = await map(page).locator('g.ring').first().boundingBox()
     expect(ring).not.toBeNull()
-    const purple = map(page).locator('.map-layer rect[fill="var(--wc-development)"]')
-    const index = await purple.evaluateAll(
+    const marks = map(page).locator('.map-layer rect[data-mark="Development"]')
+    const index = await marks.evaluateAll(
         (rects, box) =>
             rects.findIndex((rect) => {
                 const { x, y, width, height } = rect.getBoundingClientRect()
@@ -99,8 +101,9 @@ test('a development ring leaves the purple cube in its hex its own colour', asyn
         ring
     )
     expect(index).toBeGreaterThanOrEqual(0)
-    const shot = await purple.nth(index).screenshot()
-    expect(await commonestColour(page, shot)).toBe('#7a1fa2')
+    // The mark's panel fill, untinted by the ring.
+    const shot = await marks.nth(index).screenshot()
+    expect(await commonestColour(page, shot)).toBe('#ffffff')
 })
 
 test('the first entry into Chicago shows its events above the Wabash auction', async ({ page }) => {
@@ -134,3 +137,58 @@ for (const scenario of SCENARIOS.filter((name) => name.startsWith('Game end'))) 
         await expect(table(page).getByText('Final cash').first()).toBeVisible()
     })
 }
+
+// The colour a token resolves to on the page, as getComputedStyle reports colours.
+function resolvedColours(page: Page, tokens: readonly string[]): Promise<string[]> {
+    return page.evaluate((names) => {
+        const root = document.querySelector('[data-game-ui="wabash-cannonball"]') ?? document.body
+        return names.map((name) => {
+            const probe = document.createElement('span')
+            probe.style.color = `var(${name})`
+            root.append(probe)
+            const resolved = getComputedStyle(probe).color
+            probe.remove()
+            return resolved
+        })
+    }, tokens)
+}
+
+// What development gives is a hollow square with a dashed purple outline; a development cube on a
+// developed hex stays filled purple. The map key's Development swatch is the dashed square.
+test('an undeveloped hex shows a dashed development mark, a developed hex a filled development cube, and the key the dashed mark', async ({
+    page
+}) => {
+    await openScenario(page, 'Game end track built')
+    const [panel, purple] = await resolvedColours(page, ['--wc-panel', '--wc-development'])
+    const looks = (selector: string) =>
+        map(page)
+            .locator(selector)
+            .evaluateAll(
+                (rects, [panelColour, purpleColour]) => [
+                    ...new Set(
+                        rects.map((rect) => {
+                            const style = getComputedStyle(rect)
+                            const name = (colour: string) =>
+                                colour === panelColour
+                                    ? 'panel'
+                                    : colour === purpleColour
+                                      ? 'purple'
+                                      : colour
+                            const dashed = style.strokeDasharray === 'none' ? 'solid' : 'dashed'
+                            return `${name(style.fill)} ${name(style.stroke)} ${dashed}`
+                        })
+                    )
+                ],
+                [panel, purple]
+            )
+    expect(await looks('.map-layer rect[data-mark="Development"]')).toEqual(['panel purple dashed'])
+    expect(await looks('.map-layer rect[data-mark="Developed"]')).toEqual(['purple purple solid'])
+    expect(await looks('.map-key rect[data-mark="Development"]')).toEqual(['panel purple dashed'])
+    // A city's mark carries its figure in purple; a developed cube's figure is white on purple.
+    await expect(
+        map(page).locator('.map-layer rect[data-mark="Development"] + text').first()
+    ).toHaveAttribute('fill', 'var(--wc-development)')
+    await expect(
+        map(page).locator('.map-layer rect[data-mark="Developed"] + text').first()
+    ).toHaveAttribute('fill', 'var(--wc-on-development)')
+})

@@ -50,15 +50,15 @@ describe('coins', () => {
 })
 
 describe('value row', () => {
-    it('shows a city’s value now in a white cube and what development gives in a purple cube', () => {
+    it('shows a city’s value now in a white cube and what development gives as a development mark', () => {
         expect(rowAt('cleveland')).toEqual([
             { mark: ValueMark.Current, value: 2 },
             { mark: ValueMark.Development, value: 4 }
         ])
     })
 
-    it('shows a developed city by its purple cube alone', () => {
-        expect(rowAt('cleveland', true)).toEqual([{ mark: ValueMark.Development, value: 4 }])
+    it('shows a developed city by its development cube alone', () => {
+        expect(rowAt('cleveland', true)).toEqual([{ mark: ValueMark.Developed, value: 4 }])
     })
 
     it('shows Fort Wayne as a city, developed or not', () => {
@@ -66,23 +66,23 @@ describe('value row', () => {
             { mark: ValueMark.Current, value: 1 },
             { mark: ValueMark.Development, value: 3 }
         ])
-        expect(rowAt(FORT_WAYNE, true)).toEqual([{ mark: ValueMark.Development, value: 3 }])
+        expect(rowAt(FORT_WAYNE, true)).toEqual([{ mark: ValueMark.Developed, value: 3 }])
     })
 
-    it('shows a mine as [1] then [3], and the purple cube alone once developed', () => {
+    it('shows a mine as [1] then [3], and the development cube alone once developed', () => {
         expect(rowAt(MINE)).toEqual([
             { mark: ValueMark.Current, value: 1 },
             { mark: ValueMark.Development, value: 3 }
         ])
-        expect(rowAt(MINE, true)).toEqual([{ mark: ValueMark.Development, value: 3 }])
+        expect(rowAt(MINE, true)).toEqual([{ mark: ValueMark.Developed, value: 3 }])
     })
 
-    it('shows a timber as a blank purple cube then $2, and the purple cube alone once developed', () => {
+    it('shows a timber as a blank development mark then $2, and a blank development cube once developed', () => {
         expect(rowAt(TIMBER)).toEqual([
             { mark: ValueMark.Development },
             { mark: ValueMark.Payment, value: 2 }
         ])
-        expect(rowAt(TIMBER, true)).toEqual([{ mark: ValueMark.Development }])
+        expect(rowAt(TIMBER, true)).toEqual([{ mark: ValueMark.Developed }])
     })
 
     it('shows Chicago’s value in a white cube', () => {

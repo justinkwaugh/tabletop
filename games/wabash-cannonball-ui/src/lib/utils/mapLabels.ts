@@ -17,8 +17,11 @@ import {
 export enum ValueMark {
     // A white cube with the hex's value now.
     Current = 'Current',
-    // A purple cube: the value development gives, blank on a timber.
+    // The development mark: a hollow square with a dashed purple outline holding the value
+    // development gives, blank on a timber.
     Development = 'Development',
+    // A development cube on a developed hex: filled purple, with its value (blank on a timber).
+    Developed = 'Developed',
     // The money a timber pays when developed.
     Payment = 'Payment'
 }
@@ -26,6 +29,7 @@ export enum ValueMark {
 export type ValueItem =
     | { mark: ValueMark.Current; value: number }
     | { mark: ValueMark.Development; value?: number }
+    | { mark: ValueMark.Developed; value?: number }
     | { mark: ValueMark.Payment; value: number }
 
 // The railroad cubes a hex shows, in the railroads' order. A start city shows none: its rim is in
@@ -41,14 +45,16 @@ export function coinCount(hex: MapHex): number {
 }
 
 function developableRow(board: BoardState, hex: MapHex, developedValue: number): ValueItem[] {
-    const development: ValueItem = { mark: ValueMark.Development, value: developedValue }
     return isDeveloped(board, hex.id)
-        ? [development]
-        : [{ mark: ValueMark.Current, value: hexIncome(board, hex.id) }, development]
+        ? [{ mark: ValueMark.Developed, value: developedValue }]
+        : [
+              { mark: ValueMark.Current, value: hexIncome(board, hex.id) },
+              { mark: ValueMark.Development, value: developedValue }
+          ]
 }
 
-// The value row under a hex's coins, left to right: its value now and what development gives,
-// or the purple cube alone once developed.
+// The value row under a hex's coins, left to right: its value now and the development mark, or
+// the development cube alone once developed.
 export function valueRow(board: BoardState, hex: MapHex): ValueItem[] {
     switch (hex.kind) {
         case HexKind.Farm:
@@ -56,7 +62,7 @@ export function valueRow(board: BoardState, hex: MapHex): ValueItem[] {
             return []
         case HexKind.Timber:
             return isDeveloped(board, hex.id)
-                ? [{ mark: ValueMark.Development }]
+                ? [{ mark: ValueMark.Developed }]
                 : [
                       { mark: ValueMark.Development },
                       { mark: ValueMark.Payment, value: TIMBER_DEVELOPMENT_PAYMENT }

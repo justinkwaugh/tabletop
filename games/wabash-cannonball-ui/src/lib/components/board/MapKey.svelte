@@ -60,6 +60,7 @@
         3
     )
 
+    // The key's swatches are blank: a white cube for Income, the dashed development mark.
     function blankCube(mark: ValueMark.Current | ValueMark.Development) {
         return { mark, x: -MARK / 2, y: -MARK / 2, width: MARK, height: MARK }
     }
