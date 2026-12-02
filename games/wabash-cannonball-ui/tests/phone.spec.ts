@@ -368,6 +368,14 @@ test('on a phone the auction draws the share certificate at the box’s left, 10
             element instanceof HTMLElement ? [element.offsetWidth, element.offsetHeight] : []
         )
     ).toEqual([100, 67])
+    // Tilted two degrees to the left where it stands in the grid: a rotation and no shift.
+    const [a, b, , , e, f] = (
+        (await holder.evaluate((element) => getComputedStyle(element).transform)).match(
+            /-?[\d.e-]+/g
+        ) ?? []
+    ).map(Number)
+    expect((Math.atan2(b, a) * 180) / Math.PI).toBeCloseTo(-2, 1)
+    expect([e, f]).toEqual([0, 0])
     const [drawn, area, seat, pass] = await Promise.all([
         holder.boundingBox(),
         actionArea(page).boundingBox(),
