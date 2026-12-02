@@ -579,7 +579,7 @@ export class BoardAnimator implements MoveInterrupter {
         )
         const stage: TableLayout = {
             ...startLayout,
-            frame: endLayout.frame,
+            frame: heldFrame(this.layout.frame, endLayout.frame, box),
             systems: [...startLayout.systems, ...opening]
         }
         const rings = stage.systems.map((system) => {
@@ -2272,6 +2272,23 @@ function seed(outline: readonly Point[]): Point[] {
         x: centre.x + (point.x - centre.x) * RING_SEED,
         y: centre.y + (point.y - centre.y) * RING_SEED
     }))
+}
+
+// The frame a step draws in: the one it ends in, padded below to stand as tall on screen as the
+// one before it, so the board held where it stood while the step frames it anew overflows no box
+// that has already shrunk. Padded short of the board's box, so the board keeps its size and its
+// top, and the padding falls away as the step lands with nothing moving.
+function heldFrame(
+    before: TableLayout['frame'],
+    after: TableLayout['frame'],
+    box: number | undefined
+): TableLayout['frame'] {
+    if (box === undefined) return after
+    const fit = (frame: TableLayout['frame']) => Math.min(box / frame.width, 1 / frame.height)
+    const tall = (before.height * fit(before)) / fit(after)
+    // Short of the box, which is measured in 5% steps.
+    const room = 0.95 / fit(after)
+    return { ...after, height: Math.max(after.height, Math.min(tall, room)) }
 }
 
 function sameFrame(a: TableLayout['frame'], b: TableLayout['frame']): boolean {

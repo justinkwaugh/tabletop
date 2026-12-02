@@ -126,6 +126,7 @@ Choice marks are cyan (`--hw-mark`) and lie on the table round a piece's footpri
 - **Tap off.** `Board.svelte` wraps the board in a tap catcher that lets go unless the tap lands on an enabled `role="button"`.
 - **One board surface.**
     - The board is one SVG under `ScalingWrapper`'s `renderAtViewScale`.
+    - A step that frames the board anew holds it where it stood on screen and eases it into the new framing. While it plays, the SVG's frame is padded below to stand as tall as before (`heldFrame`), so the held board overflows no box that has already shrunk; iOS Safari cuts off what overflows the SVG. The padding falls away as the step lands, with the board's size and top unchanged.
     - There are no filters or masks.
     - The starfield is two pre-rendered WebP tiles (`scripts/generate-stars.mjs`).
     - Effects use gradients and strokes only.
