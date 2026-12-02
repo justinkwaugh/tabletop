@@ -18,13 +18,13 @@
     style:margin={`0 ${MarketScenePadding * renderScale}px ${MarketScenePadding * renderScale}px`}
 >
     <ol class="rows">
-        {#each view.rows as row (row.interest)}<li
+        {#each view.rows as row (row.interestPerLoan)}<li
                 class="row {row.standing}"
                 class:charged={row.charged}
                 aria-current={row.standing === 'current' ? 'true' : undefined}
-                aria-label={`${money(row.interest)} a loan: ${row.taken} of ${row.loans} loans taken`}
+                aria-label={`${money(row.interestPerLoan)} a loan: ${row.taken} of ${row.loans} loans taken`}
             >
-                <span class="rate">{money(row.interest)}</span>
+                <span class="interest">{money(row.interestPerLoan)}</span>
                 <span class="loans" aria-hidden="true"
                     >{#each { length: row.loans }, loan (loan)}<span
                             class="loan"
@@ -76,12 +76,12 @@
     .row.used > * {
         opacity: 0.45;
     }
-    .rate {
+    .interest {
         color: var(--loan-muted);
         font-weight: 600;
     }
-    /* The current rate keeps its printed yellow in dark mode, as a market zone's solid fill does. */
-    .current .rate {
+    /* The current interest keeps its printed yellow in dark mode, as a market zone's solid fill does. */
+    .current .interest {
         padding: 0 calc(8px * var(--render-scale));
         border-radius: calc(4px * var(--render-scale));
         background: #f6df81;

@@ -27,10 +27,10 @@ describe('the loan rate table', () => {
 
     it('marks the rate the round charges where loans taken since have raised it', () => {
         const charged = (roundRate: number) =>
-            loanRateTableView(Table, 100, 23, roundRate)
+            loanRateTableView(Table, 200, 23, roundRate)
                 .rows.filter((row) => row.charged)
-                .map((row) => row.interest)
-        expect(charged(20)).toEqual([20])
+                .map((row) => row.interestPerLoan)
+        expect(charged(20)).toEqual([40])
         expect(charged(25)).toEqual([])
     })
 

@@ -69,7 +69,7 @@ export type LoanTerms = {
     repay: string
     /** What happened when the treasury could not pay the interest; liquidation unless given. */
     interestDefault?: string
-    /** The rate never changes and every company may borrow, so the game information omits both. */
+    /** The rate never changes and every company may borrow, so the table names neither. */
     fixedTerms?: true
 }
 /** A right or marker a company holds, shown beside its trains, such as access to coal fields. */

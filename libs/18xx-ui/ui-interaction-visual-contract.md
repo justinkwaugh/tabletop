@@ -863,17 +863,20 @@ are integrated in their planned later slices.
 
 For a title with loans, the operating step strip gains a sixth step, Loans, whose
 status shows the interest paid or a default. Beside the strip's private actions the
-operating company's loans, its limit and the interest each pays are shown, with a Take loan
-button while its president may borrow before interest; borrowing commits at once,
-with no staged selection, and Undo reverses it like any committed action. The train
-step's finish then ends only the train step.
+operating company's loans, its limit, the interest each pays and the interest due are
+shown, with a Take loan button while its president may borrow before interest; borrowing
+commits at once, with no staged selection, and Undo reverses it like any committed action.
+The train step's finish then ends only the train step.
 
-The Loans step's panel names the company, its loans and treasury, and the interest
-paid (with any loans borrowed to pay it) or that it defaulted. Repay a loan, Take a
-loan and Finish turn commit at once; while both are offered the panel notes that
-borrowing ends repayments. Company details show loans against the limit. The game
+The Loans step's panel names the company, its loans and treasury, and the interest paid,
+with what each loan paid (and any loans borrowed to pay it) or that it defaulted. Repay a
+loan, Take a loan and Finish turn commit at once; while both are offered the panel notes
+that borrowing ends repayments. Company details show loans against the limit. A title's
+loan table, where its interest rises with the loans outstanding, labels each row with the
+money a loan pays. A title whose loan terms are fixed names no interest per loan. The game
 information shows the interest one loan pays in the current or next operating round, what
-it would pay in the next round ("$5 next $10"), and the loans the bank has left ("Loans 54 left"). History
+it would pay in the next round ("$5 next $10"), and the loans the bank has left ("Loans 54
+left"). History
 records borrowing and repayments with their price moves, and interest as a company
 row that is routine unless it needed loans or defaulted.
 

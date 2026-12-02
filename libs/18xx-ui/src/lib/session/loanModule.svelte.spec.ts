@@ -15,7 +15,8 @@ const rules: LoanRules = {
 
 function loanModule(
     { interestRate, loans }: { interestRate?: number; loans?: number } = {},
-    loanRules: LoanRules = rules
+    loanRules: LoanRules = rules,
+    fixedTerms = false
 ) {
     const play = minimalPlayState()
     const [company, ...others] = play.companies
@@ -24,23 +25,30 @@ function loanModule(
         interestRate,
         companies: [{ ...company, loans }, ...others]
     }
-    return new LoanModule(testSession(state, { loanRules }, []).session, () => true)
+    return new LoanModule(
+        testSession(state, { loanRules }, []).session,
+        () => true,
+        () => fixedTerms
+    )
 }
 
 describe('LoanModule', () => {
     it('gives the interest one loan pays this round and the next', () => {
         const loans = loanModule({ interestRate: 5, loans: 6 })
-        expect(loans.interestPerLoan).toBe(5)
-        expect(loans.nextInterestPerLoan).toBe(10)
+        expect(loans.interestPerLoan).toEqual({ current: 5, next: 10 })
     })
 
     it('gives the next round’s interest between operating rounds', () => {
-        expect(loanModule({ loans: 6 }).interestPerLoan).toBe(10)
+        expect(loanModule({ loans: 6 }).interestPerLoan).toEqual({ current: 10, next: 10 })
     })
 
     it('takes the rate as a share of the loan’s value', () => {
         const loans = loanModule({ interestRate: 10 }, { ...rules, value: 200 })
-        expect(loans.interestPerLoan).toBe(20)
-        expect(loans.rateTable?.rows.map((row) => row.interest)).toEqual([10, 20, 30])
+        expect(loans.interestPerLoan).toEqual({ current: 20, next: 10 })
+        expect(loans.rateTable?.rows.map((row) => row.interestPerLoan)).toEqual([10, 20, 30])
+    })
+
+    it('names no interest for a title whose loan terms are fixed', () => {
+        expect(loanModule({ interestRate: 5 }, rules, true).interestPerLoan).toBeUndefined()
     })
 })

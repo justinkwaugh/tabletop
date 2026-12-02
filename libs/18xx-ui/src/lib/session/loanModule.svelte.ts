@@ -26,7 +26,8 @@ export type LoanSession = ModuleSession<
 export class LoanModule {
     constructor(
         private readonly session: LoanSession,
-        private readonly operatingRoundInProgress: () => boolean
+        private readonly operatingRoundInProgress: () => boolean,
+        private readonly fixedTerms: () => boolean
     ) {}
 
     /** The title's loans, where they are in this game. */
@@ -34,16 +35,19 @@ export class LoanModule {
         const rules = this.session.rules.loanRules
         return rules && (rules.inPlay?.(this.session.state) ?? true) ? rules : undefined
     })
-    /** What one loan pays this operating round, or would pay in the next between rounds. */
-    interestPerLoan = $derived.by(() =>
-        this.rules ? loanInterest(this.session.state, this.rules) : undefined
-    )
-    /** What one loan would pay in the next operating round, from the loans now outstanding. */
-    nextInterestPerLoan = $derived.by(() =>
-        this.rules
-            ? interestAtRate(this.rules.value, loanRate(this.session.state, this.rules))
-            : undefined
-    )
+    /**
+     * What one loan pays this operating round, or would pay in the next between rounds, and what it
+     * would pay in the next from the loans now outstanding, where the amount changes with play.
+     */
+    interestPerLoan = $derived.by(() => {
+        const rules = this.rules
+        if (!rules || this.fixedTerms()) return undefined
+        const state = this.session.state
+        return {
+            current: loanInterest(state, rules),
+            next: interestAtRate(rules.value, loanRate(state, rules))
+        }
+    })
     /** The title's printed rate table, where its rate rises with the loans outstanding. */
     rateTable = $derived.by(() => {
         const state = this.session.state

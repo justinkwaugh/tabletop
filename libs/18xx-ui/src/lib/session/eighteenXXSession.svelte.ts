@@ -544,8 +544,10 @@ export class EighteenXXSession<
     }
     readonly earnings = new EarningsModule(this.moduleSession)
     readonly discard = new DiscardModule(this.moduleSession)
-    readonly loans = new LoanModule(this.moduleSession, () =>
-        operatingRoundInProgress<State>(this.gameState, this.presentation.titleRounds)
+    readonly loans = new LoanModule(
+        this.moduleSession,
+        () => operatingRoundInProgress<State>(this.gameState, this.presentation.titleRounds),
+        () => !!this.presentation.loanTerms?.fixedTerms
     )
     readonly accessRights = new AccessRightsModule(this.moduleSession)
     readonly stationReturn = new StationReturnModule(this.moduleSession)

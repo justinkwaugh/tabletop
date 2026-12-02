@@ -8,7 +8,7 @@
     const rules = $derived(session.loans.rules)
     const paid = $derived(session.loans.interestPaid)
     const terms = $derived(session.presentation.loanTerms)
-    const perLoan = $derived(terms?.fixedTerms ? undefined : session.loans.interestPerLoan)
+    const interestPerLoan = $derived(session.loans.interestPerLoan)
 </script>
 
 {#if companyId && rules && session.gameState.machineState === 'RepayingLoans'}
@@ -24,9 +24,9 @@
             {:else if paid?.default}
                 Could not pay {money(paid.interest)} interest and was liquidated.
             {:else if paid}
-                Paid {money(paid.interest)} interest{perLoan === undefined
-                    ? ''
-                    : ` at ${money(perLoan)} a loan`}{#if paid.loansTaken}, borrowing
+                Paid {money(paid.interest)} interest{interestPerLoan
+                    ? ` at ${money(interestPerLoan.current)} a loan`
+                    : ''}{#if paid.loansTaken}, borrowing
                     {paid.loansTaken}
                     {paid.loansTaken === 1 ? 'loan' : 'loans'}{/if}.
             {:else}

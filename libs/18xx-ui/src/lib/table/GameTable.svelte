@@ -1283,12 +1283,13 @@
                 {/each}
             </span>
         {/if}
-        {#if session.loans.interestPerLoan !== undefined && session.loans.nextInterestPerLoan !== undefined && !session.presentation.loanTerms?.fixedTerms}
+        {#if session.loans.interestPerLoan}
             <span class="game-information-item">
                 <span class="information-label">Interest</span>
                 <span
-                    >{money(session.loans.interestPerLoan)}
-                    <span class="next-rate">next {money(session.loans.nextInterestPerLoan)}</span
+                    >{money(session.loans.interestPerLoan.current)}
+                    <span class="next-interest"
+                        >next {money(session.loans.interestPerLoan.next)}</span
                     ></span
                 >
             </span>
@@ -2115,7 +2116,7 @@
         gap: 5px;
         white-space: nowrap;
     }
-    .next-rate {
+    .next-interest {
         color: var(--rail-muted, #887969);
     }
     .depot-type {
