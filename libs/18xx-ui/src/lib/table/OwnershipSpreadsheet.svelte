@@ -145,7 +145,7 @@
             operatingCompanyId ? [] : session.gameState.activePlayerIds.map((id) => `player:${id}`)
         )
     )
-    const notStartedCompanies = $derived(
+    const heldUnstarted = $derived(
         heldUnstartedCompanies(session.gameState, session.charters, includedCompanyIds)
     )
     const companies = $derived([
@@ -157,7 +157,7 @@
             companyOrder,
             includedCompanyIds
         ),
-        ...notStartedCompanies
+        ...heldUnstarted
     ])
     const periods = ['Current', 'Player income', 'Company payouts'] as const
     let period = $state<(typeof periods)[number]>('Current')
@@ -544,7 +544,7 @@
     const companyRows = $derived(
         companies.map((company) => ({
             company,
-            unstarted: notStartedCompanies.some(({ id }) => id === company.id),
+            notStarted: heldUnstarted.some(({ id }) => id === company.id),
             value: marketSpaces.get(company.id)?.price,
             valueMark: marketValueMark(
                 marketSpaces.get(company.id),
@@ -612,10 +612,10 @@
             }
         }
     )
-    const notStartedRows = $derived(companyRows.filter((row) => row.unstarted))
+    const notStartedRows = $derived(companyRows.filter((row) => row.notStarted))
     const statisticRows = $derived(
         sortedForSpreadsheet(
-            companyRows.filter((row) => !row.unstarted),
+            companyRows.filter((row) => !row.notStarted),
             companySort,
             companySortColumns
         )
@@ -1013,7 +1013,7 @@
 
 {#snippet parCell(row: CompanyRow, operating: boolean)}
     <td class="pool-start value-cell" class:operating-column={operating}
-        >{row.par?.toLocaleString('en-US') ?? (row.unstarted ? '' : '—')}</td
+        >{row.par?.toLocaleString('en-US') ?? (row.notStarted ? '' : '—')}</td
     >
 {/snippet}
 
@@ -1054,8 +1054,8 @@
     <th
         {scope}
         class:operating-column={scope === 'col' && row.company.id === operatingCompanyId}
-        class:unstarted={row.unstarted}
-        aria-label={`${session.companyName(row.company.id)}${row.unstarted ? ', not started' : ''}`}
+        class:not-started={row.notStarted}
+        aria-label={`${session.companyName(row.company.id)}${row.notStarted ? ', not started' : ''}`}
         >{@render companyLabel(row.company)}</th
     >
 {/snippet}
@@ -1256,7 +1256,7 @@
                                                 poolAlternate(owners[index].id),
                                                 row.shareNumbers[index]
                                             )}{/each}
-                                        {#if row.unstarted}<td
+                                        {#if row.notStarted}<td
                                                 class="company-stat-start not-started"
                                                 colspan={companyStatisticSpan}
                                                 >{@render notStarted()}</td
@@ -2274,11 +2274,10 @@
         background: var(--rail-table-background, #18212b);
         border: 0;
     }
-    th.unstarted,
     .not-started {
         color: var(--rail-muted, #a79888);
     }
-    th.unstarted .company-token {
+    th.not-started .company-token {
         opacity: 0.5;
     }
     td.not-started {
