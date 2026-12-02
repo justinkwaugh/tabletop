@@ -81,12 +81,35 @@ export function map(page: Page) {
 // Waits until the session has published its state and is not busy with an action.
 export async function settle(page: Page) {
     await expect
-        .poll(() =>
-            page.evaluate(
-                () => !!window.prairieSession && !window.prairieSession.updatingVisibleState
-            )
-        )
+        .poll(() => page.evaluate(() => !!window.prairieSession && !window.prairieSession.busy))
         .toBe(true)
+}
+
+// Holds the next save open until released, as a slow connection would: the harness keeps the
+// game in the browser's local store, and the save's transaction is kept busy so it does not land.
+export async function holdNextSave(page: Page) {
+    await page.evaluate(() => {
+        const put = IDBObjectStore.prototype.put
+        let held = true
+        window.addEventListener('release-save', () => (held = false), { once: true })
+        const keepOpen = (store: IDBObjectStore) => {
+            if (held) store.count().onsuccess = () => keepOpen(store)
+        }
+        IDBObjectStore.prototype.put = function (
+            this: IDBObjectStore,
+            ...args: Parameters<IDBObjectStore['put']>
+        ) {
+            IDBObjectStore.prototype.put = put
+            const request = put.apply(this, args)
+            keepOpen(this)
+            return request
+        }
+    })
+}
+
+export async function releaseSave(page: Page) {
+    await page.evaluate(() => window.dispatchEvent(new Event('release-save')))
+    await settle(page)
 }
 
 // Opens one of the harness's scenarios by name, in hotseat, so the seat on screen is the one

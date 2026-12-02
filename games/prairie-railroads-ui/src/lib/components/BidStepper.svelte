@@ -2,8 +2,15 @@
     let {
         minimum,
         maximum,
+        disabled,
         onbid
-    }: { minimum: number; maximum: number; onbid: (amount: number) => void } = $props()
+    }: {
+        minimum: number
+        maximum: number
+        // While a save is in flight: every part is disabled and no bid is sent.
+        disabled: boolean
+        onbid: (amount: number) => void
+    } = $props()
 
     // The stepper starts at the smallest bid, and the player steps it within their cash.
     let amount = $derived(minimum)
@@ -19,7 +26,7 @@
     }
 
     function bid() {
-        if (valid) {
+        if (valid && !disabled) {
             onbid(amount)
         }
     }
@@ -31,7 +38,7 @@
         class="step"
         aria-label="Lower the bid"
         onclick={() => adjust(-1)}
-        disabled={!Number.isInteger(amount) || amount <= minimum}>−</button
+        disabled={disabled || !Number.isInteger(amount) || amount <= minimum}>−</button
     >
     <label class="amount" class:invalid={!valid}>
         $<input
@@ -42,6 +49,7 @@
             max={maximum}
             step="1"
             value={amount}
+            {disabled}
             oninput={(event) => (amount = event.currentTarget.valueAsNumber)}
             onkeydown={(event) => {
                 if (event.key === 'Enter') {
@@ -55,9 +63,9 @@
         class="step"
         aria-label="Raise the bid"
         onclick={() => adjust(1)}
-        disabled={!Number.isInteger(amount) || amount >= maximum}>+</button
+        disabled={disabled || !Number.isInteger(amount) || amount >= maximum}>+</button
     >
-    <button type="button" class="bid" disabled={!valid} onclick={bid}
+    <button type="button" class="bid" disabled={disabled || !valid} onclick={bid}
         >{valid ? `Bid $${amount}` : 'Bid'}</button
     >
 </div>
@@ -85,6 +93,7 @@
     .step:disabled {
         border-color: var(--pr-line);
         color: var(--pr-grid);
+        cursor: default;
     }
 
     .amount {
@@ -148,5 +157,11 @@
         border-color: var(--pr-line);
         background: var(--pr-pill);
         color: var(--pr-grid);
+        cursor: default;
+    }
+
+    input:disabled {
+        color: var(--pr-grid);
+        cursor: default;
     }
 </style>

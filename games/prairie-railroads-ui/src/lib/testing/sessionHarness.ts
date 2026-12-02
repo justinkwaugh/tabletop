@@ -2,6 +2,7 @@ import { flushSync } from 'svelte'
 import {
     ActionSource,
     GameEngine,
+    GameStorage,
     createCallGameAction,
     getPrng,
     type Game,
@@ -13,7 +14,8 @@ import {
     BridgedContext,
     GameSession,
     createHarnessAppContext,
-    type GameUiDefinition
+    type GameUiDefinition,
+    type HarnessAppContext
 } from '@tabletop/frontend-components'
 import {
     ActionType,
@@ -463,8 +465,35 @@ export function shareOfferTable(): PlayedTable {
     })
 }
 
-export function openSessionOn(table: PlayedTable): PrairieGameSession {
+// Opens the table once its first state is on show, so the session is ready for the seat's input.
+export async function openSessionOn(table: PlayedTable): Promise<PrairieGameSession> {
+    return openSession(table, createHarnessAppContext(HARNESS_DEFINITION))
+}
+
+export type HeldSaves = {
+    session: PrairieGameSession
+    // Lets the saves held so far land, and every later one with them.
+    release: () => void
+}
+
+// Opens the table as a local game whose saves stay in flight until released, as on a slow
+// connection: the session stays busy from an action until its save lands.
+export async function openSessionHoldingSaves(table: PlayedTable): Promise<HeldSaves> {
     const appContext = createHarnessAppContext(HARNESS_DEFINITION)
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    appContext.gameService.saveGameLocally = () => held
+    const session = await openSession(
+        { ...table, game: { ...table.game, storage: GameStorage.Local } },
+        appContext
+    )
+    return { session, release }
+}
+
+async function openSession(
+    table: PlayedTable,
+    appContext: HarnessAppContext
+): Promise<PrairieGameSession> {
     const bridgedContext = new BridgedContext({
         authorizationService: appContext.authorizationService,
         gameService: appContext.gameService,
@@ -484,6 +513,7 @@ export function openSessionOn(table: PlayedTable): PrairieGameSession {
     })
     open.push(session)
     flushSync()
+    await session.waitForVisibleTransitionSettled()
     return session
 }
 

@@ -198,13 +198,13 @@ describe('palette', () => {
         expect(seatClashes(seatColours)).toEqual([])
     })
 
-    it('keeps them apart with a viewer’s preferred colour switched on', () => {
+    it('keeps them apart with a viewer’s preferred colour switched on', async () => {
         // The harness signs in one user; the first seat is theirs.
         const table = initialOfferingTable(0)
         const players = table.game.players.map((player, index) =>
             index === 0 ? { ...player, userId: 'harness-user' } : player
         )
-        const session = openSessionOn({ ...table, game: { ...table.game, players } })
+        const session = await openSessionOn({ ...table, game: { ...table.game, players } })
         const seats = session.gameState.players.map((player) => player.playerId)
         const assigned = seats.map((playerId) => session.colors.getPlayerColor(playerId))
         session.colors.setPreferencePreview({
@@ -220,8 +220,8 @@ describe('palette', () => {
         expect(seatClashes(drawn)).toEqual([])
     })
 
-    it('keeps the seat palette, and so keeps it apart, with the colour-blind palette switched on', () => {
-        const session = openSessionOn(initialOfferingTable(0))
+    it('keeps the seat palette, and so keeps it apart, with the colour-blind palette switched on', async () => {
+        const session = await openSessionOn(initialOfferingTable(0))
         const seats = session.gameState.players.map((player) => player.playerId)
         const drawn = () =>
             seats.map((playerId) => ({

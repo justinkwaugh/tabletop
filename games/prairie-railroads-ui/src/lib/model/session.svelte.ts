@@ -66,10 +66,22 @@ export class PrairieGameSession extends GameSession<
 
     myPlayerId = $derived(this.myPlayer?.id)
 
-    canAct = $derived(this.isMyTurn && !this.isViewingHistory && !this.gameState.result)
+    // Whose step it is decides which view the panels show, and it holds while a save is in
+    // flight.
+    myStep = $derived(this.isMyTurn && !this.isViewingHistory && !this.gameState.result)
+
+    // The platform drops an action applied while a save is in flight, so no control or target is
+    // live and nothing is staged until the save lands.
+    canAct = $derived(this.myStep && !this.busy)
+
+    // Undo, of a staged choice or of an action, waits for a save in flight like every control.
+    override async undo() {
+        if (this.busy) return
+        await super.undo()
+    }
 
     private actingIn(...states: MachineState[]): boolean {
-        return this.canAct && states.includes(this.gameState.machineState)
+        return this.myStep && states.includes(this.gameState.machineState)
     }
 
     // Choosing a card: one of the player's own, or the top of the Draw deck.
@@ -89,13 +101,13 @@ export class PrairieGameSession extends GameSession<
     )
 
     async playCard(kind: CardKind) {
-        if (this.cardChoices.includes(kind)) {
+        if (this.canAct && this.cardChoices.includes(kind)) {
             await this.applyAction(this.createPlayerAction(PlayCard, { kind }))
         }
     }
 
     async drawCard() {
-        if (this.mayDraw) {
+        if (this.canAct && this.mayDraw) {
             await this.applyAction(this.createPlayerAction(DrawCard, {}))
         }
     }
@@ -111,7 +123,7 @@ export class PrairieGameSession extends GameSession<
     })
 
     async chooseGrowth(cityId: string) {
-        if (this.growthTargets.includes(cityId)) {
+        if (this.canAct && this.growthTargets.includes(cityId)) {
             await this.applyAction(this.createPlayerAction(ChooseGrowth, { cityId }))
         }
     }
@@ -235,7 +247,7 @@ export class PrairieGameSession extends GameSession<
     // Picking a railroad to build for the player hands it over at once unless its controllers
     // are tied.
     selectRailroad(railroadId: RailroadId) {
-        if (!this.buildRailroadOptions.includes(railroadId)) {
+        if (!this.canAct || !this.buildRailroadOptions.includes(railroadId)) {
             return
         }
         if (this.delegating) {
@@ -250,7 +262,7 @@ export class PrairieGameSession extends GameSession<
 
     async delegateBuild(builderId: string) {
         const railroadId = this.selectedRailroad
-        if (railroadId && this.delegateBuilders.includes(builderId)) {
+        if (this.canAct && railroadId && this.delegateBuilders.includes(builderId)) {
             await this.delegateTo(railroadId, builderId)
         }
     }
@@ -260,7 +272,7 @@ export class PrairieGameSession extends GameSession<
     }
 
     async clickLink(linkId: string) {
-        if (!this.linkTargets.includes(linkId)) {
+        if (!this.canAct || !this.linkTargets.includes(linkId)) {
             return
         }
         const due = this.freeBuildDue
@@ -291,7 +303,7 @@ export class PrairieGameSession extends GameSession<
     async buildFirstLinkAlone() {
         const railroadId = this.selectedRailroad
         const first = this.firstLink
-        if (railroadId && first) {
+        if (this.canAct && railroadId && first) {
             await this.buildTrack(railroadId, [first])
         }
     }
@@ -302,7 +314,7 @@ export class PrairieGameSession extends GameSession<
 
     async buildWesternBuild(boxId: string) {
         const railroadId = this.selectedRailroad
-        if (railroadId && this.westernTargets.includes(boxId)) {
+        if (this.canAct && railroadId && this.westernTargets.includes(boxId)) {
             await this.applyAction(
                 this.createPlayerAction(BuildWesternBuild, { railroadId, boxId })
             )
@@ -319,6 +331,7 @@ export class PrairieGameSession extends GameSession<
 
     async offerShare(railroadId: RailroadId, ownShare: boolean) {
         if (
+            this.canAct &&
             this.shareOffers.some(
                 (offer) => offer.railroadId === railroadId && offer.ownShare === ownShare
             )
@@ -359,13 +372,13 @@ export class PrairieGameSession extends GameSession<
     }
 
     async placeBid(amount: number) {
-        if (this.bidding) {
+        if (this.canAct && this.bidding) {
             await this.applyAction(this.createPlayerAction(PlaceBid, { amount }))
         }
     }
 
     async passBid() {
-        if (this.bidding) {
+        if (this.canAct && this.bidding) {
             await this.applyAction(this.createPlayerAction(PassBid, {}))
         }
     }

@@ -28,13 +28,16 @@
     )
 
     // The staged first segment of a double build is drawn built but pending, and pressing it
-    // again deselects it; every other target is lit with what it would add to the income.
+    // again deselects it; every other target is lit with what it would add to the income. While
+    // a save is in flight nothing is lit and nothing takes a press.
     const pending = $derived(gameSession.firstLink)
     const lit: Map<string, number> = $derived(
         new Map(
             linkChips(
                 gameSession.shownState,
-                gameSession.linkTargets.filter((linkId) => linkId !== pending)
+                gameSession.canAct
+                    ? gameSession.linkTargets.filter((linkId) => linkId !== pending)
+                    : []
             ).map((chip) => [chip.linkId, chip.gain])
         )
     )
@@ -211,7 +214,7 @@
     <!-- The targets: everything within reach of the segment's line, short of its crowded ends,
          and of its cube circle takes the press. Only the focus ring is ever drawn. -->
     {#each segments as segment (segment.id)}
-        {#if segment.gain !== undefined || segment.pending}
+        {#if segment.gain !== undefined || (segment.pending && gameSession.canAct)}
             {@const reach = segment.placed.reach}
             <g
                 class="target"

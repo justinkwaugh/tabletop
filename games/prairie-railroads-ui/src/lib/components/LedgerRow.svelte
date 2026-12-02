@@ -72,6 +72,7 @@
         class:selected
         style:--rr={style.fill}
         aria-label={choice.label}
+        disabled={!gameSession.canAct}
         onclick={choice.onchoose}
     >
         {@render cells()}
@@ -111,6 +112,13 @@
         outline-offset: -2px;
         background: var(--pr-lit-fill);
         cursor: pointer;
+    }
+
+    /* While a save is in flight. */
+    .ledger.choosable:disabled {
+        outline-color: var(--pr-line);
+        background: var(--pr-pill);
+        cursor: default;
     }
 
     .name {

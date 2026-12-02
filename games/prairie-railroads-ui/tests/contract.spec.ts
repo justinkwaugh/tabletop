@@ -6,9 +6,11 @@ import {
     expectNoAnimation,
     expectNoRulesText,
     failOnPageErrors,
+    holdNextSave,
     map,
     openScenario,
     press,
+    releaseSave,
     session,
     SCENARIOS,
     settle,
@@ -928,4 +930,112 @@ test('19. No animation in any scenario', async ({ page }) => {
         await openScenario(page, scenario)
         await expectNoAnimation(page)
     }
+})
+
+// Every control in the action area and the ledgers, and every target on the map.
+function controls(page: Page) {
+    return table(page).locator('.action-area :is(button, input), .railroads button')
+}
+
+function targets(page: Page) {
+    return map(page).locator('[role="button"]')
+}
+
+// Presses the control with the next save held, and waits until the state the press leads to is
+// on show while the save is still in flight.
+async function pressHoldingTheSave(page: Page, control: ReturnType<Page['locator']>) {
+    const before = await session(page, (s) => s.gameState.actionCount)
+    await holdNextSave(page)
+    if (test.info().project.use.hasTouch) {
+        await control.tap()
+    } else {
+        await control.click()
+    }
+    await expect.poll(() => session(page, (s) => s.gameState.actionCount)).toBeGreaterThan(before)
+}
+
+// While the save is in flight the panel keeps the seat's view, every control is disabled and
+// no target is on the map.
+async function expectInertWhileSaving(page: Page) {
+    expect(await session(page, (s) => [s.busy, s.myStep, s.canAct])).toEqual([true, true, false])
+    await expect(actionArea(page).locator('.waiting')).toHaveCount(0)
+    const shown = await controls(page).all()
+    expect(shown.length).toBeGreaterThan(0)
+    for (const control of shown) await expect(control).toBeDisabled()
+    await expect(targets(page)).toHaveCount(0)
+    if ((await undo(page).count()) > 0) await expect(undo(page)).toBeDisabled()
+}
+
+// Once the save lands, the next state's controls and targets work.
+async function expectLiveOnceSaved(page: Page) {
+    await releaseSave(page)
+    expect(await session(page, (s) => [s.busy, s.canAct])).toEqual([false, true])
+    const live = [...(await controls(page).all()), ...(await targets(page).all())]
+    let enabled = 0
+    for (const control of live) if (await control.isEnabled()) enabled++
+    expect(enabled).toBeGreaterThan(0)
+}
+
+test('20. Save in flight: no bid, step or pass until a bid’s save lands', async ({ page }) => {
+    await openScenario(page, 'Initial auction')
+    const panel = actionArea(page)
+    const smallest = await session(page, (s) => s.auctionView?.smallestBid ?? 0)
+    await pressHoldingTheSave(page, panel.getByRole('button', { name: `Bid $${smallest}` }))
+    await expect(panel.locator('.auction')).toBeVisible()
+    await expect(panel.getByRole('button', { name: 'Pass', exact: true })).toBeDisabled()
+    await expect(panel.getByLabel('Bid amount')).toBeDisabled()
+    await expectInertWhileSaving(page)
+    await page.screenshot({ path: test.info().outputPath('held-save-auction.png') })
+
+    await expectLiveOnceSaved(page)
+    await expect(panel.getByRole('button', { name: 'Pass', exact: true })).toBeEnabled()
+})
+
+test('20. Save in flight: no target or control until a single segment’s save lands', async ({
+    page
+}) => {
+    await openScenario(page, 'Drawn construct track')
+    const [linkId] = await session(page, (s) => s.linkTargets)
+    await pressHoldingTheSave(page, map(page).locator(`[data-link="${linkId}"]`))
+    await expectInertWhileSaving(page)
+    await expectLiveOnceSaved(page)
+    expect(await session(page, (s) => s.gameState.track.map((built) => built.linkId))).toContain(
+        linkId
+    )
+})
+
+test('20. Save in flight: no target or control until a double build’s save lands', async ({
+    page
+}) => {
+    await openScenario(page, 'Double build')
+    const build = await session(page, (s) => {
+        const railroadId = s.selectedRailroad
+        if (!railroadId) throw Error('No railroad is picked')
+        const [first, second] = s.gameState.doubleBuilds(railroadId)[0]
+        return { first, second }
+    })
+    await press(page, map(page).locator(`[data-link="${build.first}"]`))
+    await pressHoldingTheSave(page, map(page).locator(`[data-link="${build.second}"]`))
+    await expectInertWhileSaving(page)
+    await expectLiveOnceSaved(page)
+    expect(await session(page, (s) => s.gameState.track.map((built) => built.linkId))).toEqual(
+        expect.arrayContaining([build.first, build.second])
+    )
+})
+
+test('20. Save in flight: no certificate, ledger row or Undo until a card’s save lands', async ({
+    page
+}) => {
+    await openScenario(page, 'Choose a card')
+    await pressHoldingTheSave(
+        page,
+        actionArea(page).locator('.card-button').filter({ hasText: 'OS' })
+    )
+    await expect(undo(page)).toBeDisabled()
+    await expect(table(page).locator('.railroads button').first()).toBeDisabled()
+    await expectInertWhileSaving(page)
+
+    await expectLiveOnceSaved(page)
+    await expect(undo(page)).toBeEnabled()
+    await expect(table(page).locator('.railroads button').first()).toBeEnabled()
 })

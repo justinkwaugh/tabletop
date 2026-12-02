@@ -43,35 +43,39 @@ describe('the growth result', () => {
         expect(result?.bothGrown).toBeUndefined()
     })
 
-    it('names the row’s two cities when both had grown, and the choice once made', SLOW, () => {
-        const table = growthChoiceTable()
-        const state = hydrated(table)
-        const roll = table.actions.findLast((action) => isRollGrowth(action))
-        assertExists(roll?.metadata, 'The card rolled for growth')
-        const row = state.map.growthRow(roll.metadata.dice[0] * 10 + roll.metadata.dice[1])
-        const result = growthResult(state, table.actions)
-        expect(result).toEqual({
-            dice: roll.metadata.dice,
-            bothGrown: [row.primaryId, row.secondaryId],
-            grown: undefined
-        })
+    it(
+        'names the row’s two cities when both had grown, and the choice once made',
+        SLOW,
+        async () => {
+            const table = growthChoiceTable()
+            const state = hydrated(table)
+            const roll = table.actions.findLast((action) => isRollGrowth(action))
+            assertExists(roll?.metadata, 'The card rolled for growth')
+            const row = state.map.growthRow(roll.metadata.dice[0] * 10 + roll.metadata.dice[1])
+            const result = growthResult(state, table.actions)
+            expect(result).toEqual({
+                dice: roll.metadata.dice,
+                bothGrown: [row.primaryId, row.secondaryId],
+                grown: undefined
+            })
 
-        const session = openSessionOn(table)
-        const chosen = session.growthTargets[0]
-        const choice = {
-            ...table.actions[0],
-            id: 'chosen',
-            type: ActionType.ChooseGrowth,
-            playerId: state.turnPlayerId(),
-            cityId: chosen,
-            metadata: { incomeGains: state.growthIncomeGains(chosen) }
+            const session = await openSessionOn(table)
+            const chosen = session.growthTargets[0]
+            const choice = {
+                ...table.actions[0],
+                id: 'chosen',
+                type: ActionType.ChooseGrowth,
+                playerId: state.turnPlayerId(),
+                cityId: chosen,
+                metadata: { incomeGains: state.growthIncomeGains(chosen) }
+            }
+            expect(isChooseGrowth(choice)).toBe(true)
+            expect(growthResult(state, [...table.actions, choice])?.grown).toEqual({
+                cityId: chosen,
+                gains: state.growthIncomeGains(chosen)
+            })
         }
-        expect(isChooseGrowth(choice)).toBe(true)
-        expect(growthResult(state, [...table.actions, choice])?.grown).toEqual({
-            cityId: chosen,
-            gains: state.growthIncomeGains(chosen)
-        })
-    })
+    )
 
     it('shows nothing while no Construct Track is in play', () => {
         const table = cardChoiceTable()
@@ -80,18 +84,22 @@ describe('the growth result', () => {
 })
 
 describe('the growth choice', () => {
-    it('offers a button per city the chart allows, with what each railroad gains', SLOW, () => {
-        const session = openSessionOn(growthChoiceTable())
-        const buttons = growthChoiceButtons(session.gameState, session.growthTargets)
-        expect(buttons.map((button) => button.cityId)).toEqual(session.growthTargets)
-        for (const button of buttons) {
-            expect(button.name).toBe(session.gameState.map.city(button.cityId).name)
-            expect(button.gains).toEqual(session.gameState.growthIncomeGains(button.cityId))
+    it(
+        'offers a button per city the chart allows, with what each railroad gains',
+        SLOW,
+        async () => {
+            const session = await openSessionOn(growthChoiceTable())
+            const buttons = growthChoiceButtons(session.gameState, session.growthTargets)
+            expect(buttons.map((button) => button.cityId)).toEqual(session.growthTargets)
+            for (const button of buttons) {
+                expect(button.name).toBe(session.gameState.map.city(button.cityId).name)
+                expect(button.gains).toEqual(session.gameState.growthIncomeGains(button.cityId))
+            }
         }
-    })
+    )
 
-    it('offers none to a player who may not choose', () => {
-        const session = openSessionOn(cardChoiceTable())
+    it('offers none to a player who may not choose', async () => {
+        const session = await openSessionOn(cardChoiceTable())
         expect(growthChoiceButtons(session.gameState, session.growthTargets)).toEqual([])
     })
 })

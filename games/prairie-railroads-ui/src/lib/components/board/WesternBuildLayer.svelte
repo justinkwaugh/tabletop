@@ -12,8 +12,9 @@
     const CUBE_SIZE = 15
     const CHIP_FONT_SIZE = 11
 
-    // The boxes the building railroad may take, each lit with what a Western Build costs now.
-    const targets = $derived(new Set(gameSession.westernTargets))
+    // The boxes the building railroad may take, each lit with what a Western Build costs now;
+    // none while a save is in flight.
+    const targets = $derived(new Set(gameSession.canAct ? gameSession.westernTargets : []))
     const cost = $derived(gameSession.gameState.westernBuildCost())
 
     function press(boxId: string) {

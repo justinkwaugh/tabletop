@@ -15,8 +15,8 @@ afterEach(() => disposeSessions())
 const SLOW = { timeout: 60_000 }
 
 describe('the auction terms', () => {
-    it('name the opener and the minimum bid in the initial offering', () => {
-        const session = openSessionOn(initialOfferingTable(1))
+    it('name the opener and the minimum bid in the initial offering', async () => {
+        const session = await openSessionOn(initialOfferingTable(1))
         const view = session.auctionView
         assertExists(view, 'An initial offering is open')
         assertExists(view.openerId, 'Someone opened it')
@@ -26,8 +26,8 @@ describe('the auction terms', () => {
     it(
         'give the minimum bid in an Offer Stock auction, and the offerer of their own share',
         SLOW,
-        () => {
-            const session = openSessionOn(
+        async () => {
+            const session = await openSessionOn(
                 tableWhere(
                     (state) =>
                         state.machineState === MachineState.Bidding &&
@@ -48,8 +48,8 @@ describe('the share offer choice', () => {
     it(
         'offers a personal card’s treasury shares with their minimums, and own shares under Yours',
         SLOW,
-        () => {
-            const session = openSessionOn(shareOfferTable())
+        async () => {
+            const session = await openSessionOn(shareOfferTable())
             const choices = shareOfferChoices(session.gameState, session.shareOffers)
             expect(choices.treasury).toEqual(
                 session.shareOffers
@@ -72,8 +72,8 @@ describe('the share offer choice', () => {
     it(
         'offers only the railroads with the most unsold shares from a drawn card, and no Yours',
         SLOW,
-        () => {
-            const session = openSessionOn(
+        async () => {
+            const session = await openSessionOn(
                 tableWhere(
                     (state) =>
                         state.machineState === MachineState.OfferingStock &&
@@ -88,8 +88,8 @@ describe('the share offer choice', () => {
         }
     )
 
-    it('offers nothing to a player who is not offering', () => {
-        const session = openSessionOn(initialOfferingTable(0))
+    it('offers nothing to a player who is not offering', async () => {
+        const session = await openSessionOn(initialOfferingTable(0))
         expect(shareOfferChoices(session.gameState, session.shareOffers)).toEqual({
             treasury: [],
             yours: []

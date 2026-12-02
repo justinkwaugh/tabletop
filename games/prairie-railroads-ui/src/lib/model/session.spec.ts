@@ -11,6 +11,7 @@ import {
     initialOfferingTable,
     loneRailroadTable,
     openAtStartingCity,
+    openSessionHoldingSaves,
     openSessionOn,
     openStartingCityTable,
     railroadChoiceTable,
@@ -52,8 +53,8 @@ async function stageDoubleStart(session: PrairieGameSession) {
 }
 
 describe('building with a choice of railroads', () => {
-    it('offers the railroads the player controls and stages nothing until one is picked', () => {
-        const session = openSessionOn(railroadChoiceTable())
+    it('offers the railroads the player controls and stages nothing until one is picked', async () => {
+        const session = await openSessionOn(railroadChoiceTable())
         const playerId = session.gameState.turnPlayerId()
         expect(session.myPlayerId).toBe(playerId)
         expect(session.delegating).toBe(false)
@@ -67,8 +68,8 @@ describe('building with a choice of railroads', () => {
         expect(session.hasLocalSelection).toBe(false)
     })
 
-    it('offers the picked railroad its single segments and double-build starts', () => {
-        const session = openSessionOn(railroadChoiceTable())
+    it('offers the picked railroad its single segments and double-build starts', async () => {
+        const session = await openSessionOn(railroadChoiceTable())
         const [railroadId] = session.railroadChoices
         session.selectRailroad(railroadId)
         expect(session.selectedRailroad).toBe(railroadId)
@@ -79,7 +80,7 @@ describe('building with a choice of railroads', () => {
     })
 
     it('Undo steps back through the first segment, then the railroad, before undoing an action', async () => {
-        const session = openSessionOn(railroadChoiceTable())
+        const session = await openSessionOn(railroadChoiceTable())
         const actionUndo = spyOnActionUndo()
         const { railroadId } = await stageDoubleStart(session)
 
@@ -98,7 +99,7 @@ describe('building with a choice of railroads', () => {
     })
 
     it('picking another railroad clears the segment staged for the first', async () => {
-        const session = openSessionOn(railroadChoiceTable())
+        const session = await openSessionOn(railroadChoiceTable())
         const { railroadId } = await stageDoubleStart(session)
         const other = session.buildRailroadOptions.find((option) => option !== railroadId)
         assertExists(other, 'Another railroad is on offer')
@@ -109,7 +110,7 @@ describe('building with a choice of railroads', () => {
     })
 
     it('withdraws the choice once a railroad is picked, and Undo offers it again', async () => {
-        const session = openSessionOn(railroadChoiceTable())
+        const session = await openSessionOn(railroadChoiceTable())
         const choices = session.railroadChoices
         session.selectRailroad(choices[0])
         expect(session.railroadChoices).toEqual([])
@@ -117,8 +118,8 @@ describe('building with a choice of railroads', () => {
         expect(session.railroadChoices).toEqual(choices)
     })
 
-    it('ignores a railroad that is not on offer', () => {
-        const session = openSessionOn(railroadChoiceTable())
+    it('ignores a railroad that is not on offer', async () => {
+        const session = await openSessionOn(railroadChoiceTable())
         const outside = session.gameState.railroads
             .map((railroad) => railroad.id)
             .find((railroadId) => !session.railroadChoices.includes(railroadId))
@@ -131,7 +132,7 @@ describe('building with a choice of railroads', () => {
 
 describe('a double build', () => {
     it('stages a double-build start and offers only the segments that complete it', async () => {
-        const session = openSessionOn(railroadChoiceTable())
+        const session = await openSessionOn(railroadChoiceTable())
         const apply = spyOnApply(session)
         const { railroadId, first } = await stageDoubleStart(session)
         const seconds = session.gameState
@@ -152,7 +153,7 @@ describe('a double build', () => {
     })
 
     it('pressing the staged first segment again deselects it', async () => {
-        const session = openSessionOn(railroadChoiceTable())
+        const session = await openSessionOn(railroadChoiceTable())
         const apply = spyOnApply(session)
         const { railroadId, first } = await stageDoubleStart(session)
 
@@ -163,7 +164,7 @@ describe('a double build', () => {
     })
 
     it('builds the staged first segment alone on request', async () => {
-        const session = openSessionOn(railroadChoiceTable())
+        const session = await openSessionOn(railroadChoiceTable())
         const apply = spyOnApply(session)
         const { railroadId, first } = await stageDoubleStart(session)
 
@@ -177,7 +178,7 @@ describe('a double build', () => {
     })
 
     it('shows the game as if the staged first segment were built', async () => {
-        const session = openSessionOn(railroadChoiceTable())
+        const session = await openSessionOn(railroadChoiceTable())
         expect(session.shownState).toBe(session.gameState)
         const { railroadId, first } = await stageDoubleStart(session)
         const before = session.gameState.income(railroadId)
@@ -193,7 +194,7 @@ describe('a double build', () => {
     })
 
     it('builds a segment that starts no double build at once', async () => {
-        const session = openSessionOn(singleBuildTable())
+        const session = await openSessionOn(singleBuildTable())
         const apply = spyOnApply(session)
         const railroadId = session.railroadChoices.find(
             (choice) => singlesStartingNoDouble(session.gameState, choice).length > 0
@@ -216,7 +217,7 @@ describe('a double build', () => {
 
 describe('building through a lone railroad', () => {
     it('picks the railroad itself, so Undo with nothing staged undoes an action', async () => {
-        const session = openSessionOn(loneRailroadTable())
+        const session = await openSessionOn(loneRailroadTable())
         const actionUndo = spyOnActionUndo()
         const [railroadId] = session.buildRailroadOptions
         expect(session.selectedRailroad).toBe(railroadId)
@@ -228,7 +229,7 @@ describe('building through a lone railroad', () => {
     })
 
     it('Undo drops a staged first segment and keeps the railroad', async () => {
-        const session = openSessionOn(loneRailroadTable())
+        const session = await openSessionOn(loneRailroadTable())
         const actionUndo = spyOnActionUndo()
         const { railroadId } = await stageDoubleStart(session)
 
@@ -240,8 +241,8 @@ describe('building through a lone railroad', () => {
 })
 
 describe('building out of a railroad’s starting city', () => {
-    it('lights no second segment out of the start city its free first segment left', () => {
-        const session = openSessionOn(openStartingCityTable())
+    it('lights no second segment out of the start city its free first segment left', async () => {
+        const session = await openSessionOn(openStartingCityTable())
         const railroadId = session.buildRailroadOptions.find(
             (option) => openAtStartingCity(session.gameState, option).length > 0
         )
@@ -258,8 +259,8 @@ describe('building out of a railroad’s starting city', () => {
 })
 
 describe('building from a drawn Construct Track', () => {
-    it('lights single segments only, with no Western Build box', () => {
-        const session = openSessionOn(drawnBuildTable())
+    it('lights single segments only, with no Western Build box', async () => {
+        const session = await openSessionOn(drawnBuildTable())
         const railroadId = session.selectedRailroad
         assertExists(railroadId, 'The lone railroad is picked')
         expect(session.linkTargets).toEqual(session.gameState.singleBuilds(railroadId))
@@ -267,7 +268,7 @@ describe('building from a drawn Construct Track', () => {
     })
 
     it('builds a segment that could start a double build at once, with no second stage', async () => {
-        const session = openSessionOn(drawnBuildTable())
+        const session = await openSessionOn(drawnBuildTable())
         const apply = spyOnApply(session)
         const railroadId = session.selectedRailroad
         assertExists(railroadId, 'The lone railroad is picked')
@@ -284,8 +285,8 @@ describe('building from a drawn Construct Track', () => {
 })
 
 describe('handing the build to another railroad', () => {
-    it('offers every railroad able to build and no segment', () => {
-        const session = openSessionOn(tiedDelegationTable())
+    it('offers every railroad able to build and no segment', async () => {
+        const session = await openSessionOn(tiedDelegationTable())
         expect(session.delegating).toBe(true)
         expect(session.railroadChoices.toSorted()).toEqual(
             session.gameState.buildableRailroads(session.gameState.buildsSingleOnly()).toSorted()
@@ -297,7 +298,7 @@ describe('handing the build to another railroad', () => {
     })
 
     it('hands a railroad with one controller over at once', async () => {
-        const session = openSessionOn(tiedDelegationTable())
+        const session = await openSessionOn(tiedDelegationTable())
         const apply = spyOnApply(session)
         const railroadId = session.railroadChoices.find(
             (option) => session.gameState.controllers(option).length === 1
@@ -316,7 +317,7 @@ describe('handing the build to another railroad', () => {
     })
 
     it('asks which of tied controllers builds, then hands the railroad to them', async () => {
-        const session = openSessionOn(tiedDelegationTable())
+        const session = await openSessionOn(tiedDelegationTable())
         const apply = spyOnApply(session)
         const railroadId = session.railroadChoices.find(
             (option) => session.gameState.controllers(option).length > 1
@@ -339,7 +340,7 @@ describe('handing the build to another railroad', () => {
     })
 
     it('Undo drops the tied railroad before undoing an action', async () => {
-        const session = openSessionOn(tiedDelegationTable())
+        const session = await openSessionOn(tiedDelegationTable())
         const actionUndo = spyOnActionUndo()
         const railroadId = session.railroadChoices.find(
             (option) => session.gameState.controllers(option).length > 1
@@ -359,7 +360,7 @@ describe('handing the build to another railroad', () => {
 
 describe('a free first segment', () => {
     it('offers the new shareholder the free segments and builds the one pressed', async () => {
-        const session = openSessionOn(freeBuildTable())
+        const session = await openSessionOn(freeBuildTable())
         const apply = spyOnApply(session)
         const due = session.gameState.freeBuild
         assertExists(due, 'A free build is due')
@@ -379,7 +380,7 @@ describe('a free first segment', () => {
 
 describe('a Western Build', () => {
     it('offers the picked railroad its open boxes and builds the one pressed', async () => {
-        const session = openSessionOn(westernBuildTable())
+        const session = await openSessionOn(westernBuildTable())
         const apply = spyOnApply(session)
         const [choice] = session.gameState.westernBuildChoices(session.gameState.turnPlayerId())
         if (session.selectedRailroad !== choice.railroadId) {
@@ -400,7 +401,7 @@ describe('a Western Build', () => {
 
 describe('choosing a card', () => {
     it('offers the cards in hand and the Draw deck, and plays the one pressed', async () => {
-        const session = openSessionOn(cardChoiceTable())
+        const session = await openSessionOn(cardChoiceTable())
         const apply = spyOnApply(session)
         const playerId = session.gameState.turnPlayerId()
         expect(session.cardChoices).toEqual(session.gameState.heldCardKinds(playerId))
@@ -412,15 +413,15 @@ describe('choosing a card', () => {
     })
 
     it('draws a card on request', async () => {
-        const session = openSessionOn(cardChoiceTable())
+        const session = await openSessionOn(cardChoiceTable())
         const apply = spyOnApply(session)
 
         await session.drawCard()
         expect(apply.mock.calls[0][0]).toMatchObject({ type: ActionType.DrawCard })
     })
 
-    it('offers nothing outside the card choice', () => {
-        const session = openSessionOn(railroadChoiceTable())
+    it('offers nothing outside the card choice', async () => {
+        const session = await openSessionOn(railroadChoiceTable())
         expect(session.cardChoices).toEqual([])
         expect(session.mayDraw).toBe(false)
     })
@@ -428,7 +429,7 @@ describe('choosing a card', () => {
 
 describe('choosing the growth city', () => {
     it('offers the cities that may grow and grows the one pressed', async () => {
-        const session = openSessionOn(growthChoiceTable())
+        const session = await openSessionOn(growthChoiceTable())
         const apply = spyOnApply(session)
         expect(session.gameState.machineState).toBe(MachineState.ChoosingGrowth)
         expect(session.growthTargets).toEqual(session.gameState.growthChoices())
@@ -442,7 +443,7 @@ describe('choosing the growth city', () => {
 
 describe('offering stock', () => {
     it('offers the treasury and own shares the player may sell, and offers the one pressed', async () => {
-        const session = openSessionOn(shareOfferTable())
+        const session = await openSessionOn(shareOfferTable())
         const apply = spyOnApply(session)
         expect(session.shareOffers).toEqual(
             session.gameState.shareOffers(session.gameState.turnPlayerId())
@@ -460,8 +461,8 @@ describe('offering stock', () => {
 })
 
 describe('bidding', () => {
-    it('shows the auction with the railroads still to be offered', () => {
-        const session = openSessionOn(initialOfferingTable(1))
+    it('shows the auction with the railroads still to be offered', async () => {
+        const session = await openSessionOn(initialOfferingTable(1))
         const view = session.auctionView
         assertExists(view, 'An auction is open')
         const auction = session.gameState.auction
@@ -479,7 +480,7 @@ describe('bidding', () => {
     })
 
     it('places the bid and the pass pressed', async () => {
-        const session = openSessionOn(initialOfferingTable(1))
+        const session = await openSessionOn(initialOfferingTable(1))
         const apply = spyOnApply(session)
         const amount = session.gameState.smallestBid()
 
@@ -491,8 +492,8 @@ describe('bidding', () => {
         ])
     })
 
-    it('has nothing to show outside an auction', () => {
-        const session = openSessionOn(cardChoiceTable())
+    it('has nothing to show outside an auction', async () => {
+        const session = await openSessionOn(cardChoiceTable())
         expect(session.auctionView).toBeUndefined()
         expect(session.bidding).toBe(false)
     })
@@ -521,7 +522,7 @@ describe('History View', () => {
     // Positions whose last action can be stepped back over: a growth roll or a draw cannot.
     it('offers no targets while a past state is shown', async () => {
         for (const table of [freeBuildTable(), cardChoiceTable(), shareOfferTable()]) {
-            const session = openSessionOn(table)
+            const session = await openSessionOn(table)
             expect(targets(session).some((list) => list.length > 0)).toBe(true)
 
             await stepBack(session)
@@ -533,11 +534,148 @@ describe('History View', () => {
     })
 
     it('offers no bid while a past auction state is shown', async () => {
-        const session = openSessionOn(initialOfferingTable(1))
+        const session = await openSessionOn(initialOfferingTable(1))
         expect(session.bidding).toBe(true)
 
         await stepBack(session)
         expect(session.isViewingHistory).toBe(true)
         expect(session.bidding).toBe(false)
+    })
+})
+
+describe('a save in flight', () => {
+    // Presses every control and target the session offers, all at once so the shown state cannot
+    // change between them, and reads how many actions reached the platform and whether anything
+    // is staged.
+    async function pressEverything(session: PrairieGameSession) {
+        const apply = spyOnApply(session)
+        const presses: Promise<void>[] = []
+        for (const kind of session.cardChoices) presses.push(session.playCard(kind))
+        presses.push(session.drawCard())
+        for (const cityId of session.growthTargets) presses.push(session.chooseGrowth(cityId))
+        for (const railroadId of session.buildRailroadOptions) session.selectRailroad(railroadId)
+        for (const builderId of session.delegateBuilders) {
+            presses.push(session.delegateBuild(builderId))
+        }
+        for (const linkId of session.linkTargets) presses.push(session.clickLink(linkId))
+        presses.push(session.buildFirstLinkAlone())
+        for (const boxId of session.westernTargets) presses.push(session.buildWesternBuild(boxId))
+        for (const offer of session.shareOffers) {
+            presses.push(session.offerShare(offer.railroadId, offer.ownShare))
+        }
+        if (session.auctionView) presses.push(session.placeBid(session.auctionView.smallestBid))
+        presses.push(session.passBid())
+        const pressed = { sent: apply.mock.calls.length, staged: session.hasLocalSelection }
+        await Promise.all(presses)
+        apply.mockRestore()
+        return pressed
+    }
+
+    // While a save is held: the panel keeps the seat's view, but nothing is offered as live, no
+    // press is sent or staged, and Undo takes nothing back.
+    async function expectInert(session: PrairieGameSession) {
+        expect(session.busy).toBe(true)
+        expect(session.myStep).toBe(true)
+        expect(session.canAct).toBe(false)
+        const staged = session.hasLocalSelection
+        expect(await pressEverything(session)).toEqual({ sent: 0, staged })
+        const actionUndo = spyOnActionUndo()
+        const staging = session.hasLocalSelection
+        const undoing = session.undo()
+        expect(session.hasLocalSelection).toBe(staging)
+        await undoing
+        expect(actionUndo).not.toHaveBeenCalled()
+        actionUndo.mockRestore()
+    }
+
+    // Presses a control whose save is held, and checks the table is inert both before and once
+    // the state the press leads to is on show.
+    async function holdSave(session: PrairieGameSession, press: () => Promise<void>) {
+        const count = session.gameState.actionCount
+        const saving = press()
+        await expectInert(session)
+        await vi.waitFor(() => expect(session.gameState.actionCount).toBeGreaterThan(count))
+        await expectInert(session)
+        return { saving }
+    }
+
+    async function land(saving: Promise<void>, release: () => void, session: PrairieGameSession) {
+        release()
+        await saving
+        await session.waitForVisibleTransitionSettled()
+        expect(session.busy).toBe(false)
+        expect(session.canAct).toBe(true)
+    }
+
+    it('sends no bid or pass while a bid’s save is in flight, and takes the next bidder’s pass once it lands', async () => {
+        const { session, release } = await openSessionHoldingSaves(initialOfferingTable(1))
+        const bidder = session.myPlayerId
+        const { saving } = await holdSave(session, () =>
+            session.placeBid(session.gameState.smallestBid())
+        )
+        expect(session.bidding).toBe(true)
+        expect(session.myPlayerId).not.toBe(bidder)
+
+        await land(saving, release, session)
+        const apply = spyOnApply(session)
+        await session.passBid()
+        expect(apply.mock.calls.map(([action]) => action)).toMatchObject([
+            { type: ActionType.PassBid }
+        ])
+    })
+
+    it('takes no press while a single segment’s save is in flight, and the next state’s once it lands', async () => {
+        const { session, release } = await openSessionHoldingSaves(singleBuildTable())
+        const railroadId = session.railroadChoices.find(
+            (choice) => singlesStartingNoDouble(session.gameState, choice).length > 0
+        )
+        assertExists(railroadId, 'Some railroad may build a segment that starts no double build')
+        session.selectRailroad(railroadId)
+        const [single] = singlesStartingNoDouble(session.gameState, railroadId)
+        const { saving } = await holdSave(session, () => session.clickLink(single))
+
+        await land(saving, release, session)
+        expect(session.gameState.track).toContainEqual({ linkId: single, railroadId })
+        expect((await pressEverything(session)).sent).toBeGreaterThan(0)
+    })
+
+    it('takes no press while a double build’s save is in flight, and the next state’s once it lands', async () => {
+        const { session, release } = await openSessionHoldingSaves(railroadChoiceTable())
+        const { railroadId, first } = await stageDoubleStart(session)
+        const second = session.linkTargets.find((linkId) => linkId !== first)
+        assertExists(second, 'A second segment completes the double build')
+        const { saving } = await holdSave(session, () => session.clickLink(second))
+
+        await land(saving, release, session)
+        expect(session.gameState.track).toEqual(
+            expect.arrayContaining([
+                { linkId: first, railroadId },
+                { linkId: second, railroadId }
+            ])
+        )
+        expect((await pressEverything(session)).sent).toBeGreaterThan(0)
+    })
+
+    it('stages no railroad or segment while busy, and keeps the staged ones through Undo', async () => {
+        const session = await openSessionOn(railroadChoiceTable())
+        const actionUndo = spyOnActionUndo()
+        session.processingActions = true
+        session.selectRailroad(session.railroadChoices[0])
+        expect(session.selectedRailroad).toBeUndefined()
+        expect(session.railroadChoices.length).toBeGreaterThan(1)
+
+        session.processingActions = false
+        const { railroadId, first } = await stageDoubleStart(session)
+        session.processingActions = true
+        await session.clickLink(first)
+        expect(session.firstLink).toBe(first)
+        await session.undo()
+        expect(session.firstLink).toBe(first)
+        expect(session.selectedRailroad).toBe(railroadId)
+        expect(actionUndo).not.toHaveBeenCalled()
+
+        session.processingActions = false
+        await session.undo()
+        expect(session.firstLink).toBeUndefined()
     })
 })

@@ -32,7 +32,8 @@
                 look: placeLook(city, grown),
                 income: gameSession.shownState.cityIncome(city.id),
                 label: labels.cityLabels[city.id],
-                target: gameSession.growthTargets.includes(city.id)
+                // No ring while a save is in flight.
+                target: gameSession.canAct && gameSession.growthTargets.includes(city.id)
             }
         })
     )

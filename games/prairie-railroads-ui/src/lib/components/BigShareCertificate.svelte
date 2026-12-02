@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { RailroadId } from '@tabletop/prairie-railroads'
+    import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { railroadDefinition } from '$lib/utils/railroads.js'
     import { RAILROAD_STYLE } from '$lib/utils/railroadStyle.js'
 
@@ -17,12 +18,20 @@
         choice?: { label: string; note: string; onchoose: () => void }
     } = $props()
 
+    const gameSession = getGameSession()
+
     const style = $derived(RAILROAD_STYLE[railroadId])
     const definition = $derived(railroadDefinition(railroadId))
 </script>
 
 {#if choice}
-    <button type="button" class="choice" aria-label={choice.label} onclick={choice.onchoose}>
+    <button
+        type="button"
+        class="choice"
+        aria-label={choice.label}
+        disabled={!gameSession.canAct}
+        onclick={choice.onchoose}
+    >
         <span class="face" style:background={style.fill} style:color={style.text}
             >{definition.shortName}</span
         >
@@ -73,6 +82,17 @@
         background: var(--pr-lit-fill);
         color: var(--pr-ink);
         cursor: pointer;
+    }
+
+    /* While a save is in flight. */
+    .choice:disabled {
+        border-color: var(--pr-line);
+        background: var(--pr-pill);
+        cursor: default;
+    }
+
+    .choice:disabled .note {
+        color: var(--pr-grid);
     }
 
     .face {

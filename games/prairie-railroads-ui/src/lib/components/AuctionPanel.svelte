@@ -55,10 +55,14 @@
                     <BidStepper
                         minimum={view.smallestBid}
                         maximum={cash}
+                        disabled={!gameSession.canAct}
                         onbid={(amount) => gameSession.placeBid(amount)}
                     />
-                    <button type="button" class="pass" onclick={() => gameSession.passBid()}
-                        >Pass</button
+                    <button
+                        type="button"
+                        class="pass"
+                        disabled={!gameSession.canAct}
+                        onclick={() => gameSession.passBid()}>Pass</button
                     >
                 </div>
             {/if}
@@ -173,6 +177,13 @@
         color: var(--pr-lit);
         font-size: 14.5px;
         font-weight: 700;
+    }
+
+    /* While a save is in flight. */
+    .pass:disabled {
+        border-color: var(--pr-line);
+        color: var(--pr-grid);
+        cursor: default;
     }
 
     .second {

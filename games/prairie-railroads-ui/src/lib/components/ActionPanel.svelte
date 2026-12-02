@@ -38,7 +38,7 @@
     const showInPlay = $derived(
         !gameSession.isViewingHistory &&
             !state.result &&
-            gameSession.canAct &&
+            gameSession.myStep &&
             state.cardInPlay !== undefined &&
             (machineState === MachineState.ChoosingGrowth ||
                 building ||
@@ -73,7 +73,7 @@
             <GameEndPanel />
         {:else if machineState === MachineState.Bidding}
             <AuctionPanel />
-        {:else if !gameSession.canAct}
+        {:else if !gameSession.myStep}
             <WaitingView />
         {:else if machineState === MachineState.FreeBuild && state.freeBuild}
             <p class="prompt">
@@ -88,6 +88,7 @@
                         type="button"
                         class="card-button"
                         style:--card={CARD_LOOK[kind].fill}
+                        disabled={!gameSession.canAct}
                         onclick={() => gameSession.playCard(kind)}
                     >
                         <b>{CARD_LOOK[kind].short}</b>
@@ -99,6 +100,7 @@
                     <button
                         type="button"
                         class="card-button draw"
+                        disabled={!gameSession.canAct}
                         onclick={() => gameSession.drawCard()}
                     >
                         <b>Draw</b>
@@ -113,6 +115,7 @@
                     <button
                         type="button"
                         class="city-button"
+                        disabled={!gameSession.canAct}
                         onclick={() => gameSession.chooseGrowth(choice.cityId)}
                     >
                         <b>{choice.name}</b>
@@ -137,6 +140,7 @@
                         <button
                             type="button"
                             class="seat-button"
+                            disabled={!gameSession.canAct}
                             onclick={() => gameSession.delegateBuild(builderId)}
                         >
                             <SeatName playerId={builderId} />
@@ -154,6 +158,7 @@
                         <button
                             type="button"
                             class="railroad-button"
+                            disabled={!gameSession.canAct}
                             onclick={() => gameSession.selectRailroad(railroadId)}
                         >
                             <RailroadBadge {railroadId} />
@@ -170,6 +175,7 @@
                     <button
                         type="button"
                         class="dark-button"
+                        disabled={!gameSession.canAct}
                         onclick={() => gameSession.buildFirstLinkAlone()}
                     >
                         Build one segment · ${LINK_COST}
@@ -404,6 +410,19 @@
         background: var(--pr-lit);
         color: var(--pr-on-lit);
         font-weight: 700;
+    }
+
+    /* While a save is in flight, every button keeps its place in the panel's colours. */
+    button:disabled {
+        border-color: var(--pr-line);
+        background: var(--pr-pill);
+        color: var(--pr-grid);
+        cursor: default;
+    }
+
+    button:disabled :is(i, span, small) {
+        border-color: var(--pr-line);
+        color: var(--pr-grid);
     }
 
     .price {
