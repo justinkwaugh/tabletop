@@ -74,6 +74,13 @@
     --wc-railroad-nyc: #2d5a35;
     --wc-railroad-co: #c9a227;
     --wc-railroad-wabash: #1d1d1d;
+    /* Each railroad's engraving ink on its share certificate: its colour darkened towards the
+       ink, the PA's red and the C&O's olive dark enough to keep ΔE 30 from the brown seat. */
+    --wc-engrave-pa: #5a1818;
+    --wc-engrave-bo: #21395b;
+    --wc-engrave-nyc: #284c2f;
+    --wc-engrave-co: #36341a;
+    --wc-engrave-wabash: #1d211f;
     /* The map. Each kind is a flat fill; farms are edged darker, every other hex in cream. */
     --wc-cream: #f4ecd6;
     --wc-farm-edge: #b9ac88;

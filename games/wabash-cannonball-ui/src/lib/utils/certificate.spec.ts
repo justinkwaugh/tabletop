@@ -26,6 +26,16 @@ describe('share certificates', () => {
         }
     })
 
+    it('engraves each railroad in its own declared ink', () => {
+        expect(RAILROADS.map((railroad) => certificateOf(railroad.id).ink)).toEqual([
+            'var(--wc-engrave-pa)',
+            'var(--wc-engrave-bo)',
+            'var(--wc-engrave-nyc)',
+            'var(--wc-engrave-co)',
+            'var(--wc-engrave-wabash)'
+        ])
+    })
+
     it('sets a longer name smaller and tighter on the arc', () => {
         const sizes = RAILROADS.map((railroad) => {
             const certificate = certificateOf(railroad.id)

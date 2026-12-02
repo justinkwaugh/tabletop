@@ -135,7 +135,7 @@ describe('palette', () => {
         ])
     })
 
-    it('dresses the table as a stock certificate: bank-note green, cream panels, dark green ink, gold rules', () => {
+    it('dresses the table as a stock certificate: bank-note green, cream panels, dark green ink, gold rules and an engraving ink per railroad', () => {
         const names = [
             'wc-table',
             'wc-table-hatch',
@@ -152,7 +152,12 @@ describe('palette', () => {
             'wc-stamp',
             'wc-wave',
             'wc-on-table',
-            'wc-board-frame'
+            'wc-board-frame',
+            'wc-engrave-pa',
+            'wc-engrave-bo',
+            'wc-engrave-nyc',
+            'wc-engrave-co',
+            'wc-engrave-wabash'
         ]
         expect(names.map(token)).toEqual([
             '#1f3b2e',
@@ -170,7 +175,12 @@ describe('palette', () => {
             '#8f2626',
             '#d9c27a',
             '#efe2b8',
-            '#e9dfc2'
+            '#e9dfc2',
+            '#5a1818',
+            '#21395b',
+            '#284c2f',
+            '#36341a',
+            '#1d211f'
         ])
     })
 
@@ -244,8 +254,11 @@ describe('palette', () => {
 
     it('compares the seats with every declared token but the text inks', () => {
         const compared = nonPlayerMarks.map((mark) => mark.name)
-        // Six inks: wc-ink, wc-ink-soft and the four wc-on-* (railroad, C&O, development, table).
-        expect(compared).toHaveLength(colourTokens.length - 6)
+        // Sixty colour tokens, less six text inks: wc-ink, wc-ink-soft and the four wc-on-*
+        // (railroad, C&O, development, table). The certificates' engraving inks are marks, not
+        // text inks, so they are compared.
+        expect(colourTokens).toHaveLength(60)
+        expect(compared).toHaveLength(54)
         expect(compared).toEqual(
             expect.arrayContaining([
                 'wc-city',
@@ -255,7 +268,12 @@ describe('palette', () => {
                 'wc-gold',
                 'wc-coin',
                 'wc-sea-hatch',
-                'wc-start-edge-co'
+                'wc-start-edge-co',
+                'wc-engrave-pa',
+                'wc-engrave-bo',
+                'wc-engrave-nyc',
+                'wc-engrave-co',
+                'wc-engrave-wabash'
             ])
         )
         expect(compared).not.toEqual(expect.arrayContaining(['wc-ink']))

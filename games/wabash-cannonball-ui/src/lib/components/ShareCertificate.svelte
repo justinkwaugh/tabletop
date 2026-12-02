@@ -15,9 +15,7 @@
 
     const certificate = $derived(certificateOf(railroadId))
     const colour = $derived(RAILROAD_STYLE[railroadId].fill)
-    const ink = $derived(
-        `color-mix(in srgb, ${colour} ${certificate.light ? 45 : 70}%, var(--wc-ink))`
-    )
+    const ink = $derived(certificate.ink)
     const paper = 'var(--wc-panel)'
     const lace = $derived(certificate.light ? ink : paper)
 
