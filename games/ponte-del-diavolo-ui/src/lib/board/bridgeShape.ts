@@ -67,7 +67,6 @@ export type Steps = {
 
 export type BridgeLook = {
     faces: BridgeFace[]
-    shadow: string
     // The arch stones: how many, so the crown has a keystone, along an underside this long.
     voussoirs: { count: number; arc: number }
     steps: Steps
@@ -143,16 +142,17 @@ function tangents(
     return undefined
 }
 
-export function bridgeLook(view: BoardView, from: Square, to: Square): BridgeLook {
+// The walk over a bridge from one tile to another: where it runs, where each line along it
+// leaves the tiles, and its steps, from the first, just onto the tile, to the landing at the
+// crown.
+function walkOf(from: Square, to: Square) {
     const a = { x: from.column + 0.5, y: from.row + 0.5 }
     const b = { x: to.column + 0.5, y: to.row + 0.5 }
     const length = Math.hypot(b.x - a.x, b.y - a.y)
     const d = { x: (b.x - a.x) / length, y: (b.y - a.y) / length }
     const p = { x: -d.y, y: d.x }
-    const hw = HALF_WIDTH
     const base = TILE_HEIGHT
     const middle = length / 2
-    const springZ = base - SPRING_DEPTH
 
     // Each line along the bridge, `l` across from its middle, leaves the near tile and reaches
     // the far one where the tiles' outlines cross it, so the bridge closes on a tile's corner
@@ -168,9 +168,8 @@ export function bridgeLook(view: BoardView, from: Square, to: Square): BridgeLoo
     }
     const nearEdge = (l: number) => exitAt(l)
     const farEdge = (l: number) => length - exitAt(-l)
-    const overWater = (s: number, l: number) => s > nearEdge(l) && s < farEdge(l)
 
-    // The steps: equal risers from the first, just onto the tile, to the landing at the crown.
+    // Equal risers up to the landing and down from it.
     const first = nearEdge(0) - FIRST_STEP
     const available = middle - LANDING / 2 - first
     const count = Math.max(1, Math.round(available / TREAD))
@@ -200,6 +199,39 @@ export function bridgeLook(view: BoardView, from: Square, to: Square): BridgeLoo
         const along = (s < middle ? s - from : length - from - s) / tread
         return base + (level - TILT + TILT * along) * rise
     }
+    // A point `side` across the bridge from its middle line, `s` along it, at height `z`.
+    const world = (s: number, side: number, z: number): Vec => ({
+        x: a.x + d.x * s + p.x * side,
+        y: a.y + d.y * s + p.y * side,
+        z
+    })
+    return { length, d, p, base, middle, nearEdge, farEdge, risers, rise, start, end, deck, world }
+}
+
+// A bridge's shadow on the water: its walk's edges cast down along the light. The walk is
+// straight between the risers and the crown, so those are all the points it needs.
+export function bridgeShadow(view: BoardView, from: Square, to: Square): string {
+    const { risers, start, end, middle, deck, world } = walkOf(from, to)
+    const sun = lightOf(view)
+    const stations = [start, end, middle]
+    for (const riser of risers) stations.push(riser.at - RISER_GAP, riser.at + RISER_GAP)
+    stations.sort((x, y) => x - y)
+    const cast = (v: Vec): Point => {
+        const ground = add3(v, scale3({ x: sun.x, y: sun.y, z: 0 }, -v.z / sun.z))
+        return view.at(ground.x, ground.y, 0)
+    }
+    return pathOf([
+        ...stations.map((s) => cast(world(s, HALF_WIDTH, deck(s)))),
+        ...stations.toReversed().map((s) => cast(world(s, -HALF_WIDTH, deck(s))))
+    ])
+}
+
+export function bridgeLook(view: BoardView, from: Square, to: Square): BridgeLook {
+    const { length, d, p, base, middle, nearEdge, farEdge, risers, rise, start, end, deck, world } =
+        walkOf(from, to)
+    const hw = HALF_WIDTH
+    const springZ = base - SPRING_DEPTH
+    const overWater = (s: number, l: number) => s > nearEdge(l) && s < farEdge(l)
 
     // The arch along each line, springing from the water at the tiles and rising as high as
     // it can while every tread clears it by MASONRY: part of a circle.
@@ -288,13 +320,7 @@ export function bridgeLook(view: BoardView, from: Square, to: Square): BridgeLoo
         if (stations[i] - stations[i - 1] < 1e-7) stations.splice(i, 1)
     }
 
-    const world = (s: number, side: number, z: number): Vec => ({
-        x: a.x + d.x * s + p.x * side,
-        y: a.y + d.y * s + p.y * side,
-        z
-    })
     const eye = eyeOf(view)
-    const sun = lightOf(view)
 
     const faces: BridgeFace[] = []
     const add = (surface: Surface, corners: Vec[], uv: [number, number][], expected: Vec) => {
@@ -405,19 +431,8 @@ export function bridgeLook(view: BoardView, from: Square, to: Square): BridgeLoo
         }
     }
 
-    // The shadow on the water: the bridge's top edges cast down along the light.
-    const cast = (v: Vec): Point => {
-        const ground = add3(v, scale3({ x: sun.x, y: sun.y, z: 0 }, -v.z / sun.z))
-        return view.at(ground.x, ground.y, 0)
-    }
-    const shadow = pathOf([
-        ...stations.map((s) => cast(world(s, hw, deck(s)))),
-        ...stations.toReversed().map((s) => cast(world(s, -hw, deck(s))))
-    ])
-
     return {
         faces,
-        shadow,
         voussoirs: { count: voussoirs, arc },
         steps: { from: base, rise, tilt: TILT, risers, start, end },
         ring: RING,

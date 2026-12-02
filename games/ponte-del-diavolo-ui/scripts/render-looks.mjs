@@ -1,8 +1,9 @@
 // Saves the tiles' and bridges' pictures the /looks page draws (board/tileLooks.ts,
 // board/stoneTexture.ts, board/bridgeShape.ts, board/bridgeLooks.ts) as the images in
 // ../src/lib/images/looks that the board shows: drawing them as a game opens would take
-// minutes. It also writes board/lookUrls.ts, importing each file by name. Rerun after
-// changing any look, with the harness running:
+// minutes. It also writes board/lookUrls.ts, importing each file by name, and
+// board/bridgeBoxes.ts, the box each bridge picture fills, so the game need not build the
+// bridges to place them. Rerun after changing any look, with the harness running:
 //   pnpm run render-looks   (PORT defaults to 5221)
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -15,6 +16,7 @@ const browser = await chromium.launch()
 const page = await browser.newPage()
 await page.goto(`http://localhost:${process.env.PORT ?? 5221}/looks`, { waitUntil: 'networkidle' })
 const drawn = await page.locator('[data-looks]').getAttribute('data-looks', { timeout: 900_000 })
+const boxes = JSON.parse(await page.locator('[data-boxes]').getAttribute('data-boxes'))
 await browser.close()
 
 const looks = Object.entries(JSON.parse(drawn)).toSorted(([a], [b]) => a.localeCompare(b))
@@ -42,6 +44,25 @@ writeFileSync(
             ([name], index) =>
                 `    '${name}': ${variable(name)}${index < looks.length - 1 ? ',' : ''}`
         ),
+        '}',
+        ''
+    ].join('\n')
+)
+
+writeFileSync(
+    join(LIB, 'board', 'bridgeBoxes.ts'),
+    [
+        '// Written by scripts/render-looks.mjs: the box each bridge picture fills on the board,',
+        "// from the screen point of the square it is drawn from (bridgeSprite.ts's DRAWN_FROM).",
+        "import type { Box } from './view.js'",
+        '',
+        'export const BRIDGE_BOXES: Record<string, Box> = {',
+        ...Object.entries(boxes)
+            .toSorted(([a], [b]) => a.localeCompare(b))
+            .map(
+                ([name, { x, y, width, height }], index, all) =>
+                    `    '${name}': { x: ${x}, y: ${y}, width: ${width}, height: ${height} }${index < all.length - 1 ? ',' : ''}`
+            ),
         '}',
         ''
     ].join('\n')

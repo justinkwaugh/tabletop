@@ -1,6 +1,7 @@
 import type { Square } from '@tabletop/ponte-del-diavolo'
-import type { BoardView, Box } from './view.js'
-import { bridgeBox, bridgeLook } from './bridgeShape.js'
+import type { BoardView } from './view.js'
+import { bridgeShadow } from './bridgeShape.js'
+import { BRIDGE_BOXES } from './bridgeBoxes.js'
 import { viewKey } from './tileSprite.js'
 
 // A bridge as the board shows it: one picture for each way a bridge can run and each way the
@@ -39,34 +40,17 @@ export function bridgeName(run: { dx: number; dy: number }, view: BoardView): st
     return `bridge-${runName(run)}-${viewKey(view)}`
 }
 
-// Each run's picture box and shadow as drawn from DRAWN_FROM, worked out once for each view.
-const FRAMES = new Map<string, { box: Box; shadow: string }>()
-
-function frameOf(run: { dx: number; dy: number }, view: BoardView) {
-    const key = `${bridgeName(run, view)}-${view.side}`
-    let frame = FRAMES.get(key)
-    if (frame === undefined) {
-        const to = { column: DRAWN_FROM.column + run.dx, row: DRAWN_FROM.row + run.dy }
-        const look = bridgeLook(view, DRAWN_FROM, to)
-        frame = { box: bridgeBox(view, look.faces), shadow: look.shadow }
-        FRAMES.set(key, frame)
-    }
-    return frame
-}
-
 // The bridge between two squares: its picture's name and box on the board, and its shadow on
-// the water, with the shift that moves the shadow into place.
+// the water.
 export function bridgeAt(view: BoardView, a: Square, b: Square) {
     const [near, far] = ordered(a, b)
     const run = { dx: far.column - near.column, dy: far.row - near.row }
-    const frame = frameOf(run, view)
-    const drawn = view.at(DRAWN_FROM.column, DRAWN_FROM.row)
+    const name = bridgeName(run, view)
+    const box = BRIDGE_BOXES[name]
     const here = view.at(near.column, near.row)
-    const shift = { x: here.x - drawn.x, y: here.y - drawn.y }
     return {
-        name: bridgeName(run, view),
-        box: { ...frame.box, x: frame.box.x + shift.x, y: frame.box.y + shift.y },
-        shadow: frame.shadow,
-        shift
+        name,
+        box: { ...box, x: box.x + here.x, y: box.y + here.y },
+        shadow: bridgeShadow(view, near, far)
     }
 }

@@ -40,7 +40,6 @@
         look: string
         box: Box
         shadow: string
-        shift: { x: number; y: number }
         ghost: boolean
         depth: number
     }
@@ -63,8 +62,8 @@
 
     // A bridge's picture and shadow, placed between its ends.
     function bridgePlace(a: Square, b: Square) {
-        const { name, box, shadow, shift } = bridgeAt(view, a, b)
-        return { look: name, box, shadow, shift }
+        const { name, box, shadow } = bridgeAt(view, a, b)
+        return { look: name, box, shadow }
     }
 
     function bridgeItem(key: string, from: string, to: string, ghost: boolean): BridgeItem {
@@ -219,8 +218,7 @@
                 <path d={tileShadow(view, tile.at)}></path>
             {/each}
             {#each bridges as bridge (bridge.key)}
-                <path d={bridge.shadow} transform="translate({bridge.shift.x} {bridge.shift.y})"
-                ></path>
+                <path d={bridge.shadow}></path>
             {/each}
         </g>
         {#each shapes.behind as part, index (index)}

@@ -2,7 +2,7 @@
     import { onMount } from 'svelte'
     import { Color } from '@tabletop/common'
     import { BoardSize, type TileColor } from '@tabletop/ponte-del-diavolo'
-    import { boardView, type QuarterTurns } from '$lib/board/view.js'
+    import { boardView, type Box, type QuarterTurns } from '$lib/board/view.js'
     import { lightOf } from '$lib/board/pieces.js'
     import {
         SPRITE_PIXELS,
@@ -32,6 +32,8 @@
     const TOTAL = (COLORS.length * TILE_VARIANTS + BRIDGE_RUNS.length) * 8
 
     let looks: string | undefined = $state()
+    // Each bridge picture's box on the board, from the screen point of DRAWN_FROM.
+    let boxes: string | undefined = $state()
     let shown: { name: string; url: string }[] = $state([])
     let progress = $state('')
 
@@ -49,6 +51,7 @@
 
     onMount(async () => {
         const out: Record<string, string> = {}
+        const frames: Record<string, Box> = {}
         for (const color of COLORS) {
             for (let variant = 0; variant < TILE_VARIANTS; variant += 1) {
                 for (const turns of TURNS) {
@@ -95,22 +98,26 @@
                 for (const flat of [false, true]) {
                     const view = boardView(BoardSize.Eight, flat, turns)
                     const name = bridgeName(run, view)
-                    out[name] = drawBridge(view, run)
+                    const drawn = drawBridge(view, run)
+                    out[name] = drawn.url
+                    frames[name] = drawn.box
                     shown = [...shown, { name, url: out[name] }]
                     progress = `${Object.keys(out).length} of ${TOTAL}`
                     await pause()
                 }
             }
         }
+        boxes = JSON.stringify(frames)
         looks = JSON.stringify(out)
     })
 
-    // A bridge drawn from DRAWN_FROM along `run`, twice the size it is saved, then halved.
+    // A bridge drawn from DRAWN_FROM along `run`, twice the size it is saved, then halved, and
+    // the box it fills from DRAWN_FROM's point on screen.
     function drawBridge(view: ReturnType<typeof boardView>, run: { dx: number; dy: number }) {
         const to = { column: DRAWN_FROM.column + run.dx, row: DRAWN_FROM.row + run.dy }
         const look = bridgeLook(view, DRAWN_FROM, to)
         const context = { sun: lightOf(view), look, seed: 1 }
-        const { pixels } = rasterBridge(
+        const { pixels, box } = rasterBridge(
             view,
             look.faces,
             (face, u, v, z) => shadeBridge(face, u, v, z, context),
@@ -126,7 +133,11 @@
         const halve = small.getContext('2d')!
         halve.imageSmoothingQuality = 'high'
         halve.drawImage(big, 0, 0, small.width, small.height)
-        return small.toDataURL('image/webp', 0.9)
+        const from = view.at(DRAWN_FROM.column, DRAWN_FROM.row)
+        return {
+            url: small.toDataURL('image/webp', 0.9),
+            box: { ...box, x: box.x - from.x, y: box.y - from.y }
+        }
     }
 
     function compose(
@@ -177,7 +188,7 @@
     }
 </script>
 
-<section data-looks={looks}>
+<section data-looks={looks} data-boxes={boxes}>
     <p>{looks ? 'Done' : 'Drawing'} {progress}</p>
     <div class="grid">
         {#each shown as look (look.name)}
