@@ -21,6 +21,7 @@ import {
     type StarSystem
 } from '@tabletop/homeworlds'
 import type { HomeworldsGameSession, MoveInterrupter } from '$lib/model/session.svelte.js'
+import { tokenHolder } from '$lib/model/turnToken.svelte.js'
 import { tableLayout, type BankWay, type TableLayout } from '$lib/board/layout.js'
 import { drawnPieces, type DrawnPiece, liftOf, samePose } from '$lib/board/pieces.js'
 import {
@@ -104,6 +105,8 @@ const QUICK = 0.18 * TEMPO
 const QUICK_ARC = 12
 // The motion waits for the board to draw what it moves, but never longer than this.
 const DRAW_WAIT = 0.01
+// The turn token scales between this share of its size and its own as it passes.
+const TOKEN = { pass: 0.22 * TEMPO, least: 0.6 }
 // A ring that opens or closes grows from, or shrinks to, this share of its size.
 const RING_SEED = 0.35
 const LANDING_INK = '#d8deff'
@@ -706,6 +709,16 @@ export class BoardAnimator implements MoveInterrupter {
             this.sacrificeInk = PLASTIC_INK[given.spots[0].color]
             this.sacrificeLight = lighter(PLASTIC_INK[given.spots[0].color], 0.65)
         }
+        // The turn token passes from card to card: both hold it while the step plays.
+        const tokenFrom = tokenHolder(from)
+        const tokenTo = tokenHolder(to)
+        const tokenPasses = tokenFrom !== tokenTo
+        if (tokenPasses) {
+            this.session.turnToken.held = [tokenFrom, tokenTo].filter(
+                (id): id is string => id !== undefined
+            )
+        }
+        const tokenNodes: HTMLElement[] = []
         const drawing = performance.now()
         await tick()
         // The board as it now stands on screen is read afresh each frame, so the shared view
@@ -792,6 +805,10 @@ export class BoardAnimator implements MoveInterrupter {
             this.trade = false
             this.sacrifice = false
             this.boom = false
+            if (tokenPasses) {
+                gsap.set(tokenNodes, { clearProps: 'transform,opacity' })
+                this.session.turnToken.held = tokenTo === undefined ? [] : [tokenTo]
+            }
         }
         this.landMove = land
 
@@ -1951,6 +1968,32 @@ export class BoardAnimator implements MoveInterrupter {
             // Bright while the ring grows and until the ship sets off, gone as it lands.
             const takeoff = acked === undefined ? 0 : (flights.get(acked)?.start ?? 0)
             this.pulse(timeline, boundRing, Math.max(ackFor, takeoff))
+        }
+
+        // The token scales out of one card and into the other as the board's motion ends.
+        if (tokenPasses) {
+            const pass = quick ? QUICK : TOKEN.pass
+            const at = Math.max(0, timeline.duration() - pass)
+            const out = this.session.turnToken.node(tokenFrom)
+            const into = this.session.turnToken.node(tokenTo)
+            if (out) {
+                tokenNodes.push(out)
+                timeline.fromTo(
+                    out,
+                    { scale: 1, opacity: 1 },
+                    { scale: TOKEN.least, opacity: 0, duration: pass, ease: 'power1.in' },
+                    at
+                )
+            }
+            if (into) {
+                tokenNodes.push(into)
+                timeline.fromTo(
+                    into,
+                    { scale: TOKEN.least, opacity: 0 },
+                    { scale: 1, opacity: 1, duration: pass, ease: 'power1.out' },
+                    at
+                )
+            }
         }
 
         animationContext.afterAnimations(() => {

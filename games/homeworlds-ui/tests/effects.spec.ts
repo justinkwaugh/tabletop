@@ -212,6 +212,30 @@ test('pieces at rest are shown as their pre-rendered looks', async ({ page }) =>
     await expect(page.locator('svg.hw-board g.pyramid > polygon')).toHaveCount(0)
 })
 
+// The names on the cards holding the turn token.
+function tokenHolders(page: Page) {
+    return page
+        .locator('.tray', { has: page.getByRole('img', { name: 'Turn token' }) })
+        .locator('.band > span:first-child')
+        .allTextContents()
+}
+
+test('the turn token passes as the move settles, and Undo passes it back', async ({ page }) => {
+    await openScenario(page, 'Every power')
+    expect(await tokenHolders(page)).toEqual(['Alice'])
+    await press(page, 'Ship Large green')
+    await power(page, 'Build')
+    // Both cards hold it while the step plays, one scaling out as the other scales in.
+    await expect.poll(() => tokenHolders(page), { timeout: 300 }).toEqual(['Alice', 'Bob'])
+    await expect.poll(() => actionCount(page)).toBe(1)
+    await settle(page)
+    expect(await tokenHolders(page)).toEqual(['Bob'])
+    await undoButton(page).click()
+    await expect.poll(() => actionCount(page)).toBe(0)
+    await settle(page)
+    expect(await tokenHolders(page)).toEqual(['Alice'])
+})
+
 test.describe('with reduced motion', () => {
     test.use({ reducedMotion: 'reduce' })
 

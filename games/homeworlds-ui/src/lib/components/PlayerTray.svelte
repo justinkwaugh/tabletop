@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { ms } from '$lib/animators/tempo.js'
     import {
         pieceColor,
         pieceSize,
@@ -8,7 +7,6 @@
         type HydratedHomeworldsPlayerState
     } from '@tabletop/homeworlds'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { scale } from 'svelte/transition'
     import { FLAT_VIEW } from '$lib/board/view.js'
     import { starsOf } from '$lib/board/layout.js'
     import type { PyramidPose } from '$lib/board/pyramid.js'
@@ -123,12 +121,12 @@
         <!-- The turn token lies on the card of the player whose turn it is, for the look of the
              box's token: the prompt holds the turn's ending. -->
         <span class="token-spot">
-            {#if isActive && session.gameState.result === undefined}
+            {#if session.turnToken.holds(playerId)}
                 <span
                     class="token"
                     role="img"
                     aria-label="Turn token"
-                    transition:scale={{ duration: ms(220), start: 0.6 }}
+                    {@attach session.turnToken.at(playerId)}
                 >
                     <svg
                         viewBox="{-TOKEN_RADIUS - 4} {-TOKEN_RADIUS - 4} {TOKEN_RADIUS * 2 +

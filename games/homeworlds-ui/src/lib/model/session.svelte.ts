@@ -48,6 +48,7 @@ import {
     withShipColor,
     withStar
 } from './selection.js'
+import { TurnTokenPresence } from './turnToken.svelte.js'
 
 // Lets the session stop the move the board animator is playing.
 export type MoveInterrupter = {
@@ -93,6 +94,9 @@ export class HomeworldsGameSession extends GameSession<
     HydratedHomeworldsGameState
 > {
     moveInterrupter: MoveInterrupter | undefined
+
+    // The turn token on the player cards, which the board's animator passes on.
+    readonly turnToken = new TurnTokenPresence(() => this.gameState)
 
     readonly preferences: TitlePreferences<typeof HomeworldsPreferences> = this.createPreferences(
         HomeworldsPreferenceDefinition

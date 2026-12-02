@@ -22,7 +22,7 @@ Choice marks are cyan (`--hw-mark`) and lie on the table round a piece's footpri
     - Sacrifice: rings close on the ship and a sphere of light flares as it lifts off, in the ship's colour.
     - Catastrophe: the system trembles, then goes off like a nova in its colour, with heat, a fireball, shockwave rings and shards.
 - **Acknowledge my move.** On the viewer's own Move or Discover, the ship rises 16 units as the room is made. The ring it is headed for lights cyan while it grows, then settles back.
-- **Turn token.** It lies on the active player's card and scales in when the turn passes. It is a picture, not a control.
+- **Turn token.** It lies on the active player's card. When a step passes the turn, the board's animator passes the token on its own timeline: both cards hold it (`model/turnToken.svelte.ts`) while it scales out of one and into the other (0.18 s, at once in a step without an action), ending with the board's motion; then the state shown decides again. A silent swap moves it without motion. It is a picture, not a control.
 - **Prompt row.** One row above the board shows the last move while the viewer waits, their prompt on their turn, and the result at the end. History lines name systems in small capitals and draw pieces as they stand on the table.
 - **Board views.** Toggles at the board's bottom right: Top-down view, Map turned 45° (the map laid flatter, for a wide screen), and Far side (the table seen from the other player's side). Each is a title preference.
 - **Counts.** Every Bank tower shows its count on a chip at its near right corner. In the top-down view, a stack of same-size stars in a system shows its count too.
