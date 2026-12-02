@@ -1,8 +1,10 @@
 <script lang="ts">
     import { assertExists } from '@tabletop/common'
     import type { Company } from '@tabletop/18xx'
+    import { companyOwnership, isInvestor } from '../finance/companyOwnership.js'
     import CompanyToken from '../tokens/CompanyToken.svelte'
     import PlaceLink from '../places/PlaceLink.svelte'
+    import CompanyOwnershipTable from './CompanyOwnershipTable.svelte'
     import RemainingStationTokens from './RemainingStationTokens.svelte'
     import './cardOpener.css'
     import { controlMiddleY, pressesCardItself } from './cardPress.js'
@@ -28,6 +30,8 @@
     const crowded = $derived(!wide && sessionStationTokens(session, company.id).groups.length > 1)
     const startKind = $derived(session.cardStarts.kind(company.id))
     const startLabel = $derived(startKind === 'auction' ? 'Auction' : 'Start')
+    const ownership = $derived(companyOwnership(session.gameState, company.id))
+    const held = $derived(ownership.some((entry) => isInvestor(entry.owner, company.id)))
     let card = $state<HTMLElement>()
     function toggleStart(pointerY: number) {
         assertExists(card, 'An unstarted company card opens its start')
@@ -78,6 +82,9 @@
                 >{startLabel}</button
             >{/if}
     </div>
+    {#if held}<div class="owners">
+            <CompanyOwnershipTable {session} companyId={company.id} {ownership} vertical={!wide} />
+        </div>{/if}
 </article>
 
 <style>
@@ -152,6 +159,14 @@
     }
     .home {
         font-size: 12px;
+    }
+    .owners {
+        grid-row: 4;
+        grid-column: 1 / -1;
+        margin: 8px -10px 0;
+        padding: 7px 10px 0;
+        border-top: 1px solid var(--rail-border, #d2c5b7);
+        color: var(--rail-text, #514538);
     }
     .startable {
         cursor: pointer;

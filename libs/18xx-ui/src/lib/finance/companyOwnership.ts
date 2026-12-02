@@ -26,6 +26,11 @@ export function holdsReceiverPresidentCertificate(
     )
 }
 
+/** Whether the owner invests in the company: a player, or a company other than itself. */
+export function isInvestor(owner: Owner, companyId: string): boolean {
+    return owner.kind === 'player' || (owner.kind === 'company' && owner.companyId !== companyId)
+}
+
 export function companyOwnership(
     state: FinancialState,
     companyId: string,

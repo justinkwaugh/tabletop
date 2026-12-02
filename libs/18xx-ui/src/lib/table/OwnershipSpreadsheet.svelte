@@ -37,7 +37,7 @@
     import type { NumberedShareNames } from './companyPresentation.js'
     import PlayerName from './PlayerName.svelte'
     import IncomeHistory from './IncomeHistory.svelte'
-    import { spreadsheetCompanies } from './spreadsheetCompanies.js'
+    import { heldUnstartedCompanies, spreadsheetCompanies } from './spreadsheetCompanies.js'
     import {
         spreadsheetPrivates,
         type PrivateHolderSide,
@@ -145,16 +145,20 @@
             operatingCompanyId ? [] : session.gameState.activePlayerIds.map((id) => `player:${id}`)
         )
     )
-    const companies = $derived(
-        spreadsheetCompanies(
+    const unstartedCompanies = $derived(
+        heldUnstartedCompanies(session.gameState, session.charters, includedCompanyIds)
+    )
+    const companies = $derived([
+        ...spreadsheetCompanies(
             session.gameState,
             session.charters,
             session.actions,
             session.gameState.actionCount,
             companyOrder,
             includedCompanyIds
-        )
-    )
+        ),
+        ...unstartedCompanies
+    ])
     const periods = ['Current', 'Player income', 'Company payouts'] as const
     let period = $state<(typeof periods)[number]>('Current')
     $effect(() => {
@@ -540,6 +544,7 @@
     const companyRows = $derived(
         companies.map((company) => ({
             company,
+            unstarted: unstartedCompanies.some(({ id }) => id === company.id),
             value: marketSpaces.get(company.id)?.price,
             valueMark: marketValueMark(
                 marketSpaces.get(company.id),
@@ -607,7 +612,15 @@
             }
         }
     )
-    const rows = $derived(sortedForSpreadsheet(companyRows, companySort, companySortColumns))
+    const unstartedRows = $derived(companyRows.filter((row) => row.unstarted))
+    const startedRows = $derived(
+        sortedForSpreadsheet(
+            companyRows.filter((row) => !row.unstarted),
+            companySort,
+            companySortColumns
+        )
+    )
+    const rows = $derived([...startedRows, ...unstartedRows])
     const statistics = $derived(
         new Map([
             ...seatedPlayers.map((player): [string, OwnerStatistics] => [
@@ -689,9 +702,8 @@
         owners.filter((owner) => owner.id in poolColumnLabels).length +
             (owners.some((owner) => parBefore(owner.id)) ? 1 : 0)
     )
-    const notchCompanySpan = $derived(
-        notchPoolSpan + companyStatisticCount + (showCompanyPrivates ? 1 : 0)
-    )
+    const companyStatisticSpan = $derived(companyStatisticCount + (showCompanyPrivates ? 1 : 0))
+    const notchCompanySpan = $derived(notchPoolSpan + companyStatisticSpan)
     const notchOwnerSpan = $derived(ownerStatisticKeys.length + (showOwnerPrivates ? 1 : 0))
     /** A company's stations left of all it has, or a dash for one that has none. */
     function stationCount(stations: readonly Station[]): string {
@@ -853,7 +865,7 @@
 {#snippet titleRow(column: (typeof titleColumns)[number])}
     <tr class="company-stat-start financial-row">
         {@render titleHeader('row', column)}
-        {#each rows as row (row.company.id)}<td
+        {#each startedRows as row (row.company.id)}<td
                 class:operating-column={row.company.id === operatingCompanyId}
                 class="bright-cell">{@render titleCell(column, row.company.id)}</td
             >{/each}
@@ -999,9 +1011,9 @@
     </td>
 {/snippet}
 
-{#snippet parCell(par: number | undefined, operating: boolean)}
+{#snippet parCell(row: CompanyRow, operating: boolean)}
     <td class="pool-start value-cell" class:operating-column={operating}
-        >{par?.toLocaleString('en-US') ?? '—'}</td
+        >{row.par?.toLocaleString('en-US') ?? (row.unstarted ? '' : '—')}</td
     >
 {/snippet}
 
@@ -1034,10 +1046,26 @@
     {/if}
 {/snippet}
 
+{#snippet notStarted()}
+    <span class="not-started-label">Not started</span>
+{/snippet}
+
+{#snippet companyHeader(scope: 'col' | 'row', row: CompanyRow)}
+    <th
+        {scope}
+        class:operating-column={scope === 'col' && row.company.id === operatingCompanyId}
+        class:unstarted={row.unstarted}
+        aria-label={`${session.companyName(row.company.id)}${row.unstarted ? ', not started' : ''}`}
+        >{@render companyLabel(row.company)}</th
+    >
+{/snippet}
+
 {#snippet companyLabel(company: Company)}
     <span class="company">
         {#if session.mapView.stations[company.id]}
-            <CompanyToken appearance={session.mapView.stations[company.id]} size={22} />
+            <span class="company-token"
+                ><CompanyToken appearance={session.mapView.stations[company.id]} size={22} /></span
+            >
         {/if}
         <span title={session.companyName(company.id)}>{session.companyInitials(company.id)}</span>
     </span>
@@ -1118,10 +1146,7 @@
                                     {#if parBefore(owner.id)}<col class="pool-section" />{/if}
                                     <col class:pool-section={owner.id in poolColumnLabels} />
                                 {/each}
-                                <col
-                                    span={companyStatisticCount + (showCompanyPrivates ? 1 : 0)}
-                                    class="financial-section"
-                                />
+                                <col span={companyStatisticSpan} class="financial-section" />
                             {:else}
                                 {#each companies as company (company.id)}<col />{/each}
                                 <col span={notchOwnerSpan} class="financial-section" />
@@ -1195,13 +1220,7 @@
                                         )}{/each}
                                 {:else}
                                     {#each rows as row (row.company.id)}
-                                        <th
-                                            scope="col"
-                                            class:operating-column={row.company.id ===
-                                                operatingCompanyId}
-                                            aria-label={session.companyName(row.company.id)}
-                                            >{@render companyLabel(row.company)}</th
-                                        >
+                                        {@render companyHeader('col', row)}
                                     {/each}
                                     {#if showOwnerPrivates}<th scope="col" class="stat-start"
                                             >Privates</th
@@ -1221,13 +1240,9 @@
                                         class:operating-company={row.company.id ===
                                             operatingCompanyId}
                                     >
-                                        <th
-                                            scope="row"
-                                            aria-label={session.companyName(row.company.id)}
-                                            >{@render companyLabel(row.company)}</th
-                                        >
+                                        {@render companyHeader('row', row)}
                                         {#each row.shares as shares, index (index)}{#if parBefore(owners[index].id)}{@render parCell(
-                                                    row.par,
+                                                    row,
                                                     false
                                                 )}{/if}{@render shareCell(
                                                 shares,
@@ -1241,37 +1256,44 @@
                                                 poolAlternate(owners[index].id),
                                                 row.shareNumbers[index]
                                             )}{/each}
-                                        {@render companyValueCell(row, true, false)}
-                                        {#if showCompanyPrivates}<td
-                                                class="company-stat-start bright-cell"
-                                                >{@render privateMarks(
-                                                    `company:${row.company.id}`,
-                                                    'company'
-                                                )}</td
-                                            >{/if}
-                                        <td class="company-stat-start bright-cell"
-                                            >{@render companyCash(row.cash)}</td
-                                        >
-                                        <td class="bright-cell"
-                                            >{@render companyTrains(row.company.id)}</td
-                                        >
-                                        <td class="bright-cell token-cell"
-                                            >{stationCount(row.stations)}</td
-                                        >
-                                        {#if loansLabel}<td class="company-stat-start bright-cell"
-                                                >{@render loansCell(row)}</td
-                                            >{/if}
-                                        {#each earlyTitleColumns as column (column.id)}<td
-                                                class="company-stat-start bright-cell"
-                                                >{@render titleCell(column, row.company.id)}</td
-                                            >{/each}
-                                        <td class="company-stat-start"
-                                            >{@render lastRunCell(row)}</td
-                                        >
-                                        {#each lateTitleColumns as column (column.id)}<td
-                                                class="company-stat-start bright-cell"
-                                                >{@render titleCell(column, row.company.id)}</td
-                                            >{/each}
+                                        {#if row.unstarted}<td
+                                                class="company-stat-start not-started"
+                                                colspan={companyStatisticSpan}
+                                                >{@render notStarted()}</td
+                                            >{:else}
+                                            {@render companyValueCell(row, true, false)}
+                                            {#if showCompanyPrivates}<td
+                                                    class="company-stat-start bright-cell"
+                                                    >{@render privateMarks(
+                                                        `company:${row.company.id}`,
+                                                        'company'
+                                                    )}</td
+                                                >{/if}
+                                            <td class="company-stat-start bright-cell"
+                                                >{@render companyCash(row.cash)}</td
+                                            >
+                                            <td class="bright-cell"
+                                                >{@render companyTrains(row.company.id)}</td
+                                            >
+                                            <td class="bright-cell token-cell"
+                                                >{stationCount(row.stations)}</td
+                                            >
+                                            {#if loansLabel}<td
+                                                    class="company-stat-start bright-cell"
+                                                    >{@render loansCell(row)}</td
+                                                >{/if}
+                                            {#each earlyTitleColumns as column (column.id)}<td
+                                                    class="company-stat-start bright-cell"
+                                                    >{@render titleCell(column, row.company.id)}</td
+                                                >{/each}
+                                            <td class="company-stat-start"
+                                                >{@render lastRunCell(row)}</td
+                                            >
+                                            {#each lateTitleColumns as column (column.id)}<td
+                                                    class="company-stat-start bright-cell"
+                                                    >{@render titleCell(column, row.company.id)}</td
+                                                >{/each}
+                                        {/if}
                                     </tr>
                                 {/each}
                                 {#if showOwnerPrivates}
@@ -1331,7 +1353,7 @@
                                         <tr class="pool-start pool-row">
                                             <th scope="row" class="non-player-owner">Par</th>
                                             {#each rows as row (row.company.id)}{@render parCell(
-                                                    row.par,
+                                                    row,
                                                     row.company.id === operatingCompanyId
                                                 )}{/each}
                                             {#if showLegend}{@render privateLegend(
@@ -1413,17 +1435,21 @@
                                         pricePresentation.label,
                                         'value'
                                     )}
-                                    {#each rows as row (row.company.id)}{@render companyValueCell(
+                                    {#each startedRows as row (row.company.id)}{@render companyValueCell(
                                             row,
                                             false,
                                             row.company.id === operatingCompanyId
-                                        )}{/each}
+                                        )}{/each}{#each unstartedRows as row (row.company.id)}<td
+                                            class="not-started"
+                                            rowspan={companyStatisticSpan}
+                                            >{@render notStarted()}</td
+                                        >{/each}
                                     {@render ownerStatisticVoids()}
                                 </tr>
                                 {#if showCompanyPrivates}
                                     <tr class="company-stat-start financial-row">
                                         <th scope="row">Privates</th>
-                                        {#each rows as row (row.company.id)}<td
+                                        {#each startedRows as row (row.company.id)}<td
                                                 class:operating-column={row.company.id ===
                                                     operatingCompanyId}
                                                 class="bright-cell"
@@ -1436,7 +1462,7 @@
                                 {/if}
                                 <tr class="company-stat-start financial-row">
                                     {@render companySortHeader('row', 'Cash', 'cash')}
-                                    {#each rows as row (row.company.id)}<td
+                                    {#each startedRows as row (row.company.id)}<td
                                             class:operating-column={row.company.id ===
                                                 operatingCompanyId}
                                             class="bright-cell">{@render companyCash(row.cash)}</td
@@ -1445,7 +1471,7 @@
                                 </tr>
                                 <tr class="financial-row">
                                     <th scope="row">Trains</th>
-                                    {#each rows as row (row.company.id)}<td
+                                    {#each startedRows as row (row.company.id)}<td
                                             class:operating-column={row.company.id ===
                                                 operatingCompanyId}
                                             class="bright-cell"
@@ -1455,7 +1481,7 @@
                                 </tr>
                                 <tr class="financial-row">
                                     <th scope="row">{session.terms.stationTokensHeading}</th>
-                                    {#each rows as row (row.company.id)}
+                                    {#each startedRows as row (row.company.id)}
                                         <td
                                             class:operating-column={row.company.id ===
                                                 operatingCompanyId}
@@ -1468,7 +1494,7 @@
                                 {#if loansLabel}
                                     <tr class="company-stat-start financial-row">
                                         {@render companySortHeader('row', loansLabel, 'loans')}
-                                        {#each rows as row (row.company.id)}<td
+                                        {#each startedRows as row (row.company.id)}<td
                                                 class:operating-column={row.company.id ===
                                                     operatingCompanyId}
                                                 class="bright-cell">{@render loansCell(row)}</td
@@ -1481,7 +1507,7 @@
                                     )}{/each}
                                 <tr class="company-stat-start financial-row">
                                     {@render companySortHeader('row', 'Last run', 'lastRun')}
-                                    {#each rows as row (row.company.id)}<td
+                                    {#each startedRows as row (row.company.id)}<td
                                             class:operating-column={row.company.id ===
                                                 operatingCompanyId}>{@render lastRunCell(row)}</td
                                         >{/each}
@@ -2208,6 +2234,9 @@
         text-align: center;
         font-variant-numeric: tabular-nums;
     }
+    .company-token {
+        display: flex;
+    }
     .company {
         display: flex;
         align-items: center;
@@ -2244,6 +2273,31 @@
     td.void {
         background: var(--rail-table-background, #18212b);
         border: 0;
+    }
+    th.unstarted,
+    .not-started {
+        color: var(--rail-muted, #a79888);
+    }
+    th.unstarted .company-token {
+        opacity: 0.5;
+    }
+    td.not-started,
+    tbody tr:hover td.not-started {
+        background: var(--sheet-financial);
+    }
+    .transposed td.not-started {
+        border-bottom: 2px solid var(--sheet-divider);
+    }
+    .not-started-label {
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+    .transposed .not-started-label {
+        display: inline-block;
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
     }
     tbody tr:hover td.void {
         background: var(--rail-table-background, #18212b);

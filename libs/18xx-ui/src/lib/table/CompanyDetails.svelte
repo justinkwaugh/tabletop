@@ -12,39 +12,29 @@
     import {
         cashOwnedBy,
         certificatesOwnedBy,
-        controllingOwner,
         getCompany,
-        presides,
         privateOwner,
         sameOwner,
         sharesOwned,
-        type Company,
-        type Owner
+        type Company
     } from '@tabletop/18xx'
     import type {
         CompanyShareStatus,
         EighteenXXSessionView
     } from '../session/eighteenXXSession.svelte.js'
-    import {
-        type CompanyOwnership,
-        companyOwnership,
-        holdsReceiverPresidentCertificate
-    } from '../finance/companyOwnership.js'
+    import { type CompanyOwnership, companyOwnership } from '../finance/companyOwnership.js'
     import TrainBadge from '../trains/TrainBadge.svelte'
     import CompanyToken from '../tokens/CompanyToken.svelte'
     import PrivateDescription from '../privates/PrivateDescription.svelte'
     import PrivatePowerButton from '../privates/PrivatePowerButton.svelte'
     import { companyLastRun } from './companyLastRun.js'
     import type { CompanyMark, PlaceConnection } from '../session/titlePresentation.js'
-    import PresidentName from '../finance/PresidentName.svelte'
-    import CertificateBadge from '../finance/CertificateBadge.svelte'
-    import { multiShareMark } from '../finance/multiShareCertificates.js'
     import CompanyTradePopover from '../stock/CompanyTradePopover.svelte'
     import './cardOpener.css'
     import { controlMiddleY, pressesCardItself } from './cardPress.js'
+    import CompanyOwnershipTable from './CompanyOwnershipTable.svelte'
     import RemainingStationTokens from './RemainingStationTokens.svelte'
     import { sessionStationTokens } from './stationTokens.js'
-    import { shareSourceName } from '../stock/purchaseSources.js'
     import { marketValueMark } from '../stock/marketColors.js'
     import '../stock/marketZoneTint.css'
     let {
@@ -87,16 +77,6 @@
     )
     const owner = $derived({ kind: 'company', companyId: company.id } as const)
     const cash = $derived(cashOwnedBy(gameState, owner))
-    function investorTint(entry: { owner: Owner }) {
-        const investor = entry.owner
-        const playerId =
-            investor.kind === 'player'
-                ? investor.playerId
-                : investor.kind === 'company' && !sameOwner(investor, owner)
-                  ? controllingOwner(gameState, investor.companyId)?.playerId
-                  : undefined
-        return playerId ? session.playerColorValue(playerId) : undefined
-    }
     const sellers = $derived(
         gameState.machineState === 'StockRound' && !gameState.stockRound.completed
             ? gameState.stockRound.sales
@@ -105,10 +85,6 @@
             : []
     )
     const ownership = $derived(companyOwnership(gameState, company.id, sellers))
-    const sharePoolsStart = $derived(
-        ownership.findIndex((entry) => entry.owner.kind === 'bank' || sameOwner(entry.owner, owner))
-    )
-    const numberedShares = $derived(ownership.some((row) => row.certificateNumbers.length))
     const marketSpace = $derived(
         companyMarketSpace(session.stockMarketChart, gameState.stockMarket, company.id)
     )
@@ -190,17 +166,6 @@
         toggleTrades(event.clientY)
     }
 </script>
-
-{#snippet multiShareBadge(entry: CompanyOwnership)}
-    {@const mark = multiShareMark(
-        session.presentation,
-        gameState,
-        company.id,
-        entry.owner,
-        entry.poolId
-    )}
-    {#if mark}<CertificateBadge label={mark.label} title={mark.title} />{/if}
-{/snippet}
 
 <!-- The Buy · Sell button is the keyboard path; a click anywhere else on the card is a shortcut. -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
@@ -312,61 +277,15 @@
                 </span>
             </div>
             {#if ownership.length}
-                <table aria-label={`${session.companyName(company.id)} share ownership`}>
-                    <tbody>
-                        {#each ownership as entry, index (index)}
-                            {@const presidency =
-                                entry.poolId &&
-                                holdsReceiverPresidentCertificate(
-                                    gameState,
-                                    company.id,
-                                    entry.poolId
-                                )
-                                    ? `Holds the ${session.terms.presidentWord}’s certificate`
-                                    : presides(gameState, company.id, entry.owner)
-                                      ? session.terms.president
-                                      : undefined}
-                            <tr
-                                class:pool-divider={index > 0 && index === sharePoolsStart}
-                                class:president={!!presidency}
-                                class:sold={sellers.some((seller) =>
-                                    sameOwner(seller, entry.owner)
-                                )}
-                                class:investor-owner={entry.owner.kind === 'player' ||
-                                    (entry.owner.kind === 'company' &&
-                                        !sameOwner(entry.owner, owner))}
-                                class:player-tinted-row={!!investorTint(entry)}
-                                style:--player-color={investorTint(entry)}
-                            >
-                                {#if purchaseSources && canPurchase?.(entry)}
-                                    <td class="purchase-cell" colspan={numberedShares ? 3 : 2}
-                                        >{@render purchaseSources(entry)}</td
-                                    >
-                                {:else}
-                                    <th scope="row" title={presidency}
-                                        ><PresidentName
-                                            name={shareSourceName(
-                                                { ...entry, companyId: company.id },
-                                                session
-                                            )}
-                                            president={!!presidency}
-                                            label={session.presidentMark(company.id)}
-                                            title={session.terms.president}
-                                        />{@render multiShareBadge(entry)}</th
-                                    >
-                                    {#if numberedShares}<td
-                                            class="certificate-numbers"
-                                            title="Certificate numbers"
-                                            >{#if entry.certificateNumbers.length}#{entry.certificateNumbers.join(
-                                                    ', '
-                                                )}{/if}</td
-                                        >{/if}
-                                    <td title="Shares">{entry.shares || '—'}</td>
-                                {/if}
-                            </tr>
-                        {/each}
-                    </tbody>
-                </table>
+                <CompanyOwnershipTable
+                    {session}
+                    companyId={company.id}
+                    {ownership}
+                    {sellers}
+                    {vertical}
+                    {purchaseSources}
+                    {canPurchase}
+                />
             {:else}<p class="empty">
                     {company.kind === NationalCompanyKind
                         ? 'Owned by the state; no shares.'
@@ -734,23 +653,6 @@
         height: 12px;
         border-left: 1px solid var(--rail-border, #e3d9cd);
     }
-    .vertical tr > th,
-    .vertical tr > td {
-        padding-top: 0;
-        padding-bottom: 0;
-        line-height: 17px;
-    }
-    .vertical tr.investor-owner:has(+ .pool-divider) > th,
-    .vertical tr.investor-owner:has(+ .pool-divider) > td {
-        border-bottom: 6px solid transparent;
-    }
-    td.purchase-cell {
-        padding: 0;
-    }
-    .vertical tr.pool-divider > th,
-    .vertical tr.pool-divider > td {
-        padding-top: 6px;
-    }
     .company-detail {
         width: fit-content;
         max-width: 100%;
@@ -1036,63 +938,6 @@
     }
     .ownership-heading h3 {
         margin-bottom: 0;
-    }
-    tr.sold {
-        color: var(--rail-negative, #b33a32);
-    }
-    tr.player-tinted-row > th,
-    tr.player-tinted-row > td {
-        background: color-mix(
-            in srgb,
-            var(--player-color) var(--player-tint, 15%),
-            var(--rail-surface, #222c37)
-        );
-    }
-    .president > th,
-    .president > td {
-        font-weight: 700;
-    }
-    .pool-divider > th,
-    .pool-divider > td {
-        border-top: 1px solid var(--rail-border, #e3d9cd);
-        padding-top: 6px;
-    }
-    tr:has(+ .pool-divider) > th,
-    tr:has(+ .pool-divider) > td {
-        border-bottom: 6px solid transparent;
-        background-clip: padding-box;
-    }
-    table {
-        width: calc(100% + 20px);
-        margin-inline: -10px;
-        border-collapse: separate;
-        border-spacing: 0;
-        font-size: 12px;
-    }
-    th,
-    td {
-        padding: 2px 0;
-        text-align: right;
-        font-variant-numeric: tabular-nums;
-    }
-    tr > :first-child {
-        padding-left: 10px;
-    }
-    tr > :last-child {
-        padding-right: 10px;
-    }
-    th:first-child {
-        text-align: left;
-    }
-    th {
-        font-weight: 500;
-    }
-    td {
-        padding-left: 12px;
-    }
-    /* Dimmed from the row's own colour so sold and tinted rows keep their tone. */
-    td.certificate-numbers {
-        color: color-mix(in srgb, currentColor 65%, transparent);
     }
     .empty {
         margin: 0;
