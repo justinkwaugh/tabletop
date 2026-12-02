@@ -123,6 +123,17 @@ export function ringPoints(view: BoardView, outline: readonly Point[]): string {
         .join(' ')
 }
 
+// A ring's length on screen rounded to whole dash periods, for its `pathLength`, so a dashed
+// ring closes on a whole dash.
+export function ringDashLength(view: BoardView, outline: readonly Point[], period: number): number {
+    const points = outline.map((point) => onTable(view, point.x, point.y))
+    const length = points.reduce((sum, point, index) => {
+        const next = points[(index + 1) % points.length]
+        return sum + Math.hypot(next.x - point.x, next.y - point.y)
+    }, 0)
+    return Math.max(1, Math.round(length / period)) * period
+}
+
 // A system's name stands on the table just in front of its ring.
 export function labelSpot(view: BoardView, outline: readonly Point[]): Point {
     const points = outline.map((point) => onTable(view, point.x, point.y))

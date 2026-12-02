@@ -7,7 +7,8 @@ import {
     PyramidSize,
     type StarSystem
 } from '@tabletop/homeworlds'
-import { bothMaps, mapGrows, tradesSwapped } from './stage.js'
+import { bothMaps, mapGrows, ringDashLength, tradesSwapped } from './stage.js'
+import { TILTED_VIEW } from './view.js'
 
 const piece = (color: PyramidColor, size: PyramidSize, copy = 0) =>
     ALL_PIECES.filter((id) => pieceColor(id) === color && pieceSize(id) === size)[copy]!
@@ -88,5 +89,18 @@ describe('whether room grows the map', () => {
         const before = [home([ship(green)])]
         const after = [home([ship(red)])]
         expect(mapGrows(before, tradesSwapped(before, after, bothMaps(before, after)))).toBe(false)
+    })
+})
+
+describe('a dashed ring', () => {
+    it('is as long as whole dashes, to the nearest one', () => {
+        // 100 across and 75 deep on screen, 350 round: 29 dashes of 12.
+        const square = [
+            { x: 0, y: 0 },
+            { x: 100, y: 0 },
+            { x: 100, y: 100 },
+            { x: 0, y: 100 }
+        ]
+        expect(ringDashLength(TILTED_VIEW, square, 12)).toBe(348)
     })
 })

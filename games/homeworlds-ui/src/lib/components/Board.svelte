@@ -9,17 +9,18 @@
     import type { SystemPlacement } from '$lib/board/layout.js'
     import { badgeSpot, towerMark, towerOutline } from '$lib/board/bank.js'
     import { lanePath, lanesOf } from '$lib/board/lanes.js'
-    import { roundedOutline, shipFootprint, starFootprint } from '$lib/board/marks.js'
+    import { roundedOutline, shipFootprint } from '$lib/board/marks.js'
     import type { Point } from '@tabletop/common'
     import Pyramid from './Pyramid.svelte'
     import { BoardAnimator } from '$lib/animators/boardAnimator.svelte.js'
     import { ms } from '$lib/animators/tempo.js'
     import { drawOrder, type DrawnPiece } from '$lib/board/pieces.js'
-    import { labelSpot, ringPoints } from '$lib/board/stage.js'
+    import { labelSpot, ringDashLength, ringPoints } from '$lib/board/stage.js'
 
     // How far each mark stands off its piece's footprint, in table units.
     const SHIP_MARGIN = 7
-    const SYSTEM_MARGIN = 11
+    // A move target's ring is dashed, 7 on and 5 off, in whole dashes all round.
+    const RING_DASH = 12
 
     const SIZE_NAME = ['', 'Small', 'Medium', 'Large']
 
@@ -203,18 +204,6 @@
         return Math.max(0, ...system.stars.map((star) => PYRAMID_BASE[pieceSize(star.piece)])) / 2
     }
 
-    // A move target is marked round its stars; the tap area is the whole system.
-    function systemRing(system: SystemPlacement): string {
-        return onTablePoints(
-            roundedOutline(
-                system.stars.flatMap((star) =>
-                    starFootprint(star, pieceSize(star.piece), star.yaw)
-                ),
-                SYSTEM_MARGIN
-            )
-        )
-    }
-
     function systemName(system: SystemPlacement): string {
         if (system.homeworldOf === undefined) return starName(system.id)
         return system.homeworldOf === session.myPlayer?.id
@@ -332,6 +321,7 @@
                         class:home={system.homeworldOf !== undefined}
                         class:open={session.choosing && session.moveTargets.has(system.id)}
                         points={ringPoints(view, system.outline)}
+                        pathLength={ringDashLength(view, system.outline, RING_DASH)}
                     ></polygon>
                     {@const label = labelSpot(view, system.outline)}
                     <text
@@ -456,11 +446,6 @@
 
             <!-- Marks on the table round the pieces that can be chosen. -->
             <g class="marks">
-                {#each layout.systems as system (system.id)}
-                    {#if session.moveTargets.has(system.id)}
-                        <polygon class="mark target" points={systemRing(system)}></polygon>
-                    {/if}
-                {/each}
                 {#each [...selectable.keys()] as piece (piece)}
                     {@const ring = shipRing(piece)}
                     {#if ring}
@@ -715,8 +700,11 @@
         stroke-width: 1.6;
     }
 
+    /* A system the chosen ship can move to: its ring dashed, as every destination is. */
     .ring.open {
         stroke: var(--hw-mark);
+        stroke-width: 2.4;
+        stroke-dasharray: 7 5;
     }
 
     .label {

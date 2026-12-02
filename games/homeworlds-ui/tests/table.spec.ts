@@ -99,7 +99,7 @@ test('Move marks the systems along open lanes and the Bank stars to discover', a
     await openScenario(page, 'Middle game')
     await press(page, 'Ship Large blue')
     await power(page, 'Move')
-    expect(await marks(page)).toMatchObject({ targets: 10, lanes: 3, rings: 3 })
+    expect(await marks(page)).toMatchObject({ targets: 7, lanes: 3, rings: 3 })
     expect(await page.getByRole('button', { name: /^Move to system / }).count()).toBe(3)
     await expect(prompt(page)).toContainText('along a lane, or discover a star in the Bank')
 
