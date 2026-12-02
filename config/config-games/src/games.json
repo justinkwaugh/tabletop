@@ -246,5 +246,9 @@
     {
         "gameId": "prairie-railroads",
         "packageId": "prairie-railroads"
+    },
+    {
+        "gameId": "homeworlds",
+        "packageId": "homeworlds"
     }
 ]
