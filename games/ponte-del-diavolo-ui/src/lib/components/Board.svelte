@@ -1,13 +1,14 @@
 <script lang="ts">
     import type { Square, TileColor } from '@tabletop/ponte-del-diavolo'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { LABEL_SIZE } from '$lib/board/view.js'
+    import { LABEL_SIZE, TILE_HEIGHT, type Point } from '$lib/board/view.js'
     import { tileShape, tileTopPath } from '$lib/board/pieces.js'
     import { bridgeAt } from '$lib/board/bridgeSprite.js'
     import type { Box } from '$lib/board/view.js'
     import {
         spriteAt,
         spriteName,
+        shadowOnTile,
         tileShadow,
         tileSilhouette,
         variantOf
@@ -40,6 +41,8 @@
         look: string
         box: Box
         shadow: string
+        // Its shadow at the level of the tiles' tops, in convex pieces.
+        onTops: Point[][]
         ghost: boolean
         depth: number
     }
@@ -63,13 +66,14 @@
     function bridgeItem(key: string, from: string, to: string, ghost: boolean): BridgeItem {
         const a = grid.squareOf(from)
         const b = grid.squareOf(to)
-        const { name, box, shadow, beside } = bridgeAt(view, a, b)
+        const { name, box, shadow, onTops, beside } = bridgeAt(view, a, b)
         return {
             kind: 'bridge',
             key,
             look: name,
             box,
             shadow,
+            onTops,
             ghost,
             // After both its tiles and any its feet rest on, before the next row nearer you.
             depth: Math.max(...[a, b, ...beside].map((square) => view.depthOf(square))) + 1
@@ -105,6 +109,39 @@
             return bridgeItem('ghost-bridge', from, hovered, true)
         }
         return undefined
+    })
+
+    // The bridges' shadows lying on each tile's top, by tile key.
+    const shadowsOnTiles: Map<string, string> = $derived.by(() => {
+        const pieces = bridges.flatMap((bridge) => bridge.onTops)
+        const bounds = pieces.map((piece) => {
+            const xs = piece.map((p) => p.x)
+            const ys = piece.map((p) => p.y)
+            return {
+                x0: Math.min(...xs),
+                x1: Math.max(...xs),
+                y0: Math.min(...ys),
+                y1: Math.max(...ys)
+            }
+        })
+        const shadows = new Map<string, string>()
+        for (const tile of tiles) {
+            const corners = view.squareCorners(tile.at, 0, TILE_HEIGHT)
+            const xs = corners.map((p) => p.x)
+            const ys = corners.map((p) => p.y)
+            const x0 = Math.min(...xs)
+            const x1 = Math.max(...xs)
+            const y0 = Math.min(...ys)
+            const y1 = Math.max(...ys)
+            const near = pieces.filter(
+                (_, i) =>
+                    bounds[i].x0 < x1 && bounds[i].x1 > x0 && bounds[i].y0 < y1 && bounds[i].y1 > y0
+            )
+            if (near.length === 0) continue
+            const d = shadowOnTile(view, tile.at, near)
+            if (d) shadows.set(tile.key, d)
+        }
+        return shadows
     })
 
     const items = $derived(
@@ -236,6 +273,9 @@
                         width={box.width}
                         height={box.height}
                     ></image>
+                    {#if shadowsOnTiles.has(item.key)}
+                        <path d={shadowsOnTiles.get(item.key)} class="cast-on-tile"></path>
+                    {/if}
                     {#if mark}
                         {@const d = tileTopPath(view, item.at, 0.2)}
                         <g class="mark {mark}">
@@ -319,6 +359,10 @@
 
     .cast path {
         fill: var(--ponte-cast);
+    }
+
+    .cast-on-tile {
+        fill: var(--ponte-cast-on-tile);
     }
 
     .closed {

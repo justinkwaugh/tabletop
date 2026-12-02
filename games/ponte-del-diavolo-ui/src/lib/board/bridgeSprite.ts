@@ -1,6 +1,6 @@
 import type { Square } from '@tabletop/ponte-del-diavolo'
 import type { BoardView } from './view.js'
-import { bridgeShadow } from './bridgeShape.js'
+import { bridgeShadow, bridgeShadowOnTops } from './bridgeShape.js'
 import { BRIDGE_BOXES } from './bridgeBoxes.js'
 import { viewKey } from './tileSprite.js'
 
@@ -55,7 +55,7 @@ function besideEnds(near: Square, far: Square): Square[] {
 }
 
 // The bridge between two squares: its picture's name and box on the board, its shadow on the
-// water, and the squares beside its ends that it rests on.
+// water and at the level of the tiles' tops, and the squares beside its ends that it rests on.
 export function bridgeAt(view: BoardView, a: Square, b: Square) {
     const [near, far] = ordered(a, b)
     const run = { dx: far.column - near.column, dy: far.row - near.row }
@@ -66,6 +66,7 @@ export function bridgeAt(view: BoardView, a: Square, b: Square) {
         name,
         box: { ...box, x: box.x + here.x, y: box.y + here.y },
         shadow: bridgeShadow(view, near, far),
+        onTops: bridgeShadowOnTops(view, near, far),
         beside: besideEnds(near, far)
     }
 }

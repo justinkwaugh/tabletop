@@ -62,6 +62,7 @@
     --ponte-board-shadow: rgb(60 44 24 / 0.14);
     /* Shadows the tiles and bridges cast on the water. */
     --ponte-cast: rgb(16 48 88 / 0.22);
+    --ponte-cast-on-tile: rgb(48 36 28 / 0.26);
     /* Light tiles of pale stone, dark tiles of Venetian red, and grey stone bridges. */
     --ponte-light-top: #eee3c8;
     --ponte-light-front: #cdb88f;

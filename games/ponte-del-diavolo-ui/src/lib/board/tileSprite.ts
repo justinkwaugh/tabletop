@@ -114,7 +114,8 @@ export function variantOf(id: number): number {
     return (hash >>> 0) % TILE_VARIANTS
 }
 
-function hull(points: readonly Point[]): Point[] {
+// The convex hull of points on screen.
+export function hull(points: readonly Point[]): Point[] {
     const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y)
     const cross = (o: Point, a: Point, b: Point) =>
         (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
@@ -129,4 +130,48 @@ function hull(points: readonly Point[]): Point[] {
         upper.push(p)
     }
     return [...lower.slice(0, -1), ...upper.slice(0, -1)]
+}
+
+// The part of a convex polygon on screen inside another, `within` (Sutherland and Hodgman).
+function clip(polygon: readonly Point[], within: readonly Point[]): Point[] {
+    const area = within.reduce((sum, p, i) => {
+        const q = within[(i + 1) % within.length]
+        return sum + p.x * q.y - q.x * p.y
+    }, 0)
+    const sign = Math.sign(area)
+    let out: Point[] = [...polygon]
+    for (let i = 0; i < within.length && out.length > 0; i += 1) {
+        const a = within[i]
+        const b = within[(i + 1) % within.length]
+        const side = (p: Point) => sign * ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x))
+        const input = out
+        out = []
+        for (let j = 0; j < input.length; j += 1) {
+            const p = input[j]
+            const q = input[(j + 1) % input.length]
+            const sp = side(p)
+            const sq = side(q)
+            if (sp >= 0) out.push(p)
+            if (sp >= 0 !== sq >= 0) {
+                const t = sp / (sp - sq)
+                out.push({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t })
+            }
+        }
+    }
+    return out
+}
+
+// Shadows lying on a tile's top: the parts of `pieces`, convex shapes at the level of the
+// tiles' tops, within its outline there.
+export function shadowOnTile(
+    view: BoardView,
+    square: Square,
+    pieces: readonly (readonly Point[])[]
+): string {
+    const top = tileOutline(square).map((p) => view.at(p.x, p.y, TILE_HEIGHT))
+    return pieces
+        .map((piece) => clip(piece, top))
+        .filter((piece) => piece.length >= 3)
+        .map((piece) => pathOf(piece))
+        .join(' ')
 }

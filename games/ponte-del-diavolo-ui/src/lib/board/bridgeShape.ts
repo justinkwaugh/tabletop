@@ -1,7 +1,7 @@
 import type { Square } from '@tabletop/ponte-del-diavolo'
 import { BoardView, CELL, pathOf, TILE_HEIGHT, type Box, type Point } from './view.js'
 import { lightOf, type Vec } from './pieces.js'
-import { TILE_FORM } from './tileSprite.js'
+import { hull, TILE_FORM } from './tileSprite.js'
 
 // A bridge from one tile to another, in the manner of the Ponte del Diavolo on Torcello: a brick
 // arch springing from the water at the tiles' sides, and a flight of sloping steps, brick framed
@@ -36,6 +36,8 @@ const SOFFIT_LANES = Array.from({ length: 17 }, (_, i) => -1 + i / 8)
 const LANES = [-1, -0.5, 0, 0.5, 1].map((k) => k * HALF_WIDTH)
 // Each riser stands between two stations a hair apart.
 const RISER_GAP = 1e-4
+// How far in from the bridge's sides its shadow on the tiles starts.
+const SHADOW_TUCK = 0.015
 
 // What a face is made of: brick walls, the arch's ring of stones, the arch's underside, the
 // treads and the risers of the steps, and the stone band along the top of the walls.
@@ -75,7 +77,6 @@ export type BridgeLook = {
     halfWidth: number
 }
 
-const add3 = (a: Vec, b: Vec): Vec => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z })
 const sub = (a: Vec, b: Vec): Vec => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z })
 const scale3 = (a: Vec, k: number): Vec => ({ x: a.x * k, y: a.y * k, z: a.z * k })
 const cross = (a: Vec, b: Vec): Vec => ({
@@ -208,22 +209,63 @@ function walkOf(from: Square, to: Square) {
     return { length, d, p, base, middle, nearEdge, farEdge, risers, rise, start, end, deck, world }
 }
 
-// A bridge's shadow on the water: its walk's edges cast down along the light. The walk is
-// straight between the risers and the crown, so those are all the points it needs.
+// The places along the bridge where its walk bends: its ends, the crown, and either side of
+// each riser. The walk is straight between them.
+function stationsOf(walk: ReturnType<typeof walkOf>): number[] {
+    const stations = [walk.start, walk.end, walk.middle]
+    for (const riser of walk.risers) stations.push(riser.at - RISER_GAP, riser.at + RISER_GAP)
+    return stations.sort((x, y) => x - y)
+}
+
+// Where the light carries a point down to the level `z`.
+function castTo(sun: Vec, v: Vec, z: number): Vec {
+    const k = (v.z - z) / sun.z
+    return { x: v.x - sun.x * k, y: v.y - sun.y * k, z }
+}
+
+// A bridge's shadow on the water: its walk's edges cast down along the light.
 export function bridgeShadow(view: BoardView, from: Square, to: Square): string {
-    const { risers, start, end, middle, deck, world } = walkOf(from, to)
+    const walk = walkOf(from, to)
+    const { deck, world } = walk
     const sun = lightOf(view)
-    const stations = [start, end, middle]
-    for (const riser of risers) stations.push(riser.at - RISER_GAP, riser.at + RISER_GAP)
-    stations.sort((x, y) => x - y)
+    const stations = stationsOf(walk)
     const cast = (v: Vec): Point => {
-        const ground = add3(v, scale3({ x: sun.x, y: sun.y, z: 0 }, -v.z / sun.z))
+        const ground = castTo(sun, v, 0)
         return view.at(ground.x, ground.y, 0)
     }
     return pathOf([
         ...stations.map((s) => cast(world(s, HALF_WIDTH, deck(s)))),
         ...stations.toReversed().map((s) => cast(world(s, -HALF_WIDTH, deck(s))))
     ])
+}
+
+// A bridge's shadow on the level of the tiles' tops, on screen, as one convex piece for each
+// stretch of its walk above that level: the walk there and its shadow, the bridge standing solid
+// beneath it. Each piece's foot is drawn a little in from the bridge's sides, so no shadow
+// shows along the edges of its picture.
+export function bridgeShadowOnTops(view: BoardView, from: Square, to: Square): Point[][] {
+    const walk = walkOf(from, to)
+    const { deck, world, base } = walk
+    const sun = lightOf(view)
+    const stations = stationsOf(walk)
+    const foot = HALF_WIDTH - SHADOW_TUCK
+    const pieces: Point[][] = []
+    for (let k = 0; k + 1 < stations.length; k += 1) {
+        const ends = [stations[k], stations[k + 1]]
+        if (ends.every((s) => deck(s) <= base + 1e-6)) continue
+        const points: Point[] = []
+        for (const s of ends) {
+            for (const side of [1, -1]) {
+                const top = world(s, side * HALF_WIDTH, deck(s))
+                const shadow = castTo(sun, top, TILE_HEIGHT)
+                const under = world(s, side * foot, TILE_HEIGHT)
+                points.push(view.at(shadow.x, shadow.y, TILE_HEIGHT))
+                points.push(view.at(under.x, under.y, TILE_HEIGHT))
+            }
+        }
+        pieces.push(hull(points))
+    }
+    return pieces
 }
 
 export function bridgeLook(view: BoardView, from: Square, to: Square): BridgeLook {
