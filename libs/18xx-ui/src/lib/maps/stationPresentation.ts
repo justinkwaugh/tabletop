@@ -169,6 +169,11 @@ export type MapViewDefinition = {
     /** Locations whose curved city name runs under the city, reading along its foot. */
     namesBelow?: readonly string[]
     /**
+     * How far a hex's curved name stands from its city's middle, by location id, in place of just
+     * outside the station, such as beyond track passing under it.
+     */
+    nameClearances?: Readonly<Record<string, number>>
+    /**
      * Degrees clockwise to turn a hex's curved name from centred on its city, by location id, in
      * place of the least turn that clears its track.
      */

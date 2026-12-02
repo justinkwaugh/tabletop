@@ -6,6 +6,7 @@ import {
     createOffboardTileFace,
     createStagedTileRevenue,
     createTownTileFace,
+    createTrackTileFace,
     parseTileDefinition,
     type TileFace,
     type TilePath,
@@ -73,6 +74,33 @@ describe('tile drawing geometry', () => {
         expect(first.center.y).toBeCloseTo(-second.center.y, 2)
         expect(first.revenuePosition.x).toBeCloseTo(second.revenuePosition.x)
         expect(first.revenuePosition.y).toBeCloseTo(-second.revenuePosition.y)
+    })
+    it('draws two joined curves as one track through the point they meet at, turned with the tile', () => {
+        const face = createTrackTileFace('gray', [[1, 4]])
+        for (const rotation of rotations) {
+            const [path] = createTileDrawing(face, HexOrientation.Flat, rotation, {
+                joinedPaths: {
+                    'path-0': {
+                        first: [
+                            { x: -20, y: 0 },
+                            { x: -20, y: 20 }
+                        ],
+                        middle: { x: 0, y: 20 },
+                        second: [
+                            { x: 20, y: 20 },
+                            { x: 20, y: 0 }
+                        ]
+                    }
+                }
+            }).paths
+            const turn = (rotation * Math.PI) / 3
+            const middle = tilePathPoint(path, 0.5)
+            expect(middle.x).toBeCloseTo(-20 * Math.sin(turn))
+            expect(middle.y).toBeCloseTo(20 * Math.cos(turn))
+            expect(tilePathPoint(path, 0).x).toBeCloseTo(path.start.x)
+            expect(tilePathPoint(path, 1).x).toBeCloseTo(path.end.x)
+            expect(path.d.match(/C /g)).toHaveLength(2)
+        }
     })
     it('draws a town on through track as a bar, or as a dot when the style asks', () => {
         const tile = StandardTileCatalog.get('18xx:4')

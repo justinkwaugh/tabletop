@@ -6,6 +6,8 @@ export type TileDrawnPath = {
     start: Point
     end: Point
     controls: readonly [Point, Point]
+    /** The two curves of a track drawn as one curve joined to another. */
+    joined?: readonly [TileDrawnPath, TileDrawnPath]
     arc?: { center: Point; radius: number; sweep: number }
     d: string
     spike?: TrackSpike
@@ -14,6 +16,12 @@ export type TileDrawnPath = {
     /** Not drawn: the print shows the connection some other way. */
     hidden?: true
     gauge?: TrackGauge
+}
+/** Two curves joined at ``middle``, each by its two control points. */
+export type TileJoinedCurve = {
+    first: readonly [Point, Point]
+    middle: Point
+    second: readonly [Point, Point]
 }
 export type TrackSpike = { base: Point; tip: Point }
 
@@ -55,6 +63,24 @@ export function createCubicTilePath(
     }
 }
 
+export function createJoinedTilePath(
+    id: string,
+    start: Point,
+    end: Point,
+    { first, middle, second }: TileJoinedCurve
+): TileDrawnPath {
+    const toMiddle = createCubicTilePath(id, start, middle, first)
+    const fromMiddle = createCubicTilePath(id, middle, end, second)
+    return {
+        id,
+        start,
+        end,
+        controls: [first[0], second[1]],
+        joined: [toMiddle, fromMiddle],
+        d: `${toMiddle.d} C ${second[0].x} ${second[0].y} ${second[1].x} ${second[1].y} ${end.x} ${end.y}`
+    }
+}
+
 export function createEdgeTilePath(id: string, start: Point, end: Point): TileDrawnPath {
     const determinant = start.x * end.y - start.y * end.x
     if (Math.abs(determinant) < 0.001) return createStraightTilePath(id, start, end)
@@ -92,6 +118,10 @@ export function createArcTilePath(
 }
 
 export function tilePathPoint(path: TileDrawnPath, t: number): Point {
+    if (path.joined) {
+        const [first, second] = path.joined
+        return t < 0.5 ? tilePathPoint(first, t * 2) : tilePathPoint(second, t * 2 - 1)
+    }
     if (path.arc) {
         const { center, radius, sweep } = path.arc
         const angle = Math.atan2(path.start.y - center.y, path.start.x - center.x) + sweep * t

@@ -22,10 +22,12 @@ import {
     createArcTilePath,
     createCubicTilePath,
     createEdgeTilePath,
+    createJoinedTilePath,
     createStraightTilePath,
     tilePathPoint,
     trackCrossings,
     type TileDrawnPath,
+    type TileJoinedCurve,
     type TrackCrossing,
     type TrackSpike
 } from './tileTrackGeometry.js'
@@ -48,6 +50,8 @@ export type TileLayout = {
     nodePositions?: Readonly<Record<string, Point>>
     townTrackPositions?: Readonly<Record<string, number>>
     pathControls?: Readonly<Record<string, readonly [Point, Point]>>
+    /** Track drawn as two joined curves, by path id, such as one bowing around a station. */
+    joinedPaths?: Readonly<Record<string, TileJoinedCurve>>
     revenuePositions?: Readonly<Record<string, Point>>
     revenuePositionsByRotation?: Partial<Record<TileRotation, Readonly<Record<string, Point>>>>
     revenuePositionsByOrientation?: Partial<Record<HexOrientation, Readonly<Record<string, Point>>>>
@@ -346,7 +350,20 @@ export function createTileDrawing(
         }
     }
 
+    const orientPair = ([a, b]: readonly [Point, Point]): readonly [Point, Point] => [
+        orientPoint(a, angle),
+        orientPoint(b, angle)
+    ]
+
     function plainPath(path: TilePath, start: Point, end: Point): TileDrawnPath {
+        const joined = layout.joinedPaths?.[path.id]
+        if (joined) {
+            return createJoinedTilePath(path.id, start, end, {
+                first: orientPair(joined.first),
+                middle: orientPoint(joined.middle, angle),
+                second: orientPair(joined.second)
+            })
+        }
         const hint = layout.pathControls?.[path.id]
         if (!hint && laned(path)) {
             const reach = Math.hypot(end.x - start.x, end.y - start.y) * 0.45
@@ -359,7 +376,7 @@ export function createTileDrawing(
             return createEdgeTilePath(path.id, start, end)
         const handleLength = Math.hypot(end.x - start.x, end.y - start.y) * 0.45
         const controls: readonly [Point, Point] = hint
-            ? [orientPoint(hint[0], angle), orientPoint(hint[1], angle)]
+            ? orientPair(hint)
             : [
                   path.endpoints[0].kind === 'edge' ? inwardControl(start, handleLength) : start,
                   path.endpoints[1].kind === 'edge' ? inwardControl(end, handleLength) : end
