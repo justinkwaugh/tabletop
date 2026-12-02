@@ -1,5 +1,5 @@
 import type { Point } from '@tabletop/common'
-import { HexKind, MAP_HEXES } from '@tabletop/wabash-cannonball'
+import { HexKind, MAP_HEXES, type HexId } from '@tabletop/wabash-cannonball'
 import { HEX_RADIUS, hexCenter, hexCorners } from './boardGeometry.js'
 
 // The sea's hatch and the industrial cities' hatch are each one path of lines running down to the
@@ -63,5 +63,14 @@ export function industrialHatchPath(): string {
                 INDUSTRIAL_HATCH.spacing
             )
         )
+        .join('')
+}
+
+// The dim layer while the map offers picks: every land hex that is not a pick, as one path of
+// closed hexes, so one translucent fill covers them all. The sea is never in it.
+export function dimPath(picks: readonly HexId[]): string {
+    const picked = new Set(picks)
+    return MAP_HEXES.filter((hex) => !picked.has(hex.id))
+        .map((hex) => `M${hexCorners(hexCenter(hex)).map(pointText).join('L')}Z`)
         .join('')
 }

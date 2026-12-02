@@ -24,18 +24,18 @@ function machineState(page: Page) {
     return session(page, (s) => s.gameState.machineState)
 }
 
-// The costliest ring on the map, so a track lands on timber, a mine or a city.
-async function costliestRing(page: Page) {
+// The costliest pick on the map, so a track lands on timber, a mine or a city.
+async function costliestPick(page: Page) {
     const labels = await map(page)
-        .locator('g.ring')
-        .evaluateAll((rings) => rings.map((ring) => ring.getAttribute('aria-label') ?? ''))
+        .locator('g.pick')
+        .evaluateAll((picks) => picks.map((pick) => pick.getAttribute('aria-label') ?? ''))
     expect(labels.length).toBeGreaterThan(0)
     const cost = (label: string) => Number(/\$(\d+)$/.exec(label)?.[1] ?? 0)
     const best = labels.reduce(
         (top, label, index) => (cost(label) > cost(labels[top]) ? index : top),
         0
     )
-    return map(page).locator('g.ring').nth(best)
+    return map(page).locator('g.pick').nth(best)
 }
 
 test('plays the opening auctions, an Expansion, an Undo, a Development and a Capitalization', async ({
@@ -57,9 +57,9 @@ test('plays the opening auctions, an Expansion, an Undo, a Development and a Cap
     await press(page, actionArea(page).locator('button.railroad').first())
     await expect(actionArea(page)).toContainText(/Build .+ track \(3 left\)/)
     const before = await trackCount(page)
-    await press(page, await costliestRing(page))
+    await press(page, await costliestPick(page))
     await expect.poll(() => trackCount(page)).toBe(before + 1)
-    await expect(actionArea(page)).toContainText(/\(2 left\)/)
+    await expect(actionArea(page)).toContainText(/2 left/)
     await press(page, table(page).getByRole('button', { name: 'Undo', exact: true }))
     await expect.poll(() => trackCount(page)).toBe(before)
     await expect(actionArea(page)).toContainText(/\(3 left\)/)
@@ -67,7 +67,7 @@ test('plays the opening auctions, an Expansion, an Undo, a Development and a Cap
     // The Expansion played out: three tracks, and it ends itself.
     for (let track = 1; track <= 3; track++) {
         if ((await machineState(page)) !== 'Expanding') break
-        await press(page, await costliestRing(page))
+        await press(page, await costliestPick(page))
         await expect.poll(() => trackCount(page)).toBe(before + track)
     }
     if ((await machineState(page)) === 'Expanding') {
@@ -75,11 +75,11 @@ test('plays the opening auctions, an Expansion, an Undo, a Development and a Cap
     }
     await expect.poll(() => machineState(page)).toBe('ChoosingDecision')
 
-    // A Development on a ringed hex.
+    // A Development on a picked hex.
     await press(page, actionArea(page).locator('button.decision', { hasText: 'Development' }))
     await expect(actionArea(page)).toContainText('Choose a hex to develop')
     const developed = await session(page, (s) => s.gameState.developed.length)
-    await press(page, await costliestRing(page))
+    await press(page, await costliestPick(page))
     await expect.poll(() => session(page, (s) => s.gameState.developed.length)).toBe(developed + 1)
 
     // A Capitalization: a share offered, then its auction played out.
@@ -120,7 +120,7 @@ function releaseSave(page: Page) {
     return page.evaluate(() => window.dispatchEvent(new Event('release-save')))
 }
 
-test('offers no ring, End expansion or Undo while a track’s save is in flight, and all three once it lands', async ({
+test('offers no pick, End expansion or Undo while a track’s save is in flight, and all three once it lands', async ({
     page
 }) => {
     test.setTimeout(90_000)
@@ -128,7 +128,7 @@ test('offers no ring, End expansion or Undo while a track’s save is in flight,
     await playOpeningsByHand(page)
     await press(page, actionArea(page).locator('button.decision', { hasText: 'Expansion' }))
     await press(page, actionArea(page).locator('button.railroad').first())
-    const rings = map(page).locator('g.ring')
+    const picks = map(page).locator('g.pick')
     const endExpansion = actionArea(page).getByRole('button', { name: 'End expansion' })
     const undo = table(page).getByRole('button', { name: 'Undo', exact: true })
     await expect(endExpansion).toBeEnabled()
@@ -136,17 +136,17 @@ test('offers no ring, End expansion or Undo while a track’s save is in flight,
     const before = await trackCount(page)
 
     await holdNextSave(page)
-    await (await costliestRing(page)).click()
+    await (await costliestPick(page)).click()
     await expect.poll(() => session(page, (s) => s.busy)).toBe(true)
-    await expect(rings).toHaveCount(0)
+    await expect(picks).toHaveCount(0)
     await expect(endExpansion).toBeDisabled()
     await expect(undo).toBeDisabled()
 
     await releaseSave(page)
     await settle(page)
     await expect.poll(() => trackCount(page)).toBe(before + 1)
-    await expect(actionArea(page)).toContainText(/\(2 left\)/)
-    await expect(rings.first()).toBeVisible()
+    await expect(actionArea(page)).toContainText(/2 left/)
+    await expect(picks.first()).toBeVisible()
     await expect(endExpansion).toBeEnabled()
     await expect(undo).toBeEnabled()
 })

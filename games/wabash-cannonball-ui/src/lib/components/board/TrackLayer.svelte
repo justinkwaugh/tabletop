@@ -8,7 +8,7 @@
 
     const gameSession = getGameSession()
 
-    // The railroad cubes in each hex, under its value row, beneath the target rings.
+    // The railroad cubes in each hex, under its value row, beneath the picks' tags.
     const pieces = $derived(
         MAP_HEXES.map((hex) => {
             const railroadIds = hexCubes(gameSession.gameState, hex)

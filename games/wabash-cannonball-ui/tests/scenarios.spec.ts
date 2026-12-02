@@ -75,35 +75,54 @@ function commonestColour(page: Page, png: Buffer): Promise<string> {
     }, png.toString('base64'))
 }
 
-test('a development ring leaves the development mark in its hex its own colours', async ({
+// The colour drawn at a point of a hex's ground, clear of its coins, name, value row and cubes:
+// left of the value row, inside a city's cream centre. Read from a screenshot of that one pixel.
+async function groundColour(page: Page, hexId: string): Promise<string> {
+    const point = await map(page).evaluate((svg, id) => {
+        const hex = svg.querySelector(`.map-layer polygon[data-hex="${id}"]`)
+        if (!(svg instanceof SVGSVGElement) || !(hex instanceof SVGPolygonElement)) return null
+        const corners = [...hex.points]
+        const centre = {
+            x: corners.reduce((sum, corner) => sum + corner.x, 0) / corners.length,
+            y: corners.reduce((sum, corner) => sum + corner.y, 0) / corners.length
+        }
+        const box = svg.getBoundingClientRect()
+        const scale = box.width / svg.viewBox.baseVal.width
+        return { x: box.x + (centre.x - 23) * scale, y: box.y + (centre.y - 5) * scale }
+    }, hexId)
+    if (!point) throw Error(`No hex ${hexId}`)
+    const shot = await page.screenshot({ clip: { x: point.x, y: point.y, width: 1, height: 1 } })
+    return commonestColour(page, shot)
+}
+
+function channels(colour: string): number[] {
+    return [1, 3, 5].map((index) => Number.parseInt(colour.slice(index, index + 2), 16))
+}
+
+test('a development pick keeps its own colours, and a hex that is not a pick is dimmed beneath its marks', async ({
     page
 }) => {
     await openScenario(page, 'Shared city')
     await press(page, actionArea(page).locator('button.decision', { hasText: 'Development' }))
     await expect(actionArea(page)).toContainText('Choose a hex to develop')
-    const ring = await map(page).locator('g.ring').first().boundingBox()
-    expect(ring).not.toBeNull()
+    const picks = await session(page, (s) => s.picks)
+    // Two unnamed cities, one a pick and one not, each with its development mark.
+    const cities = await map(page)
+        .locator('.map-layer polygon[data-hex][fill="var(--wc-city)"]')
+        .evaluateAll((hexes) => hexes.map((hex) => hex.getAttribute('data-hex') ?? ''))
+    const picked = cities.find((hexId) => picks.includes(hexId))
+    const other = cities.find((hexId) => !picks.includes(hexId))
+    if (!picked || !other) throw Error('The scenario needs a city on each side')
+    expect(await groundColour(page, picked)).toBe('#f7f3e7')
+    const dimmed = channels(await groundColour(page, other))
+    for (const [index, cream] of channels('#f7f3e7').entries()) {
+        expect(cream - (dimmed[index] ?? 255)).toBeGreaterThan(40)
+    }
+    // Every development mark keeps its own panel fill: the layer lies beneath the marks.
     const marks = map(page).locator('.map-layer rect[data-mark="Development"]')
-    const index = await marks.evaluateAll(
-        (rects, box) =>
-            rects.findIndex((rect) => {
-                const { x, y, width, height } = rect.getBoundingClientRect()
-                const cx = x + width / 2
-                const cy = y + height / 2
-                return (
-                    !!box &&
-                    cx > box.x &&
-                    cx < box.x + box.width &&
-                    cy > box.y &&
-                    cy < box.y + box.height
-                )
-            }),
-        ring
-    )
-    expect(index).toBeGreaterThanOrEqual(0)
-    // The mark's panel fill, untinted by the ring.
-    const shot = await marks.nth(index).screenshot()
-    expect(await commonestColour(page, shot)).toBe('#ffffff')
+    for (const index of [0, (await marks.count()) - 1]) {
+        expect(await commonestColour(page, await marks.nth(index).screenshot())).toBe('#ffffff')
+    }
 })
 
 test('the first entry into Chicago shows its events above the Wabash auction', async ({ page }) => {

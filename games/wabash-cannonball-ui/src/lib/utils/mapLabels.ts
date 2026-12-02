@@ -80,7 +80,7 @@ export function valueRow(board: BoardState, hex: MapHex): ValueItem[] {
     }
 }
 
-// A development ring's tag: the money paid to a timber's railroad, or the income each railroad
+// A development pick's tag: the money paid to a timber's railroad, or the income each railroad
 // there gains.
 export function developTag(effects: readonly DevelopmentEffect[]): string {
     const [effect] = effects

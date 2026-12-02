@@ -131,6 +131,26 @@ export function tracks(page: Page) {
     return table(page).getByRole('region', { name: 'Tracks' })
 }
 
+// The zoom strip at the top of the map's frame, which the map keeps its drawing below.
+const ZOOM_STRIP = 44
+
+// The picks drawn whole inside the map's frame, under its zoom strip, by hex.
+export function picksInFrame(page: Page): Promise<string[]> {
+    return map(page).evaluate((svg, strip) => {
+        const frame = svg.closest('.board-frame')?.getBoundingClientRect()
+        if (!frame) return []
+        return [...svg.querySelectorAll('g.pick')].flatMap((pick) => {
+            const box = pick.getBoundingClientRect()
+            const inside =
+                box.left >= frame.left - 0.5 &&
+                box.right <= frame.right + 0.5 &&
+                box.top >= frame.top + strip - 0.5 &&
+                box.bottom <= frame.bottom + 0.5
+            return inside ? [pick.getAttribute('data-hex') ?? '?'] : []
+        })
+    }, ZOOM_STRIP)
+}
+
 // Waits until a finger could tap the target where it is: enabled, wholly on screen, the game
 // column scrolled to its rest at the end of the sideways scroller, and the target the element
 // found at its centre. Just after a press the page can find nothing but the document there for a

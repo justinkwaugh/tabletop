@@ -65,8 +65,8 @@ const MOST_RAILROADS = 5
 const START_CUBES_Y = 16
 
 // The small Wabash tag Fort Wayne carries until the Wabash opens: in the hex's right corner,
-// at the end of its value row (moved left to make room), where a ring's tag at the top never
-// covers it and a ring's line never reaches it.
+// at the end of its value row (moved left to make room), where a pick's tag at the top never
+// covers it.
 export const WABASH_TAG: Band & { size: number; rowShift: number } = {
     x: 16.6,
     y: -3.4,
@@ -76,12 +76,8 @@ export const WABASH_TAG: Band & { size: number; rowShift: number } = {
     rowShift: -2
 }
 
-// A target ring: gold dashes over an ink line, so it never reads as the map's gold coins, round
-// a pale gold fill that sits beneath the hex's coins, value row and cubes.
-export const RING = { inset: 3, casing: 4.2, dash: 2.4, dashes: '5 3', fillOpacity: 0.45 }
-
-// A target ring's tag: over the coins at the top of the hex.
-export const RING_TAG = { y: -19.5, height: 11, size: 9.5, padding: 8, glyph: 5.6 }
+// A pick's tag: over the coins at the top of the hex.
+export const PICK_TAG = { y: -19.5, height: 11, size: 9.5, padding: 8, glyph: 5.6 }
 
 // Text reach, estimated from its size: glyphs about 0.6 of it wide, ascenders 0.75 up and
 // descenders 0.2 down.
@@ -259,11 +255,11 @@ export function valueRowBand(items: readonly ValueItem[], y: number, x = 0): Ban
     ])
 }
 
-export function ringTagWidth(tag: string): number {
-    return RING_TAG.padding + RING_TAG.glyph * tag.length
+export function pickTagWidth(tag: string): number {
+    return PICK_TAG.padding + PICK_TAG.glyph * tag.length
 }
 
-export function ringTagBand(tag: string): Band {
-    const width = ringTagWidth(tag)
-    return { x: -width / 2, y: RING_TAG.y - RING_TAG.height / 2, width, height: RING_TAG.height }
+export function pickTagBand(tag: string): Band {
+    const width = pickTagWidth(tag)
+    return { x: -width / 2, y: PICK_TAG.y - PICK_TAG.height / 2, width, height: PICK_TAG.height }
 }

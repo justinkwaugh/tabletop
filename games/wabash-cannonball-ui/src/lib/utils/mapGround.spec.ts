@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { HexKind, MAP_HEXES } from '@tabletop/wabash-cannonball'
 import { HEX_RADIUS, hexCenter } from './boardGeometry.js'
-import { INDUSTRIAL_HATCH, hatchPath, industrialHatchPath } from './mapGround.js'
+import { INDUSTRIAL_HATCH, dimPath, hatchPath, industrialHatchPath } from './mapGround.js'
 
 type Segment = { from: [number, number]; to: [number, number] }
 
@@ -54,5 +54,43 @@ describe('hatch', () => {
                 )
             }
         }
+    })
+})
+
+describe('the dim layer', () => {
+    // Each closed hex of the path, by its centre.
+    function hexesIn(path: string): { x: number; y: number }[] {
+        return [...path.matchAll(/M([^Z]+)Z/g)].map((match) => {
+            const points = [...match[1].matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((point) => ({
+                x: Number(point[1]),
+                y: Number(point[2])
+            }))
+            expect(points).toHaveLength(6)
+            return {
+                x: points.reduce((sum, point) => sum + point.x, 0) / 6,
+                y: points.reduce((sum, point) => sum + point.y, 0) / 6
+            }
+        })
+    }
+
+    it('covers every land hex that is not a pick, each whole, and no pick', () => {
+        const picks = ['cleveland', 'c09r02']
+        const dimmed = hexesIn(dimPath(picks))
+        expect(dimmed).toHaveLength(MAP_HEXES.length - picks.length)
+        const near = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+            Math.hypot(a.x - b.x, a.y - b.y) < 0.2
+        for (const hex of MAP_HEXES) {
+            const covered = dimmed.some((centre) => near(centre, hexCenter(hex)))
+            expect(covered, hex.id).toBe(!picks.includes(hex.id))
+        }
+    })
+
+    it('is one path with no hex twice', () => {
+        const path = dimPath([])
+        const dimmed = hexesIn(path)
+        expect(dimmed).toHaveLength(MAP_HEXES.length)
+        expect(
+            new Set(dimmed.map((centre) => `${centre.x.toFixed(1)},${centre.y.toFixed(1)}`)).size
+        ).toBe(MAP_HEXES.length)
     })
 })

@@ -9,14 +9,13 @@ import {
 } from '@tabletop/wabash-cannonball'
 import { HEX_RADIUS } from './boardGeometry.js'
 import {
-    RING,
     START_LABELS,
     WABASH_TAG,
     coinBand,
     cubeBand,
     hexLayout,
     nameBand,
-    ringTagBand,
+    pickTagBand,
     valueRowBand,
     type Band
 } from './hexLayout.js'
@@ -41,9 +40,6 @@ const ROWS: ValueItem[][] = [
     [{ mark: ValueMark.Development }, { mark: ValueMark.Payment, value: 2 }],
     [{ mark: ValueMark.Development }]
 ]
-
-// Inside a target ring's line: the inner edge of its ink casing, as a hex's radius.
-const RING_INSIDE = HEX_RADIUS - RING.inset - RING.casing / Math.sqrt(3)
 
 // Inside a flat-top hex of the board's radius, centred on the origin.
 function inside(band: Band, radius = HEX_RADIUS): boolean {
@@ -229,10 +225,9 @@ describe('coins, names and values', () => {
 })
 
 describe('tags', () => {
-    it('fits Fort Wayne’s Wabash tag inside its hex and a ring’s line, clear of its coin, name, value row and cubes', () => {
+    it('fits Fort Wayne’s Wabash tag inside its hex, clear of its coin, name, value row and cubes', () => {
         const hex = mapHex(FORT_WAYNE)
         expect(inside(WABASH_TAG)).toBe(true)
-        expect(inside(WABASH_TAG, RING_INSIDE)).toBe(true)
         expect(overlaps(WABASH_TAG, coinBand(1))).toBe(false)
         for (const count of [0, ...counts()]) {
             const layout = hexLayout(hex, count, true)
@@ -257,10 +252,10 @@ describe('tags', () => {
         expect(() => hexLayout(mapHex(PITTSBURGH), 1, true)).toThrow()
     })
 
-    it('sets a ring’s tag over the coins, inside the hex, clear of every name, value, cube and Fort Wayne’s Wabash tag', () => {
+    it('sets a pick’s tag over the coins, inside the hex, clear of every name, value, cube and Fort Wayne’s Wabash tag', () => {
         // A build cost or a timber's payment ("$1", as at Fort Wayne), and an income.
         for (const tag of ['$1', '+$2']) {
-            const band = ringTagBand(tag)
+            const band = pickTagBand(tag)
             expect(inside(band), tag).toBe(true)
             expect(overlaps(band, coinBand(1)), tag).toBe(true)
             for (const hex of HEXES) {

@@ -27,6 +27,7 @@ import {
     startTable,
     type PlayedTable
 } from '$lib/testing/sessionHarness.js'
+import { PickStep } from '$lib/utils/pickFocus.js'
 import { LedgerMark, type WabashGameSession } from './session.svelte.js'
 
 afterEach(() => {
@@ -227,7 +228,7 @@ describe('developable hexes', () => {
         })
     }
 
-    it('rings every hex that may be developed, with what each railroad there gains', async () => {
+    it('offers every hex that may be developed as a pick, with what each railroad there gains', async () => {
         const table = withNycInAlbany()
         const session = await decisionSession(table)
         expect(session.developTargets).toEqual([])
@@ -245,7 +246,7 @@ describe('developable hexes', () => {
         })
     })
 
-    it('sends the Decision with the hex tapped, or with none, and nothing for an unringed hex', async () => {
+    it('sends the Decision with the hex tapped, or with none, and nothing for a hex not offered', async () => {
         const session = await decisionSession(withNycInAlbany())
         session.chooseDecision(Decision.Development)
         const apply = spyOnApply()
@@ -306,7 +307,7 @@ describe('buildable hexes', () => {
         expect(sent(apply)[1]).not.toHaveProperty('railroadId')
     })
 
-    it('rings each hex the building railroad may enter and pay for, with that track’s cost', async () => {
+    it('offers each hex the building railroad may enter and pay for, with that track’s cost', async () => {
         const table = expandingTable()
         const session = await openSessionOn(table)
         expect(session.expanding).toBe(true)
@@ -325,10 +326,10 @@ describe('buildable hexes', () => {
         expect(session.ledgerMarks.get(RailroadId.PA)).toBe(LedgerMark.Building)
     })
 
-    it('builds the hex tapped as its own action, ends the expansion, and refuses an unringed hex', async () => {
+    it('builds the hex tapped as its own action, ends the expansion, and refuses a hex not offered', async () => {
         const session = await openSessionOn(expandingTable())
         const [target] = session.buildTargets
-        assertExists(target, 'A hex is ringed')
+        assertExists(target, 'A hex is offered')
         const apply = spyOnApply()
         await session.buildTrack('chicago')
         await session.buildTrack(target.hexId)
@@ -359,10 +360,10 @@ describe('buildable hexes', () => {
 })
 
 describe('a save in flight', () => {
-    it('rings no hex and sends no End expansion until a track’s save lands, then rings the next', async () => {
+    it('offers no hex and sends no End expansion until a track’s save lands, then offers the next', async () => {
         const { session, release } = await openSessionHoldingSaves(expandingTable())
         const [target] = session.buildTargets
-        assertExists(target, 'A hex is ringed')
+        assertExists(target, 'A hex is offered')
         const saving = session.buildTrack(target.hexId)
         expect(session.busy).toBe(true)
         expect(session.canAct).toBe(false)
@@ -427,5 +428,44 @@ describe('a save in flight', () => {
         session.processingActions = false
         await session.undo()
         expect(session.stagedDecision).toBeUndefined()
+    })
+})
+
+describe('picks on the map', () => {
+    it('offers the build step’s hexes while a railroad builds, and keeps the step through a save in flight', async () => {
+        const { session, release } = await openSessionHoldingSaves(expandingTable())
+        expect(session.pickStep).toBe(PickStep.Build)
+        expect(session.picks).toEqual(session.buildTargets.map((target) => target.hexId))
+        expect(session.picks.length).toBeGreaterThan(0)
+        const [pick] = session.picks
+        assertExists(pick, 'A hex is offered')
+        const saving = session.buildTrack(pick)
+        expect(session.picks).toEqual([])
+        expect(session.pickStep).toBe(PickStep.Build)
+        release()
+        await saving
+    })
+
+    it('offers the development step’s hexes once Development is staged, and none before', async () => {
+        const table = edited(openedTable(), (state) => {
+            state.railroad(RailroadId.NYC).track.push('albany')
+        })
+        const session = await decisionSession(table)
+        expect(session.pickStep).toBeUndefined()
+        expect(session.picks).toEqual([])
+        session.chooseDecision(Decision.Development)
+        expect(session.pickStep).toBe(PickStep.Develop)
+        expect(session.picks).toEqual(session.developTargets.map((target) => target.hexId))
+        expect(session.picks.length).toBeGreaterThan(0)
+    })
+
+    it('keeps the build step while the session is busy, and names none in an auction', async () => {
+        const session = await openSessionOn(expandingTable())
+        expect(session.pickStep).toBe(PickStep.Build)
+        session.processingActions = true
+        expect(session.pickStep).toBe(PickStep.Build)
+        session.processingActions = false
+        const watcher = await openSessionOn(startTable(4))
+        expect(watcher.pickStep).toBeUndefined()
     })
 })

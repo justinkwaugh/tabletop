@@ -1,15 +1,15 @@
 <script lang="ts">
     import { mapHex, type HexId } from '@tabletop/wabash-cannonball'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { HEX_RADIUS, centredBaseline, hexCenter, hexPoints } from '$lib/utils/boardGeometry.js'
-    import { RING, RING_TAG, ringTagWidth } from '$lib/utils/hexLayout.js'
+    import { centredBaseline, hexCenter, hexPoints } from '$lib/utils/boardGeometry.js'
+    import { PICK_TAG, pickTagWidth } from '$lib/utils/hexLayout.js'
     import { buildTag, developTag } from '$lib/utils/mapLabels.js'
 
     const gameSession = getGameSession()
 
-    type Ring = { hexId: HexId; tag: string; choose: () => void }
+    type Pick = { hexId: HexId; tag: string; choose: () => void }
 
-    const rings: Ring[] = $derived([
+    const picks: Pick[] = $derived([
         ...gameSession.buildTargets.map((target) => ({
             hexId: target.hexId,
             tag: buildTag(target.cost),
@@ -27,50 +27,37 @@
         return `${hex.name ?? hex.kind} ${tag}`
     }
 
-    function onKey(event: KeyboardEvent, ring: Ring) {
+    function onKey(event: KeyboardEvent, pick: Pick) {
         if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault()
-            ring.choose()
+            pick.choose()
         }
     }
 </script>
 
+<!-- The picks: each whole hex takes the tap and carries its cost tag. A pick has no outline of
+     its own; the dim layer beneath (the map layer's) covers every land hex that is not a pick. -->
 <g class="target-layer">
-    {#each rings as ring (ring.hexId)}
-        {@const center = hexCenter(mapHex(ring.hexId))}
-        {@const points = hexPoints(center, HEX_RADIUS - RING.inset)}
-        {@const tagY = center.y + RING_TAG.y}
-        {@const tagWidth = ringTagWidth(ring.tag)}
+    {#each picks as pick (pick.hexId)}
+        {@const center = hexCenter(mapHex(pick.hexId))}
+        {@const tagY = center.y + PICK_TAG.y}
+        {@const tagWidth = pickTagWidth(pick.tag)}
         <g
-            class="ring"
+            class="pick"
             role="button"
             tabindex="0"
-            aria-label={label(ring.hexId, ring.tag)}
-            onclick={ring.choose}
-            onkeydown={(event) => onKey(event, ring)}
+            aria-label={label(pick.hexId, pick.tag)}
+            data-hex={pick.hexId}
+            onclick={pick.choose}
+            onkeydown={(event) => onKey(event, pick)}
         >
-            <!-- The pale gold fill is the map layer's, beneath the hex's marks; the whole hex
-                 still takes the tap. -->
-            <polygon
-                {points}
-                fill="none"
-                pointer-events="all"
-                stroke="var(--wc-ink)"
-                stroke-width={RING.casing}
-            ></polygon>
-            <polygon
-                class="dashes"
-                {points}
-                fill="none"
-                stroke="var(--wc-gold)"
-                stroke-width={RING.dash}
-                stroke-dasharray={RING.dashes}
+            <polygon class="hit" points={hexPoints(center)} fill="none" pointer-events="all"
             ></polygon>
             <rect
                 x={center.x - tagWidth / 2}
-                y={tagY - RING_TAG.height / 2}
+                y={tagY - PICK_TAG.height / 2}
                 width={tagWidth}
-                height={RING_TAG.height}
+                height={PICK_TAG.height}
                 rx="3"
                 fill="var(--wc-panel)"
                 stroke="var(--wc-ink)"
@@ -78,23 +65,25 @@
             ></rect>
             <text
                 x={center.x}
-                y={centredBaseline(tagY, RING_TAG.size)}
-                font-size={RING_TAG.size}
+                y={centredBaseline(tagY, PICK_TAG.size)}
+                font-size={PICK_TAG.size}
                 font-weight="800"
                 text-anchor="middle"
-                fill="var(--wc-ink)">{ring.tag}</text
+                fill="var(--wc-ink)">{pick.tag}</text
             >
         </g>
     {/each}
 </g>
 
 <style>
-    .ring {
+    .pick {
         cursor: pointer;
         outline: none;
     }
 
-    .ring:focus-visible .dashes {
-        stroke: var(--wc-panel);
+    /* Keyboard focus only: an ink edge round the focused pick. */
+    .pick:focus-visible .hit {
+        stroke: var(--wc-ink);
+        stroke-width: 2.5;
     }
 </style>

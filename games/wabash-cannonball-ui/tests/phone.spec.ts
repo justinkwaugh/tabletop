@@ -7,6 +7,7 @@ import {
     map,
     openChicagoTurn,
     openScenario,
+    picksInFrame,
     playOpeningsByHand,
     press,
     session,
@@ -23,41 +24,30 @@ async function expectOnScreen(page: Page, target: Locator) {
     await expectNoSidewaysScroll(page)
 }
 
-// The costliest ring the player can tap where it is: wholly inside the map's frame on screen.
+// The costliest pick the player can tap where it is: wholly inside the map's frame on screen.
 // Building on the costliest hex reaches timber, a mine or a city, which may then be developed.
-async function ringInView(page: Page): Promise<Locator> {
-    const frame = await table(page).locator('.board-frame').boundingBox()
-    const rings = await map(page).locator('g.ring').all()
-    let best: { ring: Locator; cost: number } | undefined
-    for (const ring of rings) {
-        const box = await ring.boundingBox()
+async function pickInView(page: Page): Promise<Locator> {
+    const inFrame = await picksInFrame(page)
+    let best: { pick: Locator; cost: number } | undefined
+    for (const hexId of inFrame) {
+        const pick = map(page).locator(`g.pick[data-hex="${hexId}"]`)
         const cost = Number(
-            /\$(\d+)$/.exec((await ring.getAttribute('aria-label')) ?? '')?.[1] ?? 0
+            /\$(\d+)$/.exec((await pick.getAttribute('aria-label')) ?? '')?.[1] ?? 0
         )
-        if (
-            frame &&
-            box &&
-            box.x >= frame.x &&
-            box.y >= frame.y &&
-            box.x + box.width <= frame.x + frame.width &&
-            box.y + box.height <= frame.y + frame.height &&
-            (!best || cost > best.cost)
-        ) {
-            best = { ring, cost }
-        }
+        if (!best || cost > best.cost) best = { pick, cost }
     }
-    if (!best) throw Error('No ring is in view on the map')
-    return best.ring
+    if (!best) throw Error('No pick is in view on the map')
+    return best.pick
 }
 
-// Taps the costliest ring in view once it and the panel's button are both on screen together, so
+// Taps the costliest pick in view once it and the panel's button are both on screen together, so
 // the tap needs no scroll: a tap scrolls its target into view, which would hide a map below the
 // fold.
-async function tapRing(page: Page, panelButton: Locator) {
-    const ring = await ringInView(page)
-    await expect(ring).toBeInViewport({ ratio: 1 })
+async function tapPick(page: Page, panelButton: Locator) {
+    const pick = await pickInView(page)
+    await expect(pick).toBeInViewport({ ratio: 1 })
     await expectOnScreen(page, panelButton)
-    await press(page, ring)
+    await press(page, pick)
 }
 
 async function chooseDecision(page: Page, name: string) {
@@ -94,7 +84,7 @@ test('a full turn of each Decision is playable at 390 × 844, every control on s
     await expectOnScreen(page, actionArea(page).getByRole('button', { name: /^Bid \$\d+$/ }))
     await playOpeningsByHand(page)
 
-    // Expansion: a railroad chosen, then rings tapped until the Expansion ends itself.
+    // Expansion: a railroad chosen, then picks tapped until the Expansion ends itself.
     await chooseDecision(page, 'Expansion')
     const railroad = actionArea(page).locator('button.railroad').first()
     await expectOnScreen(page, railroad)
@@ -102,7 +92,7 @@ test('a full turn of each Decision is playable at 390 × 844, every control on s
     const built = await count(page, 'track')
     for (let track = 0; track < 3; track++) {
         if (!(await session(page, (s) => s.expanding))) break
-        await tapRing(page, actionArea(page).getByRole('button', { name: 'End expansion' }))
+        await tapPick(page, actionArea(page).getByRole('button', { name: 'End expansion' }))
         expect(await count(page, 'track')).toBe(built + track + 1)
     }
     if (await session(page, (s) => s.expanding)) {
@@ -110,10 +100,10 @@ test('a full turn of each Decision is playable at 390 × 844, every control on s
     }
     await expect(actionArea(page)).toContainText('Choose a Decision')
 
-    // Development: a ring tapped on the map, with the panel still on screen.
+    // Development: a pick tapped on the map, with the panel still on screen.
     await chooseDecision(page, 'Development')
     const developed = await count(page, 'developed')
-    await tapRing(page, actionArea(page).getByRole('button', { name: 'Develop nothing' }))
+    await tapPick(page, actionArea(page).getByRole('button', { name: 'Develop nothing' }))
     expect(await count(page, 'developed')).toBe(developed + 1)
     await expect(actionArea(page)).toContainText('Choose a Decision')
 
@@ -242,6 +232,73 @@ async function expectTracksUnderMap(page: Page) {
     await expectNoSidewaysScroll(page)
 }
 
+// After the zoom: hexes at least 37 px wide on screen, and the group of picks nearest the frame's
+// centre whole inside the frame (the nearest one among them), each one tappable at its centre.
+async function expectNearestPicksTappable(page: Page) {
+    // A hex is 60 map units corner to corner, drawn at the map's scale.
+    await expect
+        .poll(() =>
+            map(page).evaluate((svg) =>
+                svg instanceof SVGSVGElement
+                    ? (60 * svg.getBoundingClientRect().width) / svg.viewBox.baseVal.width
+                    : 0
+            )
+        )
+        .toBeGreaterThanOrEqual(36.5)
+    const report = await map(page).evaluate((svg) => {
+        const frame = svg.closest('.board-frame')?.getBoundingClientRect()
+        if (!frame) return { nearestInFrame: false, inFrame: 0, untappable: ['no frame'] }
+        const centre = { x: frame.left + frame.width / 2, y: frame.top + 22 + frame.height / 2 }
+        const picks = [...svg.querySelectorAll('g.pick')].map((pick) => {
+            const box = pick.getBoundingClientRect()
+            const x = box.left + box.width / 2
+            const y = box.top + box.height / 2
+            const whole =
+                box.left >= frame.left - 0.5 &&
+                box.right <= frame.right + 0.5 &&
+                box.top >= frame.top + 43.5 &&
+                box.bottom <= frame.bottom + 0.5
+            const hit = document.elementFromPoint(x, y)
+            return {
+                label: pick.getAttribute('aria-label') ?? '?',
+                distance: Math.hypot(x - centre.x, y - centre.y),
+                whole,
+                tappable: hit !== null && pick.contains(hit)
+            }
+        })
+        const nearest = picks.toSorted((a, b) => a.distance - b.distance)[0]
+        const inFrame = picks.filter((pick) => pick.whole)
+        return {
+            nearestInFrame: nearest?.whole ?? false,
+            inFrame: inFrame.length,
+            untappable: inFrame.filter((pick) => !pick.tappable).map((pick) => pick.label)
+        }
+    })
+    expect(report.nearestInFrame).toBe(true)
+    expect(report.inFrame).toBeGreaterThan(1)
+    expect(report.untappable).toEqual([])
+}
+
+test('placing track zooms to the picks at 37 px a hex or more, each in view tappable at its centre, and End expansion returns the view', async ({
+    page
+}) => {
+    await openChicagoTurn(page)
+    // The map's place on screen, to the pixel.
+    const place = async () => {
+        const box = await map(page).boundingBox()
+        return box && [box.x, box.y, box.width, box.height].map(Math.round)
+    }
+    const before = await place()
+    await chooseDecision(page, 'Expansion')
+    await press(page, actionArea(page).locator('button.railroad').first())
+    await expectNearestPicksTappable(page)
+    const end = actionArea(page).getByRole('button', { name: 'End expansion' })
+    await expectOnScreen(page, end)
+    await press(page, end)
+    await expect(actionArea(page)).toContainText('Choose a Decision')
+    await expect.poll(place).toEqual(before)
+})
+
 test('the tracks block sits under the map at 390 px, at most 110 px tall', async ({ page }) => {
     await expectTracksUnderMap(page)
 })
@@ -263,41 +320,18 @@ test.describe('on a 375 px phone', () => {
         await playOpeningsByHand(page)
         await chooseDecision(page, 'Expansion')
         await press(page, actionArea(page).locator('button.railroad').first())
-        await tapRing(page, actionArea(page).getByRole('button', { name: 'End expansion' }))
+        await tapPick(page, actionArea(page).getByRole('button', { name: 'End expansion' }))
     })
 
-    test('a Development whose rings span the map shows every ring whole, each one tappable at its centre', async ({
+    test('a Development whose picks span the map shows the nearest group of them at 37 px a hex or more, each one tappable at its centre', async ({
         page
     }) => {
         await openScenario(page, 'Chicago and the wabash auction')
         await finishAuction(page)
         await chooseDecision(page, 'Development')
         await expect(actionArea(page)).toContainText('Choose a hex to develop')
-        const rings = map(page).locator('g.ring')
-        // The scenario's rings run from Chicago to the coast, wider than the frame at rest.
-        expect(await rings.count()).toBeGreaterThan(20)
-        await expect
-            .poll(() =>
-                rings.evaluateAll((all) => {
-                    const frame = document.querySelector('.board-frame')?.getBoundingClientRect()
-                    if (!frame) return ['no frame']
-                    return all.flatMap((ring) => {
-                        const box = ring.getBoundingClientRect()
-                        const x = box.x + box.width / 2
-                        const y = box.y + box.height / 2
-                        const hit = document.elementFromPoint(x, y)
-                        const whole =
-                            box.left >= frame.left &&
-                            box.right <= frame.right &&
-                            box.top >= frame.top &&
-                            box.bottom <= frame.bottom
-                        const onScreen = x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight
-                        return whole && onScreen && hit !== null && ring.contains(hit)
-                            ? []
-                            : [ring.getAttribute('aria-label') ?? '?']
-                    })
-                })
-            )
-            .toEqual([])
+        // The scenario's picks run from Chicago to the coast, wider than the frame at 37 px a hex.
+        expect(await session(page, (s) => s.picks.length)).toBeGreaterThan(20)
+        await expectNearestPicksTappable(page)
     })
 })

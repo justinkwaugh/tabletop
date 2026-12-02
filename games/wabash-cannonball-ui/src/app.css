@@ -29,8 +29,8 @@
 
 /* Wabash Cannonball's palette. Components name these tokens, never a raw colour. The scope plugin
    in postcss.config.js rewrites `:root` to the title root, `[data-game-ui="wabash-cannonball"]`.
-   Gold marks anything selectable; on the map a ring's gold dashes run over an ink line, so the
-   gold coins never read as selectable. The development cube's purple is kept apart from every
+   Gold marks a selectable card; on the map, while there are picks, every land hex but the picks
+   lies under one flat translucent dim layer. The development cube's purple is kept apart from every
    seat colour, and the purple seat is drawn lilac. */
 :root {
     --wc-ink: #1f2a36;
@@ -89,6 +89,8 @@
     --wc-coin: #e2b33c;
     --wc-value-edge: #5c574d;
     --wc-timber-pay: #a68308;
+    /* The dim layer over every land hex that is not a pick: translucent, so one fill carries it. */
+    --wc-dim: #2a272240;
 }
 
 @source "../node_modules/flowbite-svelte/dist";

@@ -5,7 +5,6 @@
         HexKind,
         MAP_HEXES,
         RailroadId,
-        mapHex,
         startCityRailroad,
         type MapHex
     } from '@tabletop/wabash-cannonball'
@@ -13,7 +12,6 @@
     import { HEX_RADIUS, centredBaseline, hexCenter, hexPoints } from '$lib/utils/boardGeometry.js'
     import {
         COIN,
-        RING,
         START_LABELS,
         WABASH_TAG,
         coinCentres,
@@ -21,7 +19,7 @@
         squeezed,
         valueRowLayout
     } from '$lib/utils/hexLayout.js'
-    import { INDUSTRIAL_HATCH, industrialHatchPath } from '$lib/utils/mapGround.js'
+    import { INDUSTRIAL_HATCH, dimPath, industrialHatchPath } from '$lib/utils/mapGround.js'
     import { coinCount, hexCubes, valueRow } from '$lib/utils/mapLabels.js'
     import { RAILROAD_STYLE } from '$lib/utils/railroadStyle.js'
     import ValueCube from './ValueCube.svelte'
@@ -113,14 +111,10 @@
         })
     )
 
-    // Each target ring's pale gold fill, beneath the hex's coins, value row and railroad cubes so
-    // they keep their own colours; the ring's outline and tag are the target layer's.
-    const ringFills = $derived(
-        [...gameSession.buildTargets, ...gameSession.developTargets].map((target) => ({
-            hexId: target.hexId,
-            points: hexPoints(hexCenter(mapHex(target.hexId)), HEX_RADIUS - RING.inset)
-        }))
-    )
+    // While the map offers picks, one flat translucent layer over every land hex that is not a
+    // pick, above the ground and beneath every hex's coins, value row and railroad cubes, so the
+    // picks keep their own colours. Its fill carries the alpha: no opacity or filter.
+    const dim = $derived(gameSession.picks.length > 0 ? dimPath(gameSession.picks) : undefined)
 </script>
 
 <g class="map-layer">
@@ -132,6 +126,7 @@
             stroke-width={look.outer.width}
             role={hex.name ? 'img' : undefined}
             aria-label={hex.name}
+            data-hex={hex.id}
         ></polygon>
         {#if look.centre}
             <polygon
@@ -148,10 +143,9 @@
         stroke="var(--wc-industrial-hatch)"
         stroke-width={INDUSTRIAL_HATCH.width}
     ></path>
-    {#each ringFills as fill (fill.hexId)}
-        <polygon points={fill.points} fill="var(--wc-gold-fill)" fill-opacity={RING.fillOpacity}
-        ></polygon>
-    {/each}
+    {#if dim}
+        <path class="dim" d={dim} fill="var(--wc-dim)" aria-hidden="true"></path>
+    {/if}
     {#each marks as mark (mark.hex.id)}
         {@const center = mark.center}
         {#each mark.coins as x, index (index)}

@@ -32,6 +32,7 @@ import {
     type WabashGameState
 } from '@tabletop/wabash-cannonball'
 import type { BidRange } from '$lib/utils/bidding.js'
+import { PickStep } from '$lib/utils/pickFocus.js'
 import { TurnStageOrder, stageDecision, type TurnSelection } from './selection.js'
 
 type SessionOptions = ConstructorParameters<
@@ -252,6 +253,20 @@ export class WabashGameSession extends GameSession<WabashGameState, HydratedWaba
             cost: buildCost(this.gameState, railroadId, hexId)
         }))
     })
+
+    // The map step the acting player is in, building track or developing a hex, kept through a
+    // save in flight; and the hexes they may pick in it now, none while a save is in flight.
+    pickStep: PickStep | undefined = $derived(
+        this.expanding
+            ? PickStep.Build
+            : this.stagedDecision === Decision.Development
+              ? PickStep.Develop
+              : undefined
+    )
+
+    picks: HexId[] = $derived(
+        [...this.buildTargets, ...this.developTargets].map((target) => target.hexId)
+    )
 
     async buildTrack(hexId: HexId) {
         if (this.buildTargets.some((target) => target.hexId === hexId)) {

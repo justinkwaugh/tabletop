@@ -21,7 +21,17 @@
     import RailroadsPanel from './RailroadsPanel.svelte'
     import TracksStrip from './TracksStrip.svelte'
     import { wideTable } from '$lib/utils/tableLayout.svelte.js'
-    import { fitsInView, targetsRect } from '$lib/utils/targetFocus.js'
+    import { BOARD_WIDTH } from '$lib/utils/boardGeometry.js'
+    import {
+        BOARD_VIEW,
+        PickZoom,
+        pickFocus,
+        picksInView,
+        restingScale,
+        restsAtCover,
+        type BoardRect,
+        type ViewSize
+    } from '$lib/utils/pickFocus.js'
 
     let { gameSession }: { gameSession: GameSession<WabashGameState, HydratedWabashGameState> } =
         $props()
@@ -32,37 +42,78 @@
     setGameSession(session)
 
     // The zoom and full-screen controls sit in a strip above the map, clear of its drawing.
-    const CONTROLS_INSET = 44
+    const CONTROLS_INSET = BOARD_VIEW.insetTop
 
     let wrapper = $state<ScalingWrapper>()
 
-    // The room kept between the rings and the frame's edges when the map brings them into view.
-    const REVEAL_MARGIN = 10
+    // The part of the frame the map shows, under the zoom strip.
+    function viewOf(frame: HTMLElement): ViewSize {
+        return { width: frame.clientWidth, height: frame.clientHeight - CONTROLS_INSET }
+    }
 
-    // When rings appear, the map pans the least it can to show them all: on a phone it rests at a
-    // cover fit that can leave them off screen. Nothing moves if they are already in view. When
-    // they span more than the frame shows at the current scale, it zooms out just enough to show
-    // them all, never below the fit of the whole map. Full screen shows more than the frame, so
-    // there the focus may keep the scale and only centre them.
-    const revealTargets: Attachment<HTMLElement> = (frame) => {
-        const rect = targetsRect(
-            [...session.buildTargets, ...session.developTargets].map((target) => target.hexId)
-        )
-        const view = wrapper
-        if (rect && view) {
-            untrack(() => {
-                const scale = view.viewScale()
-                const shown = {
-                    width: frame.clientWidth,
-                    height: frame.clientHeight - CONTROLS_INSET
-                }
-                if (fitsInView(rect, scale, shown, REVEAL_MARGIN)) {
-                    view.revealRect(rect, { padding: REVEAL_MARGIN })
-                } else {
-                    view.focusRect(rect, { maxScale: scale, padding: REVEAL_MARGIN })
-                }
-            })
+    // The part of the board the frame shows now, in map units, read from where the map is drawn.
+    function shownOf(frame: HTMLElement): BoardRect | undefined {
+        const board = frame.querySelector('svg.board')?.getBoundingClientRect()
+        if (!board || board.width === 0) {
+            return undefined
         }
+        const view = frame.getBoundingClientRect()
+        const scale = board.width / BOARD_WIDTH
+        return {
+            x: (view.left - board.left) / scale,
+            y: (view.top + CONTROLS_INSET - board.top) / scale,
+            width: view.width / scale,
+            height: (view.height - CONTROLS_INSET) / scale
+        }
+    }
+
+    const pickZoom = new PickZoom()
+    let restoreView: (() => void) | undefined
+
+    // How to return to the view as it is now: a desktop frame at rest on the whole map rests
+    // again (it may have changed size by then); any other view is put back as it was.
+    function rememberView(view: ScalingWrapper, size: ViewSize): () => void {
+        const atRest =
+            !restsAtCover(size) && Math.abs(view.viewScale() - restingScale(size)) < 0.005
+        return atRest ? () => view.fitToContent() : view.captureView()
+    }
+
+    // The map follows a step's picks (building track, developing a hex): it zooms to the first
+    // ones, keeps later ones in view, stops following after a manual pan or zoom, and returns to
+    // the view from before the first zoom when the step ends (pickFocus.ts has the rule).
+    const followPicks: Attachment<HTMLElement> = (frame) => {
+        const step = session.pickStep
+        const picks = session.picks
+        const view = wrapper
+        if (!view) {
+            return
+        }
+        untrack(() => {
+            const move = pickZoom.follow({ step, picks })
+            if (!move) {
+                return
+            }
+            if (move.kind === 'restore') {
+                restoreView?.()
+                restoreView = undefined
+                return
+            }
+            const size = viewOf(frame)
+            const shown = shownOf(frame)
+            if (!shown) {
+                return
+            }
+            if (move.kind === 'fit' && move.remember) {
+                restoreView = rememberView(view, size)
+            }
+            if (move.kind === 'keep-in-view' && picksInView(move.picks, shown)) {
+                return
+            }
+            const focus = pickFocus(move.picks, size, shown)
+            if (focus) {
+                view.focusRect(focus.rect, { maxScale: focus.maxScale, padding: 0 })
+            }
+        })
     }
 </script>
 
@@ -119,17 +170,18 @@
                             <TracksStrip />
                         {/if}
                     </div>
-                    <div class="board-frame" {@attach revealTargets}>
+                    <div class="board-frame" {@attach followPicks}>
                         <ScalingWrapper
                             bind:this={wrapper}
                             justify="center"
                             controls="top-left"
                             insetTop={CONTROLS_INSET}
-                            maxScale={3}
-                            maxFitScale={1.5}
-                            coverBelowScale={0.6}
+                            maxScale={BOARD_VIEW.maxScale}
+                            maxFitScale={BOARD_VIEW.maxFitScale}
+                            coverBelowScale={BOARD_VIEW.coverBelowScale}
                             renderAtViewScale
                             expandable
+                            onManualViewChange={() => pickZoom.moveByHand()}
                         >
                             <Board />
                         </ScalingWrapper>
