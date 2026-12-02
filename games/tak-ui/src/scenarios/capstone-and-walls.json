@@ -1,0 +1,155 @@
+{
+ "game": {
+  "id": "scenario-capstone-and-walls",
+  "isPublic": false,
+  "status": "started",
+  "typeId": "tak",
+  "deleted": false,
+  "name": "Capstone and walls",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "player-1",
+    "name": "Alice",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "player-2",
+    "name": "Bob",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {
+   "size": "5",
+   "komi": "2",
+   "whitePlayer": "Random"
+  },
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 1528368830,
+  "activePlayerIds": [
+   "player-1"
+  ],
+  "createdAt": "2026-12-02T20:03:30.384Z",
+  "storage": "remote",
+  "category": "standard",
+  "startedAt": "2026-12-02T20:03:30.384Z"
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "L89DxjG1LUCx1R-smYDEQ",
+  "gameId": "scenario-capstone-and-walls",
+  "seed": 1528368830,
+  "prng": {
+   "seed": 1528368830,
+   "invocations": 1
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "ac41b1c866205797787ddcd59970b93a4de5aa6de3cdb937fac38e63577ad942",
+   "invocations": 0
+  },
+  "masterSeed": "aa2b0812e3d64698fbb050ca6ed4bc90",
+  "activePlayerIds": [
+   "player-1"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 0,
+  "actionChecksum": 0,
+  "players": [
+   {
+    "playerId": "player-1",
+    "color": "white"
+   },
+   {
+    "playerId": "player-2",
+    "color": "black"
+   }
+  ],
+  "machineState": "TakingTurn",
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "player-1",
+     "start": 0
+    }
+   ],
+   "turnOrder": [
+    "player-1",
+    "player-2"
+   ],
+   "turnCounts": {
+    "player-1": 0,
+    "player-2": 0
+   },
+   "seriesKeeps": "latest"
+  },
+  "board": {
+   "size": 5,
+   "stacks": [
+    {
+     "coords": {
+      "col": 2,
+      "row": 2
+     },
+     "pieces": [
+      22,
+      23,
+      21
+     ]
+    },
+    {
+     "coords": {
+      "col": 3,
+      "row": 2
+     },
+     "pieces": [
+      24
+     ],
+     "wall": true
+    },
+    {
+     "coords": {
+      "col": 1,
+      "row": 2
+     },
+     "pieces": [
+      0
+     ],
+     "wall": true
+    },
+    {
+     "coords": {
+      "col": 2,
+      "row": 3
+     },
+     "pieces": [
+      25
+     ]
+    },
+    {
+     "coords": {
+      "col": 2,
+      "row": 1
+     },
+     "pieces": [
+      1
+     ]
+    },
+    {
+     "coords": {
+      "col": 0,
+      "row": 4
+     },
+     "pieces": [
+      26
+     ]
+    }
+   ]
+  }
+ },
+ "actions": []
+}

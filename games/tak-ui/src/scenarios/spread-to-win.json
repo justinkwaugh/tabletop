@@ -1,0 +1,165 @@
+{
+ "game": {
+  "id": "scenario-spread-to-win",
+  "isPublic": false,
+  "status": "started",
+  "typeId": "tak",
+  "deleted": false,
+  "name": "Spread to win",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "player-1",
+    "name": "Alice",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "player-2",
+    "name": "Bob",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {
+   "size": "5",
+   "komi": "2",
+   "whitePlayer": "Random"
+  },
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 696176100,
+  "activePlayerIds": [
+   "player-1"
+  ],
+  "createdAt": "2026-12-02T20:03:30.385Z",
+  "storage": "remote",
+  "category": "standard",
+  "startedAt": "2026-12-02T20:03:30.385Z"
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "bukIj3KJTlaD5TlQ0yTw6",
+  "gameId": "scenario-spread-to-win",
+  "seed": 696176100,
+  "prng": {
+   "seed": 696176100,
+   "invocations": 1
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "dff32013696270a79c2d467c8ffc4d31fe9abca8abc9a1ab80b92c3d33598b20",
+   "invocations": 0
+  },
+  "masterSeed": "9711484527ecf91ab9614ba269cd59bf",
+  "activePlayerIds": [
+   "player-1"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 0,
+  "actionChecksum": 0,
+  "players": [
+   {
+    "playerId": "player-1",
+    "color": "white"
+   },
+   {
+    "playerId": "player-2",
+    "color": "black"
+   }
+  ],
+  "machineState": "TakingTurn",
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "player-1",
+     "start": 0
+    }
+   ],
+   "turnOrder": [
+    "player-1",
+    "player-2"
+   ],
+   "turnCounts": {
+    "player-1": 0,
+    "player-2": 0
+   },
+   "seriesKeeps": "latest"
+  },
+  "board": {
+   "size": 5,
+   "stacks": [
+    {
+     "coords": {
+      "col": 0,
+      "row": 2
+     },
+     "pieces": [
+      22,
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "coords": {
+      "col": 1,
+      "row": 2
+     },
+     "pieces": [
+      23
+     ]
+    },
+    {
+     "coords": {
+      "col": 2,
+      "row": 2
+     },
+     "pieces": [
+      24
+     ]
+    },
+    {
+     "coords": {
+      "col": 3,
+      "row": 2
+     },
+     "pieces": [
+      25
+     ]
+    },
+    {
+     "coords": {
+      "col": 4,
+      "row": 2
+     },
+     "pieces": [
+      26
+     ]
+    },
+    {
+     "coords": {
+      "col": 0,
+      "row": 0
+     },
+     "pieces": [
+      5
+     ]
+    },
+    {
+     "coords": {
+      "col": 4,
+      "row": 4
+     },
+     "pieces": [
+      27
+     ]
+    }
+   ]
+  }
+ },
+ "actions": []
+}

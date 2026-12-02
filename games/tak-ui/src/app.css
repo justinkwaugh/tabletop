@@ -1,0 +1,68 @@
+@import 'tailwindcss';
+@plugin 'flowbite/plugin';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --color-primary-50: #fff5f2;
+    --color-primary-100: #fff1ee;
+    --color-primary-200: #ffe4de;
+    --color-primary-300: #ffd5cc;
+    --color-primary-400: #ffbcad;
+    --color-primary-500: #fe795d;
+    --color-primary-600: #ef562f;
+    --color-primary-700: #eb4f27;
+    --color-primary-800: #cc4522;
+    --color-primary-900: #a5371b;
+
+    --color-secondary-50: #f0f9ff;
+    --color-secondary-100: #e0f2fe;
+    --color-secondary-200: #bae6fd;
+    --color-secondary-300: #7dd3fc;
+    --color-secondary-400: #38bdf8;
+    --color-secondary-500: #0ea5e9;
+    --color-secondary-600: #0284c7;
+    --color-secondary-700: #0369a1;
+    --color-secondary-800: #075985;
+    --color-secondary-900: #0c4a6e;
+}
+
+@source "../node_modules/flowbite-svelte/dist";
+@source "../node_modules/flowbite-svelte-icons/dist";
+@source "../../../libs/frontend-components/src/**/*.{html,js,svelte,ts}";
+@source "./**/*.{html,js,svelte,ts}";
+
+@layer base {
+    /* disable chrome cancel button */
+    input[type='search']::-webkit-search-cancel-button {
+        display: none;
+    }
+}
+
+:root {
+    /* A pale linen table, so the cherry board and both woods stand out. */
+    --tak-table-glow: #f4efe6;
+    --tak-table: #e8e0d2;
+    --tak-table-deep: #d6cab6;
+    /* Cards and controls in warm white, lifted by a soft shadow. */
+    --tak-panel: #f7f2ea;
+    --tak-panel-edge: rgb(70 45 25 / 0.16);
+    --tak-panel-shadow: 0 2px 8px rgb(70 45 25 / 0.18);
+    --tak-panel-hover: color-mix(in srgb, var(--tak-panel), #3a2410 7%);
+    /* The ring round a toggle that is on. */
+    --tak-toggle-on: #0a8fb0;
+    --tak-panel-inset: color-mix(in srgb, var(--tak-panel), #ffffff 45%);
+    --tak-panel-rule: color-mix(in srgb, var(--tak-panel), #3a2410 20%);
+    --tak-label: #4a3626;
+    --tak-ink: #22170f;
+    --tak-ink-quiet: #6b5a48;
+    --tak-control-off: color-mix(in srgb, var(--tak-panel), #3a2410 30%);
+    /* Text standing straight on the table. */
+    --tak-table-ink: #2c1f15;
+    --tak-table-ink-quiet: #6b5a48;
+    --tak-target: #e08a00;
+    /* Marks on the board, drawn over a dark band so they read on every wood. */
+    --tak-mark: #5ef0ff;
+    /* The winning road. */
+    --tak-road: #ffd25e;
+}
