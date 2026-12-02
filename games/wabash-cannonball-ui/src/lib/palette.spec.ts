@@ -49,6 +49,9 @@ function rawColours(source: string): string[] {
 
 const tokens = declaredTokens()
 
+// The palette's colours: every token but the two font stacks.
+const colourTokens = [...tokens].filter(([, value]) => value.startsWith('#'))
+
 function token(name: string): string {
     const value = tokens.get(name)
     if (value === undefined) {
@@ -70,7 +73,7 @@ function isInk(name: string): boolean {
 // Every colour the table draws that belongs to no player, read from the declared palette: the
 // railroads, the development cube, gold, the tan markers, the board's fills and figures, and
 // the panels, lines and greys.
-const nonPlayerMarks: NamedColour[] = [...tokens]
+const nonPlayerMarks: NamedColour[] = colourTokens
     .filter(([name]) => !isInk(name))
     .map(([name, value]) => ({ name, value }))
 
@@ -119,13 +122,65 @@ describe('palette', () => {
         expect(unknown).toEqual([])
     })
 
-    it('draws PA red, B&O blue, NYC green, C&O lemon yellow and the Wabash black, apart from each other', () => {
+    it('declares every token as a colour but the two font stacks and the certificate frame', () => {
+        expect(
+            [...tokens].filter(([, value]) => !value.startsWith('#')).map(([name]) => name)
+        ).toEqual(['wc-font-display', 'wc-font-text', 'wc-certificate'])
+        expect(token('wc-certificate').match(/var\(--wc-[a-z]+\)/g)).toEqual([
+            'var(--wc-panel)',
+            'var(--wc-rule)',
+            'var(--wc-panel)',
+            'var(--wc-rule)',
+            'var(--wc-gold)'
+        ])
+    })
+
+    it('dresses the table as a stock certificate: bank-note green, cream panels, dark green ink, gold rules', () => {
+        const names = [
+            'wc-table',
+            'wc-table-hatch',
+            'wc-panel',
+            'wc-pill',
+            'wc-ink',
+            'wc-ink-soft',
+            'wc-muted',
+            'wc-line',
+            'wc-rule',
+            'wc-gold',
+            'wc-gold-fill',
+            'wc-tan',
+            'wc-stamp',
+            'wc-wave',
+            'wc-on-table',
+            'wc-board-frame'
+        ]
+        expect(names.map(token)).toEqual([
+            '#1f3b2e',
+            '#274235',
+            '#f4ecd6',
+            '#ebe2c6',
+            '#1d2a22',
+            '#2f3d33',
+            '#5d6b5f',
+            '#b9b08f',
+            '#2f5d46',
+            '#c09a3e',
+            '#f3e6bf',
+            '#c09a3e',
+            '#8f2626',
+            '#d9c27a',
+            '#efe2b8',
+            '#e9dfc2'
+        ])
+    })
+
+    it('draws the railroads in engraving inks: PA red, B&O blue, NYC green, C&O gold and the Wabash black, apart from each other', () => {
         expect(railroadColours.map((colour) => colour.value)).toEqual([
-            '#c62828',
-            '#1f4fa8',
-            '#2e7d32',
-            '#f5d30f',
-            '#1b1b1b'
+            '#9b2a24',
+            '#233f73',
+            '#2d5a35',
+            '#c9a227',
+            '#1d1d1d'
         ])
         expect(closePairs(MinColourDifference, railroadColours)).toEqual([])
     })
@@ -158,22 +213,22 @@ describe('palette', () => {
             'wc-development'
         ]
         expect(names.map(token)).toEqual([
-            '#f7f3e7',
-            '#b5ab95',
-            '#f8f4ea',
-            '#d5dcbc',
-            '#e0c9b2',
-            '#c4c6c6',
-            '#a3a7a7',
-            '#a9c0c4',
+            '#f4ecd6',
+            '#b9ac88',
+            '#efe5c8',
+            '#cfd6b4',
+            '#e2cfae',
+            '#d6d0bd',
+            '#9c9478',
+            '#b9c9c0',
             '#8e9797',
-            '#c9b9a0',
-            '#b19b84',
-            '#c4d3d6',
-            '#aec1c5',
-            '#9ca5a9',
+            '#cdb995',
+            '#b39e7d',
+            '#c7d3c4',
+            '#b3c2b0',
+            '#6f7f6a',
             '#e2b33c',
-            '#5c574d',
+            '#3e4a3f',
             '#a68308',
             '#7a1fa2'
         ])
@@ -189,7 +244,8 @@ describe('palette', () => {
 
     it('compares the seats with every declared token but the text inks', () => {
         const compared = nonPlayerMarks.map((mark) => mark.name)
-        expect(compared).toHaveLength(tokens.size - 5)
+        // Six inks: wc-ink, wc-ink-soft and the four wc-on-* (railroad, C&O, development, table).
+        expect(compared).toHaveLength(colourTokens.length - 6)
         expect(compared).toEqual(
             expect.arrayContaining([
                 'wc-city',

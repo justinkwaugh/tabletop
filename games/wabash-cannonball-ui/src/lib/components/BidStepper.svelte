@@ -74,8 +74,8 @@
     button,
     .value {
         min-height: 38px;
-        border: 1.5px solid var(--wc-ink);
-        border-radius: 8px;
+        border: 1.5px solid var(--wc-rule);
+        border-radius: 2px;
         background: var(--wc-panel);
         color: var(--wc-ink);
         font-weight: 700;
@@ -95,6 +95,7 @@
         display: inline-flex;
         align-items: center;
         padding: 0 8px;
+        font-family: var(--wc-font-display);
         font-size: 16px;
     }
 
@@ -119,7 +120,7 @@
 
     .primary {
         padding: 0 16px;
-        border-color: var(--wc-ink);
+        border-color: var(--wc-rule);
         background: var(--wc-ink);
         color: var(--wc-panel);
     }

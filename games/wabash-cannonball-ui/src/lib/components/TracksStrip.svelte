@@ -108,10 +108,12 @@
 {/if}
 
 <style>
+    /* A certificate frame round each panel and the phone's block. */
     .tracks {
-        border: 1px solid var(--wc-line);
-        border-radius: 6px;
+        border: 1px solid var(--wc-rule);
+        border-radius: 2px;
         background: var(--wc-panel);
+        box-shadow: var(--wc-certificate);
         color: var(--wc-ink-soft);
         font-size: 12px;
         line-height: 16px;

@@ -28,9 +28,11 @@
 </div>
 
 <style>
+    /* Room round each ticket for its certificate frame, which is drawn outside it. */
     .players {
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 12px;
+        padding: 6px;
     }
 </style>

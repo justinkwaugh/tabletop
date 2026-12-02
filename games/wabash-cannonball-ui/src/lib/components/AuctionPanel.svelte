@@ -7,6 +7,7 @@
     import { wideTable } from '$lib/utils/tableLayout.svelte.js'
     import BidStepper from './BidStepper.svelte'
     import RailroadBadge from './RailroadBadge.svelte'
+    import ShareCertificate from './ShareCertificate.svelte'
 
     let { auction }: { auction: AuctionView } = $props()
 
@@ -40,6 +41,10 @@
 </script>
 
 <div class="auction">
+    <!-- The share on the block, drawn: decorative, since the band names the railroad. -->
+    <div class="certificate-holder" aria-hidden="true">
+        <ShareCertificate railroadId={auction.railroadId} />
+    </div>
     <div class="band" style:background={style.fill} style:color={style.text}>
         <b class="railroad">{style.short}</b>
         <span class="kicker">{terms}</span>
@@ -103,6 +108,22 @@
 </div>
 
 <style>
+    /* The share certificate at the box's left, tilted, the band and the bids to its right. */
+    .auction {
+        position: relative;
+        padding-left: 112px;
+    }
+
+    .certificate-holder {
+        position: absolute;
+        top: 50%;
+        left: 4px;
+        width: 100px;
+        height: 67px;
+        transform: translateY(-50%) rotate(-2deg);
+        box-shadow: 1px 2px 3px var(--wc-shadow);
+    }
+
     /* The band in the railroad's colour: the railroad, the auction's kind and terms, the high bid. */
     .band {
         display: flex;
@@ -113,8 +134,10 @@
     }
 
     .railroad {
-        font-size: 16px;
-        font-weight: 800;
+        font-family: var(--wc-font-display);
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
     }
 
     .kicker {
@@ -136,6 +159,7 @@
     }
 
     .high b {
+        font-family: var(--wc-font-display);
         font-size: 14px;
     }
 
@@ -185,12 +209,13 @@
         width: 24px;
         height: 24px;
         border-radius: 50%;
+        font-family: var(--wc-font-display);
         font-size: 12px;
-        font-weight: 800;
+        font-weight: 700;
     }
 
     .passed .token {
-        background: var(--wc-disabled);
+        background: var(--wc-muted);
         color: var(--wc-panel);
     }
 
@@ -199,20 +224,22 @@
         min-width: 0;
         overflow: hidden;
         font-size: 13px;
-        font-weight: 600;
+        font-weight: 700;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
 
     .bid {
         flex: none;
+        font-family: var(--wc-font-display);
         font-size: 14px;
-        font-weight: 800;
+        font-weight: 700;
     }
 
     .passed .bid {
+        font-family: var(--wc-font-text);
         font-size: 12px;
-        font-weight: 600;
+        font-weight: 400;
     }
 
     .controls {
@@ -226,8 +253,8 @@
     .pass {
         min-height: 38px;
         padding: 0 16px;
-        border: 1.5px solid var(--wc-ink);
-        border-radius: 8px;
+        border: 1.5px solid var(--wc-rule);
+        border-radius: 2px;
         background: var(--wc-panel);
         color: var(--wc-ink);
         font-weight: 700;
@@ -235,26 +262,46 @@
 
     /* While a save is in flight. */
     .pass:disabled {
+        border-color: var(--wc-line);
         color: var(--wc-disabled);
         cursor: default;
     }
 
-    /* Phones: the tokens two by two, then the controls on one row. */
+    /* Phones: the band across the top; the certificate at the left of the tokens, two by two;
+       then the controls on one row under both. */
     @media (max-width: 639px) {
+        .auction {
+            display: grid;
+            grid-template-columns: 4px 100px minmax(0, 1fr);
+            padding-left: 0;
+        }
+
         .band {
+            grid-column: 1 / -1;
             padding: 6px 10px;
         }
 
+        .certificate-holder {
+            position: static;
+            grid-row: 2;
+            grid-column: 2;
+            align-self: center;
+            margin: 6px 0;
+            transform: rotate(-2deg);
+        }
+
         .row {
-            flex-direction: column;
-            align-items: stretch;
-            padding: 8px;
+            display: contents;
         }
 
         .tokens {
             display: grid;
+            grid-row: 2;
+            grid-column: 3;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 4px;
+            align-content: center;
+            padding: 8px 8px 0;
         }
 
         .seat {
@@ -266,8 +313,11 @@
         }
 
         .controls {
+            grid-row: 3;
+            grid-column: 1 / -1;
             gap: 5px;
             margin-left: 0;
+            padding: 8px;
         }
 
         .pass {

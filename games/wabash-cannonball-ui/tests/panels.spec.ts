@@ -63,7 +63,7 @@ function tokens(page: Page) {
         )
 }
 
-test('the auction shows a band in the railroad’s colour and a token per seat in bidding order, with no certificate, at most 110 px tall', async ({
+test('the auction shows a band in the railroad’s colour, its share certificate and a token per seat in bidding order, at most 110 px tall', async ({
     page
 }) => {
     await openScenario(page, 'Chicago and the wabash auction')
@@ -80,7 +80,7 @@ test('the auction shows a band in the railroad’s colour and a token per seat i
         await resolved(page, '--wc-railroad-wabash')
     )
     expect((await tokens(page)).map((token) => token.name)).toEqual(auction.seats)
-    await expect(actionArea(page).locator('.certificate')).toHaveCount(0)
+    await expect(actionArea(page).locator('svg.certificate')).toHaveCount(1)
     await expect(actionArea(page).getByLabel('Events')).toHaveCount(0)
 
     // A bid, then a pass: the band names the high bid; the tokens read "$n", "passed" and "?".

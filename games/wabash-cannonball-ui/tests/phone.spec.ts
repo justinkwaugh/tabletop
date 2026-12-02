@@ -355,6 +355,33 @@ test('on a phone the auction’s tokens sit two by two over one row of controls,
     await expectOnScreen(page, actionArea(page).getByRole('button', { name: 'Develop nothing' }))
 })
 
+test('on a phone the auction draws the share certificate at the box’s left, 100 × 67 and tilted, the tokens to its right and the controls under both', async ({
+    page
+}) => {
+    await openScenario(page, 'Chicago and the wabash auction')
+    const certificate = actionArea(page).locator('svg.certificate')
+    await expect(certificate).toHaveCount(1)
+    await expect(certificate).toContainText('WABASH')
+    const holder = certificate.locator('xpath=..')
+    expect(
+        await holder.evaluate((element) =>
+            element instanceof HTMLElement ? [element.offsetWidth, element.offsetHeight] : []
+        )
+    ).toEqual([100, 67])
+    const [drawn, area, seat, pass] = await Promise.all([
+        holder.boundingBox(),
+        actionArea(page).boundingBox(),
+        actionArea(page).locator('.seat').first().boundingBox(),
+        actionArea(page).getByRole('button', { name: 'Pass', exact: true }).boundingBox()
+    ])
+    if (!drawn || !area || !seat || !pass) throw Error('No certificate, token or Pass box')
+    expect(drawn.x - area.x).toBeLessThan(16)
+    expect(seat.x).toBeGreaterThan(drawn.x + drawn.width)
+    expect(pass.y).toBeGreaterThan(drawn.y + drawn.height - 2)
+    await expectOnScreen(page, actionArea(page).getByRole('button', { name: 'Pass', exact: true }))
+    await expectSeatNamesInside(page)
+})
+
 test('placing track zooms to the picks at 37 px a hex or more, each in view tappable at its centre, and End expansion returns the view', async ({
     page
 }) => {

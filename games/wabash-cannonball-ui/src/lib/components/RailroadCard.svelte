@@ -48,11 +48,13 @@
 </div>
 
 <style>
+    /* A certificate frame round the card. */
     .ledger {
         overflow: hidden;
-        border: 1.5px solid var(--wc-line);
-        border-radius: 8px;
+        border: 1px solid var(--wc-rule);
+        border-radius: 2px;
         background: var(--wc-panel);
+        box-shadow: var(--wc-certificate);
         font-size: 12.5px;
     }
 
@@ -71,11 +73,13 @@
         align-items: baseline;
         justify-content: space-between;
         padding: 2px 8px;
-        font-weight: 800;
+        font-weight: 700;
     }
 
     .short {
+        font-family: var(--wc-font-display);
         font-size: 14px;
+        letter-spacing: 0.04em;
     }
 
     .treasury {
@@ -84,6 +88,7 @@
     }
 
     .treasury b {
+        font-family: var(--wc-font-display);
         font-size: 13px;
     }
 
@@ -99,6 +104,7 @@
 
     .row b {
         color: var(--wc-ink);
+        font-family: var(--wc-font-display);
     }
 
     .row > span {

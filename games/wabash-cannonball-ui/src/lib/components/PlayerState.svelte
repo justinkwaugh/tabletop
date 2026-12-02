@@ -50,12 +50,14 @@
 </div>
 
 <style>
+    /* A certificate frame, its left edge in the seat's colour. */
     .ticket {
-        border: 1.5px solid var(--wc-line);
+        border: 1px solid var(--wc-rule);
         border-left: 7px solid var(--seat);
-        border-radius: 6px;
+        border-radius: 2px;
         padding: 6px 10px;
         background: var(--wc-panel);
+        box-shadow: var(--wc-certificate);
         color: var(--wc-ink);
     }
 
@@ -76,7 +78,8 @@
 
     .name {
         overflow: hidden;
-        font-weight: 800;
+        font-family: var(--wc-font-display);
+        font-weight: 700;
         letter-spacing: 0.08em;
         text-overflow: ellipsis;
         text-transform: uppercase;
@@ -84,13 +87,15 @@
     }
 
     .cash {
+        font-family: var(--wc-font-display);
         font-size: 16px;
-        font-weight: 800;
+        font-weight: 700;
         white-space: nowrap;
     }
 
     .cash small {
         color: var(--wc-muted);
+        font-family: var(--wc-font-text);
         font-size: 12px;
         font-weight: 500;
     }
@@ -120,6 +125,7 @@
 
     .amount,
     .total span:last-child {
+        font-family: var(--wc-font-display);
         font-variant-numeric: tabular-nums;
         font-weight: 700;
     }

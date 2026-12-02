@@ -14,7 +14,7 @@
         display: inline-block;
         padding: 1px 6px;
         border: 1px solid var(--wc-ink);
-        border-radius: 3px;
+        border-radius: 2px;
         font-size: 12px;
         font-weight: 800;
     }

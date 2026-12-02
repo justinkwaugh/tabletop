@@ -29,8 +29,8 @@
         align-items: baseline;
         min-height: 38px;
         padding: 6px 14px;
-        border: 1.5px solid var(--wc-ink);
-        border-radius: 8px;
+        border: 1.5px solid var(--wc-rule);
+        border-radius: 2px;
         background: var(--wc-panel);
         color: var(--wc-ink);
     }

@@ -45,12 +45,13 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        height: 44px;
-        padding: 0 14px;
-        color: var(--wc-ink);
+        height: 40px;
+        padding: 0 18px;
+        color: var(--wc-on-table);
+        font-family: var(--wc-font-display);
         font-size: 17px;
-        font-weight: 600;
-        letter-spacing: 0.08em;
+        font-weight: 700;
+        letter-spacing: 0.12em;
         text-transform: uppercase;
     }
 
@@ -63,17 +64,17 @@
     .undo {
         min-height: 34px;
         padding: 0 8px;
-        border-radius: 8px;
-        color: var(--wc-ink);
+        border-radius: 2px;
+        color: var(--wc-on-table);
         font-weight: 700;
-        letter-spacing: 0.08em;
+        letter-spacing: 0.12em;
         text-decoration: underline;
         text-underline-offset: 3px;
         text-transform: uppercase;
     }
 
     .undo:hover:enabled {
-        background: var(--wc-pill);
+        text-decoration-color: var(--wc-gold);
     }
 
     /* While a save is in flight. */

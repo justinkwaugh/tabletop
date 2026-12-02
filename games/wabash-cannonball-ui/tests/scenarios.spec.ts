@@ -119,15 +119,16 @@ test('a development pick keeps its own colours, and a hex that is not a pick is 
     const picked = cities.find((hexId) => picks.includes(hexId))
     const other = cities.find((hexId) => !picks.includes(hexId))
     if (!picked || !other) throw Error('The scenario needs a city on each side')
-    expect(await groundColour(page, picked)).toBe('#f7f3e7')
+    // A city's cream centre (--wc-cream) and a mark's cream panel fill (--wc-panel).
+    expect(await groundColour(page, picked)).toBe('#f4ecd6')
     const dimmed = channels(await groundColour(page, other))
-    for (const [index, cream] of channels('#f7f3e7').entries()) {
+    for (const [index, cream] of channels('#f4ecd6').entries()) {
         expect(cream - (dimmed[index] ?? 255)).toBeGreaterThan(40)
     }
     // Every development mark keeps its own panel fill: the layer lies beneath the marks.
     const marks = map(page).locator('.map-layer rect[data-mark="Development"]')
     for (const index of [0, (await marks.count()) - 1]) {
-        expect(await commonestColour(page, await marks.nth(index).screenshot())).toBe('#ffffff')
+        expect(await commonestColour(page, await marks.nth(index).screenshot())).toBe('#f4ecd6')
     }
 })
 

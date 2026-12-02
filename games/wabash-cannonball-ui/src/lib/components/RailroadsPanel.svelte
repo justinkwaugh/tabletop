@@ -14,7 +14,7 @@
     .railroads {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-        gap: 8px;
+        gap: 12px;
     }
 
     @media (max-width: 639px) {

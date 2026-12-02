@@ -129,8 +129,10 @@
     }
 
     .title {
-        font-size: 16px;
-        font-weight: 800;
+        font-family: var(--wc-font-display);
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
     }
 
     .kicker {
@@ -146,6 +148,7 @@
     }
 
     .figures b {
+        font-family: var(--wc-font-display);
         font-size: 14px;
     }
 
@@ -155,7 +158,7 @@
 
     button {
         min-height: 34px;
-        border-radius: 8px;
+        border-radius: 2px;
         font-weight: 700;
     }
 
@@ -181,12 +184,12 @@
         flex-wrap: wrap;
         gap: 8px;
         align-items: stretch;
-        padding: 10px 14px;
+        padding: 8px 14px;
     }
 
     .plain {
         padding: 0 14px;
-        border: 1.5px solid var(--wc-ink);
+        border: 1.5px solid var(--wc-rule);
         background: var(--wc-panel);
         color: var(--wc-ink);
         font-size: 15px;
@@ -203,21 +206,28 @@
         gap: 8px;
         align-items: baseline;
         padding: 8px 14px;
-        border: 1.5px solid var(--wc-ink);
+        border: 1.5px solid var(--wc-rule);
         font-size: 13px;
-        font-weight: 600;
+        font-weight: 700;
     }
 
     .offer b,
     .railroad b {
+        font-family: var(--wc-font-display);
         font-size: 15px;
-        font-weight: 800;
+        font-weight: 700;
     }
 
     /* Phones: choices two by two, the plain choice full width; the figures on a second line. */
     @media (max-width: 639px) {
         .band {
+            gap: 4px 8px;
             padding: 5px 10px;
+        }
+
+        .title {
+            font-size: 15px;
+            letter-spacing: 0;
         }
 
         .figures {
@@ -232,12 +242,12 @@
 
         .kicker {
             font-size: 10px;
-            letter-spacing: 0.06em;
+            letter-spacing: 0.04em;
         }
 
         .in-band {
-            padding: 0 10px;
-            font-size: 13.5px;
+            padding: 0 8px;
+            font-size: 13px;
         }
 
         .choices {

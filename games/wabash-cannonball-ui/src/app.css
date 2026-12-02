@@ -27,51 +27,68 @@
     --color-secondary-900: #0c4a6e;
 }
 
-/* Wabash Cannonball's palette. Components name these tokens, never a raw colour. The scope plugin
+/* Wabash Cannonball's palette: a stock certificate, bank-note green and engraved cream, the
+   railroads in engraving inks. Components name these tokens, never a raw colour. The scope plugin
    in postcss.config.js rewrites `:root` to the title root, `[data-game-ui="wabash-cannonball"]`.
    Gold marks a selectable card; on the map, while there are picks, every land hex but the picks
    lies under one flat translucent dim layer. The development cube's purple is kept apart from every
-   seat colour, and the purple seat is drawn lilac. */
+   seat colour, and the purple seat is drawn lilac. Gold, the tan markers, the stamp red and the
+   industrial hatch are set where they keep ΔE 30 from the brown seat. */
 :root {
-    --wc-ink: #1f2a36;
-    --wc-ink-soft: #38424d;
-    --wc-muted: #66717d;
-    --wc-line: #c9d0d6;
-    --wc-table: #e7ebee;
-    --wc-panel: #ffffff;
-    --wc-pill: #f3f5f7;
-    --wc-board-frame: #dde2e6;
+    /* Type: Playfair Display for headings, names and figures; Old Standard TT for text. */
+    --wc-font-display: 'WC Playfair', Georgia, serif;
+    --wc-font-text: 'WC Old Standard', Georgia, serif;
+    /* The table: bank-note green with a fine cross-hatch; cream turn line and Undo on it. */
+    --wc-table: #1f3b2e;
+    --wc-table-hatch: #274235;
+    --wc-on-table: #efe2b8;
+    /* Panels: cream paper in a certificate frame round the panel's green border: a double rule
+       (the border and a rule just outside it), a thin green rule and a gold hairline, as one
+       shadow list 5 px deep. Drawn outside the box, so a panel's content keeps its place. */
+    --wc-certificate:
+        0 0 0 1px var(--wc-panel), 0 0 0 2px var(--wc-rule), 0 0 0 3px var(--wc-panel),
+        0 0 0 4px var(--wc-rule), 0 0 0 5px var(--wc-gold);
+    --wc-ink: #1d2a22;
+    --wc-ink-soft: #2f3d33;
+    --wc-muted: #5d6b5f;
+    --wc-line: #b9b08f;
+    --wc-rule: #2f5d46;
+    --wc-panel: #f4ecd6;
+    --wc-pill: #ebe2c6;
+    --wc-board-frame: #e9dfc2;
     --wc-disabled: #9aa3ab;
     --wc-disabled-fill: #f2f4f5;
     --wc-hex-figure: #7c858d;
-    --wc-gold: #e0a000;
-    --wc-gold-fill: #fff4d6;
-    --wc-stamp: #8a1c12;
-    --wc-tan: #c8a97e;
+    --wc-gold: #c09a3e;
+    --wc-gold-fill: #f3e6bf;
+    --wc-stamp: #8f2626;
+    --wc-tan: #c09a3e;
+    /* The engraved waves round the map's frame. */
+    --wc-wave: #d9c27a;
     --wc-development: #7a1fa2;
     --wc-on-development: #ffffff;
     --wc-on-railroad: #ffffff;
     --wc-on-co: #1f2a36;
-    --wc-railroad-pa: #c62828;
-    --wc-railroad-bo: #1f4fa8;
-    --wc-railroad-nyc: #2e7d32;
-    --wc-railroad-co: #f5d30f;
-    --wc-railroad-wabash: #1b1b1b;
+    --wc-railroad-pa: #9b2a24;
+    --wc-railroad-bo: #233f73;
+    --wc-railroad-nyc: #2d5a35;
+    --wc-railroad-co: #c9a227;
+    --wc-railroad-wabash: #1d1d1d;
     /* The map. Each kind is a flat fill; farms are edged darker, every other hex in cream. */
-    --wc-cream: #f7f3e7;
-    --wc-farm-edge: #b5ab95;
-    --wc-hex-edge: #f8f4ea;
-    --wc-timber: #d5dcbc;
-    --wc-mine: #e0c9b2;
-    /* Cities: a thin grey rim round a cream centre; Chicago blue-grey. Its rim is greyed, and the
-       frame below too, to stay ΔE 30 from the teal seat. */
-    --wc-city: #c4c6c6;
-    --wc-city-rim: #a3a7a7;
-    --wc-chicago: #a9c0c4;
+    --wc-cream: #f4ecd6;
+    --wc-farm-edge: #b9ac88;
+    --wc-hex-edge: #efe5c8;
+    --wc-timber: #cfd6b4;
+    --wc-mine: #e2cfae;
+    /* Cities: a thin rim round a cream centre; Chicago blue-grey. Its rim is greyed to stay ΔE 30
+       from the teal seat. */
+    --wc-city: #d6d0bd;
+    --wc-city-rim: #9c9478;
+    --wc-chicago: #b9c9c0;
     --wc-chicago-rim: #8e9797;
     /* Industrial cities: tan with a diagonal hatch, drawn solid and kept clear of the brown seat. */
-    --wc-industrial: #c9b9a0;
-    --wc-industrial-hatch: #b19b84;
+    --wc-industrial: #cdb995;
+    --wc-industrial-hatch: #b39e7d;
     /* Start cities: a rim in the railroad's colour round a tint of it, edged darker. */
     --wc-start-pa: #de978b;
     --wc-start-bo: #98a7c0;
@@ -82,15 +99,17 @@
     --wc-start-edge-nyc: #205823;
     --wc-start-edge-co: #b2940d;
     /* The ground: a hatched sea and a frame. */
-    --wc-sea: #c4d3d6;
-    --wc-sea-hatch: #aec1c5;
-    --wc-frame: #9ca5a9;
+    --wc-sea: #c7d3c4;
+    --wc-sea-hatch: #b3c2b0;
+    --wc-frame: #6f7f6a;
     /* Marks: a gold coin per dollar, white value cubes edged dark, timber's payment. */
     --wc-coin: #e2b33c;
-    --wc-value-edge: #5c574d;
+    --wc-value-edge: #3e4a3f;
     --wc-timber-pay: #a68308;
     /* The dim layer over every land hex that is not a pick: translucent, so one fill carries it. */
     --wc-dim: #2a272240;
+    /* The drawn shadow under the share certificate in an auction. */
+    --wc-shadow: #00000059;
 }
 
 @source "../node_modules/flowbite-svelte/dist";

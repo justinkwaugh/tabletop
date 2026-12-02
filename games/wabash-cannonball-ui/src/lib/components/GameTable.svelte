@@ -2,6 +2,7 @@
     import { untrack } from 'svelte'
     import type { Attachment } from 'svelte/attachments'
     import {
+        CustomFont,
         DefaultTableLayout,
         DefaultTabs,
         GameChat,
@@ -20,6 +21,8 @@
     import PlayersPanel from './PlayersPanel.svelte'
     import RailroadsPanel from './RailroadsPanel.svelte'
     import TracksStrip from './TracksStrip.svelte'
+    import WaveBorder from './WaveBorder.svelte'
+    import { FontFaces } from '$lib/fonts/fonts.js'
     import { wideTable } from '$lib/utils/tableLayout.svelte.js'
     import { BOARD_WIDTH } from '$lib/utils/boardGeometry.js'
     import {
@@ -133,27 +136,37 @@
     }
 </script>
 
+{#each FontFaces as face (face.url)}
+    <CustomFont
+        fontFamily={face.family}
+        url={face.url}
+        format="woff2"
+        fontWeight={face.weight}
+        fontStyle={face.style}
+    />
+{/each}
+
 <div class="wabash-table" data-testid="wabash-table">
     <DefaultTableLayout>
         {#snippet mobileControlsContent()}
             <HistoryControls
-                enabledColor="text-[var(--wc-ink)]"
+                enabledColor="text-[var(--wc-on-table)]"
                 disabledColor="text-[var(--wc-disabled)]"
-                borderClass="border-[var(--wc-ink)] border-b-2"
+                borderClass="border-[var(--wc-gold)] border-b"
             />
         {/snippet}
         {#snippet sideContent()}
             <div class="max-sm:hidden">
                 <HistoryControls
-                    enabledColor="text-[var(--wc-ink)]"
+                    enabledColor="text-[var(--wc-on-table)]"
                     disabledColor="text-[var(--wc-disabled)]"
-                    borderClass="rounded-lg border-2 border-[var(--wc-ink)]"
+                    borderClass="rounded-[2px] border border-[var(--wc-gold)]"
                 />
             </div>
             <DefaultTabs
                 playersTitle="Players"
-                activeTabClass="py-1 px-3 bg-[var(--wc-ink)] border-2 border-transparent rounded-lg text-[var(--wc-panel)] font-semibold"
-                inactiveTabClass="text-[var(--wc-ink)] py-1 px-3 rounded-lg border-2 border-transparent hover:border-[var(--wc-ink)] font-semibold"
+                activeTabClass="py-1 px-3 bg-[var(--wc-panel)] border border-[var(--wc-gold)] rounded-[2px] text-[var(--wc-ink)] font-semibold"
+                inactiveTabClass="text-[var(--wc-on-table)] py-1 px-3 rounded-[2px] border border-transparent hover:border-[var(--wc-gold)] font-semibold"
             >
                 {#snippet playersPanel()}
                     <PlayersPanel />
@@ -181,29 +194,32 @@
                     <div class="action-area">
                         <ActionArea />
                     </div>
-                    <div class="board-frame" {@attach followPicks}>
-                        <ScalingWrapper
-                            bind:this={wrapper}
-                            justify="center"
-                            controls="top-left"
-                            insetTop={CONTROLS_INSET}
-                            maxScale={BOARD_VIEW.maxScale}
-                            maxFitScale={BOARD_VIEW.maxFitScale}
-                            coverBelowScale={BOARD_VIEW.coverBelowScale}
-                            renderAtViewScale
-                            expandable
-                            onManualViewChange={movedByHand}
-                        >
-                            <Board />
-                        </ScalingWrapper>
-                        {#if wideTable.current}
-                            <div class="map-panel" style:top="{CONTROLS_INSET + 6}px">
-                                <TracksStrip layout="decisions" />
-                            </div>
-                            <div class="map-panel industry">
-                                <TracksStrip layout="industry" />
-                            </div>
-                        {/if}
+                    <div class="map-frame">
+                        <WaveBorder />
+                        <div class="board-frame" {@attach followPicks}>
+                            <ScalingWrapper
+                                bind:this={wrapper}
+                                justify="center"
+                                controls="top-left"
+                                insetTop={CONTROLS_INSET}
+                                maxScale={BOARD_VIEW.maxScale}
+                                maxFitScale={BOARD_VIEW.maxFitScale}
+                                coverBelowScale={BOARD_VIEW.coverBelowScale}
+                                renderAtViewScale
+                                expandable
+                                onManualViewChange={movedByHand}
+                            >
+                                <Board />
+                            </ScalingWrapper>
+                            {#if wideTable.current}
+                                <div class="map-panel" style:top="{CONTROLS_INSET + 6}px">
+                                    <TracksStrip layout="decisions" />
+                                </div>
+                                <div class="map-panel industry">
+                                    <TracksStrip layout="industry" />
+                                </div>
+                            {/if}
+                        </div>
                     </div>
                     <div class="under">
                         {#if wideTable.current}
@@ -219,19 +235,26 @@
 </div>
 
 <style>
+    /* Bank-note green under a fine engraved cross-hatch, drawn in CSS. */
     .wabash-table {
-        background: var(--wc-table);
+        background-color: var(--wc-table);
+        background-image:
+            repeating-linear-gradient(45deg, var(--wc-table-hatch) 0 1px, transparent 1px 7px),
+            repeating-linear-gradient(-45deg, var(--wc-table-hatch) 0 1px, transparent 1px 7px);
         color: var(--wc-ink);
+        font-family: var(--wc-font-text);
     }
 
-    /* The column's full width; the map's frame takes the rest of the height. */
+    /* The column's full width, in line with the map's frame inside its wave border, in a
+       certificate frame. */
     .action-area {
         flex-shrink: 0;
         overflow: hidden;
-        margin: 0 8px;
-        border: 1.5px solid var(--wc-ink);
-        border-radius: 10px;
+        margin: 0 16px;
+        border: 1px solid var(--wc-rule);
+        border-radius: 2px;
         background: var(--wc-panel);
+        box-shadow: var(--wc-certificate);
     }
 
     .table-column {
@@ -248,7 +271,19 @@
         min-width: 0;
         min-height: 0;
         overflow-y: auto;
-        padding-bottom: 8px;
+        padding: 6px 0;
+    }
+
+    /* The engraved wave border round the map's frame: 12 px of waves with a gold hairline. */
+    .map-frame {
+        position: relative;
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-height: calc(40dvh + 24px);
+        margin: 7px 4px 0;
+        padding: 12px;
+        box-shadow: 0 0 0 1px var(--wc-gold);
     }
 
     .board-frame {
@@ -256,8 +291,6 @@
         flex: 1;
         min-height: 40dvh;
         overflow: hidden;
-        margin: 8px 8px 0;
-        border-radius: 6px;
         background: var(--wc-board-frame);
     }
 
@@ -265,28 +298,33 @@
        never part of the map. They take no taps or gestures, so the map under them still does. */
     .map-panel {
         position: absolute;
-        left: 8px;
+        left: 6px;
         z-index: 1;
         pointer-events: none;
     }
 
     .map-panel.industry {
-        bottom: 8px;
+        bottom: 6px;
     }
 
     .under {
         flex-shrink: 0;
-        margin: 8px 8px 0;
+        margin: 8px 16px 0;
     }
 
     @media (max-width: 639px) {
         .action-area {
-            margin: 0 6px;
+            margin: 0 14px;
         }
 
-        .board-frame,
+        .map-frame {
+            flex: none;
+            min-height: 0;
+            margin: 7px 2px 0;
+        }
+
         .under {
-            margin: 6px 6px 0;
+            margin: 8px 14px 0;
         }
 
         /* A fixed height, so the map keeps its fit and any reveal when the panel above changes. */

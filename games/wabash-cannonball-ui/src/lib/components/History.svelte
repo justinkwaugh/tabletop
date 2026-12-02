@@ -126,9 +126,9 @@
     }
 
     .entry {
-        border: 1.5px solid var(--wc-line);
+        border: 1px solid var(--wc-rule);
         border-left: 5px solid var(--seat);
-        border-radius: 8px;
+        border-radius: 2px;
         padding: 5px 10px 7px;
         background: var(--wc-panel);
     }
@@ -153,11 +153,13 @@
         cursor: pointer;
     }
 
+    /* On cream of its own, since it sits on the table's green. */
     .pending {
         margin: 0;
-        border: 1.5px solid var(--wc-line);
-        border-radius: 8px;
+        border: 1px solid var(--wc-rule);
+        border-radius: 2px;
         padding: 6px 10px;
+        background: var(--wc-panel);
         color: var(--wc-muted);
         font-weight: 600;
     }
