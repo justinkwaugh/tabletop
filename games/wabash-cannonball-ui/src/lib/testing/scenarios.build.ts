@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { createGameFork, scenarioJson } from '@tabletop/common'
 import {
+    DECISION_STEPS_TO_END,
     Decision,
     EndCondition,
     HexKind,
@@ -109,6 +110,16 @@ function generalDividends(): PlayedTable {
     })
 }
 
+// Capitalization at End, the seat on the clock choosing one of the other two Decisions.
+function decisionAtEnd(): PlayedTable {
+    return tableWhere(
+        (_table, state) =>
+            state.machineState === MachineState.ChoosingDecision &&
+            state.decisions[Decision.Capitalization] ===
+                DECISION_STEPS_TO_END[Decision.Capitalization]
+    )
+}
+
 // A railroad's expansion under way: the seat on the clock is placing track.
 function expansion(): PlayedTable {
     return tableWhere((_table, state) => state.machineState === MachineState.Expanding)
@@ -171,6 +182,7 @@ describe('the harness scenarios', () => {
         save('chicago-and-the-wabash-auction', chicagoAndTheWabash())
         save('general-dividends', generalDividends())
         save('expansion', expansion())
+        save('decision-at-end', decisionAtEnd())
         save('game-end-track-built', gameEnd(EndCondition.TrackBuilt))
         save('game-end-shares-sold', gameEnd(EndCondition.SharesSold))
         save('game-end-development-cubes', gameEnd(EndCondition.DevelopmentCubes))

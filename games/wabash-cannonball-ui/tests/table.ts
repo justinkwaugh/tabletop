@@ -14,6 +14,7 @@ export const SCENARIOS = [
     'Chicago and the wabash auction',
     'General dividends',
     'Expansion',
+    'Decision at end',
     'Game end track built',
     'Game end shares sold',
     'Game end development cubes',
@@ -245,6 +246,19 @@ export async function press(page: Page, target: Locator) {
         await target.click()
     }
     await settle(page)
+}
+
+// A Decision's button on its track, by the Decision's name.
+export function decisionButton(page: Page, name: string) {
+    return actionArea(page).getByRole('button', { name: new RegExp(`^${name}, `) })
+}
+
+// Chooses a Decision with its button and waits until the cube's slide has staged it.
+export async function chooseDecision(page: Page, name: string) {
+    await press(page, decisionButton(page, name))
+    await expect
+        .poll(() => page.evaluate(() => window.wabashSession.stagedDecision ?? 'none'))
+        .toBe(name)
 }
 
 // Plays the opening auctions with the panel's own buttons: each railroad goes to the first

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ActionSource, GameEngine, GameStatus, type Game, type GameAction } from '@tabletop/common'
 import {
+    DECISION_STEPS_TO_END,
+    Decision,
     EndCondition,
     MachineState,
     ShareAuctionKind,
@@ -102,6 +104,7 @@ describe('the scenarios the harness offers', () => {
                 'chicago-and-the-wabash-auction',
                 'general-dividends',
                 'expansion',
+                'decision-at-end',
                 'game-end-track-built',
                 'game-end-shares-sold',
                 'game-end-development-cubes',
@@ -159,6 +162,11 @@ describe('the scenarios the harness offers', () => {
         const dividends = scenario('general-dividends')
         expect(dividends.state.machineState).toBe(MachineState.ChoosingDecision)
         expect(lastDividends(dividends.actions)?.detroitStep).toBeDefined()
+        const atEnd = scenario('decision-at-end').state
+        expect(atEnd.machineState).toBe(MachineState.ChoosingDecision)
+        expect(atEnd.decisions[Decision.Capitalization]).toBe(
+            DECISION_STEPS_TO_END[Decision.Capitalization]
+        )
         const ends: [string, EndCondition][] = [
             ['game-end-track-built', EndCondition.TrackBuilt],
             ['game-end-shares-sold', EndCondition.SharesSold],

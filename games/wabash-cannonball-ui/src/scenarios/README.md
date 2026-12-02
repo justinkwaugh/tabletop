@@ -15,6 +15,7 @@ cd games/wabash-cannonball-ui && pnpm exec vitest run --config vitest.scenarios.
 | **Chicago and the wabash auction** | A railroad's first entry into Chicago: the Chicago Dividend paid, the Wabash auction opening |
 | **General dividends**              | General Dividends just paid, Detroit stepping, the next player choosing a Decision           |
 | **Expansion**                      | A railroad's expansion under way, the seat on the clock placing track                        |
+| **Decision at end**                | Capitalization at End, the seat on the clock choosing one of the other two Decisions         |
 | **Game end track built**           | A finished game, ended with railroads out of track                                           |
 | **Game end shares sold**           | A finished game, ended with railroads sold out                                               |
 | **Game end development cubes**     | A finished game, ended with the development cubes running out                                |
