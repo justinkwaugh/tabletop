@@ -5,11 +5,18 @@
     import {
         bridgeFaces,
         bridgeShadow,
-        tileShadow,
         tileShape,
         tileTopPath,
         type BridgeFace
     } from '$lib/board/pieces.js'
+    import {
+        spriteAt,
+        spriteName,
+        tileShadow,
+        tileSilhouette,
+        variantOf
+    } from '$lib/board/tileSprite.js'
+    import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import { boardShapes } from '$lib/board/boardShapes.js'
 
     const session = getGameSession()
@@ -27,6 +34,7 @@
         square: string
         at: Square
         color: TileColor
+        variant: number
         ghost: boolean
         depth: number
     }
@@ -47,6 +55,7 @@
                 square: tile.square,
                 at,
                 color: tile.color,
+                variant: variantOf(tile.id),
                 ghost: false,
                 depth: view.depthOf(at)
             }
@@ -84,6 +93,8 @@
                 square: hovered,
                 at,
                 color,
+                // The look the tile placed here will have.
+                variant: variantOf(board.tiles.length),
                 ghost: true,
                 depth: view.depthOf(at)
             }
@@ -139,7 +150,7 @@
             const at = grid.squareOf(tile.square)
             list.push({
                 square: tile.square,
-                d: tileShape(view, at).outline,
+                d: tileSilhouette(view, at),
                 depth: view.depthOf(at),
                 label:
                     mark === 'end'
@@ -223,14 +234,18 @@
 
         {#each items as item (item.key)}
             {#if item.kind === 'tile'}
-                {@const shape = tileShape(view, item.at)}
+                {@const box = spriteAt(view, item.at)}
+                {@const look = spriteName(item.color, item.variant, view)}
                 {@const mark = item.ghost ? undefined : markOf(item.square)}
-                <g class="tile {item.color}" class:ghost={item.ghost}>
-                    <path d={shape.outline} class="edge"></path>
-                    {#if shape.front}
-                        <path d={shape.front} class="front"></path>
-                    {/if}
-                    <path d={shape.top} class="top"></path>
+                <g class="tile" class:ghost={item.ghost}>
+                    <image
+                        href={LOOK_URLS[look]}
+                        data-look={look}
+                        x={box.x}
+                        y={box.y}
+                        width={box.width}
+                        height={box.height}
+                    ></image>
                     {#if mark}
                         {@const d = tileTopPath(view, item.at, 0.2)}
                         <g class="mark {mark}">
@@ -331,35 +346,8 @@
         fill: var(--ponte-rim-front);
     }
 
-    .tile .edge {
-        stroke-width: 1.2;
-        stroke-linejoin: round;
-    }
-
-    .tile.white .top {
-        fill: var(--ponte-light-top);
-    }
-
-    .tile.white .front {
-        fill: var(--ponte-light-front);
-    }
-
-    .tile.white .edge {
-        fill: var(--ponte-light-front);
-        stroke: var(--ponte-light-edge);
-    }
-
-    .tile.red .top {
-        fill: var(--ponte-dark-top);
-    }
-
-    .tile.red .front {
-        fill: var(--ponte-dark-front);
-    }
-
-    .tile.red .edge {
-        fill: var(--ponte-dark-front);
-        stroke: var(--ponte-dark-edge);
+    .tile image {
+        pointer-events: none;
     }
 
     .ghost {

@@ -73,7 +73,7 @@ const OVERHANG = 0.16
 const SPRING = 0.44
 const SEGMENTS = 18
 
-type Vec = { x: number; y: number; z: number }
+export type Vec = { x: number; y: number; z: number }
 
 const sub = (a: Vec, b: Vec): Vec => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z })
 const crossV = (a: Vec, b: Vec): Vec => ({
@@ -89,7 +89,7 @@ const unit = (a: Vec): Vec => {
 
 // Light from the upper left and a little beyond the board, as the viewer sees it, whichever way
 // the board is turned.
-function lightOf(view: BoardView): Vec {
+export function lightOf(view: BoardView): Vec {
     const plan = view.planVector(-0.45, -0.35)
     return unit({ x: plan.x, y: plan.y, z: 0.82 })
 }

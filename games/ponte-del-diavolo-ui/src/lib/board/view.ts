@@ -11,7 +11,7 @@ export const FLAT = 1
 export const RIM_HEIGHT = 0.12
 export const RIM_WIDTH = 0.42
 // A tile's top stands this far above the water.
-export const TILE_HEIGHT = 0.2
+export const TILE_HEIGHT = 0.22
 // The tallest a bridge reaches above the water.
 export const BRIDGE_TOP = 0.95
 
