@@ -1002,7 +1002,9 @@ A title's `companyMarks` appear after a company's trains as small dark chips, su
 accessible name. A mark a title flags `compact`, such as 1862's train permits, is a small
 symbol kept out of the train row: it follows the company's name on the wide card, after the
 name's last word when the name wraps, and sits under the company's token on the narrow card,
-two to a row. A title whose stations are paid for another way sets `hideStationCosts`, and the
+two to a row. An unstarted company's card shows its compact marks in the same places, at full
+strength, and no station tokens once it has none left to place, as for a company reset to start
+again. A title whose stations are paid for another way sets `hideStationCosts`, and the
 card leaves the cost off the company's remaining station tokens. A title's spreadsheet column
 may draw marks in place of text, as 1862's Permits column does with the same symbols. A title's `companyOrigin` appears as a band under the card's header naming
 what the company was formed from, such as "System of [CoG] CoG & [GRR] GRR" with each
@@ -1314,8 +1316,9 @@ is dimmed, with a lock in each empty slot. A title may draw a panel of its own i
 a third area (`boardAreas.panel` with GameTable's `boardPanel`), given a way to reveal
 a hex: 1862's charter board lists the dealt charters as the board's IPO areas do,
 the first group in rows of four, then the B and C groups and those out of play, each
-token naming its company and home and revealing the home on the map; started
-companies are faded and companies out of play faded and struck through. The panels
+token naming its company, home and permits and revealing the home on the map, with the
+company's permits over its lower right corner; started companies are faded with their
+permits, and companies out of play, which have none, faded and struck through. The panels
 behave as in their own tabs,
 including market hover and move animations. A panel's box may overlap hexes in its
 empty corners; only its drawn content takes the pointer, so those hexes stay

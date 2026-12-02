@@ -157,7 +157,7 @@ export const MapView1862: MapViewDefinition = {
         depot: { x: 618, y: -85, width: 384, height: 202 },
         // The charter board stands east of the map, beside the East and Denmark areas, tall
         // enough for a third row of companies dealt at once with seven or eight players.
-        panel: { x: 664, y: 236, width: 236, height: 262 }
+        panel: { x: 664, y: 236, width: 264, height: 268 }
     },
     map: Map1862,
     tileSet: TileSet1862,

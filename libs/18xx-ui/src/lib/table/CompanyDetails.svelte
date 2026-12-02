@@ -27,10 +27,11 @@
     import PrivateDescription from '../privates/PrivateDescription.svelte'
     import PrivatePowerButton from '../privates/PrivatePowerButton.svelte'
     import { companyLastRun } from './companyLastRun.js'
-    import type { CompanyMark, PlaceConnection } from '../session/titlePresentation.js'
+    import type { PlaceConnection } from '../session/titlePresentation.js'
     import CompanyTradePopover from '../stock/CompanyTradePopover.svelte'
     import './cardOpener.css'
     import { controlMiddleY, pressesCardItself } from './cardPress.js'
+    import CompanyMarks from './CompanyMarks.svelte'
     import CompanyOwnershipTable from './CompanyOwnershipTable.svelte'
     import RemainingStationTokens from './RemainingStationTokens.svelte'
     import { sessionStationTokens } from './stationTokens.js'
@@ -182,17 +183,16 @@
         <div class="identity">
             {#if vertical && compactMarks.length}
                 <span class="token-column"
-                    >{@render token()}<span class="compact-marks"
-                        >{@render markList(compactMarks)}</span
-                    ></span
+                    >{@render token()}<CompanyMarks
+                        marks={compactMarks}
+                        placement="under-token"
+                    /></span
                 >
             {:else}{@render token()}{/if}
             <div>
                 {#if !vertical && compactMarks.length}
                     <div class="name-line">
-                        {@render name()}<span class="compact-marks"
-                            >{@render markList(compactMarks)}</span
-                        >
+                        {@render name()}<CompanyMarks marks={compactMarks} placement="after-name" />
                     </div>
                 {:else}{@render name()}{/if}
                 <div class="train-roster" aria-label="Trains">
@@ -214,7 +214,7 @@
                                 ? 'Must buy a train when operating'
                                 : undefined}>No trains</span
                         >{/each}
-                    {@render markList(rosterMarks)}
+                    <CompanyMarks marks={rosterMarks} placement="among-trains" />
                 </div>
                 {#if company.closed}<p class="subtitle">Closed</p>{/if}
             </div>
@@ -346,19 +346,6 @@
     <h2 title={session.companyFullName(company.id)}>
         {session.companyName(company.id)}
     </h2>
-{/snippet}
-
-{#snippet markList(list: readonly CompanyMark[])}
-    {#each list as mark (mark.label)}{#if mark.imageUrl}<img
-                class="company-mark-image"
-                src={mark.imageUrl}
-                alt={mark.description}
-                title={mark.description}
-            />{:else}<span
-                class="company-mark"
-                title={mark.description}
-                aria-label={mark.description}>{mark.label}</span
-            >{/if}{/each}
 {/snippet}
 
 {#snippet prices()}
@@ -678,11 +665,6 @@
         line-height: 1.2;
         white-space: nowrap;
     }
-    .company-mark-image {
-        width: 24px;
-        height: 24px;
-        cursor: help;
-    }
     /* The marks follow the name's last word, also when the name wraps. */
     .name-line {
         font-size: 15px;
@@ -691,49 +673,12 @@
     .name-line h2 {
         display: inline;
     }
-    .name-line .compact-marks {
-        margin-left: 6px;
-        vertical-align: middle;
-    }
-    .compact-marks {
-        display: inline-flex;
-        flex-shrink: 0;
-        align-items: center;
-        gap: 2px;
-    }
-    .compact-marks .company-mark-image {
-        width: 13px;
-        height: 13px;
-    }
-    /* On the narrow card the marks sit under the company's token, no wider than it. */
     .token-column {
         display: flex;
         flex-direction: column;
         flex-shrink: 0;
         align-items: center;
         gap: 4px;
-    }
-    .token-column .compact-marks {
-        flex-wrap: wrap;
-        justify-content: center;
-        max-width: 34px;
-    }
-    .token-column .company-mark-image {
-        width: 16px;
-        height: 16px;
-    }
-    .company-mark {
-        padding: 0 5px;
-        border: 1px solid var(--rail-border, #c7b8a6);
-        border-radius: 3px;
-        background: #111418;
-        color: #e8edf2;
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 0.05em;
-        line-height: 15px;
-        text-transform: uppercase;
-        cursor: help;
     }
     .origin {
         display: flex;

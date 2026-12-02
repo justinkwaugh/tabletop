@@ -17,7 +17,7 @@
     <div class="details">
         <strong>{session.companyName(companyId)}</strong>
         <span>Home <PlaceLink locationId={company1862(companyId).home} /></span>
-        <PermitBadges kinds={permitsOf(session.gameState, companyId)} />
+        <PermitBadges kinds={permitsOf(session.gameState, companyId)} size={26} />
     </div>
 {/snippet}
 
@@ -29,6 +29,7 @@
                 {name(decision.playerId)} wins the charter for {money(decision.bid)}
             </span>
         </h3>
+        {@render details(decision.companyId)}
         {#if session.charterPars.length && session.canChooseAction}
             <p class="note">
                 Set par on the chartered spaces and buy the director’s certificate, three shares at
@@ -152,7 +153,7 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 2px;
+        gap: 4px;
         font-size: 12px;
     }
 </style>

@@ -4,6 +4,7 @@
     import { companyOwnership, hasInvestors } from '../finance/companyOwnership.js'
     import CompanyToken from '../tokens/CompanyToken.svelte'
     import PlaceLink from '../places/PlaceLink.svelte'
+    import CompanyMarks from './CompanyMarks.svelte'
     import CompanyOwnershipTable from './CompanyOwnershipTable.svelte'
     import RemainingStationTokens from './RemainingStationTokens.svelte'
     import './cardOpener.css'
@@ -26,11 +27,17 @@
         starting: boolean
         onToggleStart: (card: HTMLElement, pointerY: number) => void
     } = $props()
+    const tokenGroups = $derived(sessionStationTokens(session, company.id).groups)
     // Two or more token groups beside the name leave no room for "Not started" beside them too.
-    const crowded = $derived(!wide && sessionStationTokens(session, company.id).groups.length > 1)
+    const crowded = $derived(!wide && tokenGroups.length > 1)
     const startKind = $derived(session.cardStarts.kind(company.id))
     const startLabel = $derived(startKind === 'auction' ? 'Auction' : 'Start')
     const held = $derived(hasInvestors(session.gameState, company.id))
+    const marks = $derived(
+        session.presentation
+            .companyMarks?.(session.gameState, company.id)
+            .filter((mark) => mark.compact) ?? []
+    )
     let card = $state<HTMLElement>()
     function toggleStart(pointerY: number) {
         assertExists(card, 'An unstarted company card opens its start')
@@ -53,16 +60,23 @@
     aria-label={`${session.companyFullName(company.id)}, not started`}
     onclick={toggleStartFromCard}
 >
-    <span class="logo"
-        ><CompanyToken
-            appearance={session.mapView.stations[company.id]}
-            size={wide ? 36 : 32}
-        /></span
+    <span class="token-column"
+        ><span class="logo"
+            ><CompanyToken
+                appearance={session.mapView.stations[company.id]}
+                size={wide ? 36 : 32}
+            /></span
+        >{#if !wide && marks.length}<CompanyMarks {marks} placement="under-token" />{/if}</span
     >
-    <h2 title={session.companyFullName(company.id)}>{session.companyName(company.id)}</h2>
-    <div class="tokens">
-        <RemainingStationTokens {session} companyId={company.id} vertical={!wide} />
+    <div class="name-line">
+        {@render name()}{#if wide && marks.length}<CompanyMarks
+                {marks}
+                placement="after-name"
+            />{/if}
     </div>
+    {#if tokenGroups.length}<div class="tokens">
+            <RemainingStationTokens {session} companyId={company.id} vertical={!wide} />
+        </div>{/if}
     <p class="status">Not started</p>
     <div class="home-line">
         {#if home === 'chosen'}<p class="home">Home chosen at start</p>
@@ -90,6 +104,10 @@
             />
         </div>{/if}
 </article>
+
+{#snippet name()}
+    <h2 title={session.companyFullName(company.id)}>{session.companyName(company.id)}</h2>
+{/snippet}
 
 <style>
     /*
@@ -121,12 +139,26 @@
     }
     .logo {
         display: flex;
+    }
+    .token-column {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
         grid-row: 1 / span 3;
         grid-column: 1;
     }
-    h2 {
+    .name-line {
         grid-row: 1;
         grid-column: 2;
+        min-width: 0;
+        font-size: 13px;
+        line-height: 1.2;
+    }
+    .wide h2 {
+        display: inline;
+    }
+    h2 {
         margin: 0;
         font-size: 13px;
         font-weight: 650;
