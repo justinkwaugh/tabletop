@@ -863,7 +863,7 @@ are integrated in their planned later slices.
 
 For a title with loans, the operating step strip gains a sixth step, Loans, whose
 status shows the interest paid or a default. Beside the strip's private actions the
-operating company's loans, its limit and the fixed rate are shown, with a Take loan
+operating company's loans, its limit and the interest each pays are shown, with a Take loan
 button while its president may borrow before interest; borrowing commits at once,
 with no staged selection, and Undo reverses it like any committed action. The train
 step's finish then ends only the train step.
@@ -872,8 +872,8 @@ The Loans step's panel names the company, its loans and treasury, and the intere
 paid (with any loans borrowed to pay it) or that it defaulted. Repay a loan, Take a
 loan and Finish turn commit at once; while both are offered the panel notes that
 borrowing ends repayments. Company details show loans against the limit. The game
-information shows the interest rate of the current or next operating round, the rate the
-next round would fix ("5% next 10%"), and the loans the bank has left ("Loans 54 left"). History
+information shows the interest one loan pays in the current or next operating round, what
+it would pay in the next round ("$5 next $10"), and the loans the bank has left ("Loans 54 left"). History
 records borrowing and repayments with their price moves, and interest as a company
 row that is routine unless it needed loans or defaulted.
 

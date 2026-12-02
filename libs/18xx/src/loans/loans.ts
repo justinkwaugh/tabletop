@@ -324,7 +324,11 @@ export function takeLoan(state: LoanState, rules: LoanRules, companyId: string):
 
 /** The interest one loan pays in a round. */
 export function loanInterest(state: LoanState, rules: LoanRules): number {
-    return ((state.interestRate ?? loanRate(state, rules)) * rules.value) / 100
+    return interestAtRate(rules.value, state.interestRate ?? loanRate(state, rules))
+}
+
+export function interestAtRate(loanValue: number, rate: number): number {
+    return (rate * loanValue) / 100
 }
 
 /**

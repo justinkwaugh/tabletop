@@ -1,4 +1,5 @@
 import {
+    interestAtRate,
     loanRateTableRow,
     loanRateTableRowLoans,
     loanRateTableRowStart,
@@ -9,7 +10,8 @@ import {
 export const LoanRateTableHeight = 59
 
 export type LoanRateRow = {
-    rate: number
+    /** What one loan pays in a round at the row's rate. */
+    interest: number
     /** The loans the row lends. */
     loans: number
     taken: number
@@ -27,6 +29,7 @@ function standing(row: number, current: number): LoanRateRow['standing'] {
 
 export function loanRateTableView(
     table: LoanRateTable,
+    loanValue: number,
     outstanding: number,
     roundRate: number | undefined
 ): LoanRateTableView {
@@ -34,7 +37,7 @@ export function loanRateTableView(
     const rows = table.rates.map((rate, row) => {
         const loans = loanRateTableRowLoans(table, row)
         return {
-            rate,
+            interest: interestAtRate(loanValue, rate),
             loans,
             taken: Math.min(loans, Math.max(0, outstanding - loanRateTableRowStart(table, row))),
             standing: standing(row, current),

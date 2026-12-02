@@ -1177,7 +1177,10 @@
                     markers={session.marketMarkers}
                     waiting={session.waitingCompanies}
                 />
-                {#if session.loans.rateTable}<LoanRateTable view={session.loans.rateTable} />{/if}
+                {#if session.loans.rateTable}<LoanRateTable
+                        {money}
+                        view={session.loans.rateTable}
+                    />{/if}
                 {#if boardInformation && corner}<div
                         class="market-corner"
                         style:left={`${corner.x}px`}
@@ -1280,12 +1283,13 @@
                 {/each}
             </span>
         {/if}
-        {#if session.loans.rate !== undefined && !session.presentation.loanTerms?.fixedTerms}
+        {#if session.loans.interestPerLoan !== undefined && session.loans.nextInterestPerLoan !== undefined && !session.presentation.loanTerms?.fixedTerms}
             <span class="game-information-item">
                 <span class="information-label">Interest</span>
                 <span
-                    >{session.loans.rate}%
-                    <span class="next-rate">next {session.loans.nextRate}%</span></span
+                    >{money(session.loans.interestPerLoan)}
+                    <span class="next-rate">next {money(session.loans.nextInterestPerLoan)}</span
+                    ></span
                 >
             </span>
         {/if}
@@ -1700,6 +1704,7 @@
                                             waiting={session.waitingCompanies}
                                         />
                                         {#if session.loans.rateTable}<LoanRateTable
+                                                {money}
                                                 view={session.loans.rateTable}
                                                 renderScale={2}
                                             />{/if}

@@ -3,19 +3,25 @@ import {
     RepayLoan,
     TakeLoan,
     companyLoans,
+    interestAtRate,
     isPayInterest,
+    loanInterest,
     loanRate,
     loanRateTable,
     loansOutstanding,
     nextOperatingCompany,
     turnInterestOwed,
     type EighteenXXState,
-    type EighteenXXTitleRules
+    type EighteenXXTitleRules,
+    type LoanState
 } from '@tabletop/18xx'
 import type { ModuleSession } from './moduleSession.js'
 import { loanRateTableView } from '../loans/loanRateTable.js'
 
-export type LoanSession = ModuleSession<EighteenXXState, Pick<EighteenXXTitleRules, 'loanRules'>>
+export type LoanSession = ModuleSession<
+    LoanState & Pick<EighteenXXState, 'machineState' | 'operatingSet'>,
+    Pick<EighteenXXTitleRules, 'loanRules'>
+>
 
 export class LoanModule {
     constructor(
@@ -28,24 +34,24 @@ export class LoanModule {
         const rules = this.session.rules.loanRules
         return rules && (rules.inPlay?.(this.session.state) ?? true) ? rules : undefined
     })
-    /** The rate fixed for the operating round, or the rate the next round would fix. */
-    rate = $derived.by(() => {
-        const rules = this.rules
-        return rules
-            ? (this.session.state.interestRate ?? loanRate(this.session.state, rules))
+    /** What one loan pays this operating round, or would pay in the next between rounds. */
+    interestPerLoan = $derived.by(() =>
+        this.rules ? loanInterest(this.session.state, this.rules) : undefined
+    )
+    /** What one loan would pay in the next operating round, from the loans now outstanding. */
+    nextInterestPerLoan = $derived.by(() =>
+        this.rules
+            ? interestAtRate(this.rules.value, loanRate(this.session.state, this.rules))
             : undefined
-    })
-    /** The rate the next operating round would fix, from the loans now outstanding. */
-    nextRate = $derived.by(() =>
-        this.rules ? loanRate(this.session.state, this.rules) : undefined
     )
     /** The title's printed rate table, where its rate rises with the loans outstanding. */
     rateTable = $derived.by(() => {
         const state = this.session.state
-        const table = this.rules && loanRateTable(state, this.rules)
+        const rules = this.rules
+        const table = rules && loanRateTable(state, rules)
         if (!table) return undefined
         const roundRate = this.operatingRoundInProgress() ? state.interestRate : undefined
-        return loanRateTableView(table, loansOutstanding(state), roundRate)
+        return loanRateTableView(table, rules.value, loansOutstanding(state), roundRate)
     })
     operatingCompanyId = $derived.by(() =>
         this.rules && this.session.state.machineState !== 'StockRound'
