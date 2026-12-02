@@ -1,9 +1,11 @@
-import { ActionSource, playerUndoReach, type GameAction } from '@tabletop/common'
+import { isUndoTargetAt, playerUndoReach, type GameAction } from '@tabletop/common'
 
 export type ViewedHistoryPosition = {
     actionIndex: number
     liveActionCount: number
     beyondUndoReach: boolean
+    // Whether Undo may target the Action starting here, an instructed turn as well as a User Action.
+    // It keeps its name because the Site Frontend reads it across the bridge (ADR 0004).
     startsWithUserAction: boolean
     // Absent from UI Artifacts published before replays were reported.
     replaying?: boolean
@@ -22,12 +24,12 @@ export function viewedHistoryPosition({
     playerId: string
     replaying: boolean
 }): ViewedHistoryPosition {
-    const next = liveActions.find((action) => action.index === actionIndex)
+    const nextPosition = liveActions.findIndex((action) => action.index === actionIndex)
     return {
         actionIndex,
         liveActionCount,
         beyondUndoReach: actionIndex < (playerUndoReach(liveActions, playerId) ?? liveActionCount),
-        startsWithUserAction: next?.source === ActionSource.User,
+        startsWithUserAction: isUndoTargetAt(liveActions, nextPosition),
         replaying
     }
 }

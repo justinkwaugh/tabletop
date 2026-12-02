@@ -81,6 +81,7 @@ import { AutomaticStockTurnHandler } from '../stock/automaticStockTurnHandler.js
 import { stockActions } from '../stock/stockActions.js'
 import { StockInstructionHandler } from '../stock/stockInstructionHandler.js'
 import { stockRoundRepeats } from '../stock/repeatStockRound.js'
+import { stopUndoneInstruction } from './undoneInstructions.js'
 import { recordsTurnPurchases } from '../stock/turnPurchases.js'
 import { StockRoundHandler } from '../stock/stockRoundHandler.js'
 import {
@@ -868,6 +869,7 @@ export function createEighteenXXRuntime<
             (state) => stateDefinition.hydrate(state, components),
             options.canonicalState?.populate
         ),
+        stopUndoneDeclaration: stopUndoneInstruction,
         stateHandlers
     }
 }

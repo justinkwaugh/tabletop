@@ -14,6 +14,7 @@ export type HistoryAnimationIntent = 'full-action' | 'state-only' | 'silent-swap
 export type HistoryEnterCallback = () => void
 export type HistoryActionCallback = (action: GameAction | undefined) => void
 export type HistoryShouldAutoStepCallback = (action: GameAction, next?: GameAction) => boolean
+export type HistoryAlwaysStopsCallback = (actions: GameAction[], next: number) => boolean
 export type HistoryExitCallback = () => void
 export type HistoryPresentCallback = (
     animationIntent: HistoryAnimationIntent,
@@ -25,6 +26,7 @@ export type HistoryCallbacks = {
     onHistoryEnter?: HistoryEnterCallback
     onHistoryAction?: HistoryActionCallback
     shouldAutoStepAction?: HistoryShouldAutoStepCallback
+    alwaysStopsBefore?: HistoryAlwaysStopsCallback
     onHistoryExit?: HistoryExitCallback
     present?: HistoryPresentCallback
     waitForTransitionSettled?: HistoryWaitForTransitionSettledCallback
@@ -109,6 +111,7 @@ export class GameHistory<T extends GameState, U extends HydratedGameState<T> & T
     private onHistoryEnter: HistoryEnterCallback = () => {}
     private onHistoryAction: HistoryActionCallback = () => {}
     private shouldAutoStepAction: HistoryShouldAutoStepCallback = () => false
+    private alwaysStopsBefore: HistoryAlwaysStopsCallback = () => false
     private onHistoryExit: HistoryExitCallback = () => {}
     private present: HistoryPresentCallback = (_animationIntent, write) => write()
     private waitForTransitionSettled: HistoryWaitForTransitionSettledCallback = async () => {}
@@ -120,6 +123,7 @@ export class GameHistory<T extends GameState, U extends HydratedGameState<T> & T
             this.onHistoryEnter = callbacks.onHistoryEnter ?? this.onHistoryEnter
             this.onHistoryAction = callbacks.onHistoryAction ?? this.onHistoryAction
             this.shouldAutoStepAction = callbacks.shouldAutoStepAction ?? this.shouldAutoStepAction
+            this.alwaysStopsBefore = callbacks.alwaysStopsBefore ?? this.alwaysStopsBefore
             this.onHistoryExit = callbacks.onHistoryExit ?? this.onHistoryExit
             this.present = callbacks.present ?? this.present
             this.waitForTransitionSettled =
@@ -382,6 +386,13 @@ export class GameHistory<T extends GameState, U extends HydratedGameState<T> & T
         })
     }
 
+    private autoStepsAt(actions: GameAction[], actionIndex: number): boolean {
+        return (
+            !this.alwaysStopsBefore(actions, actionIndex + 1) &&
+            this.shouldAutoStepAction(actions[actionIndex], actions.at(actionIndex + 1))
+        )
+    }
+
     private async stepBackward({
         toActionIndex,
         stopPlayback = true,
@@ -424,11 +435,7 @@ export class GameHistory<T extends GameState, U extends HydratedGameState<T> & T
         } while (
             actionIndex > this.earliestActionIndex &&
             ((toActionIndex !== undefined && (lastAction.index ?? 0) > toActionIndex + 1) ||
-                (!exact &&
-                    this.shouldAutoStepAction(
-                        historyContext.actions[actionIndex],
-                        historyContext.actions.at(actionIndex + 1)
-                    )) ||
+                (!exact && this.autoStepsAt(historyContext.actions, actionIndex)) ||
                 (predicate && predicate(actionIndex) === false))
         )
         this.onHistoryAction(actionIndex >= 0 ? historyContext.actions[actionIndex] : undefined)
@@ -487,11 +494,7 @@ export class GameHistory<T extends GameState, U extends HydratedGameState<T> & T
         } while (
             actionIndex < historyContext.actions.length - 1 &&
             ((toActionIndex !== undefined && (nextAction.index ?? 0) < toActionIndex) ||
-                (!exact &&
-                    this.shouldAutoStepAction(
-                        nextAction,
-                        historyContext.actions.at(actionIndex + 1)
-                    )) ||
+                (!exact && this.autoStepsAt(historyContext.actions, actionIndex)) ||
                 (predicate && predicate(actionIndex) === false))
         )
         this.onHistoryAction(historyContext.actions[actionIndex])

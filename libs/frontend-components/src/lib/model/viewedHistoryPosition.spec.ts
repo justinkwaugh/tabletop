@@ -42,6 +42,19 @@ describe('viewedHistoryPosition', () => {
         expect(at(1, 'a').startsWithUserAction).toBe(false)
     })
 
+    it('counts a turn an instruction played as a position Undo may target', () => {
+        const instructed = history(['a'], ['b', ActionSource.System])
+        instructed[1].instructedBy = 'auto'
+        const position = viewedHistoryPosition({
+            actionIndex: 1,
+            liveActionCount: 2,
+            liveActions: instructed,
+            playerId: 'a',
+            replaying: false
+        })
+        expect(position.startsWithUserAction).toBe(true)
+    })
+
     it('says whether a replay is playing', () => {
         expect(at(2, 'a').replaying).toBe(false)
         expect(

@@ -18,7 +18,9 @@ import {
     linkGameContinuation,
     GameForkError,
     findLast,
+    isInstructedAction,
     isOutOfTurnDeclaration,
+    isUndoTargetAt,
     isStandingDeclaration,
     isSameSimultaneousGroup,
     type CallVote,
@@ -2555,11 +2557,15 @@ export class GameService {
     private undoVotePreview(plan: UndoPlan, player: Player): UndoVotePreview {
         const { actionToUndo, actions } = plan
         assertExists(actionToUndo.index, 'Undo target has no index')
-        const userActions = actions.filter((action) => action.source === ActionSource.User)
+        const playerActions = actions.filter(
+            (action) => action.source === ActionSource.User || isInstructedAction(action)
+        )
         return {
             targetActionId: actionToUndo.id,
             targetActionIndex: actionToUndo.index,
-            affectedPlayerIds: [...new Set(userActions.flatMap((action) => action.playerId ?? []))],
+            affectedPlayerIds: [
+                ...new Set(playerActions.flatMap((action) => action.playerId ?? []))
+            ],
             ownUndoReaches:
                 actionToUndo.playerId === player.id &&
                 playerUndoRestriction(actions, actionToUndo, player.id) === undefined
@@ -2617,18 +2623,16 @@ export class GameService {
             throw new DisallowedUndoError({ gameId, actionId, reason: `Action not found` })
         }
         const actionToUndo = undoWindow.targetAction
-
-        if (actionToUndo.source !== ActionSource.User) {
-            throw new DisallowedUndoError({
-                gameId,
-                actionId,
-                reason: `Cannot undo non-user action`
-            })
-        }
-
         const targetPosition = undoWindow.actions.findIndex((action) => action.id === actionId)
         if (targetPosition < 0) {
             throw new DisallowedUndoError({ gameId, actionId, reason: `No actions to undo` })
+        }
+        if (!isUndoTargetAt(undoWindow.actions, targetPosition)) {
+            throw new DisallowedUndoError({
+                gameId,
+                actionId,
+                reason: `Cannot undo to the middle of a turn`
+            })
         }
         const retainedActions = undoWindow.actions.slice(0, targetPosition)
         const actions = undoWindow.actions.slice(targetPosition)
@@ -2706,8 +2710,14 @@ export class GameService {
         }
 
         measureSync('engine.validate', () => gameEngine.validateCanonicalState(gameState))
+        const afterUndo = gameEngine.actionsAfterUndo({
+            undone: actionToUndo,
+            state: gameState,
+            game,
+            reapplied: redoActions
+        })
         const redoneActions: GameAction[] = []
-        for (const redoAction of redoActions) {
+        for (const redoAction of afterUndo) {
             const target = { action: redoAction, state: gameState, game }
             const redone = measureSync('engine.execute', () =>
                 isOutOfTurnDeclaration(redoAction)

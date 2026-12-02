@@ -118,6 +118,48 @@ describe('Out-of-turn Actions on the host', () => {
     })
 })
 
+describe('Instructed Actions on the host', () => {
+    /** p2 and p3 tell the machine to step for them; p1's step lets both play, back to p1. */
+    async function instructedTurns() {
+        const host = createHost()
+        await host.apply(host.note('n2', 'p2', 'auto step'))
+        await host.apply(host.note('n3', 'p3', 'auto step'))
+        await host.apply(host.step('s1', 'p1'))
+        const instructed = host.actions().filter((action) => action.instructedBy !== undefined)
+        expect(instructed.map((action) => action.playerId)).toEqual(['p2', 'p3'])
+        expect(host.state().activePlayerIds).toEqual(['p1'])
+        return { host, p2Step: instructed[0].id, p3Step: instructed[1].id }
+    }
+
+    it('returns a Player to the turn their instruction played, with the instruction stopped', async () => {
+        const { host, p2Step } = await instructedTurns()
+        await host.undo(p2Step, 'p2')
+        expect(host.summary()).toEqual(['0:n2', '1:n3', '2:s1', `3:${p2Step}-undone`])
+        expect(host.state().activePlayerIds).toEqual(['p2'])
+        expect(Reflect.get(host.state(), 'notes')).toEqual({ p2: 'stopped', p3: 'auto step' })
+    })
+
+    it('keeps an earlier instructed turn when a later Player undoes theirs', async () => {
+        const { host, p2Step, p3Step } = await instructedTurns()
+        await host.undo(p3Step, 'p3')
+        expect(host.summary()).toEqual([
+            '0:n2',
+            '1:n3',
+            '2:s1',
+            `3:${p2Step}`,
+            `4:${p3Step}-undone`
+        ])
+        expect(host.state().activePlayerIds).toEqual(['p3'])
+    })
+
+    it('refuses another Player’s instructed turn, and one another Player has since played past', async () => {
+        const { host, p2Step, p3Step } = await instructedTurns()
+        await expect(host.undo(p2Step, 'p3')).rejects.toBeInstanceOf(DisallowedUndoError)
+        await host.apply(host.step('s2', 'p1'))
+        await expect(host.undo(p3Step, 'p3')).rejects.toBeInstanceOf(DisallowedUndoError)
+    })
+})
+
 describe('Sequenced Out-of-Turn Actions on the host', () => {
     it('records a commuting race after the Action it raced and reports that Action', async () => {
         const host = createHost()

@@ -4,7 +4,7 @@ A Player Vote lets the Players of a Hosted Game decide a lifecycle question toge
 
 ## Undo Vote
 
-- A Player in History View, at a position earlier than their own Undo reaches, may ask everyone to go back to it. The vote targets the first Action after that position, which must be a User Action.
+- A Player in History View, at a position earlier than their own Undo reaches, may ask everyone to go back to it. The vote targets the first Action after that position, which must be a User Action or the start of a turn of Instructed Actions ([ADR 0007](adr/0007-out-of-turn-actions.md)).
 - Every Player with an account must agree. Any Player may decline, which closes the vote. The Player who asked may withdraw it.
 - At most one vote is open. It has no expiry. Play continues while it is open, and the Actions taken meanwhile are undone too when it passes.
 - A Player the vote still needs an answer from cannot act until they answer: the backend refuses their Actions (`undoVoteHoldsUp` in `libs/common/src/game/model/playerVote.ts`). An administrator acting for them is not held up. A Call Request holds nobody up. They may still undo their own moves; an Undo that reaches the vote's target closes the vote.

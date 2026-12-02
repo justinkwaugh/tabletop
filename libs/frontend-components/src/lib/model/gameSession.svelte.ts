@@ -31,7 +31,8 @@ import {
     type User,
     type GameChat,
     type GameChatMessage,
-    Visibility
+    Visibility,
+    startsInstructedTurn
 } from '@tabletop/common'
 import { watch } from 'runed'
 import { toast } from 'svelte-sonner'
@@ -715,6 +716,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         this.history = new GameHistory(this.gameContext, {
             onHistoryAction: (action) => this.onHistoryAction(action),
             shouldAutoStepAction: (action, next) => this.shouldAutoStepAction(action, next),
+            alwaysStopsBefore: (actions, next) => this.startsMyInstructedTurn(actions, next),
             onHistoryExit: () => {
                 this.isExitingHistory = true
                 this.onHistoryExit()
@@ -1459,6 +1461,12 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
 
     removeGameStateChangeListener(listener: GameStateChangeListener<U>) {
         this.presenter.removeListener(listener)
+    }
+
+    // Only the viewer's own, since stopping at another Player's would show that a declaration played it
+    private startsMyInstructedTurn(actions: GameAction[], position: number): boolean {
+        const player = this.gameContext.game.hotseat ? undefined : this.myPlayer
+        return player !== undefined && startsInstructedTurn(actions, position, player.id)
     }
 
     public shouldAutoStepAction(action: GameAction, _next?: GameAction) {

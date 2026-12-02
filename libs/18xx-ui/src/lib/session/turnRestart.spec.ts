@@ -41,6 +41,15 @@ describe('turnRestart', () => {
         })
     })
 
+    it('offers nothing for a turn a Run Instruction played, which Undo takes back whole', () => {
+        const previous = user('FinishOperatingTurn', 'bo')
+        const start = operatingStart('PRR')
+        const instructed = { instructedBy: 'run-instruction:PRR@1' }
+        const track = recorded('FinishTrack', ActionSource.System, 'ada', instructed)
+        const run = recorded('RunTrains', ActionSource.System, 'ada', instructed)
+        expect(turnRestart([previous, start, track, run], track)).toBeUndefined()
+    })
+
     it('offers nothing when it would undo no more than Undo', () => {
         const { actions, tile } = operatingTurn()
         expect(turnRestart(actions.slice(0, 3), tile)).toBeUndefined()

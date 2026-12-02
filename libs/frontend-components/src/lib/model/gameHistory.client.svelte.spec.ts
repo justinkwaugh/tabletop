@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createAction } from '@tabletop/common'
+import { ActionSource, createAction, startsInstructedTurn } from '@tabletop/common'
 import { createPrivateHandGame, PlaySchema } from '@tabletop/common/test-fixtures/private-hand'
 import { GameContext } from './gameContext.svelte.js'
 import { GameHistory } from './gameHistory.svelte.js'
@@ -61,5 +61,44 @@ describe('GameHistory viewed position', () => {
         expect(replayingSeen.length).toBeGreaterThan(0)
         expect(replayingSeen.every(Boolean)).toBe(true)
         expect(history.replaying).toBe(false)
+    })
+})
+
+describe('GameHistory stepping over an instructed turn', () => {
+    function historyEndingIn(viewer: string) {
+        const { game, state, firstPlay } = createPrivateHandGame()
+        const context = new GameContext({ runtime: uiRuntime, game, state, actions: [] })
+        context.applyAction(firstPlay)
+        context.applyAction(
+            createAction(PlaySchema, {
+                gameId: game.id,
+                playerId: 'p2',
+                cardId: 'r2',
+                source: ActionSource.System,
+                instructedBy: 'stock@1'
+            })
+        )
+        return new GameHistory(context, {
+            shouldAutoStepAction: () => true,
+            alwaysStopsBefore: (actions, next) => startsInstructedTurn(actions, next, viewer)
+        })
+    }
+
+    it('stops where the viewer’s turn starts in both directions', async () => {
+        const history = historyEndingIn('p2')
+        await history.goToPreviousAction()
+        await settleTimers()
+        expect(history.actionIndex).toBe(0)
+        await history.goToBeginning()
+        await settleTimers()
+        await history.goToNextAction()
+        expect(history.actionIndex).toBe(0)
+        expect(history.inHistory).toBe(true)
+    })
+
+    it('skips the same action for another player', async () => {
+        const history = historyEndingIn('p1')
+        await history.goToPreviousAction()
+        expect(history.actionIndex).toBe(-1)
     })
 })

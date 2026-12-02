@@ -464,7 +464,8 @@ player declares again or the round ends. When the
 reason can be ignored the outline ends with an underlined "Keep going, ignore
 <stop>" link that resumes the stopped instruction with that stop ignored as well,
 keeping its position snapshot, so a different change it had not yet reported
-stops it again at once. The goal
+stops it again at once. After Undo takes back a turn the instruction played, the reason
+is "its turn was undone" and the link is "Resume". The goal
 segment offers Float only for a company that has not floated, and Autobuy omits a
 floated company with no reachable share goal.
 
@@ -482,8 +483,8 @@ the popover switches on a declared instruction, Ignore and Keep going commit
 switching a stop back on still counts changes made since the instruction was
 declared.
 Controls disable while the session is busy, while viewing history, or when the
-action is no longer valid. The existing Pass / End turn and Undo buttons keep
-their behavior.
+action is no longer valid. The existing Pass / End turn button keeps its behavior. Undo also
+offers the turn the player's own instruction last played, and stops that instruction.
 
 No history surface ever presents a standing instruction: round status, the
 stock panel's history list, the shared game history, the position panel's latest
@@ -492,7 +493,8 @@ and StopStockInstruction,
 which count as bookkeeping for navigation. The runtime's automatic FinishStockTurn
 and BuyShares actions render and step exactly like the same actions taken by
 hand, with no automatic marker, so history never reveals that an instruction
-existed. This is a
+existed. Only the player whose instruction played a turn also stops where that turn
+starts, so that they can ask for an undo vote there. This is a
 presentation rule; Game State itself remains public.
 
 An exploration starts with no standing instructions, including after Undo
@@ -535,8 +537,11 @@ no instruction is kept locally and sent with its declaration. Cancelling keeps t
 choices locally for its next declaration. The row lists only the viewer's own companies and
 instructions; other players' instructions are never shown, a presentation rule over public
 Game State. Choices kept locally belong to the viewer who made them, and a failure message
-belongs to the position it was shown for. Nothing here is a staged selection: Undo and
-LocalSelections ignore it. Automatic turns render exactly like the same steps taken by hand.
+belongs to the position it was shown for. Nothing here is a staged selection: Back and
+LocalSelections ignore it. Undo offers the turn the viewer's own instruction last played and stops
+the instruction, whose reason is then "its turn was undone" with an underlined "Resume" that
+declares it again; changing its switches leaves it stopped. Automatic turns render exactly like the
+same steps taken by hand, with the viewer's own turn start as their only added history stop.
 
 While any Run Instruction is declared, the session solves before it submits every Action and
 attaches the runs its effects need (see `research/18xx/run-instructions-design.md`). The session

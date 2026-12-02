@@ -25,6 +25,7 @@ import { RedisCacheService } from '../../cache/cacheService.js'
 import { UserService } from '../../users/userService.js'
 import { TokenService } from '../../tokens/tokenService.js'
 import { UpdateValidationResult } from '../../persistence/stores/validator.js'
+import { scanUndoActionPrefix } from '../../persistence/stores/undoActionWindow.js'
 import type { TaskService } from '../../tasks/taskService.js'
 import type { NotificationService } from '../../notifications/notificationService.js'
 import { noGameFollows } from './noGameFollows.js'
@@ -91,10 +92,15 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
             undoWindow: async (actionId) => {
                 const target = actions.find((action) => action.id === actionId)
                 if (!target || target.index === undefined) return undefined
+                const { startIndex } = scanUndoActionPrefix({
+                    targetAction: target,
+                    precedingActions: actions.slice(0, target.index).toReversed(),
+                    startIndex: target.index
+                })
                 return {
                     targetAction: structuredClone(target),
-                    startIndex: target.index,
-                    actions: structuredClone(actions.slice(target.index))
+                    startIndex,
+                    actions: structuredClone(actions.slice(startIndex))
                 }
             }
         })
@@ -281,6 +287,7 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
         apply,
         undo,
         summary,
+        actions: () => actions,
         state: () => state
     }
 }

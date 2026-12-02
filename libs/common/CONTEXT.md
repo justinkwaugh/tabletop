@@ -81,6 +81,10 @@ An Action attributed to a particular Player, regardless of whether its origin is
 A User Action whose registered schema requires the literal `outOfTurn: true`, accepted from any seated Player whether or not they are active, with validity left to its Machine State Handler. Unless it is a Sequenced Out-of-Turn Action, it is a standing declaration whose later consequences arrive as System Actions; one the machine acts on in its own cascade is undone like any other User Action.
 _Avoid_: Background Action, Programmed Action
 
+**Instructed Action**:
+A System Action the Game State Machine takes for a Player because that Player's standing declaration says to, such as an 18xx Standing Instruction's pass. Its Player may undo it as their own until another Player acts, which stops the declaration and returns them to that turn. The Instructed Actions that play one turn are an **instructed turn**.
+_Avoid_: Auto action, Autopass, Programmed Action
+
 **Sequenced Out-of-Turn Action**:
 An Out-of-Turn Action, also marked `sequenced: true`, whose immediate consequences later Actions depend on. It is ordered and undone like any other User Action and is never a Supersedable Action.
 _Avoid_: Interrupt, Restricted Action

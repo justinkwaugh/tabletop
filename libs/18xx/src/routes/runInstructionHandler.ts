@@ -31,6 +31,7 @@ import {
 import type { TrainRoute } from './route.js'
 import { RunTrains, isRunTrains } from './runTrains.js'
 import { StopRunInstruction, isStopRunInstruction } from './stopRunInstruction.js'
+import { instructedTurnKey } from '../game/instructionKeys.js'
 
 type State = HydratedGameState & RunInstructionEvaluationState
 type Evaluation = { standing: StandingRunInstruction; outcome: RunInstructionOutcome }
@@ -86,13 +87,18 @@ export class RunInstructionHandler<S extends State> implements MachineStateHandl
             }
         }
         if (outcome.kind !== 'act') return undefined
+        // The marker is recorded but not matched, so Actions recorded before it replay.
+        const instructed = (context: MachineContext<S>) => ({
+            instructedBy: instructedTurnKey({ kind: 'run', companyId }, context.gameState)
+        })
         switch (this.step) {
             case 'LayingTrack': {
                 const data = { playerId, companyId }
                 return {
                     type: 'FinishTrack',
                     data,
-                    schedule: (context) => context.addSystemAction(FinishTrack, data)
+                    schedule: (context) =>
+                        context.addSystemAction(FinishTrack, { ...data, ...instructed(context) })
                 }
             }
             case 'PlacingStation': {
@@ -100,7 +106,8 @@ export class RunInstructionHandler<S extends State> implements MachineStateHandl
                 return {
                     type: 'FinishStations',
                     data,
-                    schedule: (context) => context.addSystemAction(FinishStations, data)
+                    schedule: (context) =>
+                        context.addSystemAction(FinishStations, { ...data, ...instructed(context) })
                 }
             }
             case 'RunningTrains': {
@@ -108,7 +115,11 @@ export class RunInstructionHandler<S extends State> implements MachineStateHandl
                 return {
                     type: 'RunTrains',
                     data,
-                    schedule: (context) => context.addSystemAction(RunTrains, structuredClone(data))
+                    schedule: (context) =>
+                        context.addSystemAction(RunTrains, {
+                            ...structuredClone(data),
+                            ...instructed(context)
+                        })
                 }
             }
             case 'DistributingEarnings': {
@@ -116,7 +127,11 @@ export class RunInstructionHandler<S extends State> implements MachineStateHandl
                 return {
                     type: 'DistributeEarnings',
                     data,
-                    schedule: (context) => context.addSystemAction(DistributeEarnings, data)
+                    schedule: (context) =>
+                        context.addSystemAction(DistributeEarnings, {
+                            ...data,
+                            ...instructed(context)
+                        })
                 }
             }
             case 'BuyingTrains':
@@ -127,7 +142,8 @@ export class RunInstructionHandler<S extends State> implements MachineStateHandl
                 return {
                     type: outcome.finish ?? 'FinishOperatingTurn',
                     data,
-                    schedule: (context) => context.addSystemAction(finish, data)
+                    schedule: (context) =>
+                        context.addSystemAction(finish, { ...data, ...instructed(context) })
                 }
             }
         }
@@ -143,10 +159,23 @@ export class RunInstructionHandler<S extends State> implements MachineStateHandl
         )
     }
 
+    private stopsUndoneTurn(action: HydratedAction, { standing, outcome }: Evaluation): boolean {
+        return (
+            isStopRunInstruction(action) &&
+            action.reason === 'undone' &&
+            action.companyId === standing.companyId &&
+            outcome.kind === 'act'
+        )
+    }
+
     isValidAction(action: HydratedAction, context: MachineContext<S>): boolean {
         if (action.source === ActionSource.System) {
             const evaluation = this.evaluate(context)
-            if (evaluation && this.matches(action, evaluation)) return true
+            if (
+                evaluation &&
+                (this.matches(action, evaluation) || this.stopsUndoneTurn(action, evaluation))
+            )
+                return true
             if (isStopRunInstruction(action)) return false
         }
         return this.handler.isValidAction(action, context)

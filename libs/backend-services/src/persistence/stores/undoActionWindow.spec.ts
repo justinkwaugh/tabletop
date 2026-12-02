@@ -6,12 +6,16 @@ function action({
     id,
     index,
     source = ActionSource.User,
-    simultaneousGroupId
+    simultaneousGroupId,
+    instructedBy,
+    playerId
 }: {
     id: string
     index: number
     source?: ActionSource
     simultaneousGroupId?: string
+    instructedBy?: string
+    playerId?: string
 }): GameAction {
     return createAction(GameAction, {
         id,
@@ -19,7 +23,9 @@ function action({
         type: 'test',
         source,
         index,
-        simultaneousGroupId
+        simultaneousGroupId,
+        instructedBy,
+        playerId
     })
 }
 
@@ -67,5 +73,24 @@ describe('assertUndoActionStorageSupported', () => {
         expect(() => assertUndoActionStorageSupported(actionChunkSize)).toThrow(
             'Undo is not supported for games using legacy action storage'
         )
+    })
+
+    test('reaches an instructed target back past its player’s own moves', () => {
+        const system = ActionSource.System
+        const turn = { source: system, instructedBy: 'x', playerId: 'b' }
+        const targetAction = action({ id: 'target', index: 52, ...turn })
+
+        expect(
+            scanUndoActionPrefix({
+                targetAction,
+                startIndex: 52,
+                precedingActions: [
+                    action({ id: 'own-51', index: 51, playerId: 'b' }),
+                    action({ id: 'turn-50', index: 50, ...turn }),
+                    action({ id: 'move-49', index: 49, playerId: 'a' }),
+                    action({ id: 'move-48', index: 48 })
+                ]
+            })
+        ).toEqual({ startIndex: 49, boundaryFound: true })
     })
 })

@@ -2,7 +2,16 @@ import * as Value from 'typebox/value'
 import { ActionSource, type GameAction, withoutActionPatches } from './gameAction.js'
 import { isCascadedSystemAction } from './actionHistory.js'
 
-const VolatileKeys = ['id', 'index', 'undoPatch', 'forwardPatch', 'createdAt', 'updatedAt'] as const
+const VolatileKeys = [
+    'id',
+    'index',
+    'undoPatch',
+    'forwardPatch',
+    // Names the turn an Instructed Action played by its position, which a replay may shift
+    'instructedBy',
+    'createdAt',
+    'updatedAt'
+] as const
 
 function stable(action: GameAction): Record<string, unknown> {
     const copy: Record<string, unknown> = { ...action }

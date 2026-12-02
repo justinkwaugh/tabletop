@@ -7,7 +7,8 @@ export const runStopText: Record<RunInstructionStopReason, string> = {
     'routes-stale': 'could not determine updated routes',
     'payout-unavailable': 'it cannot pay out',
     'must-buy-train': 'it must buy a train',
-    'president-changed': 'its president changed'
+    'president-changed': 'its president changed',
+    undone: 'its turn was undone'
 }
 
 export const ignorableRunStops: Record<

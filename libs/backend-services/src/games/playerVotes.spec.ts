@@ -78,6 +78,14 @@ describe('Undo votes', () => {
         expect((await host.preview(1, 'p2')).ownUndoReaches).toBe(true)
     })
 
+    it('counts a player whose instruction played a turn it would undo', async () => {
+        const host = createHost()
+        await host.apply(host.note('n2', 'p2', 'auto step'))
+        await host.apply(host.step('s1', 'p1'))
+        const preview = await host.preview(2, 'p3')
+        expect(preview.affectedPlayerIds).toEqual(['p2'])
+    })
+
     it('undoes once every player agrees and closes the vote', async () => {
         const host = createHost()
         await host.apply(host.step('s1', 'p1'))

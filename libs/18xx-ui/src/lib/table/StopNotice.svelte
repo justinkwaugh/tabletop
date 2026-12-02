@@ -2,20 +2,22 @@
     let {
         subject,
         reason,
-        keepGoing,
+        ignoring,
+        resume,
         dismiss,
         disabled
     }: {
         subject: string
         reason: string
-        keepGoing?: { ignoring: string; resume: () => void }
+        ignoring?: string
+        resume?: () => void
         dismiss?: () => void
         disabled: boolean
     } = $props()
 </script>
 
-{subject} stopped: {reason}{#if keepGoing}<button class="link" {disabled} onclick={keepGoing.resume}
-        >Keep going, ignore {keepGoing.ignoring}</button
+{subject} stopped: {reason}{#if resume}<button class="link" {disabled} onclick={resume}
+        >{ignoring ? `Keep going, ignore ${ignoring}` : 'Resume'}</button
     >{/if}{#if dismiss}<button class="link" {disabled} onclick={dismiss}>Dismiss</button>{/if}
 
 <style>
