@@ -2,7 +2,9 @@ import {
     GAME_PACE_LABELS,
     GamePace,
     gamePaceOf,
+    joinedSeats,
     nonStandardGameOptions,
+    playerCountsText,
     PlayerStatus,
     takenSeats,
     type Game,
@@ -91,14 +93,27 @@ export function lobbyPostUpdate(
 // A line for the title, seats and pace, one for the options if the game sets any away from
 // the standard, one for the players and one for the host's time if they share it.
 function descriptionLines(game: Game, context: LobbyPostContext): string[] {
-    const open = game.players.length - takenSeats(game)
     const options = nonStandardOptions(game, context)
     const { hostUtcOffset } = context
     return [
-        `**${escapeMarkdown(context.titleName)}** · ${open} of ${game.players.length} seats open · ${paceText(game)}`,
+        [`**${escapeMarkdown(context.titleName)}**`, ...seatSummary(game), paceText(game)].join(
+            ' · '
+        ),
         ...(options.length > 0 ? [truncate(`Options: ${options.join(' · ')}`, Limit.Line)] : []),
         truncate(`Players: ${playerNames(game)}`, Limit.Line),
         ...(hostUtcOffset === undefined ? [] : [`Host's time: ${utcOffsetText(hostUtcOffset)}`])
+    ]
+}
+
+// A game listed for several counts has seats for the largest and starts on its own only when
+// they are all filled.
+function seatSummary(game: Game): string[] {
+    const open = game.players.length - takenSeats(game)
+    if (!game.playerCounts) return [`${open} of ${game.players.length} seats open`]
+    return [
+        `${playerCountsText(game.playerCounts, 'en')} players`,
+        `${joinedSeats(game)} joined`,
+        `${open} ${open === 1 ? 'seat' : 'seats'} open`
     ]
 }
 
