@@ -51,7 +51,12 @@ export function shipFootprint(
     return { across: length * sin + width * cos, deep: length * cos + width * sin }
 }
 
-type Solid = { base: [Vec3, Vec3, Vec3, Vec3]; apex: Vec3 }
+type Quad = [Vec3, Vec3, Vec3, Vec3]
+type Solid = { base: Quad; apex: Vec3 }
+
+function mapQuad(quad: Readonly<Quad>, f: (point: Vec3) => Vec3): Quad {
+    return [f(quad[0]), f(quad[1]), f(quad[2]), f(quad[3])]
+}
 
 function turn([x, y, z]: Vec3, angle: number): Vec3 {
     const cos = Math.cos(angle)
@@ -65,7 +70,7 @@ export function solid(size: PyramidSize, pose: PyramidPose): Solid {
     const half = PYRAMID_BASE[size] / 2
     const height = PYRAMID_HEIGHT[size]
     if (pose.kind === 'star') {
-        const corners: [Vec3, Vec3, Vec3, Vec3] = [
+        const corners: Quad = [
             [-half, -half, pose.lift],
             [half, -half, pose.lift],
             [half, half, pose.lift],
@@ -91,7 +96,7 @@ export function solid(size: PyramidSize, pose: PyramidPose): Solid {
     const lean = base * Math.cos(slope)
     const top = base * Math.sin(slope)
     // Round the base the same way as a star's, so each face's pips sit towards the same corner.
-    const corners: [Vec3, Vec3, Vec3, Vec3] = [
+    const corners: Quad = [
         [-half, back, 0],
         [-half, back + lean, top],
         [half, back + lean, top],
@@ -177,21 +182,22 @@ function turning(size: PyramidSize, from: RestingPose, to: RestingPose, t: numbe
     const now = partway(whole, t)
     const middle = add(middleA, scale(sub(middleB, middleA), t))
     const carried = (point: Vec3) => add(middle, rotate(now, sub(point, middleA)))
-    const base = a.base.map(carried) as [Vec3, Vec3, Vec3, Vec3]
+    const base = mapQuad(a.base, carried)
     const apex = carried(a.apex)
     if (t < 0.5) return { base, apex }
     // Which of the old corners lands on each of the new pose's corners.
     const landed = a.base.map((point) => add(middleB, rotate(whole, sub(point, middleA))))
-    const order = b.base.map((corner) =>
-        landed.reduce(
-            (best, point, index) =>
-                Math.hypot(...sub(point, corner)) < Math.hypot(...sub(landed[best]!, corner))
-                    ? index
-                    : best,
-            0
-        )
-    )
-    return { base: order.map((index) => base[index]!) as [Vec3, Vec3, Vec3, Vec3], apex }
+    const landsOn = (corner: Vec3) =>
+        base[
+            landed.reduce(
+                (best, point, index) =>
+                    Math.hypot(...sub(point, corner)) < Math.hypot(...sub(landed[best]!, corner))
+                        ? index
+                        : best,
+                0
+            )
+        ]!
+    return { base: mapQuad(b.base, landsOn), apex }
 }
 
 type Rgb = readonly [number, number, number]
@@ -420,4 +426,109 @@ export function drawPyramid(
         shadow: pointsOf(hull(cast)),
         outline: pointsOf(hull(corners.map((corner) => project(view, corner))))
     }
+}
+
+// One SVG element of a drawn pyramid, with every attribute it is drawn with.
+export type PyramidSlot = {
+    tag: 'polygon' | 'path' | 'circle'
+    attrs: Readonly<Record<string, string | number>>
+}
+
+// The most pips a pyramid shows: every face's, of a Large.
+const MOST_PIPS = 4 * PyramidSize.Large
+// Towards the light on screen, which falls from the upper left.
+const TOWARD_LIGHT = { x: -0.6, y: -0.8 }
+
+// A drawing as the elements Pyramid.svelte lays down, in order. Translucent plastic: the far
+// faces show through the near ones, the edges deeper in colour where the plastic is thick, the
+// pips pressed into the faces. A turning piece is `padded` to the same elements in every pose,
+// empty where a pose has none, so its frames can be written straight to the elements it has.
+export function pyramidSlots(
+    drawing: PyramidDrawing,
+    color: PyramidColor,
+    padded: boolean
+): PyramidSlot[] {
+    const deep = plasticColor(color, 'deep')
+    const lit = plasticColor(color, 'lit')
+    const pale = plasticColor(color, 'pale')
+    const body = plasticColor(color, 'body')
+    const pad = <T>(items: readonly T[], length: number): (T | undefined)[] =>
+        padded ? Array.from({ length }, (_, index) => items[index]) : [...items]
+    const face = (side: Face | undefined, opacity: number): PyramidSlot => ({
+        tag: 'polygon',
+        attrs: { points: side?.points ?? '', fill: side?.fill ?? 'none', 'fill-opacity': opacity }
+    })
+    const pip = (pip: Pip | undefined): PyramidSlot[] => {
+        // Shaded on the side towards the light, lit on the far side where the light meets its
+        // wall.
+        const dot = (shift: number, fill: string, opacity: number): PyramidSlot => ({
+            tag: 'circle',
+            attrs: {
+                cx: pip ? pip.x + TOWARD_LIGHT.x * pip.r * shift : 0,
+                cy: pip ? pip.y + TOWARD_LIGHT.y * pip.r * shift : 0,
+                r: pip ? pip.r * 0.72 : 0,
+                fill,
+                'fill-opacity': opacity
+            }
+        })
+        return [
+            {
+                tag: 'circle',
+                attrs: {
+                    r: pip ? 1 : 0,
+                    transform: pip?.transform ?? '',
+                    fill: body,
+                    'fill-opacity': 0.9
+                }
+            },
+            dot(-0.3, pale, 0.95),
+            dot(0.22, deep, 1)
+        ]
+    }
+    if (drawing.pips.length > MOST_PIPS) throw Error('A pyramid shows more pips than it has')
+    return [
+        // Far walls first: their outer faces, then the hollow's faces in front of them.
+        ...pad(
+            drawing.faces.filter((side) => !side.facing),
+            4
+        ).map((side) => face(side, 0.72)),
+        ...drawing.inner.map((side) => face(side, side.facing ? 0.3 : 0.42)),
+        // The thick rim round the open base, deep where the plastic is seen edge on.
+        {
+            tag: 'path',
+            attrs: { d: drawing.rim, fill: deep, 'fill-opacity': 0.75, 'fill-rule': 'evenodd' }
+        },
+        // Looking into the hollow: darker inside the rim.
+        ...(padded || drawing.mouth
+            ? [face({ points: drawing.mouth ?? '', fill: deep, facing: true }, 0.4)]
+            : []),
+        ...pad(
+            drawing.faces.filter((side) => side.facing),
+            4
+        ).map((side) => face(side, 0.5)),
+        ...drawing.edges.map((edge): PyramidSlot => ({
+            tag: 'path',
+            attrs: {
+                d: edge.d,
+                stroke: edge.facing ? lit : deep,
+                'stroke-opacity': edge.facing ? 0.75 : 0.5,
+                'stroke-width': edge.facing ? 1.1 : 2.4,
+                'stroke-linecap': 'round',
+                fill: 'none'
+            }
+        })),
+        // The piece's silhouette, so stacked and touching pyramids read apart.
+        {
+            tag: 'polygon',
+            attrs: {
+                points: drawing.outline,
+                fill: 'none',
+                stroke: deep,
+                'stroke-width': 1.5,
+                'stroke-opacity': 0.95,
+                'stroke-linejoin': 'round'
+            }
+        },
+        ...pad(drawing.pips, MOST_PIPS).flatMap(pip)
+    ]
 }

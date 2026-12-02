@@ -516,7 +516,8 @@ export function tableLayout(
     const layout = layTable(systems, seats, view, wide, box, bankWay)
     layoutCache.set(key, layout)
     if (layoutCache.size > LAYOUT_CACHE_SIZE) {
-        layoutCache.delete(layoutCache.keys().next().value as string)
+        const oldest = layoutCache.keys().next()
+        if (!oldest.done) layoutCache.delete(oldest.value)
     }
     return layout
 }

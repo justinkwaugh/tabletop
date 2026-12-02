@@ -129,7 +129,7 @@ Choice marks are cyan (`--hw-mark`) and lie on the table round a piece's footpri
     - There are no filters or masks.
     - The starfield is two pre-rendered WebP tiles (`scripts/generate-stars.mjs`).
     - Effects use gradients and strokes only.
-    - A piece at rest is shown as its pre-rendered look (`board/looks.ts`, WebP files made by `pnpm run render-looks` from the `/looks` route) at 5 pixels per table unit, 2.5 times the board's largest fitted scale; zoomed in further the pieces are a little soft. A star's height in a stack only moves its look. A piece turning in flight is drawn live. In WebKit, vector pyramids held a discovery to 41 fps; bitmaps 57 fps.
+    - A piece at rest is shown as its pre-rendered look (`board/looks.ts`, WebP files made by `pnpm run render-looks` from the `/looks` route) at 5 pixels per table unit, 2.5 times the board's largest fitted scale; zoomed in further the pieces are a little soft. A star's height in a stack only moves its look. A piece turning in flight is drawn live: Svelte lays it down as the turn starts, at its middle and as it ends, and the board's animator paints every frame between straight onto the same elements (`animators/paintPyramid.ts`), with no Svelte state written per frame. In WebKit, vector pyramids held a discovery to 41 fps; bitmaps 57 fps.
 - **Pieces in text.** `PieceIcon` draws a history or prompt piece with the board's own `Pyramid` in the tilted view at one scale (ems per table unit), so sizes compare. A negative block margin keeps a Large piece from spreading the lines.
 
 ## Verification scenarios

@@ -38,6 +38,7 @@ import { PYRAMID_BASE, solid } from '$lib/board/pyramid.js'
 import { PLASTIC_INK } from '$lib/board/ink.js'
 import { onTable, project, type BoardView } from '$lib/board/view.js'
 import { lanePath, lanesOf } from '$lib/board/lanes.js'
+import { paintPyramid } from './paintPyramid.js'
 import { setPose } from './svgPose.js'
 import { TEMPO } from './tempo.js'
 
@@ -114,6 +115,18 @@ type SystemParts = { ring?: SVGPolygonElement; label?: SVGTextElement }
 // Where a piece stands as the move begins, once room is made, once it has moved, and at the end.
 type Spots = readonly [DrawnPiece, DrawnPiece, DrawnPiece, DrawnPiece]
 type Keys = { at: number; outline: readonly Point[]; shown: number }
+type LaneKeys = { points: readonly Point[]; shown: number }
+// A value at the start of a move, once room is made, and at its end.
+type Three<T> = readonly [T, T, T]
+type Four<T> = readonly [T, T, T, T]
+
+function mapThree<T, U>(items: Three<T>, f: (item: T) => U): Three<U> {
+    return [f(items[0]), f(items[1]), f(items[2])]
+}
+
+function mapFour<T, U>(items: Four<T>, f: (item: T) => U): Four<U> {
+    return [f(items[0]), f(items[1]), f(items[2]), f(items[3])]
+}
 
 // The order kinds of piece move in: a new star first, so a ship has somewhere to go; then ships
 // between systems; then what goes back to the Bank, before what the Bank hands out, so a trade
@@ -572,16 +585,14 @@ export class BoardAnimator implements MoveInterrupter {
             const end = systemById(endLayout, system.id)
             const first = start?.outline ?? seed(room!.outline)
             const middle = room?.outline ?? seed(first)
-            return {
-                id: system.id,
-                keys: [
-                    { at: 0, outline: first, shown: start ? 1 : 0 },
-                    { at: 1, outline: middle, shown: room ? 1 : 0 },
-                    { at: 2, outline: end?.outline ?? seed(middle), shown: end ? 1 : 0 }
-                ] satisfies Keys[]
-            }
+            const keys: Three<Keys> = [
+                { at: 0, outline: first, shown: start ? 1 : 0 },
+                { at: 1, outline: middle, shown: room ? 1 : 0 },
+                { at: 2, outline: end?.outline ?? seed(middle), shown: end ? 1 : 0 }
+            ]
+            return { id: system.id, keys }
         })
-        const bankAt = [startLayout, roomLayout, endLayout].map((layout) =>
+        const bankAt = mapThree([startLayout, roomLayout, endLayout], (layout) =>
             onTable(view, layout.bank.x, layout.bank.y)
         )
 
@@ -614,9 +625,10 @@ export class BoardAnimator implements MoveInterrupter {
         const roomAt = seized ? NET.lead : 0
         // A ship that moves or discovers.
         const travels = !quick && (isMove(action) || isDiscover(action))
-        const traveller = travels
-            ? tracks.find((track) => track.piece === (action as { ship: number }).ship)
-            : undefined
+        const traveller =
+            !quick && (isMove(action) || isDiscover(action))
+                ? tracks.find((track) => track.piece === action.ship)
+                : undefined
         // A ship built.
         const built =
             !quick && isBuild(action) ? tracks.find((track) => track.kind === FROM_BANK) : undefined
@@ -786,7 +798,7 @@ export class BoardAnimator implements MoveInterrupter {
         // When each phase starts and how long it takes.
         const roomFor = quick
             ? QUICK
-            : this.differs(tracks, 0, 1) || opening.length > 0 || moved(bankAt[0]!, bankAt[1]!)
+            : this.differs(tracks, 0, 1) || opening.length > 0 || moved(bankAt[0], bankAt[1])
               ? ROOM
               : 0
         // Where each wave starts: the systems pieces arrive in, then those they leave.
@@ -827,7 +839,7 @@ export class BoardAnimator implements MoveInterrupter {
             ...tracks.map((track) =>
                 wave(arrivals, onTable(view, track.spots[0].x, track.spots[0].y))
             ),
-            ...rings.map(({ keys }) => wave(arrivals, ringCentre(keys[1]!.outline))),
+            ...rings.map(({ keys }) => wave(arrivals, ringCentre(keys[1].outline))),
             wave(arrivals, ringCentre(roomLayout.bank.outline))
         )
         const room = roomFor > 0 ? roomFor + latest : 0
@@ -898,8 +910,8 @@ export class BoardAnimator implements MoveInterrupter {
         const settleFor = quick
             ? 0
             : this.differs(tracks, 2, 3) ||
-                rings.some(({ keys }) => keys[1]!.shown !== keys[2]!.shown) ||
-                moved(bankAt[1]!, bankAt[2]!)
+                rings.some(({ keys }) => keys[1].shown !== keys[2].shown) ||
+                moved(bankAt[1], bankAt[2])
               ? SETTLE
               : 0
         const settle = settleFor
@@ -922,7 +934,7 @@ export class BoardAnimator implements MoveInterrupter {
         // empty, so it moves while the pieces still fly rather than after them.
         const bankCentre = ringCentre(roomLayout.bank.outline)
         const bankRoomAt = roomAt + wave(arrivals, bankCentre)
-        const closing = rings.filter(({ keys }) => keys[1]!.shown > 0 && keys[2]!.shown === 0)
+        const closing = rings.filter(({ keys }) => keys[1].shown > 0 && keys[2].shown === 0)
         const bankSettleAt = Math.min(
             settleAt + wave(departures, bankCentre),
             closing.length > 0 ? Math.max(...closing.map(({ id }) => emptiedAt(id))) : Infinity
@@ -1026,25 +1038,45 @@ export class BoardAnimator implements MoveInterrupter {
                             () => {
                                 motion.drawnLift = liftOf(goes)
                                 this.swapPose(start, { ...goes, x: start.x, y: start.y })
-                                motion.write()
                             },
                             undefined,
                             flight.start + flight.duration / 2
                         )
                     } else {
                         const turn = { t: 0 }
+                        // Svelte draws the piece anew only as the turn starts, at its middle,
+                        // where it takes its new place, and as it ends; every frame between is
+                        // painted straight onto the elements drawn for the turn.
+                        let stage = 0
+                        let drawn: DrawnPiece = start
+                        const paint = () => {
+                            const parts = this.parts.get(track.piece)
+                            if (drawn.pose.kind === 'turning') {
+                                paintPyramid(view, drawn, parts?.body, parts?.shadow)
+                            }
+                        }
                         const pose = () => {
                             const t = turn.t
-                            const drawn: DrawnPiece = {
+                            drawn = {
                                 ...(t < 0.5 ? start : goes),
                                 x: start.x,
                                 y: start.y,
                                 pose: t <= 0 ? from : t >= 1 ? to : { kind: 'turning', from, to, t }
                             }
                             motion.drawnLift = liftOf(drawn)
-                            this.swapPose(start, drawn)
-                            motion.write()
+                            const now = t <= 0 ? 0 : t >= 1 ? 3 : t < 0.5 ? 1 : 2
+                            if (now !== stage) {
+                                stage = now
+                                this.swapPose(start, drawn)
+                            }
+                            paint()
                         }
+                        // A piece drawn anew as it comes down from flight takes up the frame.
+                        const place = this.rewrites.get(track.piece)
+                        this.rewrites.set(track.piece, () => {
+                            place?.()
+                            paint()
+                        })
                         timeline.to(
                             this.progress(turn, pose),
                             {
@@ -1104,7 +1136,7 @@ export class BoardAnimator implements MoveInterrupter {
             if (parts.ring) touchedSystems.push(parts.ring)
             if (parts.label) touchedSystems.push(parts.label)
             const motion = this.ringMotion(view, parts, keys)
-            const middle = ringCentre(keys[1]!.outline)
+            const middle = ringCentre(keys[1].outline)
             if (room > 0) {
                 timeline.to(
                     motion,
@@ -1113,7 +1145,7 @@ export class BoardAnimator implements MoveInterrupter {
                 )
             } else motion.g1 = 1
             // A system left empty closes as its last piece lifts away, not once the rest land.
-            const closes = keys[1]!.shown > 0 && keys[2]!.shown === 0
+            const closes = keys[1].shown > 0 && keys[2].shown === 0
             const emptied = emptiedAt(id)
             if (settle > 0) {
                 timeline.to(
@@ -1136,7 +1168,7 @@ export class BoardAnimator implements MoveInterrupter {
                 if (a === undefined) continue
                 const b = middle ?? a
                 const c = last ?? b
-                const keys = [
+                const keys: Three<LaneKeys> = [
                     { points: a, shown: first ? 1 : 0 },
                     { points: b, shown: middle ? 1 : 0 },
                     { points: c, shown: last ? 1 : 0 }
@@ -1191,7 +1223,7 @@ export class BoardAnimator implements MoveInterrupter {
 
         if (this.bankNodes.size > 0) {
             const write = (g1: number, g3: number) => {
-                const [a, b, c] = bankAt as [Point, Point, Point]
+                const [a, b, c] = bankAt
                 for (const node of this.bankNodes) {
                     setPose(node, {
                         x: (b.x - a.x) * g1 + (c.x - b.x) * g3,
@@ -1424,11 +1456,7 @@ export class BoardAnimator implements MoveInterrupter {
                 t: number
             ) => {
                 const f = Math.min(1, Math.max(0, (t - flight.start) / flight.duration))
-                const [, a, b] = track.spots.map((spot) => onTable(view, spot.x, spot.y)) as [
-                    Point,
-                    Point,
-                    Point
-                ]
+                const [, a, b] = mapFour(track.spots, (spot) => onTable(view, spot.x, spot.y))
                 const along = softly(f)
                 return {
                     x: a.x + (b.x - a.x) * along,
@@ -1931,16 +1959,8 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     // A lane between the three tables, its route moving point by point with the rings it joins.
-    private laneMotion(
-        view: BoardView,
-        node: SVGGElement,
-        keys: { points: readonly Point[]; shown: number }[]
-    ) {
-        const [a, b, c] = keys as [
-            { points: readonly Point[]; shown: number },
-            { points: readonly Point[]; shown: number },
-            { points: readonly Point[]; shown: number }
-        ]
+    private laneMotion(view: BoardView, node: SVGGElement, keys: Three<LaneKeys>) {
+        const [a, b, c] = keys
         const same = a.points.length === b.points.length && b.points.length === c.points.length
         const state = { g1: 0, g3: 0 }
         const write = () => {
@@ -2037,13 +2057,13 @@ export class BoardAnimator implements MoveInterrupter {
         quick: boolean,
         follow?: (x: number, y: number, body: number, flown: number, settled: Point) => void
     ) {
-        const seen = spots.map((spot) => onTable(view, spot.x, spot.y))
-        const lifts = spots.map(liftOf)
-        const state = { g1: 0, f: 0, g3: 0, hop: 0, hover: 0, shake: 0, drawnLift: lifts[0]! }
+        const seen = mapFour(spots, (spot) => onTable(view, spot.x, spot.y))
+        const lifts = mapFour(spots, liftOf)
+        const state = { g1: 0, f: 0, g3: 0, hop: 0, hover: 0, shake: 0, drawnLift: lifts[0] }
         const write = () => {
             // The piece's nodes as drawn now: it is drawn anew as it comes down from flight.
             const { body, shadow } = this.parts.get(piece) ?? {}
-            const [p0, p1, p2, p3] = seen as [Point, Point, Point, Point]
+            const [p0, p1, p2, p3] = seen
             const along = quick ? state.f : softly(state.f)
             // A doomed piece trembles harder and harder until it is flung away.
             const tremble =
@@ -2057,10 +2077,10 @@ export class BoardAnimator implements MoveInterrupter {
                 tremble
             const y = (p1.y - p0.y) * state.g1 + (p2.y - p1.y) * along + (p3.y - p2.y) * state.g3
             const lift =
-                lifts[0]! +
-                (lifts[1]! - lifts[0]!) * state.g1 +
-                (lifts[2]! - lifts[1]!) * state.f +
-                (lifts[3]! - lifts[2]!) * state.g3
+                lifts[0] +
+                (lifts[1] - lifts[0]) * state.g1 +
+                (lifts[2] - lifts[1]) * state.f +
+                (lifts[3] - lifts[2]) * state.g3
             // A chosen ship hovers as its move is taken, and its flight carries on from there.
             const height =
                 arc * 4 * state.f * (1 - state.f) +
@@ -2079,14 +2099,13 @@ export class BoardAnimator implements MoveInterrupter {
                 shadow.style.opacity = String(1 - 0.55 * high)
             }
         }
-        const motion = this.progress(state, write)
         this.rewrites.set(piece, write)
-        return Object.assign(motion, { write })
+        return this.progress(state, write)
     }
 
     // A ring and its name between the three tables, opening from a seed or closing to one.
-    private ringMotion(view: BoardView, parts: SystemParts, keys: Keys[]) {
-        const [a, b, c] = keys as [Keys, Keys, Keys]
+    private ringMotion(view: BoardView, parts: SystemParts, keys: Three<Keys>) {
+        const [a, b, c] = keys
         const same = a.outline.length === b.outline.length && b.outline.length === c.outline.length
         const state = { g1: 0, g3: 0 }
         const write = () => {
@@ -2180,18 +2199,13 @@ export class BoardAnimator implements MoveInterrupter {
 
     // Progress values a timeline tweens; each setter writes the drawing, so a seek leaves it right.
     private progress<T extends Record<string, number>>(state: T, write: () => void): T {
-        const motion = {} as T
-        for (const key of Object.keys(state) as (keyof T & string)[]) {
-            Object.defineProperty(motion, key, {
-                enumerable: true,
-                get: () => state[key],
-                set: (value: number) => {
-                    ;(state as Record<string, number>)[key] = value
-                    write()
-                }
-            })
-        }
-        return motion
+        return new Proxy(state, {
+            set: (target, key, value) => {
+                const done = Reflect.set(target, key, value)
+                write()
+                return done
+            }
+        })
     }
 }
 
