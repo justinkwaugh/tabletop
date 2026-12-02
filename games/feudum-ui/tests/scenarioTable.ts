@@ -121,24 +121,21 @@ export class ScenarioTable {
         return this.page.locator(`[data-world="${piece}"]`).getAttribute('transform')
     }
 
-    /** A desk's board draws no score ring; its score shows in the zoom row's line. */
+    /** A desk's board draws no score ring; its score shows in the seat panel. */
     scoreShown(seat: string): Promise<string | null> {
         return this.phone
             ? this.placeOf(`score:${seat}`)
             : this.page
-                  .locator(`[data-score-line] [data-score-of="${seat}"]`)
-                  .getAttribute('data-score')
+                  .locator(`[data-seat-panel="${seat}"] [data-seat-score]`)
+                  .getAttribute('data-seat-score')
     }
 
     async scoreMotion(seat: string): Promise<unknown> {
         if (this.phone) {
             return `board: score:${seat}`
         }
-        const words = await this.page
-            .locator(`[data-score-line] [data-score-of="${seat}"]`)
-            .getAttribute('aria-label')
-        assertExists(words, 'The score line names its seat')
-        const name = words.replace(/:.*/s, '')
+        const name = await this.page.locator(`[data-seat-panel="${seat}"] .name`).textContent()
+        assertExists(name, 'The seat panel names its seat')
         return expect.stringMatching(new RegExp(`^score: ${name}'s score [+-]\\d+ vp$`))
     }
 

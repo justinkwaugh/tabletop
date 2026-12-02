@@ -36,7 +36,8 @@ async function boardOf(props: { rails?: 'strip' | 'west' | 'east'; desk?: boolea
         getPlayerName: (playerId: string) => playerId,
         colors,
         paintOf: (playerId: string) => seatPaint(colors, playerId, playerId),
-        colourPaintOf: (colour: Color) => colourPaint(colors, colour)
+        colourPaintOf: (colour: Color) => colourPaint(colors, colour),
+        colourOf: (playerId: string) => gameState.getPlayerState(playerId).color
     }
     return { gameState, html: render(Board, { props }).body }
 }

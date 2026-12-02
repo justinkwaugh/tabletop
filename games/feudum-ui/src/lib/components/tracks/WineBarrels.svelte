@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { Color } from '@tabletop/common'
     import type { HydratedFeudumGameState } from '@tabletop/feudum'
     import BoardPiece from '$lib/components/map/BoardPiece.svelte'
     import GoodToken from '$lib/components/pieces/GoodToken.svelte'
@@ -10,26 +11,28 @@
         BarrelSulfur,
         BarrelSulfurSize,
         TrackDiscSize,
-        barrelCentre
+        seatBarrelCentre
     } from '$lib/utils/boardGeometry.js'
     import { BarrelPath } from '$lib/utils/trackShape.js'
 
-    /** R-4.10.2 A seat's barrel holds 0 to 3 sulfur. */
+    /** R-4.10.2 A seat's barrel holds 0 to 3 sulfur; S71 its print is the colour the seat shows. */
     let {
         state,
         printed,
         paintOf,
+        colourOf,
         dim
     }: {
         state: HydratedFeudumGameState
         printed: boolean
         paintOf: (playerId: string) => SeatPaint
+        colourOf: (playerId: string) => Color
         dim?: number
     } = $props()
 </script>
 
 {#each state.players as player (player.playerId)}
-    {@const centre = barrelCentre(player.color)}
+    {@const centre = seatBarrelCentre(colourOf(player.playerId), player.color)}
     {@const paint = paintOf(player.playerId)}
     <g data-barrel={player.playerId} data-sulfur={player.barrel} opacity={dim}>
         {#if !printed}
