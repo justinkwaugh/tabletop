@@ -114,6 +114,12 @@ function headingOf(direction: Point): number {
     return Math.atan2(direction.x, direction.y)
 }
 
+// The ways a ship can point on a map laid tall or wide: ahead along the map, or back.
+export function shipHeadings(wide: boolean): { ahead: number; back: number } {
+    const ahead = headingOf(axesFor(wide).along)
+    return { ahead, back: ahead + Math.PI }
+}
+
 type LocalShip = Ship & { u: number; v: number; ahead: boolean }
 
 // A side's ships in lines of three running outward from the star, larger ones first. Each points
@@ -536,7 +542,7 @@ function layTable(
         rows.set(key, [...(rows.get(key) ?? []), system])
     }
     const keys = [...rows.keys()].toSorted((a, b) => a - b)
-    const aheadHeading = headingOf(axes.along)
+    const headings = shipHeadings(wide)
 
     const placed: SystemPlacement[] = []
     let u = 0
@@ -564,7 +570,7 @@ function layTable(
                         ...ship,
                         x: centre.x + offset.x,
                         y: centre.y + offset.y,
-                        heading: ahead ? aheadHeading : aheadHeading + Math.PI
+                        heading: ahead ? headings.ahead : headings.back
                     }
                 }),
                 outline: ringOf(axes, centre, local),

@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import {
     actionCount,
-    differingShare,
     expectNoErrors,
     openScenario,
     power,
@@ -201,13 +200,10 @@ test('opening a game shows the board at rest', async ({ page }) => {
     const early = await board.screenshot()
     await page.waitForTimeout(900)
     const late = await board.screenshot()
-    // Pieces drawn live at first are shown as bitmaps of themselves once made, which moves
-    // nothing: only anti-aliased pixels along their edges differ (0.35% at 1x), where any motion
-    // of the board or a piece changes far more.
-    expect(await differingShare(page, early, late)).toBeLessThan(0.01)
+    expect(early.equals(late)).toBe(true)
 })
 
-test('pieces at rest are shown as bitmaps of themselves', async ({ page }) => {
+test('pieces at rest are shown as their pre-rendered looks', async ({ page }) => {
     await openScenario(page, 'Middle game')
     const pyramids = page.locator('svg.hw-board g.pyramid')
     const count = await pyramids.count()

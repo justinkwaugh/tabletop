@@ -11,7 +11,6 @@
     import { roundedOutline, shipFootprint, starFootprint } from '$lib/board/marks.js'
     import type { Point } from '@tabletop/common'
     import Pyramid from './Pyramid.svelte'
-    import { followBoardZoom } from '$lib/board/pyramidBitmaps.svelte.js'
     import { BoardAnimator } from '$lib/animators/boardAnimator.svelte.js'
     import { ms } from '$lib/animators/tempo.js'
     import { drawOrder, type DrawnPiece } from '$lib/board/pieces.js'
@@ -259,7 +258,6 @@
 <div class="tap-off" role="presentation" onclick={tapOff}>
     <svg
         {@attach animator.attach}
-        {@attach followBoardZoom}
         class="hw-board"
         class:updating={!session.choosing}
         style:--fade="{ms(200)}ms"

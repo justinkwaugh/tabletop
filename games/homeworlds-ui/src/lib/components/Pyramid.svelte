@@ -2,11 +2,8 @@
     import type { PyramidColor, PyramidSize } from '@tabletop/homeworlds'
     import { drawPyramid, plasticColor, type PyramidPose } from '$lib/board/pyramid.js'
     import type { BoardView } from '$lib/board/view.js'
-    import {
-        bitmapKey,
-        pyramidBitmap,
-        requestPyramidBitmap
-    } from '$lib/board/pyramidBitmaps.svelte.js'
+    import { lookBox, lookFor } from '$lib/board/looks.js'
+    import { LOOK_URLS } from '$lib/board/lookUrls.js'
 
     let {
         color,
@@ -19,13 +16,14 @@
         size: PyramidSize
         pose: PyramidPose
         view: BoardView
-        // Shown as a bitmap of itself while at rest, once one is drawn (board/pyramidBitmaps).
+        // Shown at rest as its pre-rendered look (board/looks.ts), as on the board.
         bitmap?: boolean
     } = $props()
 
-    const key = $derived(bitmap ? bitmapKey(view, color, size, pose) : undefined)
-    const drawn = $derived(pyramidBitmap(key))
-    const drawing = $derived(drawPyramid(view, color, size, pose))
+    const resting = $derived(bitmap ? lookFor(view, color, size, pose) : undefined)
+    const href = $derived(resting ? LOOK_URLS[resting.look.name] : undefined)
+    const box = $derived(resting && href ? lookBox(resting.look) : undefined)
+    const drawing = $derived(box ? undefined : drawPyramid(view, color, size, pose))
     const deep = $derived(plasticColor(color, 'deep'))
     const lit = $derived(plasticColor(color, 'lit'))
     const pale = $derived(plasticColor(color, 'pale'))
@@ -36,18 +34,13 @@
 
 <!-- Translucent plastic: the far faces show through the near ones, the edges deeper in colour
      where the plastic is thick, the pips pressed into the faces. -->
-{#if drawn}
+{#if resting && box}
     <g class="pyramid">
-        <image href={drawn.href} x={drawn.x} y={drawn.y} width={drawn.width} height={drawn.height}
+        <image {href} x={box.x} y={box.y - resting.rise} width={box.width} height={box.height}
         ></image>
     </g>
-{:else}
-    <g
-        class="pyramid"
-        {@attach (node: SVGGElement) => {
-            if (key !== undefined) requestPyramidBitmap(key, node, drawing.outline)
-        }}
-    >
+{:else if drawing}
+    <g class="pyramid">
         <!-- Far walls first: their outer faces, then the hollow's faces in front of them. -->
         {#each drawing.faces.filter((face) => !face.facing) as face, index (index)}
             <polygon points={face.points} fill={face.fill} fill-opacity="0.72"></polygon>
