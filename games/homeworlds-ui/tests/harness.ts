@@ -3,7 +3,7 @@ import type { HomeworldsGameSession } from '../src/lib/model/session.svelte.js'
 
 declare global {
     interface Window {
-        ySession: HomeworldsGameSession
+        hwSession: HomeworldsGameSession
     }
 }
 
@@ -31,14 +31,14 @@ async function exposeSession(page: Page) {
         expect(body).toContain('return getContext();')
         await route.fulfill({
             response,
-            body: body.replace('return getContext();', 'return window.ySession = getContext();')
+            body: body.replace('return getContext();', 'return window.hwSession = getContext();')
         })
     })
 }
 
 async function ready(page: Page) {
-    await expect.poll(() => page.evaluate(() => !!window.ySession)).toBe(true)
-    await expect(page.getByRole('group', { name: 'Game of Y board' })).toBeVisible()
+    await expect.poll(() => page.evaluate(() => !!window.hwSession)).toBe(true)
+    await expect(page.getByRole('group', { name: 'Homeworlds star map' })).toBeVisible()
     await settle(page)
 }
 
@@ -51,18 +51,12 @@ export async function openScenario(page: Page, name: string, { clock = false } =
     await ready(page)
 }
 
-// `board` names a choice of the form's Board option, Kadon's board by default.
-export async function createGame(page: Page, { board }: { board?: string } = {}) {
+// A new game where the players build their own homeworlds.
+export async function createGame(page: Page) {
     await exposeSession(page)
     await page.goto('/', { waitUntil: 'networkidle' })
     await page.getByRole('button', { name: 'New game', exact: true }).click()
     await page.getByPlaceholder('choose a name for your game').fill('Table')
-    if (board) {
-        await page
-            .locator('select')
-            .filter({ has: page.locator('option', { hasText: board }) })
-            .selectOption({ label: board })
-    }
     await page
         .getByPlaceholder('optional reproduction seed')
         .fill('0123456789abcdef0123456789abcdef')
@@ -76,11 +70,11 @@ export async function createGame(page: Page, { board }: { board?: string } = {})
 }
 
 export async function settle(page: Page) {
-    await expect.poll(() => page.evaluate(() => window.ySession.updatingVisibleState)).toBe(false)
+    await expect.poll(() => page.evaluate(() => window.hwSession.updatingVisibleState)).toBe(false)
 }
 
 export function actionCount(page: Page) {
-    return page.evaluate(() => window.ySession.gameState.actionCount)
+    return page.evaluate(() => window.hwSession.gameState.actionCount)
 }
 
 export function undoButton(page: Page) {
@@ -88,6 +82,72 @@ export function undoButton(page: Page) {
 }
 
 // Taps a board button by keyboard, which reaches it wherever a piece stands over it.
-export function press(page: Page, name: string) {
-    return page.getByRole('button', { name, exact: true }).press('Enter')
+export function press(page: Page, name: string | RegExp) {
+    return page
+        .getByRole('button', { name, exact: typeof name === 'string' })
+        .first()
+        .press('Enter')
+}
+
+// Chooses a power from the prompt.
+export function power(page: Page, name: string) {
+    return page.getByRole('menuitem', { name, exact: true }).click()
+}
+
+// What the star map marks and draws now.
+export function marks(page: Page) {
+    return page.evaluate(() => {
+        const count = (selector: string) =>
+            document.querySelectorAll(`svg.hw-board ${selector}`).length
+        return {
+            ships: count('.mark.ship'),
+            chosen: count('.mark.ship.chosen'),
+            faded: count('.mark.ship.faded'),
+            targets: count('.mark.target'),
+            captures: count('.mark.capture'),
+            lanes: count('.lane.open'),
+            rings: count('.ring.open'),
+            badges: count('.catastrophe')
+        }
+    })
+}
+
+export const EFFECTS = [
+    'beam',
+    'net',
+    'build',
+    'trail',
+    'swirl',
+    'tether',
+    'boom',
+    'sacrifice',
+    'sparks',
+    'ripple'
+] as const
+
+// Records each effect drawn on the star map from now until `seenEffects`.
+export function watchEffects(page: Page) {
+    return page.evaluate((names) => {
+        const board = document.querySelector('svg.hw-board')
+        if (board === null) throw Error('The star map is drawn')
+        const seen = new Set<string>()
+        Reflect.set(window, 'seenEffects', seen)
+        const note = () => {
+            for (const name of names) {
+                const selector = name === 'ripple' ? '.ripples ellipse' : `g.${name}`
+                if (board.querySelector(selector)) seen.add(name)
+            }
+        }
+        Reflect.get(window, 'effectWatch')?.disconnect()
+        const watch = new MutationObserver(note)
+        watch.observe(board, { childList: true, subtree: true })
+        Reflect.set(window, 'effectWatch', watch)
+    }, EFFECTS)
+}
+
+export function seenEffects(page: Page) {
+    return page.evaluate(() => {
+        Reflect.get(window, 'effectWatch')?.disconnect()
+        return [...(Reflect.get(window, 'seenEffects') as Set<string>)].toSorted()
+    })
 }

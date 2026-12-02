@@ -3,7 +3,7 @@
 The dev harness lists these under **Scenarios**. Each one opens on Alice's turn, after both homeworlds are made. Loading one again starts it over. To regenerate them, build `@tabletop/homeworlds`, then run `node scripts/build-scenarios.mjs`.
 
 - **Middle game.** Both homeworlds hold three ships each, and four colonies are spread between them. Use it to judge how a busy star map looks and to try each staged choice.
-- **Catastrophe.** Alice's colony at a Large green star holds three green ships: her Small and Medium and Bob's Small. Building another green there brings a fourth green into the system, which the prompt can then declare a catastrophe.
+- **Catastrophe.** Alice's colony at a Large green star holds three green ships: her Small and Medium and Bob's Small. With the star that makes four greens, so the system is overpopulated from the start and the prompt offers to blow it up.
 - **Sacrifice.** Alice's Large yellow sits at home, next to her Large green. Sacrificing the yellow gives her three moves.
 - **Direct assault.** Alice's Large yellow sits at Bob's homeworld, a Large red star with a Small blue. Bob's only ship there is a Medium green, and his other ship is out at a Small yellow. Capturing the green leaves Bob's homeworld without a ship of his.
 - **Every power.** Alice's homeworld has a Small blue and a Medium red star. Her Large green and Small yellow are there, along with Bob's Small green. Tap her Large green and the prompt offers all five powers: Move, Build, Trade, Capture and Sacrifice.

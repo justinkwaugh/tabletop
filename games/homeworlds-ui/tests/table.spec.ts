@@ -1,0 +1,220 @@
+import { expect, test, type Page } from '@playwright/test'
+import {
+    actionCount,
+    createGame,
+    expectNoErrors,
+    marks,
+    openScenario,
+    power,
+    press,
+    settle,
+    undoButton,
+    watchErrors
+} from './harness.js'
+
+test.use({ reducedMotion: 'reduce' })
+
+test.beforeEach(({ page }) => watchErrors(page))
+test.afterEach(({ page }) => expectNoErrors(page))
+
+const prompt = (page: Page) => page.locator('.panel')
+
+// A tap at the centre of a ship's hit area, as a finger lands, rather than through the keyboard.
+async function tapShip(page: Page, name: string) {
+    const box = await page.getByRole('button', { name, exact: true }).first().boundingBox()
+    expect(box).not.toBeNull()
+    if (box === null) return
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+}
+
+// A tap on the table away from every choice.
+function tapOff(page: Page) {
+    return page.locator('svg.hw-board .ring').first().dispatchEvent('click')
+}
+
+test('both players build a homeworld from the Bank, with Undo taking back a choice', async ({
+    page
+}) => {
+    await createGame(page)
+    await expect(prompt(page)).toHaveText("Choose your homeworld's first star from the Bank")
+    expect((await marks(page)).targets).toBe(12)
+
+    await press(page, 'Bank Large red')
+    await press(page, 'Bank Small blue')
+    await expect(prompt(page)).toHaveText('Now a Large ship from the Bank')
+    expect((await marks(page)).targets).toBe(4)
+    await press(page, 'Bank Large green')
+    expect((await marks(page)).targets).toBe(0)
+
+    await undoButton(page).click()
+    expect((await marks(page)).targets).toBe(4)
+    expect(await actionCount(page)).toBe(0)
+    await press(page, 'Bank Large yellow')
+    await page.getByRole('button', { name: 'Build homeworld', exact: true }).click()
+    await expect.poll(() => actionCount(page)).toBe(1)
+    await settle(page)
+    await expect(prompt(page)).toHaveText("Choose your homeworld's first star from the Bank")
+
+    await press(page, 'Bank Medium yellow')
+    await press(page, 'Bank Small green')
+    await press(page, 'Bank Large blue')
+    await page.getByRole('button', { name: 'Build homeworld', exact: true }).click()
+    await expect.poll(() => actionCount(page)).toBe(2)
+    await settle(page)
+    expect(
+        await page.evaluate(
+            () => window.hwSession.gameState.starMap.systems.filter((s) => s.homeworldOf).length
+        )
+    ).toBe(2)
+    await expect(prompt(page)).toContainText('Choose a ship')
+})
+
+test('choosing a ship marks it and fades the others; a re-tap or a tap off lets go', async ({
+    page
+}) => {
+    await openScenario(page, 'Every power')
+    expect(await marks(page)).toMatchObject({ ships: 3, chosen: 0, faded: 0 })
+
+    await tapShip(page, 'Ship Large green')
+    expect(await marks(page)).toMatchObject({ chosen: 1, faded: 2 })
+    await expect(page.getByRole('menuitem')).toHaveText([
+        'Move',
+        'Build',
+        'Trade',
+        'Capture',
+        'Sacrifice'
+    ])
+
+    await tapShip(page, 'Ship Large green')
+    expect(await marks(page)).toMatchObject({ chosen: 0, faded: 0 })
+    await expect(page.getByRole('menuitem')).toHaveCount(0)
+
+    await tapShip(page, 'Ship Large green')
+    await tapOff(page)
+    expect(await marks(page)).toMatchObject({ chosen: 0, faded: 0 })
+    expect(await page.evaluate(() => window.hwSession.selectedShip)).toBeUndefined()
+})
+
+test('Move marks the systems along open lanes and the Bank stars to discover', async ({ page }) => {
+    await openScenario(page, 'Middle game')
+    await press(page, 'Ship Large blue')
+    await power(page, 'Move')
+    expect(await marks(page)).toMatchObject({ targets: 10, lanes: 3, rings: 3 })
+    expect(await page.getByRole('button', { name: /^Move to system / }).count()).toBe(3)
+    await expect(prompt(page)).toContainText('along a lane, or discover a star in the Bank')
+
+    // Undo takes back the power, keeping the ship.
+    await undoButton(page).click()
+    expect(await marks(page)).toMatchObject({ targets: 0, lanes: 0, rings: 0, chosen: 1 })
+    await expect(page.getByRole('menuitem', { name: 'Move' })).toBeVisible()
+
+    await power(page, 'Move')
+    await press(page, /^Move to system /)
+    await expect.poll(() => actionCount(page)).toBe(1)
+    await settle(page)
+    expect(await marks(page)).toMatchObject({ targets: 0, lanes: 0, rings: 0 })
+})
+
+test('a re-tap goes back to the powers, and another ship brings its own', async ({ page }) => {
+    await openScenario(page, 'Middle game')
+    await press(page, 'Ship Large blue')
+    const blue = await page.evaluate(() => window.hwSession.selectedShip)
+    await power(page, 'Move')
+    await press(page, 'Ship Large blue')
+    expect(await marks(page)).toMatchObject({ targets: 0, chosen: 1 })
+    await expect(page.getByRole('menuitem', { name: 'Move' })).toBeVisible()
+
+    await power(page, 'Move')
+    const other = page.getByRole('button', { name: /^Ship (?!Large blue$)/ }).first()
+    await other.press('Enter')
+    expect(await marks(page)).toMatchObject({ targets: 0, chosen: 1 })
+    const chosen = await page.evaluate(() => window.hwSession.selectedShip)
+    expect(chosen).toBeDefined()
+    expect(chosen).not.toBe(blue)
+    expect(await page.evaluate(() => window.hwSession.selectedPower)).toBeUndefined()
+})
+
+test('an overpopulated system can be blown up, and Undo brings it back', async ({ page }) => {
+    await openScenario(page, 'Catastrophe')
+    expect((await marks(page)).badges).toBe(1)
+    await expect(prompt(page)).toContainText('blow up a system')
+
+    await press(page, /^Blow up green in system /)
+    await expect.poll(() => actionCount(page)).toBe(1)
+    await settle(page)
+    expect((await marks(page)).badges).toBe(0)
+    await expect(prompt(page)).not.toContainText('blow up')
+
+    await undoButton(page).click()
+    await expect.poll(() => actionCount(page)).toBe(0)
+    await settle(page)
+    expect((await marks(page)).badges).toBe(1)
+})
+
+test('a sacrifice gives three actions of its colour, and Undo takes it back', async ({ page }) => {
+    await openScenario(page, 'Every power')
+    await press(page, 'Ship Large green')
+    await power(page, 'Sacrifice')
+    await expect.poll(() => actionCount(page)).toBe(1)
+    await settle(page)
+    await expect(prompt(page)).toHaveText('3 green actions: choose a ship End turn')
+
+    await undoButton(page).click()
+    await expect.poll(() => actionCount(page)).toBe(0)
+    await settle(page)
+    await expect(prompt(page)).toContainText('Choose a ship')
+})
+
+test('history shows no choices, and a tap there chooses nothing', async ({ page }) => {
+    await openScenario(page, 'Every power')
+    await press(page, 'Ship Large green')
+    await power(page, 'Build')
+    await expect.poll(() => actionCount(page)).toBe(1)
+    await settle(page)
+
+    await page.evaluate(() => window.hwSession.history.goToPreviousAction())
+    await settle(page)
+    expect(await marks(page)).toMatchObject({ ships: 0, targets: 0, badges: 0 })
+    expect(await page.locator('svg.hw-board .hit').count()).toBe(0)
+    await expect(prompt(page)).toHaveText('The game begins')
+    await page.locator('svg.hw-board').dispatchEvent('click')
+    expect(await page.evaluate(() => window.hwSession.selectedShip)).toBeUndefined()
+
+    await page.evaluate(() => window.hwSession.history.goToEnd())
+    await settle(page)
+    expect((await marks(page)).ships).toBeGreaterThan(0)
+})
+
+test('the board views turn and tilt mid-game without losing a piece', async ({ page }) => {
+    await openScenario(page, 'Middle game')
+    const pieces = await page.locator('svg.hw-board .pyramid').count()
+    expect(pieces).toBeGreaterThan(0)
+    for (const toggle of ['Top-down view', 'Map turned 45°', 'Far side']) {
+        await page.getByRole('button', { name: toggle }).click()
+        await settle(page)
+        expect(await page.locator('svg.hw-board .pyramid').count()).toBe(pieces)
+        await page.getByRole('button', { name: toggle }).click()
+        await settle(page)
+    }
+    expect(await page.locator('svg.hw-board .pyramid').count()).toBe(pieces)
+})
+
+test('on a phone the board stays put through every prompt', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openScenario(page, 'Every power')
+    const top = () =>
+        page.evaluate(() => document.querySelector('svg.hw-board')?.getBoundingClientRect().top)
+    const start = await top()
+    await press(page, 'Ship Large green')
+    expect(await top()).toBe(start)
+    for (const choice of ['Move', 'Trade', 'Capture']) {
+        await power(page, choice)
+        expect(await top(), choice).toBe(start)
+        await press(page, 'Ship Large green')
+        expect(await top(), `${choice} let go`).toBe(start)
+    }
+    await power(page, 'Sacrifice')
+    await expect.poll(() => actionCount(page)).toBe(1)
+    await settle(page)
+    expect(await top()).toBe(start)
+})
