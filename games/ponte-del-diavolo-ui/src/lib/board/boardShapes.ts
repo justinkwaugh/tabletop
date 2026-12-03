@@ -1,8 +1,13 @@
-import { BoardView, pathOf, RIM_HEIGHT, RIM_WIDTH, WATER_LEVEL, type Point } from './view.js'
+import {
+    BASE_DEPTH,
+    BoardView,
+    pathOf,
+    RIM_HEIGHT,
+    RIM_WIDTH,
+    WATER_LEVEL,
+    type Point
+} from './view.js'
 import { lightOf } from './pieces.js'
-
-// How far below the lagoon's bed the table lies: the board's thickness beneath it.
-export const BASE_DEPTH = 0.22
 
 // The board's pictures (boardLooks.ts) by name, for one size of board.
 export function boardLookNames(n: number) {

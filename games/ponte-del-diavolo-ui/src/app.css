@@ -40,11 +40,12 @@
 }
 
 :root {
-    /* A pale plaster table, so the blue board and its stones stand out. */
-    --ponte-table: #e9e0cf;
-    --ponte-table-deep: #ddd1ba;
-    /* Cards and controls on near-white panels, lifted by a soft shadow. */
-    --ponte-panel: #fffdf8;
+    /* A table of pale rosy plaster, after the Venetian walls on the box, light enough that the
+       lagoon and the red tiles stand out. */
+    --ponte-table: #e8d0c3;
+    --ponte-table-deep: #dbbcab;
+    /* Cards and controls on near-white panels warmed to the plaster, lifted by a soft shadow. */
+    --ponte-panel: #fff8f4;
     --ponte-panel-edge: rgb(40 36 28 / 0.16);
     --ponte-panel-shadow: 0 2px 8px rgb(40 36 28 / 0.18);
     --ponte-panel-hover: color-mix(in srgb, var(--ponte-panel), #2a2418 7%);

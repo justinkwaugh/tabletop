@@ -14,14 +14,19 @@ export const WATER_LEVEL = 0.13
 // The board's rim is a stone wall coped level with the tiles' tops, this wide.
 export const RIM_HEIGHT = TILE_HEIGHT
 export const RIM_WIDTH = 0.42
+// How far below the lagoon's bed the table lies: the board's thickness beneath it.
+export const BASE_DEPTH = 0.22
 // The tallest a bridge reaches above the water.
 export const BRIDGE_TOP = 0.95
 
-// Coordinate labels: their size in board units, and their gap from the rim.
+// Coordinate labels: their size, and their gap from the board's outline on screen, in board
+// units.
 export const LABEL_SIZE = 15
-const LABEL_GAP = 0.32
-// Room round everything.
+const LABEL_GAP = 8
+// Room round everything, and below for the zoom controls and toggles in the bottom corners,
+// which would otherwise cover the letters when the board fills the height.
 const MARGIN = 6
+const CONTROLS_ROOM = 34
 
 export type Point = { x: number; y: number }
 export type Box = { x: number; y: number; width: number; height: number }
@@ -119,40 +124,44 @@ export class BoardView {
         }
     }
 
-    // Letters at both ends of each column, numbers at both ends of each row, beyond the rim.
+    // Letters at one end of the columns and numbers at one end of the rows, to spare room: at
+    // whichever end lies nearest you, or on your left once the board is turned a quarter.
     private makeLabels(): Label[] {
         const n = this.side
-        const reach = RIM_WIDTH + LABEL_GAP
+        const r = RIM_WIDTH
+        // How far a step along the plan goes down the screen and to the left.
+        const towards = (dx: number, dy: number) => {
+            const from = this.at(0, 0)
+            const to = this.at(dx, dy)
+            return to.y - from.y + from.x - to.x
+        }
+        const columnEnd = towards(0, -1) > towards(0, 1) ? -1 : 1
+        const rowEnd = towards(-1, 0) > towards(1, 0) ? -1 : 1
         const labels: Label[] = []
         for (let i = 0; i < n; i += 1) {
-            const letter = LETTERS[i]
-            const number = `${i + 1}`
             labels.push(
-                this.label(`c-near-${i}`, letter, i + 0.5, -reach, 0, -1),
-                this.label(`c-far-${i}`, letter, i + 0.5, n + reach, 0, 1),
-                this.label(`r-left-${i}`, number, -reach, i + 0.5, -1, 0),
-                this.label(`r-right-${i}`, number, n + reach, i + 0.5, 1, 0)
+                this.label(`c-${i}`, LETTERS[i], i + 0.5, columnEnd < 0 ? -r : n + r, 0, columnEnd),
+                this.label(`r-${i}`, `${i + 1}`, rowEnd < 0 ? -r : n + r, i + 0.5, rowEnd, 0)
             )
         }
         return labels
     }
 
-    // A label beyond the rim in plan direction (dx, dy), pushed out by half its own size on
-    // screen so its nearest edge keeps the gap.
+    // A label beyond the rim's outer edge at (x, y), in plan direction (dx, dy): LABEL_GAP out
+    // on screen from the board's outline there, the foot of its face on the near side and the
+    // coping's top elsewhere, so a row's numbers stand level with its tiles' tops; pushed out
+    // by half its own size so its nearest edge keeps the gap.
     private label(key: string, text: string, x: number, y: number, dx: number, dy: number): Label {
-        const base = this.at(x, y)
+        const flat = this.at(x, y)
         const out = this.at(x + dx, y + dy)
-        const ux = out.x - base.x
-        const uy = out.y - base.y
-        const length = Math.hypot(ux, uy)
-        const half =
-            Math.abs(ux / length) * text.length * LABEL_SIZE * 0.3 +
-            Math.abs(uy / length) * LABEL_SIZE * 0.36
-        return {
-            key,
-            text,
-            at: { x: base.x + (ux / length) * half, y: base.y + (uy / length) * half }
-        }
+        const ux = (out.x - flat.x) / Math.hypot(out.x - flat.x, out.y - flat.y)
+        const uy = (out.y - flat.y) / Math.hypot(out.x - flat.x, out.y - flat.y)
+        const edge = this.at(x, y, uy > 1e-6 ? -BASE_DEPTH : RIM_HEIGHT)
+        const reach =
+            LABEL_GAP +
+            Math.abs(ux) * text.length * LABEL_SIZE * 0.3 +
+            Math.abs(uy) * LABEL_SIZE * 0.36
+        return { key, text, at: { x: edge.x + ux * reach, y: edge.y + uy * reach } }
     }
 
     private makeFrame(): Box {
@@ -182,7 +191,7 @@ export class BoardView {
             x: left,
             y: top,
             width: Math.max(...xs) + MARGIN - left,
-            height: Math.max(...ys) + MARGIN - top
+            height: Math.max(...ys) + MARGIN + CONTROLS_ROOM - top
         }
     }
 }

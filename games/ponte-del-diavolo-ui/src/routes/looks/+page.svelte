@@ -5,6 +5,7 @@
     import {
         RIM_HEIGHT,
         RIM_WIDTH,
+        BASE_DEPTH,
         WATER_LEVEL,
         boardView,
         type Box,
@@ -30,7 +31,7 @@
     import { shadeBridge } from '$lib/board/bridgeLooks.js'
     import { BRIDGE_RUNS, DRAWN_FROM, bridgeName } from '$lib/board/bridgeSprite.js'
     import { drawCoping, drawFace, drawWater, type Picture } from '$lib/board/boardLooks.js'
-    import { BASE_DEPTH, boardLookNames } from '$lib/board/boardShapes.js'
+    import { boardLookNames } from '$lib/board/boardShapes.js'
 
     // Every tile's and bridge's picture, for scripts/render-looks.mjs to save: each colour's
     // looks and each way a bridge runs, in each of the eight ways the board is seen; and the

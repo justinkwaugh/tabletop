@@ -71,18 +71,19 @@ They should read as arching stone.
   a quarter thicker; a meniscus round each tile's foot. All pre-rendered by the /looks page.
 - Done (2026-12-02): bridges arch higher, springing from the tiles' tops, so the tiles beside a
   diagonal's feet never meet them; each foot stands on a plinth over a lower stone course.
-- The table colour, taken from the box or rulebook art and checked against a photo with the box
-  in frame. Warm the panels, cards, tabs and history controls to match.
-- Blocked water under bridges, and squares where your tile may not go: how, and whether, to show
-  them.
-- Coordinate labels: size, gap from the rim, and which sides they sit on; behaviour when turned.
+- Done (2026-12-02): the table is pale rosy plaster (#e8d0c3) after the box's Venetian walls,
+  the panels warmed to #fff8f4 (user picked B of four, screens table-variants.png).
+- Done (2026-12-02): coordinate labels on one side each to spare room, letters along the
+  columns' end and numbers along the rows' end nearest you or on your left as the board turns;
+  size 15, an even 8 units out from the board's outline on screen, with room below for the
+  corner controls. Blocked water and squares a tile may not go moved to step 4.
 
 ## 4. Selectors and marks
 
 - Choice marks follow the house style (cyan over a dark band; the others fade to 40% once one is
   chosen), but their shape on a square tile is still a first draft.
 - Placing: nothing marks the legal squares. Decide how to show where a tile may go, and where it
-  may not, without marking nearly every square.
+  may not, without marking nearly every square; and whether to show the water a bridge blocks.
 - Bridges:
     - marks on the tiles a bridge may start from, then on the chosen tile and its possible ends;
     - a preview bridge on hover, and something in its place on touch;
