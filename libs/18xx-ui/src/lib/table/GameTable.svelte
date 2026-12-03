@@ -1651,7 +1651,13 @@
                                 />{/if}
                         </div>
                     {:else if id === 'Entities'}<div class="workspace-view">
-                            <EntityColumns columns={entities} flipDuration={cardFlipDuration}>
+                            <EntityColumns
+                                columns={entities}
+                                settings={tabSettings.Entities}
+                                activePlayerIds={gameState.activePlayerIds}
+                                playerColor={(playerId) => session.playerColorValue(playerId)}
+                                flipDuration={cardFlipDuration}
+                            >
                                 {#snippet holders(column)}{@render playerCards(
                                         tabSettings.Players.cards,
                                         column

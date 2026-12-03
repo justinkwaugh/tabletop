@@ -6,6 +6,15 @@ of any company-held portfolios the player controls, then the started companies t
 player controls, in operating order. Anything no player controls goes in a last
 "No president" column, drawn only when it has something in it.
 
+## How the columns are drawn
+
+Each column is drawn plain (cards alone), on a tray, as a lane whose top is the player card,
+or joined into one card; the last three can take the player's color, which follows the Card tint
+setting down to none. A column always stays whole: with Rows on Wrap the columns that do not fit start
+another row, and with One row they scroll sideways. These are the Entities tab's own settings
+(`tabSettings.ts`), kept with the layout; the default is a tinted tray that wraps. The player
+card format is shared with the Players tab. The "No president" column is never tinted.
+
 ## Control, not direct presidency
 
 Columns follow `controllingOwner`, which walks company presidents up to a player.

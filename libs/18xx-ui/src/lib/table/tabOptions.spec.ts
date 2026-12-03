@@ -4,6 +4,7 @@ import type { TabSettings } from './tabSettings.js'
 
 const settings: TabSettings = {
     Players: { cards: 'columns' },
+    Entities: { columns: 'lane', tint: 'untinted', rows: 'one' },
     Companies: { cards: 'wide', rows: 'one', unstarted: 'hidden' },
     Privates: { cards: 'narrow', rows: 'wrap' },
     History: { view: 'list', order: 'newestLast' },
@@ -19,10 +20,11 @@ const changes = (id: string) => {
 it('shows each choice as it is set, among the choices offered', () => {
     const shown = (id: string) =>
         tabOptions(id, settings, () => {}, false).map(({ value }) => value)
+    expect(shown('Entities')).toEqual(['columns', 'lane', 'untinted', 'one'])
     expect(shown('Companies')).toEqual(['wide', 'one'])
     expect(shown('Privates')).toEqual(['narrow', 'wrap'])
     expect(shown('History')).toEqual(['list', 'newestLast'])
-    for (const id of ['Players', 'Companies', 'Privates', 'Spreadsheet', 'History'])
+    for (const id of ['Players', 'Entities', 'Companies', 'Privates', 'Spreadsheet', 'History'])
         for (const { value, choices } of tabOptions(id, settings, () => {}, false))
             expect(choices.map((choice) => choice.value)).toContain(value)
 })
@@ -31,7 +33,12 @@ it('changes the tab’s own setting, with Entities sharing the player cards', ()
         ['Privates', 'cards', 'narrow'],
         ['Privates', 'rows', 'wrap']
     ])
-    expect(changes('Entities')).toEqual([['Players', 'cards', 'full']])
+    expect(changes('Entities')).toEqual([
+        ['Players', 'cards', 'full'],
+        ['Entities', 'columns', 'plain'],
+        ['Entities', 'tint', 'tinted'],
+        ['Entities', 'rows', 'wrap']
+    ])
     expect(changes('Spreadsheet')).toEqual([['Spreadsheet', 'rows', 'player']])
 })
 it('offers nothing for other tabs', () => {
@@ -42,4 +49,15 @@ it('offers Auto only where the history has a pane of its own shape', () => {
         tabOptions('History', settings, () => {}, narrow)[0].choices.map(({ value }) => value)
     expect(views(false)).toEqual(['auto', 'grouped', 'list'])
     expect(views(true)).toEqual(['grouped', 'list'])
+})
+it('offers no tint for plain Entities columns, which have nothing to tint', () => {
+    const plain: TabSettings = {
+        ...settings,
+        Entities: { columns: 'plain', tint: 'tinted', rows: 'wrap' }
+    }
+    expect(tabOptions('Entities', plain, () => {}, false).map(({ label }) => label)).toEqual([
+        'Player cards',
+        'Columns',
+        'Rows'
+    ])
 })

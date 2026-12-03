@@ -1,5 +1,5 @@
 import type { InitialWorkspace, WorkspaceTab } from '@tabletop/frontend-components'
-import type { TabSettings } from './tabSettings.js'
+import { DefaultEntitySettings, type TabSettings } from './tabSettings.js'
 import { arrangement, initialTableLayout } from './tableWorkspace.js'
 
 export type ExampleLayout = {
@@ -20,6 +20,7 @@ export const ExampleLayouts: readonly ExampleLayout[] = [
         note: 'The board, with players above it',
         settings: {
             Players: { cards: 'columns' },
+            Entities: DefaultEntitySettings,
             Companies: { cards: 'wide', rows: 'wrap', unstarted: 'shown' },
             Privates: { cards: 'wide', rows: 'wrap' },
             History: { view: 'grouped', order: 'newestLast' },
@@ -33,6 +34,7 @@ export const ExampleLayouts: readonly ExampleLayout[] = [
         note: 'Somewhat similar to what you might be used to',
         settings: {
             Players: { cards: 'columns' },
+            Entities: DefaultEntitySettings,
             Companies: { cards: 'wide', rows: 'wrap', unstarted: 'hidden' },
             Privates: { cards: 'wide', rows: 'wrap' },
             History: { view: 'auto', order: 'newestLast' },
@@ -73,6 +75,7 @@ export const ExampleLayouts: readonly ExampleLayout[] = [
         note: 'Everything around the actions',
         settings: {
             Players: { cards: 'full' },
+            Entities: DefaultEntitySettings,
             Companies: { cards: 'wide', rows: 'wrap', unstarted: 'shown' },
             Privates: { cards: 'wide', rows: 'wrap' },
             History: { view: 'grouped', order: 'newestLast' },
@@ -101,6 +104,7 @@ export const ExampleLayouts: readonly ExampleLayout[] = [
         note: 'The spreadsheet, history and stats',
         settings: {
             Players: { cards: 'full' },
+            Entities: DefaultEntitySettings,
             Companies: { cards: 'wide', rows: 'wrap', unstarted: 'shown' },
             Privates: { cards: 'wide', rows: 'wrap' },
             History: { view: 'grouped', order: 'newestLast' },

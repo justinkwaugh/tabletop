@@ -2,6 +2,8 @@ const CardWidths = ['narrow', 'wide'] as const
 const CardRows = ['wrap', 'one'] as const
 const Shown = ['shown', 'hidden'] as const
 const PlayerCards = ['full', 'compact', 'columns'] as const
+const EntityColumnStyles = ['plain', 'tray', 'lane', 'joined'] as const
+const EntityColumnTints = ['tinted', 'untinted'] as const
 const HistoryViews = ['auto', 'grouped', 'list'] as const
 const HistoryOrders = ['newestLast', 'newestFirst'] as const
 const SpreadsheetRows = ['player', 'company'] as const
@@ -13,6 +15,11 @@ export type HistoryView = (typeof HistoryViews)[number]
 export type TabSettings = {
     /** Entities shows the same player cards. */
     Players: { cards: PlayerCardFormat }
+    Entities: {
+        columns: (typeof EntityColumnStyles)[number]
+        tint: (typeof EntityColumnTints)[number]
+        rows: (typeof CardRows)[number]
+    }
     Companies: {
         cards: (typeof CardWidths)[number]
         rows: (typeof CardRows)[number]
@@ -25,6 +32,12 @@ export type TabSettings = {
         rows: (typeof SpreadsheetRows)[number]
         unstarted: (typeof Shown)[number]
     }
+}
+
+export const DefaultEntitySettings: TabSettings['Entities'] = {
+    columns: 'tray',
+    tint: 'tinted',
+    rows: 'wrap'
 }
 
 /** The preferences that held a player's settings before layouts did. Only older tables write them. */
@@ -46,6 +59,7 @@ export function sharedTabSettings(values: SharedPreferences, narrow: boolean): T
     const layout = { cards: wide ? 'wide' : 'narrow', rows: wrap ? 'wrap' : 'one' } as const
     return {
         Players: { cards: values.compactPlayerCards ? 'compact' : 'full' },
+        Entities: DefaultEntitySettings,
         Companies: { ...layout, unstarted: values.companyCardsUnstarted ? 'shown' : 'hidden' },
         Privates: layout,
         History: { view: 'grouped', order: values.historyOrder },
@@ -68,10 +82,16 @@ export function resolveTabSettings(saved: unknown, shared: TabSettings): TabSett
         const own = tabs[tab]
         return isRecord(own) ? own : {}
     }
-    const [players, companies, privates] = [of('Players'), of('Companies'), of('Privates')]
+    const [players, entities] = [of('Players'), of('Entities')]
+    const [companies, privates] = [of('Companies'), of('Privates')]
     const [history, spreadsheet] = [of('History'), of('Spreadsheet')]
     return {
         Players: { cards: choiceOf(PlayerCards, players.cards, shared.Players.cards) },
+        Entities: {
+            columns: choiceOf(EntityColumnStyles, entities.columns, shared.Entities.columns),
+            tint: choiceOf(EntityColumnTints, entities.tint, shared.Entities.tint),
+            rows: choiceOf(CardRows, entities.rows, shared.Entities.rows)
+        },
         Companies: {
             cards: choiceOf(CardWidths, companies.cards, shared.Companies.cards),
             rows: choiceOf(CardRows, companies.rows, shared.Companies.rows),

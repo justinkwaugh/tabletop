@@ -2690,12 +2690,25 @@ round stays picked until the next kind of round.
 ### Tab settings
 
 A tab's menu begins with choices about its content, under a Split pane heading when the menu
-can also split the pane: Players and Entities (card format), Companies and Privates (Narrow or
+can also split the pane: Players and Entities (card format, which they
+share), Entities (Columns, Tint unless the columns are plain, and Rows), Companies and Privates (Narrow or
 Wide, Wrap or One row), History (View, without Auto on narrow screens, and Order), and Spreadsheet (Rows). With the Unstarted
 switches of Companies and Spreadsheet, they are the layout's tab settings and are saved with
 its panes. `tabSettings` fills what a layout lacks from the family preferences that held the
 choice before. Narrow screens keep one set of their own, `tabbedSettings`, filled the same way
 from the tabbed preferences, so a choice there never changes a pane layout's.
+Entities had no earlier preference: without its own settings it draws a tinted tray that wraps.
+A UI Artifact from before those settings drops them when it saves a layout or a tab setting.
+
+### Entities columns
+
+`EntityColumns` owns how a player's column is drawn around the player and company cards:
+plain, on a tray, as a lane headed by the player card, or joined into one card. Wrap moves whole
+columns to another row. With Tint on, the surface, edge and lines take the player's color in
+proportion to Card tint, none at 0% and at most 60%; the No president column stays neutral. Plain
+and Tray leave the active player card its own outline. Lane and Joined clear it and outline the
+whole column in the focus color, over any tint. Joined removes the company cards' borders, so a
+card's hover and open-choices cue is an outline inside its edge instead of its border color.
 
 Each divider offers Swap sides, exchanging whole branches (including nested
 panes) while preserving their sizes. The resulting layout is saved normally.
@@ -2828,7 +2841,8 @@ across the workspace width. Game info keeps an eight-pixel inset inside its
 game-information button so its contents do not touch the pane divider.
 
 Player portfolio headers share the auction header’s 15% player-color tint in both
-compact and expanded views and both themes. Non-player portfolio headers retain
+compact and expanded views and both themes, except in tinted Entities lanes and joined columns,
+where they take the column's stronger tint. Non-player portfolio headers retain
 the neutral surface.
 
 Spreadsheet player-name header cells use the shared 15% player-color tint: row
