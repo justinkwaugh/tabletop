@@ -72,10 +72,46 @@ async function overlays(page: Page): Promise<Rect[]> {
     return Promise.all([strip, ...panels].map(boxOf))
 }
 
+// The box round every hex of the board drawn in `frame`, on screen: only the ground lies outside
+// it. Zoomed in, the hexes reach past the frame's far edges, which then have no margin.
+function hexArea(frame: Locator): Promise<Rect> {
+    return frame.evaluate((root) => {
+        const boxes = [...root.querySelectorAll('.map-layer polygon[data-hex]')].map((hex) =>
+            hex.getBoundingClientRect()
+        )
+        const left = Math.min(...boxes.map((box) => box.left))
+        const top = Math.min(...boxes.map((box) => box.top))
+        return {
+            x: left,
+            y: top,
+            width: Math.max(...boxes.map((box) => box.right)) - left,
+            height: Math.max(...boxes.map((box) => box.bottom)) - top
+        }
+    })
+}
+
+// Waits until the board in `frame` holds still between two reads, so an animated zoom or a pan's
+// glide has ended: a drag that starts mid-zoom stops the zoom at whatever scale it had reached.
+async function settled(frame: Locator) {
+    const board = frame.locator('svg.board')
+    let last = ''
+    await expect
+        .poll(
+            async () => {
+                const box = JSON.stringify(await boxOf(board))
+                const still = box === last
+                last = box
+                return still
+            },
+            { intervals: [150] }
+        )
+        .toBe(true)
+}
+
 // Samples the four margin strips of `frame`: points 5 px inside each edge, every 24 px, clear of
-// the overlays. Each sample is the 7 × 7 px window round its point, from a screenshot of the
-// frame with the canary under the board, and is read as the window's pixel nearest a ground token
-// (a thin line, hachure tick or letter may cross the rest of the window).
+// the overlays and the hexes. Each sample is the 7 × 7 px window round its point, from a
+// screenshot of the frame with the canary under the board, and is read as the window's pixel
+// nearest a ground token (a thin line, hachure tick or letter may cross the rest of the window).
 async function marginSamples(page: Page, frame: Locator, over: readonly Rect[]) {
     await page.addStyleTag({
         content: `.board-frame, .scaling-surface, dialog { background: ${CANARY} !important; }`
@@ -134,14 +170,20 @@ async function marginSamples(page: Page, frame: Locator, over: readonly Rect[]) 
 }
 
 // Every margin sample is a ground token (a terrain or the sea), never the canary or the panel's
-// cream, and each of the four strips has samples.
-async function expectGroundMargins(page: Page, frame: Locator) {
-    const over = await overlays(page)
+// cream, and each strip in `margins` has samples (all four while the whole board is in view;
+// zoomed in and panned to a corner, the two at that corner, which may wrap round onto the others).
+async function expectGroundMargins(
+    page: Page,
+    frame: Locator,
+    margins: readonly string[] = ['bottom', 'left', 'right', 'top']
+) {
+    await settled(frame)
+    const over = [...(await overlays(page)), await hexArea(frame)]
     const tokens = await tokenColours(page, [...GROUND_TOKENS, '--wc-panel'])
     const ground = GROUND_TOKENS.map((name) => tokens[name])
     const samples = await marginSamples(page, frame, over)
     const strips = new Set(samples.map((sample) => sample.strip))
-    expect([...strips].sort()).toEqual(['bottom', 'left', 'right', 'top'])
+    expect([...strips]).toEqual(expect.arrayContaining([...margins]))
     const wrong = samples.flatMap(({ strip, x, y, pixels }) => {
         const best = pixels
             .map((pixel) => {
@@ -374,13 +416,24 @@ test.describe('the margins show land and sea', () => {
         await openChicagoTurn(page)
         await expectGroundMargins(page, boardFrame(page))
 
-        // Zoomed in twice, then panned as far as the map goes to the top left and bottom right.
+        // Zoomed in twice, each zoom left to finish, until the board is wider and taller than the
+        // frame; then panned as far as the map goes to the top left and the bottom right, where
+        // the margins are the two at that corner.
         const zoomIn = table(page).getByRole('button', { name: 'Zoom in' })
         await zoomIn.click()
+        await settled(boardFrame(page))
         await zoomIn.click()
+        await settled(boardFrame(page))
         const frame = await boxOf(boardFrame(page))
+        const zoomed = await boxOf(map(page))
+        expect(zoomed.width).toBeGreaterThan(frame.width)
+        expect(zoomed.height).toBeGreaterThan(frame.height)
         const centre = { x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 + 40 }
-        for (const direction of [1, -1]) {
+        const corners: { direction: number; margins: string[] }[] = [
+            { direction: 1, margins: ['left', 'top'] },
+            { direction: -1, margins: ['bottom', 'right'] }
+        ]
+        for (const { direction, margins } of corners) {
             await page.mouse.move(centre.x, centre.y)
             await page.mouse.down()
             for (let step = 1; step <= 10; step++) {
@@ -390,14 +443,12 @@ test.describe('the margins show land and sea', () => {
                 )
             }
             await page.mouse.up()
-            await page.waitForTimeout(400)
-            await expectGroundMargins(page, boardFrame(page))
+            await expectGroundMargins(page, boardFrame(page), margins)
         }
 
         await table(page).getByRole('button', { name: 'Enter full screen' }).click()
         const dialog = table(page).getByRole('dialog', { name: 'Full screen view' })
         await expect(dialog).toBeVisible()
-        await page.waitForTimeout(400)
         await expectGroundMargins(page, dialog.locator('.scaling-surface'))
     })
 
