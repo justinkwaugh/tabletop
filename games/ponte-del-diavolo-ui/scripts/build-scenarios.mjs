@@ -1,16 +1,19 @@
 // Writes the positions the dev harness offers under Scenarios, one file each in ../src/scenarios.
-// Build the logic package first: node scripts/build-scenarios.mjs
+// Each is played to through real turns, so it is a position the rules can reach. Build the logic
+// package first: node scripts/build-scenarios.mjs
 import { readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { Color, defaultGameConfig, GameEngine, PlayerStatus } from '@tabletop/common'
+import { ActionSource, defaultGameConfig, GameEngine, PlayerStatus } from '@tabletop/common'
 import { startingPositionFile } from '@tabletop/common/testing'
 import {
+    ActionType,
     BoardSize,
     Definition,
+    HydratedPonteGameState,
+    MachineState,
     PonteInfo,
-    PonteRuntime,
-    HydratedPonteBoard
+    PonteRuntime
 } from '@tabletop/ponte-del-diavolo'
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'scenarios')
@@ -18,12 +21,13 @@ const engine = new GameEngine(PonteRuntime)
 const FIRST = 'player-1'
 const SECOND = 'player-2'
 
-// Alice plays Red and Bob Blue, on the 11 board unless `size` says; `toMove` is whose turn it is.
-function position({ red, blue, toMove = FIRST, swapped = false, size = BoardSize.Eleven }) {
+// Alice plays first, so white, and Bob red. Each turn is two squares for two tiles, or a bridge
+// written 'A2-A4'; the turns alternate from Alice's.
+function position(turns, { size = BoardSize.Ten } = {}) {
     const game = PonteRuntime.initializer.initializeGame(
         {
             id: 'scenario',
-            typeId: 'hex',
+            typeId: 'ponte-del-diavolo',
             ownerId: 'owner',
             config: { ...defaultGameConfig(PonteInfo.configurator?.options ?? []), size },
             players: [FIRST, SECOND].map((id, index) => ({
@@ -35,23 +39,37 @@ function position({ red, blue, toMove = FIRST, swapped = false, size = BoardSize
         },
         Definition
     )
-    const { startedGame, initialState: state } = engine.startGame(game, {
+    const started = engine.startGame(game, {
         startingPositions: { playerIds: [FIRST, SECOND] }
     })
-    const board = new HydratedPonteBoard({ size, stones: [] })
-    const order = Math.max(red.length, blue.length)
-    for (let index = 0; index < order; index++) {
-        if (red[index]) board.place(red[index], Color.Red)
-        if (blue[index]) board.place(blue[index], Color.Blue)
+    let state = started.initialState
+    let count = 0
+    const play = (playerId, fields) => {
+        count += 1
+        const action = {
+            id: `setup-${count}`,
+            gameId: started.startedGame.id,
+            source: ActionSource.User,
+            playerId,
+            ...fields
+        }
+        state = engine.executeCanonicalAction({
+            game: started.startedGame,
+            state,
+            action
+        }).updatedState
     }
-    for (const color of [Color.Red, Color.Blue]) {
-        if (board.winningChainOf(color)) throw Error(`${color} has already won`)
-    }
-    state.board = { size, stones: board.stones }
-    state.swapped = swapped
-    state.activePlayerIds = [toMove]
-    state.turnManager.series = [{ ...state.turnManager.series[0], playerId: toMove }]
-    return { game: startedGame, state }
+    turns.forEach((turn, index) => {
+        const playerId = index % 2 === 0 ? FIRST : SECOND
+        if (typeof turn === 'string') {
+            const [from, to] = turn.split('-')
+            play(playerId, { type: ActionType.BuildBridge, from, to })
+        } else {
+            for (const square of turn) play(playerId, { type: ActionType.PlaceTile, square })
+        }
+    })
+    if (state.machineState !== MachineState.Building) throw Error('The setup ends mid-turn')
+    return { game: started.startedGame, state }
 }
 
 function write(slug, name, scenario) {
@@ -63,99 +81,31 @@ for (const old of readdirSync(OUT).filter((file) => file.endsWith('.json'))) {
     rmSync(join(OUT, old))
 }
 
-write('swap-or-place', 'Swap or place', position({ red: ['F6'], blue: [], toMove: SECOND }))
-
-// Alice's red chain runs from the top edge to the bottom but for D6, between D5 and C7.
-write(
-    'red-one-from-a-win',
-    'Red one from a win',
-    position({
-        red: ['F1', 'F2', 'E3', 'E4', 'D5', 'C7', 'C8', 'B9', 'B10', 'A11'],
-        blue: ['G5', 'H4', 'C4', 'B6', 'E6', 'F5', 'H8', 'G9', 'I3', 'J6']
-    })
+// Each side has, at its turn, a tile finishing an island alone (+1), a bridge joining an island
+// to a network of two (+2), and a tile finishing a sandbank bridged to that network (+3). Bob's
+// layout is Alice's turned half round.
+const ALICE = [
+    ['A1', 'B1'],
+    ['A2', 'B2'],
+    ['A4', 'B4'],
+    ['A5', 'B5'],
+    ['D1', 'E1'],
+    ['D2', 'D4'],
+    ['E4', 'D5'],
+    ['E5', 'A7'],
+    ['B7', 'A8'],
+    'A2-A4',
+    'A5-A7'
+]
+const COLUMNS = 'ABCDEFGHIJ'
+const turned = (square) =>
+    `${COLUMNS[COLUMNS.length - 1 - COLUMNS.indexOf(square[0])]}${11 - Number(square.slice(1))}`
+const BOB = ALICE.map((turn) =>
+    typeof turn === 'string' ? turn.split('-').map(turned).join('-') : turn.map(turned)
 )
-
-// Bob's blue row 6 runs from the left edge to J6, one short of the right edge.
-write(
-    'blue-one-from-a-win',
-    'Blue one from a win',
-    position({
-        red: ['F1', 'F2', 'F3', 'F4', 'E5', 'K5', 'E7', 'D8', 'D9', 'C10', 'H9'],
-        blue: ['A6', 'B6', 'C6', 'D6', 'E6', 'F6', 'G6', 'H6', 'I6', 'J6'],
-        toMove: SECOND
-    })
-)
-
-// A board in the middle of a game: `count` seeded random cells of both colours, neither joined up.
-function crowdOf(size, count, start) {
-    let seed = start
-    const random = () => {
-        seed = (seed * 1103515245 + 12345) % 2147483648
-        return seed / 2147483648
-    }
-    const crowd = { red: [], blue: [], size }
-    const board = new HydratedPonteBoard({ size, stones: [] })
-    for (const cell of board.grid.cells.toSorted(() => random() - 0.5)) {
-        if (crowd.red.length + crowd.blue.length >= count) break
-        const color = crowd.red.length <= crowd.blue.length ? Color.Red : Color.Blue
-        board.place(cell, color)
-        if (board.winningChainOf(color)) {
-            board.stones.pop()
-            continue
-        }
-        crowd[color].push(cell)
-    }
-    return crowd
+const scoring = position(ALICE.flatMap((turn, index) => [turn, BOB[index]]))
+const shown = new HydratedPonteGameState(scoring.state)
+for (const playerId of [FIRST, SECOND]) {
+    if (shown.standing(playerId).points !== 4) throw Error(`${playerId} should start on 4 points`)
 }
-const crowd = crowdOf(BoardSize.Eleven, 50, 23)
-write('middle-game', 'Middle game', position(crowd))
-console.log(`Middle game: ${crowd.red.length} red, ${crowd.blue.length} blue`)
-// The largest board half full, for judging small cells and speed on a phone.
-const big = crowdOf(BoardSize.Nineteen, 160, 29)
-write('big-board', 'Big board', position(big))
-console.log(`Big board: ${big.red.length} red, ${big.blue.length} blue`)
-
-// The cover's game: Blue's chain winds from A6 to K6 but for D7, which
-// also cuts Red's chain in two. Blue plays D7 to win; the cover is this board after it.
-write(
-    'cover-position',
-    'Cover position',
-    position({
-        red: [
-            'B1',
-            'B2',
-            'B3',
-            'C3',
-            'C4',
-            'D4',
-            'C5',
-            'D5',
-            'D6',
-            'E7',
-            'F7',
-            'G7',
-            'G8',
-            'G9',
-            'F10',
-            'E11'
-        ],
-        blue: [
-            'A6',
-            'B6',
-            'B7',
-            'B8',
-            'C8',
-            'E6',
-            'F5',
-            'G4',
-            'H4',
-            'I4',
-            'I5',
-            'I6',
-            'I7',
-            'J7',
-            'K6'
-        ],
-        toMove: SECOND
-    })
-)
+write('scoring-chances', 'Scoring chances', scoring)
