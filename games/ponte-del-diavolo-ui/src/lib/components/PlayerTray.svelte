@@ -2,38 +2,71 @@
     import type { HydratedPontePlayerState } from '@tabletop/ponte-del-diavolo'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
+    import type { SwapAnimator } from '$lib/animators/swapAnimator.svelte.js'
     import IslandIcon from './IslandIcon.svelte'
 
-    let { playerState }: { playerState: HydratedPontePlayerState } = $props()
+    let { playerState, swap }: { playerState: HydratedPontePlayerState; swap: SwapAnimator } =
+        $props()
 
     const session = getGameSession()
 
-    const isActive = $derived(session.gameState.activePlayerIds.includes(playerState.playerId))
     const isWinner = $derived(
         session.gameState.result !== undefined &&
             session.gameState.winningPlayerIds.includes(playerState.playerId)
     )
-    const color = $derived(session.colorOf(playerState.playerId))
+    // The card as it is, and while a swap trades the colours, as it was laid over it.
+    const trade = $derived(swap.trading.get(playerState.playerId))
+    const layers = $derived([
+        { color: swap.colorOf(playerState.playerId), active: swap.activeOf(playerState.playerId) },
+        ...(trade === undefined ? [] : [{ color: trade.from, active: trade.wasActive }])
+    ])
     const standing = $derived(session.gameState.standing(playerState.playerId))
 
     // A bridge drawn as a straight arch.
     const BRIDGE_LOOK = LOOK_URLS['bridge-p2p0-tilt0']
 </script>
 
-<div class="tray" class:active={isActive}>
-    <div
-        class="ponte-side {color} flex items-center gap-2 rounded-t-[10px] px-3 py-1 font-semibold"
-    >
-        <span class="truncate text-[17px]">{session.getPlayerName(playerState.playerId)}</span>
-        <span class="ms-auto text-[13px] tracking-[0.12em] whitespace-nowrap uppercase">
-            {#if isWinner}Winner{:else if isActive}Playing{/if}
-        </span>
+<div class="tray">
+    <!-- The playing side's ring, under the name band as the panel's edge is. -->
+    {#each layers as shown, index (index)}
+        {#if shown.active}
+            <span
+                class="ring"
+                {@attach swap.part(playerState.playerId, index > 0 ? 'old-ring' : 'ring')}
+            ></span>
+        {/if}
+    {/each}
+    <div class="stack">
+        {#each layers as shown, index (index)}
+            <div
+                class="ponte-side {shown.color} flex items-center gap-2 rounded-t-[10px] px-3 py-1 font-semibold"
+                aria-hidden={index > 0}
+                {@attach swap.part(playerState.playerId, index > 0 ? 'old-band' : 'band')}
+            >
+                <span class="truncate text-[17px]"
+                    >{session.getPlayerName(playerState.playerId)}</span
+                >
+                <span class="ms-auto text-[13px] tracking-[0.12em] whitespace-nowrap uppercase">
+                    {#if isWinner}Winner{:else if shown.active}Playing{/if}
+                </span>
+            </div>
+        {/each}
     </div>
     <div class="body">
         <span class="points">{standing.points}</span>
         <span class="caption">points</span>
         <span class="tally ms-auto" title="islands">
-            <IslandIcon {color} />
+            <span class="stack">
+                {#each layers as shown, index (index)}
+                    <span
+                        class="flex"
+                        {@attach swap.part(
+                            playerState.playerId,
+                            index > 0 ? 'old-island' : 'island'
+                        )}><IslandIcon color={shown.color} /></span
+                    >
+                {/each}
+            </span>
             <span class="count">{standing.islands}</span>
             <span class="sr-only">islands</span>
         </span>
@@ -54,12 +87,25 @@
             var(--ponte-panel-shadow);
         color: var(--ponte-ink);
         overflow: hidden;
+        position: relative;
     }
 
-    .tray.active {
-        box-shadow:
-            inset 0 0 0 2px var(--ponte-target),
-            var(--ponte-panel-shadow);
+    .ring {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: inset 0 0 0 2px var(--ponte-target);
+        pointer-events: none;
+    }
+
+    /* A part as it is, with the colour it had laid over it while a swap trades them. */
+    .stack {
+        display: grid;
+        position: relative;
+    }
+
+    .stack > :global(*) {
+        grid-area: 1 / 1;
     }
 
     .body {
