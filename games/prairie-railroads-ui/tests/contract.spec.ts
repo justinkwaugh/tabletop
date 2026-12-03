@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { PRAIRIE_MAP } from '@tabletop/prairie-railroads'
+import { ground } from '../src/lib/utils/ground.js'
 import { mapLabels, nameBox } from '../src/lib/utils/mapLabels.js'
 import {
     actionArea,
@@ -217,6 +218,58 @@ test('1. Initial auction: a chip stands for each railroad at each of its start c
             .toSorted()
     )
     expect(await startChips(page)).toEqual(listed)
+})
+
+// The map's drawing and its ground, on screen: the ground fills the drawing out to the frame.
+async function groundCover(page: Page) {
+    return map(page).evaluate((svg) => {
+        const ground = svg.querySelector('.ground > rect')
+        const frame = svg.querySelector('.frame > rect')
+        if (!ground || !frame) return null
+        const edges = (box: DOMRect) => [box.x, box.y, box.width, box.height]
+        return {
+            drawing: edges(svg.getBoundingClientRect()),
+            ground: edges(ground.getBoundingClientRect()),
+            viewBox: svg.getAttribute('viewBox'),
+            frame: [
+                frame.getAttribute('x'),
+                frame.getAttribute('y'),
+                frame.getAttribute('width'),
+                frame.getAttribute('height')
+            ].map(Number)
+        }
+    })
+}
+
+test('Map: the ground runs into the frame’s margin at fit, zoomed and in full screen', async ({
+    page
+}) => {
+    await openScenario(page, 'Build targets')
+    const { extent } = ground(PRAIRIE_MAP)
+    const views: string[] = []
+    const check = async (view: string) => {
+        const cover = await groundCover(page)
+        expect(cover?.viewBox, view).toBe(`-44 -28 ${extent.width} ${extent.height}`)
+        // The frame's slate edge stands at the margin's outer edge, 44 units out at the sides and
+        // 28 above and below.
+        expect(cover?.frame, view).toEqual([-41, -25, extent.width - 6, extent.height - 6])
+        const drawing = cover?.drawing ?? []
+        expect(
+            cover?.ground.every((edge, index) => Math.abs(edge - drawing[index]) <= 1),
+            view
+        ).toBe(true)
+        views.push(view)
+    }
+    await check('fit')
+    await table(page).getByRole('button', { name: 'Zoom in' }).click()
+    await table(page).getByRole('button', { name: 'Zoom in' }).click()
+    await settle(page)
+    await check('zoomed')
+    await table(page).getByRole('button', { name: 'Enter full screen' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(1)
+    await settle(page)
+    await check('full screen')
+    expect(views).toEqual(['fit', 'zoomed', 'full screen'])
 })
 
 test('2. Free first segment', async ({ page }) => {

@@ -5,7 +5,7 @@ The visual contract this UI keeps, in the sections [`docs/ui-interaction-visual-
 ## Table layout
 
 - **No rules in the UI.** The UI shows no rules text, rules dialog, rule tooltip or payoff formula: labels and short prompts only. No rules dialog, ? button, rule tooltip, "how to play" line or payoff formula appears anywhere, not even as a `title` or `aria-label`. Prompts and short labels only ("Play a card or draw.", "Bid $11", "Pass", "Build one segment · $5", "Western Build $15"). Ledger rows are labels with figures ("Income $35"), never how a figure is reached.
-- **No art.** Every visual is drawn in code, in the style of the platform's Preussische Ostbahn: a navy table, parchment cards with navy borders, and a drawn map of Kansas and its neighbours (washed land, water-lined rivers, the Flint Hills' hill strokes) in a thick navy frame, with a faint grid. No board artwork, logo artwork or traced map: the ground is drawn from points set by the board's own places. The type is the two fonts Preussische Ostbahn ships, Libre Baskerville for text and map names and Alegreya Bold for headings, names and figures; the title carries its own copy of the same files, as every game package does. The cover is a plain drawing of lines and circles.
+- **No art.** Every visual is drawn in code, in the style of the platform's Preussische Ostbahn: a navy table, parchment cards with navy borders, and a drawn map of Kansas and its neighbours (washed land, water-lined rivers, the Flint Hills' hill strokes) in a slate-green atlas frame with a hairline neat line, with a faint grid. No board artwork, logo artwork or traced map: the ground is drawn from points set by the board's own places. The type is the two fonts Preussische Ostbahn ships, Libre Baskerville for text and map names and Alegreya Bold for headings, names and figures; the title carries its own copy of the same files, as every game package does. The cover is a plain drawing of lines and circles.
 - **Regions.** `DefaultTableLayout`: a sidebar with history controls and the Players / History / Chat tabs, and a game column with the turn header, the action area, the map and the railroad ledgers, as the platform layout describes. The turn header's left end reads "Your turn", "[Name]'s turn", "History" or "End of game". Its right end holds Undo, the only reversal control. At the game end Undo stays while the action that ended the game may still be undone (a card played from hand; a draw or a growth roll stops Undo): the platform lets an Undo reopen a finished game, except a tournament's, which is final, and South African Railroads behaves the same.
 - **Chat.** The Chat tab is the platform's `GameChat` on the parchment panel: messages, system messages and the composer in `--pr-ink`, times in `--pr-muted`, and a message under the pointer tinted `--pr-chat-hover`. Each of them meets AA (4.5:1) on the panel and on the tint.
 - **Ledgers under the map.** At every width the railroad ledgers are one table under the map, so the map has the whole game column and the sidebar holds only the tickets.
@@ -29,6 +29,8 @@ The visual contract this UI keeps, in the sections [`docs/ui-interaction-visual-
     - a faint grid (ink at 12 %) divides the land, with its numbers along the top;
     - a band east of the land holds the start chips: a chip in each railroad's colour with its short name, in one column level with each start city its free first segment may leave. Once a railroad has started, only its chip where it started stays; its others go, and every chip keeps its place;
     - a one-line symbol key (start city, town, city, grown, one way, Western Build) sits along the bottom, with symbols and nouns only.
+
+    The ground runs past the board into the frame's margin, 44 units at the sides and 28 above and below, so the neighbours show round Kansas at the fit view, zoomed and in full screen. The frame stands at the margin's outer edge: a 6-unit slate-green (`--pr-slate`) edge with rounded corners and a hairline neat line in `--pr-ground-border` inside it. The margin makes the whole drawing about 5 % wider and 6 % taller than the board, so at fit the board is drawn that much smaller; every place, box, chip, name and hit area keeps its size in map units.
 
     The map carries no controls other than its targets. Zoom and full-screen controls sit in a strip just above it. The map takes the game column's full width. It opens showing the whole board when that is half size or more, and otherwise at a cover fit that pans: always on the phone, and at 1280 px when the window is too short for the whole board above the ledgers.
 
@@ -81,7 +83,8 @@ Every colour is a token declared in `src/app.css` under `:root`, which the build
 | `--pr-table`                              | The navy table behind everything                                                        |
 | `--pr-table-ink`                          | Text and controls on the table: the turn header, tabs, history strip                    |
 | `--pr-table-ink-off`                      | A disabled control on the table                                                         |
-| `--pr-frame`                              | Card borders, the map's frame, Western Build boxes                                      |
+| `--pr-frame`                              | Card borders, a built segment's casing                                                  |
+| `--pr-slate`                              | The map's frame, Western Build boxes, the hubs' edge                                    |
 | `--pr-ink`                                | Text and outlines on the cards and the map                                              |
 | `--pr-ink-soft`                           | Secondary text                                                                          |
 | `--pr-muted`                              | Labels, fine print                                                                      |
@@ -101,7 +104,8 @@ Every colour is a token declared in `src/app.css` under `:root`, which the build
 | `--pr-ground-river`, `--pr-ground-lining` | The rivers and their lining strokes                                                     |
 | `--pr-ground-hills`                       | The Flint Hills' hill strokes                                                           |
 | `--pr-ground-border`                      | The land's edge and the state lines                                                     |
-| `--pr-land`, `--pr-land-edge`             | The symbol key's pill and its edge                                                      |
+| `--pr-land`                               | A start city's cream inset                                                              |
+| `--pr-key`                                | The symbol key's pill, edged in `--pr-ground-border`                                    |
 | `--pr-grid`                               | Grid numbers and row letters                                                            |
 | `--pr-track`                              | An unbuilt segment and its cube spot's edge                                             |
 | `--pr-spot`                               | A cube spot and a place's paper centre                                                  |

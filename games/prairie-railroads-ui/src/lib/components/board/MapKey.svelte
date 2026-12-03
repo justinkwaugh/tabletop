@@ -33,8 +33,8 @@
         width={TOTAL}
         height={PILL_HEIGHT}
         rx={PILL_HEIGHT / 2}
-        fill="var(--pr-land)"
-        stroke="var(--pr-land-edge)"
+        fill="var(--pr-key)"
+        stroke="var(--pr-ground-border)"
     ></rect>
 
     <rect x={at[0] - 7} y={y - 7} width="14" height="14" fill="var(--pr-start)"></rect>
@@ -69,7 +69,7 @@
         height="14"
         rx="2"
         fill="var(--pr-card)"
-        stroke="var(--pr-frame)"
+        stroke="var(--pr-slate)"
         stroke-width="1.4"
     ></rect>
     <text class="w" x={at[5]} {y} dy="4">W</text>

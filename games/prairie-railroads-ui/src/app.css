@@ -39,6 +39,7 @@
     --pr-table-ink: #efe6cc;
     --pr-table-ink-off: #4d6a9c;
     --pr-frame: #0f1a2c;
+    --pr-slate: #26332d;
     --pr-ink: #2b2418;
     --pr-ink-soft: #4b4234;
     --pr-muted: #6f6450;
@@ -61,7 +62,7 @@
     --pr-ground-hills: #837849;
     --pr-ground-border: #4d5a52;
     --pr-land: #f7f3e7;
-    --pr-land-edge: #b5ab95;
+    --pr-key: #efe6cc;
     --pr-grid: #5f5640;
     --pr-track: #a39a84;
     --pr-spot: #fbf8ef;

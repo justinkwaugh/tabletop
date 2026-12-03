@@ -57,7 +57,7 @@
             height={box.height}
             rx="3"
             fill={lit ? 'var(--pr-lit-fill)' : 'var(--pr-card)'}
-            stroke={lit ? 'var(--pr-lit)' : 'var(--pr-frame)'}
+            stroke={lit ? 'var(--pr-lit)' : 'var(--pr-slate)'}
             stroke-width={lit ? 3 : 2}
         ></rect>
         {#if railroadId}

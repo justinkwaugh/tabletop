@@ -80,7 +80,7 @@
                     class="place"
                     points={hexagon(entry.at, look.radius)}
                     fill="var(--pr-hub)"
-                    stroke="var(--pr-frame)"
+                    stroke="var(--pr-slate)"
                     stroke-width="2.2"
                 ></polygon>
                 <text
