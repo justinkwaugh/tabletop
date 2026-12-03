@@ -151,9 +151,21 @@ test('Atlas: the ground is Kansas washed among its neighbours, with rivers, hill
     expect(drawn.gridLines).toEqual(['rgb(43, 36, 24) 0.12'])
 })
 
+// Resolves once the web fonts the drawing uses have loaded. A face is fetched only when text in it
+// is laid out (a look switch lays out new text), so the wait follows a frame; without it a capture
+// can measure the fallback face and the next one the real one, and the boxes of every grid number
+// and name differ by a pixel or more between two captures of the same drawing.
+async function fontsLoaded(page: Page) {
+    await page.evaluate(async () => {
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        await document.fonts.ready
+    })
+}
+
 // The drawing's size, every place, name, target, chip, the key and the frame on screen, and what a
 // press at and around each target's ring lands on.
-function figures(page: Page) {
+async function figures(page: Page) {
+    await fontsLoaded(page)
     return map(page).evaluate((svg) => {
         const box = (element: Element) => {
             const rect = element.getBoundingClientRect()
