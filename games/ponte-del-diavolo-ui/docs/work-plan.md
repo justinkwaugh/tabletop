@@ -115,10 +115,17 @@ They should read as arching stone.
   islands kept on one line together; the real tile or bridge picture as the icon; what the
   turn gained as a green "+1" at the right (actions record `gained`, not the total); a forced
   pass on a quieter line of its own under the turn.
-- The end panel's tiebreak wording.
-- Phone: the board is limited by width at 390, with room left below; the toggle row; the zoom
-  bar's room. The board's position must stay the same across your turn, the waiting view and
-  history.
+- **Done (user pick C):** the end panel's wording. The winner (or "Draw") over the counts that
+  decided it: points, then islands and bridges while tied, drawn as the cards draw them, the
+  deciding count in bold ("4–4 points · [island] 3–2"); two lines in the panel's 50px, so the
+  board stays put. Every case fits at 320.
+- **Done (user pick A, no change):** phone layout. The board fills the width at 390 and sits at
+  the top of its room under the prompt, the toggle row and zoom bar at the bottom (they fit at
+  320 with 13px between). Centring the board in its room (B) was turned down: the board would move
+  when Firefox's toolbars change the height, and on a real phone (about 390x660) only ~40px is
+  spare. The board holds still through the turn states and the end panel; the harness's 44px
+  "Viewing history" bar (shared hotseat code, every title) is left as it is. Sheet:
+  `tmp/ponte/screens/phone/phone-variants.png`.
 
 ## 6. Animation
 
