@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { PRAIRIE_MAP } from '@tabletop/prairie-railroads'
-import { ground } from '../src/lib/utils/ground.js'
+import { estimatedWidth, ground } from '../src/lib/utils/ground.js'
 import { mapLabels, nameBox } from '../src/lib/utils/mapLabels.js'
 import {
     actionArea,
@@ -554,6 +554,42 @@ test('7. Build targets: every name drawn fits the room its placement keeps clear
     expect(drawn.filter(({ name, width }) => width > placed[name]).map(({ name }) => name)).toEqual(
         []
     )
+})
+
+test('7. Build targets: every geography name drawn fits the outline its placement keeps clear', async ({
+    page
+}) => {
+    await openScenario(page, 'Build targets')
+    await page.evaluate(() => document.fonts.ready)
+    const names = ground(PRAIRIE_MAP).names
+    const placed = Object.fromEntries(
+        names.map((name) => [name.text, estimatedWidth(name.text, name.kind)])
+    )
+    const drawn = await map(page)
+        .locator('.ground text')
+        .evaluateAll((texts) =>
+            texts.map((text) => ({
+                name: text.textContent ?? '',
+                width: text instanceof SVGTextElement ? text.getComputedTextLength() : Infinity,
+                halo: text.getAttribute('stroke') ?? ''
+            }))
+        )
+    expect(drawn.map(({ name }) => name).toSorted()).toEqual(Object.keys(placed).toSorted())
+    expect(drawn.filter(({ name, width }) => width > placed[name]).map(({ name }) => name)).toEqual(
+        []
+    )
+    // The names in Kansas, and every place's name, stand on a flat halo of the land's colour where
+    // they stand, mixed from the wash's two ends, which covers a river passing beneath them.
+    const landMix = /^color-mix\(in srgb, var\(--pr-ground-east\) \d+%, var\(--pr-ground-west\)\)$/
+    const inside = new Set(names.filter((name) => name.inside).map((name) => name.text))
+    expect(drawn.filter(({ name, halo }) => inside.has(name) !== landMix.test(halo))).toEqual([])
+    const placeHalos = await map(page)
+        .locator('text.name')
+        .evaluateAll((texts) =>
+            texts.map((text) => (text instanceof SVGElement ? text.style.stroke : ''))
+        )
+    expect(placeHalos).toHaveLength(PRAIRIE_MAP.cities.length)
+    expect(placeHalos.filter((halo) => !landMix.test(halo))).toEqual([])
 })
 
 test('7. Build targets: a press lands on a target beyond what it draws', async ({ page }) => {

@@ -20,6 +20,10 @@ export const WEST_BAND = 84
 export const KEY_BAND = 34
 // The band of sea east of the land that holds the start chips.
 export const EAST_BAND = 80
+// The symbol key: a pill of items, each this wide, centred under the land in the bottom band.
+export const KEY_ITEM_WIDTHS: readonly number[] = [100, 70, 64, 78, 90, 130]
+const KEY_PILL_HEIGHT = 24
+const KEY_PILL_PADDING = 16
 // The land's outline stands this far inside the board's bands.
 const LAND_INSET = 4
 
@@ -209,6 +213,17 @@ export class BoardLayout {
 
     get keyY(): number {
         return this.height - KEY_BAND / 2
+    }
+
+    // The symbol key's pill.
+    get keyBox(): BoundingBox {
+        const width = KEY_ITEM_WIDTHS.reduce((sum, item) => sum + item, 0) + KEY_PILL_PADDING
+        return {
+            x: this.landWidth / 2 - width / 2,
+            y: this.keyY - KEY_PILL_HEIGHT / 2,
+            width,
+            height: KEY_PILL_HEIGHT
+        }
     }
 
     // The land: straight north, west and south edges, and the Missouri river along the north end

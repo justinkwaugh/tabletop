@@ -18,6 +18,7 @@ The visual contract this UI keeps, in the sections [`docs/ui-interaction-visual-
     - Kansas is washed from shortgrass in the west (`--pr-ground-west`) to tallgrass in the east (`--pr-ground-east`), edged in `--pr-ground-border`; its neighbours are parchment (`--pr-ground-neighbours`), parted by dash-dot state lines, with the strip south-west of Kansas that belonged to no state marked off at 100° W;
     - twelve water-lined rivers in `--pr-ground-river`, with lining strokes alongside in `--pr-ground-lining` (three on the Missouri, two on the main rivers, one on the rest). The Missouri is the land's north-east edge: it runs east of the start cities and west of their chips, so the chips stand in Missouri, and turns east at Kansas City between Leavenworth's chips and Kansas City's. Each river runs through points set beside the places it passes, on the side it really passes them, and keeps about 8 units clear of every place (`ground.spec.ts`). A place's name has a halo of the ground under it, so a river passing beneath a name is covered: a flat colour mixed from the wash's two ends at the name's middle, not the wash itself, since WebKit repaints a gradient under text slowly;
     - the Flint Hills are short hill strokes in `--pr-ground-hills` either side of a ridge from Manhattan south past Fredonia, never on a place, a name or a segment;
+    - the geography is named, as labels only: NEBRASKA, COLORADO, MISSOURI, INDIAN TERRITORY and NO MAN'S LAND in spaced Libre Baskerville capitals in the margin (`--pr-ground-state-ink`); nine rivers along their lines inside the board and the Missouri in the margin, in Libre Baskerville Italic (`--pr-ground-river-ink`); and FLINT HILLS in spaced italic capitals (`--pr-ground-hills`). The names inside the board stand on a halo of the land's wash;
     - a town is a paper disc with an ink ring and its current income inside; a city adds Preussische Ostbahn's grey rim;
     - a grown town or city fills wheat, with a heavier ink ring and a thin outer ring, and shows its grown income;
     - a start city is an ink square with a cream inset and no figure, and the start cities stand in a column east of the grid;
@@ -78,47 +79,48 @@ No animation in the pre-alpha. Nothing moves, fades, pulses or transitions: no t
 
 Every colour is a token declared in `src/app.css` under `:root`, which the build scopes to `[data-game-ui="prairie-railroads"]`. Components name tokens, never a raw colour. The colours are Preussische Ostbahn's.
 
-| Token                                     | Meaning                                                                                 |
-| ----------------------------------------- | --------------------------------------------------------------------------------------- |
-| `--pr-table`                              | The navy table behind everything                                                        |
-| `--pr-table-ink`                          | Text and controls on the table: the turn header, tabs, history strip                    |
-| `--pr-table-ink-off`                      | A disabled control on the table                                                         |
-| `--pr-frame`                              | Card borders, a built segment's casing                                                  |
-| `--pr-slate`                              | The map's frame, Western Build boxes, the hubs' edge                                    |
-| `--pr-ink`                                | Text and outlines on the cards and the map                                              |
-| `--pr-ink-soft`                           | Secondary text                                                                          |
-| `--pr-muted`                              | Labels, fine print                                                                      |
-| `--pr-line`                               | Pill borders, dividers                                                                  |
-| `--pr-row-rule`                           | The rules between ledger rows                                                           |
-| `--pr-chat-hover`                         | A chat message under the pointer                                                        |
-| `--pr-card`                               | Parchment: the panel, tickets, ledgers                                                  |
-| `--pr-pill`                               | Counter and hand pills, the ledger header                                               |
-| `--pr-chit`                               | Bid cards and stepper buttons                                                           |
-| `--pr-white`                              | A lit segment's cube spot                                                               |
-| `--pr-lit`                                | Anything selectable: the navy ring, the lifted bidder, chips, buttons                   |
-| `--pr-lit-fill`                           | The pale fill inside the navy ring                                                      |
-| `--pr-on-lit`                             | Text on the lit navy                                                                    |
-| `--pr-stamp`                              | The ALL SOLD stamp                                                                      |
-| `--pr-ground-west`, `--pr-ground-east`    | The land's wash, shortgrass in the west to tallgrass in the east                        |
-| `--pr-ground-neighbours`                  | The neighbouring states and territories                                                 |
-| `--pr-ground-river`, `--pr-ground-lining` | The rivers and their lining strokes                                                     |
-| `--pr-ground-hills`                       | The Flint Hills' hill strokes                                                           |
-| `--pr-ground-border`                      | The land's edge and the state lines                                                     |
-| `--pr-land`                               | A start city's cream inset                                                              |
-| `--pr-key`                                | The symbol key's pill, edged in `--pr-ground-border`                                    |
-| `--pr-grid`                               | Grid numbers and row letters                                                            |
-| `--pr-track`                              | An unbuilt segment and its cube spot's edge                                             |
-| `--pr-spot`                               | A cube spot and a place's paper centre                                                  |
-| `--pr-city-rim`                           | A city's grey rim                                                                       |
-| `--pr-hub`                                | A hub's hexagon                                                                         |
-| `--pr-start`                              | A start city                                                                            |
-| `--pr-grown`                              | A grown place's wheat fill                                                              |
-| `--pr-grown-ring`                         | A grown place's outer ring                                                              |
-| `--pr-card-ct`                            | Construct Track cards                                                                   |
-| `--pr-card-os`                            | Offer Stock cards                                                                       |
-| `--pr-card-pd`                            | Pay Dividends cards                                                                     |
-| `--pr-on-railroad`                        | Text on a railroad's colour                                                             |
-| `--pr-railroad-<short>`                   | Each railroad's colour: CRIP black, ATSF blue, KP purple, MKT green, SLSF red, MP brown |
+| Token                                            | Meaning                                                                                 |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `--pr-table`                                     | The navy table behind everything                                                        |
+| `--pr-table-ink`                                 | Text and controls on the table: the turn header, tabs, history strip                    |
+| `--pr-table-ink-off`                             | A disabled control on the table                                                         |
+| `--pr-frame`                                     | Card borders, a built segment's casing                                                  |
+| `--pr-slate`                                     | The map's frame, Western Build boxes, the hubs' edge                                    |
+| `--pr-ink`                                       | Text and outlines on the cards and the map                                              |
+| `--pr-ink-soft`                                  | Secondary text                                                                          |
+| `--pr-muted`                                     | Labels, fine print                                                                      |
+| `--pr-line`                                      | Pill borders, dividers                                                                  |
+| `--pr-row-rule`                                  | The rules between ledger rows                                                           |
+| `--pr-chat-hover`                                | A chat message under the pointer                                                        |
+| `--pr-card`                                      | Parchment: the panel, tickets, ledgers                                                  |
+| `--pr-pill`                                      | Counter and hand pills, the ledger header                                               |
+| `--pr-chit`                                      | Bid cards and stepper buttons                                                           |
+| `--pr-white`                                     | A lit segment's cube spot                                                               |
+| `--pr-lit`                                       | Anything selectable: the navy ring, the lifted bidder, chips, buttons                   |
+| `--pr-lit-fill`                                  | The pale fill inside the navy ring                                                      |
+| `--pr-on-lit`                                    | Text on the lit navy                                                                    |
+| `--pr-stamp`                                     | The ALL SOLD stamp                                                                      |
+| `--pr-ground-west`, `--pr-ground-east`           | The land's wash, shortgrass in the west to tallgrass in the east                        |
+| `--pr-ground-neighbours`                         | The neighbouring states and territories                                                 |
+| `--pr-ground-river`, `--pr-ground-lining`        | The rivers and their lining strokes                                                     |
+| `--pr-ground-hills`                              | The Flint Hills' hill strokes                                                           |
+| `--pr-ground-border`                             | The land's edge and the state lines                                                     |
+| `--pr-ground-state-ink`, `--pr-ground-river-ink` | The neighbours' names and the rivers' names                                             |
+| `--pr-land`                                      | A start city's cream inset                                                              |
+| `--pr-key`                                       | The symbol key's pill, edged in `--pr-ground-border`                                    |
+| `--pr-grid`                                      | Grid numbers and row letters                                                            |
+| `--pr-track`                                     | An unbuilt segment and its cube spot's edge                                             |
+| `--pr-spot`                                      | A cube spot and a place's paper centre                                                  |
+| `--pr-city-rim`                                  | A city's grey rim                                                                       |
+| `--pr-hub`                                       | A hub's hexagon                                                                         |
+| `--pr-start`                                     | A start city                                                                            |
+| `--pr-grown`                                     | A grown place's wheat fill                                                              |
+| `--pr-grown-ring`                                | A grown place's outer ring                                                              |
+| `--pr-card-ct`                                   | Construct Track cards                                                                   |
+| `--pr-card-os`                                   | Offer Stock cards                                                                       |
+| `--pr-card-pd`                                   | Pay Dividends cards                                                                     |
+| `--pr-on-railroad`                               | Text on a railroad's colour                                                             |
+| `--pr-railroad-<short>`                          | Each railroad's colour: CRIP black, ATSF blue, KP purple, MKT green, SLSF red, MP brown |
 
 Seat colours come from the session's colour helpers (`gameSession.colors`) and the title's seat palette, so a viewer's preferred colour carries through. The seats are Preussische Ostbahn's: pink, grey, white, teal and light blue. The title opts out of the site's colour-blind palette, whose brown and dark grey would sit too close to the railroads; its seat palette is kept apart from every other colour instead (`palette.spec.ts`): a seat from every railroad, a railroad from every other and from the lit navy and the grown wheat by a CIE76 difference of 27 or more, seats from one another by 30, and a seat from the table's and the map's neutrals by 20; the ground's colours, drawn only under the map where no seat colour is drawn, are not among those neutrals. Against each ground (the west and east wash and the neighbours) the grown wheat keeps a CIE76 difference of 33.5 or more, the lit navy ring a contrast of 6.2:1 or more, and every railroad's chip a difference of 40 or more. The white seat is a paper colour, as in Preussische Ostbahn, so it is not held apart from the paper-light neutrals it sits among.
 
@@ -155,6 +157,7 @@ History View shows none of these: `canAct` is false, so there are no targets and
 - The map is one SVG. City names are placed once from the map data, kept clear of city icons, cube circles, segment lines, Western Build boxes and leaders, and other names (`mapLabels.spec.ts`).
 - Income chips sit beside their cube circle, on the side away from the line, and above the segments. The Western Build cost chip sits above and to the right of its box, clear of the next box's letter.
 - Every name is drawn no wider than the room its placement keeps clear, so it never runs into what it was placed clear of.
+- Each geography name inside the board slides along its line to the clear spot nearest the one it prefers: clear of every place, place name, Western Build box and letter, start chip, the key, the grid numbers, the other rivers and the names before it, and a ring's width (8 units) clear of every segment; where its line has no such spot (FLINT HILLS, across the band's segments, and the Verdigris), 3 units. The neighbours' names stand in the margin, clear of the same, inside the neat line. Each name's outline is estimated from Libre Baskerville's measured glyph widths with a margin, so it is never narrower than the name drawn (`mapLabels.spec.ts`; scenario 7 measures the names drawn).
 - The start chips stand in the east band, off the land, so they are clear of every name and icon; groups of chips that would touch are pushed apart, and no chip moves when others go (`mapLabels.spec.ts`, `startChips.spec.ts`).
 - The zoom and full-screen controls sit outside the map's drawing, so they never cover a label.
 - In full screen the action area comes inside the wrapper's toolbar, so play goes on.

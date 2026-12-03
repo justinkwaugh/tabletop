@@ -1,5 +1,12 @@
+import type { BoundingBox } from '@tabletop/common'
 import type { PrairieMap } from '@tabletop/prairie-railroads'
-import { boardLayout, cityRadius, type BoardLayout } from './boardLayout.js'
+import {
+    GRID_BAND,
+    WESTERN_LETTER_HEIGHT,
+    boardLayout,
+    cityRadius,
+    type BoardLayout
+} from './boardLayout.js'
 import { mapLabels, nameBox, type MapLabels } from './mapLabels.js'
 
 // The ground under the Kansas map, in board units: the land, its neighbours, the rivers and the
@@ -428,6 +435,168 @@ export function distanceToLine(p: Xy, line: readonly Xy[]): number {
     return least
 }
 
+// ---------- names ----------
+
+export enum NameKind {
+    State = 'state',
+    SmallState = 'small-state',
+    River = 'river',
+    SmallRiver = 'small-river',
+    Feature = 'feature'
+}
+
+// Neighbours in spaced Libre Baskerville capitals; rivers in Libre Baskerville Italic; FLINT HILLS
+// in spaced italic capitals.
+export const NAME_STYLE: Readonly<
+    Record<NameKind, { size: number; spacing: number; caps: boolean; italic: boolean }>
+> = {
+    [NameKind.State]: { size: 12.5, spacing: 4.2, caps: true, italic: false },
+    [NameKind.SmallState]: { size: 10, spacing: 2.6, caps: true, italic: false },
+    [NameKind.River]: { size: 11, spacing: 0.4, caps: false, italic: true },
+    [NameKind.SmallRiver]: { size: 9.5, spacing: 0.3, caps: false, italic: true },
+    [NameKind.Feature]: { size: 10, spacing: 2.6, caps: true, italic: true }
+}
+
+// A name along a line: its text, the line, where it would rather stand, and its kind.
+const ALONG_NAMES: readonly (readonly [string, string, number, number, NameKind])[] = [
+    ['Kansas R.', 'Kansas', 1430, 262, NameKind.River],
+    ['Smoky Hill R.', 'Smoky Hill', 230, 352, NameKind.River],
+    ['Arkansas R.', 'Arkansas', 250, 630, NameKind.River],
+    ['Republican R.', 'Republican', 880, 110, NameKind.SmallRiver],
+    ['Neosho R.', 'Neosho', 1280, 520, NameKind.River],
+    ['Cimarron R.', 'Cimarron', 230, 846, NameKind.River],
+    ['Verdigris R.', 'Verdigris', 1320, 770, NameKind.River],
+    ['Solomon R.', 'Solomon', 600, 236, NameKind.SmallRiver],
+    ['Saline R.', 'Saline', 540, 300, NameKind.SmallRiver],
+    ['Flint Hills', 'flint', 1120, 440, NameKind.Feature]
+]
+
+// The names in the frame's margin: text, centre, rotation and kind.
+const MARGIN_NAMES: readonly (readonly [string, number, number, number, NameKind])[] = [
+    ['Nebraska', 560, -4, 0, NameKind.State],
+    ['Colorado', -18, 450, -90, NameKind.State],
+    ['Indian Territory', 1240, 914, 0, NameKind.State],
+    ['No Man’s Land', 250, 913, 0, NameKind.SmallState],
+    ['Missouri', 1706, 600, 90, NameKind.State],
+    ['Missouri R.', 1700, 140, 90, NameKind.River]
+]
+
+// A name keeps clear of a place's icon by this much. A name in Kansas keeps a ring's width clear
+// of every segment where its line has room, and this narrower room where it has not (FLINT HILLS,
+// which lies across the band's segments, and the Verdigris among the south-east's).
+const NAME_PLACE_ROOM = 7
+export const NAME_LINK_ROOM = 8
+export const NARROW_LINK_ROOM = 3
+
+export type Obstacle = { kind: string; id: string; polygon: readonly Xy[] }
+
+export type GeographyName = {
+    // As drawn: capitals for the neighbours and the Flint Hills.
+    text: string
+    x: number
+    y: number
+    rotation: number
+    kind: NameKind
+    // Along a line inside the board, with a halo of the land under it.
+    inside: boolean
+    // How far it keeps clear of every segment.
+    linkRoom: number
+    // Its outline, from its glyphs' measured widths with a margin.
+    polygon: readonly Xy[]
+}
+
+// Libre Baskerville's advance widths, in hundredths of an em, regular and italic, for the
+// characters the names use (measured from the title's own font files).
+const GLYPH_CHARACTERS = ' .\u2019ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+const GLYPH_WIDTHS: Readonly<Record<'regular' | 'italic', readonly number[]>> = {
+    regular: [
+        29, 27, 25, 77, 77, 80, 88, 73, 67, 87, 93, 42, 39, 78, 73, 109, 90, 95, 69, 95, 79, 65, 80,
+        86, 78, 118, 82, 73, 77, 55, 65, 54, 68, 57, 41, 60, 69, 34, 30, 62, 33, 107, 69, 65, 68,
+        65, 48, 45, 38, 67, 61, 85, 61, 64, 56
+    ],
+    italic: [
+        28, 26, 25, 76, 74, 73, 84, 74, 66, 81, 91, 42, 54, 83, 70, 102, 84, 82, 67, 83, 76, 60, 78,
+        81, 75, 106, 78, 69, 67, 57, 53, 44, 60, 46, 33, 55, 57, 34, 30, 51, 31, 87, 63, 52, 56, 54,
+        46, 38, 37, 59, 58, 85, 58, 52, 52
+    ]
+}
+// The widest glyph, for a character not in the table, and a margin over the measured advances.
+const WIDEST_GLYPH = 118
+const WIDTH_MARGIN = 1.05
+
+export function estimatedWidth(text: string, kind: NameKind): number {
+    const style = NAME_STYLE[kind]
+    const widths = GLYPH_WIDTHS[style.italic ? 'italic' : 'regular']
+    const advance = [...text].reduce((sum, character) => {
+        const index = GLYPH_CHARACTERS.indexOf(character)
+        return sum + (index < 0 ? WIDEST_GLYPH : widths[index])
+    }, 0)
+    return ((advance / 100) * style.size + text.length * style.spacing) * WIDTH_MARGIN
+}
+
+// The outline of a name centred at (x, y) on its baseline, turned by its rotation, grown by pad.
+export function namePolygon(
+    name: Pick<GeographyName, 'text' | 'x' | 'y' | 'rotation' | 'kind'>,
+    pad = 0
+): Xy[] {
+    const style = NAME_STYLE[name.kind]
+    const w = estimatedWidth(name.text, name.kind) + 2 * pad
+    const h = style.size * (style.caps ? 0.78 : 0.95) + pad
+    const a = (name.rotation * Math.PI) / 180
+    const c = Math.cos(a)
+    const s = Math.sin(a)
+    const corners: Xy[] = [
+        [-w / 2, -h],
+        [w / 2, -h],
+        [w / 2, h * 0.25 + pad],
+        [-w / 2, h * 0.25 + pad]
+    ]
+    return corners.map(([u, v]) => [name.x + u * c - v * s, name.y + u * s + v * c])
+}
+
+function geographyName(
+    text: string,
+    x: number,
+    y: number,
+    rotation: number,
+    kind: NameKind,
+    inside: boolean,
+    linkRoom = 0
+): GeographyName {
+    const drawn = NAME_STYLE[kind].caps ? text.toUpperCase() : text
+    const name = { text: drawn, x, y, rotation, kind }
+    return { ...name, inside, linkRoom, polygon: namePolygon(name) }
+}
+
+// A line as chords of every other sample, as a name's clearance from another river reads it.
+function chords(line: readonly Xy[]): (readonly Xy[])[] {
+    const out: (readonly Xy[])[] = []
+    for (let i = 0; i < line.length - 1; i += 2) {
+        out.push([line[i], line[Math.min(line.length - 1, i + 2)]])
+    }
+    return out
+}
+
+/** True when two convex outlines (or an outline and a line segment) overlap: no axis of either
+ * separates them. */
+export function overlaps(a: readonly Xy[], b: readonly Xy[]): boolean {
+    for (const shape of [a, b]) {
+        for (let i = 0; i < shape.length; i++) {
+            const [x1, y1] = shape[i]
+            const [x2, y2] = shape[(i + 1) % shape.length]
+            const nx = y2 - y1
+            const ny = x1 - x2
+            if (nx === 0 && ny === 0) continue
+            const pa = a.map(([x, y]) => x * nx + y * ny)
+            const pb = b.map(([x, y]) => x * nx + y * ny)
+            if (Math.max(...pa) < Math.min(...pb) || Math.max(...pb) < Math.min(...pa)) {
+                return false
+            }
+        }
+    }
+    return true
+}
+
 export type LiningPath = { d: string; width: number; opacity: number }
 export type RiverPaths = { weight: RiverWeight; centre: string; linings: LiningPath[] }
 
@@ -443,6 +612,12 @@ export class Ground {
     readonly stateLines: string
     readonly hachure: string
     readonly hachureStrokes: number
+    // What a geography name may not cover, and the segments it keeps clear of.
+    readonly obstacles: readonly Obstacle[]
+    readonly linkLines: readonly (readonly Xy[])[]
+    // The geography names: the rivers' and the Flint Hills' along their lines inside the board,
+    // then the neighbours' in the margin.
+    readonly names: readonly GeographyName[]
 
     constructor(
         private readonly map: PrairieMap,
@@ -486,6 +661,143 @@ export class Ground {
         const strokes = this.scatterHachure()
         this.hachure = strokes.join('')
         this.hachureStrokes = strokes.length
+        this.obstacles = this.findObstacles()
+        this.linkLines = Object.values(this.layout.links).map(({ from, to }): readonly Xy[] => [
+            [from.x, from.y],
+            [to.x, to.y]
+        ])
+        this.names = [
+            ...this.placeAlongLines(table),
+            ...MARGIN_NAMES.map(([text, x, y, rotation, kind]) =>
+                geographyName(text, x, y, rotation, kind, false)
+            )
+        ]
+    }
+
+    // What no geography name may cover: every place, place name, Western Build box with its
+    // letter, start chip, the symbol key and the grid numbers.
+    private findObstacles(): Obstacle[] {
+        const box = (kind: string, id: string, b: BoundingBox): Obstacle => ({
+            kind,
+            id,
+            polygon: [
+                [b.x, b.y],
+                [b.x + b.width, b.y],
+                [b.x + b.width, b.y + b.height],
+                [b.x, b.y + b.height]
+            ]
+        })
+        return [
+            ...this.map.cities.flatMap((city) => {
+                const at = this.layout.cities[city.id]
+                const half = cityRadius(city) + NAME_PLACE_ROOM
+                return [
+                    box('place', city.id, {
+                        x: at.x - half,
+                        y: at.y - half,
+                        width: 2 * half,
+                        height: 2 * half
+                    }),
+                    box('name', city.id, nameBox(city.name, this.labels.cityLabels[city.id]))
+                ]
+            }),
+            ...this.layout.westernBoxes.map((w) =>
+                box('W box', w.id, {
+                    x: w.x,
+                    y: w.y - WESTERN_LETTER_HEIGHT - 2,
+                    width: w.width,
+                    height: w.height + WESTERN_LETTER_HEIGHT + 2
+                })
+            ),
+            ...this.layout.startChips.map((chip) =>
+                box('chip', `${chip.cityId} ${chip.railroadId}`, chip)
+            ),
+            box('key', 'key', this.layout.keyBox),
+            ...this.layout.numberedColumns.map((column) =>
+                box('grid number', String(column), {
+                    x: this.layout.columnX(column) - 4,
+                    y: GRID_BAND + 11,
+                    width: 8,
+                    height: 11
+                })
+            )
+        ]
+    }
+
+    // Slides each name along its line to the spot nearest the one it prefers that is clear of
+    // every obstacle, every other river and every name placed before it, and a ring's width clear
+    // of every segment; failing that, the narrower room clear of every segment.
+    // Names are placed against each river sampled finer than it is drawn, eight times between
+    // each pair of its points, for more spots to try.
+    private placeAlongLines(table: Record<string, River>): GeographyName[] {
+        const fine = Object.fromEntries(
+            Object.entries(table).map(([name, river]) => [name, smooth(river.points, 8)])
+        )
+        const lines: Record<string, readonly Xy[]> = { ...fine, flint: smooth(FLINT_RIDGE, 8) }
+        const placed: GeographyName[] = []
+        for (const [text, lineName, preferX, preferY, kind] of ALONG_NAMES) {
+            const line = lines[lineName]
+            const style = NAME_STYLE[kind]
+            const height = style.size * (style.caps ? 0.78 : 0.95)
+            const clear = kind === NameKind.Feature ? 0 : 3.5
+            const otherRivers = Object.entries(fine)
+                .filter(([name]) => name !== lineName)
+                .flatMap(([, line]) => chords(line))
+            const sides =
+                kind === NameKind.Feature
+                    ? [-36, -24, -12, 0, 12, 24, 36]
+                    : [-(clear + 0.25 * height + 1.6), clear + height + 1.6]
+            let best: { score: number; name: GeographyName } | null = null
+            for (const room of [NAME_LINK_ROOM, NARROW_LINK_ROOM]) {
+                if (best) break
+                for (let i = 1; i < line.length - 1; i++) {
+                    const [x, y] = line[i]
+                    if (x < 90 || x > 1590 || y < 40 || y > 852) continue
+                    let angle =
+                        (Math.atan2(
+                            line[i + 1][1] - line[i - 1][1],
+                            line[i + 1][0] - line[i - 1][0]
+                        ) *
+                            180) /
+                        Math.PI
+                    if (angle > 90) angle -= 180
+                    if (angle <= -90) angle += 180
+                    const r = (angle * Math.PI) / 180
+                    for (const side of sides) {
+                        const candidate = geographyName(
+                            text,
+                            Math.round(x - Math.sin(r) * side),
+                            Math.round(y + Math.cos(r) * side),
+                            Math.round(angle),
+                            kind,
+                            true,
+                            room
+                        )
+                        const score = Math.hypot(candidate.x - preferX, candidate.y - preferY)
+                        if (best && score >= best.score) continue
+                        if (!this.fits(candidate, otherRivers, placed)) continue
+                        best = { score, name: candidate }
+                    }
+                }
+            }
+            if (best) placed.push(best.name)
+        }
+        return placed
+    }
+
+    private fits(
+        name: GeographyName,
+        otherRivers: readonly (readonly Xy[])[],
+        placed: readonly GeographyName[]
+    ): boolean {
+        const { polygon } = name
+        return (
+            polygon.every(([u, v]) => u >= 80 && u <= 1600 && v >= 36 && v <= 858) &&
+            !this.obstacles.some((obstacle) => overlaps(polygon, obstacle.polygon)) &&
+            !this.linkLines.some((link) => overlaps(namePolygon(name, name.linkRoom), link)) &&
+            !otherRivers.some((chord) => overlaps(polygon, chord)) &&
+            !placed.some((other) => overlaps(polygon, other.polygon))
+        )
     }
 
     // Kansas: its straight edges, with the Missouri as the north end of its east edge down to

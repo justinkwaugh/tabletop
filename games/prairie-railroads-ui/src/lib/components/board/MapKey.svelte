@@ -1,20 +1,17 @@
 <script lang="ts">
-    import type { BoardLayout } from '$lib/utils/boardLayout.js'
+    import { KEY_ITEM_WIDTHS, type BoardLayout } from '$lib/utils/boardLayout.js'
     import { pointList } from '$lib/utils/mapGeometry.js'
 
     let { layout }: { layout: BoardLayout } = $props()
 
-    // Symbols and nouns only, on a pill of land centred under the land, in the bottom band.
-    const ITEM_WIDTHS = [100, 70, 64, 78, 90, 130]
-    const TOTAL = ITEM_WIDTHS.reduce((sum, width) => sum + width, 0) + 16
-    const PILL_HEIGHT = 24
-
+    // Symbols and nouns only, on a pill centred under the land, in the bottom band.
     const y = $derived(layout.keyY)
-    const left = $derived(layout.landWidth / 2 - TOTAL / 2)
+    const pill = $derived(layout.keyBox)
     // Each item's symbol is centred here, with its noun 16 units to the right.
     const at = $derived(
-        ITEM_WIDTHS.map(
-            (_, index) => left + 16 + ITEM_WIDTHS.slice(0, index).reduce((sum, w) => sum + w, 0)
+        KEY_ITEM_WIDTHS.map(
+            (_, index) =>
+                pill.x + 16 + KEY_ITEM_WIDTHS.slice(0, index).reduce((sum, w) => sum + w, 0)
         )
     )
     const arrow = $derived(
@@ -28,11 +25,11 @@
 
 <g class="key" aria-hidden="true">
     <rect
-        x={left}
-        y={y - PILL_HEIGHT / 2}
-        width={TOTAL}
-        height={PILL_HEIGHT}
-        rx={PILL_HEIGHT / 2}
+        x={pill.x}
+        y={pill.y}
+        width={pill.width}
+        height={pill.height}
+        rx={pill.height / 2}
         fill="var(--pr-key)"
         stroke="var(--pr-ground-border)"
     ></rect>

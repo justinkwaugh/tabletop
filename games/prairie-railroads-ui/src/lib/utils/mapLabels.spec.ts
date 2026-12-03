@@ -2,6 +2,14 @@ import { describe, expect, it } from 'vitest'
 import type { BoundingBox } from '@tabletop/common'
 import { PRAIRIE_MAP, RAILROADS } from '@tabletop/prairie-railroads'
 import { CELL_HEIGHT, CELL_WIDTH, EAST_BAND, boardLayout, cityReach } from './boardLayout.js'
+import {
+    NAME_LINK_ROOM,
+    NARROW_LINK_ROOM,
+    NameKind,
+    ground,
+    namePolygon,
+    overlaps
+} from './ground.js'
 import { boxesOverlap, mapLabels, nameBox, segmentCrossesBox } from './mapLabels.js'
 
 const layout = boardLayout(PRAIRIE_MAP)
@@ -290,5 +298,111 @@ describe('the geometry checks', () => {
         const box = { x: 0, y: 0, width: 10, height: 10 }
         expect(boxesOverlap(box, { x: 5, y: 5, width: 10, height: 10 })).toBe(true)
         expect(boxesOverlap(box, { x: 11, y: 0, width: 10, height: 10 })).toBe(false)
+    })
+})
+
+describe('the geography names', () => {
+    const drawn = ground(PRAIRIE_MAP)
+    const names = drawn.names
+
+    it('names the four neighbours, the strip that belonged to no state, ten rivers and the Flint Hills', () => {
+        expect(names.map((name) => name.text).toSorted()).toEqual(
+            [
+                'NEBRASKA',
+                'COLORADO',
+                'MISSOURI',
+                'INDIAN TERRITORY',
+                'NO MAN’S LAND',
+                'Missouri R.',
+                'Kansas R.',
+                'Smoky Hill R.',
+                'Arkansas R.',
+                'Republican R.',
+                'Neosho R.',
+                'Cimarron R.',
+                'Verdigris R.',
+                'Solomon R.',
+                'Saline R.',
+                'FLINT HILLS'
+            ].toSorted()
+        )
+    })
+
+    it('reads every place, place name, Western Build box, chip, the key and the grid numbers as in the way', () => {
+        const kinds = new Map<string, number>()
+        for (const obstacle of drawn.obstacles) {
+            kinds.set(obstacle.kind, (kinds.get(obstacle.kind) ?? 0) + 1)
+        }
+        expect(Object.fromEntries(kinds)).toEqual({
+            place: PRAIRIE_MAP.cities.length,
+            name: PRAIRIE_MAP.cities.length,
+            'W box': layout.westernBoxes.length,
+            chip: layout.startChips.length,
+            key: 1,
+            'grid number': layout.numberedColumns.length
+        })
+    })
+
+    it('puts no geography name under a place, a place name, a Western Build box, a chip, the key or a grid number', () => {
+        const under = names.flatMap((name) =>
+            drawn.obstacles
+                .filter((obstacle) => overlaps(name.polygon, obstacle.polygon))
+                .map((obstacle) => `${name.text} on ${obstacle.kind} ${obstacle.id}`)
+        )
+        expect(under).toEqual([])
+    })
+
+    it('finds a name laid over a place', () => {
+        const topeka = layout.cities.topeka
+        const probe = namePolygon({
+            text: 'Kansas R.',
+            x: topeka.x,
+            y: topeka.y,
+            rotation: 0,
+            kind: NameKind.River
+        })
+        expect(drawn.obstacles.some((obstacle) => overlaps(probe, obstacle.polygon))).toBe(true)
+    })
+
+    it('keeps the names in Kansas a ring’s width clear of every segment, but FLINT HILLS and the Verdigris', () => {
+        const inside = names.filter((name) => name.inside)
+        expect(inside.length).toBe(10)
+        // The two whose lines have no spot a ring's width clear.
+        const narrow = ['FLINT HILLS', 'Verdigris R.']
+        expect(Object.fromEntries(inside.map((name) => [name.text, name.linkRoom]))).toEqual(
+            Object.fromEntries(
+                inside.map((name) => [
+                    name.text,
+                    narrow.includes(name.text) ? NARROW_LINK_ROOM : NAME_LINK_ROOM
+                ])
+            )
+        )
+        const near = inside.flatMap((name) =>
+            drawn.linkLines
+                .filter((link) => overlaps(namePolygon(name, name.linkRoom), link))
+                .map((link) => `${name.text} near ${link.join(' ')}`)
+        )
+        expect(near).toEqual([])
+    })
+
+    it('keeps the names apart and inside the frame’s neat line', () => {
+        const touching = names.flatMap((name, index) =>
+            names
+                .slice(index + 1)
+                .filter((other) => overlaps(name.polygon, other.polygon))
+                .map((other) => `${name.text} on ${other.text}`)
+        )
+        expect(touching).toEqual([])
+        const { extent } = drawn
+        const outside = names.filter((name) =>
+            name.polygon.some(
+                ([x, y]) =>
+                    x < extent.x + 9 ||
+                    x > extent.x + extent.width - 9 ||
+                    y < extent.y + 9 ||
+                    y > extent.y + extent.height - 9
+            )
+        )
+        expect(outside.map((name) => name.text)).toEqual([])
     })
 })
