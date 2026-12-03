@@ -128,12 +128,17 @@ async function shownFigures(page: Page, selector: string) {
                         const value = (figure.textContent ?? '').replace(label, '').trim()
                         if (label) figures[label] = value.replace(/\s+/g, ' ')
                     }
-                    const shares = row.querySelector('.shares')
+                    // A card's share line draws a dotted ring per unsold share; a ledger row
+                    // writes "n left".
+                    const shares = row.querySelector('.shares-line, .shares')
                     const sold = shares?.querySelector('.stamp') !== null && shares !== null
+                    const rings = shares?.querySelectorAll('.share-ring').length ?? 0
                     const left = shares
                         ? sold
                             ? 0
-                            : Number((shares.textContent ?? '').match(/(\d+)(\s*left)?\s*$/)?.[1])
+                            : row.classList.contains('railroad-card')
+                              ? rings
+                              : Number((shares.textContent ?? '').match(/(\d+)(\s*left)?\s*$/)?.[1])
                         : undefined
                     const closed = row.querySelector('.closed')?.textContent?.trim()
                     const western = row.querySelector('.western')?.textContent?.trim()
@@ -163,42 +168,98 @@ for (const scenario of [
     })
 }
 
-test('Pane: a card shows who holds the railroad and how many shares are left', async ({ page }) => {
-    desktopOnly()
-    await page.setViewportSize({ width: 1880, height: 900 })
-    await openScenario(page, 'Build targets')
-    const railroads = await session(page, (s) =>
-        s.gameState.openRailroads().map((railroadId) => ({
-            railroadId,
-            left: s.gameState.unsoldShares(railroadId),
-            holders: s.gameState.players
-                .map((player) => ({
-                    name: s.getPlayerName(player.playerId),
-                    shares:
-                        s.gameState
-                            .holdings(player.playerId)
-                            .find((holding) => holding.railroadId === railroadId)?.shares ?? 0
-                }))
-                .filter((holder) => holder.shares > 0)
-                .map((holder) => `${holder.name} ×${holder.shares}`)
-        }))
-    )
-    expect(railroads.length).toBeGreaterThan(0)
-    for (const railroad of railroads) {
-        const shown = card(page, railroad.railroadId)
-        await expect(shown.locator('.chip .name')).toHaveText(
-            railroad.holders.map((holder) => holder.split(' ')[0])
+for (const scenario of ['Build targets', 'Game end']) {
+    test(`Pane: in ${scenario} a card's share line is a seat circle per share held, a dotted ring per unsold share, or the stamp, named as one`, async ({
+        page
+    }) => {
+        desktopOnly()
+        await page.setViewportSize({ width: 1880, height: 900 })
+        await openScenario(page, scenario)
+        const railroads = await session(page, (s) =>
+            s.shownState.openRailroads().map((railroadId) => {
+                const holders = s.shownState.players
+                    .map((player) => ({
+                        name: s.getPlayerName(player.playerId),
+                        shares:
+                            s.shownState
+                                .holdings(player.playerId)
+                                .find((holding) => holding.railroadId === railroadId)?.shares ?? 0
+                    }))
+                    .filter((holder) => holder.shares > 0)
+                return { railroadId, left: s.shownState.unsoldShares(railroadId), holders }
+            })
         )
-        await expect(shown.locator('.chip')).toHaveText(
-            railroad.holders.map((holder) => new RegExp(`${holder}$`))
-        )
-        if (railroad.left > 0) {
-            await expect(shown.locator('.shares')).toContainText(`${railroad.left} left`)
-        } else {
-            await expect(shown.locator('.shares')).toContainText('All sold')
+        expect(railroads.length).toBeGreaterThan(0)
+        // Build targets has both kinds of line: shares left, and sold out.
+        if (scenario === 'Build targets') {
+            expect(railroads.some((railroad) => railroad.left === 0)).toBe(true)
+            expect(railroads.some((railroad) => railroad.left > 0)).toBe(true)
         }
-    }
-})
+        for (const railroad of railroads) {
+            const line = card(page, railroad.railroadId).locator('.shares-line')
+            // In seat order, one circle per share: a seat with two shares is two circles.
+            await expect(line.locator('.seat-circle')).toHaveText(
+                railroad.holders.flatMap((holder) =>
+                    Array.from({ length: holder.shares }, () => holder.name[0])
+                )
+            )
+            await expect(line.locator('.share-ring')).toHaveCount(railroad.left)
+            await expect(line.locator('.stamp')).toHaveCount(railroad.left === 0 ? 1 : 0)
+            if (railroad.left === 0) await expect(line.locator('.stamp')).toHaveText('All sold')
+            // One accessible name for the line; no name is spelled out on the card.
+            const said = [
+                ...railroad.holders.map((holder) => `${holder.name} ${holder.shares}`),
+                railroad.left > 0 ? `${railroad.left} left` : 'all sold'
+            ]
+            await expect(line.getByRole('img')).toHaveAccessibleName(`Shares: ${said.join(', ')}`)
+            for (const holder of railroad.holders) {
+                await expect(card(page, railroad.railroadId)).not.toContainText(holder.name)
+            }
+            // One line: every piece's middle within a few pixels of the line's.
+            const off = await line.evaluate((node) => {
+                const box = node.getBoundingClientRect()
+                const middle = box.top + box.height / 2
+                return [...node.querySelectorAll('.seat-circle, .share-ring, .western, .stamp')]
+                    .map((piece) => piece.getBoundingClientRect())
+                    .filter((piece) => Math.abs(piece.top + piece.height / 2 - middle) > 3)
+                    .map((piece) => Math.round(piece.top))
+            })
+            expect(off).toEqual([])
+        }
+    })
+}
+
+// The cards' heights in pane order, which have the 3 px edge (acting or pickable), and how far
+// the pane would scroll.
+async function cardHeights(page: Page) {
+    return pane(page).evaluate((node) => ({
+        cards: [...node.querySelectorAll('.railroad-card')].map((element) => ({
+            short: element.querySelector('.short')?.textContent?.trim() ?? '',
+            edged: element.classList.contains('acting') || element.classList.contains('pick'),
+            height: element.getBoundingClientRect().height
+        })),
+        overflow: node.scrollHeight - node.clientHeight
+    }))
+}
+
+for (const scenario of ['Build targets', 'Game end', 'Delegation', 'Own share auction']) {
+    test(`Pane: in ${scenario} each card is 96 px (100 with an edge) and the pane does not scroll`, async ({
+        page
+    }) => {
+        // 1880 × 900 on desktop, 390 × 844 on the phone.
+        if (test.info().project.name !== 'phone') {
+            await page.setViewportSize({ width: 1880, height: 900 })
+        }
+        await openScenario(page, scenario)
+        await expect(cards(page)).toHaveCount(6)
+        const shown = await cardHeights(page)
+        const wrong = shown.cards.filter(
+            (shownCard) => Math.abs(shownCard.height - (shownCard.edged ? 100 : 96)) > 1
+        )
+        expect(wrong).toEqual([])
+        expect(shown.overflow).toBeLessThanOrEqual(0)
+    })
+}
 
 // The card's edge as drawn: its colour and width, read from the browser.
 async function edges(page: Page) {

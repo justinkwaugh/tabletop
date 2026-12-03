@@ -1,10 +1,11 @@
 <script lang="ts">
-    import { SHARES_PER_RAILROAD, type RailroadId } from '@tabletop/prairie-railroads'
+    import type { RailroadId } from '@tabletop/prairie-railroads'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { ledgerView } from '$lib/utils/ledgers.js'
     import { railroadDefinition } from '$lib/utils/railroads.js'
     import type { RailroadChoice } from '$lib/utils/railroadMarks.js'
     import { RAILROAD_STYLE } from '$lib/utils/railroadStyle.js'
+    import SeatCircle from './SeatCircle.svelte'
     import Stamp from './Stamp.svelte'
 
     let {
@@ -35,11 +36,31 @@
             }))
             .filter((holder) => holder.shares > 0)
     )
-    const shares = Array.from({ length: SHARES_PER_RAILROAD }, (_, index) => index)
+    // A seat circle per share held, in seat order (two shares are two circles), then a dotted
+    // ring per unsold share.
+    const circles = $derived(
+        holders.flatMap((holder) =>
+            Array.from({ length: holder.shares }, (_, index) => ({
+                key: `${holder.playerId}:${index}`,
+                playerId: holder.playerId
+            }))
+        )
+    )
+    const sharesLeft = $derived(ledger.open ? ledger.sharesLeft : 0)
+    const rings = $derived(Array.from({ length: sharesLeft }, (_, index) => index))
+    const sharesSaid = $derived(
+        `Shares: ${[
+            ...holders.map(
+                (holder) => `${gameSession.getPlayerName(holder.playerId)} ${holder.shares}`
+            ),
+            sharesLeft > 0 ? `${sharesLeft} left` : 'all sold'
+        ].join(', ')}`
+    )
 </script>
 
 <!-- A card per railroad: a band in its colour with the short and full name and the treasury,
-     then Income and Dividend, Value and Final payoff, and who holds it with the shares left. -->
+     then Income and Dividend, Value and Final payoff, and one line for its shares: a seat circle
+     per share held and a dotted ring per unsold share, or the stamp. -->
 {#snippet face()}
     <span class="card-band" style:background={style.fill} style:color={style.band}>
         <b class="short">{definition.shortName}</b>
@@ -67,40 +88,31 @@
                     >
                 {/if}
             </span>
-            <span class="held">
-                {#if holders.length > 0}
-                    <span class="held-label">Held by</span>
-                    {#each holders as holder (holder.playerId)}
-                        {@const name = gameSession.getPlayerName(holder.playerId)}
-                        <span class="chip"
-                            ><span
-                                class="initial"
-                                aria-hidden="true"
-                                style:background={gameSession.colors.getPlayerUiColor(
-                                    holder.playerId
-                                )}
-                                style:color={gameSession.colors.getPlayerTextColorValue(
-                                    holder.playerId
-                                )}>{name.slice(0, 1)}</span
-                            ><span class="name">{name}</span> ×{holder.shares}</span
-                        >
-                    {/each}
-                {/if}
-                <span class="shares">
-                    {#if ledger.westernBox}
-                        <span class="western">W {ledger.westernBox}</span>
-                    {/if}
-                    {#if ledger.sharesLeft > 0}
-                        <span class="dots" aria-hidden="true">
-                            {#each shares as share (share)}
-                                <i class:on={share < ledger.sharesLeft}></i>
-                            {/each}
-                        </span>
-                        <span><b>{ledger.sharesLeft}</b> left</span>
-                    {:else}
-                        <Stamp label="All sold" />
-                    {/if}
+            <span class="shares-line">
+                <!-- One image for the line, named "Shares: Dana 2, Rhys 1, 2 left". -->
+                <span class="shares" role="img" aria-label={sharesSaid}>
+                    <span class="shares-label">Shares</span>
+                    <span class="marks">
+                        {#each circles as circle (circle.key)}
+                            <SeatCircle playerId={circle.playerId} />
+                        {/each}
+                        {#each rings as ring (ring)}
+                            <i class="share-ring"></i>
+                        {/each}
+                    </span>
                 </span>
+                {#if ledger.westernBox || ledger.sharesLeft === 0}
+                    <!-- The Western Build box, then the stamp, at the line's right; drawn a
+                         little smaller so they fit the line. -->
+                    <span class="line-end">
+                        {#if ledger.westernBox}
+                            <span class="western">W {ledger.westernBox}</span>
+                        {/if}
+                        {#if ledger.sharesLeft === 0}
+                            <span aria-hidden="true"><Stamp label="All sold" /></span>
+                        {/if}
+                    </span>
+                {/if}
             </span>
         </span>
     {:else}
@@ -189,11 +201,11 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        min-height: 25px;
+        min-height: 22px;
         box-sizing: border-box;
-        margin: 3px 3px 0;
+        margin: 2px 2px 0;
         border-radius: 6px 6px 2px 2px;
-        padding: 2px 8px;
+        padding: 1px 8px;
     }
 
     .short {
@@ -222,7 +234,7 @@
 
     .body {
         display: block;
-        padding: 1px 12px 4px;
+        padding: 0 10px 2px;
     }
 
     .figures {
@@ -236,11 +248,11 @@
         align-items: center;
         justify-content: space-between;
         gap: 6px;
-        min-height: 17px;
+        min-height: 15px;
     }
 
     .figures .label,
-    .held-label {
+    .shares-label {
         color: var(--pr-muted);
         font-style: italic;
     }
@@ -251,74 +263,48 @@
         font-variant-numeric: tabular-nums;
     }
 
-    .held {
+    /* One line: "Shares", a seat circle per share held and a dotted ring per unsold share, then
+       the Western Build box and the stamp at the right. */
+    .shares-line {
         display: flex;
-        flex-wrap: wrap;
         align-items: center;
-        gap: 3px 5px;
-        margin-top: 2px;
+        gap: 6px;
+        min-height: 22px;
+        margin-top: 1px;
         border-top: 1px solid var(--pr-row-rule);
-        padding-top: 3px;
-    }
-
-    .held-label {
-        margin-right: 2px;
-    }
-
-    .chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 3px;
-        border-radius: 999px;
-        padding: 1px 6px 1px 1px;
-        background: var(--pr-pill);
-        font-size: 12px;
-        font-weight: 700;
-    }
-
-    .initial {
-        display: inline-flex;
-        flex: none;
-        align-items: center;
-        justify-content: center;
-        width: 18px;
-        height: 18px;
-        border-radius: 50%;
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pr-ink) 45%, transparent);
-        font-family: 'Prairie Alegreya', Georgia, serif;
-        font-size: 11px;
+        padding-top: 2px;
     }
 
     .shares {
         display: inline-flex;
         align-items: center;
-        gap: 4px;
-        margin-left: auto;
-        white-space: nowrap;
+        gap: 6px;
     }
 
-    .shares b {
-        font-family: 'Prairie Alegreya', Georgia, serif;
-        font-size: 14px;
-    }
+    .marks {
+        --circle-size: 18px;
+        --circle-font: 11px;
 
-    .dots {
         display: inline-flex;
-        gap: 3px;
-        margin-right: 2px;
+        align-items: center;
+        gap: 2px;
     }
 
-    .dots i {
-        width: 8px;
-        height: 8px;
+    .share-ring {
+        width: 18px;
+        height: 18px;
         box-sizing: border-box;
-        border: 1px solid var(--pr-ink-soft);
+        border: 1.5px dotted var(--pr-ink-soft);
         border-radius: 50%;
     }
 
-    .dots i.on {
-        border-color: var(--pr-ink);
-        background: var(--rr);
+    .line-end {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin-left: auto;
+        white-space: nowrap;
+        zoom: 0.8;
     }
 
     .western {
@@ -331,7 +317,7 @@
 
     .closed {
         display: block;
-        padding: 5px 12px 8px;
+        padding: 3px 10px 4px;
         color: var(--pr-muted);
         font-style: italic;
     }

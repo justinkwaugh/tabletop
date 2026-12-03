@@ -25,7 +25,7 @@
         display: flex;
         flex: 1 1 0;
         flex-direction: column;
-        gap: 6px;
+        gap: 5px;
         min-height: 0;
         overflow-y: auto;
         padding: 0 4px 8px 2px;
