@@ -17,6 +17,7 @@ import {
     SCENARIOS,
     settle,
     table,
+    tap,
     viewAs
 } from './table.js'
 
@@ -47,8 +48,14 @@ function litBoxes(page: Page) {
     return map(page).locator('[data-box]')
 }
 
+// The railroads: the ledger table under the map, or the cards in the right pane where there is
+// one (from 1600 px, and on a phone).
+function railroads(page: Page) {
+    return table(page).locator('.railroads, .railroad-pane')
+}
+
 function ledgerChoice(page: Page, label: string) {
-    return table(page).locator('.railroads').getByRole('button', { name: label, exact: true })
+    return railroads(page).getByRole('button', { name: label, exact: true })
 }
 
 async function labels(locator: ReturnType<Page['locator']>): Promise<string[]> {
@@ -138,10 +145,10 @@ async function panToWestEdge(page: Page) {
     await settle(page)
 }
 
-// A railroad's ledger, by its short name.
+// A railroad's ledger row or card, by its short name.
 function ledger(page: Page, railroadId: string) {
     return table(page)
-        .locator('.railroads .ledger')
+        .locator('.railroads .ledger, .railroad-pane .railroad-card')
         .filter({ has: page.locator('.short', { hasText: new RegExp(`^${railroadId}$`) }) })
 }
 
@@ -927,8 +934,7 @@ test('15. History', async ({ page }) => {
     }))
     expect(shown.count).toBeLessThan(live)
     await expect(actionArea(page).getByLabel('This step').locator('p').first()).not.toBeEmpty()
-    // The ledgers show the figures as they stood then (on the phone they sit under the Players
-    // tab, which the History tab replaces).
+    // The ledgers show the figures as they stood then.
     await table(page).getByRole('tab', { name: 'Players' }).click({ force: true })
     for (const { railroadId, income } of shown.incomes) {
         await expect(ledger(page, railroadId)).toContainText(`Income$${income}`)
@@ -1011,7 +1017,7 @@ async function expectGameEndPanel(page: Page, endLabel: string) {
     )
     await expect(panel.locator('.ranking li .seat')).toHaveText(end.ranked.map((row) => row.name))
     await expect(panel.locator('.ranking li b')).toHaveText(end.ranked.map((row) => `$${row.cash}`))
-    await expect(table(page).locator('.railroads').first()).toContainText('Final payoff')
+    await expect(railroads(page).first()).toContainText('Final payoff')
     await expect(table(page).getByText('Final score').first()).toBeAttached()
     return end
 }
@@ -1060,7 +1066,7 @@ test('16. Game end: a called game shows the call in the panel and in the history
     await expect(panel.locator('.reason')).toHaveCount(0)
     // No payoff was paid, so the tickets and ledgers project nothing: cash, holdings and hands.
     const figures = await table(page)
-        .locator('.ticket, .railroads .ledger')
+        .locator('.ticket, .railroads .ledger, .railroad-pane .railroad-card')
         .evaluateAll((nodes) => nodes.map((node) => node.textContent ?? ''))
     expect(figures.filter((text) => text.includes('Cash')).length).toBeGreaterThan(0)
     expect(
@@ -1109,9 +1115,11 @@ test('19. No animation in any scenario', async ({ page }) => {
     }
 })
 
-// Every control in the action area and the ledgers, and every target on the map.
+// Every control in the action area and the railroads, and every target on the map.
 function controls(page: Page) {
-    return table(page).locator('.action-area :is(button, input), .railroads button')
+    return table(page).locator(
+        '.action-area :is(button, input), .railroads button, .railroad-pane button'
+    )
 }
 
 function targets(page: Page) {
@@ -1124,7 +1132,7 @@ async function pressHoldingTheSave(page: Page, control: ReturnType<Page['locator
     const before = await session(page, (s) => s.gameState.actionCount)
     await holdNextSave(page)
     if (test.info().project.use.hasTouch) {
-        await control.tap()
+        await tap(page, control)
     } else {
         await control.click()
     }
@@ -1209,12 +1217,12 @@ test('20. Save in flight: no certificate, ledger row or Undo until a card’s sa
         actionArea(page).locator('.card-button').filter({ hasText: 'OS' })
     )
     await expect(undo(page)).toBeDisabled()
-    await expect(table(page).locator('.railroads button').first()).toBeDisabled()
+    await expect(railroads(page).locator('button').first()).toBeDisabled()
     await expectInertWhileSaving(page)
 
     await expectLiveOnceSaved(page)
     await expect(undo(page)).toBeEnabled()
-    await expect(table(page).locator('.railroads button').first()).toBeEnabled()
+    await expect(railroads(page).locator('button').first()).toBeEnabled()
 })
 
 function relativeLuminance(colour: string): number {
@@ -1597,7 +1605,7 @@ test('22. Panels: parchment cards with a slate edge, a fine double rule and ital
             paper: getComputedStyle(root.querySelector('.action-area') ?? root).backgroundColor,
             card: resolve('var(--pr-card)'),
             strip: card('.action-area'),
-            ledger: card('.railroads'),
+            ledger: card('.railroads, .railroad-card:not(.acting, .pick)'),
             ticket: ticket ? getComputedStyle(ticket).borderTop : null,
             ledgerHead: type('.railroads .head'),
             figureLabel: type('.ticket .figures small'),
@@ -1616,7 +1624,8 @@ test('22. Panels: parchment cards with a slate edge, a fine double rule and ital
         expect(rest.join(' ')).toBe(`${look.rule} 2.5px`)
     }
     expect(look.ticket).toMatch(edge)
-    expect(look.ledgerHead).toBe('italic small-caps')
+    // The phone has no ledger table: its railroads are cards in the right pane.
+    expect(look.ledgerHead).toBe(test.info().project.name === 'phone' ? null : 'italic small-caps')
     expect(look.figureLabel).toBe('italic small-caps')
     expect(look.terms).toBe('italic small-caps')
 })

@@ -45,36 +45,45 @@ async function expectFitsTheScreen(page: Page) {
 
 // Scenario 17 of the UI contract: the platform's default layout on a phone, every scenario
 // fitting 390 px.
-test('17. Phone: opens on the game column, with the sidebar a swipe away', async ({ page }) => {
+test('17. Phone: opens on the game column, with the sidebar and the railroads a swipe away', async ({
+    page
+}) => {
     await openScenario(page, 'Choose a card')
     const players = table(page).getByRole('tab', { name: 'Players' })
-    // The platform's layout opens its scroller at the end. The game column is 90% of the
-    // screen wide, so the sidebar's last few pixels peek in at the left edge, as in South
-    // African Railroads.
+    const railroads = table(page).locator('.railroad-pane').getByRole('heading', {
+        name: 'Railroads'
+    })
+    // The platform's layout opens its scroller with the game column centred. The game column is
+    // 90% of the screen wide, so the sidebar's last few pixels peek in at the left edge and the
+    // railroads' pane at the right, 5 vw each less the gaps.
     await expect
         .poll(() =>
             page.evaluate(() => {
                 const root = document.querySelector('[data-game-ui="prairie-railroads"]')
-                const scroller = root?.querySelector('.table-scroller')
                 const column = root?.querySelector('.game-column')
                 const sidebar = column?.previousElementSibling
-                if (!scroller || !column || !sidebar) return undefined
+                const end = column?.nextElementSibling
+                if (!column || !sidebar || !end) return undefined
                 const columnBox = column.getBoundingClientRect()
                 return {
-                    atEnd: scroller.scrollLeft === scroller.scrollWidth - scroller.clientWidth,
-                    columnRight: Math.round(columnBox.right),
+                    columnLeft: Math.round(columnBox.left),
                     columnWidth: Math.round(columnBox.width),
                     peek: Math.round(sidebar.getBoundingClientRect().right),
-                    gap: Math.round(columnBox.left - sidebar.getBoundingClientRect().right)
+                    endPeek: Math.round(innerWidth - end.getBoundingClientRect().left)
                 }
             })
         )
-        .toEqual({ atEnd: true, columnRight: 390, columnWidth: 351, peek: 31, gap: 8 })
+        .toEqual({ columnLeft: 19, columnWidth: 351, peek: 11, endPeek: 12 })
     await expect(players).not.toBeInViewport()
+    // Only the pane's edge shows, a few pixels of its heading among it.
+    await expect(railroads).not.toBeInViewport({ ratio: 0.2 })
 
     const header = await actionArea(page).boundingBox()
     await swipe(page, { x: 200, y: (header?.y ?? 0) + 10 }, 380)
     await expect(players).toBeInViewport()
+    await expectFitsTheScreen(page)
+    await swipe(page, { x: 200, y: (header?.y ?? 0) + 10 }, -760)
+    await expect(railroads).toBeInViewport({ ratio: 1 })
     await expectFitsTheScreen(page)
 })
 
@@ -86,13 +95,13 @@ for (const scenario of SCENARIOS) {
 }
 
 // The controls the title draws outside the map: the turn header's Undo, the action panel's
-// buttons and bid field, the railroad ledgers' choices and the history's turn headings. The
+// buttons and bid field, the railroad cards' choices and the history's turn headings. The
 // zoom strip, the sidebar tabs and the history strip are the platform's, at its sizes.
 const TITLE_CONTROLS = [
     '.header button',
     '.action-area button',
     '.action-area input',
-    '.railroads button',
+    '.railroad-pane button',
     '.history [role="button"]'
 ].join(', ')
 

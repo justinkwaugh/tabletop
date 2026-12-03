@@ -1,50 +1,16 @@
 <script lang="ts">
-    import { MachineState, RAILROADS, type RailroadId } from '@tabletop/prairie-railroads'
+    import { MachineState, RAILROADS } from '@tabletop/prairie-railroads'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { shareOfferChoices } from '$lib/utils/auction.js'
-    import { railroadDefinition } from '$lib/utils/railroads.js'
+    import { railroadActing, railroadChoice } from '$lib/utils/railroadMarks.js'
     import LedgerRow from './LedgerRow.svelte'
 
     const gameSession = getGameSession()
-
-    const offerable = $derived(
-        shareOfferChoices(gameSession.gameState, gameSession.shareOffers).treasury.map(
-            (offer) => offer.railroadId
-        )
-    )
 
     // A called game paid nothing, so the ledgers name no dividend or final payoff.
     const called = $derived(
         gameSession.shownState.result !== undefined &&
             gameSession.shownState.machineState !== MachineState.EndOfGame
     )
-
-    // A share to offer, or the railroad to build (or to build for the player).
-    function choiceFor(railroadId: RailroadId) {
-        const shortName = railroadDefinition(railroadId).shortName
-        if (offerable.includes(railroadId)) {
-            return {
-                label: `Offer a ${shortName} share`,
-                onchoose: () => gameSession.offerShare(railroadId, false)
-            }
-        }
-        if (gameSession.railroadChoices.includes(railroadId)) {
-            return {
-                label: `Choose ${shortName}`,
-                onchoose: () => gameSession.selectRailroad(railroadId)
-            }
-        }
-        return undefined
-    }
-
-    // The railroad up for auction, or the one building (or picked to build for the player).
-    function isSelected(railroadId: RailroadId): boolean {
-        return (
-            gameSession.gameState.auction?.railroadId === railroadId ||
-            gameSession.buildingRailroad === railroadId ||
-            (gameSession.delegating && gameSession.selectedRailroad === railroadId)
-        )
-    }
 </script>
 
 <!-- The six ledgers as one table under the map: a row per railroad, figures only. -->
@@ -63,8 +29,8 @@
     {#each RAILROADS as railroad (railroad.id)}
         <LedgerRow
             railroadId={railroad.id}
-            selected={isSelected(railroad.id)}
-            choice={choiceFor(railroad.id)}
+            selected={railroadActing(gameSession, railroad.id)}
+            choice={railroadChoice(gameSession, railroad.id)}
         />
     {/each}
 </section>

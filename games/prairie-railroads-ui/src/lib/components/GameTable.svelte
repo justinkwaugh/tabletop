@@ -19,9 +19,11 @@
     import Header from '$lib/components/Header.svelte'
     import History from '$lib/components/History.svelte'
     import PlayersPanel from '$lib/components/PlayersPanel.svelte'
+    import RailroadsPane from '$lib/components/RailroadsPane.svelte'
     import RailroadsPanel from '$lib/components/RailroadsPanel.svelte'
     import { PrairieGameSession } from '$lib/model/session.svelte'
     import { setGameSession } from '$lib/model/sessionContext.svelte'
+    import { railroadsPane } from '$lib/utils/tableLayout.svelte'
     import AlegreyaBoldFont from '$lib/fonts/Alegreya-Bold.woff2'
     import LibreBaskervilleFont from '$lib/fonts/LibreBaskerville.woff2'
     import LibreBaskervilleItalicFont from '$lib/fonts/LibreBaskerville-Italic.woff2'
@@ -88,7 +90,9 @@
 <CustomFont fontFamily="Prairie Alegreya" url={AlegreyaBoldFont} format="woff2" fontWeight="700" />
 
 <div class="prairie-table">
-    <DefaultTableLayout>
+    <!-- The railroads' own pane, where there is one, sits after the game column like the
+         sidebar before it; on a phone each peeks 5 vw, so the game column keeps 90 vw. -->
+    <DefaultTableLayout showEndSidebar={railroadsPane.current} phoneColumns={{ sidePeekVw: 5 }}>
         {#snippet mobileControlsContent()}
             <HistoryControls
                 enabledColor="text-[var(--pr-table-ink)]"
@@ -129,6 +133,9 @@
                 {/snippet}
             </DefaultTabs>
         {/snippet}
+        {#snippet endContent()}
+            <RailroadsPane />
+        {/snippet}
         {#snippet gameContent()}
             <div class="table-column">
                 <div class="shrink-0">
@@ -161,9 +168,11 @@
                         {/snippet}
                     </ScalingWrapper>
                 </div>
-                <div class="ledgers">
-                    <RailroadsPanel />
-                </div>
+                {#if !railroadsPane.current}
+                    <div class="ledgers">
+                        <RailroadsPanel />
+                    </div>
+                {/if}
             </div>
         {/snippet}
     </DefaultTableLayout>

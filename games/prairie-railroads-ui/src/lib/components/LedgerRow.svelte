@@ -3,6 +3,7 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { ledgerView } from '$lib/utils/ledgers.js'
     import { railroadDefinition } from '$lib/utils/railroads.js'
+    import type { RailroadChoice } from '$lib/utils/railroadMarks.js'
     import { RAILROAD_STYLE } from '$lib/utils/railroadStyle.js'
     import Stamp from './Stamp.svelte'
 
@@ -13,7 +14,7 @@
     }: {
         railroadId: RailroadId
         selected?: boolean
-        choice?: { label: string; onchoose: () => void }
+        choice?: RailroadChoice
     } = $props()
 
     const gameSession = getGameSession()

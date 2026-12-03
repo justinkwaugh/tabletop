@@ -160,10 +160,44 @@ export function session<T>(page: Page, read: (session: PrairieGameSession) => T)
     return page.evaluate<T>(`(${read.toString()})(window.prairieSession)`)
 }
 
+// Taps a control. A target on the map that the cover fit has panned out of its frame is brought
+// in the way a player would, with the map's Zoom out, rather than by Playwright's scrolling, which
+// would slide the table sideways under the railroads' pane peeking in at the right edge.
+export async function tap(page: Page, target: ReturnType<Page['locator']>) {
+    const frame = target.locator('xpath=ancestor::*[contains(@class, "board-frame")]')
+    if ((await frame.count()) === 0) {
+        await target.tap()
+        return
+    }
+    const placed = () =>
+        target.evaluate((element) => {
+            const view = element.closest('.board-frame')?.getBoundingClientRect()
+            const box = element.getBoundingClientRect()
+            const x = box.left + box.width / 2
+            const y = box.top + box.height / 2
+            const inside =
+                !!view &&
+                x > view.left + 8 &&
+                x < view.right - 8 &&
+                y > view.top + 52 &&
+                y < view.bottom - 8
+            return { x, y, inside }
+        })
+    const zoomOut = frame.getByRole('button', { name: 'Zoom out' })
+    for (let step = 0; step < 12 && !(await placed()).inside; step++) {
+        if (await zoomOut.isDisabled()) break
+        await zoomOut.tap()
+        // Apart, as a player's taps are, so two are not read as a double tap.
+        await page.waitForTimeout(400)
+    }
+    const { x, y } = await placed()
+    await page.touchscreen.tap(x, y)
+}
+
 // Presses a control the way the device would: a tap on a touch screen, a click otherwise.
 export async function press(page: Page, target: ReturnType<Page['locator']>) {
     if (test.info().project.use.hasTouch) {
-        await target.tap()
+        await tap(page, target)
     } else {
         await target.click()
     }
