@@ -56,7 +56,7 @@
     /* The board: a lagoon in grey stone walls (pictures from the /looks page), ruled in paler
        lines. */
     --ponte-water-line: #d3e7f5;
-    --ponte-water-closed: rgb(22 58 104 / 0.16);
+    --ponte-closed-hatch: rgb(22 58 104 / 0.42);
     --ponte-board-shadow: rgb(60 44 24 / 0.14);
     /* Shadows the tiles and bridges cast on the water. */
     --ponte-cast: rgb(16 48 88 / 0.22);

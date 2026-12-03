@@ -1,8 +1,8 @@
 <script lang="ts">
     import type { Square, TileColor } from '@tabletop/ponte-del-diavolo'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { LABEL_SIZE, TILE_HEIGHT, type Point } from '$lib/board/view.js'
-    import { tileShape, tileTopPath } from '$lib/board/pieces.js'
+    import { LABEL_SIZE, TILE_HEIGHT, WATER_LEVEL, pathOf, type Point } from '$lib/board/view.js'
+    import { tileTopPath } from '$lib/board/pieces.js'
     import { bridgeAt } from '$lib/board/bridgeSprite.js'
     import type { Box } from '$lib/board/view.js'
     import {
@@ -159,6 +159,54 @@
             : []
     )
 
+    // Closed water is hatched with lines laid on the water, kept clear of the square's edges so
+    // each patch belongs to its own square, in board units.
+    const HATCH_INSET = 0.1
+    const HATCH_SPACING = 0.16
+
+    // Diagonal lines across a square at the water's level, HATCH_INSET inside its edges.
+    function hatchOf(square: string): string {
+        const { column, row } = grid.squareOf(square)
+        const m = HATCH_INSET
+        const at = (u: number, v: number) => view.at(column + u, row + v, WATER_LEVEL)
+        const span = 1 - 2 * m
+        const lines: string[] = []
+        for (let k = -span + HATCH_SPACING / 2; k < span; k += HATCH_SPACING) {
+            // The line u - v = k, where both lie within [m, 1 - m].
+            const v0 = Math.max(m, m - k)
+            const v1 = Math.min(1 - m, 1 - m - k)
+            if (v1 - v0 < 0.02) continue
+            const a = at(v0 + k, v0)
+            const b = at(v1 + k, v1)
+            lines.push(`M${a.x},${a.y}L${b.x},${b.y}`)
+        }
+        return lines.join('')
+    }
+
+    // A choice mark on a tile's top: brackets at its corners while it may be chosen, a frame near
+    // its edge once it is, in board units.
+    const MARK_INSET = 0.11
+    const MARK_ARM = 0.2
+
+    function markPath(at: Square, mark: string): string {
+        if (mark === 'chosen') return tileTopPath(view, at, MARK_INSET)
+        const top = (u: number, v: number) => view.at(at.column + u, at.row + v, TILE_HEIGHT)
+        const m = MARK_INSET
+        return [
+            [m, m, 1, 1],
+            [1 - m, m, -1, 1],
+            [1 - m, 1 - m, -1, -1],
+            [m, 1 - m, 1, -1]
+        ]
+            .map(([u, v, du, dv]) => {
+                const a = top(u + du * MARK_ARM, v)
+                const b = top(u, v)
+                const c = top(u, v + dv * MARK_ARM)
+                return `M${a.x},${a.y}L${b.x},${b.y}L${c.x},${c.y}`
+            })
+            .join('')
+    }
+
     // How each tile is marked while bridges are being chosen.
     function markOf(square: string): 'chosen' | 'end' | 'start' | 'faded' | undefined {
         const from = session.bridgeFrom
@@ -178,7 +226,8 @@
             const at = grid.squareOf(square)
             list.push({
                 square,
-                d: tileShape(view, at, 0).top,
+                // The water square the eye aims at, not the top a tile placed there would have.
+                d: pathOf(view.squareCorners(at, 0, WATER_LEVEL)),
                 depth: view.depthOf(at),
                 label: `place a tile on ${square}`,
                 tile: false
@@ -263,7 +312,7 @@
         ></image>
         <path d={shapes.grid} class="grid-line"></path>
         {#each closed as square (square)}
-            <path d={tileShape(view, grid.squareOf(square), 0).top} class="closed"></path>
+            <path d={hatchOf(square)} class="closed-hatch"></path>
         {/each}
         <path d={shapes.wallShadow} class="wall-shadow"></path>
         <!-- Shadows on the water, which show how high each piece stands. -->
@@ -302,7 +351,6 @@
             {#if item.kind === 'tile'}
                 {@const box = spriteAt(view, item.at)}
                 {@const look = spriteName(item.color, item.variant, view)}
-                {@const mark = item.ghost ? undefined : markOf(item.square)}
                 <g class="tile" class:ghost={item.ghost}>
                     <image
                         href={LOOK_URLS[look]}
@@ -314,13 +362,6 @@
                     ></image>
                     {#if shadowsOnTiles.has(item.key)}
                         <path d={shadowsOnTiles.get(item.key)} class="cast-on-tile"></path>
-                    {/if}
-                    {#if mark}
-                        {@const d = tileTopPath(view, item.at, 0.2)}
-                        <g class="mark {mark}">
-                            <path {d} class="band"></path>
-                            <path {d} class="line"></path>
-                        </g>
                     {/if}
                 </g>
             {:else}
@@ -352,6 +393,18 @@
                     transform={part.transform}
                 ></image>
             </g>
+        {/each}
+
+        <!-- Choice marks over everything, so no bridge beside a tile hides its mark. -->
+        {#each tiles as tile (tile.key)}
+            {@const mark = markOf(tile.square)}
+            {#if mark}
+                {@const d = markPath(tile.at, mark)}
+                <g class="mark {mark}">
+                    <path {d} class="band"></path>
+                    <path {d} class="line"></path>
+                </g>
+            {/if}
         {/each}
 
         {#if session.showCoordinates}
@@ -419,8 +472,11 @@
         fill: var(--ponte-cast-on-tile);
     }
 
-    .closed {
-        fill: var(--ponte-water-closed);
+    .closed-hatch {
+        fill: none;
+        stroke: var(--ponte-closed-hatch);
+        stroke-width: 1.6;
+        stroke-linecap: round;
     }
 
     .board-look,
@@ -450,25 +506,13 @@
         stroke-linejoin: round;
     }
 
-    .mark.start .band,
-    .mark.end .band {
-        stroke-dasharray: 5.5 3.5;
-        stroke-linecap: square;
-        stroke-width: 3.6;
-    }
-
-    .mark.start .line,
-    .mark.end .line {
-        stroke-dasharray: 5.5 3.5;
+    .mark .band,
+    .mark .line {
+        stroke-linecap: round;
     }
 
     .mark.faded {
         opacity: 0.4;
-    }
-
-    .mark.faded .band,
-    .mark.faded .line {
-        stroke-dasharray: 5.5 3.5;
     }
 
     /* Centred by `dy` on the alphabetic baseline, and spaced in user units: WebKit misplaces a

@@ -80,14 +80,14 @@ They should read as arching stone.
 
 ## 4. Selectors and marks
 
-- Choice marks follow the house style (cyan over a dark band; the others fade to 40% once one is
-  chosen), but their shape on a square tile is still a first draft.
-- Placing: nothing marks the legal squares. Decide how to show where a tile may go, and where it
-  may not, without marking nearly every square; and whether to show the water a bridge blocks.
-- Bridges:
-    - marks on the tiles a bridge may start from, then on the chosen tile and its possible ends;
-    - a preview bridge on hover, and something in its place on touch;
-    - hit areas for tiles under or beside bridges.
+- Choice marks: done — cyan over a dark band, brackets at a tile's corners while it may be
+  chosen, a frame near its edge once it is; the other starts fade to 40%. Drawn over the bridges
+  so none hides a mark.
+- Placing: done — water a tile of yours may not go on, including under bridges, is hatched in
+  slate laid on the water; open water is left plain, the ghost tile showing on hover.
+- Bridges: done — brackets on the starts, then the chosen tile's frame and its ends' brackets; a
+  faded bridge on hover only (on touch the bracketed ends say where a tap builds, Undo takes it
+  back); every target's centre and inner points pick it in all views, beside bridges too.
 - The last turn's tiles or bridge, marked so the opponent's move is easy to find.
 - The second tile: a mark on the first, or the prompt alone. Undo walks back one tile at a time.
 - Keyboard focus rings, and checks that every target's real centre is clickable.
