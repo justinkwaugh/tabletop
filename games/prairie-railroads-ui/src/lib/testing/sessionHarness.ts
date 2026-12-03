@@ -178,15 +178,16 @@ export function finishedTableWhere(
     {
         counts = [3, 4, 5],
         prepare = (state) => state,
-        streams = MOVE_STREAMS
-    }: { counts?: readonly number[]; prepare?: Prepare; streams?: number } = {}
+        streams = MOVE_STREAMS,
+        allIn = false
+    }: { counts?: readonly number[]; prepare?: Prepare; streams?: number; allIn?: boolean } = {}
 ): PlayedTable {
     for (const count of counts) {
         for (let moveSeed = 1; moveSeed <= streams; moveSeed++) {
             const random = getPrng(moveSeed)
             let table = startTable(count, prepare)
             for (let step = 0; step < STEP_LIMIT && table.state.result === undefined; step++) {
-                table = played(table, randomAction(hydrated(table), random, step))
+                table = played(table, randomAction(hydrated(table), random, step, { allIn }))
             }
             if (table.state.result !== undefined && holds(table)) {
                 return table

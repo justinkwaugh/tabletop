@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { ActionSource, isCallGameAction } from '@tabletop/common'
 import { INITIAL_OFFERING, isBuildTrack, isDrawCard, isPlayCard } from '@tabletop/prairie-railroads'
-import { calledTable, disposeSessions, finishedTable } from '$lib/testing/sessionHarness.js'
+import {
+    calledTable,
+    disposeSessions,
+    finishedTable,
+    finishedTableWhere
+} from '$lib/testing/sessionHarness.js'
 import { entryActions, historyEntries, viewedStep } from './history.js'
 
 afterEach(() => disposeSessions())
@@ -26,6 +31,25 @@ describe('the history’s entries', () => {
             expect(builds.every((build) => offering.actions.at(-1) === build)).toBe(true)
         }
     })
+
+    it('open an offering settled with no bidder under the railroad its free build is for', () => {
+        const build = actions.find((action) => isBuildTrack(action))
+        expect(build && isBuildTrack(build)).toBe(true)
+        if (!build || !isBuildTrack(build)) return
+        const [entry] = historyEntries([build])
+        expect(entry).toMatchObject({ kind: 'offering', railroadId: build.railroadId })
+    })
+
+    it.each([3, 4, 5])(
+        'show every initial offering’s railroad when all %i players spend all their cash',
+        (count) => {
+            const allIn = finishedTableWhere(() => true, { counts: [count], allIn: true })
+            const offerings = historyEntries(allIn.actions).filter(
+                (entry) => entry.kind === 'offering'
+            )
+            expect(offerings.map((entry) => entry.railroadId)).toEqual(INITIAL_OFFERING)
+        }
+    )
 
     it('group each turn under the card its player played or drew', () => {
         const turns = entries.filter((entry) => entry.kind === 'turn')

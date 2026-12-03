@@ -66,7 +66,10 @@ export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
         }
         open.actions.push(action)
         if (open.kind === 'offering') {
-            open.railroadId ??= actionSale(action)?.railroadId
+            // An offering settled with no bidder has no sale, so its free build names it.
+            open.railroadId ??=
+                actionSale(action)?.railroadId ??
+                (isBuildTrack(action) ? action.railroadId : undefined)
             if (isBuildTrack(action)) {
                 open = undefined
             }
