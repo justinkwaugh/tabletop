@@ -17,6 +17,7 @@ export const SCENARIOS = [
     'Expansion',
     'Decision at end',
     'Five shares to offer',
+    'Five railroads to build',
     'Game end track built',
     'Game end shares sold',
     'Game end development cubes',

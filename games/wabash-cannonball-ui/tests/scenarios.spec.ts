@@ -65,6 +65,22 @@ test('with five shares to offer, Capitalization offers a share of every railroad
     await expect(actionArea(page).getByRole('button', { name: 'Offer no share' })).toBeVisible()
 })
 
+test('with five railroads to build, Expansion offers every railroad, the Wabash among them, and Build nothing', async ({
+    page
+}) => {
+    await openScenario(page, 'Five railroads to build')
+    await expect(actionArea(page)).toContainText('Pick an Action')
+    await chooseDecision(page, 'Expansion')
+    const railroads = await session(page, (s) => s.gameState.railroads.map((r) => r.id))
+    expect(railroads).toHaveLength(5)
+    expect(await session(page, (s) => s.expandChoices.map((choice) => choice.railroadId))).toEqual(
+        railroads
+    )
+    await expect(actionArea(page).locator('button.railroad')).toHaveCount(5)
+    await expect(actionArea(page).locator('button.railroad').last()).toContainText('Wabash')
+    await expect(actionArea(page).getByRole('button', { name: 'Build nothing' })).toBeVisible()
+})
+
 // The colour most of a screenshot shows, as #rrggbb, read back through a canvas on the page.
 function commonestColour(page: Page, png: Buffer): Promise<string> {
     return page.evaluate(async (data) => {

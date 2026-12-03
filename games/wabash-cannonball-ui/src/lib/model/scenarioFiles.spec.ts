@@ -108,6 +108,7 @@ describe('the scenarios the harness offers', () => {
                 'expansion',
                 'decision-at-end',
                 'five-shares-to-offer',
+                'five-railroads-to-build',
                 'game-end-track-built',
                 'game-end-shares-sold',
                 'game-end-development-cubes',
@@ -176,6 +177,15 @@ describe('the scenarios the harness offers', () => {
             DECISION_STEPS_TO_END[Decision.Capitalization]
         )
         expect(offerableRailroads(offers)).toEqual([...RAILROAD_IDS])
+        const build = scenario('five-railroads-to-build').state
+        expect(build.machineState).toBe(MachineState.ChoosingDecision)
+        expect(build.decisions[Decision.Expansion]).not.toBe(
+            DECISION_STEPS_TO_END[Decision.Expansion]
+        )
+        expect(build.activePlayerIds).toHaveLength(1)
+        const [builder] = build.activePlayerIds
+        const held = build.railroads.filter((railroad) => railroad.owners.includes(builder))
+        expect(held.map((railroad) => railroad.id)).toEqual([...RAILROAD_IDS])
         const ends: [string, EndCondition][] = [
             ['game-end-track-built', EndCondition.TrackBuilt],
             ['game-end-shares-sold', EndCondition.SharesSold],

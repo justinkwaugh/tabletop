@@ -134,6 +134,18 @@ function fiveSharesToOffer(): PlayedTable {
     )
 }
 
+// A Decision to choose with Expansion open and the seat on the clock holding a share of every
+// railroad, the Wabash among them: the most railroads the Expansion row shows.
+function fiveRailroadsToBuild(): PlayedTable {
+    return tableWhere(
+        (_table, state) =>
+            state.machineState === MachineState.ChoosingDecision &&
+            state.decisions[Decision.Expansion] !== DECISION_STEPS_TO_END[Decision.Expansion] &&
+            state.railroads.every((railroad) => railroad.owners.includes(state.turnPlayerId())),
+        RACES_TO_CHICAGO
+    )
+}
+
 // A railroad's expansion under way: the seat on the clock is placing track.
 function expansion(): PlayedTable {
     return tableWhere((_table, state) => state.machineState === MachineState.Expanding)
@@ -198,6 +210,7 @@ describe('the harness scenarios', () => {
         save('expansion', expansion())
         save('decision-at-end', decisionAtEnd())
         save('five-shares-to-offer', fiveSharesToOffer())
+        save('five-railroads-to-build', fiveRailroadsToBuild())
         save('game-end-track-built', gameEnd(EndCondition.TrackBuilt))
         save('game-end-shares-sold', gameEnd(EndCondition.SharesSold))
         save('game-end-development-cubes', gameEnd(EndCondition.DevelopmentCubes))

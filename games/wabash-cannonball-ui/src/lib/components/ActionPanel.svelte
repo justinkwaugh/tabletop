@@ -32,7 +32,7 @@
             <b class="title">Choose a share to offer</b>
             <span class="kicker">Capitalization</span>
         </div>
-        <div class="row choices offers">
+        <div class="row choices">
             {#each gameSession.shareOffers as offer (offer.railroadId)}
                 {@const style = RAILROAD_STYLE[offer.railroadId]}
                 <button
@@ -206,8 +206,7 @@
         font-weight: 700;
     }
 
-    /* Phones: choices two by two (Capitalization's shares three to a row), the plain choice full
-       width; the figures on a second line. */
+    /* Phones: choices three to a row, the plain choice full width; the figures on a second line. */
     @media (max-width: 639px) {
         .band {
             gap: 4px 8px;
@@ -239,43 +238,30 @@
             font-size: 13px;
         }
 
+        /* Capitalization's shares and Expansion's railroads: three to a row, each its railroad
+           over its figures, then the full-width plain choice; every button 38 px tall, the gaps
+           6 px. Five, the most either shows, take two rows, so the box is no taller than an
+           opening auction's and the map's frame keeps its height. */
         .choices {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-
-        .offer,
-        .railroad {
-            gap: 6px;
-            justify-content: center;
-            padding: 8px 6px;
-            font-size: 12.5px;
-        }
-
-        .last {
-            grid-column: 1 / -1;
-            min-height: 40px;
-        }
-
-        /* Capitalization: the shares three to a row, each its railroad over its minimum, then
-           the full-width Offer no share; every button 38 px tall, the gaps 6 px. Five shares,
-           the most the game offers, take two rows, so the box is no taller than an opening
-           auction's and the map's frame keeps its height. */
-        .offers {
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 6px;
         }
 
-        .offers .offer {
+        .offer,
+        .railroad {
             flex-direction: column;
             gap: 0;
             align-items: center;
+            justify-content: center;
             min-height: 38px;
             padding: 2px 4px;
+            font-size: 12.5px;
             line-height: 1.15;
         }
 
-        .offers .last {
+        .last {
+            grid-column: 1 / -1;
             min-height: 38px;
         }
     }

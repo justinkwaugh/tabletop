@@ -359,9 +359,11 @@
            box at its tallest and the frame's 6 px top margin. The tallest box is an opening
            auction of six seats: its band carries the Up next row and its chips take two rows,
            181.5 px with a bid or without (the band shows the high bidder's circle, not the
-           name). A later auction's is 143.5, a Decision's 168, and Capitalization's 180 with
-           five shares, the most it offers. The game end panel is taller and exempt: there the
-           play area may scroll. The figure is a constant, so the frame never follows the box. */
+           name). A later auction's is 143.5, a Decision's 168, Capitalization's 180 with five
+           shares and Expansion's 180 with five railroads (each the most it shows, three to a
+           row), and the waiting view's 168 at its tallest, its lines scrolling inside it. The
+           game end panel is taller and exempt: there the play area may scroll. The figure is a
+           constant, so the frame never follows the box. */
         .board-frame {
             flex: none;
             height: clamp(

@@ -475,8 +475,10 @@ async function expectFrameFigures(page: Page) {
 }
 
 // The action box over the map in each phase a phone shows: the opening auction with its Up next
-// row, a six-seat opening auction (its chips in two rows), a later auction, a Decision, and
-// Capitalization with five shares, the most it offers. On each the frame keeps one height, its
+// row, a six-seat opening auction (its chips in two rows), a later auction, a Decision,
+// Capitalization with five shares, the most it offers, Expansion with five railroads, the most it
+// shows, and the waiting view of a seat not on the clock with more lines than it shows at once
+// (its tallest: the lines scroll inside it). On each the frame keeps one height, its
 // bottom on screen with nothing under it, and the play area does not scroll (within 1 px). On the
 // tallest box the frame runs to the play area's bottom padding, unless it stands at its cap: the
 // frame takes all the room the tallest box leaves. The game end panel is exempt.
@@ -518,6 +520,10 @@ async function expectFrameFitsEveryBox(page: Page) {
     await measure('Decision')
     await openFiveOffers(page)
     await measure('Capitalization with five shares')
+    await openFiveRailroads(page)
+    await measure('Expansion with five railroads')
+    await openTallestWaitingView(page)
+    await measure('the waiting view at its tallest')
     for (const { phase, frame } of phases) {
         expect(Math.abs(frame - phases[0].frame), phase).toBeLessThanOrEqual(0.5)
     }
@@ -547,46 +553,73 @@ async function openFiveOffers(page: Page) {
     await expect(actionArea(page).locator('button.offer')).toHaveCount(5)
 }
 
-// Capitalization's shares on a phone sit three to a row, in two rows for five shares, each
-// button one width, at least 37 px tall, its railroad and minimum whole; Offer no share full
-// width under them. With the five, the frame's bottom is on screen with nothing under it, and the
-// play area does not scroll (within 1 px).
-async function expectOffersThreeToARow(page: Page) {
-    await openFiveOffers(page)
-    const offers = actionArea(page).locator('button.offer')
-    const shown = await offers.evaluateAll((all) =>
-        all.map((offer) => {
-            const box = offer.getBoundingClientRect()
+// Expansion with a share of every railroad held: five railroads to build, the most it shows.
+async function openFiveRailroads(page: Page) {
+    await openScenario(page, 'Five railroads to build')
+    await chooseDecision(page, 'Expansion')
+    expect(await session(page, (s) => s.expandChoices.length)).toBe(5)
+    await expect(actionArea(page).locator('button.railroad')).toHaveCount(5)
+}
+
+// The harness's Non-active view: the table as a seat not on the clock sees it.
+async function viewAsWaitingSeat(page: Page) {
+    await page.locator('#harness-options').click()
+    await page.getByText('Non-active view', { exact: true }).click()
+    await page.keyboard.press('Escape')
+    await expect(actionArea(page).locator('.waiting-view')).toBeVisible()
+    expect(await session(page, (s) => s.canAct)).toBe(false)
+}
+
+// The waiting view at its tallest: the last step has more lines than the view shows at once (a
+// Capitalization turn with its auction), so they scroll inside it, with the waiting line under
+// them.
+async function openTallestWaitingView(page: Page) {
+    await openScenario(page, 'Five shares to offer')
+    await viewAsWaitingSeat(page)
+    const view = actionArea(page).locator('.waiting-view')
+    await expect(view.locator('.waiting')).toHaveText(/ is choosing a Decision$/)
+    const lines = await view
+        .locator('.last')
+        .evaluate((last) => ({ shown: last.clientHeight, all: last.scrollHeight }))
+    expect(lines.all).toBeGreaterThan(lines.shown + 1)
+}
+
+// A row of five choices on a phone (Capitalization's shares, Expansion's railroads) sits three to
+// a row, in two rows, each button one width, at least 37 px tall, its railroad and its figures
+// whole; the plain choice full width under them. With the five, the frame's bottom is on screen
+// with nothing under it, and the play area does not scroll (within 1 px).
+async function expectFiveThreeToARow(page: Page, buttons: Locator, texts: RegExp[], plain: string) {
+    const shown = await buttons.evaluateAll((all) =>
+        all.map((button) => {
+            const box = button.getBoundingClientRect()
             return {
                 x: box.x,
                 y: box.y,
                 width: box.width,
                 height: box.height,
-                cut: [offer, ...offer.children].some(
+                cut: [button, ...button.children].some(
                     (part) => part.scrollWidth > part.clientWidth + 0.5
                 ),
-                text: offer.textContent?.replace(/\s+/g, ' ').trim() ?? ''
+                text: button.textContent?.replace(/\s+/g, ' ').trim() ?? ''
             }
         })
     )
-    const offered = await session(page, (s) => s.shareOffers.map((offer) => `${offer.minimum}`))
+    expect(shown).toHaveLength(5)
     const rows = [shown.slice(0, 3), shown.slice(3)]
     for (const row of rows) {
-        for (const offer of row) expect(Math.abs(offer.y - row[0].y)).toBeLessThan(1)
+        for (const button of row) expect(Math.abs(button.y - row[0].y)).toBeLessThan(1)
     }
     expect(rows[1][0].y).toBeGreaterThan(rows[0][0].y + rows[0][0].height - 1)
     expect(Math.abs(rows[1][0].x - rows[0][0].x)).toBeLessThan(1)
-    for (const [index, offer] of shown.entries()) {
-        expect(Math.abs(offer.width - shown[0].width)).toBeLessThan(1)
-        expect(offer.height).toBeGreaterThanOrEqual(37)
-        expect(offer.cut, offer.text).toBe(false)
-        expect(offer.text).toMatch(new RegExp(`^\\S+ min \\$${offered[index]}$`))
+    for (const [index, button] of shown.entries()) {
+        expect(Math.abs(button.width - shown[0].width)).toBeLessThan(1)
+        expect(button.height).toBeGreaterThanOrEqual(37)
+        expect(button.cut, button.text).toBe(false)
+        expect(button.text).toMatch(texts[index])
     }
-    const none = await actionArea(page)
-        .getByRole('button', { name: 'Offer no share' })
-        .boundingBox()
+    const none = await actionArea(page).getByRole('button', { name: plain }).boundingBox()
     const area = await actionArea(page).boundingBox()
-    if (!none || !area) throw Error('Offer no share has no box')
+    if (!none || !area) throw Error(`${plain} has no box`)
     expect(none.width).toBeGreaterThan(area.width - 30)
     expect(none.height).toBeGreaterThanOrEqual(37)
     expect(none.y).toBeGreaterThan(rows[1][0].y + rows[1][0].height - 1)
@@ -598,10 +631,43 @@ async function expectOffersThreeToARow(page: Page) {
     await expectNoSidewaysScroll(page)
 }
 
+// Capitalization's five shares, each its railroad over its minimum, Offer no share under them.
+async function expectOffersThreeToARow(page: Page) {
+    await openFiveOffers(page)
+    const offered = await session(page, (s) => s.shareOffers.map((offer) => offer.minimum))
+    await expectFiveThreeToARow(
+        page,
+        actionArea(page).locator('button.offer'),
+        offered.map((minimum) => new RegExp(`^\\S+ min \\$${minimum}$`)),
+        'Offer no share'
+    )
+}
+
+// Expansion's five railroads, each its railroad over its treasury and the track it has left, as
+// the state has them; Build nothing under them.
+async function expectRailroadsThreeToARow(page: Page) {
+    await openFiveRailroads(page)
+    const choices = await session(page, (s) =>
+        s.expandChoices.map((choice) => ({ treasury: choice.treasury, left: choice.cubesLeft }))
+    )
+    await expectFiveThreeToARow(
+        page,
+        actionArea(page).locator('button.railroad'),
+        choices.map(({ treasury, left }) => new RegExp(`^\\S+ \\$${treasury} · ${left} track$`)),
+        'Build nothing'
+    )
+}
+
 test('Capitalization’s five shares sit three to a row over a full-width Offer no share, each whole and 37 px tall or more, and the map’s frame keeps its bottom on screen with nothing under it, the play area not scrolling', async ({
     page
 }) => {
     await expectOffersThreeToARow(page)
+})
+
+test('Expansion’s five railroads sit three to a row over a full-width Build nothing, each whole and 37 px tall or more, and the map’s frame keeps its bottom on screen with nothing under it, the play area not scrolling', async ({
+    page
+}) => {
+    await expectRailroadsThreeToARow(page)
 })
 
 test('the map’s frame sits 6 px inside the play area, as wide as before and no taller than its cap, nothing under it, the map’s hex no smaller', async ({
@@ -610,7 +676,7 @@ test('the map’s frame sits 6 px inside the play area, as wide as before and no
     await expectFrameFigures(page)
 })
 
-test('on an opening auction with its Up next row, a six-seat opening auction, a later auction, a Decision and Capitalization with five shares the map’s frame keeps one height, its bottom on screen with nothing under it, the play area not scrolling, and on the tallest box it takes all the room', async ({
+test('on an opening auction with its Up next row, a six-seat opening auction, a later auction, a Decision, Capitalization with five shares, Expansion with five railroads and the waiting view at its tallest the map’s frame keeps one height, its bottom on screen with nothing under it, the play area not scrolling, and on the tallest box it takes all the room', async ({
     page
 }) => {
     await expectFrameFitsEveryBox(page)
@@ -1106,6 +1172,12 @@ test.describe('on a 375 px phone', () => {
         await expectOffersThreeToARow(page)
     })
 
+    test('Expansion’s five railroads sit three to a row over a full-width Build nothing, each whole and 37 px tall or more, and the map’s frame keeps its bottom on screen with nothing under it, the play area not scrolling', async ({
+        page
+    }) => {
+        await expectRailroadsThreeToARow(page)
+    })
+
     test('the auction draws the share certificate at the box’s left, at most 62 × 42, tilted and drawn at its size, the tokens to its right and the controls under both, the box shorter than before', async ({
         page
     }) => {
@@ -1118,7 +1190,7 @@ test.describe('on a 375 px phone', () => {
         await expectFrameFigures(page)
     })
 
-    test('on an opening auction with its Up next row, a six-seat opening auction, a later auction, a Decision and Capitalization with five shares the map’s frame keeps one height, its bottom on screen with nothing under it, the play area not scrolling, and on the tallest box it takes all the room', async ({
+    test('on an opening auction with its Up next row, a six-seat opening auction, a later auction, a Decision, Capitalization with five shares, Expansion with five railroads and the waiting view at its tallest the map’s frame keeps one height, its bottom on screen with nothing under it, the play area not scrolling, and on the tallest box it takes all the room', async ({
         page
     }) => {
         await expectFrameFitsEveryBox(page)
@@ -1188,7 +1260,7 @@ test.describe('on a 390 × 760 phone', () => {
     // A height where the frame ends at the screen's bottom, less than its full height.
     test.use({ viewport: { width: 390, height: 760 } })
 
-    test('on an opening auction with its Up next row, a six-seat opening auction, a later auction, a Decision and Capitalization with five shares the map’s frame keeps one height, its bottom on screen with nothing under it, the play area not scrolling, and on the tallest box it takes all the room', async ({
+    test('on an opening auction with its Up next row, a six-seat opening auction, a later auction, a Decision, Capitalization with five shares, Expansion with five railroads and the waiting view at its tallest the map’s frame keeps one height, its bottom on screen with nothing under it, the play area not scrolling, and on the tallest box it takes all the room', async ({
         page
     }) => {
         await expectFrameFitsEveryBox(page)
@@ -1198,6 +1270,12 @@ test.describe('on a 390 × 760 phone', () => {
         page
     }) => {
         await expectOffersThreeToARow(page)
+    })
+
+    test('Expansion’s five railroads sit three to a row over a full-width Build nothing, each whole and 37 px tall or more, and the map’s frame keeps its bottom on screen with nothing under it, the play area not scrolling', async ({
+        page
+    }) => {
+        await expectRailroadsThreeToARow(page)
     })
 
     test('with the site’s bars 20 px taller, the map’s frame is 20 px shorter, its bottom on screen with nothing under it, on an auction and on a Decision turn', async ({
