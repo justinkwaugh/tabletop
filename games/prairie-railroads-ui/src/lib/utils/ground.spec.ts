@@ -4,12 +4,17 @@ import { boardLayout, cityRadius } from './boardLayout.js'
 import {
     LAND_EDGES,
     RIVER_SIDES,
+    RIVER_WIDTH,
+    RiverWeight,
     distanceToLine,
     ground,
     type RiverSide,
     type Xy
 } from './ground.js'
 import groundLayerSource from '../components/board/GroundLayer.svelte?raw'
+import trackLayerSource from '../components/board/TrackLayer.svelte?raw'
+
+const WEIGHTS = [RiverWeight.Missouri, RiverWeight.Main, RiverWeight.Minor]
 
 const layout = boardLayout(PRAIRIE_MAP)
 const drawn = ground(PRAIRIE_MAP)
@@ -188,6 +193,28 @@ describe('the ground', () => {
                 .flatMap((paths) => [paths.centre, ...paths.linings.map((lining) => lining.d)])
                 .join('').length
         expect(size).toBeLessThan(43_000)
+    })
+
+    it('draws every river thinner than a link, so a river is never taken for one', () => {
+        const link = Number(
+            /stroke="var\(--pr-track\)"\s+stroke-width="([\d.]+)"/.exec(trackLayerSource)?.[1]
+        )
+        expect(link).toBeGreaterThan(0)
+        expect(Object.keys(RIVER_WIDTH)).toHaveLength(WEIGHTS.length)
+        for (const width of Object.values(RIVER_WIDTH)) {
+            expect(width).toBeLessThan(link)
+        }
+        expect(RIVER_WIDTH[RiverWeight.Missouri]).toBeGreaterThanOrEqual(
+            RIVER_WIDTH[RiverWeight.Main]
+        )
+        expect(RIVER_WIDTH[RiverWeight.Main]).toBeGreaterThan(RIVER_WIDTH[RiverWeight.Minor])
+    })
+
+    it('lines only the Missouri with water, three strokes, and no other river', () => {
+        const lined = drawn.riverPaths.filter((paths) => paths.linings.length > 0)
+        expect(lined.map((paths) => paths.weight)).toEqual([RiverWeight.Missouri])
+        expect(lined[0].linings).toHaveLength(3)
+        expect(drawn.riverPaths.map((paths) => paths.weight)).toEqual(WEIGHTS)
     })
 
     it('is one static group: no filter, raster, mask, pattern or animation', () => {

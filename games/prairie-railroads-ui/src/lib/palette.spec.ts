@@ -73,6 +73,18 @@ function rawColours(source: string): string[] {
 
 const tokens = declaredTokens()
 
+/** The halfway colour of two opaque `#rrggbb` colours. */
+function mixed(a: string, b: string): string {
+    const channel = (colour: string, at: number) => Number.parseInt(colour.slice(at, at + 2), 16)
+    return `#${[1, 3, 5]
+        .map((at) =>
+            Math.round((channel(a, at) + channel(b, at)) / 2)
+                .toString(16)
+                .padStart(2, '0')
+        )
+        .join('')}`
+}
+
 function token(name: string): string {
     const value = tokens.get(name)
     if (value === undefined) {
@@ -210,6 +222,40 @@ describe('palette', () => {
         expect(
             closePairs(ChipGroundDifference, railroadColours, [{ name: 'probe', value: '#4f8f60' }])
         ).not.toEqual([])
+    })
+
+    it('draws every river lighter against each ground than a link is, so a river is background', () => {
+        const link = token('pr-track')
+        const land = [
+            ...grounds,
+            {
+                name: 'pr-ground-mid',
+                value: mixed(token('pr-ground-west'), token('pr-ground-east'))
+            }
+        ]
+        const nearer = (colour: string) =>
+            land
+                .filter(
+                    (ground) =>
+                        contrastRatio(colour, ground.value) >= contrastRatio(link, ground.value)
+                )
+                .map((ground) => ground.name)
+        expect(nearer(token('pr-ground-river'))).toEqual([])
+        expect(nearer(token('pr-ground-lining'))).toEqual([])
+    })
+
+    it('finds a river as dark against the ground as a link', () => {
+        const land = [
+            token('pr-ground-west'),
+            token('pr-ground-east'),
+            token('pr-ground-neighbours')
+        ]
+        expect(
+            land.every(
+                (ground) =>
+                    contrastRatio('#5f8796', ground) > contrastRatio(token('pr-track'), ground)
+            )
+        ).toBe(true)
     })
 
     it('keeps the navy table and the lit navy unchanged on the atlas paper', () => {

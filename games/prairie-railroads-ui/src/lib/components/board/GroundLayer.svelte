@@ -38,7 +38,7 @@
 </script>
 
 <!-- One static group under everything else: Kansas washed from shortgrass in the west to
-     tallgrass in the east, its neighbours in parchment, the Flint Hills, the water-lined rivers,
+     tallgrass in the east, its neighbours in parchment, the Flint Hills, the thin rivers (the Missouri water-lined),
      the state lines and their names. Drawn only; nothing in it takes a press. -->
 <g class="ground" aria-hidden="true">
     <defs>

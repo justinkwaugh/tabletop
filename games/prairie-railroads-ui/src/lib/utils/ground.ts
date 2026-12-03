@@ -358,17 +358,18 @@ const HACHURE_PLACE_ROOM = 9
 const HACHURE_NAME_ROOM = 4
 const HACHURE_LINK_ROOM = 6
 
-// The river lines' widths by weight, and the lining strokes alongside: three on the Missouri, two
-// on the main rivers and one on the rest, each further out and fainter.
+// The river lines' widths by weight, each thinner than a link (2.2), so a river stays a background
+// detail; and the lining strokes alongside, on the Missouri only: three, each further out and
+// fainter.
 export const RIVER_WIDTH: Readonly<Record<RiverWeight, number>> = {
-    [RiverWeight.Missouri]: 5.2,
-    [RiverWeight.Main]: 3.4,
-    [RiverWeight.Minor]: 2.2
+    [RiverWeight.Missouri]: 2.1,
+    [RiverWeight.Main]: 1.9,
+    [RiverWeight.Minor]: 1.3
 }
 const LINING_COUNT: Readonly<Record<RiverWeight, number>> = {
     [RiverWeight.Missouri]: 3,
-    [RiverWeight.Main]: 2,
-    [RiverWeight.Minor]: 1
+    [RiverWeight.Main]: 0,
+    [RiverWeight.Minor]: 0
 }
 const LINING_GAP = 2.1
 // A drawn river is sampled about this often along each stretch between its points.
