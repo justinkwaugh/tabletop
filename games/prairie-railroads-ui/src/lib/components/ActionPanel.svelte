@@ -2,12 +2,13 @@
     import { DOUBLE_LINK_COST, LINK_COST, MachineState } from '@tabletop/prairie-railroads'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { railroadDefinition } from '$lib/utils/railroads.js'
-    import { shareOfferChoices } from '$lib/utils/auction.js'
+    import { RAILROAD_STYLE } from '$lib/utils/railroadStyle.js'
+    import { shareOfferChoices, type ShareOfferChoice } from '$lib/utils/auction.js'
     import { CARD_LOOK } from '$lib/utils/cards.js'
     import { growthChoiceButtons, growthResult } from '$lib/utils/growth.js'
     import { buildPrices, linkName } from '$lib/utils/build.js'
+    import ActionBand from './ActionBand.svelte'
     import AuctionPanel from './AuctionPanel.svelte'
-    import BigShareCertificate from './BigShareCertificate.svelte'
     import CounterStrip from './CounterStrip.svelte'
     import GameEndPanel from './GameEndPanel.svelte'
     import GrowthResult from './GrowthResult.svelte'
@@ -34,7 +35,7 @@
         building && state.cardInPlay !== undefined && state.buildsSingleOnly()
     )
     const turnPlayerId = $derived(state.turnPlayerId())
-    // The card in play and its growth roll follow the prompt, on a line of their own.
+    // The card in play and its growth roll follow the prompt.
     const showInPlay = $derived(
         !gameSession.isViewingHistory &&
             !state.result &&
@@ -44,9 +45,12 @@
                 building ||
                 machineState === MachineState.OfferingStock)
     )
-    // The auction draws its own band, which carries the counters.
+    // An action prompt, or the auction, is a band and a row of choices; the waiting view, the
+    // history step and the game end keep the panel's own layout.
     const banded = $derived(
-        !gameSession.isViewingHistory && !state.result && machineState === MachineState.Bidding
+        !gameSession.isViewingHistory &&
+            !state.result &&
+            (machineState === MachineState.Bidding || gameSession.myStep)
     )
     const prices = $derived(
         gameSession.buildingRailroad && !gameSession.firstLink
@@ -68,186 +72,209 @@
     {/if}
 {/snippet}
 
+{#snippet offerButton(offer: ShareOfferChoice, ownShare: boolean)}
+    {@const shortName = railroadDefinition(offer.railroadId).shortName}
+    <button
+        type="button"
+        class="railroad-fill offer"
+        style:--rr={RAILROAD_STYLE[offer.railroadId].fill}
+        style:--rr-ink={RAILROAD_STYLE[offer.railroadId].text}
+        aria-label={ownShare
+            ? `Offer one of your ${shortName} shares`
+            : `Offer a ${shortName} share`}
+        disabled={!gameSession.canAct}
+        onclick={() => gameSession.offerShare(offer.railroadId, ownShare)}
+    >
+        <b>{shortName}</b>
+        <span>min ${offer.minimum}</span>
+    </button>
+{/snippet}
+
+<!-- Every action prompt is one band (slate for a plain prompt, the railroad's colour while
+     building or choosing for one) plus at most one row of solid choices; a turn with a single
+     button keeps it in the band. -->
 <div class="panel" class:banded>
     {#if !banded}
         <CounterStrip />
     {/if}
-    <div class="content">
-        {#if gameSession.isViewingHistory}
-            <HistoryStep />
-        {:else if state.result}
-            <GameEndPanel />
-        {:else if machineState === MachineState.Bidding}
-            <AuctionPanel />
-        {:else if !gameSession.myStep}
-            <WaitingView />
-        {:else if machineState === MachineState.FreeBuild && state.freeBuild}
-            <p class="prompt">
-                Lay the <RailroadBadge railroadId={state.freeBuild.railroadId} /> free first segment:
-                choose a lit segment.
-            </p>
-        {:else if machineState === MachineState.ChoosingCard}
-            <p class="prompt">Play a card or draw.</p>
-            <div class="hand">
-                {#each gameSession.cardChoices as kind (kind)}
-                    <button
-                        type="button"
-                        class="card-button"
-                        style:--card={CARD_LOOK[kind].fill}
-                        disabled={!gameSession.canAct}
-                        onclick={() => gameSession.playCard(kind)}
-                    >
-                        <b>{CARD_LOOK[kind].short}</b>
-                        <i>{hand?.[kind]}</i>
-                        <span>{CARD_LOOK[kind].name}</span>
-                    </button>
-                {/each}
-                {#if gameSession.mayDraw}
-                    <button
-                        type="button"
-                        class="card-button draw"
-                        disabled={!gameSession.canAct}
-                        onclick={() => gameSession.drawCard()}
-                    >
-                        <b>Draw</b>
-                        <span>{state.drawDeck.count()} left</span>
-                    </button>
-                {/if}
-            </div>
-        {:else if machineState === MachineState.ChoosingGrowth}
-            <p class="prompt">Choose a city to grow.</p>
-            <div class="row">
-                {#each growthChoices as choice (choice.cityId)}
-                    <button
-                        type="button"
-                        class="city-button"
-                        disabled={!gameSession.canAct}
-                        onclick={() => gameSession.chooseGrowth(choice.cityId)}
-                    >
-                        <b>{choice.name}</b>
-                        {#if choice.gains.length > 0}
-                            <small>
-                                {#each choice.gains as gain, index (gain.railroadId)}
-                                    {#if index > 0}<span class="dot">·</span>{/if}
-                                    <RailroadBadge railroadId={gain.railroadId} /> +${gain.gain}
-                                {/each}
-                            </small>
-                        {/if}
-                    </button>
-                {/each}
-            </div>
-        {:else if building}
-            {#if gameSession.delegating && gameSession.selectedRailroad && gameSession.delegateBuilders.length > 1}
-                <p class="prompt">
-                    Who builds for <RailroadBadge railroadId={gameSession.selectedRailroad} />?
-                </p>
-                <div class="row">
-                    {#each gameSession.delegateBuilders as builderId (builderId)}
-                        <button
-                            type="button"
-                            class="seat-button"
-                            disabled={!gameSession.canAct}
-                            onclick={() => gameSession.delegateBuild(builderId)}
-                        >
-                            <SeatName playerId={builderId} />
-                        </button>
-                    {/each}
-                </div>
-            {:else if gameSession.railroadChoices.length > 0}
-                <p class="prompt">
-                    {gameSession.delegating
-                        ? 'Choose the railroad that builds.'
-                        : 'Choose which of your railroads builds.'}
-                </p>
-                <div class="row">
-                    {#each gameSession.railroadChoices as railroadId (railroadId)}
-                        <button
-                            type="button"
-                            class="railroad-button"
-                            disabled={!gameSession.canAct}
-                            onclick={() => gameSession.selectRailroad(railroadId)}
-                        >
-                            <RailroadBadge {railroadId} />
-                            <span>${state.railroad(railroadId).treasury}</span>
-                        </button>
-                    {/each}
-                </div>
-            {:else if gameSession.buildingRailroad && gameSession.firstLink}
-                <p class="prompt">
-                    {linkName(state.map, gameSession.firstLink)} chosen. Add a second segment (${DOUBLE_LINK_COST}
-                    in all) or build this one.
-                </p>
-                <div class="row">
-                    <button
-                        type="button"
-                        class="dark-button"
-                        disabled={!gameSession.canAct}
-                        onclick={() => gameSession.buildFirstLinkAlone()}
-                    >
-                        Build one segment · ${LINK_COST}
-                    </button>
-                </div>
-            {:else if gameSession.buildingRailroad}
-                <div class="lead">
-                    <BigShareCertificate
-                        railroadId={gameSession.buildingRailroad}
-                        label="Treasury"
-                        note="${state.railroad(gameSession.buildingRailroad).treasury}"
-                    />
-                    <div class="lead-text">
-                        <b class="title"
-                            >Build for {railroadDefinition(gameSession.buildingRailroad)
-                                .shortName}</b
-                        >
-                        <span class="sub"
-                            >Choose a lit {gameSession.westernTargets.length > 0
-                                ? 'segment or box'
-                                : 'segment'}
-                            {#each prices as price (price.label)}
-                                <span class="price">{price.label} <b>${price.cost}</b></span>
+    {#if gameSession.isViewingHistory}
+        <HistoryStep />
+    {:else if state.result}
+        <GameEndPanel />
+    {:else if machineState === MachineState.Bidding}
+        <AuctionPanel />
+    {:else if !gameSession.myStep}
+        <WaitingView />
+    {:else if machineState === MachineState.FreeBuild && state.freeBuild}
+        {@const railroadId = state.freeBuild.railroadId}
+        <ActionBand {railroadId}>
+            <b class="short">{railroadDefinition(railroadId).shortName}</b>
+            <span class="prompt">Lay the free first segment</span>
+        </ActionBand>
+        <div class="choices">
+            <span class="note">Choose a lit segment</span>
+        </div>
+    {:else if machineState === MachineState.ChoosingCard}
+        <ActionBand>
+            <span class="prompt">Play a card or draw.</span>
+        </ActionBand>
+        <div class="choices hand">
+            {#each gameSession.cardChoices as kind (kind)}
+                <button
+                    type="button"
+                    class="card-button"
+                    style:--card={CARD_LOOK[kind].fill}
+                    disabled={!gameSession.canAct}
+                    onclick={() => gameSession.playCard(kind)}
+                >
+                    <b>{CARD_LOOK[kind].short}</b>
+                    <i>{hand?.[kind]}</i>
+                    <span>{CARD_LOOK[kind].name}</span>
+                </button>
+            {/each}
+            {#if gameSession.mayDraw}
+                <button
+                    type="button"
+                    class="card-button draw"
+                    disabled={!gameSession.canAct}
+                    onclick={() => gameSession.drawCard()}
+                >
+                    <b>Draw</b>
+                    <span>{state.drawDeck.count()} left</span>
+                </button>
+            {/if}
+        </div>
+    {:else if machineState === MachineState.ChoosingGrowth}
+        <ActionBand>
+            <span class="prompt">Choose a city to grow.</span>
+        </ActionBand>
+        <div class="choices">
+            {#each growthChoices as choice (choice.cityId)}
+                <button
+                    type="button"
+                    class="city-button"
+                    disabled={!gameSession.canAct}
+                    onclick={() => gameSession.chooseGrowth(choice.cityId)}
+                >
+                    <b>{choice.name}</b>
+                    {#if choice.gains.length > 0}
+                        <small>
+                            {#each choice.gains as gain, index (gain.railroadId)}
+                                {#if index > 0}<span>·</span>{/if}
+                                <RailroadBadge railroadId={gain.railroadId} /> +${gain.gain}
                             {/each}
-                        </span>
-                    </div>
-                </div>
-            {/if}
-        {:else if machineState === MachineState.OfferingStock}
-            <p class="prompt">Choose a share to offer.</p>
-            {#if offers.treasury.length > 0}
-                <div class="row">
-                    {#each offers.treasury as offer (offer.railroadId)}
-                        <BigShareCertificate
-                            railroadId={offer.railroadId}
-                            choice={{
-                                label: `Offer a ${railroadDefinition(offer.railroadId).shortName} share`,
-                                note: `min $${offer.minimum}`,
-                                onchoose: () => gameSession.offerShare(offer.railroadId, false)
-                            }}
-                        />
-                    {/each}
-                </div>
-            {/if}
+                        </small>
+                    {/if}
+                </button>
+            {/each}
+        </div>
+    {:else if building}
+        {#if gameSession.delegating && gameSession.selectedRailroad && gameSession.delegateBuilders.length > 1}
+            <ActionBand railroadId={gameSession.selectedRailroad}>
+                <span class="prompt"
+                    >Who builds for {railroadDefinition(gameSession.selectedRailroad)
+                        .shortName}?</span
+                >
+            </ActionBand>
+            <div class="choices">
+                {#each gameSession.delegateBuilders as builderId (builderId)}
+                    {@const name = gameSession.getPlayerName(builderId)}
+                    <button
+                        type="button"
+                        class="seat-button"
+                        disabled={!gameSession.canAct}
+                        onclick={() => gameSession.delegateBuild(builderId)}
+                    >
+                        <span
+                            class="initial"
+                            aria-hidden="true"
+                            style:background={gameSession.colors.getPlayerUiColor(builderId)}
+                            style:color={gameSession.colors.getPlayerTextColorValue(builderId)}
+                            >{name.slice(0, 1)}</span
+                        >
+                        <span class="name">{name}</span>
+                    </button>
+                {/each}
+            </div>
+        {:else if gameSession.railroadChoices.length > 0}
+            <ActionBand>
+                <span class="prompt"
+                    >{gameSession.delegating
+                        ? 'Choose the railroad that builds.'
+                        : 'Choose which of your railroads builds.'}</span
+                >
+            </ActionBand>
+            <div class="choices">
+                {#each gameSession.railroadChoices as railroadId (railroadId)}
+                    <button
+                        type="button"
+                        class="railroad-fill railroad-button"
+                        style:--rr={RAILROAD_STYLE[railroadId].fill}
+                        style:--rr-ink={RAILROAD_STYLE[railroadId].text}
+                        disabled={!gameSession.canAct}
+                        onclick={() => gameSession.selectRailroad(railroadId)}
+                    >
+                        <b>{railroadDefinition(railroadId).shortName}</b>
+                        <span>Treasury ${state.railroad(railroadId).treasury}</span>
+                    </button>
+                {/each}
+            </div>
+        {:else if gameSession.buildingRailroad && gameSession.firstLink}
+            {@const railroadId = gameSession.buildingRailroad}
+            <ActionBand {railroadId}>
+                <b class="short">{railroadDefinition(railroadId).shortName}</b>
+                <span class="prompt"
+                    >{linkName(state.map, gameSession.firstLink)} chosen. Add a second segment (${DOUBLE_LINK_COST}
+                    in all) or build this one.</span
+                >
+                <button
+                    type="button"
+                    class="in-band"
+                    disabled={!gameSession.canAct}
+                    onclick={() => gameSession.buildFirstLinkAlone()}
+                >
+                    Build one segment · ${LINK_COST}
+                </button>
+            </ActionBand>
+        {:else if gameSession.buildingRailroad}
+            {@const railroadId = gameSession.buildingRailroad}
+            <ActionBand {railroadId}>
+                <b class="short">{railroadDefinition(railroadId).shortName}</b>
+                <span class="prompt">Build</span>
+                <span class="terms">treasury ${state.railroad(railroadId).treasury}</span>
+            </ActionBand>
+            <div class="choices">
+                <span class="note"
+                    >Choose a lit {gameSession.westernTargets.length > 0
+                        ? 'segment or box'
+                        : 'segment'}</span
+                >
+                {#each prices as price (price.label)}
+                    <span class="price">{price.label} <b>${price.cost}</b></span>
+                {/each}
+            </div>
+        {/if}
+    {:else if machineState === MachineState.OfferingStock}
+        <ActionBand>
+            <span class="prompt">Choose a share to offer.</span>
+        </ActionBand>
+        <div class="choices">
+            {#each offers.treasury as offer (offer.railroadId)}
+                {@render offerButton(offer, false)}
+            {/each}
             {#if offers.yours.length > 0}
-                <div class="row">
-                    <span class="group">Yours</span>
-                    {#each offers.yours as offer (offer.railroadId)}
-                        <BigShareCertificate
-                            railroadId={offer.railroadId}
-                            choice={{
-                                label: `Offer one of your ${railroadDefinition(offer.railroadId).shortName} shares`,
-                                note: `min $${offer.minimum}`,
-                                onchoose: () => gameSession.offerShare(offer.railroadId, true)
-                            }}
-                        />
-                    {/each}
-                </div>
+                <span class="group">Yours</span>
+                {#each offers.yours as offer (offer.railroadId)}
+                    {@render offerButton(offer, true)}
+                {/each}
             {/if}
-        {:else}
-            <WaitingView />
-        {/if}
-        {#if showInPlay}
-            {@render inPlay()}
-        {/if}
-    </div>
+        </div>
+    {:else}
+        <WaitingView />
+    {/if}
+    {#if showInPlay}
+        {@render inPlay()}
+    {/if}
 </div>
 
 <style>
@@ -258,73 +285,35 @@
     }
 
     .panel.banded {
+        min-height: 0;
         padding: 4px;
     }
 
-    .content {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-    }
-
-    /* Clear of the counter strip at the top right. */
-    .prompt,
-    .lead {
-        padding-right: 160px;
-    }
-
-    .prompt {
-        margin: 0;
-        font-family: 'Prairie Alegreya', Georgia, serif;
-        font-size: 18px;
-        font-weight: 700;
-    }
-
-    .lead {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-
-    .lead-text {
-        display: flex;
-        flex-direction: column;
-        line-height: 1.2;
-    }
-
-    .title {
-        font-family: 'Prairie Alegreya', Georgia, serif;
-        font-size: 20px;
-        font-weight: 700;
-    }
-
-    .sub {
+    .choices {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 4px 8px;
+        gap: 8px 10px;
+        padding: 8px 8px 5px;
+    }
+
+    .note {
+        color: var(--pr-ink-soft);
         font-size: 13.5px;
         font-style: italic;
     }
 
-    /* The card in play and the roll: a muted second line. */
+    /* The card in play and the roll: a muted line under the choices. */
     .in-play {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 4px 6px;
         margin: 0;
+        padding: 0 8px 4px;
         color: var(--pr-muted);
         font-size: 12.5px;
         font-style: italic;
-    }
-
-    .row,
-    .hand {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 10px;
     }
 
     .card-button {
@@ -373,54 +362,105 @@
         background: var(--pr-chit);
     }
 
+    /* Solid navy: the choice is a city on the map. */
     .city-button {
         display: inline-flex;
         flex-direction: column;
         align-items: flex-start;
         gap: 2px;
         min-height: 36px;
-        border: 2px solid var(--pr-lit);
+        border: 2px solid transparent;
         border-radius: 7px;
-        padding: 4px 10px;
-        background: var(--pr-lit-fill);
-        color: var(--pr-ink);
+        padding: 5px 12px;
+        background: var(--pr-lit);
+        color: var(--pr-on-lit);
+        font-weight: 700;
     }
 
     .city-button small {
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        color: var(--pr-ink-soft);
         font-weight: 500;
     }
 
-    .railroad-button,
+    /* Filled in the railroad's colour. */
+    .railroad-fill {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 8px;
+        min-height: 36px;
+        border: 2px solid transparent;
+        border-radius: 7px;
+        padding: 6px 14px;
+        background: var(--rr);
+        color: var(--rr-ink);
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .railroad-fill b {
+        font-family: 'Prairie Alegreya', Georgia, serif;
+        font-size: 17px;
+        letter-spacing: 0.04em;
+    }
+
+    .railroad-fill span {
+        font-size: 14px;
+    }
+
+    /* As large as the certificates it replaces. */
+    .railroad-fill.offer {
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        min-width: 72px;
+        min-height: 66px;
+    }
+
+    .railroad-fill.offer b {
+        font-size: 19px;
+    }
+
+    .railroad-fill.offer span {
+        font-size: 12.5px;
+    }
+
     .seat-button {
         display: inline-flex;
         align-items: center;
         gap: 6px;
         min-height: 36px;
-        border: 2px solid var(--pr-lit);
-        border-radius: 7px;
-        padding: 4px 10px;
-        background: var(--pr-lit-fill);
-        color: var(--pr-ink-soft);
+        border: 2px solid transparent;
+        border-radius: 18px;
+        padding: 3px 14px 3px 4px;
+        background: var(--pr-lit);
+        color: var(--pr-on-lit);
         font-weight: 700;
     }
 
-    .seat-button {
-        border: 2px solid var(--pr-slate);
-        background: var(--pr-chit);
-        color: var(--pr-ink);
+    .initial {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pr-ink) 45%, transparent);
+        font-family: 'Prairie Alegreya', Georgia, serif;
+        font-size: 13px;
     }
 
-    .dark-button {
+    /* The single button of a turn, in the band, outlined in the band's text colour. */
+    .in-band {
         min-height: 36px;
-        border: 2px solid var(--pr-lit);
+        border: 2px solid currentColor;
         border-radius: 18px;
         padding: 0 16px;
-        background: var(--pr-lit);
-        color: var(--pr-on-lit);
+        background: transparent;
+        color: inherit;
         font-weight: 700;
     }
 
@@ -454,16 +494,11 @@
     }
 
     .group {
-        margin-right: 4px;
         color: var(--pr-muted);
         font-size: 11px;
         font-weight: 700;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-    }
-
-    .dot {
-        color: var(--pr-muted);
     }
 
     @media (max-width: 639px) {
@@ -475,20 +510,12 @@
             padding: 4px;
         }
 
-        .prompt,
-        .lead {
-            padding-right: 0;
+        .choices {
+            gap: 6px 8px;
+            padding: 7px 4px 4px;
         }
 
-        .prompt {
-            font-size: 16px;
-        }
-
-        .title {
-            font-size: 16px;
-        }
-
-        .sub {
+        .note {
             font-size: 12.5px;
         }
 

@@ -783,7 +783,7 @@ test('10. Delegation', async ({ page }) => {
 
     await press(page, panel.locator('.railroad-button').filter({ hasText: delegation.tied }))
     await expect(panel).toContainText(`Who builds for ${delegation.tied}?`)
-    await expect(panel.locator('.seat-button')).toHaveText(delegation.builders)
+    await expect(panel.locator('.seat-button .name')).toHaveText(delegation.builders)
     await press(page, undo(page))
     await expect(panel.locator('.railroad-button')).toHaveCount(delegation.choices.length)
 
@@ -797,7 +797,8 @@ test('10. Delegation', async ({ page }) => {
         )
         .toBe(`DelegatedBuild,${delegation.builderId}`)
     // The builder sees the build targets.
-    await expect(panel).toContainText(`Build for ${delegation.tied}`)
+    await expect(panel.locator('.band .short')).toHaveText(delegation.tied)
+    await expect(panel.locator('.band .prompt')).toHaveText('Build')
 })
 
 test('11. Offer Stock, own card', async ({ page }) => {
@@ -1322,6 +1323,192 @@ test('21. Chat: message, composer, time and system text meet AA on the panel and
         await expect(rows.first()).toHaveCSS('background-color', colours.hoverFill)
     }
     await page.screenshot({ path: test.info().outputPath('chat.png') })
+})
+
+// The prompt as laid out: the band's fill and what it says, then each choice in the row below it,
+// with its fill, size and place. Colours are resolved by the browser, so a token reads as it draws.
+async function promptLayout(page: Page) {
+    return actionArea(page).evaluate((area) => {
+        const resolve = (colour: string) => {
+            const swatch = document.createElement('div')
+            swatch.style.backgroundColor = colour
+            area.append(swatch)
+            const value = getComputedStyle(swatch).backgroundColor
+            swatch.remove()
+            return value
+        }
+        const band = area.querySelector('.band')
+        const row = area.querySelector('.choices')
+        const rowBox = row?.getBoundingClientRect()
+        return {
+            slate: resolve('var(--pr-slate)'),
+            lit: resolve('var(--pr-lit)'),
+            railroads: Object.fromEntries(
+                ['CRIP', 'ATSF', 'KP', 'MKT', 'SLSF', 'MP'].map((id) => [
+                    id,
+                    resolve(`var(--pr-railroad-${id.toLowerCase()})`)
+                ])
+            ),
+            bands: area.querySelectorAll('.band').length,
+            fill: band ? getComputedStyle(band).backgroundColor : '',
+            short: band?.querySelector('.short')?.textContent?.trim() ?? '',
+            prompt: band?.querySelector('.prompt')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+            bandButtons: [...(band?.querySelectorAll('button') ?? [])].map(
+                (button) => button.textContent?.trim() ?? ''
+            ),
+            rows: area.querySelectorAll('.choices').length,
+            rowBelowBand:
+                !!band && !!rowBox && rowBox.top >= band.getBoundingClientRect().bottom - 1,
+            rowRight: rowBox?.right ?? NaN,
+            choices: [...(row?.querySelectorAll('button') ?? [])].map((button) => {
+                const box = button.getBoundingClientRect()
+                return {
+                    text: button.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+                    classes: button.className,
+                    fill: getComputedStyle(button).backgroundColor,
+                    left: box.left,
+                    right: box.right,
+                    width: box.width,
+                    height: box.height
+                }
+            })
+        }
+    })
+}
+
+test('Prompts: a card choice is a slate band and a row of the hand, Draw last but not pinned right', async ({
+    page
+}) => {
+    await openScenario(page, 'Choose a card')
+    const prompt = await promptLayout(page)
+    expect(prompt.bands).toBe(1)
+    expect(prompt.fill).toBe(prompt.slate)
+    expect(prompt.prompt).toBe('Play a card or draw.')
+    expect(prompt.rows).toBe(1)
+    expect(prompt.rowBelowBand).toBe(true)
+    const last = prompt.choices[prompt.choices.length - 1]
+    expect(last.classes).toContain('draw')
+    expect(prompt.choices.filter((choice) => choice.classes.includes('draw'))).toHaveLength(1)
+    // Right after the cards, with room left after it.
+    if (test.info().project.name === 'desktop') {
+        const before = prompt.choices[prompt.choices.length - 2]
+        expect(last.left - before.right).toBeLessThanOrEqual(12)
+        expect(prompt.rowRight - last.right).toBeGreaterThan(40)
+    }
+    for (const choice of prompt.choices) expect(choice.height).toBeGreaterThanOrEqual(50)
+})
+
+for (const scenario of ['Railroad choice', 'Delegation']) {
+    test(`Prompts: ${scenario} is a slate band and solid buttons in each railroad's colour`, async ({
+        page
+    }) => {
+        await openScenario(page, scenario)
+        const choices = await session(page, (s) => s.railroadChoices)
+        const prompt = await promptLayout(page)
+        expect(prompt.bands).toBe(1)
+        expect(prompt.fill).toBe(prompt.slate)
+        expect(prompt.prompt).toMatch(
+            /^Choose (the railroad that builds|which of your railroads builds)\.$/
+        )
+        expect(prompt.choices.map((choice) => choice.text.split(' ')[0])).toEqual(choices)
+        for (const [index, choice] of prompt.choices.entries()) {
+            expect(choice.fill).toBe(prompt.railroads[choices[index]])
+            expect(choice.text).toMatch(/Treasury \$\d+$/)
+            expect(choice.height).toBeGreaterThanOrEqual(36)
+        }
+    })
+}
+
+test('Prompts: a build is a band in the railroad’s colour, with its prices in the row', async ({
+    page
+}) => {
+    await openScenario(page, 'Build targets')
+    const railroadId = await session(page, (s) => s.buildingRailroad ?? '')
+    const prompt = await promptLayout(page)
+    expect(prompt.bands).toBe(1)
+    expect(prompt.fill).toBe(prompt.railroads[railroadId])
+    expect(prompt.short).toBe(railroadId)
+    expect(prompt.prompt).toBe('Build')
+    await expect(actionArea(page).locator('.band .terms')).toHaveText(/^treasury \$\d+$/)
+    await expect(actionArea(page).locator('.choices .note')).toHaveText(/^Choose a lit segment/)
+    await expect(actionArea(page).locator('.choices .price').first()).toBeVisible()
+})
+
+test('Prompts: a free first segment is a band in the railroad’s colour', async ({ page }) => {
+    await openScenario(page, 'Free first segment')
+    const railroadId = await session(page, (s) => s.gameState.freeBuild?.railroadId ?? '')
+    const prompt = await promptLayout(page)
+    expect(prompt.fill).toBe(prompt.railroads[railroadId])
+    expect(prompt.short).toBe(railroadId)
+})
+
+test('Prompts: a turn with a single button keeps it in the band', async ({ page }) => {
+    await openScenario(page, 'Double build')
+    const { railroadId, first } = await session(page, (s) => ({
+        railroadId: s.buildingRailroad ?? '',
+        first: s.gameState.doubleBuilds(s.buildingRailroad ?? s.buildRailroadOptions[0])[0][0]
+    }))
+    await press(page, map(page).locator(`[data-link="${first}"]`))
+    const prompt = await promptLayout(page)
+    expect(prompt.bands).toBe(1)
+    expect(prompt.fill).toBe(prompt.railroads[railroadId])
+    expect(prompt.bandButtons).toEqual(['Build one segment · $5'])
+    expect(prompt.rows).toBe(0)
+})
+
+test('Prompts: choosing who builds is a band in the railroad’s colour and a row of seats', async ({
+    page
+}) => {
+    await openScenario(page, 'Delegation')
+    const tied = await session(
+        page,
+        (s) =>
+            s.railroadChoices.find(
+                (railroadId) => s.gameState.controllers(railroadId).length > 1
+            ) ?? ''
+    )
+    await press(page, actionArea(page).locator('.railroad-button').filter({ hasText: tied }))
+    const prompt = await promptLayout(page)
+    expect(prompt.fill).toBe(prompt.railroads[tied])
+    expect(prompt.prompt).toBe(`Who builds for ${tied}?`)
+    expect(prompt.choices.length).toBeGreaterThan(1)
+    for (const choice of prompt.choices) {
+        expect(choice.classes).toContain('seat-button')
+        expect(choice.fill).toBe(prompt.lit)
+        expect(choice.height).toBeGreaterThanOrEqual(36)
+    }
+})
+
+test('Prompts: a city to grow is a slate band and solid city buttons', async ({ page }) => {
+    await openScenario(page, 'Growth fallback')
+    const prompt = await promptLayout(page)
+    expect(prompt.fill).toBe(prompt.slate)
+    expect(prompt.prompt).toBe('Choose a city to grow.')
+    expect(prompt.choices.length).toBeGreaterThan(0)
+    for (const choice of prompt.choices) {
+        expect(choice.fill).toBe(prompt.lit)
+        expect(choice.height).toBeGreaterThanOrEqual(36)
+    }
+})
+
+test('Prompts: a share to offer is a slate band and solid buttons in each railroad’s colour, as large as the certificates they replace', async ({
+    page
+}) => {
+    await openScenario(page, 'Offer stock own card')
+    const offers = await session(page, (s) => [
+        ...s.shareOffers.filter((offer) => !offer.ownShare).map((offer) => offer.railroadId),
+        ...s.shareOffers.filter((offer) => offer.ownShare).map((offer) => offer.railroadId)
+    ])
+    const prompt = await promptLayout(page)
+    expect(prompt.fill).toBe(prompt.slate)
+    expect(prompt.prompt).toBe('Choose a share to offer.')
+    expect(prompt.choices.map((choice) => choice.text.split(' ')[0])).toEqual(offers)
+    for (const [index, choice] of prompt.choices.entries()) {
+        expect(choice.fill).toBe(prompt.railroads[offers[index]])
+        // The certificate buttons were 70 by 65.
+        expect(choice.width).toBeGreaterThanOrEqual(70)
+        expect(choice.height).toBeGreaterThanOrEqual(65)
+    }
 })
 
 // The atlas paper of the panels: each card's edge, the fine rule just inside it, and the type

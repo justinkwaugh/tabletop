@@ -10,7 +10,8 @@ The visual contract this UI keeps, in the sections [`docs/ui-interaction-visual-
 - **Chat.** The Chat tab is the platform's `GameChat` on the parchment panel: messages, system messages and the composer in `--pr-ink`, times in `--pr-muted`, and a message under the pointer tinted `--pr-chat-hover`. Each of them meets AA (4.5:1) on the panel and on the tint.
 - **Ledgers under the map.** At every width the railroad ledgers are one table under the map, so the map has the whole game column and the sidebar holds only the tickets.
 - **Action area.** Exactly one of: the action panel for the acting player, the waiting view, the history description, or the game-end panel. A counter pill, "PD n of 8 · Deck n", is in every view, because both counts are public: at the right end of the band where the view has one, outlined in the band's text colour, and otherwise at the panel's top right.
-- **Save in flight.** While the session is busy saving an action (the platform's `busy`), the action area keeps the view of the seat whose step it is (`myStep`), but `canAct` is false: every panel button, the bid stepper and Pass, the certificates and the ledger rows on offer are disabled, drawn in the panel's colours (a `--pr-line` border, `--pr-pill` fill and `--pr-grid` text, with the default cursor), and the map lights no segment, box or city and takes no press. A press stages nothing, and Undo is disabled, in `--pr-table-ink-off`. Everything returns when the save lands.
+- **Prompts.** Every action prompt is one band and at most one row of choices under it. The band is slate (`--pr-slate`, text in `--pr-on-lit`) for a plain prompt ("Play a card or draw.", "Choose a city to grow.", "Choose the railroad that builds.", "Choose a share to offer."), and the railroad's colour, with its short name, while the player builds or chooses for one (the free first segment, "Build" with its treasury, "Who builds for KP?"). The row holds solid choices: the hand's card buttons with Draw last, railroads as buttons filled in their colour with their treasury, shares to offer the same with their minimum (as large as the certificates they replaced), cities and seats as solid navy buttons, and a build's note and prices. Draw, the one choice that plays no card, comes last but is not pinned to the right. A turn with a single button keeps it in the band ("Build one segment · $5").
+- **Save in flight.** While the session is busy saving an action (the platform's `busy`), the action area keeps the view of the seat whose step it is (`myStep`), but `canAct` is false: every panel button, the bid stepper and Pass and the ledger rows on offer are disabled, drawn in the panel's colours (a `--pr-line` border, `--pr-pill` fill and `--pr-grid` text, with the default cursor), and the map lights no segment, box or city and takes no press. A press stages nothing, and Undo is disabled, in `--pr-table-ink-off`. Everything returns when the save lands.
 - **The card in play.** While a played or drawn card resolves, the panel's second line names it: "[Name] played CT" (or "drew"), with the short name (CT, OS, PD).
 - **Hand.** On the acting player's card choice, the panel shows their personal cards as three buttons, CT, OS and PD, each with its count, plus a Draw button with the number of cards left. A kind with a count of 0 is not a button. Draw is not offered when the deck is empty.
 - **Growth result.** After every Construct Track card the same line shows the two dice, small, tens die first, and "[City] grew". Each railroad that gains income follows as a badge with "+$n". When the chart owes a choice, the panel says which cities have already grown, and the choice follows (see intents).
@@ -67,7 +68,7 @@ Below the `sm` breakpoint the table keeps the platform's default layout: the his
 - The game column, top to bottom: a compact turn header with Undo, the action panel, the map at a cover fit that pans, with double tap for full screen, and the ledger table, with short column names and without the full names and share dots.
 - The sidebar holds the Players / History / Chat tabs, with the tickets full width.
 
-Nothing inside the game column scrolls sideways at 390 px. In the panel, button rows wrap, and the four card buttons form a 2×2 grid. The certificates shrink (the building railroad's shows its treasury as a figure alone), the certificate leaves the auction row and the tokens sit two by two above the stepper. Every control the title draws is at least 34 px tall to tap: the panel's buttons and bid field, Undo, the ledgers' choices and the history's turn headings. The platform's own controls keep the platform's sizes, as they do in South African Railroads: the map's zoom and full-screen buttons (24 px), the sidebar tabs (32 px) and the history strip above the table (22 to 25 px). Map targets are drawn at the map's scale, which zoom and full screen enlarge, and each takes a press over an invisible area wider than it draws: everything within 24 map units of a lit segment's cube circle and of its line (stopping short of a city where other segments meet it, so neighbouring targets never overlap), within 24 map units of a growth city, and a 56 by 48 box around a Western Build box. Only the drawn target and its focus ring show. The city icons and names take no press, so they never cover a target (`mapTargets.spec.ts` checks the geometry on the map; scenarios 5 and 7 press beyond the drawn targets). Hover adds nothing, so every target is a tap target. The map is drawn as one surface at its displayed size (`renderAtViewScale`), never laid out and then scaled.
+Nothing inside the game column scrolls sideways at 390 px. In the panel, button rows wrap, and the four card buttons form a 2×2 grid. The certificate leaves the auction row and the tokens sit two by two above the stepper. Every control the title draws is at least 34 px tall to tap: the panel's buttons and bid field, Undo, the ledgers' choices and the history's turn headings. The platform's own controls keep the platform's sizes, as they do in South African Railroads: the map's zoom and full-screen buttons (24 px), the sidebar tabs (32 px) and the history strip above the table (22 to 25 px). Map targets are drawn at the map's scale, which zoom and full screen enlarge, and each takes a press over an invisible area wider than it draws: everything within 24 map units of a lit segment's cube circle and of its line (stopping short of a city where other segments meet it, so neighbouring targets never overlap), within 24 map units of a growth city, and a 56 by 48 box around a Western Build box. Only the drawn target and its focus ring show. The city icons and names take no press, so they never cover a target (`mapTargets.spec.ts` checks the geometry on the map; scenarios 5 and 7 press beyond the drawn targets). Hover adds nothing, so every target is a tap target. The map is drawn as one surface at its displayed size (`renderAtViewScale`), never laid out and then scaled.
 
 ## Animation
 
@@ -77,49 +78,49 @@ No animation in the pre-alpha. Nothing moves, fades, pulses or transitions: no t
 
 Every colour is a token declared in `src/app.css` under `:root`, which the build scopes to `[data-game-ui="prairie-railroads"]`. Components name tokens, never a raw colour. The colours are Preussische Ostbahn's.
 
-| Token                                            | Meaning                                                                                 |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| `--pr-table`                                     | The navy table behind everything                                                        |
-| `--pr-table-ink`                                 | Text and controls on the table: the turn header, tabs, history strip                    |
-| `--pr-table-ink-off`                             | A disabled control on the table                                                         |
-| `--pr-frame`                                     | A built segment's casing, railroad badge borders, Undo's hover                          |
-| `--pr-slate`                                     | The map's frame, Western Build boxes, the hubs' edge, and the cards' edge               |
-| `--pr-ink`                                       | Text and outlines on the cards and the map                                              |
-| `--pr-ink-soft`                                  | Secondary text                                                                          |
-| `--pr-muted`                                     | Labels, fine print                                                                      |
-| `--pr-line`                                      | Pill borders, dividers                                                                  |
-| `--pr-row-rule`                                  | The rules between ledger rows                                                           |
-| `--pr-rule`                                      | The fine rule inside a card's edge and under the ledgers' header                        |
-| `--pr-chat-hover`                                | A chat message under the pointer                                                        |
-| `--pr-card`                                      | Parchment: the panel, tickets, ledgers                                                  |
-| `--pr-pill`                                      | Counter and hand pills, the ledger header                                               |
-| `--pr-chit`                                      | Bid cards and stepper buttons                                                           |
-| `--pr-white`                                     | A lit segment's cube spot                                                               |
-| `--pr-lit`                                       | Anything selectable: the navy ring, the lifted bidder, chips, buttons                   |
-| `--pr-lit-fill`                                  | The pale fill inside the navy ring                                                      |
-| `--pr-on-lit`                                    | Text on the lit navy                                                                    |
-| `--pr-stamp`                                     | The ALL SOLD stamp                                                                      |
-| `--pr-ground-west`, `--pr-ground-east`           | The land's wash, shortgrass in the west to tallgrass in the east                        |
-| `--pr-ground-neighbours`                         | The neighbouring states and territories                                                 |
-| `--pr-ground-river`, `--pr-ground-lining`        | The rivers and their lining strokes                                                     |
-| `--pr-ground-hills`                              | The Flint Hills' hill strokes                                                           |
-| `--pr-ground-border`                             | The land's edge and the state lines                                                     |
-| `--pr-ground-state-ink`, `--pr-ground-river-ink` | The neighbours' names and the rivers' names                                             |
-| `--pr-land`                                      | A start city's cream inset                                                              |
-| `--pr-key`                                       | The symbol key's pill, edged in `--pr-ground-border`                                    |
-| `--pr-grid`                                      | Grid numbers and row letters                                                            |
-| `--pr-track`                                     | An unbuilt segment and its cube spot's edge                                             |
-| `--pr-spot`                                      | A cube spot and a place's paper centre                                                  |
-| `--pr-city-rim`                                  | A city's grey rim                                                                       |
-| `--pr-hub`                                       | A hub's hexagon                                                                         |
-| `--pr-start`                                     | A start city                                                                            |
-| `--pr-grown`                                     | A grown place's wheat fill                                                              |
-| `--pr-grown-ring`                                | A grown place's outer ring                                                              |
-| `--pr-card-ct`                                   | Construct Track cards                                                                   |
-| `--pr-card-os`                                   | Offer Stock cards                                                                       |
-| `--pr-card-pd`                                   | Pay Dividends cards                                                                     |
-| `--pr-on-railroad`                               | Text on a railroad's colour                                                             |
-| `--pr-railroad-<short>`                          | Each railroad's colour: CRIP black, ATSF blue, KP purple, MKT green, SLSF red, MP brown |
+| Token                                            | Meaning                                                                                      |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `--pr-table`                                     | The navy table behind everything                                                             |
+| `--pr-table-ink`                                 | Text and controls on the table: the turn header, tabs, history strip                         |
+| `--pr-table-ink-off`                             | A disabled control on the table                                                              |
+| `--pr-frame`                                     | A built segment's casing, railroad badge borders, Undo's hover                               |
+| `--pr-slate`                                     | The map's frame, Western Build boxes, the hubs' edge, the cards' edge, a plain prompt's band |
+| `--pr-ink`                                       | Text and outlines on the cards and the map                                                   |
+| `--pr-ink-soft`                                  | Secondary text                                                                               |
+| `--pr-muted`                                     | Labels, fine print                                                                           |
+| `--pr-line`                                      | Pill borders, dividers                                                                       |
+| `--pr-row-rule`                                  | The rules between ledger rows                                                                |
+| `--pr-rule`                                      | The fine rule inside a card's edge and under the ledgers' header                             |
+| `--pr-chat-hover`                                | A chat message under the pointer                                                             |
+| `--pr-card`                                      | Parchment: the panel, tickets, ledgers                                                       |
+| `--pr-pill`                                      | Counter and hand pills, the ledger header                                                    |
+| `--pr-chit`                                      | Bid cards and stepper buttons                                                                |
+| `--pr-white`                                     | A lit segment's cube spot                                                                    |
+| `--pr-lit`                                       | Anything selectable: the navy ring, the lifted bidder, chips, buttons                        |
+| `--pr-lit-fill`                                  | The pale fill inside the navy ring                                                           |
+| `--pr-on-lit`                                    | Text on the lit navy                                                                         |
+| `--pr-stamp`                                     | The ALL SOLD stamp                                                                           |
+| `--pr-ground-west`, `--pr-ground-east`           | The land's wash, shortgrass in the west to tallgrass in the east                             |
+| `--pr-ground-neighbours`                         | The neighbouring states and territories                                                      |
+| `--pr-ground-river`, `--pr-ground-lining`        | The rivers and their lining strokes                                                          |
+| `--pr-ground-hills`                              | The Flint Hills' hill strokes                                                                |
+| `--pr-ground-border`                             | The land's edge and the state lines                                                          |
+| `--pr-ground-state-ink`, `--pr-ground-river-ink` | The neighbours' names and the rivers' names                                                  |
+| `--pr-land`                                      | A start city's cream inset                                                                   |
+| `--pr-key`                                       | The symbol key's pill, edged in `--pr-ground-border`                                         |
+| `--pr-grid`                                      | Grid numbers and row letters                                                                 |
+| `--pr-track`                                     | An unbuilt segment and its cube spot's edge                                                  |
+| `--pr-spot`                                      | A cube spot and a place's paper centre                                                       |
+| `--pr-city-rim`                                  | A city's grey rim                                                                            |
+| `--pr-hub`                                       | A hub's hexagon                                                                              |
+| `--pr-start`                                     | A start city                                                                                 |
+| `--pr-grown`                                     | A grown place's wheat fill                                                                   |
+| `--pr-grown-ring`                                | A grown place's outer ring                                                                   |
+| `--pr-card-ct`                                   | Construct Track cards                                                                        |
+| `--pr-card-os`                                   | Offer Stock cards                                                                            |
+| `--pr-card-pd`                                   | Pay Dividends cards                                                                          |
+| `--pr-on-railroad`                               | Text on a railroad's colour                                                                  |
+| `--pr-railroad-<short>`                          | Each railroad's colour: CRIP black, ATSF blue, KP purple, MKT green, SLSF red, MP brown      |
 
 Seat colours come from the session's colour helpers (`gameSession.colors`) and the title's seat palette, so a viewer's preferred colour carries through. The seats are Preussische Ostbahn's: pink, grey, white, teal and light blue. The title opts out of the site's colour-blind palette, whose brown and dark grey would sit too close to the railroads; its seat palette is kept apart from every other colour instead (`palette.spec.ts`): a seat from every railroad, a railroad from every other and from the lit navy and the grown wheat by a CIE76 difference of 27 or more, seats from one another by 30, and a seat from the table's and the map's neutrals by 20; the ground's colours, drawn only under the map where no seat colour is drawn, are not among those neutrals. Against each ground (the west and east wash and the neighbours) the grown wheat keeps a CIE76 difference of 33.5 or more, the lit navy ring a contrast of 6.2:1 or more, and every railroad's chip a difference of 40 or more. The white seat is a paper colour, as in Preussische Ostbahn, so it is not held apart from the paper-light neutrals it sits among.
 
@@ -127,15 +128,15 @@ Seat colours come from the session's colour helpers (`gameSession.colors`) and t
 
 Each intent belongs to exactly one machine state and one player, the one who acts in it. Other viewers see the state in the waiting view without targets.
 
-1. **Bid in an auction** (Bidding). The bidder to act gets the stepper and Pass, and their bid card wears the navy ring. The railroad being auctioned keeps its tinted row in the ledgers. Nothing on the map is interactive.
+1. **Bid in an auction** (Bidding). The bidder to act gets the stepper and Pass, and their token wears the wheat ring. The railroad being auctioned keeps its tinted row in the ledgers. Nothing on the map is interactive.
 2. **Lay the free first segment** (FreeBuild). The listed open segments get the navy ring with its pale fill along them, a white cube spot and a navy "+$n" income chip, and become targets. A lone option is laid automatically, with no highlight.
-3. **Choose a card** (ChoosingCard). The hand's CT, OS and PD buttons with a count above 0, plus Draw when the deck has cards, get a navy border. The map has no targets.
-4. **Choose a growth city** (ChoosingGrowth). The cities the chart allows get a navy ring on the map and become targets. The panel offers the same cities as buttons, each listing the railroads that would gain ("MKT +$2 · SLSF +$1"). Tapping the ring or the button is the same choice.
-5. **Choose the building railroad** (ConstructingTrack, before a railroad is chosen). The railroads the player may choose get a ledger row in the navy ring and a panel button with their treasury. A lone own railroad that can build is chosen automatically, and nothing is highlighted.
-6. **Hand the build over** (ConstructingTrack, player controls no railroad that can build). Every railroad that can build is shown as in intent 5, even when only one can. After a railroad with tied controllers is chosen, the panel asks "Who builds for [railroad]?", with a button per controller.
-7. **Build track** (ConstructingTrack or DelegatedBuild, railroad chosen). Every buildable single segment gets the navy ring, the white cube spot and its "+$n" chip. A Western Build box the railroad may take gets a navy border and a cost chip ("$15"). A drawn Construct Track lights single segments only, with no box. The panel leads with the railroad's certificate and its treasury, then "Build for [railroad]" over "Choose a lit segment or box" and the price chips that apply.
-8. **Complete a double build** (same states, first segment chosen). The first segment's cube sits on it in the railroad's colour with a navy ring, on a dashed line. Only the segments that legally continue it stay lit. The Western Build box is unlit. The panel offers "Build one segment · $5". Tickets and ledgers show figures as if the first segment were built.
-9. **Choose a share to offer** (OfferingStock, before the offer). The railroads with an offerable treasury share get a ledger row in the navy ring and a panel certificate with "min $n". The player's own shares follow under "Yours". From a drawn card, only the railroads with the most unsold shares are offered, and "Yours" is absent.
+3. **Choose a card** (ChoosingCard). Under a slate band, the hand's CT, OS and PD buttons with a count above 0, plus Draw when the deck has cards, get a navy border. The map has no targets.
+4. **Choose a growth city** (ChoosingGrowth). The cities the chart allows get a navy ring on the map and become targets. The panel offers the same cities as solid navy buttons under a slate band, each listing the railroads that would gain ("MKT +$2 · SLSF +$1"). Tapping the ring or the button is the same choice.
+5. **Choose the building railroad** (ConstructingTrack, before a railroad is chosen). The railroads the player may choose get a ledger row in the navy ring and a panel button filled in their colour with their treasury, under a slate band. A lone own railroad that can build is chosen automatically, and nothing is highlighted.
+6. **Hand the build over** (ConstructingTrack, player controls no railroad that can build). Every railroad that can build is shown as in intent 5, even when only one can. After a railroad with tied controllers is chosen, the band takes the railroad's colour and asks "Who builds for [railroad]?", with a solid navy button per controller.
+7. **Build track** (ConstructingTrack or DelegatedBuild, railroad chosen). Every buildable single segment gets the navy ring, the white cube spot and its "+$n" chip. A Western Build box the railroad may take gets a navy border and a cost chip ("$15"). A drawn Construct Track lights single segments only, with no box. The band is the railroad's colour with its short name, "Build" and its treasury; the row holds "Choose a lit segment or box" and the price chips that apply.
+8. **Complete a double build** (same states, first segment chosen). The first segment's cube sits on it in the railroad's colour with a navy ring, on a dashed line. Only the segments that legally continue it stay lit. The Western Build box is unlit. The band offers "Build one segment · $5", the turn's single button. Tickets and ledgers show figures as if the first segment were built.
+9. **Choose a share to offer** (OfferingStock, before the offer). The railroads with an offerable treasury share get a ledger row in the navy ring and a panel button filled in their colour with "min $n", under a slate band. The player's own shares follow under "Yours". From a drawn card, only the railroads with the most unsold shares are offered, and "Yours" is absent.
 
 ## Coexistence and precedence
 
@@ -175,7 +176,7 @@ Each scenario names its starting state, input and expected result, and is automa
 8. **Drawn Construct Track.** As scenario 7 from a drawn card. Expected: single segments only, with no box and no second-segment stage.
 9. **Double in progress.** A first segment picked. Expected: pending cube with navy ring; only the segments that continue it lit; box unlit; "Build one segment · $5"; ATSF's income and dividend in the ledger, and Dana's next dividend, as if the first segment were built. Undo removes the first segment and restores scenario 7. Tapping the pending segment again also deselects it.
 10. **Delegation.** Tovah's only controlled railroad has $3. Expected: dashed ledgers and buttons for each railroad that can build, none for those under $5. Choosing MKT, held 1–1 by Rhys and Ann, asks "Who builds for MKT?" with both names. Undo steps back once per stage. Choosing a builder hands the turn to that builder, who sees intent 7.
-11. **Offer Stock, own card.** Rhys plays OS. Expected: a certificate for every railroad with a treasury share, each with its minimum; KP, MKT and SLSF under "Yours"; Undo takes back the card.
+11. **Offer Stock, own card.** Rhys plays OS. Expected: a button in its colour for every railroad with a treasury share, each with its minimum; KP, MKT and SLSF under "Yours"; Undo takes back the card.
 12. **Offer Stock, drawn card.** Expected: only the railroads tied for the most unsold shares, and no "Yours".
 13. **Offer Stock auction.** ATSF share, value $40, Rhys opened at $10, Ann to act. Expected: "high $10 Rhys" in the band (or "minimum bid $8" before any bid), Ann in the wheat ring, stepper at $11 capped at her cash. When the share is the offerer's own, bidding starts with the next seat and the terms add "offered by Rhys".
 14. **Waiting view.** Dana during Ann's fallback. Expected: "Ann drew [CT card, drawn]", the dice line, then "Ann is choosing a city to grow"; no targets anywhere for Dana.
