@@ -2,6 +2,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import {
     actionArea,
     chooseDecision,
+    contrastOf,
+    expectChatReadable,
+    expectReadable,
     failOnPageErrors,
     openChicagoTurn,
     openScenario,
@@ -38,61 +41,6 @@ function styleOf(target: Locator) {
             colour: style.color
         }
     })
-}
-
-// The ratio WCAG reads between two `rgb()` colours (the contrast of text on its fill).
-function contrastOf(text: string, fill: string): number {
-    const luminance = (colour: string) => {
-        const [r, g, b] = (colour.match(/[\d.]+/g) ?? []).slice(0, 3).map((part) => {
-            const c = Number(part) / 255
-            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-        })
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b
-    }
-    const [light, dark] = [luminance(text), luminance(fill)].sort((a, b) => b - a)
-    return (light + 0.05) / (dark + 0.05)
-}
-
-// Each piece of text under the roots, with its colour and the fill it is drawn on: the nearest
-// box, itself or an ancestor, with an opaque background.
-function textOnFills(roots: Locator) {
-    return roots.evaluateAll((all) =>
-        all.flatMap((root) =>
-            [root, ...root.querySelectorAll('*')].flatMap((element) => {
-                const own = [...element.childNodes].some(
-                    (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim()
-                )
-                // A disabled control's text is exempt, as WCAG has it.
-                if (!own || element.closest('svg, button:disabled')) return []
-                let box: Element | null = element
-                let fill = 'rgba(0, 0, 0, 0)'
-                while (box) {
-                    const background = getComputedStyle(box).backgroundColor
-                    if (!/rgba\(.*,\s*0\)$/.test(background)) {
-                        fill = background
-                        break
-                    }
-                    box = box.parentElement
-                }
-                return [
-                    {
-                        text: element.textContent?.trim() ?? '',
-                        colour: getComputedStyle(element).color,
-                        fill
-                    }
-                ]
-            })
-        )
-    )
-}
-
-async function expectReadable(roots: Locator) {
-    const found = await textOnFills(roots)
-    expect(found.length).toBeGreaterThan(0)
-    const poor = found
-        .filter((entry) => contrastOf(entry.colour, entry.fill) < 4.5)
-        .map((entry) => `${entry.text}: ${entry.colour} on ${entry.fill}`)
-    expect(poor).toEqual([])
 }
 
 function certificates(page: Page) {
@@ -347,6 +295,13 @@ test('auction bands, the stepper, Bid and Pass read at AA on their fills', async
         await openScenario(page, name)
         await expectReadable(actionArea(page))
     }
+})
+
+test('in the Chat tab a message, its time and the composer read at AA on the cream panel', async ({
+    page
+}) => {
+    await openScenario(page, 'Chicago and the wabash auction')
+    await expectChatReadable(page)
 })
 
 // The certificate drawn in the auction box, as the page reads it.

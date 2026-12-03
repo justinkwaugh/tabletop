@@ -327,3 +327,94 @@ export async function expectNoSidewaysScroll(page: Page) {
     })
     expect(widths).toEqual({ column: 0, columnInside: true, page: 0 })
 }
+
+// The ratio WCAG reads between two `rgb()` colours (the contrast of text on its fill).
+export function contrastOf(text: string, fill: string): number {
+    const luminance = (colour: string) => {
+        const [r, g, b] = (colour.match(/[\d.]+/g) ?? []).slice(0, 3).map((part) => {
+            const c = Number(part) / 255
+            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+        })
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const [light, dark] = [luminance(text), luminance(fill)].sort((a, b) => b - a)
+    return (light + 0.05) / (dark + 0.05)
+}
+
+// Each piece of text under the roots (a text field's typed value counts), with its colour and the
+// fill it is drawn on: the nearest box, itself or an ancestor, whose background is not
+// transparent. Colours are read back through a canvas as `rgb()`, whatever space a style declares
+// them in (the platform's classes declare `oklch()`).
+function textOnFills(roots: Locator) {
+    return roots.evaluateAll((all) => {
+        const canvas = document.createElement('canvas').getContext('2d', {
+            willReadFrequently: true
+        })
+        const pixel = (colour: string) => {
+            if (!canvas) return [0, 0, 0, 0]
+            canvas.clearRect(0, 0, 1, 1)
+            canvas.fillStyle = colour
+            canvas.fillRect(0, 0, 1, 1)
+            return [...canvas.getImageData(0, 0, 1, 1).data]
+        }
+        const rgb = (colour: string) => `rgb(${pixel(colour).slice(0, 3).join(', ')})`
+        return all.flatMap((root) =>
+            [root, ...root.querySelectorAll('*')].flatMap((element) => {
+                const typed = element instanceof HTMLTextAreaElement ? element.value.trim() : ''
+                const own =
+                    typed !== '' ||
+                    [...element.childNodes].some(
+                        (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim()
+                    )
+                // A disabled control's text is exempt, as WCAG has it.
+                if (!own || element.closest('svg, button:disabled')) return []
+                let box: Element | null = element
+                let fill = 'rgb(0, 0, 0)'
+                while (box) {
+                    const background = getComputedStyle(box).backgroundColor
+                    if (pixel(background)[3] !== 0) {
+                        fill = rgb(background)
+                        break
+                    }
+                    box = box.parentElement
+                }
+                return [
+                    {
+                        text: typed || (element.textContent?.trim() ?? ''),
+                        colour: rgb(getComputedStyle(element).color),
+                        fill
+                    }
+                ]
+            })
+        )
+    })
+}
+
+export async function expectReadable(roots: Locator) {
+    const found = await textOnFills(roots)
+    expect(found.length).toBeGreaterThan(0)
+    const poor = found
+        .filter((entry) => contrastOf(entry.colour, entry.fill) < 4.5)
+        .map((entry) => `${entry.text}: ${entry.colour} on ${entry.fill}`)
+    expect(poor).toEqual([])
+}
+
+// Posts a line in the Chat tab, then reads the message's time and text on its fill, at rest and
+// under the pointer, and the composer's text on its own fill: each at AA.
+export async function expectChatReadable(page: Page) {
+    await table(page).getByRole('tab', { name: 'Chat' }).click()
+    const composer = table(page).locator('textarea[name="message"]')
+    await expect(composer).toBeEnabled()
+    await composer.fill('All aboard at Fort Wayne')
+    await composer.press('Enter')
+    const message = table(page).locator('.group', { hasText: 'All aboard at Fort Wayne' })
+    await expect(message).toBeVisible()
+    const lines = message.locator('p')
+    await expect(lines).toHaveCount(2)
+    await expectReadable(message)
+    await message.hover()
+    await expectReadable(message)
+
+    await composer.fill('Next stop Chicago')
+    await expectReadable(composer)
+}

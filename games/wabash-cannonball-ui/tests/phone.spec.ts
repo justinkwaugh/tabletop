@@ -3,6 +3,7 @@ import {
     actionArea,
     createGame,
     decisionButton,
+    expectChatReadable,
     expectMapAtRest,
     expectMapStill,
     expectNoSidewaysScroll,
@@ -132,6 +133,13 @@ test('opens on the game column with the sidebar a swipe away, nothing scrolling 
     await expect(table(page).getByRole('tab', { name: 'Players' })).not.toBeInViewport()
     await expect(actionArea(page)).toBeInViewport()
     await expect(table(page).locator('.board-frame')).toBeInViewport()
+})
+
+test('in the Chat tab at 390 px a message, its time and the composer read at AA on the cream panel', async ({
+    page
+}) => {
+    await openScenario(page, 'Chicago and the wabash auction')
+    await expectChatReadable(page)
 })
 
 test('the map is drawn as one surface at its displayed size', async ({ page }) => {

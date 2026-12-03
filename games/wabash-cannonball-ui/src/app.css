@@ -55,6 +55,8 @@
     --wc-rule: #2f5d46;
     --wc-panel: #f4ecd6;
     --wc-pill: #ebe2c6;
+    /* A chat message under the pointer: a tint light enough that muted text keeps AA on it. */
+    --wc-hover-tint: #f0e8d1;
     --wc-board-frame: #e9dfc2;
     --wc-disabled: #9aa3ab;
     --wc-disabled-fill: #f2f4f5;

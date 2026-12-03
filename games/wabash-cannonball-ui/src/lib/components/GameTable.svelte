@@ -177,6 +177,9 @@
                 {#snippet chat()}
                     <GameChat
                         timeColor="text-[var(--wc-muted)]"
+                        messageTextColor="text-[var(--wc-ink)]"
+                        composerTextColor="text-[var(--wc-ink)]"
+                        messageHoverColor="hover:bg-[var(--wc-hover-tint)]"
                         bgColor="bg-[var(--wc-panel)]"
                         inputBgColor="bg-[var(--wc-panel)]"
                         inputBorderColor="border-[var(--wc-line)]"
