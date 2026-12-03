@@ -35,7 +35,7 @@ function mountainHex(): HexId {
 }
 
 describe('the board look', () => {
-    it('picks one option for each of the thirteen questions, the atlas ground by default', () => {
+    it('picks one option for each of the thirteen questions, the classic ground by default', () => {
         expect(BOARD_LOOK).toEqual({
             palette: 'mist',
             startMark: 'band',
@@ -49,7 +49,7 @@ describe('the board look', () => {
             cityCentre: 'cream-inset',
             mapFrame: 'sea-line',
             journeyStart: 'ring-only',
-            ground: 'atlas'
+            ground: 'classic'
         })
     })
 
@@ -157,8 +157,9 @@ describe('hex paint', () => {
         }
     })
 
-    it('starts every account on the ground its preference defaults to, the atlas', () => {
+    it('starts every account on the ground its preference defaults to, the classic ground', () => {
         expect(BOARD_LOOK.ground).toBe(DEFAULT_BOARD_LOOK)
+        expect(BOARD_LOOK.ground).toBe('classic')
         expect(LOOK_OPTIONS.ground).toEqual(['atlas', 'classic'])
     })
 

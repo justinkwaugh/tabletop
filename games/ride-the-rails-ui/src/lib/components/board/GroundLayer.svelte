@@ -9,6 +9,7 @@
         BOARD_LOOK,
         CITY_CENTRE_INSET,
         hexPaint,
+        takesTerrain,
         type HexPaint
     } from '$lib/utils/boardLook.js'
     import { MOUNTAIN_PEAK } from '$lib/utils/cityMarks.js'
@@ -111,6 +112,10 @@
         opacity: 1
     })
     const veilEdge = (): Edge => ATLAS.veil.edge
+    // While the map's ground loads, each plain and mountain is drawn in the plains' cream on the
+    // atlas grid, so the board is never without its hexes; it takes its terrain once the ground lands.
+    const loadingPaint = (hex: GroundHex): HexPaint =>
+        takesTerrain(hex.hexId) ? atlasPaint(hex.hexId, 'var(--rtr-plain)') : hex.paint
 </script>
 
 {#snippet land(paintOf: (hex: GroundHex) => HexPaint)}
@@ -121,6 +126,7 @@
             fill={paint.fill}
             stroke={paint.edge}
             stroke-width={paint.edgeWidth}
+            data-land-hex={hex.hexId}
         ></polygon>
     {/each}
     {#each PATCHES as hex (hex.hexId)}
@@ -131,6 +137,7 @@
             stroke={paint.edge}
             stroke-width={paint.edgeWidth}
             stroke-linejoin="round"
+            data-land-hex={hex.hexId}
         ></polygon>
     {/each}
     {#each CITY_CENTRES as city (city.key)}
@@ -140,6 +147,16 @@
 {/snippet}
 
 {#snippet marks(alpsEdge: (hex: GroundHex) => Edge, hachure: string)}
+    {#if hachure}
+        <path
+            d={hachure}
+            fill="none"
+            stroke="var(--rtr-hill-ink)"
+            stroke-width={ATLAS.hachureWidth}
+            stroke-linecap="round"
+            data-hachure
+        ></path>
+    {/if}
     {#if ALPS_HATCH_PATH}
         <path
             d={ALPS_HATCH_PATH}
@@ -159,16 +176,6 @@
                 stroke-linejoin="round"
             ></polygon>
         {/each}
-    {/if}
-    {#if hachure}
-        <path
-            d={hachure}
-            fill="none"
-            stroke="var(--rtr-hill-ink)"
-            stroke-width={ATLAS.hachureWidth}
-            stroke-linecap="round"
-            data-hachure
-        ></path>
     {/if}
     {#each MOUNTAINS as hex (hex.hexId)}
         <path
@@ -221,26 +228,30 @@
 
 <!-- Art plan, The terrain atlas: the water and its lining, the coast's dark line and the land's
      border under the hexes; each plain and mountain the colour of the real terrain at its place, a
-     mountain veiled and hachured. -->
-{#snippet atlasLand(ground: GroundData)}
-    <path d={ground.water} fill="var(--rtr-water)" fill-rule="evenodd" data-water></path>
-    {#each ground.lining as lining, ring (ring)}
+     mountain veiled and hachured. Until the map's ground has loaded (`ground` undefined), the
+     land's border, the hexes in the plains' cream, their veils and their marks are drawn at once,
+     so the board never shows without its hexes. -->
+{#snippet atlasLand(ground: GroundData | undefined)}
+    {#if ground}
+        <path d={ground.water} fill="var(--rtr-water)" fill-rule="evenodd" data-water></path>
+        {#each ground.lining as lining, ring (ring)}
+            <path
+                d={lining}
+                fill="none"
+                stroke="var(--rtr-lining)"
+                stroke-width={ATLAS.lining[ring].width}
+                stroke-opacity={ATLAS.lining[ring].opacity}
+                data-lining={ring}
+            ></path>
+        {/each}
         <path
-            d={lining}
+            d={ground.shoreline}
             fill="none"
-            stroke="var(--rtr-lining)"
-            stroke-width={ATLAS.lining[ring].width}
-            stroke-opacity={ATLAS.lining[ring].opacity}
-            data-lining={ring}
+            stroke="var(--rtr-land-border)"
+            stroke-width={ATLAS.shorelineWidth}
+            data-shoreline
         ></path>
-    {/each}
-    <path
-        d={ground.shoreline}
-        fill="none"
-        stroke="var(--rtr-land-border)"
-        stroke-width={ATLAS.shorelineWidth}
-        data-shoreline
-    ></path>
+    {/if}
     <path
         d={board.landPath}
         fill="none"
@@ -249,7 +260,9 @@
         stroke-linejoin="round"
         data-land-border
     ></path>
-    {@render land((hex) => atlasPaint(hex.hexId, ground.terrain[hex.hexId]))}
+    {@render land((hex) =>
+        ground ? atlasPaint(hex.hexId, ground.terrain[hex.hexId]) : loadingPaint(hex)
+    )}
     {#each MOUNTAINS as hex (hex.hexId)}
         <polygon
             points={hex.points}
@@ -262,34 +275,38 @@
             data-mountain-veil
         ></polygon>
     {/each}
-    {@render marks(veilEdge, ground.hachure)}
-    <!-- Contract, Map: the seas' and neighbours' names, seen and never read out, below the scrim so a
-         pick dims them with the land. -->
-    <g class="atlas-names" aria-hidden="true" pointer-events="none">
-        {#each ground.names as name, index (index)}
-            {@const text = atlasNameText(name)}
-            <text
-                class="rtr-serif"
-                x={name.x}
-                y={text.y}
-                font-size={name.size}
-                font-style={text.fontStyle}
-                letter-spacing={text.letterSpacing}
-                text-anchor="middle"
-                fill={text.fill}
-                transform={text.transform}
-                data-atlas-name={name.kind}>{name.text}</text
-            >
-        {/each}
-    </g>
+    {@render marks(veilEdge, ground?.hachure ?? '')}
+    {#if ground}
+        <!-- Contract, Map: the seas' and neighbours' names, seen and never read out, below the
+             scrim so a pick dims them with the land. -->
+        <g class="atlas-names" aria-hidden="true" pointer-events="none">
+            {#each ground.names as name, index (index)}
+                {@const text = atlasNameText(name)}
+                <text
+                    class="rtr-serif"
+                    x={name.x}
+                    y={text.y}
+                    font-size={name.size}
+                    font-style={text.fontStyle}
+                    letter-spacing={text.letterSpacing}
+                    text-anchor="middle"
+                    fill={text.fill}
+                    transform={text.transform}
+                    data-atlas-name={name.kind}>{name.text}</text
+                >
+            {/each}
+        </g>
+    {/if}
 {/snippet}
 
 <g class="ground" data-board-look={gameSession.boardLook}>
     {#if atlas}
         <rect {x} {y} {width} {height} rx={SEA_RADIUS} fill="var(--rtr-parchment)" data-parchment
         ></rect>
-        {#await atlasGround then ground}
-            {#if ground}{@render atlasLand(ground)}{/if}
+        {#await atlasGround}
+            {@render atlasLand(undefined)}
+        {:then ground}
+            {@render atlasLand(ground)}
         {/await}
         <rect
             x={x + ATLAS.frame.width / 2}

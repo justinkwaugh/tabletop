@@ -10,9 +10,9 @@ import {
     tabTo
 } from './helpers.js'
 
-// Art plan, The terrain atlas: every map's ground is the atlas by default, drawn from paths made
-// ahead of time; the player's board-look button switches to the classic sea and back, saves the
-// choice to their account, and keeps it across a reload. At the desktop (1440 × 900) and phone
+// Art plan, The terrain atlas: every map's ground opens on the classic sea by default; the player's
+// board-look button switches it to the atlas, drawn from paths made ahead of time, and back, saves
+// the choice to their account, and keeps it across a reload. At the desktop (1440 × 900) and phone
 // (390 × 844) sizes.
 collectPageErrors()
 
@@ -147,8 +147,8 @@ for (const { map, scenario } of MAPS) {
         page
     }) => {
         await openScenario(page, scenario)
+        await chooseBoardLook(page, 'atlas')
         const ground = board(page).locator('g.ground')
-        await expect(ground).toHaveAttribute('data-board-look', 'atlas')
         await expect(ground.locator('[data-water]')).toHaveCount(1)
         await expect(ground.locator('[data-lining]')).toHaveCount(3)
         await expect(ground.locator('[data-shoreline]')).toHaveCount(1)
@@ -181,17 +181,15 @@ for (const { map, scenario } of MAPS) {
     })
 }
 
-test('The board-look button switches the board to the classic sea and back, at once', async ({
+test('A fresh board opens on the classic sea, and its button switches to the atlas and back, at once', async ({
     page
 }) => {
     await openScenario(page, 'Last journey')
+    expect(await savedBoardLook(page)).toBeUndefined()
     const button = boardLookButton(page)
     const ground = board(page).locator('g.ground')
-    await expect(button).toHaveAccessibleName('Board look: atlas')
-    await expect(ground.locator('[data-water]')).toHaveCount(1)
-
-    await chooseBoardLook(page, 'classic')
     await expect(button).toHaveAccessibleName('Board look: classic')
+    await expect(ground).toHaveAttribute('data-board-look', 'classic')
     await expect(ground.locator('[data-sea-hatch]')).toHaveCount(1)
     await expect(ground.locator('[data-frame]')).toHaveCount(1)
     await expect(ground.locator('[data-water]')).toHaveCount(0)
@@ -202,6 +200,51 @@ test('The board-look button switches the board to the classic sea and back, at o
     await expect(ground.locator('[data-sea-hatch]')).toHaveCount(0)
     await expect(ground.locator('[data-water]')).toHaveCount(1)
     await shoot(page, 'atlas')
+
+    await chooseBoardLook(page, 'classic')
+    await expect(ground.locator('[data-sea-hatch]')).toHaveCount(1)
+    await expect(ground.locator('[data-water]')).toHaveCount(0)
+})
+
+test('While the map’s atlas ground loads, every land hex is drawn in the plain land fill, and takes its terrain once it lands', async ({
+    page
+}) => {
+    await openScenario(page, 'Australia perth chain')
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    let requests = 0
+    await page.route('**/ground/data/australia.*', async (route) => {
+        requests++
+        await held
+        await route.continue()
+    })
+    const ground = board(page).locator('g.ground')
+    const hexCount = await page.evaluate(() => window.rtrSession.boardFrame.map.hexes.length)
+    const plainHex = await page.evaluate(
+        () => window.rtrSession.boardFrame.map.hexes.find((hex) => hex.terrain === 'plain')?.id
+    )
+    expect(plainHex).toBeDefined()
+
+    await chooseBoardLook(page, 'atlas')
+    await expect.poll(() => requests).toBeGreaterThan(0)
+    await expect(ground.locator('[data-water]')).toHaveCount(0)
+    await expect(ground.locator('[data-land-hex]')).toHaveCount(hexCount)
+    await expect(ground.locator(`[data-land-hex="${plainHex}"]`)).toHaveAttribute(
+        'fill',
+        'var(--rtr-plain)'
+    )
+    await expect(ground.locator('[data-mountain-veil]').first()).toBeAttached()
+    await expect(ground.locator('[data-alps-hatch]')).toHaveCount(1)
+    await expect(ground.locator('[data-buffer-stop]').first()).toBeAttached()
+    await expect(board(page).locator('[data-map-title]')).toHaveCount(1)
+
+    release()
+    await expect(ground.locator('[data-water]')).toHaveCount(1)
+    await expect(ground.locator('[data-land-hex]')).toHaveCount(hexCount)
+    await expect(ground.locator(`[data-land-hex="${plainHex}"]`)).not.toHaveAttribute(
+        'fill',
+        'var(--rtr-plain)'
+    )
 })
 
 /** The board look the harness's preference store holds for the signed-in developer, if any. */
@@ -219,17 +262,17 @@ test('The board look is saved to the player’s preferences and kept across a re
 }) => {
     await openScenario(page, 'Last journey')
     expect(await savedBoardLook(page)).toBeUndefined()
-    await chooseBoardLook(page, 'classic')
-    await expect.poll(() => savedBoardLook(page)).toBe('classic')
-
-    await openScenario(page, 'Last journey')
-    await expect(boardLookButton(page)).toHaveAccessibleName('Board look: classic')
-    await expect(board(page).locator('g.ground')).toHaveAttribute('data-board-look', 'classic')
-
     await chooseBoardLook(page, 'atlas')
     await expect.poll(() => savedBoardLook(page)).toBe('atlas')
+
     await openScenario(page, 'Last journey')
+    await expect(boardLookButton(page)).toHaveAccessibleName('Board look: atlas')
     await expect(board(page).locator('g.ground')).toHaveAttribute('data-board-look', 'atlas')
+
+    await chooseBoardLook(page, 'classic')
+    await expect.poll(() => savedBoardLook(page)).toBe('classic')
+    await openScenario(page, 'Last journey')
+    await expect(board(page).locator('g.ground')).toHaveAttribute('data-board-look', 'classic')
 })
 
 test('The board-look button is reached and pressed by keyboard, in full screen too', async ({
@@ -243,9 +286,9 @@ test('The board-look button is reached and pressed by keyboard, in full screen t
     const button = boardLookButton(page)
     expect(await tabTo(page, button, 80)).toBe(true)
     await page.keyboard.press('Enter')
-    await expect(board(page).locator('g.ground')).toHaveAttribute('data-board-look', 'classic')
-    await page.keyboard.press('Space')
     await expect(board(page).locator('g.ground')).toHaveAttribute('data-board-look', 'atlas')
+    await page.keyboard.press('Space')
+    await expect(board(page).locator('g.ground')).toHaveAttribute('data-board-look', 'classic')
 
     await page.getByRole('button', { name: 'Enter full screen' }).click()
     const dialog = page.getByRole('dialog', { name: 'Full screen view' })
@@ -255,7 +298,7 @@ test('The board-look button is reached and pressed by keyboard, in full screen t
     await expect(inDialog).toBeVisible()
     await inDialog.focus()
     await page.keyboard.press('Enter')
-    await expect(board(page).locator('g.ground')).toHaveAttribute('data-board-look', 'classic')
+    await expect(board(page).locator('g.ground')).toHaveAttribute('data-board-look', 'atlas')
 })
 
 test('On a phone the board-look button stands beside the zoom bar, and a tap switches the look', async ({
@@ -272,5 +315,5 @@ test('On a phone the board-look button stands beside the zoom bar, and a tap swi
     expect(buttonBox.x - (barBox.x + barBox.width)).toBeLessThan(8)
     expect(buttonBox.y).toBeCloseTo(barBox.y, 0)
     await button.tap()
-    await expect(board(page).locator('g.ground')).toHaveAttribute('data-board-look', 'classic')
+    await expect(board(page).locator('g.ground')).toHaveAttribute('data-board-look', 'atlas')
 })

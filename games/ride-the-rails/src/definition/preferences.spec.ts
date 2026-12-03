@@ -23,15 +23,15 @@ describe('RideTheRailsPreferences', () => {
         expect(preferences.Check({ boardLook: 'atlas', zoom: 2 })).toBe(false)
     })
 
-    it('defaults every account to the atlas look, at schema version 1, with no family', () => {
-        expect(DEFAULT_BOARD_LOOK).toBe('atlas')
+    it('defaults every account to the classic look, at schema version 1, with no family', () => {
+        expect(DEFAULT_BOARD_LOOK).toBe('classic')
         expect(RideTheRailsPreferenceDefinition.title).toMatchObject({
             defaults: { boardLook: DEFAULT_BOARD_LOOK },
             version: 1
         })
         expect(RideTheRailsPreferenceDefinition).not.toHaveProperty('family')
         expect(resolvePreferences(RideTheRailsPreferenceDefinition, { title: UNSAVED })).toEqual({
-            boardLook: 'atlas'
+            boardLook: 'classic'
         })
     })
 

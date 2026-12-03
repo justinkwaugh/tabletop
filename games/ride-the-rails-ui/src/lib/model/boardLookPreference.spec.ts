@@ -10,20 +10,20 @@ afterEach(() => {
 })
 
 describe('the board look, a preference of the player’s own', () => {
-    it('starts on the atlas, and each toggle switches between atlas and classic and saves it', async () => {
+    it('starts on classic, and each toggle switches between atlas and classic and saves it', async () => {
         const session = await openSessionOn(buildState({ phase: PhaseName.Build }))
         const save = vi.spyOn(session.preferences, 'set')
-        expect(session.boardLook).toBe('atlas')
-
-        session.toggleBoardLook()
-        flushSync()
         expect(session.boardLook).toBe('classic')
-        expect(save).toHaveBeenLastCalledWith({ boardLook: 'classic' })
 
         session.toggleBoardLook()
         flushSync()
         expect(session.boardLook).toBe('atlas')
         expect(save).toHaveBeenLastCalledWith({ boardLook: 'atlas' })
+
+        session.toggleBoardLook()
+        flushSync()
+        expect(session.boardLook).toBe('classic')
+        expect(save).toHaveBeenLastCalledWith({ boardLook: 'classic' })
     })
 
     it('changes nothing in the game: no action is sent and the state stays as it was', async () => {

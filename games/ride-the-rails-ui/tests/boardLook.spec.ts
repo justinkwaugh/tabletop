@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import {
     board,
-    chooseBoardLook,
     collectPageErrors,
     litHexAt,
     litHexes,
@@ -76,8 +75,6 @@ for (const theme of ['dark', 'light'] as const) {
     }) => {
         await openScenario(page, 'Last journey')
         await useSiteTheme(page, theme)
-        // The classic ground, as the board was before the atlas: the player's other board look.
-        await chooseBoardLook(page, 'classic')
 
         await expect(page.locator('[data-rtr-table]')).toHaveAttribute('data-rtr-palette', 'mist')
         expect(await computed(page, '[data-rtr-table]', 'backgroundColor')).toBe(MIST.table)
