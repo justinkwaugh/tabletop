@@ -105,7 +105,11 @@ class Authorization extends HarnessAuthorizationService {
 }
 
 // An Administrator acting in a game they do not play acts for its single active Player.
-export function hostedSession(host: NoteHost, viewer: { playerId: string } | 'admin') {
+export function hostedSession(
+    host: NoteHost,
+    viewer: { playerId: string } | 'admin',
+    sessionClass?: Parameters<typeof openNoteSession>[0]['sessionClass']
+) {
     return openNoteSession({
         game: host.game,
         state: host.state,
@@ -114,6 +118,7 @@ export function hostedSession(host: NoteHost, viewer: { playerId: string } | 'ad
         authorization:
             viewer === 'admin'
                 ? new Authorization('admin', true)
-                : new Authorization(viewer.playerId, false)
+                : new Authorization(viewer.playerId, false),
+        sessionClass
     })
 }

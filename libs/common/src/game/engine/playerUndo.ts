@@ -150,6 +150,20 @@ export function startsInstructedTurn(
     return false
 }
 
+/** Whether one of the Player's own moves starts at `position`: a User Action, or an instructed turn. */
+export function startsUndoableMove(
+    actions: readonly UndoAction[],
+    position: number,
+    playerId: string
+): boolean {
+    const action = actions[position]
+    const ownUserAction =
+        action?.source === ActionSource.User &&
+        action.playerId === playerId &&
+        !isStandingDeclaration(actions, position)
+    return ownUserAction || startsInstructedTurn(actions, position, playerId)
+}
+
 export function playerUndoReach(
     actions: readonly UndoAction[],
     playerId: string

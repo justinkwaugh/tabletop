@@ -37,7 +37,8 @@ export function openNoteSession({
     actions,
     historyComplete = true,
     api = new DummyRemoteApiService(),
-    authorization = new HarnessAuthorizationService()
+    authorization = new HarnessAuthorizationService(),
+    sessionClass = GameSession
 }: {
     game: Game
     state: NoteGameState
@@ -45,6 +46,7 @@ export function openNoteSession({
     historyComplete?: boolean
     api?: RemoteApiService
     authorization?: HarnessAuthorizationService
+    sessionClass?: typeof GameSession<NoteGameState, HydratedNoteGameState>
 }): { session: GameSession<NoteGameState, HydratedNoteGameState>; dispose(): void } {
     const library = new HarnessLibraryService({
         info: { ...noteGameInfo, thumbnailUrl: '' },
@@ -58,7 +60,7 @@ export function openNoteSession({
         chatService,
         gameId: game.id
     })
-    const session = new GameSession<NoteGameState, HydratedNoteGameState>({
+    const session = new sessionClass({
         gameService,
         chatService,
         notificationService: new DummyNotificationService(),

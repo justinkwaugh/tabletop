@@ -2,6 +2,8 @@ import {
     ActionSource,
     isCallGameAction,
     isCascadedSystemAction,
+    startsInstructedTurn,
+    startsUndoableMove,
     type GameAction
 } from '@tabletop/common'
 import {
@@ -18,16 +20,22 @@ import {
     isRunInstructionAction
 } from '@tabletop/18xx'
 
+function isUnshownDeclaration(action: GameAction): boolean {
+    return (
+        isStockInstructionAction(action) ||
+        isRunInstructionAction(action) ||
+        isSetPrivatePowerRequest(action) ||
+        isDropPrivatePowerRequest(action)
+    )
+}
+
 export function isHistoryBookkeeping(action: GameAction): boolean {
     return (
         isFinishTrack(action) ||
         isFinishStations(action) ||
         isFinishOperatingTurn(action) ||
         (isFinishStockTurn(action) && action.metadata?.passed === false) ||
-        isStockInstructionAction(action) ||
-        isRunInstructionAction(action) ||
-        isSetPrivatePowerRequest(action) ||
-        isDropPrivatePowerRequest(action)
+        isUnshownDeclaration(action)
     )
 }
 
@@ -51,4 +59,19 @@ export function shouldContinueHistoryStep(action: GameAction, next?: GameAction)
     if (next && isFloatCompany(action))
         return next.source === ActionSource.System && !isFinishStockTurn(next)
     return isHistoryBookkeeping(action) || isGeneratedConsequence(action)
+}
+
+/**
+ * Whether stepping stops before the viewer's move at `position` though it would skip on. It never
+ * does so only because of a declaration history does not show, which the stop would give away.
+ */
+export function stopsBeforeOwnMove(
+    actions: readonly GameAction[],
+    position: number,
+    playerId: string
+): boolean {
+    if (startsInstructedTurn(actions, position, playerId)) return true
+    if (!startsUndoableMove(actions, position, playerId)) return false
+    const shown = actions.slice(0, position).findLast((action) => !isUnshownDeclaration(action))
+    return shown !== undefined && shouldContinueHistoryStep(shown, actions[position])
 }

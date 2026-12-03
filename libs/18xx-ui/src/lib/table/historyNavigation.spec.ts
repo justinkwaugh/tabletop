@@ -1,7 +1,11 @@
-import { expect, it } from 'vitest'
-import { ActionSource, CALL_GAME_ACTION_TYPE } from '@tabletop/common'
+import { describe, expect, it } from 'vitest'
+import { ActionSource, CALL_GAME_ACTION_TYPE, type GameAction } from '@tabletop/common'
 import type { FinishStockTurn, FinishOperatingTurn, SetStockInstruction } from '@tabletop/18xx'
-import { isHistoryBookkeeping, shouldContinueHistoryStep } from './historyNavigation.js'
+import {
+    isHistoryBookkeeping,
+    shouldContinueHistoryStep,
+    stopsBeforeOwnMove
+} from './historyNavigation.js'
 
 it('skips turn completion while retaining a player pass as a history stop', () => {
     const finish: FinishStockTurn = {
@@ -74,4 +78,51 @@ it('steps onto automatic passes and purchases like hand-taken ones', () => {
             source: ActionSource.System
         })
     ).toBe(false)
+})
+
+describe('stopping before the viewer’s own move', () => {
+    const stockTurn = (playerId: string, passed: boolean): GameAction => ({
+        id: `${playerId}-${passed ? 'pass' : 'end'}`,
+        gameId: 'g',
+        type: 'FinishStockTurn',
+        source: ActionSource.User,
+        playerId,
+        ...{ metadata: { passed } }
+    })
+    const declaration: GameAction = {
+        id: 'declaration',
+        gameId: 'g',
+        type: 'SetStockInstruction',
+        source: ActionSource.User,
+        playerId: 'blair',
+        outOfTurn: true,
+        ...{ supersedable: true, instruction: { kind: 'pass' } }
+    }
+    const instructionStopped: GameAction = {
+        id: 'stopped',
+        gameId: 'g',
+        type: 'StopStockInstruction',
+        source: ActionSource.System,
+        playerId: 'blair',
+        ...{ reason: { code: 'goal-met', companyId: 'PRR' } }
+    }
+    const mine = stockTurn('alex', true)
+    const stopsBeforeMine = (...before: GameAction[]) =>
+        stopsBeforeOwnMove([...before, mine], before.length, 'alex')
+
+    it('stops where stepping skips another player’s End turn', () => {
+        expect(stopsBeforeMine(stockTurn('blair', false))).toBe(true)
+    })
+
+    it('adds no stop where stepping already stops', () => {
+        expect(stopsBeforeMine(stockTurn('blair', true))).toBe(false)
+    })
+
+    it('adds no stop for another player’s hidden instruction', () => {
+        expect(stopsBeforeMine(declaration)).toBe(false)
+        expect(stopsBeforeMine(stockTurn('casey', true), declaration)).toBe(false)
+        expect(stopsBeforeMine(stockTurn('casey', true), instructionStopped)).toBe(false)
+        expect(stopsBeforeMine(stockTurn('casey', false), declaration)).toBe(true)
+        expect(stopsBeforeMine(stockTurn('casey', false), instructionStopped)).toBe(true)
+    })
 })

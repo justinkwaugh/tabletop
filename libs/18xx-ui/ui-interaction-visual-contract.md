@@ -498,8 +498,10 @@ and StopStockInstruction,
 which count as bookkeeping for navigation. The runtime's automatic FinishStockTurn
 and BuyShares actions render and step exactly like the same actions taken by
 hand, with no automatic marker, so history never reveals that an instruction
-existed. Only the player whose instruction played a turn also stops where that turn
-starts, so that they can ask for an undo vote there. This is a
+existed. Stepping also stops before each of the viewer's own moves that it would
+otherwise skip to, whether they took it or their instruction did, so that they can ask for an
+undo vote there. It adds no such stop before another player's move, nor because of a
+declaration it does not show. This is a
 presentation rule; Game State itself remains public.
 
 An exploration starts with no standing instructions, including after Undo
@@ -546,7 +548,7 @@ belongs to the position it was shown for. Nothing here is a staged selection: Ba
 LocalSelections ignore it. Undo offers the turn the viewer's own instruction last played and stops
 the instruction, whose reason is then "its turn was undone" with an underlined "Resume" that
 declares it again; changing its switches leaves it stopped. Automatic turns render exactly like the
-same steps taken by hand, with the viewer's own turn start as their only added history stop.
+same steps taken by hand; stepping adds stops only before the viewer's own moves.
 
 While any Run Instruction is declared, the session solves before it submits every Action and
 attaches the runs its effects need (see `research/18xx/run-instructions-design.md`). The session
@@ -1274,6 +1276,8 @@ the artwork toggle stay at the right edge. When the centered group cannot fit
 with symmetric margins, the round label compacts first and the group then yields
 toward the left rather than overlapping the controls. The non-paned layout keeps
 the round group at the left and Undo at the right, without the active player's name.
+In History View the name is the player whose move is shown last; at a stop before the viewer's own
+move it is whoever's turn it is, as in Live View.
 
 The session's map.select is the common map-intent entry point for both the
 table and the logic workbench. While track choices show, a click selects or rotates

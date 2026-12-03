@@ -68,7 +68,7 @@ import {
     type AwaitedDecision,
     type AwaitedDecisionNames
 } from '../table/awaitedDecision.js'
-import { shouldContinueHistoryStep } from '../table/historyNavigation.js'
+import { shouldContinueHistoryStep, stopsBeforeOwnMove } from '../table/historyNavigation.js'
 import { operatingRoundInProgress, operatingSetUnderway } from '../table/roundHeading.js'
 import type { HistoryWording } from '../table/historyDescription.js'
 import { roundIncomeHistory } from '../table/roundIncomeHistory.js'
@@ -1118,6 +1118,13 @@ export class EighteenXXSession<
     }
     override shouldAutoStepAction(action: GameAction, next?: GameAction) {
         return shouldContinueHistoryStep(action, next)
+    }
+    protected override stopsHistoryBefore(
+        actions: readonly GameAction[],
+        position: number,
+        playerId: string
+    ) {
+        return stopsBeforeOwnMove(actions, position, playerId)
     }
     get passing() {
         return this.rules.stockRules.round.passing

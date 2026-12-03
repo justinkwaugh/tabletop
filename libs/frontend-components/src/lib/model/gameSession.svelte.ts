@@ -262,6 +262,16 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         })
     })
 
+    /** Whether History View stands where stepping stops for the viewer's own next move. */
+    stoppedBeforeMyMove: boolean = $derived.by(
+        () =>
+            this.isViewingHistory &&
+            this.stopsBeforeMyMove(
+                this.currentModifiableContext.actions,
+                this.gameState.actionCount
+            )
+    )
+
     protected readonly localSelections = new LocalSelections()
 
     get hasLocalSelection(): boolean {
@@ -716,7 +726,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         this.history = new GameHistory(this.gameContext, {
             onHistoryAction: (action) => this.onHistoryAction(action),
             shouldAutoStepAction: (action, next) => this.shouldAutoStepAction(action, next),
-            alwaysStopsBefore: (actions, next) => this.startsMyInstructedTurn(actions, next),
+            alwaysStopsBefore: (actions, next) => this.stopsBeforeMyMove(actions, next),
             onHistoryExit: () => {
                 this.isExitingHistory = true
                 this.onHistoryExit()
@@ -1464,9 +1474,22 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
     }
 
     // Only the viewer's own, since stopping at another Player's would show that a declaration played it
-    private startsMyInstructedTurn(actions: GameAction[], position: number): boolean {
+    private stopsBeforeMyMove(actions: GameAction[], position: number): boolean {
         const player = this.gameContext.game.hotseat ? undefined : this.myPlayer
-        return player !== undefined && startsInstructedTurn(actions, position, player.id)
+        return player !== undefined && this.stopsHistoryBefore(actions, position, player.id)
+    }
+
+    /**
+     * Whether stepping stops before the Action at `position` for the Player viewing, even where
+     * `shouldAutoStepAction` would skip on. A title that folds no Player's moves together returns
+     * `startsUndoableMove`, so its Players can ask for an undo vote before any of their own.
+     */
+    protected stopsHistoryBefore(
+        actions: readonly GameAction[],
+        position: number,
+        playerId: string
+    ): boolean {
+        return startsInstructedTurn(actions, position, playerId)
     }
 
     public shouldAutoStepAction(action: GameAction, _next?: GameAction) {

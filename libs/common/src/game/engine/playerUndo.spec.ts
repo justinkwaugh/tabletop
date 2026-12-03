@@ -7,7 +7,8 @@ import {
     playerUndoReach,
     playerUndoRestriction,
     PlayerUndoRestriction,
-    startsInstructedTurn
+    startsInstructedTurn,
+    startsUndoableMove
 } from './playerUndo.js'
 
 type TestAction = {
@@ -259,5 +260,33 @@ describe('Undo of Instructed Actions', () => {
         expect(startsFor('c')).toEqual([actions[5]])
         expect(startsFor('d')).toEqual([actions[6]])
         expect(startsFor('a')).toEqual([])
+    })
+
+    it('finds where each of a player’s own moves starts, and nobody else’s', () => {
+        const actions = history(
+            { playerId: 'a' },
+            system,
+            { playerId: 'b' },
+            { playerId: 'b' },
+            instructed('c'),
+            { playerId: 'a' }
+        )
+        const startsFor = (playerId: string) =>
+            actions.filter((_, position) => startsUndoableMove(actions, position, playerId))
+        expect(startsFor('a')).toEqual([actions[0], actions[5]])
+        expect(startsFor('b')).toEqual([actions[2], actions[3]])
+        expect(startsFor('c')).toEqual([actions[4]])
+    })
+
+    it('never starts a move at a declaration that only stands', () => {
+        const actions = history(
+            { playerId: 'a' },
+            { playerId: 'b', outOfTurn: true },
+            { playerId: 'a' },
+            { playerId: 'b' }
+        )
+        expect(actions.filter((_, position) => startsUndoableMove(actions, position, 'b'))).toEqual(
+            [actions[3]]
+        )
     })
 })
