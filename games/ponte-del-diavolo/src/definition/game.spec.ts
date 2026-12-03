@@ -235,7 +235,7 @@ describe('Islands and sandbanks', () => {
         assert(isPlaceTile(action), 'A tile was placed')
         expect(action.metadata?.formsIsland).toBe(true)
         expect(action.metadata?.second).toBe(true)
-        expect(action.metadata?.points).toBe(1)
+        expect(action.metadata?.gained).toBe(1)
     })
 
     it('keep an island from touching another group of its colour, even at a corner', () => {
@@ -343,12 +343,13 @@ describe('Bridges', () => {
         expect(board(state).canBridge('E7', 'E5')).toBe(false)
     })
 
-    it('end the turn and record the builder’s points', () => {
+    it('end the turn and record the points the bridge gained', () => {
         const state = position(game, { light: ['A1', 'B1', 'C1', 'D1', 'A3', 'B3', 'C3', 'D3'] })
         const result = processed(game, state, bridgeAction(game, L, 'A1', 'A3'))
         const action = result.processedActions[0]
         assert(isBuildBridge(action), 'A bridge was built')
-        expect(action.metadata).toEqual({ color: LIGHT, points: 3 })
+        // Two islands apart score 1 + 1; joined they score 3.
+        expect(action.metadata).toEqual({ color: LIGHT, gained: 1 })
         expect(result.updatedState.activePlayerIds).toEqual([D])
     })
 })

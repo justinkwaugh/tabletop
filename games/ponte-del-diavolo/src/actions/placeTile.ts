@@ -15,8 +15,8 @@ export const PlaceTileMetadata = Type.Object({
     second: Type.Boolean(),
     // Whether the tile completes an island of four.
     formsIsland: Type.Boolean(),
-    // The placer's points with the tile down.
-    points: Type.Integer({ minimum: 0 }),
+    // The points the tile gained its placer.
+    gained: Type.Integer({ minimum: 0 }),
     ...TurnOutcome
 })
 
@@ -54,12 +54,13 @@ export class HydratedPlaceTile extends HydratableAction<typeof PlaceTile> implem
             throw Error('Invalid PlaceTile action')
         }
         const second = state.machineState === MachineState.PlacingSecondTile
+        const before = state.standing(this.playerId).points
         const tile = state.board.place(this.square, state.colorOf(this.playerId))
         this.metadata = {
             color: tile.color,
             second,
             formsIsland: state.board.groupAt(this.square).length === ISLAND_SIZE,
-            points: state.standing(this.playerId).points
+            gained: state.standing(this.playerId).points - before
         }
     }
 

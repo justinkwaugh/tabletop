@@ -2,9 +2,26 @@
     import { fade } from 'svelte/transition'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { historyEntries, type HistoryEntry } from '$lib/history/historyEntries.js'
+    import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import HistoryEntryLine from './HistoryEntryLine.svelte'
 
     const session = getGameSession()
+
+    // The pieces as the cards draw them: a tile in the placer's colour, a stone arch for a bridge.
+    // A swap takes white, so it shows a white tile.
+    const BRIDGE_LOOK = LOOK_URLS['bridge-p2p0-tilt0']
+    function lookOf(entry: HistoryEntry): string | undefined {
+        switch (entry.kind) {
+            case 'tiles':
+                return LOOK_URLS[`tile-${entry.color}-0-tilt0`]
+            case 'bridge':
+                return BRIDGE_LOOK
+            case 'swap':
+                return LOOK_URLS['tile-white-0-tilt0']
+            default:
+                return undefined
+        }
+    }
 
     let replaying = $state.raw<{ entryId: string; entries: HistoryEntry[] } | undefined>(undefined)
     const liveEntries = $derived(historyEntries(session.actions))
@@ -26,6 +43,7 @@
         <div class="divider">Game over</div>
     {/if}
     {#each entries as entry (entry.id)}
+        {@const look = lookOf(entry)}
         <button
             type="button"
             class="entry"
@@ -34,27 +52,24 @@
             onclick={() => replay(entry)}
             in:fade={{ duration: 200 }}
         >
-            <svg
-                class="mt-[3px] shrink-0 entry-icon {entry.kind === 'tiles' ||
-                entry.kind === 'bridge'
-                    ? entry.color
-                    : ''}"
-                class:none={entry.kind === 'call' || entry.kind === 'pass'}
-                viewBox="-8 -8 16 16"
-                width="15"
-                height="15"
-                aria-hidden="true"
-            >
-                {#if entry.kind === 'bridge'}
-                    <path class="arch" d="M-7.5 5 L-7.5 2 Q0 -9 7.5 2 L7.5 5 L4.5 5 Q0 -3 -4.5 5 Z"
-                    ></path>
-                {:else}
-                    <rect class="tile" x="-6.5" y="-6.5" width="13" height="13" rx="1.5"></rect>
-                {/if}
-            </svg>
-            <span class="text-left text-[15px] leading-snug">
+            <span class="icon" aria-hidden="true">
+                {#if look}<img
+                        class:bridge={entry.kind === 'bridge'}
+                        class:tile={entry.kind !== 'bridge'}
+                        src={look}
+                        alt=""
+                    />{/if}
+            </span>
+            <span class="grow text-left text-[15px] leading-snug">
                 <HistoryEntryLine {entry} />
             </span>
+            {#if (entry.kind === 'tiles' || entry.kind === 'bridge') && entry.gained > 0}
+                <span class="gained" title="points gained"
+                    >+{entry.gained}<span class="sr-only">
+                        {entry.gained === 1 ? 'point' : 'points'}</span
+                    ></span
+                >
+            {/if}
         </button>
     {:else}
         <div class="p-3 text-center italic text-(--ponte-ink-quiet)">No moves yet</div>
@@ -71,24 +86,36 @@
             var(--ponte-panel-shadow);
     }
 
-    /* A tile in the placer's colour, a stone arch for a bridge; a swap takes light. */
-    .entry-icon .tile {
-        fill: var(--ponte-light-top);
-        stroke: var(--ponte-light-edge);
-        stroke-width: 1;
+    .icon {
+        flex: none;
+        display: flex;
+        justify-content: center;
+        width: 24px;
+        padding-top: 2px;
     }
 
-    .entry-icon.red .tile {
-        fill: var(--ponte-dark-top);
-        stroke: var(--ponte-dark-edge);
+    /* Each tile traced in a fine dark line, as the islands are, so a white tile shows. */
+    .icon .tile {
+        width: 16px;
+        height: 16px;
+        filter: drop-shadow(0 0 0.6px rgb(40 36 28 / 0.9))
+            drop-shadow(0 0 0.3px rgb(40 36 28 / 0.9));
     }
 
-    .entry-icon .arch {
-        fill: var(--ponte-bridge-icon);
+    .icon .bridge {
+        align-self: flex-start;
+        width: 24px;
+        margin-top: 2px;
     }
 
-    .entry-icon.none {
-        visibility: hidden;
+    /* The points a turn gained, in a column at the right; the cards hold the totals. */
+    .gained {
+        flex: none;
+        font-size: 15px;
+        line-height: 1.375;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--ponte-gain);
     }
 
     .entry {

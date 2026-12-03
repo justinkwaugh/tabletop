@@ -9,8 +9,8 @@ import { TurnOutcome } from './turnOutcome.js'
 export type BuildBridgeMetadata = Type.Static<typeof BuildBridgeMetadata>
 export const BuildBridgeMetadata = Type.Object({
     color: TileColor,
-    // The builder's points with the bridge built.
-    points: Type.Integer({ minimum: 0 }),
+    // The points the bridge gained its builder.
+    gained: Type.Integer({ minimum: 0 }),
     ...TurnOutcome
 })
 
@@ -52,10 +52,11 @@ export class HydratedBuildBridge
         if (!this.isValid(state)) {
             throw Error('Invalid BuildBridge action')
         }
+        const before = state.standing(this.playerId).points
         state.board.build(this.from, this.to)
         this.metadata = {
             color: state.colorOf(this.playerId),
-            points: state.standing(this.playerId).points
+            gained: state.standing(this.playerId).points - before
         }
     }
 

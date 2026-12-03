@@ -20,7 +20,8 @@ export type TilesEntry = Played & {
     squares: string[]
     color: TileColor
     islands: number
-    points: number
+    // The points the turn gained its player.
+    gained: number
 }
 
 export type BridgeEntry = Played & {
@@ -28,7 +29,7 @@ export type BridgeEntry = Played & {
     from: string
     to: string
     color: TileColor
-    points: number
+    gained: number
 }
 
 export type PassEntry = Played & { kind: 'pass' }
@@ -46,7 +47,7 @@ export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
         const span = { id: action.id, firstIndex: index, lastIndex: index }
         if (isPlaceTile(action)) {
             assertExists(action.metadata, 'A processed tile records what it did')
-            const { color, second, formsIsland, points, passedPlayerIds = [] } = action.metadata
+            const { color, second, formsIsland, gained, passedPlayerIds = [] } = action.metadata
             const last = entries.at(-1)
             // A turn's second tile joins its first, unless history starts between them.
             if (
@@ -60,7 +61,7 @@ export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
                     lastIndex: index,
                     squares: [...last.squares, action.square],
                     islands: last.islands + (formsIsland ? 1 : 0),
-                    points,
+                    gained: last.gained + gained,
                     passedPlayerIds
                 }
                 return
@@ -72,7 +73,7 @@ export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
                 squares: [action.square],
                 color,
                 islands: formsIsland ? 1 : 0,
-                points,
+                gained,
                 passedPlayerIds
             })
             return
@@ -86,7 +87,7 @@ export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
                 from: action.from,
                 to: action.to,
                 color: action.metadata.color,
-                points: action.metadata.points,
+                gained: action.metadata.gained,
                 passedPlayerIds: action.metadata.passedPlayerIds ?? []
             })
             return

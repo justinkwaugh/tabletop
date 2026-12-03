@@ -79,6 +79,8 @@
     /* Text standing straight on the table. */
     --ponte-table-ink: #29251e;
     --ponte-target: #e08a00;
+    /* Points a turn gained, in the history panel. */
+    --ponte-gain: #2f7d32;
     /* Marks on the tiles, drawn over a dark band so they read on both colours. */
     --ponte-mark: #5ef0ff;
     /* The last turn's tiles. */
