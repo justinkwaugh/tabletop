@@ -4,6 +4,7 @@ import {
     type PresentedTransition
 } from '@tabletop/frontend-components'
 import {
+    cityById,
     cityIn,
     EndBuilding,
     MachineState,
@@ -37,6 +38,7 @@ import {
 import { Flights } from '$lib/animators/flights.svelte.js'
 import { boardGeometry, type BoardGeometry } from '$lib/utils/boardGeometry.js'
 import { lastJourneyLinks } from '$lib/utils/boardPieces.js'
+import { cityNameTag, type CityNameTag } from '$lib/utils/cityNames.js'
 import { MAP_LAYOUTS, type MapLayout } from '$lib/utils/mapLayouts.js'
 import {
     EMPTY_JOURNEY_OFFER,
@@ -254,6 +256,34 @@ export class RideTheRailsGameSession extends GameSession<
     )
 
     canRideJourney = $derived(this.journeyPreview !== undefined)
+
+    /** The route's last city, where a Ride button floats once the journey can be made. */
+    rideHexId: HexId | undefined = $derived.by(() => {
+        const draft = this.journeyDraft
+        if (!draft || !this.canRideJourney || this.journeyPopup) return undefined
+        return cityById(draft.draftLinks.at(-1)?.cityId ?? draft.startCityId).hexId
+    })
+
+    // Contract, Look: city name tag. The hex under a resting mouse or a held finger, this viewer's
+    // own; a tag names its city unless a popup or the Ride button stands there, or pieces fly.
+    private nameTagHexId: HexId | undefined = $state()
+
+    cityNameTag: CityNameTag | undefined = $derived(
+        cityNameTag(
+            this.gameState.mapId,
+            this.nameTagHexId,
+            [this.boardOffer.popup?.hexId, this.journeyPopup?.hexId, this.rideHexId],
+            this.flights.flyers.length > 0
+        )
+    )
+
+    showNameTag(hexId: HexId) {
+        this.nameTagHexId = hexId
+    }
+
+    hideNameTag() {
+        this.nameTagHexId = undefined
+    }
 
     private pressJourneyHex(hexId: HexId) {
         const offer = this.offeredJourney

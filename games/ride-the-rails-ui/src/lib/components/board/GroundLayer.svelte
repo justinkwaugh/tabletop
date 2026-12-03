@@ -52,6 +52,7 @@
                   .flatMap((hex) =>
                       insetCellPoints(hex.id, CITY_CENTRE_INSET).map((points, cell) => ({
                           key: `${hex.id}:${cell}`,
+                          hexId: hex.id,
                           points
                       }))
                   )
@@ -120,7 +121,8 @@
         ></polygon>
     {/each}
     {#each CITY_CENTRES as city (city.key)}
-        <polygon points={city.points} fill="var(--rtr-plain)" data-city-centre></polygon>
+        <polygon points={city.points} fill="var(--rtr-plain)" data-city-centre={city.hexId}
+        ></polygon>
     {/each}
     {#if ALPS_HATCH_PATH}
         <path

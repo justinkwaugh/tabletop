@@ -17,6 +17,7 @@ import {
     legalPlacements,
     adjacentHexIds,
     cityById,
+    cityIn,
     type HexId,
     type RailroadId,
     type Shares
@@ -575,5 +576,44 @@ describe('the bonus chip’s description (R-8)', () => {
         assertExists(hexId)
         await session.pressHex(hexId)
         expect(session.openBonusDescription).toBeUndefined()
+    })
+})
+
+describe('the city name tag (Contract, Look: city name tag)', () => {
+    async function blackUnstarted() {
+        const fixture = TABLE_FIXTURES.find((candidate) => candidate.slug === 'black-unstarted')
+        assertExists(fixture)
+        return openSessionOn(tableState(fixture.recipe))
+    }
+
+    it('names the city a pointer rests on or a finger holds, and nothing over a plain hex', async () => {
+        const session = await openSessionOn(building())
+        session.showNameTag(DENVER)
+        expect(session.cityNameTag).toEqual({
+            cityId: 'city.usa.denver',
+            hexId: DENVER,
+            name: 'Denver'
+        })
+        session.showNameTag('hex.usa.8-24')
+        expect(session.cityNameTag).toBeUndefined()
+        session.showNameTag(DENVER)
+        session.hideNameTag()
+        expect(session.cityNameTag).toBeUndefined()
+    })
+
+    it('hides over a city while the railroad popup stands at it, and shows again once it closes', async () => {
+        const session = await blackUnstarted()
+        const shared = session.boardOffer.lit.find(
+            (hex) => hex.placements.length > 1 && cityIn(hex.hexId) !== undefined
+        )
+        assertExists(shared, 'No city lit for two railroads')
+        session.showNameTag(shared.hexId)
+        expect(session.cityNameTag?.hexId).toBe(shared.hexId)
+        await session.pressHex(shared.hexId)
+        expect(session.boardOffer.popup?.hexId).toBe(shared.hexId)
+        expect(session.cityNameTag).toBeUndefined()
+        await session.pressHex(shared.hexId)
+        expect(session.boardOffer.popup).toBeUndefined()
+        expect(session.cityNameTag?.hexId).toBe(shared.hexId)
     })
 })

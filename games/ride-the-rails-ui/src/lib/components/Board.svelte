@@ -6,6 +6,7 @@
     import { EMPTY_STAGED_ROUTE } from '$lib/utils/routePath.js'
     import BonusLayer from './board/BonusLayer.svelte'
     import CityLayer from './board/CityLayer.svelte'
+    import CityNameLayer from './board/CityNameLayer.svelte'
     import CapacityMarks from './board/CapacityMarks.svelte'
     import LitWashLayer from './board/LitWashLayer.svelte'
     import MapTitle from './board/MapTitle.svelte'
@@ -16,9 +17,14 @@
     import ImpassableLayer from './board/ImpassableLayer.svelte'
     import LineLayer from './board/LineLayer.svelte'
     import LinkRingLayer from './board/LinkRingLayer.svelte'
+    import NameTagRing from './board/NameTagRing.svelte'
     import PassengerLayer from './board/PassengerLayer.svelte'
     import PickLayer from './board/PickLayer.svelte'
-    import PopupAnchor, { CHOICE_ANCHOR_ID, RIDE_ANCHOR_ID } from './board/PopupAnchor.svelte'
+    import PopupAnchor, {
+        CHOICE_ANCHOR_ID,
+        NAME_TAG_ANCHOR_ID,
+        RIDE_ANCHOR_ID
+    } from './board/PopupAnchor.svelte'
     import ScrimLayer from './board/ScrimLayer.svelte'
     import StagedRouteLayer from './board/StagedRouteLayer.svelte'
     import StartCueLayer from './board/StartCueLayer.svelte'
@@ -61,11 +67,6 @@
         draft ? cityById(draft.draftLinks.at(-1)?.cityId ?? draft.startCityId).hexId : undefined
     )
 
-    // The route's last city, where a Ride button floats once the journey can be made.
-    const rideHexId: HexId | undefined = $derived(
-        gameSession.canRideJourney && !gameSession.journeyPopup ? journeyFrom : undefined
-    )
-
     // The popups themselves are drawn outside the board's CSS zoom (BoardPopups).
     const choiceHexId = $derived(offer.popup?.hexId ?? gameSession.journeyPopup?.hexId)
 </script>
@@ -87,6 +88,8 @@
     <LinkRingLayer />
     <CityLayer />
     <StartCueLayer />
+    <!-- A city's name until its first cube, under its pill and cubes; the scrim dims it. -->
+    <CityNameLayer />
     <BonusLayer />
     <TrackLayer {standAside} />
     <LineLayer lastJourney={gameSession.lastJourney} />
@@ -108,7 +111,9 @@
     <StagedRouteLayer route={stagedRoute} track={gameSession.gameState.track} />
     <PickLayer {views} {viewScale} {journeyFrom} />
     <FlightLayer />
+    <NameTagRing />
     <HitLayer {views} />
     <PopupAnchor id={CHOICE_ANCHOR_ID} hexId={choiceHexId} />
-    <PopupAnchor id={RIDE_ANCHOR_ID} hexId={rideHexId} />
+    <PopupAnchor id={RIDE_ANCHOR_ID} hexId={gameSession.rideHexId} />
+    <PopupAnchor id={NAME_TAG_ANCHOR_ID} hexId={gameSession.cityNameTag?.hexId} />
 </svg>
