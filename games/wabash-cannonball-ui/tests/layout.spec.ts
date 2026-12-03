@@ -207,26 +207,48 @@ test.describe('at 1880 × 900', () => {
 })
 
 // From 640 px, where the sidebar first sits beside the game column, the panels stay inside the
-// frame and nothing scrolls sideways.
-for (const viewport of [
-    { width: 744, height: 1133 },
-    { width: 640, height: 900 }
-]) {
-    test(`at ${viewport.width} × ${viewport.height} the track panels sit inside the map’s frame, nothing scrolling sideways`, async ({
-        page
-    }) => {
-        await page.setViewportSize(viewport)
-        await openChicagoTurn(page)
-        const frame = await boxOf(table(page).locator('.board-frame'))
-        for (const panel of [decisionPanel(page), industryPanel(page)]) {
-            const box = await boxOf(panel)
-            expect(box.x).toBeGreaterThanOrEqual(frame.x)
-            expect(box.right).toBeLessThanOrEqual(frame.right)
-            expect(box.y).toBeGreaterThanOrEqual(frame.y)
-            expect(box.bottom).toBeLessThanOrEqual(frame.bottom)
-        }
-        await expectNoSidewaysScroll(page)
-    })
+// frame. At 744 px nothing scrolls sideways.
+test('at 744 × 1133 the track panels sit inside the map’s frame, nothing scrolling sideways', async ({
+    page
+}) => {
+    await page.setViewportSize({ width: 744, height: 1133 })
+    await openChicagoTurn(page)
+    await expectPanelsInsideFrame(page)
+    await expectNoSidewaysScroll(page)
+})
+
+// At exactly 640 px the platform's row is wider than the screen: the sidebar's 320 px, the game
+// column's 320 px minimum and the row's padding come to 656 px, so the row scrolls sideways by
+// 16 px, and where it rests is the platform's (a tap that scrolls its target into view can move
+// it). What this title controls: the game column keeps to its 320 px, nothing in it is wider than
+// the column, and the page itself does not scroll sideways.
+test('at 640 × 900 the track panels sit inside the map’s frame, and the game column keeps to its 320 px with nothing in it wider than the column, the page not scrolling sideways', async ({
+    page
+}) => {
+    await page.setViewportSize({ width: 640, height: 900 })
+    await openChicagoTurn(page)
+    await expectPanelsInsideFrame(page)
+    const widths = await table(page)
+        .locator('.game-column')
+        .evaluate((column) => ({
+            width: column.getBoundingClientRect().width,
+            overflow: column.scrollWidth - column.clientWidth,
+            page: document.documentElement.scrollWidth - document.documentElement.clientWidth
+        }))
+    expect(widths.width).toBeLessThanOrEqual(320.5)
+    expect(widths.overflow).toBe(0)
+    expect(widths.page).toBe(0)
+})
+
+async function expectPanelsInsideFrame(page: Page) {
+    const frame = await boxOf(table(page).locator('.board-frame'))
+    for (const panel of [decisionPanel(page), industryPanel(page)]) {
+        const box = await boxOf(panel)
+        expect(box.x).toBeGreaterThanOrEqual(frame.x)
+        expect(box.right).toBeLessThanOrEqual(frame.right)
+        expect(box.y).toBeGreaterThanOrEqual(frame.y)
+        expect(box.bottom).toBeLessThanOrEqual(frame.bottom)
+    }
 }
 
 test('below the pane’s width a railroad card under the map reads its Treasury, Income and Dividend, its shares left and its track, with no share circles', async ({
