@@ -10,7 +10,7 @@ import {
 import type { Stance } from './looks.js'
 
 // How far the lifted hand hovers over the stack below it.
-export const HAND_HOVER = 45
+export const HAND_HOVER = 40
 
 export type Stones = { pieces: readonly number[]; wall: boolean; spread?: number }
 

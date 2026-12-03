@@ -19,13 +19,15 @@ export type PlacedPiece = {
     squeeze: number
     x: number
     y: number
+    // Lifted in the hand while a move is chosen.
+    held?: boolean
 }
 
 export type ShownBoard = { stacks: readonly ShownStack[]; hand?: Hand }
 
 // With the stack limit on, a stack taller than this keeps this height: its stones sit closer, each
 // showing as a thinner band of its colour.
-export const STACK_CAP = 6
+export const STACK_CAP = 5
 
 // Every piece of a shown board where it stands, far first and bottom up, so drawing them in this
 // order puts nearer pieces in front.
@@ -40,7 +42,13 @@ export function layPieces(
         board.stacks.find(
             (stack) => stack.coords.col === coords.col && stack.coords.row === coords.row
         )
-    const lay = (coords: OffsetCoordinates, stones: Stones, lift: number, firstLevel: number) => {
+    const lay = (
+        coords: OffsetCoordinates,
+        stones: Stones,
+        lift: number,
+        firstLevel: number,
+        held: boolean
+    ) => {
         const center = view.center(coords)
         const step = stoneStep(stones, cap)
         const ids = stones.pieces
@@ -57,15 +65,16 @@ export function layPieces(
                 level: firstLevel + index,
                 squeeze: top ? squeeze : 0,
                 x: center.x,
-                y: center.y - view.height(z)
+                y: center.y - view.height(z),
+                ...(held ? { held } : {})
             })
         })
     }
-    for (const stack of board.stacks) lay(stack.coords, stack, 0, 0)
+    for (const stack of board.stacks) lay(stack.coords, stack, 0, 0, false)
     if (board.hand) {
         const below = stackAt(board.hand.coords)
         const lift = (below ? stackHeight(view, size, below, cap) : 0) + HAND_HOVER
-        lay(board.hand.coords, board.hand, lift, below?.pieces.length ?? 0)
+        lay(board.hand.coords, board.hand, lift, below?.pieces.length ?? 0, true)
     }
     return pieces.sort(
         (a, b) => view.center(a.coords).y - view.center(b.coords).y || a.level - b.level

@@ -59,6 +59,8 @@ export function sameSpace(a: OffsetCoordinates, b: OffsetCoordinates): boolean {
 export type MoveInterrupter = {
     interrupt(): void
     abandon(): void
+    // Shows the pieces moving to where a change to the move being chosen leaves them.
+    restage(change: () => void): void
 }
 
 type SessionOptions = ConstructorParameters<
@@ -251,7 +253,8 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
             }
             case 'first':
             case 'here':
-            case 'next': {
+            case 'next':
+            case 'along': {
                 const selection = addTap(this.ownSelection, key)
                 const plan = this.plan
                 if (plan === undefined) return
@@ -337,8 +340,12 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
     }
 
     private select(selection: TakSelection) {
-        this.selection = selection
-        this.selectionOwner = this.myPlayer?.id
+        const change = () => {
+            this.selection = selection
+            this.selectionOwner = this.myPlayer?.id
+        }
+        if (this.moveInterrupter) this.moveInterrupter.restage(change)
+        else change()
     }
 
     whiteId(): string {

@@ -30,7 +30,11 @@ export type ShownStack = {
 // The pieces in hand, hovering over the space they would drop on next.
 export type Hand = { coords: OffsetCoordinates; pieces: number[]; wall: boolean; spread?: number }
 
-export type Tap = { coords: OffsetCoordinates; kind: 'fewer' | 'here' | 'next' | 'first' }
+// `along`: a space further along the line, a piece dropping on each space up to it.
+export type Tap = {
+    coords: OffsetCoordinates
+    kind: 'fewer' | 'here' | 'next' | 'first' | 'along'
+}
 
 function coordsOf(size: number, key: number): OffsetCoordinates {
     const coords = spacesOf(size)[key]
@@ -42,8 +46,9 @@ export function carryLimit(board: HydratedTakBoard, from: OffsetCoordinates): nu
     return Math.min(board.stackAt(from).length, board.size)
 }
 
-// The taps folded into a plan: a tap on the stack lifted carries one fewer; then a tap on a
-// neighbour in line drops a piece there, and each tap on the space dropped on last drops another.
+// The taps folded into a plan: a tap on the stack lifted carries one fewer; then a tap on a space
+// in line drops a piece on it and on each space before it, and each tap on the space dropped on
+// last drops another.
 export function foldTaps(
     board: HydratedTakBoard,
     from: OffsetCoordinates,
@@ -58,8 +63,10 @@ export function foldTaps(
         } else if (plan.drops.length > 0 && key === spaceKey(board.size, current(plan))) {
             plan.drops[plan.drops.length - 1] += 1
         } else {
+            const at = current(plan)
             plan.direction = directionBetween(from, coords)
-            plan.drops.push(1)
+            const spaces = Math.abs(coords.col - at.col) + Math.abs(coords.row - at.row)
+            for (let space = 0; space < spaces; space++) plan.drops.push(1)
         }
     }
     return plan
@@ -98,28 +105,61 @@ function reachable(board: HydratedTakBoard, plan: MovePlan): StackMove[] {
     })
 }
 
+// How many spaces on from the `k`th a move goes while dropping one on each: the spaces a single
+// tap can reach from there.
+function singlesFrom(move: StackMove, k: number): number {
+    let spaces = 0
+    while (k + spaces < move.drops.length) {
+        spaces += 1
+        if (move.drops[k + spaces - 1] !== 1) break
+    }
+    return spaces
+}
+
 // Every tap the player may make next. On the lifted stack itself before any drop, a tap carries
-// one fewer (or lets go when only one is lifted).
+// one fewer (or lets go when only one is lifted). Along the line, any space up to which a piece
+// may drop on each space in turn.
 export function nextTaps(board: HydratedTakBoard, plan: MovePlan): Tap[] {
     const moves = reachable(board, plan)
     const k = plan.drops.length
-    if (k === 0) {
-        const firsts = new Map<string, Tap>()
-        for (const move of moves) {
-            const coords = stepFrom(plan.from, move.direction)
-            firsts.set(move.direction, { coords, kind: 'first' })
+    const reach = new Map<string, Tap>()
+    const offer = (
+        at: OffsetCoordinates,
+        direction: Direction,
+        spaces: number,
+        first: Tap['kind']
+    ) => {
+        for (let space = 1; space <= spaces; space++) {
+            const coords = stepFrom(at, direction, space)
+            const key = `${coords.col},${coords.row}`
+            if (!reach.has(key)) reach.set(key, { coords, kind: space === 1 ? first : 'along' })
         }
-        return [{ coords: plan.from, kind: 'fewer' }, ...firsts.values()]
+    }
+    if (k === 0) {
+        for (const move of moves) offer(plan.from, move.direction, singlesFrom(move, 0), 'first')
+        const offered = [...reach.values()]
+        return [
+            { coords: plan.from, kind: 'fewer' },
+            ...offered.filter((tap) => tap.kind === 'first'),
+            ...offered.filter((tap) => tap.kind === 'along')
+        ]
     }
     const count = plan.drops[k - 1]
     const taps: Tap[] = []
     if (moves.some((move) => move.drops[k - 1] > count)) {
         taps.push({ coords: current(plan), kind: 'here' })
     }
-    if (moves.some((move) => move.drops[k - 1] === count && move.drops.length > k)) {
-        taps.push({ coords: stepFrom(current(plan), planMove(plan).direction), kind: 'next' })
+    const direction = planMove(plan).direction
+    for (const move of moves) {
+        if (move.drops[k - 1] === count)
+            offer(current(plan), direction, singlesFrom(move, k), 'next')
     }
-    return taps
+    const offered = [...reach.values()]
+    return [
+        ...taps,
+        ...offered.filter((tap) => tap.kind === 'next'),
+        ...offered.filter((tap) => tap.kind === 'along')
+    ]
 }
 
 // When the hand can go no further, every piece still in it can only drop where it is: one tap

@@ -59,16 +59,30 @@ describe('a stack move built from taps', () => {
 
     it('offers the stack, its four neighbours, then here or the next space', () => {
         const start = foldTaps(tall, s('A3'), [])
-        expect(nextTaps(tall, start).map((tap) => tap.kind)).toEqual([
-            'fewer',
-            'first',
-            'first',
-            'first'
-        ])
+        expect(
+            nextTaps(tall, start)
+                .filter((tap) => tap.kind !== 'along')
+                .map((tap) => tap.kind)
+        ).toEqual(['fewer', 'first', 'first', 'first'])
         const partway = foldTaps(tall, s('A3'), [key('B3')])
         expect(
             nextTaps(tall, partway).map((tap) => `${tap.kind} ${tap.coords.col},${tap.coords.row}`)
-        ).toEqual(['here 1,2', 'next 2,2'])
+        ).toEqual(['here 1,2', 'next 2,2', 'along 3,2', 'along 4,2'])
+    })
+
+    it('drops one on each space up to a space further along the line', () => {
+        const start = foldTaps(tall, s('A3'), [])
+        const along = nextTaps(tall, start)
+            .filter((tap) => tap.kind === 'along')
+            .map((tap) => `${tap.coords.col},${tap.coords.row}`)
+        // Past the neighbours: A5 and A1 on the A file, C3 to E3 along the third rank.
+        expect(along.toSorted()).toEqual(['0,0', '0,4', '2,2', '3,2', '4,2'])
+        const plan = foldTaps(tall, s('A3'), [key('A3'), key('D3')])
+        expect(plan.direction).toBe(Direction.Right)
+        expect(plan.drops).toEqual([1, 1, 1])
+        const then = foldTaps(tall, s('A3'), [key('B3'), key('B3'), key('E3')])
+        expect(then.drops).toEqual([2, 1, 1, 1])
+        expect(isComplete(then)).toBe(true)
     })
 
     it('leaves a wall standing in the way only to a capstone moving alone', () => {

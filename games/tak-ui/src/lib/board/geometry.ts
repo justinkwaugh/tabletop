@@ -223,9 +223,10 @@ export class BoardView {
         return this.frame.y - top
     }
 
-    // The frame raised by `raise`.
-    raised(raise: number): Frame {
-        return { ...this.frame, y: this.frame.y - raise, height: this.frame.height + raise }
+    // The frame raised by `raise`, of which only `grow` makes it taller: the rest slides the
+    // board down, its near edge passing under what lies below the frame.
+    raised(raise: number, grow = raise): Frame {
+        return { ...this.frame, y: this.frame.y - raise, height: this.frame.height + grow }
     }
 }
 
