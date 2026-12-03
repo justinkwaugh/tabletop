@@ -12,10 +12,12 @@ import {
     GameStorage,
     NotificationCategory,
     PlayerStatus,
+    PlayerVoteKind,
     Role,
     UserStatus,
     type Game,
     type GameState,
+    type UndoVote,
     type User
 } from '@tabletop/common'
 import { GameService } from './gameService.svelte.js'
@@ -73,6 +75,7 @@ function fixture() {
     )
     return {
         service,
+        api,
         getMyGameList,
         olderResponse,
         notify: async (action: GameNotificationAction, notifiedGame: Game) =>
@@ -269,4 +272,68 @@ it("keeps each game's time offsets from the latest list, so an opt-out applies",
     getMyGameList.mockResolvedValueOnce({ games: [game('g')], timeOffsets: { other: null } })
     await service.loadGames()
     expect(service.timeOffsets.offsetFor('g', 'other')).toBeUndefined()
+})
+
+const vote: UndoVote = {
+    id: 'v',
+    kind: PlayerVoteKind.Undo,
+    initiatorPlayerId: 'p1',
+    targetActionId: 'a1',
+    targetActionIndex: 1,
+    approvingPlayerIds: ['p1', 'p2']
+}
+
+it('keeps a closed vote closed when the update before it arrives late', async () => {
+    const { service, notify } = fixture()
+    await notify(GameNotificationAction.Update, game('g', { updatedAt: later }))
+    await notify(GameNotificationAction.Update, game('g', { updatedAt: earlier, vote }))
+    expect(service.cachedGame('g')?.vote).toBeUndefined()
+})
+
+it('takes a later update and one of the same moment', async () => {
+    const { service, notify } = fixture()
+    await notify(GameNotificationAction.Update, game('g', { updatedAt: earlier, vote }))
+    await notify(GameNotificationAction.Update, game('g', { updatedAt: later, name: 'later' }))
+    expect(service.cachedGame('g')).toMatchObject({ name: 'later' })
+    await notify(GameNotificationAction.Update, game('g', { updatedAt: later, name: 'same' }))
+    expect(service.cachedGame('g')).toMatchObject({ name: 'same' })
+})
+
+it('keeps an update that arrived while an older copy of the game was loading', async () => {
+    const { service, api, notify } = fixture()
+    const response = Promise.withResolvers<Awaited<ReturnType<TabletopApi['getGame']>>>()
+    vi.spyOn(api, 'getGame').mockReturnValueOnce(response.promise)
+    service.localGameStore.findGameById = async () => undefined
+    const loading = service.loadGame('g')
+    await vi.waitFor(() => expect(api.getGame).toHaveBeenCalled())
+    await notify(GameNotificationAction.Update, game('g', { updatedAt: later }))
+    response.resolve({
+        game: game('g', { updatedAt: earlier, vote }),
+        actions: [],
+        historyComplete: true
+    })
+    await loading
+    expect(service.cachedGame('g')?.vote).toBeUndefined()
+})
+
+it('lists an open game as its latest update has it', async () => {
+    const { service, notify } = fixture()
+    const open = (overrides: Partial<Game>) =>
+        game('g', {
+            isPublic: true,
+            players: [
+                {
+                    id: 'p1',
+                    userId: 'other',
+                    name: 'Other',
+                    status: PlayerStatus.Joined,
+                    isHuman: true
+                },
+                { id: 'p2', name: '', status: PlayerStatus.Open, isHuman: true }
+            ],
+            ...overrides
+        })
+    await notify(GameNotificationAction.Update, open({ name: 'renamed', updatedAt: later }))
+    await notify(GameNotificationAction.Update, open({ name: 'original', updatedAt: earlier }))
+    expect(service.openGamesByTitleId.get('test')?.map(({ name }) => name)).toEqual(['renamed'])
 })

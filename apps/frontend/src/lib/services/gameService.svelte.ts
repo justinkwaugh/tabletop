@@ -336,7 +336,7 @@ export class GameService implements GameServiceInterface {
 
         // Check remote games
         const { game, actions, historyComplete } = await this.api.getGame(id, options)
-        if (game) {
+        if (game && !this.isOutOfDate(game)) {
             this.gamesById.set(game.id, game)
         }
         return { game, actions, historyComplete }
@@ -522,7 +522,22 @@ export class GameService implements GameServiceInterface {
         return updatedGame
     }
 
+    private heldGame({ id, typeId }: Game): Game | undefined {
+        return (
+            this.gamesById.get(id) ??
+            this.localGamesById.get(id) ??
+            this.openGamesByTitleId.get(typeId)?.find((open) => open.id === id)
+        )
+    }
+
+    // Updates may arrive out of order.
+    private isOutOfDate(game: Game): boolean {
+        const held = this.heldGame(game)
+        return held !== undefined && isNewerGame(held, game)
+    }
+
     private upsertCachedGame(game: Game) {
+        if (this.isOutOfDate(game)) return
         const myUserId = this.authorizationService.getSessionUser()?.id
         const seatedPlayers = game.players.filter(
             (player) =>
@@ -619,6 +634,7 @@ export class GameService implements GameServiceInterface {
                 notification.action === GameNotificationAction.Update
             ) {
                 this.changesDuringLoad?.push({ game, removed: false })
+                if (this.isOutOfDate(game)) return
                 this.upsertCachedGame(game)
                 this.reloadOpenGameAfterSeatHandover(game)
             } else if (notification.action === GameNotificationAction.Delete) {
