@@ -35,7 +35,7 @@
         building && state.cardInPlay !== undefined && state.buildsSingleOnly()
     )
     const turnPlayerId = $derived(state.turnPlayerId())
-    // The card in play and its growth roll follow the prompt.
+    // The card in play and its growth roll: small text in the band, after the prompt.
     const showInPlay = $derived(
         !gameSession.isViewingHistory &&
             !state.result &&
@@ -60,15 +60,15 @@
 </script>
 
 {#snippet inPlay()}
-    {#if state.cardInPlay}
-        <p class="in-play">
+    {#if showInPlay && state.cardInPlay}
+        <span class="in-play">
             <SeatName playerId={turnPlayerId} />
             {state.cardInPlay.drawn ? 'drew' : 'played'}
             {CARD_LOOK[state.cardInPlay.kind].short}
             {#if growth}
                 <GrowthResult result={growth} />
             {/if}
-        </p>
+        </span>
     {/if}
 {/snippet}
 
@@ -147,6 +147,7 @@
     {:else if machineState === MachineState.ChoosingGrowth}
         <ActionBand>
             <span class="prompt">Choose a city to grow.</span>
+            {@render inPlay()}
         </ActionBand>
         <div class="choices">
             {#each growthChoices as choice (choice.cityId)}
@@ -175,6 +176,7 @@
                     >Who builds for {railroadDefinition(gameSession.selectedRailroad)
                         .shortName}?</span
                 >
+                {@render inPlay()}
             </ActionBand>
             <div class="choices">
                 {#each gameSession.delegateBuilders as builderId (builderId)}
@@ -203,6 +205,7 @@
                         ? 'Choose the railroad that builds.'
                         : 'Choose which of your railroads builds.'}</span
                 >
+                {@render inPlay()}
             </ActionBand>
             <div class="choices">
                 {#each gameSession.railroadChoices as railroadId (railroadId)}
@@ -235,6 +238,7 @@
                 >
                     Build one segment · ${LINK_COST}
                 </button>
+                {@render inPlay()}
             </ActionBand>
         {:else if gameSession.buildingRailroad}
             {@const railroadId = gameSession.buildingRailroad}
@@ -242,6 +246,7 @@
                 <b class="short">{railroadDefinition(railroadId).shortName}</b>
                 <span class="prompt">Build</span>
                 <span class="terms">treasury ${state.railroad(railroadId).treasury}</span>
+                {@render inPlay()}
             </ActionBand>
             <div class="choices">
                 <span class="note"
@@ -257,6 +262,7 @@
     {:else if machineState === MachineState.OfferingStock}
         <ActionBand>
             <span class="prompt">Choose a share to offer.</span>
+            {@render inPlay()}
         </ActionBand>
         <div class="choices">
             {#each offers.treasury as offer (offer.railroadId)}
@@ -271,9 +277,6 @@
         </div>
     {:else}
         <WaitingView />
-    {/if}
-    {#if showInPlay}
-        {@render inPlay()}
     {/if}
 </div>
 
@@ -303,17 +306,24 @@
         font-style: italic;
     }
 
-    /* The card in play and the roll: a muted line under the choices. */
+    /* The card in play and the roll: small italic text in the band's own colour. A phone leaves
+       it to History, as it would take the band three lines. */
     .in-play {
-        display: flex;
+        display: inline-flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 4px 6px;
-        margin: 0;
-        padding: 0 8px 4px;
-        color: var(--pr-muted);
+        gap: 2px 5px;
         font-size: 12.5px;
         font-style: italic;
+    }
+
+    .in-play :global(.grew) {
+        color: inherit;
+    }
+
+    /* A badge keeps its edge on a band of its own colour. */
+    .in-play :global(.badge) {
+        box-shadow: 0 0 0 1px currentColor;
     }
 
     .card-button {
@@ -517,6 +527,10 @@
 
         .note {
             font-size: 12.5px;
+        }
+
+        .in-play {
+            display: none;
         }
 
         .hand {

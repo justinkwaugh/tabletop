@@ -1511,6 +1511,53 @@ test('Prompts: a share to offer is a slate band and solid buttons in each railro
     }
 })
 
+for (const scenario of ['Build targets', 'Delegation', 'Growth fallback', 'Offer stock own card']) {
+    test(`Prompts: in ${scenario} the card in play is small text in the band on desktop, and left to History on a phone`, async ({
+        page
+    }, info) => {
+        await openScenario(page, scenario)
+        const card = await session(page, (s) => ({
+            actor: s.getPlayerName(s.gameState.turnPlayerId()),
+            verb: s.gameState.cardInPlay?.drawn ? 'drew' : 'played',
+            kind: s.gameState.cardInPlay?.kind ?? ''
+        }))
+        const short: Record<string, string> = {
+            ConstructTrack: 'CT',
+            OfferStock: 'OS',
+            PayDividends: 'PD'
+        }
+        const panel = actionArea(page)
+        if (info.project.name === 'phone') {
+            await expect(panel.locator('.in-play')).toBeHidden()
+            return
+        }
+        const line = panel.locator('.band .in-play')
+        await expect(line).toBeVisible()
+        await expect(line).toHaveText(
+            new RegExp(`^${card.actor} ${card.verb}\\s+${short[card.kind]}`)
+        )
+        await expect(panel.locator('.in-play')).toHaveCount(1)
+        // Small text in the band's own colour, the grown city's name included.
+        const look = await panel.evaluate((area) => {
+            const band = area.querySelector('.band')
+            const line = area.querySelector('.band .in-play')
+            if (!band || !line) return null
+            return {
+                band: getComputedStyle(band).color,
+                line: getComputedStyle(line).color,
+                size: Number.parseFloat(getComputedStyle(line).fontSize),
+                texts: [...line.querySelectorAll('.grew, .gain')].map(
+                    (element) => getComputedStyle(element).color
+                )
+            }
+        })
+        expect(look).not.toBeNull()
+        expect(look?.line).toBe(look?.band)
+        expect(look?.size).toBeLessThanOrEqual(13)
+        for (const colour of look?.texts ?? []) expect(colour).toBe(look?.band)
+    })
+}
+
 // The atlas paper of the panels: each card's edge, the fine rule just inside it, and the type
 // of its subheads, as the browser resolves them.
 test('22. Panels: parchment cards with a slate edge, a fine double rule and italic small-capital subheads', async ({
