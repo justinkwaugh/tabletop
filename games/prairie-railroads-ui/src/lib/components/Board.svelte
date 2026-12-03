@@ -1,8 +1,10 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { boardLayout } from '$lib/utils/boardLayout.js'
+    import { ground } from '$lib/utils/ground.js'
     import CityLayer from './board/CityLayer.svelte'
     import GridLayer from './board/GridLayer.svelte'
+    import GroundLayer from './board/GroundLayer.svelte'
     import MapKey from './board/MapKey.svelte'
     import StartChipLayer from './board/StartChipLayer.svelte'
     import TrackLayer from './board/TrackLayer.svelte'
@@ -11,14 +13,14 @@
     const gameSession = getGameSession()
 
     const layout = $derived(boardLayout(gameSession.gameState.map))
+    const drawnGround = $derived(ground(gameSession.gameState.map))
 
-    // Preussische Ostbahn's printed-chart frame: a thick navy edge with rounded corners round a
-    // hatched sea.
+    // Preussische Ostbahn's printed-chart frame: a thick navy edge with rounded corners.
     const FRAME_WIDTH = 8
     const FRAME_RADIUS = 12
-    const HATCH = 7
 
     const uid = $props.id()
+    const washId = `${uid}-wash`
 </script>
 
 <!-- One surface: every layer is a group of this one SVG. -->
@@ -30,29 +32,7 @@
     role="img"
     aria-label="Map"
 >
-    <defs>
-        <pattern
-            id="{uid}-sea"
-            width={HATCH}
-            height={HATCH}
-            patternUnits="userSpaceOnUse"
-            patternTransform="rotate(45)"
-        >
-            <rect width={HATCH} height={HATCH} fill="var(--pr-sea)"></rect>
-            <line x1="0" y1="0" x2="0" y2={HATCH} stroke="var(--pr-sea-hatch)" stroke-width="1.5"
-            ></line>
-        </pattern>
-    </defs>
-    <!-- The sea's corners are rounded under the frame's; nothing else reaches them, so no clip is
-         needed over the whole board. -->
-    <rect width={layout.width} height={layout.height} rx={FRAME_RADIUS} fill="url(#{uid}-sea)"
-    ></rect>
-    <path
-        d={layout.landOutline}
-        fill="var(--pr-land)"
-        stroke="var(--pr-land-edge)"
-        stroke-width="1.6"
-    ></path>
+    <GroundLayer ground={drawnGround} {washId} radius={FRAME_RADIUS} />
     <GridLayer {layout} />
     <WesternBuildLayer {layout} />
     <TrackLayer {layout} />

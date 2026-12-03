@@ -4,6 +4,7 @@ import { PrairieUiRuntime } from '$lib/definitions/runtime.js'
 import {
     closePairs,
     colourDifference,
+    contrastRatio,
     lightness,
     type NamedColour
 } from '$lib/testing/colourMetrics.js'
@@ -29,6 +30,12 @@ const MinColourDifference = 30
 const IdentityDifference = 27
 /** A seat against the colours of the table, the cards and the map. */
 const SeatNeutralDifference = 20
+/** The grown wheat, the lit navy ring and the start chips against each ground they stand on. The
+ * nearest are wheat on the west wash at 33.7, the ring on the east wash at 6.2 : 1 and the MKT on
+ * the east wash at 40.1. */
+const WheatGroundDifference = 33.5
+const RingGroundRatio = 6.2
+const ChipGroundDifference = 40
 /** The white seat is a paper colour, as in Preussische Ostbahn, so it is not held apart from the
  * paper-light neutrals it sits among (L* this high or higher). */
 const PaperLightness = 80
@@ -83,7 +90,14 @@ const railroadColours: NamedColour[] = RAILROADS.map((railroad) => ({
 // the map.
 const nonPlayerColours: NamedColour[] = [...tokens].map(([name, value]) => ({ name, value }))
 const railroadTokens = new Set(RAILROADS.map((railroad) => RAILROAD_STYLE[railroad.id].token))
-const neutralColours = nonPlayerColours.filter((colour) => !railroadTokens.has(colour.name))
+// The ground's colours are drawn only under the map, where no seat colour is drawn, so a seat is
+// not held apart from them; its blue-grey rivers sit near the grey seat.
+const neutralColours = nonPlayerColours.filter(
+    (colour) => !railroadTokens.has(colour.name) && !colour.name.startsWith('pr-ground-')
+)
+const grounds: NamedColour[] = ['pr-ground-west', 'pr-ground-east', 'pr-ground-neighbours'].map(
+    (name) => ({ name, value: token(name) })
+)
 const stateColours: NamedColour[] = ['pr-lit', 'pr-grown'].map((name) => ({
     name,
     value: token(name)
@@ -172,6 +186,30 @@ describe('palette', () => {
     it('keeps the lit navy and the grown wheat apart from every railroad and from each other', () => {
         expect(closePairs(IdentityDifference, railroadColours, stateColours)).toEqual([])
         expect(closePairs(MinColourDifference, stateColours)).toEqual([])
+    })
+
+    it('keeps the grown wheat, the lit ring and the start chips clear of every ground', () => {
+        const wheat = token('pr-grown')
+        const ring = token('pr-lit')
+        expect(
+            grounds
+                .filter((ground) => colourDifference(wheat, ground.value) < WheatGroundDifference)
+                .map((ground) => ground.name)
+        ).toEqual([])
+        expect(
+            grounds
+                .filter((ground) => contrastRatio(ring, ground.value) < RingGroundRatio)
+                .map((ground) => ground.name)
+        ).toEqual([])
+        expect(closePairs(ChipGroundDifference, railroadColours, grounds)).toEqual([])
+    })
+
+    it('finds a ground too near the wheat, the ring or a chip', () => {
+        expect(colourDifference(token('pr-grown'), '#e0c868')).toBeLessThan(WheatGroundDifference)
+        expect(contrastRatio(token('pr-lit'), '#7a8aa0')).toBeLessThan(RingGroundRatio)
+        expect(
+            closePairs(ChipGroundDifference, railroadColours, [{ name: 'probe', value: '#4f8f60' }])
+        ).not.toEqual([])
     })
 
     it('finds a seat too near a railroad, a neutral or another seat', () => {

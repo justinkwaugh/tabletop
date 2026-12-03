@@ -8,7 +8,8 @@
         type BoardLayout
     } from '$lib/utils/boardLayout.js'
     import { pointList } from '$lib/utils/mapGeometry.js'
-    import { NAME_FONT_SIZE, mapLabels } from '$lib/utils/mapLabels.js'
+    import { landHalo } from '$lib/utils/ground.js'
+    import { NAME_FONT_SIZE, mapLabels, nameBox } from '$lib/utils/mapLabels.js'
     import { CITY_CENTRE_RADIUS, OUTER_RING_GAP, placeLook } from '$lib/utils/placeStyle.js'
 
     let { layout }: { layout: BoardLayout } = $props()
@@ -150,7 +151,12 @@
                 ></circle>
             </g>
         {/if}
-        <text class="name" x={entry.label.x} y={entry.label.y} style:font-size="{NAME_FONT_SIZE}px"
+        <text
+            class="name"
+            x={entry.label.x}
+            y={entry.label.y}
+            style:font-size="{NAME_FONT_SIZE}px"
+            style:stroke={landHalo(entry.label.x + nameBox(entry.city.name, entry.label).width / 2)}
             >{entry.city.name}</text
         >
     {/each}
@@ -184,7 +190,6 @@
         font-family: 'Prairie Baskerville', Georgia, serif;
         font-weight: 400;
         paint-order: stroke;
-        stroke: var(--pr-land);
         stroke-width: 3px;
         stroke-linejoin: round;
     }

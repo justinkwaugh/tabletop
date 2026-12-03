@@ -31,6 +31,17 @@ export function colourDifference(a: string, b: string): number {
     return Math.hypot(l1 - l2, a1 - a2, b1 - b2)
 }
 
+function luminance(colour: string): number {
+    const [r, g, b] = rgb(colour).map(linear)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/** WCAG contrast ratio of two opaque `#rrggbb` colours, from 1 to 21. */
+export function contrastRatio(a: string, b: string): number {
+    const [light, dark] = [luminance(a), luminance(b)].toSorted((x, y) => y - x)
+    return (light + 0.05) / (dark + 0.05)
+}
+
 export type NamedColour = { name: string; value: string }
 
 /** Every pair, one from each list (or within one list), closer than `minimum`. */
