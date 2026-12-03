@@ -93,7 +93,9 @@ They should read as arching stone.
   marks its own; a half-finished turn is not the last.
 - Second tile: done — the turn's first tile carries the full cyan chosen frame while the second
   is placed; Undo walks back one tile at a time.
-- Keyboard focus rings, and checks that every target's real centre is clickable.
+- Focus: done — a target focused from the keyboard carries a white line on a dark band, apart
+  from the cyan choices and the amber last turn, and previews like a hover (ghost tile or
+  bridge); a target taken away while focused lets go of its ring.
 
 ## 5. Panels and layout
 

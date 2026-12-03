@@ -26,6 +26,9 @@
     const shapes = $derived(boardShapes(view))
 
     let hovered: string | undefined = $state()
+    // The target the keyboard has focused: it carries a white ring and previews like a hover.
+    let focused: string | undefined = $state()
+    const pointed = $derived(hovered ?? focused)
 
     type TileItem = {
         kind: 'tile'
@@ -88,16 +91,17 @@
         )
     )
 
-    // A tile shown where the pointer would place one, or a bridge where it would build one.
+    // A tile shown where the pointer or the keyboard would place one, or a bridge where it would
+    // build one.
     const ghost: TileItem | BridgeItem | undefined = $derived.by(() => {
-        if (hovered === undefined || session.updatingVisibleState) return undefined
+        if (pointed === undefined || session.updatingVisibleState) return undefined
         const color = session.myColor
-        if (session.placeable.has(hovered) && color !== undefined) {
-            const at = grid.squareOf(hovered)
+        if (session.placeable.has(pointed) && color !== undefined) {
+            const at = grid.squareOf(pointed)
             return {
                 kind: 'tile',
                 key: 'ghost-tile',
-                square: hovered,
+                square: pointed,
                 at,
                 color,
                 // The look the tile placed here will have.
@@ -107,8 +111,8 @@
             }
         }
         const from = session.bridgeFrom
-        if (from !== undefined && session.bridgeEnds.has(hovered)) {
-            return bridgeItem('ghost-bridge', from, hovered, true)
+        if (from !== undefined && session.bridgeEnds.has(pointed)) {
+            return bridgeItem('ghost-bridge', from, pointed, true)
         }
         return undefined
     })
@@ -283,6 +287,16 @@
         hovered = undefined
         if (target.tile) session.chooseTile(target.square)
         else session.placeTile(target.square)
+    }
+
+    // A target taken away while focused fires no blur, so it lets go of its ring itself.
+    function forgetFocusOnRemoval(square: string) {
+        return (node: Element) => () => {
+            // A target that only changed its label stays on the page, and stays focused.
+            queueMicrotask(() => {
+                if (focused === square && !node.isConnected) focused = undefined
+            })
+        }
     }
 
     function onKey(event: KeyboardEvent, target: Target) {
@@ -477,6 +491,15 @@
             {/if}
         {/each}
 
+        {#each targets as target (target.square)}
+            {#if target.square === focused}
+                <g class="focus-ring">
+                    <path d={target.d} class="band"></path>
+                    <path d={target.d} class="line"></path>
+                </g>
+            {/if}
+        {/each}
+
         {#if session.showCoordinates}
             {#each view.labels as label (label.key)}
                 <text x={label.at.x} y={label.at.y} dy={LABEL_SIZE * 0.35} class="coordinate-label"
@@ -497,6 +520,11 @@
                     onkeydown={(event) => onKey(event, target)}
                     onpointerenter={(event) => onPointerEnter(event, target.square)}
                     onpointerleave={() => (hovered = undefined)}
+                    onfocus={(event) => {
+                        if (event.currentTarget.matches(':focus-visible')) focused = target.square
+                    }}
+                    onblur={() => (focused = undefined)}
+                    {@attach forgetFocusOnRemoval(target.square)}
                 ></path>
             {/each}
         </g>
@@ -609,8 +637,19 @@
         cursor: pointer;
     }
 
-    .target:focus-visible {
-        stroke: var(--ponte-mark);
+    .focus-ring path {
+        fill: none;
+        stroke-linejoin: round;
+        pointer-events: none;
+    }
+
+    .focus-ring .band {
+        stroke: rgb(0 0 0 / 0.7);
+        stroke-width: 4.5;
+    }
+
+    .focus-ring .line {
+        stroke: white;
         stroke-width: 2;
     }
 </style>
