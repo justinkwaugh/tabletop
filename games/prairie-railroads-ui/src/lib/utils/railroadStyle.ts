@@ -1,6 +1,6 @@
 import { RailroadId } from '@tabletop/prairie-railroads'
 
-// The railroad's colour, the cream text of its badges, stamps and certificate box, and the
+// The railroad's colour, the cream text of its badges and stamps, and the
 // palette white of the bands, card bands and buttons filled in it: the cream is only 4.40 : 1 on
 // the MKT's green, short of AA for a band's small text.
 export type RailroadStyle = { token: string; fill: string; text: string; band: string }

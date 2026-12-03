@@ -12,3 +12,7 @@ export const RAILROADS_PANE_WIDTH = 1600
 export const railroadsPane = new MediaQuery(
     `(width < 40rem), (min-width: ${RAILROADS_PANE_WIDTH}px)`
 )
+
+// The auction draws its share certificate from the width a phone does not reach, as its row has
+// the room beside the stepper and the tokens.
+export const certificateShown = new MediaQuery('(min-width: 640px)')

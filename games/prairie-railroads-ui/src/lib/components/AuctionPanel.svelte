@@ -2,9 +2,10 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { auctionTerms, highBid } from '$lib/utils/auction.js'
     import { railroadDefinition } from '$lib/utils/railroads.js'
+    import { certificateShown } from '$lib/utils/tableLayout.svelte.js'
     import ActionBand from './ActionBand.svelte'
     import BidStepper from './BidStepper.svelte'
-    import BigShareCertificate from './BigShareCertificate.svelte'
+    import ShareCertificate from './ShareCertificate.svelte'
 
     const gameSession = getGameSession()
 
@@ -37,7 +38,7 @@
 
 <!-- One band in the railroad's colour, then one row: the certificate, the bidder's stepper, Bid
      and Pass, then a round token per seat in bidding order, packed from the left. On a phone the
-     tokens sit two by two above the stepper, and the certificate is left out. -->
+     tokens sit two by two above the stepper, and the certificate is not drawn. -->
 {#if view}
     <div class="auction">
         <ActionBand railroadId={view.railroadId}>
@@ -52,7 +53,12 @@
             {/snippet}
         </ActionBand>
         <div class="row">
-            <BigShareCertificate railroadId={view.railroadId} />
+            {#if certificateShown.current}
+                <!-- The share on the block, drawn: decorative, since the band names it. -->
+                <div class="cert" aria-hidden="true">
+                    <ShareCertificate railroadId={view.railroadId} />
+                </div>
+            {/if}
             {#if myBid}
                 <div class="controls">
                     <BidStepper
@@ -110,6 +116,17 @@
         align-items: center;
         gap: 8px 10px;
         padding: 8px 8px 5px;
+    }
+
+    /* The share on the block, a little crooked, with a shadow of its own (a box-shadow, so no
+       filter is drawn). */
+    .cert {
+        flex: none;
+        width: 100px;
+        height: 67px;
+        margin: 3px 0 3px 2px;
+        transform: rotate(-2deg);
+        box-shadow: 1px 2px 3px color-mix(in srgb, var(--pr-ink) 40%, transparent);
     }
 
     .controls {
@@ -231,10 +248,6 @@
         .row {
             gap: 6px 8px;
             padding: 7px 4px 4px;
-        }
-
-        .row > :global(.cert) {
-            display: none;
         }
 
         /* The tokens keep their own rows, two by two, above the stepper. */
