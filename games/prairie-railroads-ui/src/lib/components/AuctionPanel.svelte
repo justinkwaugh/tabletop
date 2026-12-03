@@ -5,6 +5,7 @@
     import { certificateShown } from '$lib/utils/tableLayout.svelte.js'
     import ActionBand from './ActionBand.svelte'
     import BidStepper from './BidStepper.svelte'
+    import SeatCircle from './SeatCircle.svelte'
     import ShareCertificate from './ShareCertificate.svelte'
 
     const gameSession = getGameSession()
@@ -34,11 +35,19 @@
     const myBid = $derived(
         gameSession.bidding && view !== undefined && view.currentBidderId === gameSession.myPlayerId
     )
+
+    // What a token draws beside the seat's circle, and what it says after the seat's name.
+    function seatState(seat: { bid?: number; passed: boolean }, current: boolean) {
+        if (seat.passed) return { shown: 'passed', said: 'passed' }
+        if (seat.bid !== undefined) return { shown: `$${seat.bid}`, said: `bid $${seat.bid}` }
+        return current ? { shown: '?', said: 'to bid' } : { shown: '—', said: 'no bid yet' }
+    }
 </script>
 
 <!-- One band in the railroad's colour, then one row: the certificate, the bidder's stepper, Bid
-     and Pass, then a round token per seat in bidding order, packed from the left. On a phone the
-     tokens sit two by two above the stepper, and the certificate is not drawn. -->
+     and Pass, then a round token per seat in bidding order, packed from the left: the seat's
+     circle and its state, named for the seat in full. On a phone the tokens keep one line above
+     the stepper, and the certificate is not drawn. -->
 {#if view}
     <div class="auction">
         <ActionBand railroadId={view.railroadId}>
@@ -75,36 +84,22 @@
                     >
                 </div>
             {/if}
-            <div class="seats" class:crowded={view.seats.length > 4}>
+            <ul class="seats">
                 {#each view.seats as seat (seat.playerId)}
                     {@const current = seat.playerId === view.currentBidderId}
-                    {@const name = gameSession.getPlayerName(seat.playerId)}
-                    <div
+                    {@const state = seatState(seat, current)}
+                    <li
                         class="seat"
                         class:current
                         class:passed={seat.passed}
                         aria-current={current ? 'true' : undefined}
+                        aria-label="{gameSession.getPlayerName(seat.playerId)}, {state.said}"
                     >
-                        <span
-                            class="initial"
-                            aria-hidden="true"
-                            style:background={gameSession.colors.getPlayerUiColor(seat.playerId)}
-                            style:color={gameSession.colors.getPlayerTextColorValue(seat.playerId)}
-                            >{name.slice(0, 1)}</span
-                        >
-                        <span class="name">{name}</span>
-                        <b class="amount"
-                            >{seat.passed
-                                ? 'passed'
-                                : seat.bid !== undefined
-                                  ? `$${seat.bid}`
-                                  : current
-                                    ? '?'
-                                    : '—'}</b
-                        >
-                    </div>
+                        <SeatCircle playerId={seat.playerId} />
+                        <b class="amount" aria-hidden="true">{state.shown}</b>
+                    </li>
                 {/each}
-            </div>
+            </ul>
         </div>
     </div>
 {/if}
@@ -159,41 +154,23 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 6px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
     }
 
-    /* A round token: the seat's initial in its colour, the name and the bid. */
+    /* A round token: the seat's circle with its initial, then the bid, "?", "—" or "passed". */
     .seat {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
-        height: 30px;
+        gap: 4px;
+        height: 32px;
         box-sizing: border-box;
         border: 1.5px solid transparent;
         border-radius: 16px;
         padding: 0 10px 0 2px;
         background: var(--pr-pill);
         white-space: nowrap;
-    }
-
-    .initial {
-        display: inline-flex;
-        flex: none;
-        align-items: center;
-        justify-content: center;
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pr-ink) 45%, transparent);
-        font-family: 'Prairie Alegreya', Georgia, serif;
-        font-size: 13px;
-        font-weight: 700;
-    }
-
-    .name {
-        overflow: hidden;
-        font-size: 13.5px;
-        font-weight: 700;
-        text-overflow: ellipsis;
     }
 
     .amount {
@@ -223,39 +200,29 @@
         font-weight: 400;
     }
 
-    /* Five tokens still fit the row beside the stepper and Pass at 1280. */
-    @media (min-width: 640px) {
-        .seats.crowded {
-            gap: 4px;
-        }
-
-        .seats.crowded .seat {
-            gap: 3px;
-            padding-right: 7px;
-        }
-
-        .seats.crowded .initial {
-            width: 22px;
-            height: 22px;
-        }
-
-        .seats.crowded .name {
-            max-width: 48px;
-        }
-    }
-
     @media (max-width: 639px) {
         .row {
             gap: 6px 8px;
             padding: 7px 4px 4px;
         }
 
-        /* The tokens keep their own rows, two by two, above the stepper. */
+        /* The tokens keep one line of their own above the stepper. */
         .seats {
-            display: grid;
             flex-basis: 100%;
-            grid-template-columns: 1fr 1fr;
             order: 1;
+            gap: 4px;
+        }
+
+        .seat {
+            --circle-size: 24px;
+            --circle-font: 14px;
+
+            gap: 3px;
+            padding-right: 7px;
+        }
+
+        .seat.passed .amount {
+            font-size: 12px;
         }
 
         .controls {

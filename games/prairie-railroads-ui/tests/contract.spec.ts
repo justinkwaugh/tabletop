@@ -185,10 +185,15 @@ test('1. Initial auction', async ({ page }) => {
     await expect(band.locator('.terms')).toHaveText(`one share · opened by ${auction.opener}`)
     await expect(band.locator('.high')).toHaveText(auction.high)
     await expect(band.locator('.counters')).toContainText(/PD \d+ of 8 · Deck \d+/)
-    // Then one row: a round token per seat in bidding order, with the seat's initial.
-    await expect(panel.locator('.seat .name')).toHaveText(auction.seats)
-    await expect(panel.locator('.seat .initial')).toHaveText(auction.seats.map((name) => name[0]))
-    await expect(panel.locator('.seat[aria-current="true"] .name')).toHaveText(auction.bidder)
+    // Then one row: a round token per seat in bidding order, the seat's circle with its initial
+    // and the seat's state, named for the seat in full.
+    await expect(seatTokens(page)).toHaveCount(auction.seats.length)
+    await expect(panel.locator('.seat .seat-circle')).toHaveText(
+        auction.seats.map((name) => name[0])
+    )
+    await expect(panel.locator('.seat[aria-current="true"]')).toHaveAccessibleName(
+        new RegExp(`^${auction.bidder}, `)
+    )
     await expect(panel.locator('.seat.passed')).toHaveCount(auction.passed)
     await expect(panel.locator('.seat.passed .amount')).toHaveText(
         Array.from({ length: auction.passed }, () => 'passed')
@@ -205,7 +210,9 @@ test('1. Initial auction', async ({ page }) => {
 
     // Another seat sees the same auction without the stepper or Pass.
     await viewAs(page, auction.otherId)
-    await expect(panel.locator('.seat .name')).toHaveText(auction.seats)
+    await expect(panel.locator('.seat .seat-circle')).toHaveText(
+        auction.seats.map((name) => name[0])
+    )
     await expect(panel.getByLabel('Bid amount')).toHaveCount(0)
     await expect(panel.getByRole('button', { name: 'Pass', exact: true })).toHaveCount(0)
 })
@@ -246,7 +253,7 @@ test('1. Initial auction: a gold ring marks the seat to bid, a grey outline and 
             grey: resolve('var(--pr-muted)'),
             seats: [...area.querySelectorAll('.seat')].map((seat) => {
                 const style = getComputedStyle(seat)
-                const initial = seat.querySelector('.initial')
+                const initial = seat.querySelector('.seat-circle')
                 return {
                     current: seat.getAttribute('aria-current') === 'true',
                     passed: seat.classList.contains('passed'),
@@ -276,6 +283,55 @@ test('1. Initial auction: a gold ring marks the seat to bid, a grey outline and 
         expect(seat.round).toBe(true)
         expect(seat.initialRound).toBe(true)
         if (!seat.current && !seat.passed) expect(seat.border).toBe('rgba(0, 0, 0, 0)')
+    }
+})
+
+// The auction's round tokens, as the accessibility tree lists them.
+function seatTokens(page: Page) {
+    return actionArea(page).locator('.auction .seats').getByRole('listitem')
+}
+
+test('1. Initial auction: each token is a list item named for its seat and state, in bidding order', async ({
+    page
+}) => {
+    for (const scenario of ['Initial auction', 'Offer stock auction', 'Own share auction']) {
+        await openScenario(page, scenario)
+        const seats = await session(page, (s) => {
+            const view = s.auctionView
+            if (!view) throw Error('No auction')
+            return view.seats.map((seat) => {
+                const current = seat.playerId === view.currentBidderId
+                return {
+                    name: s.getPlayerName(seat.playerId),
+                    said: seat.passed
+                        ? 'passed'
+                        : seat.bid !== undefined
+                          ? `bid $${seat.bid}`
+                          : current
+                            ? 'to bid'
+                            : 'no bid yet',
+                    shown: seat.passed
+                        ? 'passed'
+                        : seat.bid !== undefined
+                          ? `$${seat.bid}`
+                          : current
+                            ? '?'
+                            : '—'
+                }
+            })
+        })
+        const tokens = seatTokens(page)
+        await expect(tokens).toHaveCount(seats.length)
+        for (const [index, seat] of seats.entries()) {
+            const token = tokens.nth(index)
+            await expect(token).toHaveAccessibleName(`${seat.name}, ${seat.said}`)
+            // The circle's initial and the state are drawn; the tree reads only the name.
+            await expect(token).toHaveText(`${seat.name[0]} ${seat.shown}`)
+            await expect(token.locator('[aria-hidden="true"]')).toHaveCount(2)
+        }
+        // No name is spelled out in the row: the circle and its initial stand for the seat.
+        const row = actionArea(page).locator('.auction .row')
+        for (const seat of seats) await expect(row).not.toContainText(seat.name)
     }
 })
 
@@ -886,7 +942,9 @@ test('13. Offer Stock auction', async ({ page }) => {
         } else {
             await expect(terms).toContainText(`minimum bid $${auction.minimum}`)
         }
-        await expect(panel.locator('.seat[aria-current="true"] .name')).toHaveText(auction.bidder)
+        await expect(panel.locator('.seat[aria-current="true"]')).toHaveAccessibleName(
+            new RegExp(`^${auction.bidder}, `)
+        )
         await expect(panel.getByLabel('Bid amount')).toHaveValue(String(auction.smallest))
         await expect(panel.getByLabel('Bid amount')).toHaveAttribute('max', String(auction.cash))
         if (auction.seller) {
@@ -1743,13 +1801,14 @@ for (const count of [3, 4, 5]) {
             ...Array.from({ length: count }, (_, index) => `seat ${index + 1}`)
         ])
         if (info.project.name === 'phone') {
-            // The phone drops the certificate and keeps the tokens two by two above the stepper.
+            // The phone drops the certificate and keeps the tokens on one line above the stepper.
             expect(strip.pieces[0].shown).toBe(false)
             const seats = strip.pieces.filter((piece) => piece.name.startsWith('seat'))
             const bid = strip.pieces.find((piece) => piece.name === 'bid')
             expect(seats.every((seat) => seat.bottom <= (bid?.top ?? 0))).toBe(true)
             const rows = new Set(seats.map((seat) => Math.round(seat.top)))
-            expect(rows.size).toBe(Math.ceil(count / 2))
+            expect(rows.size).toBe(1)
+            await page.screenshot({ path: info.outputPath(`strip-${count}.png`) })
             return
         }
         expect(strip.bandLines).toBeLessThanOrEqual(44)
