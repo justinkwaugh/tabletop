@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test'
+import { startInEarlierPanes } from './earlierPanes.js'
+
+test.beforeEach(({ page }) => startInEarlierPanes(page))
 
 test('1817 opens with a selection auction and starts companies by auction', async ({ page }) => {
     await page.goto('/table')

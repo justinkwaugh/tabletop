@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { swapSpreadsheet } from './tabOptions.js'
 
 function amounts(cells: Locator) {
     return cells.evaluateAll((elements) =>
@@ -155,7 +156,7 @@ for (const title of ['TOP', '1889']) {
         await expect(playerNames).toHaveText(seats)
 
         await turnOrder.click()
-        await page.getByRole('button', { name: 'Swap rows and columns' }).click()
+        await swapSpreadsheet(page)
         await expect(corner).toHaveText('Company / Player')
         await expect(turnOrder).toHaveAttribute('aria-pressed', 'true')
         await expect(playerNames).toHaveText(byTurn)

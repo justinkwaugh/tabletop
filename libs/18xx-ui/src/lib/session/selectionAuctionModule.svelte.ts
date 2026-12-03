@@ -81,6 +81,17 @@ export class SelectionAuctionModule {
         assert(this.canAct && choice, 'Select a lot first')
         this.choice.choose('choice', { ...choice, amount })
     }
+    /** The bid on the lot nominated, at its minimum until changed. */
+    get bidAmount(): number | undefined {
+        const lotId = this.model?.auction.bidding?.lotId
+        return lotId ? (this.selection?.amount ?? this.model?.minimumBid(lotId)) : undefined
+    }
+    changeBid(amount: number) {
+        const lotId = this.model?.auction.bidding?.lotId
+        assert(lotId, 'No lot is being auctioned')
+        if (!this.selection) this.select(lotId)
+        this.setBid(amount)
+    }
     async nominate() {
         const selection = this.selection
         assert(this.canAct && selection && !this.model?.auction.bidding, 'Select a lot and bid')

@@ -1,8 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
+import { startInEarlierPanes } from './earlierPanes.js'
+
+test.beforeEach(({ page }) => startInEarlierPanes(page))
 
 /** Turns the title's published artwork on or off from the table's Display settings. */
 async function setPublishedArtwork(page: Page, on: boolean) {
     await page.getByRole('button', { name: 'Display', exact: true }).click()
+    const lookAndFeel = page.getByRole('tab', { name: 'Look & feel', exact: true })
+    if (await lookAndFeel.isVisible()) await lookAndFeel.click()
     const toggle = page.getByRole('switch', { name: 'Published artwork', exact: true })
     if ((await toggle.getAttribute('aria-checked')) !== String(on)) await toggle.click()
     await expect(toggle).toHaveAttribute('aria-checked', String(on))

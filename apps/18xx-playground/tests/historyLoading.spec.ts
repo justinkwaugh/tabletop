@@ -32,12 +32,7 @@ for (const newestFirst of [false, true]) {
         await scroll.evaluate((element) => (element.scrollTop = 400))
         await page.getByRole('button', { name: 'Update history', exact: true }).click()
         await expect.poll(() => scroll.evaluate((element) => element.scrollTop)).toBe(400)
-        await page
-            .getByRole('button', {
-                name: newestFirst ? 'Newest last' : 'Newest first',
-                exact: true
-            })
-            .click()
+        await page.getByRole('button', { name: 'Reverse order', exact: true }).click()
         await expect
             .poll(() =>
                 scroll.evaluate(

@@ -3,7 +3,6 @@ import { untrack } from 'svelte'
 export class DebouncedLayout {
     ready = $state(false)
     value: unknown = $state.raw(null)
-    status: '' | 'unsaved' | 'saving' | 'saved' | 'error' = $state('')
     private key: string | undefined
     private baseline: unknown
     private epoch = 0
@@ -11,6 +10,8 @@ export class DebouncedLayout {
     private timer: ReturnType<typeof setTimeout> | undefined
     private dirty = false
     private saving = false
+    /** A save was asked for while another was under way. */
+    private saveNext = false
     private disposed = false
 
     constructor(
@@ -26,8 +27,8 @@ export class DebouncedLayout {
                     this.key = undefined
                     this.dirty = false
                     this.saving = false
+                    this.saveNext = false
                     this.ready = false
-                    this.status = ''
                 })
                 return
             }
@@ -38,7 +39,7 @@ export class DebouncedLayout {
                     this.revision++
                     this.dirty = false
                     this.saving = false
-                    this.status = ''
+                    this.saveNext = false
                     this.key = current.key
                     this.baseline = current.value
                     this.value = current.value
@@ -56,12 +57,16 @@ export class DebouncedLayout {
         })
     }
 
+    /** Whether a change waits to be saved, and is not being saved now. */
+    get waiting(): boolean {
+        return this.dirty && !this.saving
+    }
+
     change = (value: unknown) => {
         if (JSON.stringify(value) === JSON.stringify(this.value)) return
         this.value = value
         this.revision++
         this.dirty = true
-        this.status = 'unsaved'
         this.backup()
         this.schedule()
     }
@@ -100,7 +105,6 @@ export class DebouncedLayout {
             ) {
                 this.value = draft.value
                 this.dirty = true
-                this.status = 'unsaved'
                 this.schedule()
             } else localStorage.removeItem(this.key)
         } catch {
@@ -110,13 +114,14 @@ export class DebouncedLayout {
 
     save = async () => {
         clearTimeout(this.timer)
+        if (this.saving) this.saveNext = true
         if (!this.dirty || this.saving || this.disposed) return
+        this.saveNext = false
         const epoch = this.epoch
         const revision = this.revision
         const key = this.key
         const value = this.value
         this.saving = true
-        this.status = 'saving'
         let saved: boolean
         try {
             saved = await this.persist(value)
@@ -128,16 +133,12 @@ export class DebouncedLayout {
         if (saved) this.baseline = value
         if (revision !== this.revision) {
             this.backup()
-            this.status = 'unsaved'
-            this.schedule()
+            if (this.saveNext) void this.save()
+            else this.schedule()
             return
         }
-        if (!saved) {
-            this.status = 'error'
-            return
-        }
+        if (!saved) return
         this.dirty = false
-        this.status = 'saved'
         if (key) {
             try {
                 localStorage.removeItem(key)
@@ -145,8 +146,5 @@ export class DebouncedLayout {
                 /* Optional recovery storage. */
             }
         }
-        this.timer = setTimeout(() => {
-            this.status = ''
-        }, 2500)
     }
 }

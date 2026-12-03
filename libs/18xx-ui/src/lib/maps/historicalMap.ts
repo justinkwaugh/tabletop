@@ -99,8 +99,11 @@ export class HistoricalMaps<State extends GameState = EighteenXXState> {
     }
 
     private subject(action: GameAction): HistoryMapPlacement | undefined {
+        // A company that ran no trains has no run to show.
         if (isRunTrains(action))
-            return { kind: 'run', companyId: action.companyId, locationIds: [] }
+            return action.routes.length
+                ? { kind: 'run', companyId: action.companyId, locationIds: [] }
+                : undefined
         return familyMapPlacement(action) ?? this.titlePlacement?.(action)
     }
 

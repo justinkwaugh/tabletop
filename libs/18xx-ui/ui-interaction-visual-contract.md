@@ -1014,10 +1014,10 @@ card leaves the cost off the company's remaining station tokens. A title's sprea
 may draw marks in place of text, as 1862's Permits column does with the same symbols. A title's `companyOrigin` appears as a band under the card's header naming
 what the company was formed from, such as "System of [CoG] CoG & [GRR] GRR" with each
 company's token. Neither belongs in the summary row of figures. An origin that names a connection,
-such as 1870's "Destination: Denver", is a dotted link on a live card: pressing it frames the two
+such as 1870's "Destination: Denver", is a dotted link on a live card: clicking it frames the two
 places with no margin beyond their hexes, so that the map can pan even where it cannot zoom, and
-outlines the second place. Pressing it again fits the map and clears the outline, as does any other
-map focus or a place link. A read-only card, such as one in the Lightbox, shows it as plain text.
+outlines the second place. Clicking it again frames them again; any other map focus or a place link
+clears the outline. A read-only card, such as one in the Lightbox, shows it as plain text.
 
 ### Title rounds
 
@@ -1371,26 +1371,23 @@ and matching UI Artifacts because the backend validates the added preference key
 against the published Logic schema.
 
 The Companies view lays its cards out in reading order, left to right, wrapping
-onto new rows and scrolling vertically. A Wrap switch, sharing Auto zoom's switch
-style, sits at the top right of the view above the cards. Turning it off keeps the
-cards in one row that scrolls sideways; there a vertical mouse wheel scrolls the
+onto new rows and scrolling vertically. The tab menu's Rows choice is Wrap or One row (see
+Tab settings). One row keeps the cards in one that scrolls sideways; there a vertical mouse wheel scrolls the
 row sideways, passing through once the row reaches its end, and Shift, Ctrl or a
-sideways gesture keep their usual behaviour. The companyCardsWrap family preference
-persists the choice and defaults to on; like boardAutoZoom it needs updated Logic
-and matching UI Artifacts.
+sideways gesture keep their usual behaviour. The companyCardsWrap family preference,
+which defaults to on, decides for panes that have no choice of their own.
 
-A Wide switch sits to the left of Wrap. Turning it on draws each card in the wide
+The menu's Cards choice is Narrow or Wide. Wide draws each card in the wide
 style of the operating-order chips' expanded card, with owners beside privates and
 powers, a station token per remaining station, and the last run. Every company
 card, narrow or wide, has the raised header. Wide cards fill the view's width rather than sizing to their
-content. With Wrap on, each row is shared evenly by as many cards of at least
-300px as fit, so a phone shows one full-width card per row; with Wrap off, each
+content. With Wrap, each row is shared evenly by as many cards of at least
+300px as fit, so a phone shows one full-width card per row; in One row, each
 card is 400px or the view's width if narrower. A wide card shrinks to fit: its name
 wraps, its station tokens wrap, its prices wrap onto a second line, and below
 380px its two columns split the width evenly. It shows all its owners and privates
-rather than scrolling them. The companyCardsWide family preference persists the
-choice and defaults to off; like companyCardsWrap it needs updated Logic and
-matching UI Artifacts.
+rather than scrolling them. The companyCardsWide family preference, which defaults to
+off, decides for panes that have no choice of their own.
 
 Market cells share single-width borders with values at the upper left. In the
 dark table, neutral (white) cells use the raised table surface and table borders,
@@ -1421,12 +1418,14 @@ state. The same CompanyToken renderer uses title-provided artwork on map station
 Company pills toggle one detail panel below the row. This inspection choice is
 local to CompanyOrder and never initiates an Action or participates in Back/Undo.
 Opening another company switches the panel; clicking the open pill collapses it.
-The pill is the sole toggle; there is no close button in the card. The selected identity persists through visible
+There is no close button in the card. In the Operating Order strip the card lies over the panes,
+below the strip or above it, whichever has more room, kept within the window; Escape and an outside
+click also close it, and Escape returns the focus to its chip. Elsewhere the pill is the sole toggle
+and the panel uses layout space above the tabs. The selected identity persists through visible
 state updates and history; it is hidden while absent from the displayed order.
 The panel always reads the displayed financial state, not staged purchases, routes
-or station placements. Opening/closing it preserves map and market selections and
-uses layout space above the tabs. The map viewport yields height without adding a
-second scaling wrapper. Ownership rows distinguish owners and certificate pools;
+or station placements. Opening/closing it preserves map and market selections. Where it
+uses layout space the map viewport yields height without adding a second scaling wrapper. Ownership rows distinguish owners and certificate pools;
 private powers distinguish company ownership from the controlling player's privates.
 Company cards do not list privates the company could buy.
 Inspection does not depend on the active player or create a purchase offer.
@@ -1550,7 +1549,7 @@ Offer-list location icons focus the Map tab using ScalingWrapper and select the 
 
 Location focus frames a wider neighborhood around the hex. Repeating the same location-icon click fits the full map; a different icon focuses its location. The local focus toggle resets when the displayed financial state changes.
 
-Operating order collapses by default to a row of 21px miniature tokens in canonical order, with no window. Companies that have already operated in the current operating round are grayscale and darkened, both as miniature tokens and as the token on their dimmed pill; other tokens are at full strength. The operating company is marked in both rows: its miniature token has a light ring in the table text colour, and its pill is 10% larger with a drop shadow and the same ring around the pill's token. Clicking the row toggles the operating pills beneath it. Showing them scrolls the operating company's pill as far toward the start as the row allows. While they are shown, a change of operating company (including history navigation) that leaves its pill not fully visible scrolls it to the start the same way, instantly: the scroll follows the displayed state, so it is not motion to order against the chips sliding. A Svelte action reveals the operating company, not an effect; collapsing hides them and closes any expanded company card. While the pills are shown and overflow horizontally, a subtle window on the miniature row encloses only the fully visible pills' tokens, following scroll and resize; partially clipped pills remain outside the window and are dimmed. The window disappears when the pills fit. Showing or hiding pills is local UI state and never changes selection or game state. Measurement uses passive scroll events and ResizeObserver, coalesced with requestAnimationFrame; its short local window transition respects reduced motion.
+Operating order has a row of 21px miniature tokens in canonical order above its pills, which start shown (in the tabbed layout, as the player last left them) and collapse to the row alone, with no window. Companies that have already operated in the current operating round are grayscale and darkened, both as miniature tokens and as the token on their dimmed pill; other tokens are at full strength. The operating company is marked in both rows: its miniature token has a light ring in the table text colour, and its pill is 10% larger with a drop shadow and the same ring around the pill's token. Clicking the row toggles the operating pills beneath it. Showing them scrolls the operating company's pill as far toward the start as the row allows. While they are shown, a change of operating company (including history navigation) that leaves its pill not fully visible scrolls it to the start the same way, instantly: the scroll follows the displayed state, so it is not motion to order against the chips sliding. A Svelte action reveals the operating company, not an effect; collapsing hides them and closes any expanded company card. While the pills are shown and overflow horizontally, a subtle window on the miniature row encloses only the fully visible pills' tokens, following scroll and resize; partially clipped pills remain outside the window and are dimmed. The window disappears when the pills fit. Showing or hiding pills is local UI state and never changes selection or game state. Measurement uses passive scroll events and ResizeObserver, coalesced with requestAnimationFrame; its short local window transition respects reduced motion.
 
 ScalingWrapper keyboard shortcuts toggle fullscreen with F and exit with Escape. F is ignored in editable fields and with command modifiers; hidden map/market views do not handle it. This is local wrapper behavior, with no host bridge contract change. Deployed UI artifacts that bundle ScalingWrapper need republishing to adopt the shortcuts; old artifacts remain compatible.
 
@@ -1587,10 +1586,13 @@ Tiles follows Spreadsheet in the table tabs. Colored filter pills select one col
 
 ### Ownership spreadsheet
 
-A compact `X ↔ Y` button switches the axes for Current ownership at every screen
-width. It swaps rows and columns through the saved family preference. Period and
-axes controls occupy a compact full-width strip directly below the table tabs,
-centered over the visible sheet even when its contents scroll horizontally.
+The tab menu's Rows choice, Players or Companies, switches the axes for Current
+ownership at every screen width. It is one of the tab's settings (see Tab settings). The
+period toggle and the Unstarted switch occupy a compact full-width strip directly below the
+table tabs, centered over the visible sheet even when its contents scroll horizontally. The
+Unstarted switch, shown when a company can be started, adds the companies on offer after the
+others. A Not started cell whose company the acting player can start reads **Start** or
+**Auction** and opens the start popover.
 
 Spreadsheet shows open share companies against players in seat order, rotated so the viewer's own seat comes first; spectators see the unrotated seat order. Titles whose stock round rules use pass order instead open with players in turn order, the order of their player cards. Companies appear in start order, followed by title-included companies, so TOP lists PEIR last; PEIR has no market value and so also sorts last by Value. Neither order follows priority deal or market movement. Direct share counts appear at each intersection and subdued zeros. For title-numbered shares, each player cell follows the count with the player's certificate numbers in ascending order in muted parentheses, such as `2 (2,5)`; a president badge sits between them. The count stays centered in its cell, and the column widens to fit the numbers. Counts follow the displayed state through actions, history and Undo. It does not aggregate a controlled company's shares into a player's holdings. During the acting player's stock turn, a Market or Treasury share cell with a legal player purchase opens a small confirmation showing the certificate's share count, company token, and exact price. A legal Union Bank purchase adds a centered "As Bank" button below Yes and No, with any contribution owed by its player owner; Yes buys for the player. A holding cell with a legal sale opens a confirmation asking to sell the company token's share or shares, using the singular when only one share can be sold. If only one share can be sold, the popover shows its proceeds and Yes/No; otherwise it lists each legal amount with its proceeds and a No button. Confirming commits one purchase or sale through the Stock Module. No, Escape, and clicking outside dismiss without an action. Ineligible cells and History View remain read-only. The pending choice is local to the popover and does not consume Back or Undo.
 
@@ -1604,7 +1606,7 @@ A title may add company statistics after Last run (1817's Size and Loans), as ro
 
 The label column is only as wide as its content; when the sheet fills its pane, the spare width goes to the data columns. The spreadsheet uses compact row spacing and container-responsive company names: full above 800px, title-supplied short names through 800px, initials through 560px. Accessible row headers retain full company names at every width; resizing changes no ownership or selection.
 
-The axes button transposes the same ownership matrix. Player view uses companies as columns and players, corporate owners, Treasury and Market as rows, preserving their order and counts. The chosen view is local browsing state, persists across tab switches and state updates, and creates no game action.
+The Rows choice transposes the same ownership matrix. Player view uses companies as columns and players, corporate owners, Treasury and Market as rows, preserving their order and counts. The chosen view persists across tab switches and state updates, and creates no game action.
 
 Cash, shares, certs/limit and net worth appear after ownership, as rows in Company view and columns in Player view. They use the same displayed-state valuation and certificate rules as player panels. Union Bank has cash, net worth and shares; certificate limits do not apply to it. Treasury and Market leave these owner-level statistics empty. Pass-order titles put a Pass statistic before Cash: blank until a player passes in the current stock round, then the player's place in the round's pass order (1, 2, …). A player who acts again after passing leaves the pass order, and later passers move up, as the player cards' Next positions do. Pass is blank outside stock rounds and for every non-player owner.
 
@@ -1612,11 +1614,13 @@ The corner header is a split header: a short line from top left to bottom right 
 
 ### Company card trades
 
-During the acting player's stock turn, a live company card (Companies tab or operating order) whose company the player can buy or sell shows a small **Buy**, **Sell** or **Buy · Sell** button at the right of its Owners heading, its border takes the focus colour on hover, and the pointer becomes a hand. Clicking anywhere on the card except its own buttons and links, or activating that button, opens a popover beside the card: to its right when it fits, else to its left, else over the card; it is centred on the click's height and kept inside the viewport. The popover's heading is the company token and name only. A Buy line has one chip per distinct offer: a pool, the company's treasury or another holder, with a separate chip for a numbered share, a president's certificate or a certificate of another size, which carry a note such as `#3` or `2 shares · President`. Market comes first. Each chip shows its source and price. When a company the player controls may also buy, a Me / initials toggle above the chips chooses the buyer; a chip that buyer cannot buy is disabled, and a company purchase shows what the player pays as `you + $N`. A Sell line per seller (`Sell`, or `Sell` and the company's initials for a company seller) has one chip per legal amount, labelled by the bare number of shares and its proceeds; chips wrap. One press on a chip commits one purchase or sale through the Stock Module, closes the popover and leaves the stock menu as it was. The popover takes focus when it opens; Escape, clicking outside, and clicking the card or its button again dismiss it without an action, returning focus where it was. The open popover is local to the card, does not consume Undo, and closes when the displayed state changes, and is hidden while the company cannot be traded. Read-only cards, such as the Lightbox from the players panel, show no button and open nothing.
+On a Companies or Entities card the choices open at the bottom of the card, one card at a time, with Buy and Sell side by side when they fit; on an operating-order card they open in a popover. The rest of this section describes the choices in either place, and the popover's placing for operating-order cards.
+
+During the acting player's stock turn, a live company card (Companies tab, Entities tab or operating order) whose company the player can buy or sell shows a small **Buy**, **Sell** or **Buy · Sell** button at the right of its Owners heading, its border takes the focus colour on hover, and the pointer becomes a hand. Clicking anywhere on the card except its own buttons and links, or activating that button, opens the choices. The popover stands beside the card: to its right when it fits, else to its left, else over the card; it is centred on the click's height and kept inside the viewport. The popover's heading is the company token and name only. A Buy line has one chip per distinct offer: a pool, the company's treasury or another holder, with a separate chip for a numbered share, a president's certificate or a certificate of another size, which carry a note such as `#3` or `2 shares · President`. Market comes first. Each chip shows its source and price. When a company the player controls may also buy, a Me / initials toggle above the chips chooses the buyer; a chip that buyer cannot buy is disabled, and a company purchase shows what the player pays as `you + $N`. A Sell line per seller (`Sell`, or `Sell` and the company's initials for a company seller) has one chip per legal amount, labelled by the bare number of shares and its proceeds; chips wrap. One press on a chip commits one purchase or sale through the Stock Module, closes the popover and leaves the stock menu as it was. The choices take focus when they open; Escape within them and clicking the card or its button again dismiss them without an action, returning focus to the button. Clicking outside also dismisses the popover, and opening another card's choices or start closes a card's. The open choices are local to the table, do not consume Undo, close when the displayed state changes, and are hidden while the company cannot be traded. Read-only cards, such as the Lightbox from the players panel, show no button and open nothing.
 
 An unstarted company's card, shown by the Companies tab's Unstarted switch, lists its owners in the rows a started card uses, without the Owners heading, once a player or another company holds a share of it.
 
-With the Companies tab's Unstarted switch on, an unstarted company's card that the acting player can start shows a small **Start** button at the right of its home line, or **Auction** for a company the title auctions, with the same hover border and hand pointer. Clicking anywhere on the card except its own buttons and place links, or activating that button, opens a start popover beside the card, placed as the trade popover is. It does not otherwise touch the action area, except that an open Start or Auction menu closes, since it would show the same start a second time. The popover's heading is the company token and name, with a Me / initials toggle at its right when a company the player controls may also start it; the player is chosen first, and switching keeps a home already chosen. A company whose president places its home first says so, and its offered cities are highlighted on the map: presses on the map leave the popover open, and the press on a city chooses the home. The popover then shows the same choices as the Start menu, from the same component: the chosen home and its cost, the title's start notes, share-size and president's-certificate toggles, one chip per starting price with its cost and the amount to float, and after a price the title's own options. One press on a price, or on the last option, records the StartCompany action; the controls are disabled while it is sent. An auctioned company shows its home, then the opening-bid control and Bid. The popover is the face of the Stock Module's start selection (or the Company Auction Module's opening), so the company is staged as soon as it opens. When the board is in view beside the card, choosing it frames its home there as a Start-menu choice does. The popover is held by the table rather than the card. Escape (unless another dialog or popover is open, or the key was already handled), clicking the card or its button again, and an outside click dismiss it and drop the staged company, returning focus to where it was; an outside click acts only after its own target has, so Undo or a stock menu drops the start itself rather than finding it already gone, and Undo never reaches a committed action. Undo, a stock menu choice, a displayed-state change or the committed action close it for good: staging the same company later from the Start menu opens no popover. Only while its own start is shown does a card keep the focus border and report its button expanded. When the start awaits a home and no board is in view beside the card, as in the tabbed layout phones use, the press opens no popover: the table brings the map forward and the action area, which sits above it, shows the same heading and choices in place of the turn's actions until the start is made or dropped. A start needing only a price keeps the popover there and leaves the map where it is. The board's visibility is read at the press, so a layout showing the board beside the Companies tab keeps the popover. Cards of companies the player cannot start now, and every card while processing or in History View, show no button and open nothing.
+With the Companies tab's Unstarted switch on, an unstarted company's card that the acting player can start shows a small **Start** button at the right of its home line, or **Auction** for a company the title auctions, with the same hover border and hand pointer. Clicking anywhere on the card except its own buttons and place links, or activating that button, opens the start at the bottom of the card; a Start cell of the spreadsheet opens it in a popover, placed as the trade popover is. It does not otherwise touch the action area, except that an open Start or Auction menu closes, since it would show the same start a second time. The popover is headed by the company token and name, which the card already shows. A Me / initials toggle heads either when a company the player controls may also start it; the player is chosen first, and switching keeps a home already chosen. A company whose president places its home first says so, and its offered cities are highlighted on the map: presses on the map leave it open, and the press on a city chooses the home. It then shows the same choices as the Start menu, from the same component: the chosen home and its cost, the title's start notes, share-size and president's-certificate toggles, one chip per starting price with its cost and the amount to float, and after a price the title's own options. One press on a price, or on the last option, records the StartCompany action; the controls stay, disabled, while it is sent. An auctioned company shows its home, then the opening-bid control and Bid. Either is the face of the Stock Module's start selection (or the Company Auction Module's opening), so the company is staged as soon as it opens. When the board is in view beside the card, choosing it frames its home there as a Start-menu choice does. What is open is held by the table rather than the card. Opening it takes the focus. Escape (unless another dialog or popover is open, or the key was already handled), clicking the card or its button again, and an outside click dismiss it and drop the staged company, returning focus to where it was; an outside click acts only after its own target has, so Undo or a stock menu drops the start itself rather than finding it already gone, and Undo never reaches a committed action. Undo, a stock menu choice, a displayed-state change or the committed action close it for good: staging the same company later from the Start menu opens nothing on its card. The stock round's Pass drops a start left open on a card, so it never blocks the pass. Only while its own start is shown does a card keep the focus border and report its button expanded. When the start awaits a home and no board is in view beside the card, as in the tabbed layout phones use, the press opens nothing there: the table brings the map forward and the action area, which sits above it, shows the same heading and choices in place of the turn's actions until the start is made or dropped. A start needing only a price stays on the card and leaves the map where it is. The board's visibility is read at the press, so a layout showing the board beside the Companies tab keeps the start there. Cards of companies the player cannot start now, and every card while processing or in History View, show no button and open nothing.
 
 ### Operating-round financial history
 
@@ -1679,8 +1683,7 @@ operating round has a full-width, 36px-minimum divider at its chronological
 beginning. Bold expanded round names, phase labels, stronger phase colors, and
 dark top/bottom borders separate rounds. Phase changes within a round retain
 fixed 45° color segments. Dividers stick within their own round and scroll away
-at its boundary; no stacks, combined tabs, reserved end space, or scroll-position
-observers remain.
+at its boundary; no stacks, combined tabs, or reserved end space remain.
 The dividers are headings, not navigation controls.
 
 The history list and grouping use the same visible history context. Round identity
@@ -1965,19 +1968,19 @@ account's pending presentation and ignores late responses. Undo and action-state
 reset do not reset preferences. See `docs/title-preferences.md` for inheritance,
 API/cache behavior, and mixed-artifact adoption.
 
-History has a compact text toggle above the scrolling list for Newest last / Newest first, defaulting to Newest last. The choice is saved through the session’s existing 18xx family preferences and follows the player between titles. This display choice reverses rounds and their grouped entries, retaining chronological events inside auction and operation cards. Round interstitials remain at the chronological beginning of each round. Short histories align to the top for Newest first and bottom for Newest last. Switching order scrolls to the newest end: top for Newest first, bottom for Newest last. Changing the toggle does not move the game-history cursor or create an Action.
+The History tab's menu chooses its View (Auto, Grouped, or List) and its Order (Newest last / Newest first), defaulting to Grouped and Newest last. Both are among the tab's settings (see Tab settings); before any is saved, the `historyOrder` family preference decides the order. Auto shows the grouped history, and the list in a pane under 260px high and at least 520px wide. The order reverses rounds and their grouped entries, retaining chronological events inside auction and operation cards. Round interstitials remain at the chronological beginning of each round. Short histories align to the top for Newest first and bottom for Newest last. Switching order scrolls to the newest end: top for Newest first, bottom for Newest last. Changing the order does not move the game-history cursor or create an Action.
 
 When deferred history becomes complete, the list waits for its rows to render and scrolls to the newest end in the selected order. While the reader is at the newest end (within 8px), history updates keep the list there so new entries stay in view; scrolled anywhere else, updates preserve the reader's scroll position. The scroll belongs to the history panel and does not change the history cursor or preferences. This completion behavior uses the existing Game Context completeness flag and requires new TOP and 1889 UI Artifacts only; it adds no host bridge or Logic change and remains compatible with hosts supplying complete history at session creation.
 
-The additive historyOrder preference uses existing preference endpoints and defaults for older records; no host bridge contract changes. TOP and 1889 Logic/UI Artifacts must be republished to expose the new schema and control in hosted games.
+The historyOrder preference uses existing preference endpoints and defaults for older records; no host bridge contract changes.
 
 History currently omits the “Your last action” marker; no player-relative highlight is displayed.
 
 The history tab reduces the sidebar’s tab-to-content gap from 8px to 4px; other sidebar tabs retain their spacing.
 
-Round interstitials use native sticky positioning bounded by their round section: top for Newest last, bottom for Newest first. At a round boundary the departing heading scrolls away and yields to the next one. There is no stack, duplicate heading, scroll listener, or game-state animation.
+Round interstitials use native sticky positioning bounded by their round section: top for Newest last, bottom for Newest first. At a round boundary the departing heading scrolls away and yields to the next one. While the latest round's heading is in view no older heading sticks over its entries (`headerInView`). There is no stack, duplicate heading, scroll listener, or game-state animation.
 
-A right-aligned Index button beside the left-aligned history-order toggle opens a native popover over the history list. Its compact phase-colored round buttons follow the selected display order. Selecting one closes the index and scrolls that round’s beginning to the pinned edge without changing the history cursor or game state. Outside click, Escape, or viewport resize dismisses the index; the list scrolls within the available history height.
+A right-aligned Index button above the grouped history opens a native popover over the history list. Its compact phase-colored round buttons follow the selected display order. Selecting one closes the index and scrolls that round’s beginning to the pinned edge without changing the history cursor or game state. Outside click, Escape, or viewport resize dismisses the index; the list scrolls within the available history height.
 
 Round sections contain their content margins, while sticky interstitials have no outer margin. This preserves the 5px card-to-heading spacing and lets consecutive pinned headings meet without a gap at round boundaries.
 
@@ -2299,7 +2302,7 @@ For pass-order stock rounds (TOP), player-card headers show a compact turn-posit
 
 Player cards always follow turnManager.turnOrder. During an SR the prospective order affects only the “Next N” labels (or priority marker for consecutive-pass titles); cards reorder only when the round commits its next turn order.
 
-Player-card reordering uses Svelte animate:flip on the existing keyed articles (180ms). This is non-blocking layout settling: it has no action sequencing or interaction dependency, can be interrupted, and does not own card state. History navigation also animates reordering; reduced-motion preferences and a silent restore, which publishes without calling any state-change listener, suppress the motion. The session's `restoredSilently` reads that from the intent of the transition it publishes, so a view switch published while a listener step is still running counts as silent; the operating-order pills follow the same flag.
+Player-card reordering uses Svelte animate:flip on the existing keyed articles (180ms); the Companies, Entities and Privates cards do so in 200ms. This is non-blocking layout settling: it has no action sequencing or interaction dependency, can be interrupted, and does not own card state. History navigation also animates reordering; reduced-motion preferences and a silent restore, which publishes without calling any state-change listener, suppress the motion. The session's `restoredSilently` reads that from the intent of the transition it publishes, so a view switch published while a listener step is still running counts as silent; the operating-order pills follow the same flag.
 
 Operating-order chips use the same 180ms Svelte animate:flip layout settling on keyed list items, with no game-state or interaction dependency. Reordering animates during history navigation too; reduced-motion preferences and a silent restore suppress it.
 
@@ -2311,7 +2314,7 @@ Branch allocation uses one cash slider spanning both panels and one parent-cash 
 
 Player text names a map location by its printed name, or by its coordinate when the hex has none; `RailwayMap.placeName` owns that choice. Text that may link a place carries a place reference (`placeReference` in `@tabletop/18xx`) instead of a name: private descriptions, the shared history description when PositionPanel asks for references, the awaited-decision text, and the deciding player's track-permission prompt. History rows, toasts, tooltips and the route breakdown pass names instead and show no links, since a history row is already one button that opens the historical map.
 
-PositionPanel (headline, detail lines and consequences, and the awaited decision), the track-permission prompt, private cards, the 1817 lot table, and the title prototype's private list draw each reference as a dotted-underlined name (`PlaceLink`), reading the name and reveal action from the place-links context. GameTable provides that context: activating a link closes a historical map preview, switches a tabbed table to its map, outlines the hex on the map's outline layer (`outlinedLocationIds`), and brings it into view in each map viewer. A viewer that auto-zooms (the map view, and the board while **Auto zoom** is on) focuses the hex with about four hexes of the map around it, so the player can see where on the board it lies; any other viewer pans at its current scale by the least amount that brings the hex into view with a small margin (`ScalingWrapper.revealRect`). The outline is GameTable's own revealed location, separate from inspection, construction and station selections and from history's selected-event outline, so it shows in live and history positions alike. Activating the link of the revealed hex again clears the outline and returns the auto-zooming viewers to the view they had before the first link focused them; the next published game state, including a history step, also clears the outline. Lot cards in 1822's bid boxes link each minor's home and each concession's home and destination. The title prototype table provides its own context that inspects the hex in its finance map. A place link inside a private-description row does not toggle the row's popover, and the 1817 pyramid's discs show initials only, its detail strip carrying the links. 1862's Parliament panel links the home of the company petitioned for or auctioned.
+PositionPanel (headline, detail lines and consequences, and the awaited decision), the track-permission prompt, private cards, the 1817 lot table, and the title prototype's private list draw each reference as a dotted-underlined name (`PlaceLink`), reading the name and reveal action from the place-links context. GameTable provides that context: activating a link closes a historical map preview, switches a tabbed table to its map, outlines the hex on the map's outline layer (`outlinedLocationIds`), and brings it into view in each map viewer. A viewer that auto-zooms (the map view, and the board while **Auto zoom** is on) focuses the hex with about four hexes of the map around it, so the player can see where on the board it lies; any other viewer pans at its current scale by the least amount that brings the hex into view with a small margin (`ScalingWrapper.revealRect`). The outline is GameTable's own revealed location, separate from inspection, construction and station selections and from history's selected-event outline, so it shows in live and history positions alike. Activating the link of the revealed hex again focuses it again; the next published game state, including a history step, also clears the outline. Lot cards in 1822's bid boxes link each minor's home and each concession's home and destination. The title prototype table provides its own context that inspects the hex in its finance map. A place link inside a private-description row does not toggle the row's popover, and the 1817 pyramid's discs show initials only, its detail strip carrying the links. 1862's Parliament panel links the home of the company petitioned for or auctioned.
 
 ### Sidebar tab typography
 
@@ -2342,9 +2345,11 @@ historical map preview modal.
 
 ### Compact player portfolios
 
-Only the player card's compact/expand header toggle changes all cards together.
-The header toggle provides keyboard access. The compactPlayerCards family preference
-persists this player’s choice across reloads and 18xx titles, defaulting to expanded. Company-map
+The Players and Entities tab menus choose the player cards' format: Full, Compact, or
+Columns. It changes all cards together and is one of the tab's settings (see Tab settings);
+before any is saved, the `compactPlayerCards` family preference decides between Full and
+Compact. Columns sets each player's figures beside their shares, always keeping the shares
+column, centers "No shares", and lists a bid reserve on its own row. Company-map
 links and private-description controls retain their own behavior. Compact cards
 hide the Ownership label and the entire Privates/Income/Value header, and arrange abbreviated company holdings
 in two columns, preserving percentages and presidency markers. Company tokens remain visible. Numbered railway
@@ -2429,13 +2434,13 @@ The auction offer table centers within the action panel when narrower than the p
 
 Auction offers and waterfall lots share one table stylesheet: compact 3px vertical cell padding and no horizontal row dividers.
 
-Player headers expose a compact/expand icon beside the order badge: two horizontal bars with arrows pointing inward to compact or outward to expand. The icon is light tan at rest and darkens on hover or keyboard focus. The dedicated button retains an explicit accessible action label; background/name clicks do not change the card layout.
+Player headers hold no format control and are 37px high.
 
 Expanded private-company headers retain the “Income” label; compact cards omit the complete private header row and append “ / OR” to each private income amount.
 
 Player-card private rows leave zero income blank, including its / OR suffix; the private’s value remains visible.
 
-Compact player cards use the existing optional preference host API without changing its interface. Existing stored preferences acquire the new expanded default through normal preference resolution. TOP and 1889 need updated Logic and matching UI Artifacts: the backend validates the added preference key against the published Logic schema. No host API change is required. The preference is shared presentation across the researched family, independent of title-specific ownership or turn-order rules.
+The card format uses the existing optional preference host API without changing its interface. It is shared presentation across the researched family, independent of title-specific ownership or turn-order rules.
 
 TOP X/T labels apply from yellow onward. Its yellow tight/gentle X/T city tiles have 20 revenue and unlimited supply; other yellow tiles are also unlimited except the single straight and two each of the double-dit tiles. The manifest displays ∞ and the tile library says Unlimited.
 
@@ -2534,24 +2539,23 @@ preference, separate from the paned `paneLayout`.
 ### Splittable table workspace
 
 At widths of 1024px (64rem) and above, Actions, Map, Market, Spreadsheet and
-Tiles use the shared splittable `TabWorkspace`. Initially Actions occupies the top half and the other four tabs share the
-bottom half with Map active. Their horizontal divider is draggable; Actions can
-move, merge, and reorder like any other tab. Each header offers horizontal (top/bottom)
-and vertical (left/right) split buttons. Any pane may split in either direction repeatedly, up to eight panes total.
-At that limit both split buttons are disabled until a pane is deleted. New panes start empty with “Drag a tab
+Tiles use the shared splittable `TabWorkspace`, starting as Big Board (see Named layouts).
+Dividers are draggable; Actions can move, merge, and reorder like any other tab. Each header offers horizontal (top/bottom)
+and vertical (left/right) split buttons. Any pane may split in either direction repeatedly, up to sixteen panes total, while each is
+left at least 100px wide and high; a control that cannot add a pane is disabled and says why. New panes start empty with “Drag a tab
 here”. Dragging a tab moves it without duplicating it; emptied panes remain usable.
 All split dividers support pointer capture and arrow keys, Home/End, with ratios
-limited to 20–80%. Alt+Shift+Left/Right moves a focused tab between panes. M/K/S/T/A
+limited to 5–95%. Alt+Shift+Left/Right moves a focused tab between panes. M/K/S/T/A
 activate the corresponding tab in whichever pane owns it.
 
 Panels stay mounted at stable DOM locations while their rectangles and visibility
 change, preserving map camera, spreadsheet axis and component state. Workspace
-layout is a saved family preference; the sidebar remains in place at all widths. Below 1024px, Actions is an ordinary
+layout is a saved family preference. Below 1024px, Actions is an ordinary
 content-sized area above the four fixed view tabs, with no split/delete/drag controls.
 Crossing this breakpoint remounts the view layout; returning to wide restores the saved or pending arrangement. Previously stored spreadsheet split preferences remain accepted
 for compatibility but no longer control the workspace. Persisting layouts requires updated Logic preference schemas and UI Artifacts; the host API is unchanged.
 
-The sidebar retains its existing Players/History/Chat tab appearance.
+Below 1024px the sidebar retains its existing Players/History/Chat tab appearance.
 
 The player-row spreadsheet highlights the active player(s) from the displayed
 financial state with an outline only in both themes. History therefore
@@ -2560,7 +2564,9 @@ rows receive the operating-company outline when the axes are reversed. In the pl
 the currently operating company column has a continuous outline from its header
 to the final statistic. Neither outline tints the cells.
 
-Workspace tabs can be reordered by dropping before another tab. While multiple panes exist, each pane's options popover ends with a
+Workspace tabs can be reordered by dropping before another tab. A pane's options popover
+begins with the open tab's choices (see Tab settings), then the split buttons, Current tabs, and Add
+tabs. While multiple panes exist, it ends with a
 Delete pane item in the table's negative color (`--rail-negative`). Deleting one merges
 its tabs into its sibling and expands that sibling without remounting tab content.
 The last pane cannot be deleted. Workspace headers use a compact 35px height.
@@ -2570,7 +2576,7 @@ the last globally selected tab. Moving or selecting a tab in another pane must
 not suppress tile selection overlays on a still-visible map.
 
 At 1024px and above, Game info and Players/History/Chat occupy ordinary panes
-in the same workspace as the other views. All panes share the eight-pane limit.
+in the same workspace as the other views. All panes share the sixteen-pane limit.
 Their shortcuts select the tab in its current pane. Below 1024px the original
 three sidebar tabs remain unchanged. Chat mounts when active, so merely rendering
 a hidden Chat tab does not mark messages read.
@@ -2629,13 +2635,67 @@ Unknown/duplicate tabs are removed, missing tabs restored, ratios clamped, and
 invalid or oversized trees replaced by defaults. Future versions display defaults
 without rewriting the stored preference until the user deliberately edits layout.
 
-Only completed structural edits and divider releases/keyboard changes notify the
-save controller. Saves debounce for three seconds, with Layout unsaved / Saving… /
-Saved feedback and explicit save or Retry. A local account/family recovery copy
-protects pending edits on reload; it is applied only when its baseline still
-matches the account preference. Narrow layouts do not modify the saved layout.
+Only completed structural edits, divider releases/keyboard changes, and tab settings notify
+the save controller. Saves debounce for three seconds and show nothing; a failed save raises
+the "Preferences: …" toast and is tried again at the next change or load. A local
+account/family recovery copy protects pending edits on reload; it is applied only when its
+baseline still matches the account preference. Narrow layouts do not modify the saved layout.
 Failures retain the layout and recovery copy. Account changes cancel pending timers.
-Adoption requires TOP/1889 Logic schemas plus UI Artifacts; no new host API is used.
+Nothing is saved while the preferences could not be read (`TitlePreferences.unavailable`), so
+a layout this table never loaded is not replaced.
+
+### Named layouts
+
+In the pane layout the gear panel opens on its Layout tab; Look & feel is the other.
+`exampleLayouts` supplies the examples: Big Board, where a player who has arranged nothing
+starts, Familiar, Action Central, and Finance Nerd. A title without a board shows its Map in
+the Board's place, and tabs a title lacks are dropped. A player keeps up to two layouts of
+their own, which they name, rename, and delete.
+
+- An example never changes. Rearranging one marks it Changed, offering Save as new and Reset;
+  choosing another layout meanwhile asks Save as new, Discard, or Stay.
+- A layout of the player's own saves as it is rearranged. Deleting the one in use goes to
+  Big Board.
+- Panes arranged before layouts had names show as "My layout" and are kept as one of the
+  player's own when they next choose, save, or delete a layout.
+- A player who never arranged panes gets Big Board's tab settings, except those they had
+  changed from a new player's.
+
+`paneLayout` stays the panes in use, with the additional `layoutId`, `settings`, `changed` and
+`leavesTabs`; older UI Artifacts ignore all four. The player's own layouts are `savedLayouts`
+(`{v: 1, own: [{id, name, layout}]}`). Both are written in one preference save, worked out
+from what is stored when it is written (`ownLayouts`): edits to the own layouts are applied to
+those stored, and panes of an own layout being replaced are kept in it. So a layout saved in
+another window or on another device is not lost to a write here; where both rearrange the same
+layout, the later write stands. Panes wider than eight are refused, and replaced by
+the default until rearranged, by an 18xx UI Artifact older than these layouts.
+
+A player who has not seen the layouts gets a note under the gear (`LayoutHint`), with the gear
+outlined. See the layouts opens the gear panel and Got it closes the note; either, or opening
+the gear, keeps it from showing again in any 18xx title (the `layoutHintSeen` family
+preference). It takes no focus, blocks no play, and shows only in the pane layout and only
+where having seen it can be saved. Focus goes to the gear as the note closes.
+
+### Round focused tab
+
+The Layout tab also picks the tab focused in each kind of round, for every layout: opening
+auction, stock, operating, and merger and other rounds (any round a title adds). The choices are Board or Map,
+Companies, Entities, Spreadsheet, Leave as is, and Privates for the auction; the defaults are
+Privates, Companies, Board or Map, and Companies. Panes arranged before rounds focused tabs
+default to Leave as is, as does a layout made of them (`leavesTabs`). The tab is activated, if it
+is open, when the kind of round begins, on load (unless a decision has just opened the map), when a layout is
+drawn, and while stepping through history. Choices made are the `roundTabs` family preference. A tab picked during the
+round stays picked until the next kind of round.
+
+### Tab settings
+
+A tab's menu begins with choices about its content, under a Split pane heading when the menu
+can also split the pane: Players and Entities (card format), Companies and Privates (Narrow or
+Wide, Wrap or One row), History (View, without Auto on narrow screens, and Order), and Spreadsheet (Rows). With the Unstarted
+switches of Companies and Spreadsheet, they are the layout's tab settings and are saved with
+its panes. `tabSettings` fills what a layout lacks from the family preferences that held the
+choice before. Narrow screens keep one set of their own, `tabbedSettings`, filled the same way
+from the tabbed preferences, so a choice there never changes a pane layout's.
 
 Each divider offers Swap sides, exchanging whole branches (including nested
 panes) while preserving their sizes. The resulting layout is saved normally.
@@ -2661,8 +2721,40 @@ Pane headers offer Add tab or widget. The catalog moves existing tabs without
 duplicating them, and adds absent optional tabs.
 Optional tabs are excluded from defaults and missing-tab recovery, but retained
 when present in saved layouts. Operating Order is the first optional widget; in
-the wide layout it replaces the Actions footer and is absent until added. The
+the wide layout it replaces the Actions footer, and Big Board opens with it. The
 original narrow layout retains its operating-order strip.
+
+Operating Order shows the order under way, and the upcoming one between operating rounds, as a
+pane and as a strip.
+
+Operating Order, Game info, and Players can be shown as a strip. The Operating Order strip grows to show its overview dots when its chips
+overflow, and opens a company's card over the panes beside it; while a card is open, moving to
+another chip moves it there. The Players strip shows the player cards in one row with no
+header, as tall as the tallest.
+
+Privates is an optional tab with every private company as a card: its owner, bids, income and
+value, and what its power has done, with closed ones last and dim. During the opening auction
+the player on turn bids or buys there: clicking a card they may bid on opens its bid at the
+bottom of the card, a private sold as it stands has its buttons there, and the private being
+bid on names its high bidder. The choices are the auction modules' own selections, so the
+action panel shows the same bid and Undo drops it. Passing the turn stays in the action panel.
+1822's bid boxes, 1860's own auction, and 1846's draft are taken in the action panel only.
+
+Log is an optional tab with the list history and the chat together, each message before the
+first line recorded after it, newest last, with the message box below. It has no settings.
+Showing its newest line reads the chat.
+
+The list history gives each action a line under its round's heading, which sticks as the
+grouped history's do. `historyLines` credits a line as the action panel does, to the company
+whose operating turn it was or to the player, with the viewer as You, and a line starts each
+operating turn with who operates the company. A line whose action the Historical map viewer
+can show opens it; nothing in the list moves the history cursor, and place names focus the
+live map. A run with no routes has nothing to show and is not a control, here or elsewhere.
+A line gives everything the grouped history's entry does, with table-wide events called out
+below it; a System Action that nothing describes has no line. Both histories and the Log read
+one `TableHistory`, which replays the recorded states once for each displayed state, while
+History is open or Log is showing. Verification: `historyLines.spec.ts`, `privateCardAuction.svelte.spec.ts`,
+`tableLayouts.svelte.spec.ts`, and `pane-preferences.spec.ts` in the 18xx playground.
 
 Stats is an optional tab charting each player's wealth: one point for the starting
 cash, then one at the end of each finished round (opening, stock, operating and the
@@ -2702,9 +2794,8 @@ has no 18xx dependency; its v1 saved layout format remains unchanged.
 Auction history headers use a subtle 15% tint of the offering player’s color over
 the theme surface; auction names have no dots. Auction history cards have no outer
 border and use square corners, including the tinted header. Each player-attributed
-stock-round action and pass has its own line, untinted, with the player's name as a
-medium-weight rounded badge: a 45% mix of that player's color over the theme surface
-behind the name only, with no dot or colon. The description and its values stay
+stock-round action and pass has its own line, untinted, with a dot in the player's color
+before their name in bold, the viewer's as You. The description and its values stay
 regular weight. A player-attributed stock description starts with a lowercase verb after
 the player name; one that opens with a company keeps the company's name as written. Every title names each company three ways: its printed full name, a
 short name (the full name without a closing Railroad, Railway, Company or Transportation
@@ -2719,19 +2810,16 @@ viewing player's palette.
 Players/History/Chat uses the standard workspace tab spacing in pane mode. The
 original non-paned sidebar spacing is unchanged.
 
-In pane mode, all views share one unrestricted workspace. The default is a 20/80
-left/right split: Game info above Players/History/Chat on the left (25/75), and
-Actions above Map/Market/Spreadsheet/Tiles on the right (50/50). Game info contains
-phase, train limit, depot, and title-supplied information such as TOP tranches.
-History controls remain above the workspace. Every pane supports ordinary split,
+In pane mode, all views share one unrestricted workspace, starting as Big Board (see Named
+layouts). History controls remain above the workspace. Every pane supports ordinary split,
 resize, swap, tab transfer, and deletion; only the Actions tab is protected.
 Below 1024px the original fixed sidebar/action/view arrangement remains in use.
 
 Table layout version 2 retains the base v1 wire format and adds a caller-owned
 version marker. Legacy main splits and ratios survive migration, with former
 sidebar tabs promoted into ordinary panes. At seven/eight legacy panes, combine
-the added tabs into one/a surviving pane respectively to preserve the eight-pane
-limit without discarding tabs or existing dividers. Existing valid saved layouts
+the added tabs into one/a surviving pane respectively, as was done when a layout held eight
+panes, without discarding tabs or existing dividers. Existing valid saved layouts
 win over the default when returning to pane mode. This needs updated TOP/1889 UI
 Artifacts only, with no host bridge or Logic schema change.
 

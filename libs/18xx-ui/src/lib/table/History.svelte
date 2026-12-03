@@ -1,36 +1,26 @@
 <script lang="ts">
-    import { historyBankBreaks, historyStates } from './historyStates.js'
-    import { ActionSource, assertExists, type GameAction } from '@tabletop/common'
-    import { controllingOwner } from '@tabletop/18xx'
-    import { historyCompanyChanges } from './historyCompanyChanges.js'
-    import { historyCash } from './historyCash.js'
-    import { entryOrderChanges, historyOperatingOrder } from './historyOperatingOrder.js'
-    import { historyRounds } from './historyRounds.js'
+    import { assertExists, type GameAction } from '@tabletop/common'
     import { historyGroups, operatingPlayerOf } from './historyGroups.js'
-    import { describeAutomaticStep } from './historyAutomaticStep.js'
-    import { sessionHistoryOptions } from './sessionHistoryOptions.js'
-    import {
-        companyLabels,
-        historyDescription,
-        type TitleActionDescription
-    } from './historyDescription.js'
     import HistoryGroup from './HistoryGroup.svelte'
     import OperatingOrderHistory from './OperatingOrderHistory.svelte'
     import RoundHistory from './RoundHistory.svelte'
     import AuctionHistoryCard from './AuctionHistoryCard.svelte'
+    import type { TableHistory } from './tableHistory.svelte.js'
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     import type { Snippet } from 'svelte'
     let {
         session,
+        history,
         onPreviewMap,
         trainColors,
-        describeAction,
+        newestFirst,
         setup
     }: {
+        newestFirst: boolean
         onPreviewMap: (action: GameAction) => void
         session: EighteenXXSessionView
+        history: TableHistory
         trainColors: Readonly<Record<string, string>>
-        describeAction?: TitleActionDescription
         setup?: Snippet
     } = $props()
     const money = $derived(session.presentation.money)
@@ -40,67 +30,13 @@
     function jumpToHistory(index: number) {
         if (!jumpDisabled) void session.history.goToActionIndex(index, { exact: true })
     }
-    const newestFirst = $derived(session.preferences.values.historyOrder === 'newestFirst')
-    const actions = $derived(session.actions)
-    // Stored form: the history is replayed from a copy, which the hydrated state's functions prevent.
-    const gameState = $derived(session.gameState.dehydrate())
-    const states = $derived(
-        historyStates(
-            actions,
-            gameState,
-            session.endingRules,
-            session.presentation.openingRound?.inProgress
-        )
-    )
-    const orderChanges = $derived(historyOperatingOrder(actions, states))
-    const cash = $derived(historyCash(states))
-    const entryOrders = $derived(entryOrderChanges(actions, orderChanges))
-    const bankBreaks = $derived(historyBankBreaks(states))
-    const companyChanges = $derived(historyCompanyChanges(actions))
-    const titleNames = $derived({ companyName, place: session.placeName })
-    // A system action the title describes is one of its own events, unless it is routine.
-    const rounds = $derived(
-        historyRounds(actions, gameState, states, orderChanges, cash, {
-            isEvent: (action) => {
-                if (action.source !== ActionSource.System) return false
-                const description = describeAction?.(action, titleNames, () =>
-                    describeShared(action)
-                )
-                return !!description && !description.routine
-            },
-            rounds: session.presentation.titleRounds,
-            openingRound: session.presentation.openingRound
-        })
-    )
+    const rounds = $derived(history.groupedRounds)
     const currentHeaderId = $derived(session.isViewingHistory ? rounds[0]?.id : undefined)
     function returnToCurrent() {
         if (!jumpDisabled) void session.history.goToEnd()
     }
-    const labels = $derived(
-        companyLabels(
-            gameState.companies,
-            (id) => session.companyInitials(id),
-            (id) => session.companyName(id)
-        )
-    )
-    function companyName(id: string) {
-        return session.historyCompanyName(id)
-    }
-    function describeShared(action: GameAction) {
-        return historyDescription(action, gameState, session.stockMarketChart, {
-            ...sessionHistoryOptions(session, gameState, titleNames),
-            companyChanges: companyChanges.get(action.id)
-        })
-    }
-    function describe(action: GameAction) {
-        const shared = () => describeShared(action)
-        const description = describeAutomaticStep(
-            action,
-            describeAction?.(action, titleNames, shared) ?? shared(),
-            session.terms
-        )
-        return entryOrders.has(action.id) ? { ...description, important: true } : description
-    }
+    const companyName = (id: string) => session.historyCompanyName(id)
+    const describe = (action: GameAction) => history.describe(action)
 
     function lot(lotId: string) {
         const lot = session.offers.model?.lots.find((lot) => lot.id === lotId)
@@ -120,8 +56,6 @@
     {newestFirst}
     {setup}
     historyComplete={session.hasCompleteHistory}
-    onOrderChange={(first) =>
-        session.preferences.set({ historyOrder: first ? 'newestFirst' : 'newestLast' }, 'family')}
 >
     {#snippet orderContent(order)}
         <OperatingOrderHistory {order} stations={session.mapView.stations} {companyName} />
@@ -168,23 +102,21 @@
                             playerName={(id) => session.getPlayerName(id)}
                             playerColor={(id) => session.playerColorValue(id)}
                             operatingPlayerId={entry.kind === 'operation'
-                                ? operatingPlayerOf(
-                                      entry,
-                                      actions,
-                                      (id) => controllingOwner(gameState, id)?.playerId
+                                ? operatingPlayerOf(entry, session.actions, (id) =>
+                                      history.currentController(id)
                                   )
                                 : entry.playerId}
                             phasePalette={session.phaseChangePalette}
                             {trainColors}
                             shareCards={(action) => session.shareCards(action)}
                             trainName={(id) => session.trainDepot.trainDefinition(id).name}
-                            orderChanges={entryOrders}
-                            {cash}
-                            {bankBreaks}
+                            orderChanges={history.entryOrders}
+                            cash={history.cash}
+                            bankBreaks={history.bankBreaks}
                             stations={session.mapView.stations}
                             {describe}
                             companyName={(id) => session.companyName(id)}
-                            companyLabels={labels}
+                            companyLabels={history.labels}
                         />
                     </li>
                 {/if}

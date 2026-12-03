@@ -1,11 +1,18 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
+    MAX_WORKSPACE_PANES,
     createWorkspace,
     activateTab,
     deletePane,
+    insertPane,
+    InsertedShare,
+    closeTab,
     moveTab,
     moveTabAcross,
     orderPaneTabs,
+    paneOfLoneTab,
+    showAsPane,
+    showAsStrip,
     tabDragIndex,
     tabDragShift,
     withdrawTabs,
@@ -21,22 +28,22 @@ const initial = (): WorkspaceNode => ({
     tabs: ['map', 'market', 'sheet', 'tiles'],
     active: 'map'
 })
-it('allows repeated directions, caps the workspace at eight panes, and frees capacity on deletion', () => {
+it('allows repeated directions, caps the number of panes, and frees capacity on deletion', () => {
     for (const axis of ['horizontal', 'vertical'] as const) {
         let root = initial()
-        for (let i = 0; i < 7; i++) root = splitPane(root, 'root', axis)
+        for (let i = 1; i < MAX_WORKSPACE_PANES; i++) root = splitPane(root, 'root', axis)
         const layout = workspaceLayout(root)
-        expect(layout.panes).toHaveLength(8)
-        expect(new Set(layout.panes.map((item) => item.pane.id)).size).toBe(8)
-        expect(new Set(layout.dividers.map((item) => item.split.id)).size).toBe(7)
+        expect(layout.panes).toHaveLength(MAX_WORKSPACE_PANES)
+        expect(new Set(layout.panes.map((item) => item.pane.id)).size).toBe(MAX_WORKSPACE_PANES)
+        expect(new Set(layout.dividers.map((item) => item.split.id)).size).toBe(
+            MAX_WORKSPACE_PANES - 1
+        )
         for (const item of layout.panes) {
-            expect(item.available).toEqual([])
             expect(splitPane(root, item.pane.id, axis)).toEqual(root)
         }
         root = deletePane(root, layout.panes[1].pane.id)
-        expect(workspaceLayout(root).panes.every((item) => item.available.length === 2)).toBe(true)
         root = splitPane(root, 'root', axis)
-        expect(workspaceLayout(root).panes).toHaveLength(8)
+        expect(workspaceLayout(root).panes).toHaveLength(MAX_WORKSPACE_PANES)
     }
 })
 it('moves tabs without losing or duplicating them, allowing empty panes', () => {
@@ -172,4 +179,160 @@ it('moves tabs between the main tree and side panes', () => {
     const toFixed = moveTabAcross(toEnd.root, toEnd.sides, 'map', 'fixed', 'players')
     expect(toFixed.sides.map((pane) => pane.tabs)).toEqual([['map', 'players'], []])
     expect(toFixed.root).toEqual(toEnd.root)
+})
+
+const pane = (id: string, tabs: string[] = [id]): WorkspaceNode => ({
+    kind: 'pane',
+    id,
+    tabs,
+    active: tabs[0]
+})
+const rows = (id: string, ratio: number, first: WorkspaceNode, second: WorkspaceNode) =>
+    ({ kind: 'split', id, axis: 'horizontal', ratio, first, second }) satisfies WorkspaceNode
+
+describe('insertPane', () => {
+    const root = rows('rows', 50, pane('top'), pane('bottom'))
+    const heights = (node: WorkspaceNode) =>
+        workspaceLayout(node).panes.map((item) => [item.pane.id, Math.round(item.height)])
+
+    it('takes a divider’s new pane from both sides alike', () => {
+        const inserted = insertPane(root, { kind: 'divider', split: 'rows' })
+        expect(heights(inserted.root)).toEqual([
+            ['top', 38],
+            [inserted.pane, InsertedShare],
+            ['bottom', 38]
+        ])
+    })
+    it('takes an edge’s new pane from the whole workspace', () => {
+        const before = insertPane(root, { kind: 'edge', axis: 'horizontal', before: true })
+        expect(heights(before.root)).toEqual([
+            [before.pane, InsertedShare],
+            ['top', 38],
+            ['bottom', 38]
+        ])
+        const after = insertPane(root, { kind: 'edge', axis: 'vertical', before: false })
+        expect(workspaceLayout(after.root).panes.at(-1)).toMatchObject({
+            x: 100 - InsertedShare,
+            height: 100,
+            pane: { id: after.pane, tabs: [] }
+        })
+    })
+    it('closes a pane whose only tab is moved into a new one', () => {
+        expect(paneOfLoneTab(root, 'top')).toBe('top')
+        const two = rows('rows', 50, pane('top', ['a', 'b']), pane('bottom'))
+        expect(paneOfLoneTab(two, 'a')).toBeUndefined()
+        expect(paneOfLoneTab(two, 'none')).toBeUndefined()
+    })
+    it('gives each inserted pane its own id', () => {
+        const first = insertPane(root, { kind: 'divider', split: 'rows' })
+        const second = insertPane(first.root, { kind: 'edge', axis: 'vertical', before: true })
+        expect(second.pane).not.toBe(first.pane)
+        expect(workspaceLayout(second.root).panes).toHaveLength(4)
+    })
+})
+
+const strip = (id: string): WorkspaceNode => ({
+    kind: 'pane',
+    id,
+    tabs: [id],
+    active: id,
+    strip: true
+})
+const cols = (id: string, ratio: number, first: WorkspaceNode, second: WorkspaceNode) =>
+    ({ kind: 'split', id, axis: 'vertical', ratio, first, second }) satisfies WorkspaceNode
+
+describe('strips', () => {
+    const stripHeight =
+        (heights: Record<string, number> = {}) =>
+        (candidate: { id: string }) =>
+            heights[candidate.id] ?? 40
+    const boxes = (node: WorkspaceNode, heights?: Record<string, number>) =>
+        workspaceLayout(node, stripHeight(heights)).panes.map(
+            ({ pane: { id }, y, yPx, height, heightPx, strip }) => ({
+                id,
+                y,
+                yPx,
+                height,
+                heightPx,
+                strip
+            })
+        )
+    const panes = (node: WorkspaceNode) =>
+        workspaceLayout(node).panes.map(({ pane, strip }) => [pane.id, pane.tabs, strip])
+
+    it('take their own height from the pane below or above', () => {
+        expect(boxes(rows('rows', 30, strip('strip'), pane('rest')))).toEqual([
+            { id: 'strip', y: 0, yPx: 0, height: 0, heightPx: 40, strip: true },
+            { id: 'rest', y: 0, yPx: 40, height: 100, heightPx: -40, strip: false }
+        ])
+        expect(boxes(rows('rows', 30, pane('rest'), strip('strip')))).toEqual([
+            { id: 'rest', y: 0, yPx: 0, height: 100, heightPx: -40, strip: false },
+            { id: 'strip', y: 100, yPx: -40, height: 0, heightPx: 40, strip: true }
+        ])
+    })
+    it('stack, and leave the divider between them where it is', () => {
+        const strips = rows('strips', 50, strip('a'), strip('b'))
+        const root = rows('rows', 50, strips, pane('rest'))
+        const heights = { a: 30, b: 20 }
+        expect(boxes(root, heights).map(({ yPx, heightPx }) => [yPx, heightPx])).toEqual([
+            [0, 30],
+            [30, 20],
+            [50, -50]
+        ])
+        const { dividers } = workspaceLayout(root, stripHeight(heights))
+        expect(
+            dividers.map(({ split, fixedAt, betweenStrips }) => [split.id, fixedAt, betweenStrips])
+        ).toEqual([
+            ['rows', { y: 0, yPx: 50 }, false],
+            ['strips', { y: 0, yPx: 30 }, true]
+        ])
+    })
+    it('are panes where none is above or below them', () => {
+        const beside = cols('cols', 50, strip('strip'), pane('rest'))
+        expect(boxes(beside).map(({ height, strip }) => [height, strip])).toEqual([
+            [100, false],
+            [100, false]
+        ])
+    })
+    it('keep their height when a pane is inserted along their edge', () => {
+        for (const root of [
+            rows('rows', 30, strip('strip'), pane('rest')),
+            rows('rows', 70, pane('rest'), strip('strip'))
+        ]) {
+            const inserted = insertPane(root, { kind: 'divider', split: 'rows' })
+            const byId = new Map(boxes(inserted.root).map((box) => [box.id, box]))
+            expect(byId.get('strip')).toMatchObject({ height: 0, heightPx: 40, strip: true })
+            expect(byId.get(inserted.pane)?.height).toBeCloseTo(InsertedShare)
+            expect(byId.get('rest')?.height).toBeCloseTo(100 - InsertedShare)
+        }
+    })
+    it('take no tabs from a deleted pane while another can', () => {
+        const root = rows('rows', 50, rows('top', 30, strip('a'), pane('map')), pane('market'))
+        expect(panes(deletePane(root, 'market'))).toEqual([
+            ['a', ['a'], true],
+            ['map', ['map', 'market'], false]
+        ])
+        expect(panes(deletePane(root, 'map'))).toEqual([
+            ['a', ['a'], true],
+            ['market', ['market', 'map'], false]
+        ])
+    })
+    it('end when their tab is joined, leaves, or loses the pane below', () => {
+        const root = rows('rows', 30, strip('a'), pane('map'))
+        const ended = [
+            deletePane(root, 'map'),
+            moveTab(root, 'map', 'a'),
+            closeTab(root, 'a'),
+            deletePane(cols('cols', 50, root, pane('side')), 'map')
+        ]
+        for (const node of ended)
+            expect(workspaceLayout(node).panes.every(({ pane }) => !pane.strip)).toBe(true)
+    })
+    it('are shown of a lone tab, and as a pane again', () => {
+        const root = rows('rows', 30, pane('a'), pane('b', ['b', 'c']))
+        const shown = showAsStrip(root, 'a')
+        expect(panes(shown)[0]).toEqual(['a', ['a'], true])
+        expect(showAsStrip(root, 'b')).toEqual(root)
+        expect(showAsPane(shown, 'a')).toEqual(root)
+    })
 })

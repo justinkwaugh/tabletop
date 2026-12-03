@@ -7,6 +7,8 @@
     import { cashText, optionalMoney } from '../presentation/money.js'
     import './playerTint.css'
     import '../stock/tradePopover.css'
+    import './cardOpener.css'
+    import ViewSwitch from './ViewSwitch.svelte'
     import {
         companyMarketSpace,
         DefaultCompanyPricePresentation,
@@ -75,7 +77,11 @@
         numberedShareNames = {},
         includedCompanyIds = [],
         includedPortfolioCompanyIds = [],
-        portfolioCompanyIds = []
+        portfolioCompanyIds = [],
+        companyRowsView = false,
+        unstarted,
+        startingCompanyId,
+        onToggleStart
     }: {
         pricePresentation?: CompanyPricePresentation
         fillWidth?: boolean
@@ -90,6 +96,11 @@
         includedCompanyIds?: readonly string[]
         portfolioCompanyIds?: readonly string[]
         includedPortfolioCompanyIds?: readonly string[]
+        companyRowsView?: boolean
+        /** Companies on offer that no one has started, listed where they are shown. */
+        unstarted?: { companies: readonly Company[]; shown: boolean; toggle: () => void }
+        startingCompanyId?: string
+        onToggleStart?: (companyId: string, opener: HTMLElement) => void
     } = $props()
     type PendingShareTrade =
         | { kind: 'buy'; request: PurchaseRequest }
@@ -145,9 +156,17 @@
             operatingCompanyId ? [] : session.gameState.activePlayerIds.map((id) => `player:${id}`)
         )
     )
-    const heldUnstarted = $derived(
-        heldUnstartedCompanies(session.gameState, session.charters, includedCompanyIds)
-    )
+    const heldUnstarted = $derived.by(() => {
+        const held = heldUnstartedCompanies(session.gameState, session.charters, includedCompanyIds)
+        const offered = unstarted?.shown ? unstarted.companies : []
+        return [
+            ...held,
+            ...offered.filter(
+                ({ id }) =>
+                    !includedCompanyIds.includes(id) && held.every((company) => company.id !== id)
+            )
+        ]
+    })
     const companies = $derived([
         ...spreadsheetCompanies(
             session.gameState,
@@ -174,9 +193,7 @@
     let scrollViewportWidth = $state(0)
     let labelColumnWidth = $state(0)
     const pinLabelColumn = $derived(labelColumnWidth <= scrollViewportWidth * maxPinnedLabelShare)
-    const view = $derived(
-        session.preferences.values.spreadsheetView === 'company' ? 'Company' : 'Player'
-    )
+    const view = $derived(companyRowsView ? 'Company' : 'Player')
     function soldThisRound(ownerId: string, companyId: string): boolean {
         const gameState = session.gameState
         return (
@@ -850,7 +867,7 @@
 {#snippet lastRunCell(row: CompanyRow)}
     {@const company = row.company}
     {#if company.lastRunRevenue === undefined}<span class="empty">—</span>
-    {:else if row.lastRun}
+    {:else if row.lastRun && session.previewsHistoryMap(row.lastRun.run)}
         {@const { run, withheld } = row.lastRun}
         <button
             class="last-run"
@@ -859,7 +876,9 @@
             aria-label={`View ${session.companyName(company.id)}'s last run for ${money(company.lastRunRevenue)}${withheld ? ', withheld' : ''}`}
             onclick={() => onPreviewMap(run)}>{money(company.lastRunRevenue)}</button
         >
-    {:else}<span class="last-run-revenue">{money(company.lastRunRevenue)}</span>{/if}
+    {:else}<span class="last-run-revenue" class:withheld={row.lastRun?.withheld}
+            >{money(company.lastRunRevenue)}</span
+        >{/if}
 {/snippet}
 
 {#snippet titleRow(column: (typeof titleColumns)[number])}
@@ -1046,8 +1065,19 @@
     {/if}
 {/snippet}
 
-{#snippet notStarted()}
-    <span class="not-started-label">Not started</span>
+{#snippet notStarted(companyId: string)}
+    {@const kind = onToggleStart && session.cardStarts.kind(companyId)}
+    <span class="not-started-cell"
+        >{#if kind}<button
+                type="button"
+                class="card-opener start-opener"
+                aria-haspopup="dialog"
+                aria-expanded={startingCompanyId === companyId}
+                aria-label={`${kind === 'auction' ? 'Auction' : 'Start'} ${session.companyName(companyId)}`}
+                onclick={(event) => onToggleStart?.(companyId, event.currentTarget)}
+                >{kind === 'auction' ? 'Auction' : 'Start'}</button
+            >{/if}<span class="not-started-label">Not started</span></span
+    >
 {/snippet}
 
 {#snippet companyHeader(scope: 'col' | 'row', row: CompanyRow)}
@@ -1074,7 +1104,7 @@
 <div class="spreadsheet" class:fill-width={fillWidth}>
     <div class="toolbar" role="group" aria-label="Spreadsheet controls">
         <div
-            class="view-toggle axis-toggle period-toggle"
+            class="view-toggle period-toggle"
             role="group"
             aria-label="Spreadsheet period"
             style:--segments={periods.length}
@@ -1091,21 +1121,16 @@
                 >
             {/each}
         </div>
-        {#if period === 'Current'}<div
-                class="view-toggle axis-toggle"
-                role="group"
-                aria-label="Spreadsheet view"
-            >
-                <button
-                    class="swap-axes"
-                    aria-label="Swap rows and columns"
-                    title={view === 'Company' ? 'Show players as rows' : 'Show companies as rows'}
-                    onclick={() =>
-                        session.preferences.set(
-                            { spreadsheetView: view === 'Company' ? 'player' : 'company' },
-                            'family'
-                        )}>X ↔ Y</button
-                >
+        {#if period === 'Current' && unstarted?.companies.length}<div class="unstarted-switch">
+                <ViewSwitch
+                    small
+                    enabled={unstarted.shown}
+                    onToggle={unstarted.toggle}
+                    label="Unstarted"
+                    title={unstarted.shown
+                        ? 'Companies not yet started are listed. Click to hide them.'
+                        : 'Only started companies are listed. Click to list the rest.'}
+                />
             </div>{/if}
     </div>
     <div class="sheet-spacing" aria-hidden="true"></div>
@@ -1259,7 +1284,7 @@
                                         {#if row.notStarted}<td
                                                 class="company-stat-start not-started"
                                                 colspan={companyStatisticSpan}
-                                                >{@render notStarted()}</td
+                                                >{@render notStarted(row.company.id)}</td
                                             >{:else}
                                             {@render companyValueCell(row, true, false)}
                                             {#if showCompanyPrivates}<td
@@ -1442,7 +1467,7 @@
                                         )}{/each}{#each notStartedRows as row (row.company.id)}<td
                                             class="not-started"
                                             rowspan={companyStatisticSpan}
-                                            >{@render notStarted()}</td
+                                            >{@render notStarted(row.company.id)}</td
                                         >{/each}
                                     {@render ownerStatisticVoids()}
                                 </tr>
@@ -2041,13 +2066,14 @@
         width: 100%;
     }
     .toolbar {
-        display: flex;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
         flex-shrink: 0;
-        justify-content: center;
         align-items: center;
-        gap: 12px;
+        gap: 8px;
         width: 100%;
-        padding-block: 8px;
+        box-sizing: border-box;
+        padding: 8px;
         background: var(--rail-table-background, #18212b);
     }
     .table-scroll {
@@ -2119,9 +2145,6 @@
     .view-toggle button:focus-visible {
         outline: 2px solid var(--rail-focus, #b8cddd);
         outline-offset: 1px;
-    }
-    .swap-axes {
-        color: var(--rail-text, #e3e9ef);
     }
     .transposed .company {
         justify-content: center;
@@ -2288,6 +2311,24 @@
     }
     .transposed td.not-started {
         border-bottom: 2px solid var(--sheet-divider);
+    }
+    .not-started-cell {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+    }
+    .transposed .not-started-cell {
+        flex-direction: column;
+    }
+    .start-opener {
+        font-size: 12px;
+    }
+    .period-toggle {
+        grid-column: 2;
+    }
+    .unstarted-switch {
+        justify-self: end;
     }
     .not-started-label {
         font-size: 11px;

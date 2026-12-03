@@ -268,15 +268,25 @@ This changes bundled rendering only, with no host-bridge change. Hosts that opt 
 must republish their Game UI Artifacts; other artifacts pick up only the blank-margin
 zoom anchor when next republished.
 
+## Chat messages
+
+`GameChat` shows each message as a `ChatLine` where there is a fine pointer that hovers: its
+time, a dot in the player's color (a star for an Administrative Message), the name, and the
+text. Touch screens keep the large messages and composer. `ChatComposer` is the message box of
+either. Every title that renders `GameChat` takes these up with its next UI Artifact; the host API and
+stored messages are unchanged. Report shows on a message's hover, or after a tap on the message.
+
 ## Tab workspace
 
 `TabWorkspace` takes stable tab definitions (`id`, `label`, optional `shortLabel`),
-a content snippet receiving the tab ID and whether it is active in its own pane, and an optional bound selected tab ID.
+a content snippet receiving the tab ID, whether it is active in its own pane, and whether that
+pane is a strip, and an optional bound selected tab ID.
 An optional `initialSplit` supplies an axis and the tab IDs for the first pane;
 remaining tabs start in the second pane, with a 50/50 divider. Without it the
 workspace starts as one pane.
 It owns a local binary split tree, permitting repeated splits in either direction
-with a global limit of eight panes. Deleting a pane restores split capacity. Splits start at 50%, have draggable
+with a global limit of sixteen panes, and none made under 100px wide or high. A control that
+cannot add a pane is disabled and says why. Deleting a pane restores split capacity. Splits start at 50%, have draggable
 dividers that keep each side at least 100px (5–95% for restored or keyboard ratios), and create empty drop targets. Each tab belongs to exactly one
 pane and each nonempty pane has an active tab. Drag/drop or Alt+Shift+Left/Right
 moves tabs; standard tab arrow/Home/End navigation selects within a pane. Splitter
@@ -297,6 +307,21 @@ tabs to its sibling (the first surviving leaf if that sibling is split), then
 collapses the split. The selected tab remains visible.
 The surviving subtree retains its contents and divider positions, and split-button
 availability follows the total pane count. The last pane cannot be deleted. Pane headers are 35px high.
+
+A pane can be put in whole along a divider or an outer edge, taking its room from both sides:
+by the + beside a divider's Swap sides, or by dropping a tab on the divider or edge, which
+previews the room. A pane whose only tab is moved this way closes; other drops leave an emptied
+pane. A divider along a strip puts the pane on the side that is not the strip, and dividers
+between strips take none. A drop area is live only where the pane would fit. `insertPane`
+changes the tree, and `workspaceGeometry` decides what fits and where drops land.
+
+A tab with `strip` alone in a pane above or below another can be shown as a strip: no tab row,
+as tall as its content, with its menu offering Show as pane and Close strip. Being a strip is
+the pane's own state in the tree, and ends when the pane gains a tab or stands above and below
+no other. Switching between a strip and a pane mounts the content anew. Strips take their
+pixels from the panes beside them, refuse dropped tabs, and have a divider that swaps sides but
+does not resize. `tabOptions` supplies choices about a tab's content, shown at the top of its
+pane's menu while it is the active tab.
 
 Native tab drops record a pending move and commit it at `dragend`, keeping the
 source tab mounted through the browser's drag lifecycle. Removing it during `drop`

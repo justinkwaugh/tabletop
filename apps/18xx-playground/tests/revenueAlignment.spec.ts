@@ -1,4 +1,7 @@
 import { expect, test, webkit } from '@playwright/test'
+import { startInEarlierPanes } from './earlierPanes.js'
+
+test.beforeEach(({ page }) => startInEarlierPanes(page))
 
 for (const engine of ['chromium', 'webkit']) {
     test(`${engine} centers fixed and staged revenue labels`, async ({ page, baseURL }) => {

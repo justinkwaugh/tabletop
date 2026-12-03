@@ -1240,6 +1240,10 @@ export class EighteenXXSession<
     stockCompanyName(companyId: string) {
         return this.companyName(companyId)
     }
+    async finishStockTurn(): Promise<void> {
+        this.cardStarts.dropOutsideMenus()
+        await this.stock.finishTurn()
+    }
     get stockMarketChart() {
         return this.rules.stockRules.market
     }

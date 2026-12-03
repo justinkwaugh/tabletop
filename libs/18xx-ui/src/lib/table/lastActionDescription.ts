@@ -4,6 +4,7 @@ import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.
 import {
     historyDescription,
     type HistoryDescription,
+    type HistoryDescriptionOptions,
     type TitleActionDescription
 } from './historyDescription.js'
 import { sessionHistoryOptions } from './sessionHistoryOptions.js'
@@ -12,7 +13,10 @@ export function describeLastAction(
     session: EighteenXXSessionView,
     action: GameAction,
     describeAction?: TitleActionDescription,
-    companyName: (id: string) => string = (id) => session.companyName(id)
+    {
+        companyName = (id) => session.companyName(id),
+        companyChanges
+    }: Pick<HistoryDescriptionOptions, 'companyName' | 'companyChanges'> = {}
 ): HistoryDescription {
     const gameState = session.gameState
     const money = session.presentation.money
@@ -26,11 +30,9 @@ export function describeLastAction(
     if (isPassAuction(action)) return { text: 'Passed' }
     const titleNames = { companyName, place: placeReference }
     const shared = () =>
-        historyDescription(
-            action,
-            gameState,
-            session.stockMarketChart,
-            sessionHistoryOptions(session, gameState, titleNames)
-        )
+        historyDescription(action, gameState, session.stockMarketChart, {
+            ...sessionHistoryOptions(session, gameState, titleNames),
+            companyChanges
+        })
     return describeAction?.(action, titleNames, shared) ?? shared()
 }

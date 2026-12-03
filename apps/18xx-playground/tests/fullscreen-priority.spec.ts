@@ -1,4 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
+import { startInEarlierPanes } from './earlierPanes.js'
+
+test.beforeEach(({ page }) => startInEarlierPanes(page))
 
 async function showMapBesideMarket(page: Page) {
     const menu = page.locator('.widget-menu:popover-open')

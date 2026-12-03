@@ -2,6 +2,8 @@ import type { WorkspaceTab } from './workspaceTypes.js'
 import {
     clampSplitRatio,
     createWorkspace,
+    homePane,
+    settleStrips,
     workspaceLayout,
     MAX_WORKSPACE_PANES,
     type WorkspaceNode,
@@ -9,7 +11,8 @@ import {
     type WorkspaceInitialSplit
 } from './tabWorkspace.js'
 
-export type SavedPane = string[] | ['rows' | 'cols', number, SavedPane, SavedPane]
+export type SavedSplit = ['rows' | 'cols', number, SavedPane, SavedPane]
+export type SavedPane = string[] | SavedSplit
 export interface SavedWorkspace {
     v: 1
     sidebar: string[]
@@ -18,9 +21,15 @@ export interface SavedWorkspace {
     sidebarDeleted?: true
     /** Tabs of the end pane, beside the main pane on the far side from the sidebar; absent when it isn't shown. */
     end?: string[]
+    /** Tabs whose pane is shown as a strip. */
+    strips?: string[]
 }
+export function isSavedSplit(pane: SavedPane): pane is SavedSplit {
+    return pane.length === 4 && typeof pane[1] === 'number'
+}
+
 export type InitialWorkspace = Pick<SavedWorkspace, 'main' | 'closed'> &
-    Partial<Pick<SavedWorkspace, 'sidebar'>>
+    Partial<Pick<SavedWorkspace, 'sidebar' | 'strips'>>
 
 export function initialSidebarTabs(
     sidebar: readonly string[],
@@ -45,11 +54,13 @@ export function saveWorkspace(
                   encode(node.second)
               ]
     }
+    const panes = workspaceLayout(root).panes.map((item) => item.pane)
     const present = new Set([
         ...(fixed?.tabs ?? []),
         ...(end?.tabs ?? []),
-        ...workspaceLayout(root).panes.flatMap((item) => item.pane.tabs)
+        ...panes.flatMap((pane) => pane.tabs)
     ])
+    const strips = panes.filter((pane) => pane.strip).flatMap((pane) => pane.tabs)
     const closed = closableTabs.filter((id) => !present.has(id))
     return {
         ...(closed.length ? { closed } : {}),
@@ -57,7 +68,8 @@ export function saveWorkspace(
         v: 1,
         sidebar: [...(fixed?.tabs ?? [])],
         main: encode(root),
-        ...(end ? { end: [...end.tabs] } : {})
+        ...(end ? { end: [...end.tabs] } : {}),
+        ...(strips.length ? { strips } : {})
     }
 }
 
@@ -81,7 +93,8 @@ export function restoreWorkspaceTabs(
         {
             ...options,
             optionalTabs: tabs.filter((tab) => tab.optional).map((tab) => tab.id),
-            closableTabs: tabs.filter((tab) => tab.closable !== false).map((tab) => tab.id)
+            closableTabs: tabs.filter((tab) => tab.closable !== false).map((tab) => tab.id),
+            stripTabs: tabs.filter((tab) => tab.strip).map((tab) => tab.id)
         }
     )
 }
@@ -99,6 +112,7 @@ export function restoreWorkspace(
     options: RestoreOptions & {
         optionalTabs?: readonly string[]
         closableTabs?: readonly string[]
+        stripTabs?: readonly string[]
     } = {}
 ): RestoredWorkspace {
     const {
@@ -107,7 +121,8 @@ export function restoreWorkspace(
         initialLayout,
         end,
         optionalTabs = [],
-        closableTabs = []
+        closableTabs = [],
+        stripTabs = []
     } = options
     const fallback = (): RestoredWorkspace =>
         initialLayout
@@ -115,7 +130,8 @@ export function restoreWorkspace(
                   sidebar,
                   initialSplit,
                   optionalTabs,
-                  closableTabs
+                  closableTabs,
+                  stripTabs
               })
             : {
                   root: createWorkspace(
@@ -144,6 +160,11 @@ export function restoreWorkspace(
             ? value.closed.filter((id) => typeof id === 'string' && closableTabs.includes(id))
             : []
     )
+    const strips = new Set(
+        'strips' in value && Array.isArray(value.strips)
+            ? value.strips.filter((id) => stripTabs.includes(id))
+            : []
+    )
     const seen = new Set<string>()
     let serial = 0
     let leaves = 0
@@ -164,7 +185,7 @@ export function restoreWorkspace(
     const endTabs =
         end && 'end' in value && Array.isArray(value.end) ? clean(value.end, end) : undefined
     function decode(node: unknown, depth: number): WorkspaceNode {
-        if (!Array.isArray(node) || depth > 12) throw new Error('Invalid pane')
+        if (!Array.isArray(node) || depth > MAX_WORKSPACE_PANES) throw new Error('Invalid pane')
         const id = `restored-${serial++}`
         if (
             node.length === 4 &&
@@ -184,18 +205,20 @@ export function restoreWorkspace(
         if (!node.every((id) => typeof id === 'string') || ++leaves > MAX_WORKSPACE_PANES)
             throw new Error('Invalid tabs')
         const ids = clean(node, tabs)
-        return { kind: 'pane', id, tabs: ids, active: ids[0] }
+        const strip = ids.length === 1 && strips.has(ids[0])
+        return { kind: 'pane', id, tabs: ids, active: ids[0], ...(strip ? { strip } : {}) }
     }
     try {
-        const root = decode(value.main, 0)
-        const first = workspaceLayout(root).panes[0].pane
+        const root = settleStrips(decode(value.main, 0))
+        const home = homePane(workspaceLayout(root).panes.map(({ pane }) => pane))
         const sidebarHome = fixedPaneDeleted ? [] : initialSidebarTabs(sidebar, initialLayout)
         for (const id of tabs) {
             if (seen.has(id) || optionalTabs.includes(id) || closed.has(id)) continue
             if (sidebarHome.includes(id)) fixedTabs.push(id)
-            else first.tabs.push(id)
+            else home.tabs.push(id)
         }
-        first.active ??= first.tabs[0]
+        home.active ??= home.tabs[0]
+        if (home.tabs.length > 1) delete home.strip
         return {
             root,
             fixed: { kind: 'pane' as const, id: 'fixed', tabs: fixedTabs, active: fixedTabs[0] },

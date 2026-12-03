@@ -1,4 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
+import { chooseTabOption, swapSpreadsheet } from './tabOptions.js'
+import { startInEarlierPanes } from './earlierPanes.js'
+
+test.beforeEach(({ page }) => startInEarlierPanes(page))
 
 async function openPaneMenu(page: Page, pane: number) {
     await page
@@ -11,7 +15,7 @@ async function deletePane(page: Page, pane: number) {
     await page.getByRole('button', { name: `Delete pane ${pane}`, exact: true }).click()
 }
 
-test('workspace splits, moves live tabs, resizes and stops at eight panes', async ({ page }) => {
+test('workspace splits, moves live tabs and resizes eight panes', async ({ page }) => {
     await page.setViewportSize({ width: 2200, height: 1100 })
     await page.goto('/table')
     await expect(page.getByRole('tab', { name: 'Board', exact: true })).toBeVisible()
@@ -52,10 +56,6 @@ test('workspace splits, moves live tabs, resizes and stops at eight panes', asyn
     await expect(
         page.getByRole('button', { name: /^Split pane /, includeHidden: true })
     ).toHaveCount(16)
-    for (const button of await page
-        .getByRole('button', { name: /^Split pane /, includeHidden: true })
-        .all())
-        await expect(button).toBeDisabled()
     const divider = page.getByRole('separator', { name: 'Resize vertical split' })
     const bounds = await divider.boundingBox()
     if (!bounds) throw new Error('Divider must be visible')
@@ -73,10 +73,6 @@ test('workspace splits, moves live tabs, resizes and stops at eight panes', asyn
     await expect(board).toBeVisible()
     await deletePane(page, 1)
     await expect(page.getByRole('region', { name: /^Table views pane / })).toHaveCount(7)
-    for (const button of await page
-        .getByRole('button', { name: /^Split pane /, includeHidden: true })
-        .all())
-        await expect(button).toBeEnabled()
     await page.setViewportSize({ width: 1280, height: 900 })
     await expect(board).toHaveAttribute('data-mount-check', 'preserved')
 })
@@ -282,6 +278,20 @@ test('Game info opens in a split left pane that accepts any tab and closes', asy
     await expect(info).toBeVisible()
 })
 
+test('a pane splits until its halves would be too small', async ({ page }) => {
+    await page.goto('/table')
+    const panes = page.getByRole('region', { name: /^Table views pane / })
+    const split = page.getByRole('button', { name: 'Split pane 1 vertically', exact: true })
+    await expect(panes).not.toHaveCount(0)
+    const start = await panes.count()
+    await openPaneMenu(page, 1)
+    await split.click()
+    await expect(panes).toHaveCount(start + 1)
+    await openPaneMenu(page, 1)
+    await expect(split).toBeDisabled()
+    await expect(split).toHaveAttribute('title', 'There isn’t room for another pane here')
+})
+
 test('controls remain interactive after moving a tab into a newly split pane', async ({ page }) => {
     await page.setViewportSize({ width: 1800, height: 1000 })
     await page.goto('/table')
@@ -297,21 +307,17 @@ test('controls remain interactive after moving a tab into a newly split pane', a
         'true'
     )
     await sheet.getByRole('button', { name: 'Current', exact: true }).click()
-    await sheet.getByRole('button', { name: 'Swap rows and columns' }).click()
+    await swapSpreadsheet(page)
     await expect(sheet.getByRole('table', { name: 'Company share ownership' })).toBeVisible()
     await page
         .getByRole('tab', { name: 'Players', exact: true })
         .dragTo(page.getByRole('tab', { name: 'Spreadsheet', exact: true }))
     const players = page.getByRole('tabpanel', { name: 'Players', exact: true })
-    await players.getByRole('button', { name: 'Compact Alex card', exact: true }).click()
-    await expect(
-        players.getByRole('button', { name: 'Expand Alex card', exact: true })
-    ).toHaveAttribute('aria-pressed', 'true')
+    await chooseTabOption(page, 'Players', 'Compact')
+    await expect(players.locator('article:not(.compact)')).toHaveCount(0)
     await page
         .getByRole('tab', { name: 'Players', exact: true })
         .dragTo(page.getByRole('tab', { name: 'History', exact: true }))
-    await players.getByRole('button', { name: 'Expand Alex card', exact: true }).click()
-    await expect(
-        players.getByRole('button', { name: 'Compact Alex card', exact: true })
-    ).toHaveAttribute('aria-pressed', 'false')
+    await chooseTabOption(page, 'Players', 'Full')
+    await expect(players.locator('article.compact')).toHaveCount(0)
 })

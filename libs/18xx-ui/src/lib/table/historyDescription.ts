@@ -150,6 +150,10 @@ export type HistoryDescription = {
     consequence?: boolean
 }
 
+export function actionTypeName(action: GameAction): string {
+    return action.type.replace(/([a-z])([A-Z])/g, '$1 $2')
+}
+
 /** What the bank paid as trains departed, as an action records it. */
 function departurePayments(action: GameAction): readonly DeparturePayment[] {
     if (isAdvancePhase(action)) return action.metadata?.event.departurePayments ?? []
@@ -1235,7 +1239,7 @@ function describeShared(
             routine: !action.metadata?.passed
         }
     return {
-        text: action.type.replace(/([a-z])([A-Z])/g, '$1 $2'),
+        text: actionTypeName(action),
         detail: ['companyId', 'privateCompanyId', 'locationId', 'lotId']
             .flatMap((key) => {
                 const value = Reflect.get(action, key)

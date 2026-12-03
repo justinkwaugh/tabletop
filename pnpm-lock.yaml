@@ -7664,6 +7664,9 @@ importers:
       '@tabletop/frontend-components':
         specifier: workspace:*
         version: link:../frontend-components
+      nanoid:
+        specifier: 5.1.6
+        version: 5.1.6
     devDependencies:
       '@sveltejs/kit':
         specifier: ^2.70.3

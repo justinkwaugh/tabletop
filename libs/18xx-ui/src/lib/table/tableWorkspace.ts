@@ -1,4 +1,5 @@
 import {
+    isSavedSplit,
     restoreWorkspace,
     restoreWorkspaceTabs,
     saveWorkspace,
@@ -6,28 +7,61 @@ import {
     type InitialWorkspace,
     type SavedPane,
     type SavedWorkspace,
+    type WorkspaceNode,
     type WorkspaceTab
 } from '@tabletop/frontend-components'
 import { assertExists } from '@tabletop/common'
 
 const sidebar = ['Players', 'History', 'Chat']
-export function initialTableLayout(tabs: readonly WorkspaceTab[]): InitialWorkspace {
-    const board = tabs.some((tab) => tab.id === 'Board')
-    return {
-        main: [
-            'cols',
-            18,
+/** The panes a title can fill: its map for a board it lacks, other tabs it lacks dropped. */
+function available(pane: SavedPane, ids: ReadonlySet<string>): SavedPane | undefined {
+    if (isSavedSplit(pane)) {
+        const [axis, ratio, first, second] = pane
+        const kept = [available(first, ids), available(second, ids)]
+        if (!kept[0] || !kept[1]) return kept[0] ?? kept[1]
+        return [axis, ratio, kept[0], kept[1]]
+    }
+    const tabs = pane
+        .map((id) => (id === 'Board' && !ids.has(id) ? 'Map' : id))
+        .filter((id) => ids.has(id))
+    return tabs.length ? tabs : undefined
+}
+function placed(pane: SavedPane): string[] {
+    return isSavedSplit(pane) ? [...placed(pane[2]), ...placed(pane[3])] : pane
+}
+/** Panes fitted to a title's tabs, with every other tab it would open closed. */
+export function arrangement(main: SavedPane, strips: string[] = []) {
+    return (tabs: readonly WorkspaceTab[]): InitialWorkspace => {
+        const fitted = available(main, new Set(tabs.map((tab) => tab.id))) ?? ['Actions']
+        const shown = new Set(placed(fitted))
+        return {
+            main: fitted,
+            closed: tabs.filter((tab) => !tab.optional && !shown.has(tab.id)).map((tab) => tab.id),
+            strips: strips.filter((id) => shown.has(id))
+        }
+    }
+}
+
+/** Big Board's panes, where every player starts. */
+export const initialTableLayout = arrangement(
+    [
+        'cols',
+        25,
+        ['rows', 45, ['Actions'], ['History', 'Chat']],
+        [
+            'rows',
+            26,
             ['Players'],
             [
                 'rows',
-                48,
-                ['cols', 55, ['cols', 38, ['History', 'Chat'], ['Actions']], ['Spreadsheet']],
-                ['cols', 49, [board ? 'Board' : 'Map', 'Tiles'], ['Companies']]
+                50,
+                ['Operating Order'],
+                ['Board', 'Companies', 'Privates', 'Tiles', 'Spreadsheet', 'Player Aid']
             ]
-        ],
-        closed: [...(board ? ['Map'] : []), 'Market', 'Player Aid', 'Game info']
-    }
-}
+        ]
+    ],
+    ['Players', 'Operating Order']
+)
 
 export function saveTableWorkspace(value: SavedWorkspace) {
     return { ...value, tableLayoutVersion: 2 }
@@ -81,6 +115,7 @@ export function tabbedTableLayout(title: {
     board: boolean
     chat: boolean
     gameInformation: boolean
+    privates: boolean
     /** What the title calls the stock market and the train depot. */
     marketLabel: string
     depotLabel: string
@@ -92,6 +127,8 @@ export function tabbedTableLayout(title: {
         'Depot',
         'Stats',
         'Entities',
+        'Log',
+        ...(title.privates ? ['Privates'] : []),
         ...(title.gameInformation ? ['Game info'] : [])
     ]
     const tabs: WorkspaceTab[] = [
@@ -131,13 +168,17 @@ export function firstTabbedView(savedLayout: unknown, layout: TabbedTableLayout)
     return first
 }
 
+export function openedPanes(savedLayout: unknown, tabs: readonly WorkspaceTab[]): WorkspaceNode {
+    return restoreWorkspaceTabs(restoreTableWorkspace(savedLayout, tabs), tabs, {
+        initialLayout: initialTableLayout(tabs)
+    }).root
+}
+
 export function defaultTableView(
     savedLayout: unknown,
     tabs: readonly WorkspaceTab[]
 ): 'Board' | 'Map' {
-    const { root } = restoreWorkspaceTabs(savedLayout, tabs, {
-        initialLayout: initialTableLayout(tabs)
-    })
+    const root = openedPanes(savedLayout, tabs)
     const panes = workspaceLayout(root).panes.map(({ pane }) => pane.tabs)
     const boardPane = panes.find((tabs) => tabs.includes('Board'))
     const mapPane = panes.find((tabs) => tabs.includes('Map'))

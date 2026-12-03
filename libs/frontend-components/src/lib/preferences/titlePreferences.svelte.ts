@@ -10,11 +10,17 @@ import {
 } from '@tabletop/common'
 import type { RemoteApiService } from '../services/remoteApiService.js'
 
+type PreferenceScope = PreferenceChange['scope']
+/** Values to set, or how to work them out from those last stored. */
+export type PreferenceUpdate<T> = Partial<T> | ((stored: T) => Partial<T>)
+/** Works a change out anew for each attempt, as another device may have stored values since. */
+type PendingChange = (data: TitlePreferenceData) => PreferenceChange
+
 export class TitlePreferences<T extends Type.TObject> {
     private response: PreferenceResponse | undefined = $state.raw()
-    private pending: PreferenceChange[] = $state.raw([])
+    private pending: PendingChange[] = $state.raw([])
     private userId: string | undefined
-    private completions = new Map<PreferenceChange, (saved: boolean) => void>()
+    private completions = new Map<PendingChange, (saved: boolean) => void>()
     private generation = 0
     private loadSequence = 0
     private processing = false
@@ -25,7 +31,7 @@ export class TitlePreferences<T extends Type.TObject> {
     ready = $state(false)
     values = $derived.by(() => {
         let data = this.response?.data ?? this.empty()
-        for (const change of this.pending) data = this.apply(data, change)
+        for (const change of this.pending) data = this.apply(data, change(data))
         return resolvePreferences(this.definition, data)
     })
 
@@ -61,28 +67,49 @@ export class TitlePreferences<T extends Type.TObject> {
         }
     }
 
-    set(values: Partial<Type.Static<T>>, scope: 'title' | 'family' = 'title') {
+    set(values: Partial<Type.Static<T>>, scope: PreferenceScope = 'title') {
         void this.change(scope, values, [])
     }
 
-    storageKey(scope: 'title' | 'family') {
+    /** The signed-in account's preferences could not be loaded, so only defaults show. */
+    get unavailable(): boolean {
+        return this.ready && !!this.userId && !!this.api.getTitlePreferences && !this.response
+    }
+
+    storageKey(scope: PreferenceScope) {
         const id = scope === 'family' ? this.definition.family?.id : this.titleId
         return this.userId && id ? `tabletop:layout:${this.userId}:${scope}:${id}` : undefined
     }
 
-    save(values: Partial<Type.Static<T>>, scope: 'title' | 'family' = 'title'): Promise<boolean> {
+    save(
+        values: PreferenceUpdate<Type.Static<T>>,
+        scope: PreferenceScope = 'title'
+    ): Promise<boolean> {
         return this.change(scope, values, [])
     }
 
-    unset(keys: (keyof Type.Static<T> & string)[], scope: 'title' | 'family' = 'title') {
+    unset(keys: (keyof Type.Static<T> & string)[], scope: PreferenceScope = 'title') {
         void this.change(scope, {}, keys)
     }
 
-    private change(scope: 'title' | 'family', set: Partial<Type.Static<T>>, unset: string[]) {
+    private change(
+        scope: PreferenceScope,
+        values: PreferenceUpdate<Type.Static<T>>,
+        unset: string[]
+    ) {
         const definition = scope === 'title' ? this.definition.title : this.definition.family
         if (!definition) throw new Error('This title has no family preferences')
-        const change: PreferenceChange = { scope, version: definition.version, set, unset }
-        const data = this.apply(this.response?.data ?? this.empty(), change)
+        const change: PendingChange = (data) => ({
+            scope,
+            version: definition.version,
+            set:
+                typeof values === 'function'
+                    ? values(resolvePreferences(this.definition, data))
+                    : values,
+            unset
+        })
+        const current = this.response?.data ?? this.empty()
+        const data = this.apply(current, change(current))
         if (!this.userId || !this.api.getTitlePreferences || !this.api.updateTitlePreferences) {
             this.response = { data, etag: '' }
             return Promise.resolve(false)
@@ -164,7 +191,7 @@ export class TitlePreferences<T extends Type.TObject> {
                         result = await this.api.updateTitlePreferences(
                             this.titleId,
                             this.userId,
-                            change,
+                            change(this.response.data),
                             this.response.etag
                         )
                     } catch (error) {
@@ -180,7 +207,7 @@ export class TitlePreferences<T extends Type.TObject> {
                         result = await this.api.updateTitlePreferences(
                             this.titleId,
                             this.userId,
-                            change,
+                            change(this.response.data),
                             this.response.etag
                         )
                     }

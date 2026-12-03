@@ -1,4 +1,8 @@
 import { chromium, firefox, expect, test } from '@playwright/test'
+import { swapSpreadsheet } from './tabOptions.js'
+import { startInEarlierPanes } from './earlierPanes.js'
+
+test.beforeEach(({ page }) => startInEarlierPanes(page))
 
 for (const browserName of ['chromium', 'firefox'] as const) {
     test.describe(browserName, () => {
@@ -11,8 +15,7 @@ for (const browserName of ['chromium', 'firefox'] as const) {
                 await page.goto('/table')
                 await page.getByRole('tab', { name: 'Spreadsheet', exact: true }).click()
                 const table = page.getByRole('table', { name: 'Company share ownership' })
-                if (!(await table.locator('.operating-column').count()))
-                    await page.getByRole('button', { name: 'Swap rows and columns' }).click()
+                if (!(await table.locator('.operating-column').count())) await swapSpreadsheet(page)
                 await table.evaluate((element) =>
                     element.parentElement?.style.setProperty('--rail-focus', '#ff00ff')
                 )
@@ -102,8 +105,7 @@ for (const browserName of ['chromium', 'firefox'] as const) {
                         expect(points.length).toBeGreaterThan(100)
                         expect(mismatches).toEqual([])
                     }).toPass({ timeout: 5000 })
-                    if (width === 1250)
-                        await page.getByRole('button', { name: 'Swap rows and columns' }).click()
+                    if (width === 1250) await swapSpreadsheet(page)
                 }
             } finally {
                 await browser.close()

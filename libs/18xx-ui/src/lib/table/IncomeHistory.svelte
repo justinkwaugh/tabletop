@@ -135,7 +135,7 @@
                                     class:group-start={index === 0}
                                 >
                                     {#if round.companyIncome[companyId] === undefined}—
-                                    {:else if run && round.companyIncome[companyId] > 0}<button
+                                    {:else if run?.routes.length && round.companyIncome[companyId] > 0}<button
                                             class="payout"
                                             onclick={() => onPreviewMap(run)}
                                             aria-label={`Show ${companyName(companyId)} run in ${round.label}`}

@@ -1,15 +1,18 @@
 <script lang="ts">
     import type { Snippet } from 'svelte'
+    import { flip } from 'svelte/animate'
     import type { Company } from '@tabletop/18xx'
     import { chainSidewaysScroll } from '@tabletop/frontend-components'
     import type { EntityColumn, EntityHolders } from './entityColumns.js'
 
     let {
         columns,
+        flipDuration,
         holders,
         company
     }: {
         columns: readonly EntityColumn[]
+        flipDuration: number
         holders: Snippet<[EntityHolders]>
         company: Snippet<[Company]>
     } = $props()
@@ -26,7 +29,11 @@
             {#if column.playerIds.length || column.portfolioCompanyIds.length}{@render holders(
                     column
                 )}{/if}
-            {#each column.companies as entry (entry.id)}{@render company(entry)}{/each}
+            {#each column.companies as entry (entry.id)}<div
+                    animate:flip={{ duration: flipDuration }}
+                >
+                    {@render company(entry)}
+                </div>{/each}
         </section>
     {/each}
 </div>

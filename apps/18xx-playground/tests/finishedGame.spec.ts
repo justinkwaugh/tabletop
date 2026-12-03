@@ -1,5 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { putLocalRecords, readLocalRecords } from './localGameStore.js'
+import { startInEarlierPanes } from './earlierPanes.js'
+
+test.beforeEach(({ page }) => startInEarlierPanes(page))
 
 async function stepSettled(page: Page, button: Locator, steps: number) {
     const historyJumps = page

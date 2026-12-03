@@ -28,9 +28,10 @@
     import PrivatePowerButton from '../privates/PrivatePowerButton.svelte'
     import { companyLastRun } from './companyLastRun.js'
     import type { PlaceConnection } from '../session/titlePresentation.js'
+    import CompanyTradeContent from '../stock/CompanyTradeContent.svelte'
     import CompanyTradePopover from '../stock/CompanyTradePopover.svelte'
     import './cardOpener.css'
-    import { controlMiddleY, pressesCardItself } from './cardPress.js'
+    import { controlMiddleY, pressesCardItself, showWhole } from './cardPress.js'
     import CompanyMarks from './CompanyMarks.svelte'
     import CompanyOwnershipTable from './CompanyOwnershipTable.svelte'
     import RemainingStationTokens from './RemainingStationTokens.svelte'
@@ -46,9 +47,14 @@
         layout = 'wide',
         unavailable = false,
         trainColors,
-        offersTrades = true
+        offersTrades = true,
+        openTrades,
+        onOpenTrades
     }: {
         offersTrades?: boolean
+        /** The card whose trades are open, of those that hold their own rather than a popover. */
+        openTrades?: string
+        onOpenTrades?: (card: string | undefined) => void
         pricePresentation?: CompanyPricePresentation
         unavailable?: boolean
         /** `wide-fill` is the wide card stretched to its container's width. */
@@ -136,7 +142,10 @@
         return undefined
     })
     const shownTradeOpening = $derived(tradeLabel ? tradeOpening : undefined)
+    const cardId = $props.id()
+    const tradesInCard = $derived(!!tradeLabel && !!onOpenTrades && openTrades === cardId)
     let card = $state<HTMLElement>()
+    let tradeOpener = $state<HTMLElement>()
     // The popover closes itself on the press, before the click, so the press records whether it
     // was open for the click to close it rather than open it again.
     let pressedWhileOpen = false
@@ -144,6 +153,10 @@
         pressedWhileOpen = !!shownTradeOpening
     }
     function toggleTrades(pointerY: number) {
+        if (onOpenTrades) {
+            onOpenTrades(tradesInCard ? undefined : cardId)
+            return
+        }
         const closing = pressedWhileOpen
         pressedWhileOpen = false
         if (closing) {
@@ -153,6 +166,12 @@
         assertExists(card, 'A company card opens its trades')
         openings += 1
         tradeOpening = { number: openings, anchor: card.getBoundingClientRect(), pointerY }
+    }
+    function closeTradesOnEscape(event: KeyboardEvent) {
+        if (event.key !== 'Escape') return
+        event.stopPropagation()
+        onOpenTrades?.(undefined)
+        tradeOpener?.focus({ preventScroll: true })
     }
     function toggleTradesFromCard(event: MouseEvent) {
         if (!tradeLabel || !pressesCardItself(event)) {
@@ -174,7 +193,7 @@
     class:wide-fill={layout === 'wide-fill'}
     class:unavailable
     class:tradable={!!tradeLabel}
-    class:trading={!!shownTradeOpening}
+    class:trading={!!shownTradeOpening || tradesInCard}
     aria-label={`${session.companyName(company.id)} details`}
     onpointerdown={notePress}
     onclick={toggleTradesFromCard}
@@ -265,6 +284,8 @@
                     {#if tradeLabel}<button
                             type="button"
                             class="card-opener"
+                            bind:this={tradeOpener}
+                            aria-expanded={onOpenTrades ? tradesInCard : undefined}
                             aria-label={`Trade ${session.companyName(company.id)} shares`}
                             onclick={(event) => toggleTrades(controlMiddleY(event.currentTarget))}
                             >{tradeLabel}</button
@@ -309,6 +330,18 @@
             </section>
         {/if}
     </div>
+    {#if trades && tradesInCard}<div
+            class="card-trades"
+            data-card-controls
+            role="group"
+            tabindex="-1"
+            aria-label={`Trade ${session.companyName(company.id)} shares`}
+            {@attach showWhole}
+            {@attach (controls) => controls.focus({ preventScroll: true })}
+            onkeydown={closeTradesOnEscape}
+        >
+            <CompanyTradeContent {session} {trades} onTrade={() => onOpenTrades?.(undefined)} />
+        </div>{/if}
 </article>
 {#if trades && shownTradeOpening}
     <!-- One popover per opening: one hidden by Escape stays hidden until its close is reported. -->
@@ -368,7 +401,7 @@
             <div>
                 <span>Last run</span>
                 {#if company.lastRunRevenue === undefined}<strong>—</strong>
-                {:else if lastRun && onPreviewMap}
+                {:else if lastRun && onPreviewMap && session.previewsHistoryMap(lastRun.run)}
                     <button
                         class="last-run"
                         class:withheld={lastRun.withheld}
@@ -866,6 +899,42 @@
         display: flex;
         align-items: baseline;
         gap: 8px;
+    }
+    .card-trades {
+        padding: 8px 10px;
+        border-top: 1px solid var(--rail-border, #e3d9cd);
+        cursor: default;
+    }
+    /* Buying and selling side by side, where their prices fit on one line. */
+    .card-trades :global(.trade-content) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+    }
+    .card-trades :global(.trade-line) {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        max-width: 100%;
+        margin: 0;
+    }
+    .card-trades :global(.chips) {
+        gap: 3px;
+        max-width: none;
+    }
+    /* Five to a line in the wide card. */
+    .card-trades :global(.chip) {
+        min-width: 44px;
+        padding: 2px 3px;
+    }
+    .card-trades:focus {
+        outline: none;
+    }
+    .card-trades :global(.line-label) {
+        padding-top: 0;
+    }
+    .vertical .card-trades {
+        padding: 8px;
     }
     .company-detail.tradable {
         cursor: pointer;

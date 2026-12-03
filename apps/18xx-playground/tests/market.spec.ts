@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test'
+import { startInEarlierPanes } from './earlierPanes.js'
+
+test.beforeEach(({ page }) => startInEarlierPanes(page))
 
 // Selling one share moves the company down onto a space another company already holds.
 const Markets: Readonly<
