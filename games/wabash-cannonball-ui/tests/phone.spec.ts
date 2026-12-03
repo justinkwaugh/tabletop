@@ -143,6 +143,72 @@ test('in the Chat tab at 390 px a message, its time and the composer read at AA 
     await expectChatReadable(page)
 })
 
+// Holds a finger on the target's centre for most of a second, then lifts it.
+async function longPress(page: Page, target: Locator) {
+    const box = await target.boundingBox()
+    if (!box) throw Error('Nothing to press')
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
+    await page.waitForTimeout(800)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await cdp.detach()
+}
+
+function trackLaid(page: Page) {
+    return session(page, (s) => s.gameState.railroads.flatMap((railroad) => railroad.track).length)
+}
+
+test('a long press on a city shows its name in a tag inside the board view, its edge gold; on a pick a long press never picks, and a tap still does', async ({
+    page
+}) => {
+    await openChicagoTurn(page)
+    // A named city wholly inside the frame at the phone's cover fit.
+    const frame = await table(page).locator('.board-frame').boundingBox()
+    if (!frame) throw Error('No frame')
+    const cities = await map(page)
+        .locator('.map-layer polygon[data-hex][aria-label]')
+        .evaluateAll(
+            (hexes, view) =>
+                hexes.flatMap((hex) => {
+                    const box = hex.getBoundingClientRect()
+                    const inside =
+                        box.left >= view.x &&
+                        box.right <= view.x + view.width &&
+                        box.top >= view.y + 60 &&
+                        box.bottom <= view.y + view.height
+                    return inside ? [hex.getAttribute('aria-label') ?? ''] : []
+                }),
+            frame
+        )
+    const name = cities[0]
+    if (!name) throw Error('No named city in view')
+    const city = map(page).locator(`.map-layer polygon[aria-label="${name}"]`)
+    await longPress(page, city)
+    const tag = map(page).locator('.name-tag')
+    await expect(tag.locator('text')).toHaveText(name)
+    await expect(map(page).locator('.name-ring')).toHaveAttribute('stroke', 'var(--wc-gold)')
+    const drawn = await tag.locator('path').boundingBox()
+    if (!drawn) throw Error('No tag box')
+    expect(drawn.x).toBeGreaterThanOrEqual(frame.x - 0.5)
+    expect(drawn.x + drawn.width).toBeLessThanOrEqual(frame.x + frame.width + 0.5)
+    expect(drawn.y).toBeGreaterThanOrEqual(frame.y + 43.5)
+    expect(drawn.y + drawn.height).toBeLessThanOrEqual(frame.y + frame.height + 0.5)
+    // The decision is still to be made: the long press chose nothing.
+    await expect(actionArea(page)).toContainText('Pick an Action')
+
+    await chooseDecision(page, 'Expansion')
+    await press(page, actionArea(page).locator('button.railroad').first())
+    await expect(tag).toHaveCount(0)
+    const pick = await pickInView(page)
+    const laid = await trackLaid(page)
+    await longPress(page, pick)
+    await page.waitForTimeout(400)
+    expect(await trackLaid(page)).toBe(laid)
+    await press(page, pick)
+    await expect.poll(() => trackLaid(page)).toBe(laid + 1)
+})
+
 test('the map is drawn as one surface at its displayed size', async ({ page }) => {
     await createGame(page)
     await expect(map(page)).toHaveCount(1)

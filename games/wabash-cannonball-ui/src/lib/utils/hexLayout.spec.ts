@@ -182,6 +182,33 @@ describe('coins, names and values', () => {
         }
     })
 
+    it('prints a plain city’s name in its cube slot until its first railroad cube, and no other hex’s', () => {
+        expect(hexLayout(mapHex('cleveland'), 0).slotName).toBeDefined()
+        for (const count of counts()) {
+            expect(hexLayout(mapHex('cleveland'), count).slotName, `${count}`).toBeUndefined()
+        }
+        for (const hexId of [...PLAIN.filter((id) => id !== 'cleveland'), ...NAMED, 'new-york']) {
+            expect(hexLayout(mapHex(hexId), 0).slotName, hexId).toBeUndefined()
+        }
+    })
+
+    it('keeps a plain city’s slot name inside its hex, size 8 at most 40 wide, clear of the coins and the value row', () => {
+        const hex = mapHex('cleveland')
+        const layout = hexLayout(hex, 0)
+        const line = layout.slotName
+        if (!line) throw new Error('Cleveland has no slot name')
+        expect(line.size).toBe(8)
+        expect(line.maxWidth).toBeLessThanOrEqual(40)
+        for (const name of [hex.name ?? '', 'Indianapolis', 'Charleston']) {
+            const band = nameBand(name, line)
+            expect(inside(band), name).toBe(true)
+            expect(overlaps(band, coinBand(MOST_COINS)), name).toBe(false)
+            for (const row of ROWS) {
+                expect(overlaps(band, valueRowBand(row, layout.valueY)), name).toBe(false)
+            }
+        }
+    })
+
     it('keeps a name inside its hex, between the coins and the value row, crowded or not', () => {
         for (const hexId of NAMED) {
             const hex = mapHex(hexId)

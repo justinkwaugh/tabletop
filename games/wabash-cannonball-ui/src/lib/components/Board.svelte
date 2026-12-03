@@ -1,10 +1,68 @@
 <script lang="ts">
+    import type { Point } from '@tabletop/common'
     import { BOARD_HEIGHT, BOARD_WIDTH } from '$lib/utils/boardGeometry.js'
+    import { MapTags } from '$lib/utils/mapTags.svelte.js'
+    import type { BoardRect } from '$lib/utils/pickFocus.js'
     import GroundLayer from './board/GroundLayer.svelte'
     import MapKey from './board/MapKey.svelte'
     import MapLayer from './board/MapLayer.svelte'
+    import NameTagLayer from './board/NameTagLayer.svelte'
     import TargetLayer from './board/TargetLayer.svelte'
     import TrackLayer from './board/TrackLayer.svelte'
+
+    // `tagsHidden` while the map is zoomed to a step's picks; `shown` reads the part of the board
+    // on screen, so a name tag is placed inside it.
+    let {
+        tagsHidden = false,
+        shown = () => undefined
+    }: { tagsHidden?: boolean; shown?: () => BoardRect | undefined } = $props()
+
+    const tags = new MapTags(() => shown())
+
+    // Where a pointer is on the board, in map units.
+    function boardPoint(svg: SVGSVGElement, event: PointerEvent): Point | undefined {
+        const matrix = svg.getScreenCTM()
+        if (!matrix) return undefined
+        const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
+        return { x: point.x, y: point.y }
+    }
+
+    function onPointerDown(event: PointerEvent & { currentTarget: SVGSVGElement }) {
+        if (event.pointerType === 'touch') {
+            const client = { x: event.clientX, y: event.clientY }
+            tags.touchStart(client, boardPoint(event.currentTarget, event), event.timeStamp)
+        } else {
+            tags.pointerDown()
+        }
+    }
+
+    function onPointerMove(event: PointerEvent & { currentTarget: SVGSVGElement }) {
+        if (event.pointerType === 'touch') {
+            tags.touchMove({ x: event.clientX, y: event.clientY })
+        } else if (event.buttons === 0) {
+            tags.hover(boardPoint(event.currentTarget, event))
+        }
+    }
+
+    function onPointerUp(event: PointerEvent) {
+        if (event.pointerType === 'touch') tags.touchEnd(event.timeStamp)
+    }
+
+    function onPointerCancel(event: PointerEvent) {
+        if (event.pointerType === 'touch') tags.touchCancel()
+    }
+
+    function onPointerLeave(event: PointerEvent) {
+        if (event.pointerType !== 'touch') tags.leave()
+    }
+
+    // Keyboard focus, not a tap's, on a pick shows its city's tag.
+    function onFocusIn(event: FocusEvent) {
+        const target = event.target
+        if (target instanceof Element && target.matches(':focus-visible')) {
+            tags.focus(target.closest('[data-hex]')?.getAttribute('data-hex') ?? undefined)
+        }
+    }
 </script>
 
 <!-- One surface: every layer is a group of this one SVG. -->
@@ -15,17 +73,26 @@
     viewBox="0 0 {BOARD_WIDTH} {BOARD_HEIGHT}"
     role="group"
     aria-label="Map"
+    onpointerdown={onPointerDown}
+    onpointermove={onPointerMove}
+    onpointerup={onPointerUp}
+    onpointercancel={onPointerCancel}
+    onpointerleave={onPointerLeave}
+    onfocusin={onFocusIn}
+    onfocusout={() => tags.blur()}
 >
     <GroundLayer />
     <MapLayer />
     <MapKey />
     <TrackLayer />
-    <TargetLayer />
+    <TargetLayer takesClick={() => tags.takesClick()} />
+    <NameTagLayer tagged={tagsHidden ? undefined : tags.tagged} />
 </svg>
 
 <style>
     .board {
         display: block;
         user-select: none;
+        -webkit-touch-callout: none;
     }
 </style>

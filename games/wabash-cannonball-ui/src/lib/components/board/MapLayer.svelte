@@ -104,6 +104,7 @@
                 center: hexCenter(hex),
                 coins: coinCentres(coinCount(hex)),
                 name: layout.name,
+                slotName: layout.slotName,
                 short: shortName(hex),
                 values: valueRowLayout(row, layout.valueY, layout.valueX),
                 wabashTag
@@ -179,6 +180,18 @@
                 text-anchor="middle"
                 fill="var(--wc-ink)"
                 textLength={squeezed(mark.hex.name, mark.name)}
+                lengthAdjust="spacingAndGlyphs">{mark.hex.name}</text
+            >
+        {/if}
+        {#if mark.slotName && mark.hex.name}
+            <text
+                class="slot-name"
+                x={center.x}
+                y={center.y + mark.slotName.y}
+                font-size={mark.slotName.size}
+                text-anchor="middle"
+                fill="var(--wc-ink)"
+                textLength={squeezed(mark.hex.name, mark.slotName)}
                 lengthAdjust="spacingAndGlyphs">{mark.hex.name}</text
             >
         {/if}

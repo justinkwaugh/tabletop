@@ -77,8 +77,15 @@
     // pan or zoom by hand moves it off, and a return to the rest puts it back.
     let resting = true
 
+    // Whether the view is the zoom to a step's picks, until it returns or is moved by hand. City
+    // name tags stay hidden while it is.
+    let zoomedToPicks = $state(false)
+
+    let boardFrame = $state<HTMLElement>()
+
     function movedByHand() {
         resting = false
+        zoomedToPicks = false
         pickZoom.moveByHand()
     }
 
@@ -112,6 +119,7 @@
             if (move.kind === 'restore') {
                 restoreView?.()
                 restoreView = undefined
+                zoomedToPicks = false
                 return
             }
             const size = viewOf(frame)
@@ -131,6 +139,7 @@
             if (focus) {
                 view.focusRect(focus.rect, { maxScale: focus.maxScale, padding: 0 })
                 resting = false
+                zoomedToPicks = true
             }
         })
     }
@@ -204,7 +213,7 @@
                     </div>
                     <div class="map-frame">
                         <WaveBorder />
-                        <div class="board-frame" {@attach followPicks}>
+                        <div class="board-frame" bind:this={boardFrame} {@attach followPicks}>
                             <ScalingWrapper
                                 bind:this={wrapper}
                                 justify="center"
@@ -217,7 +226,10 @@
                                 expandable
                                 onManualViewChange={movedByHand}
                             >
-                                <Board />
+                                <Board
+                                    tagsHidden={zoomedToPicks}
+                                    shown={() => (boardFrame ? shownOf(boardFrame) : undefined)}
+                                />
                             </ScalingWrapper>
                             {#if wideTable.current}
                                 <div class="map-panel" style:top="{CONTROLS_INSET + 6}px">

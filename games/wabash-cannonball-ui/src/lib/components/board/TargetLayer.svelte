@@ -5,6 +5,9 @@
     import { PICK_TAG, pickTagWidth } from '$lib/utils/hexLayout.js'
     import { buildTag, developTag } from '$lib/utils/mapLabels.js'
 
+    // Whether a click may pick: the map says no to the click that ends a long press.
+    let { takesClick = () => true }: { takesClick?: () => boolean } = $props()
+
     const gameSession = getGameSession()
 
     type Pick = { hexId: HexId; tag: string; choose: () => void }
@@ -48,7 +51,9 @@
             tabindex="0"
             aria-label={label(pick.hexId, pick.tag)}
             data-hex={pick.hexId}
-            onclick={pick.choose}
+            onclick={() => {
+                if (takesClick()) pick.choose()
+            }}
             onkeydown={(event) => onKey(event, pick)}
         >
             <polygon class="hit" points={hexPoints(center)} fill="none" pointer-events="all"

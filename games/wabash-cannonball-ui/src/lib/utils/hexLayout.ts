@@ -1,5 +1,6 @@
 import { assert } from '@tabletop/common'
 import { FORT_WAYNE, HexKind, type MapHex } from '@tabletop/wabash-cannonball'
+import { centredBaseline } from './boardGeometry.js'
 import { ValueMark, type ValueItem } from './mapLabels.js'
 
 // Every offset is from the hex's centre, in board units. A hex reads top to bottom: its coins,
@@ -15,6 +16,8 @@ export type TextLine = { y: number; size: number; maxWidth: number }
 export type HexLayout = {
     // Only start cities, industrial cities, Chicago and Fort Wayne print their names.
     name?: TextLine
+    // Every other city prints its name in its empty cube slot, until a railroad cube arrives.
+    slotName?: TextLine
     // The value row's baseline, and its middle: left of the hex's when Fort Wayne carries the
     // Wabash tag.
     valueY: number
@@ -53,6 +56,10 @@ const NAME: Record<'roomy' | 'crowded', TextLine> = {
     roomy: { y: -7.5, size: 6.3, maxWidth: 40 },
     crowded: { y: -9, size: 6, maxWidth: 40 }
 }
+
+// A plain city's name in its empty cube slot, centred on the slot's middle, inside the city's
+// cream centre.
+const SLOT_NAME = { size: 8, maxWidth: 38 }
 
 // Where the value row and the middle of the cubes sit: a crowded hex (four or five railroads)
 // moves them up to make room for a second row of cubes.
@@ -129,8 +136,13 @@ export function hexLayout(hex: MapHex, cubeCount: number, wabashTag = false): He
     const crowded = cubeCount >= CROWDED ? 'crowded' : 'roomy'
     const named = isNamedHex(hex)
     const rows = ROWS[named ? 'named' : 'plain'][crowded]
+    const slotName =
+        hex.kind === HexKind.City && !named && cubeCount === 0
+            ? { ...SLOT_NAME, y: centredBaseline(rows.cubes, SLOT_NAME.size) }
+            : undefined
     return {
         name: named ? NAME[crowded] : undefined,
+        slotName,
         valueY: rows.value,
         valueX: wabashTag ? WABASH_TAG.rowShift : 0,
         cubes: cubeBoxes(cubeCount, rows.cubes)
