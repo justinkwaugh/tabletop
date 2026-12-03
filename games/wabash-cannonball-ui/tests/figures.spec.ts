@@ -160,37 +160,47 @@ test('every name on the map sits inside its hex, at its own width or squeezed to
     await openScenario(page, 'Opening auction')
     const names = await map(page)
         .locator('.map-layer')
-        .evaluate((layer) => {
+        .evaluate(async (layer) => {
             const canvas = document.createElement('canvas').getContext('2d')
             if (!canvas) throw Error('No canvas')
             const hexes = [...layer.querySelectorAll<SVGPolygonElement>('polygon[data-hex]')]
-            return [...layer.querySelectorAll<SVGTextElement>('text')]
-                .filter((text) => /[A-Za-z]/.test(text.textContent ?? ''))
-                .map((text) => {
-                    const style = getComputedStyle(text)
-                    canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
-                    const natural = canvas.measureText(text.textContent ?? '').width
-                    const set = text.getAttribute('textLength')
-                    const line = text.getBBox()
-                    const x = parseFloat(text.getAttribute('x') ?? '')
-                    const y = parseFloat(text.getAttribute('y') ?? '')
-                    const hex = hexes
-                        .map((polygon) => polygon.getBBox())
-                        .find(
-                            (each) =>
-                                each.x <= x &&
-                                x <= each.x + each.width &&
-                                each.y <= y &&
-                                y <= each.y + each.height
-                        )
-                    return {
-                        text: text.textContent ?? '',
-                        size: parseFloat(style.fontSize),
-                        natural,
-                        set: set === null ? undefined : parseFloat(set),
-                        inside: !!hex && line.x >= hex.x && line.x + line.width <= hex.x + hex.width
-                    }
-                })
+            const texts = [...layer.querySelectorAll<SVGTextElement>('text')].filter((text) =>
+                /[A-Za-z]/.test(text.textContent ?? '')
+            )
+            const fontOf = (text: SVGTextElement) => {
+                const style = getComputedStyle(text)
+                return `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+            }
+            // The canvas measures with whatever face is loaded, so wait for each name's face first:
+            // until then it would measure the fallback's wider letters.
+            await Promise.all(
+                [...new Set(texts.map(fontOf))].map((font) => document.fonts.load(font))
+            )
+            return texts.map((text) => {
+                const style = getComputedStyle(text)
+                canvas.font = fontOf(text)
+                const natural = canvas.measureText(text.textContent ?? '').width
+                const set = text.getAttribute('textLength')
+                const line = text.getBBox()
+                const x = parseFloat(text.getAttribute('x') ?? '')
+                const y = parseFloat(text.getAttribute('y') ?? '')
+                const hex = hexes
+                    .map((polygon) => polygon.getBBox())
+                    .find(
+                        (each) =>
+                            each.x <= x &&
+                            x <= each.x + each.width &&
+                            each.y <= y &&
+                            y <= each.y + each.height
+                    )
+                return {
+                    text: text.textContent ?? '',
+                    size: parseFloat(style.fontSize),
+                    natural,
+                    set: set === null ? undefined : parseFloat(set),
+                    inside: !!hex && line.x >= hex.x && line.x + line.width <= hex.x + hex.width
+                }
+            })
         })
     expect(names.length).toBeGreaterThan(20)
     expect(names.map((name) => name.text)).toEqual(
