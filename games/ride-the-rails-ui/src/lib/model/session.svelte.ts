@@ -1,7 +1,8 @@
 import {
     GameSession,
     undoableStagedSelection,
-    type PresentedTransition
+    type PresentedTransition,
+    type TitlePreferences
 } from '@tabletop/frontend-components'
 import {
     cityById,
@@ -9,17 +10,20 @@ import {
     EndBuilding,
     MachineState,
     PlaceLocomotive,
+    RideTheRailsPreferenceDefinition,
     RideJourney,
     TakeShare,
     isBuildingTurnOf,
     isRidingPlayer,
     shareableRailroads,
+    type BoardLookPreference,
     type BonusId,
     type HexId,
     type HydratedRideTheRailsGameState,
     type Link,
     type RailroadId,
-    type RideTheRailsGameState
+    type RideTheRailsGameState,
+    type RideTheRailsPreferences
 } from '@tabletop/ride-the-rails'
 import {
     boardOffer,
@@ -101,6 +105,17 @@ export class RideTheRailsGameSession extends GameSession<
     }
 
     myPlayerId = $derived(this.myPlayer?.id)
+
+    readonly preferences: TitlePreferences<typeof RideTheRailsPreferences> = this.createPreferences(
+        RideTheRailsPreferenceDefinition
+    )
+
+    /** The board's ground, the player's own choice: the terrain atlas or the classic sea. */
+    boardLook: BoardLookPreference = $derived(this.preferences.values.boardLook)
+
+    toggleBoardLook() {
+        this.preferences.set({ boardLook: this.boardLook === 'atlas' ? 'classic' : 'atlas' })
+    }
 
     /** The displayed state's board: its map's hexes, extents and fitted scale (R-8). */
     boardFrame: BoardGeometry = $derived(boardGeometry(this.gameState.mapId))

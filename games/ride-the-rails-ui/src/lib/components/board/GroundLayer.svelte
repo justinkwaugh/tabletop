@@ -1,7 +1,16 @@
 <script lang="ts">
+    import type { HexId } from '@tabletop/ride-the-rails'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { loadGround, type GroundData } from '$lib/ground/groundData.js'
+    import { ATLAS, atlasNameText } from '$lib/utils/atlasLook.js'
     import { hexCenter, hexPoints, pointText } from '$lib/utils/boardGeometry.js'
-    import { BOARD_LOOK, CITY_CENTRE_INSET, hexPaint } from '$lib/utils/boardLook.js'
+    import {
+        atlasPaint,
+        BOARD_LOOK,
+        CITY_CENTRE_INSET,
+        hexPaint,
+        type HexPaint
+    } from '$lib/utils/boardLook.js'
     import { MOUNTAIN_PEAK } from '$lib/utils/cityMarks.js'
     import { insetCellPoints } from '$lib/utils/pickMarks.js'
     import {
@@ -13,10 +22,17 @@
         bufferStopSpots
     } from '$lib/utils/terrainMarks.js'
 
+    type GroundHex = { hexId: HexId; paint: HexPaint }
+    type Edge = { stroke: string; width: number; opacity: number }
+
     const gameSession = getGameSession()
 
     // Displayed Game State: the shown state's map, each hex one outline round its cells.
     const board = $derived(gameSession.boardFrame)
+    // The player's own ground (BOARD_LOOK.ground is the default), drawn by these same layers.
+    const atlas = $derived(gameSession.boardLook === 'atlas')
+    // Each map's atlas ground is its own chunk, loaded with the map.
+    const atlasGround = $derived(atlas ? loadGround(board.mapId) : undefined)
     const HEXES = $derived(
         board.map.hexes.map((hex) => ({
             hexId: hex.id,
@@ -32,8 +48,9 @@
     const PLAINS = $derived(HEXES.filter((hex) => hex.paint.edge === 'var(--rtr-hex-edge)'))
     const PATCHES = $derived(HEXES.filter((hex) => hex.paint.edge !== 'var(--rtr-hex-edge)'))
     const MOUNTAINS = $derived(HEXES.filter((hex) => hex.mountain))
-    // R-8.2: the Alps' hatch over their fill, their pale edges drawn again over it; a buffer stop
-    // in each long-distance hex and city (Perth, Brisbane), where a placement ends the turn.
+    // R-8.2: the Alps' hatch over their mountain look, their edges drawn again over it, so a hex
+    // no track enters never reads as an ordinary mountain; a buffer stop in each long-distance hex
+    // and city (Perth, Brisbane), where a placement ends the turn.
     const ALPS = $derived(HEXES.filter((hex) => hex.alps))
     const ALPS_HATCH_PATH = $derived(alpsHatchPath(board))
     const BUFFER_STOPS = $derived(bufferStopSpots(board))
@@ -86,37 +103,33 @@
     )
     // A mountain's mark: a small peak near the top of the hex (the frame's peakRise).
     const PEAK_RISE = $derived(board.hexFrame.peakRise)
+
+    const classicPaint = (hex: GroundHex): HexPaint => hex.paint
+    const patchEdge = (hex: GroundHex): Edge => ({
+        stroke: hex.paint.edge,
+        width: hex.paint.edgeWidth,
+        opacity: 1
+    })
+    const veilEdge = (): Edge => ATLAS.veil.edge
 </script>
 
-<g class="ground">
-    <defs>
-        <clipPath id={SEA_CLIP_ID}>
-            <rect {x} {y} {width} {height} rx={SEA_RADIUS}></rect>
-        </clipPath>
-    </defs>
-    <rect {x} {y} {width} {height} rx={SEA_RADIUS} fill="var(--rtr-sea)" data-sea></rect>
-    <path
-        d={HATCH_PATH}
-        fill="none"
-        stroke="var(--rtr-sea-line)"
-        stroke-width={HATCH.width}
-        clip-path="url(#{SEA_CLIP_ID})"
-        data-sea-hatch
-    ></path>
+{#snippet land(paintOf: (hex: GroundHex) => HexPaint)}
     {#each PLAINS as hex (hex.hexId)}
+        {@const paint = paintOf(hex)}
         <polygon
             points={hex.points}
-            fill={hex.paint.fill}
-            stroke={hex.paint.edge}
-            stroke-width={hex.paint.edgeWidth}
+            fill={paint.fill}
+            stroke={paint.edge}
+            stroke-width={paint.edgeWidth}
         ></polygon>
     {/each}
     {#each PATCHES as hex (hex.hexId)}
+        {@const paint = paintOf(hex)}
         <polygon
             points={hex.points}
-            fill={hex.paint.fill}
-            stroke={hex.paint.edge}
-            stroke-width={hex.paint.edgeWidth}
+            fill={paint.fill}
+            stroke={paint.edge}
+            stroke-width={paint.edgeWidth}
             stroke-linejoin="round"
         ></polygon>
     {/each}
@@ -124,6 +137,9 @@
         <polygon points={city.points} fill="var(--rtr-plain)" data-city-centre={city.hexId}
         ></polygon>
     {/each}
+{/snippet}
+
+{#snippet marks(alpsEdge: (hex: GroundHex) => Edge, hachure: string)}
     {#if ALPS_HATCH_PATH}
         <path
             d={ALPS_HATCH_PATH}
@@ -133,14 +149,26 @@
             data-alps-hatch
         ></path>
         {#each ALPS as hex (hex.hexId)}
+            {@const edge = alpsEdge(hex)}
             <polygon
                 points={hex.points}
                 fill="none"
-                stroke={hex.paint.edge}
-                stroke-width={hex.paint.edgeWidth}
+                stroke={edge.stroke}
+                stroke-opacity={edge.opacity}
+                stroke-width={edge.width}
                 stroke-linejoin="round"
             ></polygon>
         {/each}
+    {/if}
+    {#if hachure}
+        <path
+            d={hachure}
+            fill="none"
+            stroke="var(--rtr-hill-ink)"
+            stroke-width={ATLAS.hachureWidth}
+            stroke-linecap="round"
+            data-hachure
+        ></path>
     {/if}
     {#each MOUNTAINS as hex (hex.hexId)}
         <path
@@ -189,17 +217,131 @@
             data-entry-ring
         ></path>
     {/if}
-    {#if FRAME}
-        <rect
-            x={x + FRAME.width / 2}
-            y={y + FRAME.width / 2}
-            width={width - FRAME.width}
-            height={height - FRAME.width}
-            rx={SEA_RADIUS - FRAME.width / 2}
+{/snippet}
+
+<!-- Art plan, The terrain atlas: the water and its lining, the coast's dark line and the land's
+     border under the hexes; each plain and mountain the colour of the real terrain at its place, a
+     mountain veiled and hachured. -->
+{#snippet atlasLand(ground: GroundData)}
+    <path d={ground.water} fill="var(--rtr-water)" fill-rule="evenodd" data-water></path>
+    {#each ground.lining as lining, ring (ring)}
+        <path
+            d={lining}
             fill="none"
-            stroke={FRAME.stroke}
-            stroke-width={FRAME.width}
-            data-frame
+            stroke="var(--rtr-lining)"
+            stroke-width={ATLAS.lining[ring].width}
+            stroke-opacity={ATLAS.lining[ring].opacity}
+            data-lining={ring}
+        ></path>
+    {/each}
+    <path
+        d={ground.shoreline}
+        fill="none"
+        stroke="var(--rtr-land-border)"
+        stroke-width={ATLAS.shorelineWidth}
+        data-shoreline
+    ></path>
+    <path
+        d={board.landPath}
+        fill="none"
+        stroke="var(--rtr-land-border)"
+        stroke-width={ATLAS.landBorderWidth}
+        stroke-linejoin="round"
+        data-land-border
+    ></path>
+    {@render land((hex) => atlasPaint(hex.hexId, ground.terrain[hex.hexId]))}
+    {#each MOUNTAINS as hex (hex.hexId)}
+        <polygon
+            points={hex.points}
+            fill="var(--rtr-mountain-veil)"
+            fill-opacity={ATLAS.veil.opacity}
+            stroke={ATLAS.veil.edge.stroke}
+            stroke-opacity={ATLAS.veil.edge.opacity}
+            stroke-width={ATLAS.veil.edge.width}
+            stroke-linejoin="round"
+            data-mountain-veil
+        ></polygon>
+    {/each}
+    {@render marks(veilEdge, ground.hachure)}
+    <!-- Contract, Map: the seas' and neighbours' names, seen and never read out, below the scrim so a
+         pick dims them with the land. -->
+    <g class="atlas-names" aria-hidden="true" pointer-events="none">
+        {#each ground.names as name, index (index)}
+            {@const text = atlasNameText(name)}
+            <text
+                class="rtr-serif"
+                x={name.x}
+                y={text.y}
+                font-size={name.size}
+                font-style={text.fontStyle}
+                letter-spacing={text.letterSpacing}
+                text-anchor="middle"
+                fill={text.fill}
+                transform={text.transform}
+                data-atlas-name={name.kind}>{name.text}</text
+            >
+        {/each}
+    </g>
+{/snippet}
+
+<g class="ground" data-board-look={gameSession.boardLook}>
+    {#if atlas}
+        <rect {x} {y} {width} {height} rx={SEA_RADIUS} fill="var(--rtr-parchment)" data-parchment
         ></rect>
+        {#await atlasGround then ground}
+            {#if ground}{@render atlasLand(ground)}{/if}
+        {/await}
+        <rect
+            x={x + ATLAS.frame.width / 2}
+            y={y + ATLAS.frame.width / 2}
+            width={width - ATLAS.frame.width}
+            height={height - ATLAS.frame.width}
+            rx={SEA_RADIUS - ATLAS.frame.width / 2}
+            fill="none"
+            stroke="var(--rtr-atlas-frame)"
+            stroke-width={ATLAS.frame.width}
+            data-atlas-frame
+        ></rect>
+        <rect
+            x={x + ATLAS.frame.neatInset}
+            y={y + ATLAS.frame.neatInset}
+            width={width - 2 * ATLAS.frame.neatInset}
+            height={height - 2 * ATLAS.frame.neatInset}
+            rx={SEA_RADIUS - ATLAS.frame.neatInset}
+            fill="none"
+            stroke="var(--rtr-land-border)"
+            stroke-width={ATLAS.frame.neatWidth}
+            data-neat-line
+        ></rect>
+    {:else}
+        <defs>
+            <clipPath id={SEA_CLIP_ID}>
+                <rect {x} {y} {width} {height} rx={SEA_RADIUS}></rect>
+            </clipPath>
+        </defs>
+        <rect {x} {y} {width} {height} rx={SEA_RADIUS} fill="var(--rtr-sea)" data-sea></rect>
+        <path
+            d={HATCH_PATH}
+            fill="none"
+            stroke="var(--rtr-sea-line)"
+            stroke-width={HATCH.width}
+            clip-path="url(#{SEA_CLIP_ID})"
+            data-sea-hatch
+        ></path>
+        {@render land(classicPaint)}
+        {@render marks(patchEdge, '')}
+        {#if FRAME}
+            <rect
+                x={x + FRAME.width / 2}
+                y={y + FRAME.width / 2}
+                width={width - FRAME.width}
+                height={height - FRAME.width}
+                rx={SEA_RADIUS - FRAME.width / 2}
+                fill="none"
+                stroke={FRAME.stroke}
+                stroke-width={FRAME.width}
+                data-frame
+            ></rect>
+        {/if}
     {/if}
 </g>
