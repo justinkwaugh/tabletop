@@ -49,30 +49,35 @@ describe('the build price chips', () => {
         expect(buildPrices(state, railroadId, true)).toEqual([{ label: '1 segment', cost: 5 }])
     })
 
-    it('price a Western Build $5 dearer for each one already on the board', () => {
-        const position = hydrated(westernBuildTable())
-        const choice = position.westernBuildChoices(position.turnPlayerId())[0]
-        const otherBox = position.map.westernBuildBoxes.find((box) => box.id !== choice.boxId)
-        const otherRailroad = position.railroads.find(
-            (railroad) =>
-                railroad.id !== choice.railroadId &&
-                !position.westernBuilds.some((built) => built.railroadId === railroad.id)
-        )
-        assertExists(otherBox, 'The map has a second Western Build box')
-        assertExists(otherRailroad, 'Another railroad has no Western Build')
-        position.westernBuilds = position.westernBuilds.filter(
-            (built) => built.boxId !== otherBox.id
-        )
-        position.railroad(choice.railroadId).treasury = 100
-        const westernPrice = () =>
-            buildPrices(position, choice.railroadId, false).find(
-                (price) => price.label === 'Western Build'
-            )?.cost
-        const built = position.westernBuilds.length
-        expect(westernPrice()).toBe(15 + 5 * built)
-        position.westernBuilds.push({ boxId: otherBox.id, railroadId: otherRailroad.id })
-        expect(westernPrice()).toBe(15 + 5 * (built + 1))
-    })
+    // The scripted game that reaches the west edge takes a few seconds to find under load.
+    it(
+        'price a Western Build $5 dearer for each one already on the board',
+        { timeout: 30_000 },
+        () => {
+            const position = hydrated(westernBuildTable())
+            const choice = position.westernBuildChoices(position.turnPlayerId())[0]
+            const otherBox = position.map.westernBuildBoxes.find((box) => box.id !== choice.boxId)
+            const otherRailroad = position.railroads.find(
+                (railroad) =>
+                    railroad.id !== choice.railroadId &&
+                    !position.westernBuilds.some((built) => built.railroadId === railroad.id)
+            )
+            assertExists(otherBox, 'The map has a second Western Build box')
+            assertExists(otherRailroad, 'Another railroad has no Western Build')
+            position.westernBuilds = position.westernBuilds.filter(
+                (built) => built.boxId !== otherBox.id
+            )
+            position.railroad(choice.railroadId).treasury = 100
+            const westernPrice = () =>
+                buildPrices(position, choice.railroadId, false).find(
+                    (price) => price.label === 'Western Build'
+                )?.cost
+            const built = position.westernBuilds.length
+            expect(westernPrice()).toBe(15 + 5 * built)
+            position.westernBuilds.push({ boxId: otherBox.id, railroadId: otherRailroad.id })
+            expect(westernPrice()).toBe(15 + 5 * (built + 1))
+        }
+    )
 })
 
 describe('the income chips', () => {

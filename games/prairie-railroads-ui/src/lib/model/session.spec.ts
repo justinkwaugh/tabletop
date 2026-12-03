@@ -379,24 +379,29 @@ describe('a free first segment', () => {
 })
 
 describe('a Western Build', () => {
-    it('offers the picked railroad its open boxes and builds the one pressed', async () => {
-        const session = await openSessionOn(westernBuildTable())
-        const apply = spyOnApply(session)
-        const [choice] = session.gameState.westernBuildChoices(session.gameState.turnPlayerId())
-        if (session.selectedRailroad !== choice.railroadId) {
-            session.selectRailroad(choice.railroadId)
-        }
-        expect(session.westernTargets.toSorted()).toEqual(
-            session.gameState.westernBuildOptions(choice.railroadId).toSorted()
-        )
+    // The scripted game that reaches the west edge takes a few seconds to find under load.
+    it(
+        'offers the picked railroad its open boxes and builds the one pressed',
+        { timeout: 30_000 },
+        async () => {
+            const session = await openSessionOn(westernBuildTable())
+            const apply = spyOnApply(session)
+            const [choice] = session.gameState.westernBuildChoices(session.gameState.turnPlayerId())
+            if (session.selectedRailroad !== choice.railroadId) {
+                session.selectRailroad(choice.railroadId)
+            }
+            expect(session.westernTargets.toSorted()).toEqual(
+                session.gameState.westernBuildOptions(choice.railroadId).toSorted()
+            )
 
-        await session.buildWesternBuild(choice.boxId)
-        expect(apply.mock.calls[0][0]).toMatchObject({
-            type: ActionType.BuildWesternBuild,
-            railroadId: choice.railroadId,
-            boxId: choice.boxId
-        })
-    })
+            await session.buildWesternBuild(choice.boxId)
+            expect(apply.mock.calls[0][0]).toMatchObject({
+                type: ActionType.BuildWesternBuild,
+                railroadId: choice.railroadId,
+                boxId: choice.boxId
+            })
+        }
+    )
 })
 
 describe('choosing a card', () => {
