@@ -151,6 +151,9 @@ test('1. Initial auction', async ({ page }) => {
         const view = s.auctionView
         if (!view) throw Error('No auction')
         const bidderId = view.currentBidderId ?? ''
+        const high = view.seats
+            .filter((seat) => seat.bid !== undefined)
+            .toSorted((a, b) => (b.bid ?? 0) - (a.bid ?? 0))[0]
         return {
             railroad: view.railroadId,
             seats: view.seats.map((seat) => s.getPlayerName(seat.playerId)),
@@ -159,24 +162,32 @@ test('1. Initial auction', async ({ page }) => {
             bidder: s.getPlayerName(bidderId),
             opener: s.getPlayerName(view.openerId ?? ''),
             otherId: view.seats.find((seat) => seat.playerId !== bidderId)?.playerId ?? '',
-            upcoming: view.upcomingOfferings,
+            high: high ? `high $${high.bid} ${s.getPlayerName(high.playerId)}` : '',
             smallest: view.smallestBid,
             cash: s.gameState.getPlayerState(bidderId).cash
         }
     })
+    expect(auction.high).not.toBe('')
     // The table as the bidder to act sees it, who cannot take back another player's bid.
     await viewAs(page, auction.bidderId)
     const panel = actionArea(page)
-    await expect(panel.locator('.auction')).toContainText(auction.railroad)
-    await expect(panel).toContainText('one share')
+    // One band: the railroad, the terms, the high bid and the counters.
+    const band = panel.locator('.auction .band')
+    await expect(band.locator('.short')).toHaveText(auction.railroad)
+    await expect(band.locator('.terms')).toHaveText(`one share · opened by ${auction.opener}`)
+    await expect(band.locator('.high')).toHaveText(auction.high)
+    await expect(band.locator('.counters')).toContainText(/PD \d+ of 8 · Deck \d+/)
+    // Then one row: a round token per seat in bidding order, with the seat's initial.
     await expect(panel.locator('.seat .name')).toHaveText(auction.seats)
+    await expect(panel.locator('.seat .initial')).toHaveText(auction.seats.map((name) => name[0]))
     await expect(panel.locator('.seat[aria-current="true"] .name')).toHaveText(auction.bidder)
     await expect(panel.locator('.seat.passed')).toHaveCount(auction.passed)
-    await expect(panel.locator('.seat.passed').first()).toContainText(/passed/i)
-    await expect(panel.locator('.terms')).toHaveText(
-        new RegExp(`Opened by\\s*${auction.opener}\\s*·\\s*Minimum bid \\$1`)
+    await expect(panel.locator('.seat.passed .amount')).toHaveText(
+        Array.from({ length: auction.passed }, () => 'passed')
     )
-    await expect(panel.locator('.upcoming .small-cert')).toHaveText(auction.upcoming)
+    // What comes up next is the railroads' to show, not the strip's.
+    await expect(panel.locator('.upcoming')).toHaveCount(0)
+    await expect(panel).not.toContainText('Up next')
     const amount = panel.getByLabel('Bid amount')
     await expect(amount).toHaveValue(String(auction.smallest))
     await expect(amount).toHaveAttribute('max', String(auction.cash))
@@ -189,6 +200,75 @@ test('1. Initial auction', async ({ page }) => {
     await expect(panel.locator('.seat .name')).toHaveText(auction.seats)
     await expect(panel.getByLabel('Bid amount')).toHaveCount(0)
     await expect(panel.getByRole('button', { name: 'Pass', exact: true })).toHaveCount(0)
+})
+
+test('1. Initial auction: the minimum bid is in the band until a bid is in, then the high bid', async ({
+    page
+}) => {
+    await newGame(page, 4)
+    const { opener, bidder } = await session(page, (s) => ({
+        opener: s.getPlayerName(s.auctionView?.openerId ?? ''),
+        bidder: s.getPlayerName(s.auctionView?.currentBidderId ?? '')
+    }))
+    const band = actionArea(page).locator('.auction .band')
+    await expect(band.locator('.terms')).toHaveText(
+        `one share · opened by ${opener} · minimum bid $1`
+    )
+    await expect(band.locator('.high')).toHaveCount(0)
+    await press(page, actionArea(page).getByRole('button', { name: 'Bid $1' }))
+    await expect(band.locator('.terms')).toHaveText(`one share · opened by ${opener}`)
+    await expect(band.locator('.high')).toHaveText(`high $1 ${bidder}`)
+})
+
+test('1. Initial auction: a gold ring marks the seat to bid, a grey outline and “passed” a passed seat', async ({
+    page
+}) => {
+    await openScenario(page, 'Initial auction')
+    const tokens = await actionArea(page).evaluate((area) => {
+        const resolve = (colour: string) => {
+            const swatch = document.createElement('div')
+            swatch.style.color = colour
+            area.append(swatch)
+            const value = getComputedStyle(swatch).color
+            swatch.remove()
+            return value
+        }
+        return {
+            gold: resolve('var(--pr-grown-ring)'),
+            grey: resolve('var(--pr-muted)'),
+            seats: [...area.querySelectorAll('.seat')].map((seat) => {
+                const style = getComputedStyle(seat)
+                const initial = seat.querySelector('.initial')
+                return {
+                    current: seat.getAttribute('aria-current') === 'true',
+                    passed: seat.classList.contains('passed'),
+                    border: style.borderTopColor,
+                    ring: style.boxShadow,
+                    round: Number.parseFloat(style.borderTopLeftRadius) >= seat.clientHeight / 2,
+                    initialRound:
+                        initial !== null &&
+                        Number.parseFloat(getComputedStyle(initial).borderTopLeftRadius) >=
+                            initial.clientWidth / 2,
+                    amount: seat.querySelector('.amount')?.textContent ?? ''
+                }
+            })
+        }
+    })
+    const current = tokens.seats.filter((seat) => seat.current)
+    const passed = tokens.seats.filter((seat) => seat.passed)
+    expect(current).toHaveLength(1)
+    expect(passed.length).toBeGreaterThan(0)
+    expect(current[0].border).toBe(tokens.gold)
+    expect(current[0].ring).toContain(tokens.gold)
+    for (const seat of passed) {
+        expect(seat.border).toBe(tokens.grey)
+        expect(seat.amount).toBe('passed')
+    }
+    for (const seat of tokens.seats) {
+        expect(seat.round).toBe(true)
+        expect(seat.initialRound).toBe(true)
+        if (!seat.current && !seat.passed) expect(seat.border).toBe('rgba(0, 0, 0, 0)')
+    }
 })
 
 // Each start chip on the map, as "railroad at city".
@@ -781,20 +861,26 @@ test('13. Offer Stock auction', async ({ page }) => {
                 nextAfterSeller: seller
                     ? order[(order.indexOf(seller) + 1) % order.length]
                     : undefined,
-                sellerBids: view.seats.some((seat) => seat.playerId === seller)
+                sellerBids: view.seats.some((seat) => seat.playerId === seller),
+                bids: view.seats.some((seat) => seat.bid !== undefined)
             }
         })
         const panel = actionArea(page)
-        await expect(panel.locator('.terms')).toContainText(`Minimum bid $${auction.minimum}`)
+        const terms = panel.locator('.auction .band .terms')
+        if (auction.bids) {
+            await expect(panel.locator('.auction .band .high')).toBeVisible()
+        } else {
+            await expect(terms).toContainText(`minimum bid $${auction.minimum}`)
+        }
         await expect(panel.locator('.seat[aria-current="true"] .name')).toHaveText(auction.bidder)
         await expect(panel.getByLabel('Bid amount')).toHaveValue(String(auction.smallest))
         await expect(panel.getByLabel('Bid amount')).toHaveAttribute('max', String(auction.cash))
         if (auction.seller) {
-            await expect(panel.locator('.terms')).toContainText(`Offered by ${auction.seller}`)
+            await expect(terms).toContainText(`offered by ${auction.seller}`)
             expect(auction.firstSeat).toBe(auction.nextAfterSeller)
             expect(auction.sellerBids).toBe(false)
         } else {
-            await expect(panel.locator('.terms')).not.toContainText('Offered by')
+            await expect(terms).not.toContainText('offered by')
         }
     }
 })
@@ -1281,7 +1367,7 @@ test('22. Panels: parchment cards with a slate edge, a fine double rule and ital
             ticket: ticket ? getComputedStyle(ticket).borderTop : null,
             ledgerHead: type('.railroads .head'),
             figureLabel: type('.ticket .figures small'),
-            terms: type('.auction .second')
+            terms: type('.auction .band .terms')
         }
     })
     expect(look.paper).toBe(look.card)
@@ -1298,15 +1384,15 @@ test('22. Panels: parchment cards with a slate edge, a fine double rule and ital
     expect(look.ticket).toMatch(edge)
     expect(look.ledgerHead).toBe('italic small-caps')
     expect(look.figureLabel).toBe('italic small-caps')
-    expect(look.terms).toMatch(/^italic /)
+    expect(look.terms).toBe('italic small-caps')
 })
 
-// The auction strip's first line, as laid out: each piece's name, left, right and top, in order
-// across the screen.
+// The auction's band and its row, as laid out: each piece of the row by name, with its left,
+// right, top and bottom, in the row's order.
 async function stripPieces(page: Page) {
     return actionArea(page).evaluate((area) => {
         const named = [
-            ['certificate', '.line > :first-child'],
+            ['certificate', '.auction .row > .cert'],
             ['minus', '.controls .step:first-of-type'],
             ['amount', '.controls .amount'],
             ['plus', '.controls .step:last-of-type'],
@@ -1317,34 +1403,39 @@ async function stripPieces(page: Page) {
                 `.seats .seat:nth-child(${index + 1})`
             ])
         ]
-        const line = area.querySelector('.auction .line')?.getBoundingClientRect()
-        const second = area.querySelector('.auction .second')?.getBoundingClientRect()
+        const row = area.querySelector('.auction .row')?.getBoundingClientRect()
+        const band = area.querySelector('.auction .band')?.getBoundingClientRect()
         return {
             pieces: named.map(([name, selector]) => {
-                const box = area.querySelector(selector)?.getBoundingClientRect()
+                const element = area.querySelector(selector)
+                const box = element?.getBoundingClientRect()
                 return {
                     name,
+                    shown: !!box && box.width > 0,
                     left: box?.left ?? NaN,
                     right: box?.right ?? NaN,
                     top: box?.top ?? NaN,
                     bottom: box?.bottom ?? NaN
                 }
             }),
-            lineRight: line?.right ?? NaN,
-            lineBottom: line?.bottom ?? NaN,
-            secondTop: second?.top ?? NaN
+            rowRight: row?.right ?? NaN,
+            rowTop: row?.top ?? NaN,
+            bandBottom: band?.bottom ?? NaN,
+            bandLines: band ? Math.round(band.height) : NaN
         }
     })
 }
 
 for (const count of [3, 4, 5]) {
-    test(`1. Initial auction: with ${count} seats the bidder's strip is two lines, Pass right after Bid and nothing at the right edge`, async ({
+    test(`1. Initial auction: with ${count} seats the auction is a band and one row: certificate, stepper, Bid, Pass, then the tokens`, async ({
         page
     }, info) => {
         await newGame(page, count)
         await expect(actionArea(page).locator('.auction .seat')).toHaveCount(count)
         await expect(actionArea(page).locator('.controls .pass')).toBeVisible()
         const strip = await stripPieces(page)
+        // The band is one line, directly above the row.
+        expect(strip.rowTop).toBeGreaterThanOrEqual(strip.bandBottom - 1)
         const names = strip.pieces.map((piece) => piece.name)
         expect(names).toEqual([
             'certificate',
@@ -1356,19 +1447,21 @@ for (const count of [3, 4, 5]) {
             ...Array.from({ length: count }, (_, index) => `seat ${index + 1}`)
         ])
         if (info.project.name === 'phone') {
-            // The phone keeps the bids on their own row, above the stepper and Pass.
-            const seat = strip.pieces.find((piece) => piece.name === 'seat 1')
+            // The phone drops the certificate and keeps the tokens two by two above the stepper.
+            expect(strip.pieces[0].shown).toBe(false)
+            const seats = strip.pieces.filter((piece) => piece.name.startsWith('seat'))
             const bid = strip.pieces.find((piece) => piece.name === 'bid')
-            expect(seat?.bottom).toBeLessThanOrEqual(bid?.top ?? 0)
+            expect(seats.every((seat) => seat.bottom <= (bid?.top ?? 0))).toBe(true)
+            const rows = new Set(seats.map((seat) => Math.round(seat.top)))
+            expect(rows.size).toBe(Math.ceil(count / 2))
             return
         }
-        // One row: every piece's top within a few pixels of the certificate's centre line.
+        expect(strip.bandLines).toBeLessThanOrEqual(44)
+        // One row: every piece's middle within a few pixels of the certificate's.
         const middle = (piece: (typeof strip.pieces)[number]) => (piece.top + piece.bottom) / 2
         const row = middle(strip.pieces[0])
         expect(strip.pieces.filter((piece) => Math.abs(middle(piece) - row) > 4)).toEqual([])
-        // The terms are the second line, directly below.
-        expect(strip.secondTop).toBeGreaterThanOrEqual(strip.lineBottom - 1)
-        // Left to right in that order, packed: no gap wider than the strip's own.
+        // Left to right in that order, packed: no gap wider than the row's own.
         const ordered = strip.pieces.map((piece) => piece.name).join()
         expect(
             strip.pieces
@@ -1381,12 +1474,9 @@ for (const count of [3, 4, 5]) {
             gap: piece.left - strip.pieces[index].right
         }))
         expect(gaps.filter(({ gap }) => gap > 10)).toEqual([])
-        const pass = strip.pieces.find((piece) => piece.name === 'pass')
-        const bid = strip.pieces.find((piece) => piece.name === 'bid')
-        expect((pass?.left ?? 0) - (bid?.right ?? 0)).toBeLessThanOrEqual(10)
-        // Nothing pinned to the line's right edge: room is left after the last bid card.
+        // Nothing pinned to the row's right edge: room is left after the last token.
         const last = strip.pieces[strip.pieces.length - 1]
-        expect(strip.lineRight - last.right).toBeGreaterThan(0)
+        expect(strip.rowRight - last.right).toBeGreaterThan(0)
         await page.screenshot({ path: info.outputPath(`strip-${count}.png`) })
     })
 }

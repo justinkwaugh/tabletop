@@ -12,7 +12,6 @@ import {
     HydratedDrawCard,
     HydratedPlayCard,
     HydratedPrairieGameState,
-    INITIAL_OFFERING,
     MachineState,
     OfferShare,
     PassBid,
@@ -40,7 +39,6 @@ export type AuctionView = {
     seats: AuctionParticipant[]
     currentBidderId: string | undefined
     smallestBid: number
-    upcomingOfferings: RailroadId[]
 }
 
 type SessionOptions = ConstructorParameters<
@@ -355,15 +353,7 @@ export class PrairieGameSession extends GameSession<
             minimum: this.gameState.auctionMinimum(),
             seats: auction.bidding.participants,
             currentBidderId: this.gameState.bidding().currentBidderId,
-            smallestBid: this.gameState.smallestBid(),
-            upcomingOfferings:
-                auction.kind === AuctionKind.InitialOffering
-                    ? INITIAL_OFFERING.filter(
-                          (railroadId) =>
-                              railroadId !== auction.railroadId &&
-                              !this.gameState.isOpen(railroadId)
-                      )
-                    : []
+            smallestBid: this.gameState.smallestBid()
         }
     })
 

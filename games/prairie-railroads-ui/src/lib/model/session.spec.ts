@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { assertExists } from '@tabletop/common'
 import { GameSession } from '@tabletop/frontend-components'
-import { ActionType, INITIAL_OFFERING, MachineState } from '@tabletop/prairie-railroads'
+import { ActionType, MachineState } from '@tabletop/prairie-railroads'
 import {
     cardChoiceTable,
     disposeSessions,
@@ -461,7 +461,7 @@ describe('offering stock', () => {
 })
 
 describe('bidding', () => {
-    it('shows the auction with the railroads still to be offered', async () => {
+    it('shows the auction, its bidder and the smallest bid', async () => {
         const session = await openSessionOn(initialOfferingTable(1))
         const view = session.auctionView
         assertExists(view, 'An auction is open')
@@ -469,12 +469,6 @@ describe('bidding', () => {
         assertExists(auction, 'An auction is open')
         expect(session.bidding).toBe(true)
         expect(view.railroadId).toBe(auction.railroadId)
-        expect(view.upcomingOfferings).toEqual(
-            INITIAL_OFFERING.filter(
-                (railroadId) =>
-                    railroadId !== auction.railroadId && !session.gameState.isOpen(railroadId)
-            )
-        )
         expect(view.currentBidderId).toBe(session.myPlayerId)
         expect(view.smallestBid).toBe(session.gameState.smallestBid())
     })

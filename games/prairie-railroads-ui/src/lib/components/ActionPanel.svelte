@@ -44,6 +44,10 @@
                 building ||
                 machineState === MachineState.OfferingStock)
     )
+    // The auction draws its own band, which carries the counters.
+    const banded = $derived(
+        !gameSession.isViewingHistory && !state.result && machineState === MachineState.Bidding
+    )
     const prices = $derived(
         gameSession.buildingRailroad && !gameSession.firstLink
             ? buildPrices(state, gameSession.buildingRailroad, singleOnly)
@@ -64,8 +68,10 @@
     {/if}
 {/snippet}
 
-<div class="panel">
-    <CounterStrip />
+<div class="panel" class:banded>
+    {#if !banded}
+        <CounterStrip />
+    {/if}
     <div class="content">
         {#if gameSession.isViewingHistory}
             <HistoryStep />
@@ -249,6 +255,10 @@
         position: relative;
         min-height: 60px;
         padding: 8px 12px 7px;
+    }
+
+    .panel.banded {
+        padding: 4px;
     }
 
     .content {
@@ -459,6 +469,10 @@
     @media (max-width: 639px) {
         .panel {
             padding: 10px;
+        }
+
+        .panel.banded {
+            padding: 4px;
         }
 
         .prompt,

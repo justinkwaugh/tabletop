@@ -2,12 +2,15 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { counters } from '$lib/utils/growth.js'
 
+    // In a band the pill sits at the band's right end, outlined in the band's text colour.
+    let { inBand = false }: { inBand?: boolean } = $props()
+
     const gameSession = getGameSession()
 
     const counts = $derived(counters(gameSession.gameState))
 </script>
 
-<div class="counters">
+<div class="counters" class:in-band={inBand}>
     <span
         >PD <b>{counts.dividendsPlayed}</b> of {counts.dividendsTotal} · Deck
         <b>{counts.deck}</b></span
@@ -33,6 +36,18 @@
 
     .counters b {
         font-family: 'Prairie Alegreya', Georgia, serif;
+    }
+
+    /* Outlined, not tinted, so it keeps the band's contrast. */
+    .counters.in-band {
+        position: static;
+        margin-left: auto;
+    }
+
+    .counters.in-band span {
+        border-color: currentColor;
+        padding: 1px 8px;
+        background: transparent;
     }
 
     @media (max-width: 639px) {

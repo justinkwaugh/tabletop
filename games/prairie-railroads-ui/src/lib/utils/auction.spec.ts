@@ -8,7 +8,7 @@ import {
     shareOfferTable,
     tableWhere
 } from '$lib/testing/sessionHarness.js'
-import { auctionTerms, shareOfferChoices } from './auction.js'
+import { auctionTerms, highBid, shareOfferChoices } from './auction.js'
 
 afterEach(() => disposeSessions())
 
@@ -42,6 +42,28 @@ describe('the auction terms', () => {
             })
         }
     )
+})
+
+describe('the high bid', () => {
+    it('is none before the first bid', () => {
+        expect(
+            highBid([
+                { playerId: 'dana', passed: false },
+                { playerId: 'rhys', passed: true }
+            ])
+        ).toBeUndefined()
+    })
+
+    it('is the largest bid in and who made it, a pass keeping its bid', () => {
+        expect(
+            highBid([
+                { playerId: 'dana', bid: 24, passed: false },
+                { playerId: 'rhys', bid: 30, passed: true },
+                { playerId: 'ann', bid: 36, passed: false },
+                { playerId: 'tovah', passed: false }
+            ])
+        ).toEqual({ playerId: 'ann', bid: 36 })
+    })
 })
 
 describe('the share offer choice', () => {

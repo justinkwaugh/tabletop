@@ -1,16 +1,30 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { auctionTerms } from '$lib/utils/auction.js'
+    import { auctionTerms, highBid } from '$lib/utils/auction.js'
     import { railroadDefinition } from '$lib/utils/railroads.js'
-    import { RAILROAD_STYLE } from '$lib/utils/railroadStyle.js'
+    import ActionBand from './ActionBand.svelte'
     import BidStepper from './BidStepper.svelte'
     import BigShareCertificate from './BigShareCertificate.svelte'
-    import SeatName from './SeatName.svelte'
 
     const gameSession = getGameSession()
 
     const view = $derived(gameSession.auctionView)
-    const terms = $derived(view ? auctionTerms(view) : undefined)
+    const high = $derived(view ? highBid(view.seats) : undefined)
+    // "one share · opened by Ann · minimum bid $1"; once a bid is in, the high bid replaces the
+    // minimum.
+    const terms = $derived.by(() => {
+        if (!view) return ''
+        const known = auctionTerms(view)
+        const parts = ['one share']
+        if ('openerId' in known && known.openerId) {
+            parts.push(`opened by ${gameSession.getPlayerName(known.openerId)}`)
+        }
+        if ('sellerId' in known && known.sellerId) {
+            parts.push(`offered by ${gameSession.getPlayerName(known.sellerId)}`)
+        }
+        if (!high) parts.push(`minimum bid $${known.minimum}`)
+        return parts.join(' · ')
+    })
     const cash = $derived(
         gameSession.myPlayerId
             ? gameSession.gameState.getPlayerState(gameSession.myPlayerId).cash
@@ -21,12 +35,23 @@
     )
 </script>
 
-<!-- A compact strip: the certificate, the bidder's stepper, Bid and Pass, then the bids, packed
-     from the left on one line; the terms and what comes up next on a second line. On a phone the
-     bids keep their own row above the stepper. -->
-{#if view && terms}
+<!-- One band in the railroad's colour, then one row: the certificate, the bidder's stepper, Bid
+     and Pass, then a round token per seat in bidding order, packed from the left. On a phone the
+     tokens sit two by two above the stepper, and the certificate is left out. -->
+{#if view}
     <div class="auction">
-        <div class="line">
+        <ActionBand railroadId={view.railroadId}>
+            <b class="short">{railroadDefinition(view.railroadId).shortName}</b>
+            <span class="terms">{terms}</span>
+            {#snippet end()}
+                {#if high}
+                    <span class="high"
+                        >high <b>${high.bid}</b> {gameSession.getPlayerName(high.playerId)}</span
+                    >
+                {/if}
+            {/snippet}
+        </ActionBand>
+        <div class="row">
             <BigShareCertificate railroadId={view.railroadId} />
             {#if myBid}
                 <div class="controls">
@@ -47,14 +72,21 @@
             <div class="seats" class:crowded={view.seats.length > 4}>
                 {#each view.seats as seat (seat.playerId)}
                     {@const current = seat.playerId === view.currentBidderId}
+                    {@const name = gameSession.getPlayerName(seat.playerId)}
                     <div
                         class="seat"
                         class:current
                         class:passed={seat.passed}
                         aria-current={current ? 'true' : undefined}
-                        style:--seat={gameSession.colors.getPlayerUiColor(seat.playerId)}
                     >
-                        <span class="name">{gameSession.getPlayerName(seat.playerId)}</span>
+                        <span
+                            class="initial"
+                            aria-hidden="true"
+                            style:background={gameSession.colors.getPlayerUiColor(seat.playerId)}
+                            style:color={gameSession.colors.getPlayerTextColorValue(seat.playerId)}
+                            >{name.slice(0, 1)}</span
+                        >
+                        <span class="name">{name}</span>
                         <b class="amount"
                             >{seat.passed
                                 ? 'passed'
@@ -68,103 +100,16 @@
                 {/each}
             </div>
         </div>
-        <div class="second">
-            <span class="terms">
-                {#if 'openerId' in terms && terms.openerId}
-                    Opened by <SeatName playerId={terms.openerId} /> ·
-                {/if}
-                {#if 'sellerId' in terms && terms.sellerId}
-                    Offered by <SeatName playerId={terms.sellerId} /> ·
-                {/if}
-                Minimum bid ${terms.minimum}
-            </span>
-            {#if view.upcomingOfferings.length > 0}
-                <span class="upcoming">
-                    <span class="label">Up next</span>
-                    {#each view.upcomingOfferings as railroadId (railroadId)}
-                        <span
-                            class="small-cert"
-                            style:background={RAILROAD_STYLE[railroadId].fill}
-                            style:color={RAILROAD_STYLE[railroadId].text}
-                            >{railroadDefinition(railroadId).shortName}</span
-                        >
-                    {/each}
-                </span>
-            {/if}
-        </div>
     </div>
 {/if}
 
 <style>
-    .auction {
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
-    }
-
-    /* Clear of the counter strip at the top right. */
-    .line {
+    .row {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 8px;
-        padding-right: 144px;
-    }
-
-    .seats {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-    }
-
-    .seat {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        width: 72px;
-        height: 44px;
-        border: 2px solid var(--pr-slate);
-        border-top: 5px solid var(--seat);
-        border-radius: 7px;
-        background: var(--pr-chit);
-        line-height: 1.05;
-    }
-
-    /* The bidder to act wears the lit navy ring. */
-    .seat.current {
-        border-color: var(--pr-lit);
-        border-top-color: var(--seat);
-        box-shadow: 0 0 0 2px var(--pr-lit);
-    }
-
-    .name {
-        max-width: 100%;
-        overflow: hidden;
-        padding: 0 3px;
-        font-size: 12.5px;
-        font-weight: 700;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .amount {
-        font-family: 'Prairie Alegreya', Georgia, serif;
-        font-size: 17px;
-        font-weight: 700;
-    }
-
-    /* Dimmed by colour, not opacity, so no group is drawn offscreen. */
-    .seat.passed {
-        border-color: var(--pr-line);
-        border-top-color: var(--seat);
-        color: var(--pr-muted);
-    }
-
-    .seat.passed .amount {
-        font-family: 'Prairie Baskerville', Georgia, serif;
-        font-size: 12px;
-        font-style: italic;
+        gap: 8px 10px;
+        padding: 8px 8px 5px;
     }
 
     .controls {
@@ -192,67 +137,116 @@
         cursor: default;
     }
 
-    .second {
+    .seats {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 4px 14px;
-        color: var(--pr-muted);
-        font-size: 12.5px;
-        font-style: italic;
+        gap: 6px;
     }
 
-    .upcoming {
+    /* A round token: the seat's initial in its colour, the name and the bid. */
+    .seat {
         display: inline-flex;
-        flex-wrap: wrap;
         align-items: center;
-        gap: 4px;
+        gap: 5px;
+        height: 30px;
+        box-sizing: border-box;
+        border: 1.5px solid transparent;
+        border-radius: 16px;
+        padding: 0 10px 0 2px;
+        background: var(--pr-pill);
+        white-space: nowrap;
     }
 
-    .small-cert {
+    .initial {
         display: inline-flex;
+        flex: none;
         align-items: center;
         justify-content: center;
-        min-width: 34px;
-        height: 17px;
-        border: 1px solid var(--pr-frame);
-        border-radius: 3px;
-        padding: 0 4px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pr-ink) 45%, transparent);
         font-family: 'Prairie Alegreya', Georgia, serif;
-        font-size: 11px;
-        font-style: normal;
+        font-size: 13px;
         font-weight: 700;
     }
 
-    /* Five bids still fit one line beside the stepper and Pass at 1280. */
+    .name {
+        overflow: hidden;
+        font-size: 13.5px;
+        font-weight: 700;
+        text-overflow: ellipsis;
+    }
+
+    .amount {
+        font-family: 'Prairie Alegreya', Georgia, serif;
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    /* The seat to bid wears the wheat ring. */
+    .seat.current {
+        border-color: var(--pr-grown-ring);
+        box-shadow: 0 0 0 1.5px var(--pr-grown-ring);
+        background: var(--pr-chit);
+    }
+
+    /* Dimmed by colour, not opacity, so no group is drawn offscreen. */
+    .seat.passed {
+        border-color: var(--pr-muted);
+        background: transparent;
+        color: var(--pr-muted);
+    }
+
+    .seat.passed .amount {
+        font-family: 'Prairie Baskerville', Georgia, serif;
+        font-size: 12.5px;
+        font-style: italic;
+        font-weight: 400;
+    }
+
+    /* Five tokens still fit the row beside the stepper and Pass at 1280. */
     @media (min-width: 640px) {
         .seats.crowded {
-            gap: 5px;
+            gap: 4px;
         }
 
         .seats.crowded .seat {
-            width: 60px;
+            gap: 3px;
+            padding-right: 7px;
+        }
+
+        .seats.crowded .initial {
+            width: 22px;
+            height: 22px;
+        }
+
+        .seats.crowded .name {
+            max-width: 48px;
         }
     }
 
     @media (max-width: 639px) {
-        .line {
-            padding-right: 0;
-            gap: 8px;
+        .row {
+            gap: 6px 8px;
+            padding: 7px 4px 4px;
         }
 
-        /* The bids keep their own row, above the stepper, as before. */
+        .row > :global(.cert) {
+            display: none;
+        }
+
+        /* The tokens keep their own rows, two by two, above the stepper. */
         .seats {
+            display: grid;
             flex-basis: 100%;
+            grid-template-columns: 1fr 1fr;
             order: 1;
         }
 
         .controls {
             order: 2;
-        }
-
-        .seat {
-            width: 70px;
         }
     }
 </style>

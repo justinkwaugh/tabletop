@@ -4,6 +4,7 @@ import {
     type RailroadId,
     type ShareOffer
 } from '@tabletop/prairie-railroads'
+import type { AuctionParticipant } from '@tabletop/common'
 import type { AuctionView } from '$lib/model/session.svelte.js'
 
 export type AuctionTerms =
@@ -16,6 +17,19 @@ export function auctionTerms(view: AuctionView): AuctionTerms {
     return view.kind === AuctionKind.InitialOffering
         ? { openerId: view.openerId, minimum: view.minimum }
         : { minimum: view.minimum, sellerId: view.sellerId }
+}
+
+// The highest bid in, and who made it; none before the first bid.
+export function highBid(
+    seats: readonly AuctionParticipant[]
+): { playerId: string; bid: number } | undefined {
+    let high: { playerId: string; bid: number } | undefined
+    for (const seat of seats) {
+        if (seat.bid !== undefined && (high === undefined || seat.bid > high.bid)) {
+            high = { playerId: seat.playerId, bid: seat.bid }
+        }
+    }
+    return high
 }
 
 export type ShareOfferChoice = { railroadId: RailroadId; minimum: number }
