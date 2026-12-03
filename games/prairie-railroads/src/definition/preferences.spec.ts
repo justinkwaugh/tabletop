@@ -35,8 +35,8 @@ describe('PrairiePreferences', () => {
         })
     })
 
-    it('starts every account on the atlas for now', () => {
-        expect(DEFAULT_BOARD_LOOK).toBe('atlas')
+    it('starts every account on the classic board', () => {
+        expect(DEFAULT_BOARD_LOOK).toBe('classic')
     })
 
     it('keeps a saved look, and refuses a look it does not know', () => {

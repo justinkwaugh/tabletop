@@ -77,7 +77,7 @@ export class PrairieGameSession extends GameSession<
         PrairiePreferenceDefinition
     )
 
-    // The board's ground: the drawn atlas or the classic surround and flat land.
+    // The board's ground: classic (the surround and flat land) until the player picks the drawn atlas.
     boardLook: BoardLookPreference = $derived(this.preferences.values.boardLook)
 
     // Switches the board look and saves it. It changes nothing in the game, so a save in flight

@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushSync } from 'svelte'
-import { DEFAULT_BOARD_LOOK } from '@tabletop/prairie-railroads'
 import {
     disposeSessions,
     initialOfferingTable,
@@ -15,21 +14,20 @@ afterEach(() => {
 })
 
 describe('the board look, a preference of the player’s own', () => {
-    it('starts on the default look, and each toggle switches between atlas and classic and saves it', async () => {
+    it('starts on the classic board, and each toggle switches to the atlas and back and saves it', async () => {
         const session = await openSessionOn(singleBuildTable())
         const save = vi.spyOn(session.preferences, 'set')
-        expect(session.boardLook).toBe(DEFAULT_BOARD_LOOK)
-        const other = DEFAULT_BOARD_LOOK === 'atlas' ? 'classic' : 'atlas'
+        expect(session.boardLook).toBe('classic')
 
         session.toggleBoardLook()
         flushSync()
-        expect(session.boardLook).toBe(other)
-        expect(save).toHaveBeenLastCalledWith({ boardLook: other })
+        expect(session.boardLook).toBe('atlas')
+        expect(save).toHaveBeenLastCalledWith({ boardLook: 'atlas' })
 
         session.toggleBoardLook()
         flushSync()
-        expect(session.boardLook).toBe(DEFAULT_BOARD_LOOK)
-        expect(save).toHaveBeenLastCalledWith({ boardLook: DEFAULT_BOARD_LOOK })
+        expect(session.boardLook).toBe('classic')
+        expect(save).toHaveBeenLastCalledWith({ boardLook: 'classic' })
     })
 
     it('changes nothing in the game: no action is sent and the state stays as it was', async () => {

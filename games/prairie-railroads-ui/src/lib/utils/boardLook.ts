@@ -1,10 +1,10 @@
 import type { BoardLookPreference } from '@tabletop/prairie-railroads'
 import { landHalo } from './ground.js'
 
-// The player's board look (`PrairieGameSession.boardLook`) picks the ground: the atlas (Kansas
-// washed from shortgrass to tallgrass among parchment neighbours, with rivers, the Flint Hills and
-// their names) or classic (the hatched surround and flat land drawn before the atlas). Both stand
-// in the same frame and margin; everything else on the map is the same in both.
+// The player's board look (`PrairieGameSession.boardLook`) picks the ground: classic, the default
+// (the hatched surround and flat land drawn before the atlas), or the atlas (Kansas washed from
+// shortgrass to tallgrass among parchment neighbours, with rivers, the Flint Hills and their
+// names). Both stand in the same frame and margin; everything else on the map is the same in both.
 
 // The halo under a place's name standing at x: the land under it, so a river passing beneath is
 // covered on the atlas.

@@ -83,6 +83,15 @@ function drawnGround(page: Page) {
     })
 }
 
+test('A fresh harness with no saved choice opens on the classic board', async ({ page }) => {
+    await openScenario(page, 'Build targets')
+    expect(await savedBoardLook(page)).toBeUndefined()
+    expect(await session(page, (shown) => shown.boardLook)).toBe('classic')
+    await expect(boardLookButton(page)).toHaveAccessibleName('Board look: classic')
+    await expect(groundLayer(page)).toHaveAttribute('data-board-look', 'classic')
+    expect(await savedBoardLook(page)).toBeUndefined()
+})
+
 test('Classic: the ground is the hatched surround and the flat land drawn before the atlas', async ({
     page
 }) => {
@@ -196,6 +205,28 @@ function figures(page: Page) {
     })
 }
 
+// Same words, and the same numbers to within half a pixel. Roughly three seconds after a scenario
+// opens, the map's measured width settles by a hundredth of a pixel, which moves every box on it
+// by a tenth or so and snaps a name's box (its text is about 6 px tall on a phone) from 6.3 to 6
+// high, whichever look is on show. That is no difference between the looks, but a place, name or
+// target that moved by a pixel or more would be one.
+function sameFigures(actual: unknown, expected: unknown): boolean {
+    const number = /-?\d+(?:\.\d+)?/g
+    const words = (value: unknown) => JSON.stringify(value).replace(number, '#')
+    const numbers = (value: unknown) => (JSON.stringify(value).match(number) ?? []).map(Number)
+    const [have, want] = [numbers(actual), numbers(expected)]
+    return (
+        words(actual) === words(expected) &&
+        have.length === want.length &&
+        have.every((value, index) => Math.abs(value - want[index]) <= 0.5)
+    )
+}
+
+function expectSameFigures(actual: unknown, expected: unknown) {
+    // A real difference fails with the usual diff of the two.
+    if (!sameFigures(actual, expected)) expect(actual).toEqual(expected)
+}
+
 for (const scenario of ['Build targets', 'Growth fallback']) {
     test(`Both looks: in ${scenario} the drawing, every place, target and hit area are the same`, async ({
         page
@@ -211,7 +242,7 @@ for (const scenario of ['Build targets', 'Growth fallback']) {
         expect(first.targets.length).toBeGreaterThan(0)
         expect(first.presses.length).toBeGreaterThan(0)
         for (const other of rest) {
-            expect({ ...other, look: first.look }).toEqual(first)
+            expectSameFigures({ ...other, look: first.look }, first)
         }
     })
 }
@@ -259,17 +290,15 @@ test('The board-look button stands beside the zoom bar and switches the ground b
     await expect(button).toBeVisible()
     await expectBesideZoomBar(page)
     await expect(button.locator('svg')).toHaveCount(1)
-    const start = await session(page, (shown) => shown.boardLook)
-    const other = start === 'atlas' ? 'classic' : 'atlas'
-    await expect(button).toHaveAccessibleName(`Board look: ${start}`)
-    await expect(groundLayer(page)).toHaveAttribute('data-board-look', start)
+    await expect(button).toHaveAccessibleName('Board look: classic')
+    await expect(groundLayer(page)).toHaveAttribute('data-board-look', 'classic')
 
     await pressBoardLook(page)
-    await expect(button).toHaveAccessibleName(`Board look: ${other}`)
-    await expect(groundLayer(page)).toHaveAttribute('data-board-look', other)
+    await expect(button).toHaveAccessibleName('Board look: atlas')
+    await expect(groundLayer(page)).toHaveAttribute('data-board-look', 'atlas')
     await pressBoardLook(page)
-    await expect(button).toHaveAccessibleName(`Board look: ${start}`)
-    await expect(groundLayer(page)).toHaveAttribute('data-board-look', start)
+    await expect(button).toHaveAccessibleName('Board look: classic')
+    await expect(groundLayer(page)).toHaveAttribute('data-board-look', 'classic')
 })
 
 // The board look the harness's preference store holds for the signed-in developer, if any.
@@ -287,7 +316,7 @@ test('The board look is saved to the player’s preferences and kept across a re
 }) => {
     await openScenario(page, 'Build targets')
     expect(await savedBoardLook(page)).toBeUndefined()
-    for (const look of [...BOARD_LOOKS].reverse()) {
+    for (const look of ['atlas', 'classic'] as const) {
         await chooseBoardLook(page, look)
         await expect.poll(() => savedBoardLook(page)).toBe(look)
         await openScenario(page, 'Build targets')
@@ -308,12 +337,10 @@ test('The board-look button is reached and pressed by keyboard, in full screen t
         reached = await button.evaluate((node) => node === document.activeElement)
     }
     expect(reached).toBe(true)
-    const start = await session(page, (shown) => shown.boardLook)
-    const other = start === 'atlas' ? 'classic' : 'atlas'
     await page.keyboard.press('Enter')
-    await expect(groundLayer(page)).toHaveAttribute('data-board-look', other)
+    await expect(groundLayer(page)).toHaveAttribute('data-board-look', 'atlas')
     await page.keyboard.press('Space')
-    await expect(groundLayer(page)).toHaveAttribute('data-board-look', start)
+    await expect(groundLayer(page)).toHaveAttribute('data-board-look', 'classic')
 
     await table(page).getByRole('button', { name: 'Enter full screen' }).click()
     const dialog = page.getByRole('dialog', { name: 'Full screen view' })
@@ -324,7 +351,7 @@ test('The board-look button is reached and pressed by keyboard, in full screen t
     await expectBesideZoomBar(page)
     await inDialog.focus()
     await page.keyboard.press('Enter')
-    await expect(groundLayer(page)).toHaveAttribute('data-board-look', other)
+    await expect(groundLayer(page)).toHaveAttribute('data-board-look', 'atlas')
 })
 
 test('In full screen the board-look button stands beside the zoom bar and switches the look', async ({
@@ -335,9 +362,9 @@ test('In full screen the board-look button stands beside the zoom bar and switch
     await expect(page.getByRole('dialog', { name: 'Full screen view' })).toBeVisible()
     await settle(page)
     await expectBesideZoomBar(page)
-    const start = await session(page, (shown) => shown.boardLook)
+    await expect(groundLayer(page)).toHaveAttribute('data-board-look', 'classic')
     await pressBoardLook(page)
-    await expect(groundLayer(page)).not.toHaveAttribute('data-board-look', start)
+    await expect(groundLayer(page)).toHaveAttribute('data-board-look', 'atlas')
 })
 
 test('The board-look button switches while a save is in flight, which holds every game control', async ({
@@ -357,10 +384,10 @@ test('The board-look button switches while a save is in flight, which holds ever
     expect(await session(page, (shown) => shown.busy)).toBe(true)
     await expect(panel.getByRole('button', { name: 'Pass', exact: true })).toBeDisabled()
 
-    const start = await session(page, (shown) => shown.boardLook)
+    await expect(groundLayer(page)).toHaveAttribute('data-board-look', 'classic')
     await expect(boardLookButton(page)).toBeEnabled()
     await pressBoardLook(page)
-    await expect(groundLayer(page)).not.toHaveAttribute('data-board-look', start)
+    await expect(groundLayer(page)).toHaveAttribute('data-board-look', 'atlas')
     expect(await session(page, (shown) => shown.busy)).toBe(true)
     await releaseSave(page)
 })

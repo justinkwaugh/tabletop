@@ -7,8 +7,8 @@ export type BoardLookPreference = Type.Static<typeof BoardLookPreference>
 
 export const BOARD_LOOKS: readonly BoardLookPreference[] = ['atlas', 'classic']
 
-/** The look every account starts on until the player picks the other one. */
-export const DEFAULT_BOARD_LOOK: BoardLookPreference = 'atlas'
+/** The look every account starts on until the player picks the other one: classic. */
+export const DEFAULT_BOARD_LOOK: BoardLookPreference = 'classic'
 
 export const PrairiePreferences = Type.Object(
     { boardLook: BoardLookPreference },
