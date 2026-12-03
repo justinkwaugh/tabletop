@@ -9,10 +9,11 @@ const AXIS_LOCK_DISTANCE = 6
 /** Scroll positions can stop a fraction short of an edge under page zoom. */
 const EDGE_SLACK = 0.5
 
-const SCROLL_AXES = {
+export const SCROLL_AXES = {
     x: {
         overflow: (style: CSSStyleDeclaration) => style.overflowX,
         overflows: (element: HTMLElement) => element.scrollWidth > element.clientWidth,
+        viewport: (element: Element) => element.clientWidth,
         range: (element: Element) => element.scrollWidth - element.clientWidth,
         position: 'scrollLeft',
         windowPosition: () => window.scrollX,
@@ -21,6 +22,7 @@ const SCROLL_AXES = {
     y: {
         overflow: (style: CSSStyleDeclaration) => style.overflowY,
         overflows: (element: HTMLElement) => element.scrollHeight > element.clientHeight,
+        viewport: (element: Element) => element.clientHeight,
         range: (element: Element) => element.scrollHeight - element.clientHeight,
         position: 'scrollTop',
         windowPosition: () => window.scrollY,
@@ -28,7 +30,7 @@ const SCROLL_AXES = {
     }
 } as const satisfies Record<ScrollAxis, unknown>
 
-function scrollsAlong(element: HTMLElement, axis: ScrollAxis) {
+export function scrollsAlong(element: HTMLElement, axis: ScrollAxis) {
     const scrollAxis = SCROLL_AXES[axis]
     return (
         /(auto|scroll|overlay)/.test(scrollAxis.overflow(getComputedStyle(element))) &&
