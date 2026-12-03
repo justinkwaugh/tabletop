@@ -564,8 +564,9 @@ async function expectInsidePane(page: Page) {
 }
 
 // The railroads sit in the pane at the end of the row, a swipe from the game column: the five
-// cards stacked under a Railroads heading, each with its Held by row; the Players tab lists none,
-// and the game column keeps its width.
+// cards stacked under a Railroads heading, each with its Held by row, the fifth whole on screen
+// once the pane is scrolled to its end; the Players tab lists none, and the game column keeps its
+// width.
 async function expectRailroadsPane(page: Page) {
     await openChicagoTurn(page)
     const scroller = table(page).locator('.table-scroller')
@@ -591,6 +592,17 @@ async function expectRailroadsPane(page: Page) {
     )
     expect(new Set(lefts).size).toBe(1)
     await expectHeldBy(page, cards)
+
+    // Scrolled to its end, the pane shows the fifth card whole, inside the pane and on screen.
+    await pane
+        .locator('.phone-pane')
+        .evaluate((element) => element.scrollTo({ top: element.scrollHeight, behavior: 'instant' }))
+    await expect(cards.nth(4)).toBeInViewport({ ratio: 1 })
+    const last = await cards.nth(4).boundingBox()
+    const paneBox = await pane.boundingBox()
+    if (!last || !paneBox) throw Error('No box for the pane or its last card')
+    expect(last.y + last.height).toBeLessThanOrEqual(paneBox.y + paneBox.height + 0.5)
+    expect(last.y + last.height).toBeLessThanOrEqual(viewport.height)
 
     // The Players tab holds the tickets and nothing else.
     await scroller.evaluate((element) => element.scrollTo({ left: 0, behavior: 'instant' }))
@@ -776,7 +788,7 @@ test('the tracks block sits at the top of the pane a swipe to the end at 390 px,
     await expectTracksInPane(page)
 })
 
-test('at 390 px the railroads stack in the pane a swipe to the end, each with its Held by row; the Players tab lists none, and the game column stays 90 vw', async ({
+test('at 390 px the railroads stack in the pane a swipe to the end, each with its Held by row, the fifth whole once the pane scrolls to its end; the Players tab lists none, and the game column stays 90 vw', async ({
     page
 }) => {
     await expectRailroadsPane(page)
@@ -875,7 +887,7 @@ test.describe('on a 375 px phone', () => {
         await expectTracksInPane(page)
     })
 
-    test('the railroads stack in the pane a swipe to the end; the Players tab lists none, and the game column stays 90 vw', async ({
+    test('the railroads stack in the pane a swipe to the end, the fifth whole once the pane scrolls to its end; the Players tab lists none, and the game column stays 90 vw', async ({
         page
     }) => {
         await expectRailroadsPane(page)
@@ -916,6 +928,47 @@ test.describe('on a 375 × 667 phone', () => {
         await finishAuction(page)
         await expect(actionArea(page)).toContainText('Pick an Action')
         expect((await boardFrameFigures(page)).height).toBeGreaterThanOrEqual(before - 0.5)
+        await expectNothingUnderFrame(page)
+    })
+})
+
+// The height the site's navbar publishes for the table, read where the site sets it.
+function navbarHeight(page: Page) {
+    return page.evaluate(() =>
+        parseFloat(
+            getComputedStyle(document.documentElement).getPropertyValue('--app-navbar-height')
+        )
+    )
+}
+
+test.describe('on a 390 × 760 phone', () => {
+    // A height where the frame ends at the screen's bottom, less than its full height.
+    test.use({ viewport: { width: 390, height: 760 } })
+
+    test('with the site’s bars 20 px taller, the map’s frame is 20 px shorter, its bottom on screen with nothing under it, on an auction and on a Decision turn', async ({
+        page
+    }) => {
+        await openScenario(page, 'Chicago and the wabash auction')
+        const bar = await navbarHeight(page)
+        const frame = (await boardFrameFigures(page)).height
+        expect(frame).toBeLessThan(0.4 * 760 + 25 + TRACKS_BLOCK_AND_GAP - 1)
+        await expectNothingUnderFrame(page)
+
+        // The site's navbar 20 px taller; the site publishes its height as before.
+        await page.addInitScript(() => {
+            document.addEventListener('DOMContentLoaded', () => {
+                const style = document.createElement('style')
+                style.textContent = 'nav { border-bottom: 20px solid transparent; }'
+                document.head.append(style)
+            })
+        })
+        await openScenario(page, 'Chicago and the wabash auction')
+        expect(await navbarHeight(page)).toBeCloseTo(bar + 20, 1)
+        expect((await boardFrameFigures(page)).height).toBeCloseTo(frame - 20, 0)
+        await expectNothingUnderFrame(page)
+        await finishAuction(page)
+        await expect(actionArea(page)).toContainText('Pick an Action')
+        expect((await boardFrameFigures(page)).height).toBeCloseTo(frame - 20, 0)
         await expectNothingUnderFrame(page)
     })
 })
