@@ -95,21 +95,32 @@
     // Contract, Look: city name tag. A mouse resting on a city, lit or not, shows its tag; on every
     // other hex, or off the map, none. A mouse dragging the board shows none, and touch and pen
     // show it by a long press alone. Nothing depends on it: a hover is never a press.
+    //
+    // A drag hides the tag at its first move, though the mouse is still over the same city (no new
+    // target, so no `pointerover`); a click that does not move keeps it. The tag comes back at the
+    // next city the mouse rests on with no button held.
     const nameTagOnHover: Attachment<SVGGElement> = (group) => {
+        const document = group.ownerDocument
         const hover = (event: PointerEvent) => {
             if (event.pointerType !== 'mouse') return
             const hexId = event.buttons === 0 ? hexIdOf(event.target) : undefined
             if (hexId) gameSession.showNameTag(hexId)
             else gameSession.hideNameTag()
         }
+        const drag = (event: PointerEvent) => {
+            if (event.pointerType === 'mouse' && event.buttons !== 0) gameSession.hideNameTag()
+        }
         const leave = (event: PointerEvent) => {
             if (event.pointerType === 'mouse') gameSession.hideNameTag()
         }
         group.addEventListener('pointerover', hover)
         group.addEventListener('pointerleave', leave)
+        // Captured on the document, as the board's pan may hold the pointer once the drag starts.
+        document.addEventListener('pointermove', drag, { capture: true })
         return () => {
             group.removeEventListener('pointerover', hover)
             group.removeEventListener('pointerleave', leave)
+            document.removeEventListener('pointermove', drag, { capture: true })
             gameSession.hideNameTag()
         }
     }

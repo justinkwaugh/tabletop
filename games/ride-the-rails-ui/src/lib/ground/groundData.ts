@@ -38,11 +38,17 @@ const GROUND_MODULES: Readonly<Record<MapId, () => Promise<GroundData>>> = {
 
 const loaded = new Map<MapId, Promise<GroundData>>()
 
-/** A map's ground, loaded with the map only (each its own chunk), once. */
+/**
+ * A map's ground, loaded with the map only (each its own chunk), once. A failed load (a dropped
+ * connection) is not kept, so the next request for that map loads it again.
+ */
 export function loadGround(mapId: MapId): Promise<GroundData> {
     const known = loaded.get(mapId)
     if (known) return known
     const loading = GROUND_MODULES[mapId]()
     loaded.set(mapId, loading)
+    loading.catch(() => {
+        if (loaded.get(mapId) === loading) loaded.delete(mapId)
+    })
     return loading
 }

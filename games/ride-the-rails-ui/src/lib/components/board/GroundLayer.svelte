@@ -230,7 +230,8 @@
      border under the hexes; each plain and mountain the colour of the real terrain at its place, a
      mountain veiled and hachured. Until the map's ground has loaded (`ground` undefined), the
      land's border, the hexes in the plains' cream, their veils and their marks are drawn at once,
-     so the board never shows without its hexes. -->
+     so the board never shows without its hexes; a failed load (a dropped connection) keeps them,
+     and the next choice of atlas loads the ground again. -->
 {#snippet atlasLand(ground: GroundData | undefined)}
     {#if ground}
         <path d={ground.water} fill="var(--rtr-water)" fill-rule="evenodd" data-water></path>
@@ -307,6 +308,8 @@
             {@render atlasLand(undefined)}
         {:then ground}
             {@render atlasLand(ground)}
+        {:catch}
+            {@render atlasLand(undefined)}
         {/await}
         <rect
             x={x + ATLAS.frame.width / 2}

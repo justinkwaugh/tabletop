@@ -247,6 +247,58 @@ test('While the map’s atlas ground loads, every land hex is drawn in the plain
     )
 })
 
+test('A failed atlas ground load keeps every land hex and mark on the board, and the next choice of atlas loads it again', async ({
+    page
+}) => {
+    await openScenario(page, 'Australia perth chain')
+    // A dropped connection: the map's ground chunk fails until the route lets it through.
+    let failing = true
+    let aborted = 0
+    await page.route('**/ground/data/australia.*', async (route) => {
+        if (failing) {
+            aborted++
+            await route.abort()
+        } else {
+            await route.continue()
+        }
+    })
+    const ground = board(page).locator('g.ground')
+    const hexCount = await page.evaluate(() => window.rtrSession.boardFrame.map.hexes.length)
+    const plainHex = await page.evaluate(
+        () => window.rtrSession.boardFrame.map.hexes.find((hex) => hex.terrain === 'plain')?.id
+    )
+    expect(plainHex).toBeDefined()
+    // The browser's own line for the aborted request is expected here, and only it.
+    const errors = consoleErrors.get(page) ?? []
+    const failedLoad = (text: string) => /Failed to load resource/.test(text)
+
+    await chooseBoardLook(page, 'atlas')
+    await expect.poll(() => aborted).toBeGreaterThan(0)
+    await expect.poll(() => errors.filter(failedLoad).length).toBeGreaterThan(0)
+    await expect(ground.locator('[data-land-hex]')).toHaveCount(hexCount)
+    await expect(ground.locator(`[data-land-hex="${plainHex}"]`)).toHaveAttribute(
+        'fill',
+        'var(--rtr-plain)'
+    )
+    await expect(ground.locator('[data-land-border]')).toHaveCount(1)
+    await expect(ground.locator('[data-mountain-veil]').first()).toBeAttached()
+    await expect(ground.locator('[data-alps-hatch]')).toHaveCount(1)
+    await expect(ground.locator('[data-buffer-stop]').first()).toBeAttached()
+    await expect(ground.locator('[data-water]')).toHaveCount(0)
+    await expect(board(page).locator('[data-map-title]')).toHaveCount(1)
+    errors.splice(0, errors.length, ...errors.filter((text) => !failedLoad(text)))
+
+    failing = false
+    await chooseBoardLook(page, 'classic')
+    await chooseBoardLook(page, 'atlas')
+    await expect(ground.locator('[data-water]')).toHaveCount(1)
+    await expect(ground.locator('[data-land-hex]')).toHaveCount(hexCount)
+    await expect(ground.locator(`[data-land-hex="${plainHex}"]`)).not.toHaveAttribute(
+        'fill',
+        'var(--rtr-plain)'
+    )
+})
+
 /** The board look the harness's preference store holds for the signed-in developer, if any. */
 function savedBoardLook(page: Page): Promise<string | undefined> {
     return page.evaluate(() => {

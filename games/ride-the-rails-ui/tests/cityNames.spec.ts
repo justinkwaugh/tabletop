@@ -246,6 +246,37 @@ test.describe('desktop', () => {
         await expect(nameTag(page)).toBeVisible()
     })
 
+    test('A mouse drag starting on a city hides its tag at the first move; the next city hovered shows its own', async ({
+        page
+    }) => {
+        await openScenario(page, 'First share')
+        await hexAt(page, DENVER).hover()
+        await expectTag(page, 'Denver')
+        await expect(nameTagRing(page)).toHaveCount(1)
+        const box = await hexAt(page, DENVER).boundingBox()
+        expect(box).not.toBeNull()
+        const x = (box?.x ?? 0) + (box?.width ?? 0) / 2
+        const y = (box?.y ?? 0) + (box?.height ?? 0) / 2
+
+        // A few pixels within Denver's hex, the button held: no new target, and still no tag.
+        await page.mouse.move(x, y)
+        await page.mouse.down()
+        await page.mouse.move(x + 3, y + 2)
+        await expect(nameTag(page)).toHaveCount(0)
+        await expect(nameTagRing(page)).toHaveCount(0)
+        // On into a pan.
+        for (let step = 1; step <= 6; step++) {
+            await page.mouse.move(x + 3 + step * 5, y + 2 + step * 3)
+        }
+        await expect(nameTag(page)).toHaveCount(0)
+        await expect(nameTagRing(page)).toHaveCount(0)
+        await page.mouse.up()
+
+        await hexAt(page, PORTLAND_OREGON).hover()
+        await expectTag(page, 'Portland (Oregon)')
+        await expect(nameTagRing(page)).toHaveCount(1)
+    })
+
     for (const scenario of [
         'First share',
         'Germany berlin',
