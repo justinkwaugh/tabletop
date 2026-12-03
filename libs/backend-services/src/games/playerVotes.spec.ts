@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+    assertExists,
     GameCallKind,
     GameEngine,
     GameResult,
@@ -43,6 +44,15 @@ function createHost(playerIds?: string[]) {
             ...target,
             user: syntheticUser(by)
         })
+    const beforeNextUpdate = (act: () => Promise<unknown>) => {
+        const update = vi.mocked(host.store.updateGame)
+        const write = update.getMockImplementation()
+        assertExists(write, 'The synthetic host updates games')
+        update.mockImplementationOnce(async (change) => {
+            await act()
+            return write(change)
+        })
+    }
     const request = async (actionIndex: number, by: string) => {
         const { targetActionId } = await preview(actionIndex, by)
         return open({ targetActionId, actionIndex }, by)
@@ -68,7 +78,17 @@ function createHost(playerIds?: string[]) {
             .mocked(host.notifications.sendNotification)
             .mock.calls.map(([{ notification }]) => notification)
             .filter((notification: Notification) => notification.type === 'user')
-    return { ...host, preview, previewAction, open, request, vote, withdraw, sentUserNotifications }
+    return {
+        ...host,
+        preview,
+        previewAction,
+        open,
+        beforeNextUpdate,
+        request,
+        vote,
+        withdraw,
+        sentUserNotifications
+    }
 }
 
 describe('Undo votes', () => {
@@ -255,6 +275,27 @@ describe('Undo votes', () => {
         })
         await host.open({ targetActionId: 's1', actionIndex: 1 }, 'p1')
         expect(host.game.vote).toMatchObject({ targetActionId: 's1', targetActionIndex: 0 })
+    })
+
+    it('looks for the target again when the history changes as the vote opens', async () => {
+        const host = createHost()
+        await host.apply(host.note('n1', 'p3', 'first'))
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.step('s2', 'p2'))
+        host.beforeNextUpdate(() => host.apply(host.note('n2', 'p3', 'second', 3, 'n1')))
+        await host.open({ targetActionId: 's1' }, 'p1')
+        expect(host.game.vote).toMatchObject({ targetActionId: 's1', targetActionIndex: 0 })
+    })
+
+    it('opens no vote on a target undone as the vote opens', async () => {
+        const host = createHost()
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.step('s2', 'p2'))
+        host.beforeNextUpdate(() => host.undo('s2', 'p2'))
+        await expect(host.open({ targetActionId: 's2' }, 'p1')).rejects.toBeInstanceOf(
+            DisallowedPlayerVoteError
+        )
+        expect(host.game.vote).toBeUndefined()
     })
 
     it('refuses a request whose target is gone', async () => {

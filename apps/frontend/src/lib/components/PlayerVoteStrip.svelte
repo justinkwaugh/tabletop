@@ -13,6 +13,7 @@
         votingPlayers,
         type GameState,
         type HydratedGameState,
+        type UndoVote,
         type UndoVotePreview,
         type UndoVoteTarget
     } from '@tabletop/common'
@@ -36,6 +37,7 @@
         offersUndoRequest,
         shownProposal,
         undoRequestTarget,
+        undoVotePassed,
         voteStripPosition
     } from '$lib/utils/voteStripPosition'
 
@@ -112,21 +114,23 @@
     // The asker stays in History View while their vote is open. Once it passes, the game has been
     // undone to its target, so return them to the live game. The vote closing and the Undo arrive
     // as separate updates, in either order.
-    let ownVoteTarget: number | undefined
+    let ownVote: UndoVote | undefined
+    let askedFrom: ViewedHistoryPosition | undefined
     $effect(() => {
         if (vote) {
-            ownVoteTarget =
+            ownVote =
                 vote.kind === PlayerVoteKind.Undo && vote.initiatorPlayerId === voter?.id
-                    ? vote.targetActionIndex
+                    ? vote
                     : undefined
+            if (position?.targetActionId !== undefined) askedFrom = position
             return
         }
         if (!position) {
-            ownVoteTarget = undefined
+            ownVote = undefined
             return
         }
-        if (ownVoteTarget !== undefined && position.liveActionCount <= ownVoteTarget) {
-            ownVoteTarget = undefined
+        if (ownVote && undoVotePassed(ownVote, askedFrom, position)) {
+            ownVote = undefined
             showLiveGame?.()
         }
     })
@@ -293,15 +297,15 @@
                 >
             </span>
         {:else}
-            {@const target = position}
+            {@const asked = position}
             <span class="line"><ViewingHistoryLine /></span>
-            {#if canVote && offersUndoRequest(target)}
+            {#if canVote && offersUndoRequest(asked)}
                 <Button
                     size="xs"
                     color="blue"
                     class={buttonClass}
                     disabled={busy}
-                    onclick={() => ask(undoRequestTarget(target))}
+                    onclick={() => ask(undoRequestTarget(asked))}
                     ><UndoOutline class="me-1.5 h-4 w-4" />{m.games_vote_ask_to_undo()}</Button
                 >
             {/if}

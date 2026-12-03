@@ -19,7 +19,6 @@ export type ViewedHistoryPosition = {
     replaying?: boolean
 }
 
-// History View shows a copy of the history, so the live game may have moved an Action since.
 export function viewedHistoryPosition({
     actionIndex,
     liveActionCount,
@@ -51,18 +50,21 @@ export function viewedHistoryPosition({
 function livePosition(
     viewedActions: readonly GameAction[],
     liveActions: readonly GameAction[],
-    actionIndex: number
+    viewedPosition: number
 ): number {
-    const inLive = (action: GameAction) => liveActions.findIndex(({ id }) => id === action.id)
-    if (actionIndex === viewedActions.length) {
-        const last = viewedActions.at(-1)
-        const position = last === undefined ? -1 : inLive(last)
-        return position < 0 ? -1 : position + 1
+    const livePositions = new Map(liveActions.map(({ id }, position) => [id, position]))
+    const gone = (position: number) => !livePositions.has(viewedActions[position].id)
+    const replaced = (position: number) =>
+        gone(position) && isStandingDeclaration(viewedActions, position)
+
+    // A System Action's id may recur after an Undo, so what came before it must still stand.
+    for (let earlier = 0; earlier < viewedPosition; earlier++) {
+        if (gone(earlier) && !replaced(earlier)) return -1
     }
-    const next = viewedActions[actionIndex]
-    if (next === undefined) return -1
-    const position = inLive(next)
-    return position < 0 && isStandingDeclaration(viewedActions, actionIndex)
-        ? livePosition(viewedActions, liveActions, actionIndex + 1)
-        : position
+    let next = viewedPosition
+    while (next < viewedActions.length && replaced(next)) next++
+    if (next < viewedActions.length) return livePositions.get(viewedActions[next].id) ?? -1
+
+    const last = viewedActions.findLast(({ id }) => livePositions.has(id))
+    return last === undefined ? -1 : (livePositions.get(last.id) ?? -1) + 1
 }

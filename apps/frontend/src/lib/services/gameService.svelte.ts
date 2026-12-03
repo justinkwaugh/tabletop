@@ -489,7 +489,11 @@ export class GameService implements GameServiceInterface {
     }
 
     async openUndoVote(game: Game, preview: UndoVotePreview): Promise<Game> {
-        const updatedGame = await this.api.openUndoVote(game, preview.targetActionId)
+        const updatedGame = await this.api.openUndoVote(
+            game,
+            preview.targetActionIndex,
+            preview.targetActionId
+        )
         this.upsertCachedGame(updatedGame)
         return updatedGame
     }

@@ -108,6 +108,13 @@ describe('viewedHistoryPosition', () => {
             expect(position.startsWithUserAction).toBe(false)
         })
 
+        it('offers nothing once a move before it was taken back and replaced', () => {
+            const [move, reply] = history(['b'], ['a'])
+            expect(
+                from([move, reply], [{ ...move, id: 'instead' }, reply], 1).targetActionId
+            ).toBeUndefined()
+        })
+
         it('names the action that followed the last one shown', () => {
             expect(from(viewed, [mine, others, later], 3)).toMatchObject({
                 targetActionId: later.id,

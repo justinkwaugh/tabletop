@@ -4,9 +4,10 @@ import { Type, type Static } from 'typebox'
 import { GameClientCapability } from '@tabletop/common'
 import { publishedUiSupports } from '../../lib/publishedUi.js'
 
-type UndoVoteTarget = Static<typeof UndoVoteTarget>
-// A UI Artifact that does not report the viewed Action's id leaves the host only its index.
-const UndoVoteTarget = Type.Union([
+type UndoVotePreviewRequest = Static<typeof UndoVotePreviewRequest>
+// A UI Artifact that does not report the viewed Action's id leaves the host only its index. The
+// shapes are open, since closing one lets the validator strip the field the other needs.
+const UndoVotePreviewRequest = Type.Union([
     Type.Object({ gameId: Type.String(), targetActionId: Type.String() }),
     Type.Object({ gameId: Type.String(), actionIndex: Type.Integer({ minimum: 0 }) })
 ])
@@ -41,9 +42,9 @@ const VoteReference = Type.Object(
 export default async function (title: TitleResolver, fastify: FastifyInstance) {
     const onRequest = fastify.auth([fastify.verifyUser], { relation: 'and' })
 
-    fastify.post<{ Body: UndoVoteTarget }>(
+    fastify.post<{ Body: UndoVotePreviewRequest }>(
         '/vote/undo/preview',
-        { schema: { body: UndoVoteTarget }, onRequest },
+        { schema: { body: UndoVotePreviewRequest }, onRequest },
         async function (request) {
             const definition = title(request)
             if (!request.user) {

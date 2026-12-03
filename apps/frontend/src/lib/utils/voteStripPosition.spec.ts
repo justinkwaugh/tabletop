@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+    undoVotePassed,
     offersUndoRequest,
     shownProposal,
     undoRequestTarget,
@@ -133,5 +134,25 @@ describe('a proposal for a reported action', () => {
     it('goes when another action takes its place', () => {
         const proposal = { target: undoRequestTarget(position) }
         expect(shownProposal(proposal, { ...position, targetActionId: 'a4' })).toBeUndefined()
+    })
+})
+
+describe('undoVotePassed', () => {
+    const target = { targetActionId: 'a3', targetActionIndex: 3 }
+    const asked = { ...viewed, targetActionId: 'a3' }
+
+    it('is told by the live game ending at or before the target', () => {
+        expect(undoVotePassed(target, undefined, { ...viewed, liveActionCount: 3 })).toBe(true)
+        expect(undoVotePassed(target, undefined, viewed)).toBe(false)
+    })
+
+    it('is told by the target leaving a live game that kept later declarations', () => {
+        const { targetActionId: _, ...gone } = { ...asked, liveActionCount: 4 }
+        expect(undoVotePassed(target, asked, gone)).toBe(true)
+    })
+
+    it('is not told by a declined vote, or by looking elsewhere', () => {
+        expect(undoVotePassed(target, asked, asked)).toBe(false)
+        expect(undoVotePassed(target, undefined, { ...viewed, targetActionId: 'a1' })).toBe(false)
     })
 })

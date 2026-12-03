@@ -72,6 +72,8 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
         RedisCacheService.prototype,
         new Firestore({ projectId: 'out-of-turn-unit-test' })
     )
+    let writes = 0
+    const nextActionTime = () => new Date(Date.UTC(2026, 0, 1) + ++writes)
     const currentGame = (withState: boolean) =>
         structuredClone({ ...game, state: withState ? state : undefined })
     vi.spyOn(store, 'findGameById').mockImplementation(async (_id, withState) =>
@@ -121,7 +123,7 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
             const priorState = state
             actions.push(...structuredClone(added))
             state = structuredClone(newState)
-            Object.assign(game, gameUpdates)
+            Object.assign(game, gameUpdates, { lastActionAt: nextActionTime() })
             if (newState.result && !priorState.result) {
                 game.status = GameStatus.Finished
                 game.result = newState.result
@@ -155,7 +157,7 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
             }))
             actions.splice(0, actions.length, ...retained, ...redone)
             state = structuredClone(newState)
-            Object.assign(game, gameUpdates)
+            Object.assign(game, gameUpdates, { lastActionAt: nextActionTime() })
             return {
                 undoneActions: structuredClone(undone),
                 updatedGame: { ...game, ...gameUpdates, state: structuredClone(state) },

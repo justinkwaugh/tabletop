@@ -449,11 +449,11 @@ export class DummyRemoteApiService implements RemoteApiService {
         return this.fail('undoAction')
     }
 
-    async previewUndoVote(_game: Game, _target: UndoVoteTarget): Promise<UndoVotePreview> {
+    async previewUndoVote(_game: Game, _target: UndoVoteTarget | number): Promise<UndoVotePreview> {
         return this.fail('previewUndoVote')
     }
 
-    async openUndoVote(_game: Game, _targetActionId: string): Promise<Game> {
+    async openUndoVote(_game: Game, _actionIndex: number, _targetActionId: string): Promise<Game> {
         return this.fail('openUndoVote')
     }
 

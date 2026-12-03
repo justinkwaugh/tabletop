@@ -2031,6 +2031,10 @@ export class GameService {
         return this.undoVotePreview(plan, this.findVotingPlayer({ user, game }))
     }
 
+    @Retryable({
+        maxAttempts: 3,
+        value: [GameUpdateCollisionError]
+    })
     @Timed('game.openUndoVote')
     async openUndoVote({
         user,
@@ -2132,6 +2136,13 @@ export class GameService {
             game,
             fields: { vote },
             validator: (existingGame) => {
+                // An Undo Vote's target was found in the history as it was read.
+                if (
+                    vote.kind === PlayerVoteKind.Undo &&
+                    existingGame.lastActionAt?.getTime() !== game.lastActionAt?.getTime()
+                ) {
+                    throw new GameUpdateCollisionError({ id: game.id })
+                }
                 const ineligibility =
                     vote.kind === PlayerVoteKind.Call
                         ? callRequestIneligibility(existingGame)
@@ -2840,10 +2851,12 @@ export class GameService {
                     actions.some((action) => action.id === vote.targetActionId)
                 ) {
                     const target = redoneActions.find((action) => action.id === vote.targetActionId)
-                    gameUpdates.vote =
-                        target?.index === undefined
-                            ? undefined
-                            : { ...vote, targetActionIndex: target.index }
+                    if (target) {
+                        assertExists(target.index, 'A redone Action has no index')
+                        gameUpdates.vote = { ...vote, targetActionIndex: target.index }
+                    } else {
+                        gameUpdates.vote = undefined
+                    }
                 }
                 return UpdateValidationResult.Proceed
             }

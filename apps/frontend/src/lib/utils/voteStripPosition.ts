@@ -1,4 +1,4 @@
-import type { UndoVoteTarget } from '@tabletop/common'
+import type { UndoVote, UndoVoteTarget } from '@tabletop/common'
 import type { ViewedHistoryPosition } from '@tabletop/frontend-components'
 
 // UI Artifacts published before viewedHistoryPosition report no position at all, so every
@@ -50,4 +50,19 @@ export function shownProposal<P extends { target: UndoVoteTarget }>(
             ? target.targetActionId === position.targetActionId
             : target.actionIndex === position.actionIndex
     return here ? proposal : undefined
+}
+
+/**
+ * Whether the asker's vote closed by passing, so the live game no longer holds its target. A UI
+ * Artifact that reports no Action ids shows it only by how far the live game reaches.
+ */
+export function undoVotePassed(
+    target: Pick<UndoVote, 'targetActionId' | 'targetActionIndex'>,
+    askedFrom: ViewedHistoryPosition | undefined,
+    position: ViewedHistoryPosition
+): boolean {
+    if (position.liveActionCount <= target.targetActionIndex) return true
+    return (
+        askedFrom?.targetActionId === target.targetActionId && position.targetActionId === undefined
+    )
 }

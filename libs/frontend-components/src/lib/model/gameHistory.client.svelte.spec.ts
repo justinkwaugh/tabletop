@@ -95,13 +95,16 @@ describe('GameHistory going to before an Action', () => {
         expect(history.viewedActionCount).toBe(2)
     })
 
-    it('goes by the index when the caller names no Action it can find', async () => {
+    it('goes by the index for a caller that names no Action', async () => {
         const { history } = historyOfTwoPlays()
         await history.goToBeforeAction(1)
         expect(history.viewedActionCount).toBe(1)
-        await settleTimers()
-        await history.goToBeforeAction(0, 'gone')
-        expect(history.viewedActionCount).toBe(0)
+    })
+
+    it('stays where it is when the Action is gone', async () => {
+        const { history } = historyOfTwoPlays()
+        await history.goToBeforeAction(1, 'gone')
+        expect(history.viewedActionCount).toBeUndefined()
     })
 })
 

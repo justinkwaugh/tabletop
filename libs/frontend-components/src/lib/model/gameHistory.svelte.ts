@@ -298,18 +298,21 @@ export class GameHistory<T extends GameState, U extends HydratedGameState<T> & T
         }
     }
 
-    /** Shows the position just before an Action, found by its id where the caller knows it. */
     public async goToBeforeAction(actionIndex: number, actionId?: string) {
         if (this.stepping || this.disabled) {
             return
         }
-        const viewedIn = (actions: readonly GameAction[]) =>
-            actions.findIndex((action) => action.id === actionId)
-        if (viewedIn(this.recordedActions) < 0 && viewedIn(this.gameContext.actions) >= 0) {
+        const live = this.gameContext.actions
+        const position =
+            actionId === undefined ? actionIndex : live.findIndex(({ id }) => id === actionId)
+        if (position < 0) {
+            return
+        }
+        const viewed = this.recordedActions
+        if (live.slice(0, position + 1).some(({ id }, at) => id !== viewed[at]?.id)) {
             this.goToEnd()
         }
-        const position = viewedIn(this.recordedActions)
-        await this.goToActionIndex((position < 0 ? actionIndex : position) - 1, { exact: true })
+        await this.goToActionIndex(position - 1, { exact: true })
     }
 
     public async replayRange(
