@@ -81,16 +81,16 @@
         <section>
             <h3>The end</h3>
             <p>
-                Once you cannot place two tiles you may build a bridge or pass. When light passes,
-                dark has one last turn; when dark passes, the game ends.
+                Once you cannot place two tiles you may build a bridge or pass. When white passes,
+                red has one last turn; when red passes, the game ends.
             </p>
         </section>
         {#if pieRule}
             <section>
                 <h3>Pie rule</h3>
                 <p>
-                    The first player places two light tiles. The other player then places two dark
-                    tiles, or swaps to take light, and dark plays next.
+                    The first player places two white tiles. The other player then places two red
+                    tiles, or swaps to take white, and red plays next.
                 </p>
             </section>
         {/if}

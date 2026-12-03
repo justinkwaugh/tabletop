@@ -30,7 +30,7 @@
         <span>Choose a tile to bridge to</span>
     {:else if session.canSwap}
         <span
-            >Place two dark tiles or <button
+            >Place two red tiles or <button
                 type="button"
                 class="inline"
                 onclick={() => session.swapColors()}>Swap</button

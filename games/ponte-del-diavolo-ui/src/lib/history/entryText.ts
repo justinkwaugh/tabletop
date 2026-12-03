@@ -9,7 +9,8 @@ const text = (value: string): Segment => ({ kind: 'text', text: value })
 const square = (name: string): Segment => ({ kind: 'square', square: name })
 
 // Spaces live inside text segments: Svelte trims whitespace at the edges of template blocks.
-// The brief form keeps the action banner to one line; the history panel uses the full one.
+// The brief form keeps the action banner to one line on a phone, leaving islands and points to
+// the cards; the history panel uses the full one.
 export function entrySegments(entry: PlayedEntry, brief = false): Segment[] {
     return [...actionSegments(entry, brief), ...passSegments(entry.passedPlayerIds, brief)]
 }
@@ -18,15 +19,17 @@ function actionSegments(entry: PlayedEntry, brief: boolean): Segment[] {
     switch (entry.kind) {
         case 'tiles': {
             const [first, second] = entry.squares
+            if (brief) {
+                return second
+                    ? [text(' placed '), square(first), text(' '), square(second)]
+                    : [text(' placed '), square(first)]
+            }
             const placed: Segment[] = second
                 ? [text(' placed tiles on '), square(first), text(' and '), square(second)]
                 : [text(' placed a tile on '), square(first)]
             if (entry.islands === 0) return placed
             const island = entry.islands === 1 ? 'an island' : `${entry.islands} islands`
-            return [
-                ...placed,
-                text(brief ? `, making ${island}` : `, making ${island} (${points(entry.points)})`)
-            ]
+            return [...placed, text(`, making ${island} (${points(entry.points)})`)]
         }
         case 'bridge':
             return [
@@ -39,7 +42,7 @@ function actionSegments(entry: PlayedEntry, brief: boolean): Segment[] {
         case 'pass':
             return [text(' passed')]
         case 'swap':
-            return [text(brief ? ' swapped to light' : ' swapped to light, taking the opening')]
+            return [text(brief ? ' swapped to white' : ' swapped to white, taking the opening')]
     }
 }
 
@@ -50,7 +53,7 @@ function points(count: number): string {
 // Turns that passed for want of a move.
 function passSegments(passedPlayerIds: readonly string[], brief: boolean): Segment[] {
     return passedPlayerIds.flatMap((playerId) => [
-        text('; '),
+        text(brief ? ' · ' : '; '),
         { kind: 'player' as const, playerId },
         text(brief ? ' passed' : ' could not move and passed')
     ])

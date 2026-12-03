@@ -53,14 +53,14 @@ export const PonteGameConfigOptions: GameConfigOptions = [
         type: ConfigOptionType.Boolean,
         name: 'Pie rule',
         description:
-            'The first player places two light tiles; the other player then chooses to play dark, placing two dark tiles, or to swap and take light. Dark plays next.',
+            'The first player places two white tiles; the other player then chooses to play red, placing two red tiles, or to swap and take white. Red plays next.',
         default: true
     },
     {
         id: 'firstPlayer',
         type: ConfigOptionType.List,
         name: 'First player',
-        description: 'Who places the two opening light tiles.',
+        description: 'Who places the two opening white tiles.',
         default: FirstPlayer.Random,
         options: [
             { name: 'Random', value: FirstPlayer.Random, description: 'Drawn by lot.' },

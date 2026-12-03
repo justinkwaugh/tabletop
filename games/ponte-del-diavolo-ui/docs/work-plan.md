@@ -99,8 +99,11 @@ They should read as arching stone.
 
 ## 5. Panels and layout
 
-- Prompts must fit one row at 390 wide with their buttons (Swap, Pass), and the banner holds its
-  height at 375 and narrower.
+- Prompts: done — every prompt fits one row down to 320 wide with its Swap or Pass button. The
+  waiting line is brief and names sides by colour chip, as the shown state colours them: "Red
+  placed E10 F10", "White bridged E10–F8", " · Red passed", "Red swapped to white"; islands
+  and points are left to the cards and the history panel, which keeps names. Prompts, legend
+  and option text say white and red too.
 - Player cards: points, islands and bridges, possibly with small piece drawings; the active and
   winning states.
 - History: icons and wording, a turn's two tiles grouped, and forced passes.
