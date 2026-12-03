@@ -2,10 +2,9 @@ import type { Point } from '@tabletop/common'
 import { HexKind, MAP_HEXES, type HexId } from '@tabletop/wabash-cannonball'
 import { HEX_RADIUS, hexCenter, hexCorners } from './boardGeometry.js'
 
-// The sea's hatch and the industrial cities' hatch are each one path of lines running down to the
-// right, cut to the shape they cover: no pattern fill, so they cost what any path costs to paint.
-// `spacing` is how far apart the lines start along the shape's top edge.
-export const SEA_HATCH = { spacing: 7, width: 1.5 }
+// The industrial cities' hatch is one path of lines running down to the right, cut to each hex: no
+// pattern fill, so it costs what any path costs to paint. `spacing` is how far apart the lines
+// start along the shape's top edge.
 export const INDUSTRIAL_HATCH = { spacing: 6, width: 2, inset: 1 }
 
 function pointText(point: Point): string {
@@ -44,16 +43,6 @@ export function hatchPath(corners: readonly Point[], spacing: number): string {
     return segments.join('')
 }
 
-export function seaHatchPath(width: number, height: number): string {
-    const corners = [
-        { x: 0, y: 0 },
-        { x: width, y: 0 },
-        { x: width, y: height },
-        { x: 0, y: height }
-    ]
-    return hatchPath(corners, SEA_HATCH.spacing)
-}
-
 // Every industrial city's hatch, just inside its edge, as one path.
 export function industrialHatchPath(): string {
     return MAP_HEXES.filter((hex) => hex.kind === HexKind.IndustrialCity)
@@ -67,7 +56,7 @@ export function industrialHatchPath(): string {
 }
 
 // The dim layer while the map offers picks: every land hex that is not a pick, as one path of
-// closed hexes, so one translucent fill covers them all. The sea is never in it.
+// closed hexes, so one translucent fill covers them all. The ground is never in it.
 export function dimPath(picks: readonly HexId[]): string {
     const picked = new Set(picks)
     return MAP_HEXES.filter((hex) => !picked.has(hex.id))

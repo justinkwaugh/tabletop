@@ -203,7 +203,7 @@ describe('palette', () => {
         expect(closePairs(MinColourDifference, development, seatColours)).toEqual([])
     })
 
-    it('draws the map in its palette: kinds, rims, hatches, sea, frame, coins and value cubes', () => {
+    it('draws the map in its palette: kinds, rims, the industrial hatch, the key’s frame, coins and value cubes', () => {
         const names = [
             'wc-cream',
             'wc-farm-edge',
@@ -216,8 +216,6 @@ describe('palette', () => {
             'wc-chicago-rim',
             'wc-industrial',
             'wc-industrial-hatch',
-            'wc-sea',
-            'wc-sea-hatch',
             'wc-frame',
             'wc-coin',
             'wc-value-edge',
@@ -236,14 +234,51 @@ describe('palette', () => {
             '#8e9797',
             '#cdb995',
             '#b39e7d',
-            '#c7d3c4',
-            '#b3c2b0',
             '#6f7f6a',
             '#e2b33c',
             '#3e4a3f',
             '#a68308',
             '#7a1fa2'
         ])
+    })
+
+    it('draws the ground round the map in its palette: eight terrains, the sea, the water line, the coast, the rivers, the hachure and the two name inks', () => {
+        const names = [
+            'wc-terrain-tallgrass',
+            'wc-terrain-prairie-edge',
+            'wc-terrain-deciduous',
+            'wc-terrain-mixed',
+            'wc-terrain-conifer',
+            'wc-terrain-pine',
+            'wc-terrain-coast-edge',
+            'wc-terrain-parchment',
+            'wc-sea',
+            'wc-water-line',
+            'wc-coast',
+            'wc-river',
+            'wc-hachure',
+            'wc-water-name',
+            'wc-land-name'
+        ]
+        expect(names.map(token)).toEqual([
+            '#dfdfa6',
+            '#d5dba8',
+            '#cbd8aa',
+            '#c4d2a9',
+            '#bccba8',
+            '#d4dba9',
+            '#d0daaa',
+            '#e9dfc3',
+            '#d3dfda',
+            '#abc3c3',
+            '#4d5a52',
+            '#909aa3',
+            '#7c8556',
+            '#46636c',
+            '#5f5f4d'
+        ])
+        const ground = names.map((name) => ({ name, value: token(name) }))
+        expect(closePairs(MinColourDifference, seatColours, ground)).toEqual([])
     })
 
     it('keeps every seat colour apart from the coin gold, the timber green and the industrial tan', () => {
@@ -256,11 +291,11 @@ describe('palette', () => {
 
     it('compares the seats with every declared token but the text inks', () => {
         const compared = nonPlayerMarks.map((mark) => mark.name)
-        // Sixty-one colour tokens, less six text inks: wc-ink, wc-ink-soft and the four wc-on-*
-        // (railroad, C&O, development, table). The certificates' engraving inks are marks, not
-        // text inks, so they are compared.
-        expect(colourTokens).toHaveLength(61)
-        expect(compared).toHaveLength(55)
+        // Seventy-four colour tokens, less six text inks: wc-ink, wc-ink-soft and the four wc-on-*
+        // (railroad, C&O, development, table). The certificates' engraving inks and the ground's
+        // name inks are marks, not text inks, so they are compared.
+        expect(colourTokens).toHaveLength(74)
+        expect(compared).toHaveLength(68)
         expect(compared).toEqual(
             expect.arrayContaining([
                 'wc-city',
@@ -269,7 +304,12 @@ describe('palette', () => {
                 'wc-muted',
                 'wc-gold',
                 'wc-coin',
-                'wc-sea-hatch',
+                'wc-sea',
+                'wc-terrain-parchment',
+                'wc-river',
+                'wc-hachure',
+                'wc-water-name',
+                'wc-land-name',
                 'wc-start-edge-co',
                 'wc-engrave-pa',
                 'wc-engrave-bo',

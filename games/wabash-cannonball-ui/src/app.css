@@ -107,9 +107,26 @@
     --wc-start-edge-bo: #163776;
     --wc-start-edge-nyc: #205823;
     --wc-start-edge-co: #b2940d;
-    /* The ground: a hatched sea and a frame. */
-    --wc-sea: #c7d3c4;
-    --wc-sea-hatch: #b3c2b0;
+    /* The ground round the map: the land in terrain colours, Canada in parchment; a flat sea with
+       three water lines off the shore and a dark coast line; rivers; the mountains hachured; water
+       and river names in a blue-grey ink, land names in an olive-grey. The river, the hachure, the
+       water line and the land names' ink are set where they keep ΔE 30 from the teal and brown
+       seats. The map key is edged in the frame's green. */
+    --wc-terrain-tallgrass: #dfdfa6;
+    --wc-terrain-prairie-edge: #d5dba8;
+    --wc-terrain-deciduous: #cbd8aa;
+    --wc-terrain-mixed: #c4d2a9;
+    --wc-terrain-conifer: #bccba8;
+    --wc-terrain-pine: #d4dba9;
+    --wc-terrain-coast-edge: #d0daaa;
+    --wc-terrain-parchment: #e9dfc3;
+    --wc-sea: #d3dfda;
+    --wc-water-line: #abc3c3;
+    --wc-coast: #4d5a52;
+    --wc-river: #909aa3;
+    --wc-hachure: #7c8556;
+    --wc-water-name: #46636c;
+    --wc-land-name: #5f5f4d;
     --wc-frame: #6f7f6a;
     /* Marks: a gold coin per dollar, white value cubes edged dark, timber's payment. */
     --wc-coin: #e2b33c;

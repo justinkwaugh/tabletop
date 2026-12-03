@@ -65,7 +65,8 @@
     }
 </script>
 
-<!-- One surface: every layer is a group of this one SVG. -->
+<!-- One surface: every layer is a group of this one SVG. The ground paints past its view box into
+     the frame's margins, which clip it. -->
 <svg
     class="board"
     width={BOARD_WIDTH}
@@ -92,6 +93,7 @@
 <style>
     .board {
         display: block;
+        overflow: visible;
         user-select: none;
         -webkit-touch-callout: none;
     }

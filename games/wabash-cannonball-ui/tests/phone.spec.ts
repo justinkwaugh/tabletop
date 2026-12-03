@@ -228,6 +228,63 @@ test('the map is drawn as one surface at its displayed size', async ({ page }) =
         .toBe(true)
 })
 
+test('at rest no place name is cut by the map’s frame: each one the frame shows lies wholly inside it, and none touches a hex’s circumcircle', async ({
+    page
+}) => {
+    await openScenario(page, 'Chicago and the wabash auction')
+    await expectMapAtRest(page)
+    const frame = await table(page).locator('.board-frame').boundingBox()
+    if (!frame) throw Error('No frame box')
+    const names = await map(page).evaluate((svg) => {
+        const centres = [...svg.querySelectorAll('.map-layer polygon[data-hex]')].map((hex) => {
+            const points = hex instanceof SVGPolygonElement ? [...hex.points] : []
+            return {
+                x: points.reduce((sum, point) => sum + point.x, 0) / points.length,
+                y: points.reduce((sum, point) => sum + point.y, 0) / points.length
+            }
+        })
+        return [...svg.querySelectorAll('text.place-name')].flatMap((text) => {
+            if (!(text instanceof SVGTextElement)) return []
+            const box = text.getBBox()
+            const screen = text.getBoundingClientRect()
+            const nearest = Math.min(
+                ...centres.map((centre) =>
+                    Math.hypot(
+                        Math.max(box.x - centre.x, 0, centre.x - (box.x + box.width)),
+                        Math.max(box.y - centre.y, 0, centre.y - (box.y + box.height))
+                    )
+                )
+            )
+            return [
+                {
+                    text: text.textContent ?? '',
+                    nearest,
+                    left: screen.left,
+                    right: screen.right,
+                    top: screen.top,
+                    bottom: screen.bottom
+                }
+            ]
+        })
+    })
+    expect(names).toHaveLength(10)
+    const right = frame.x + frame.width
+    const bottom = frame.y + frame.height
+    const shown = names.filter(
+        (name) =>
+            name.right > frame.x && name.left < right && name.bottom > frame.y && name.top < bottom
+    )
+    expect(shown.length).toBeGreaterThan(0)
+    for (const name of shown) {
+        expect(name.left, name.text).toBeGreaterThanOrEqual(frame.x - 0.5)
+        expect(name.right, name.text).toBeLessThanOrEqual(right + 0.5)
+        expect(name.top, name.text).toBeGreaterThanOrEqual(frame.y - 0.5)
+        expect(name.bottom, name.text).toBeLessThanOrEqual(bottom + 0.5)
+    }
+    // A hex's circumcircle has the hex's radius, 30 map units.
+    for (const name of names) expect(name.nearest, name.text).toBeGreaterThan(30)
+})
+
 // Six seats, one with a 16-letter name and one hyphenated, as long as names come.
 const LONG_NAME = 'Danadanadanadana'
 const LONG_SEATS = ['Dana', 'Annabelle-Rhys', LONG_NAME, 'Tovah', 'Imre', 'Bea']
