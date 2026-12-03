@@ -215,8 +215,3 @@ export function boardView(size: BoardSize, flat: boolean, quarterTurns: QuarterT
     }
     return view
 }
-
-export function quarterTurnsOf(quarterTurn: boolean, farSide: boolean): QuarterTurns {
-    if (quarterTurn) return farSide ? 3 : 1
-    return farSide ? 2 : 0
-}

@@ -6,10 +6,8 @@ export const PontePreferences = Type.Object(
         showCoordinates: Type.Boolean(),
         // The board seen straight down rather than from the near side of the table.
         flat: Type.Boolean(),
-        // The board turned a quarter, each player's side to the left and right.
-        quarterTurn: Type.Boolean(),
-        // The board seen from the other player's side.
-        farSide: Type.Boolean()
+        // Quarter turns clockwise seen from above: each side of the table in turn.
+        turns: Type.Integer({ minimum: 0, maximum: 3 })
     },
     { additionalProperties: false }
 )
@@ -20,8 +18,7 @@ export const PontePreferenceDefinition = {
         defaults: {
             showCoordinates: true,
             flat: false,
-            quarterTurn: false,
-            farSide: false
+            turns: 0
         },
         version: 1
     }

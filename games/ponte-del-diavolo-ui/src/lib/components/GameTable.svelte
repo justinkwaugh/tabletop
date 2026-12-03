@@ -134,46 +134,39 @@
                                     <path d="M8 2.5 V13.5 M2.5 8 H13.5" stroke-width="1"></path>
                                 </svg>
                             </OverlayToggle>
+                            <!-- The board turned a quarter either way, as in Tak. -->
                             <OverlayToggle
-                                label="Quarter turn"
-                                pressed={gameSession.quarterTurn}
-                                onToggle={() => gameSession.toggleQuarterTurn()}
+                                label="Turn anticlockwise"
+                                onToggle={() => gameSession.turnBoard(-1)}
                             >
-                                <!-- A quarter turn round to the right. -->
+                                <!-- The board's square, an arrow running round its corner to the
+                                     left. -->
                                 <svg
-                                    viewBox="0 0 16 16"
                                     width="16"
                                     height="16"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="1.4"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
+                                    viewBox="-8 -8 16 16"
                                     aria-hidden="true"
                                 >
-                                    <path d="M12.8 8 A4.8 4.8 0 1 1 8 3.2 L10.6 3.2"></path>
-                                    <path d="M8.8 1.2 L10.8 3.2 L8.8 5.2"></path>
+                                    <path
+                                        d="M 5.33 -2 V -3.33 A 1.33 1.33 0 0 0 4 -4.67 H 0 M 2 -6.67 L 0 -4.67 L 2 -2.67 M 5.33 0.67 V 4 A 1.33 1.33 0 0 1 4 5.33 H -4 A 1.33 1.33 0 0 1 -5.33 4 V -3.33 A 1.33 1.33 0 0 1 -4 -4.67 H -2.67"
+                                        class="line"
+                                    ></path>
                                 </svg>
                             </OverlayToggle>
                             <OverlayToggle
-                                label="Far side"
-                                pressed={gameSession.farSide}
-                                onToggle={() => gameSession.toggleFarSide()}
+                                label="Turn clockwise"
+                                onToggle={() => gameSession.turnBoard(1)}
                             >
-                                <!-- Half a turn round. -->
                                 <svg
-                                    viewBox="0 0 16 16"
                                     width="16"
                                     height="16"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="1.4"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
+                                    viewBox="-8 -8 16 16"
                                     aria-hidden="true"
                                 >
-                                    <path d="M3 9.5 A5 5 0 0 1 13 9.5"></path>
-                                    <path d="M11 7.6 L13 9.6 L15 7.6"></path>
+                                    <path
+                                        d="M -5.33 -2 V -3.33 A 1.33 1.33 0 0 1 -4 -4.67 H 0 M -2 -6.67 L 0 -4.67 L -2 -2.67 M -5.33 0.67 V 4 A 1.33 1.33 0 0 0 -4 5.33 H 4 A 1.33 1.33 0 0 0 5.33 4 V -3.33 A 1.33 1.33 0 0 0 4 -4.67 H 2.67"
+                                        class="line"
+                                    ></path>
                                 </svg>
                             </OverlayToggle>
                         </div>

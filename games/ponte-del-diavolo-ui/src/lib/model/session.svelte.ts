@@ -17,7 +17,7 @@ import {
     type PontePreferences,
     type TileColor
 } from '@tabletop/ponte-del-diavolo'
-import { boardView, quarterTurnsOf, type BoardView } from '$lib/board/view.js'
+import { boardView, type BoardView, type QuarterTurns } from '$lib/board/view.js'
 import { PonteStageOrder, setPonteSelection, type PonteSelection } from './stagedSelection.js'
 import { historyEntries } from '$lib/history/historyEntries.js'
 
@@ -62,16 +62,10 @@ export class PonteGameSession extends GameSession<PonteGameState, HydratedPonteG
 
     showCoordinates: boolean = $derived(this.preferences.values.showCoordinates)
     flat: boolean = $derived(this.preferences.values.flat)
-    quarterTurn: boolean = $derived(this.preferences.values.quarterTurn)
-    farSide: boolean = $derived(this.preferences.values.farSide)
+    // Quarter turns clockwise seen from above.
+    turns: QuarterTurns = $derived(this.preferences.values.turns as QuarterTurns)
 
-    view: BoardView = $derived(
-        boardView(
-            this.gameState.board.size,
-            this.flat,
-            quarterTurnsOf(this.quarterTurn, this.farSide)
-        )
-    )
+    view: BoardView = $derived(boardView(this.gameState.board.size, this.flat, this.turns))
 
     toggleCoordinates() {
         this.preferences.set({ showCoordinates: !this.showCoordinates })
@@ -83,14 +77,10 @@ export class PonteGameSession extends GameSession<PonteGameState, HydratedPonteG
         this.preferences.set({ flat: !this.flat })
     }
 
-    toggleQuarterTurn() {
+    // Turns the board a quarter clockwise (1) or anticlockwise (-1).
+    turnBoard(by: 1 | -1) {
         this.moveInterrupter?.interrupt()
-        this.preferences.set({ quarterTurn: !this.quarterTurn })
-    }
-
-    toggleFarSide() {
-        this.moveInterrupter?.interrupt()
-        this.preferences.set({ farSide: !this.farSide })
+        this.preferences.set({ turns: (this.turns + by + 4) % 4 })
     }
 
     canPlace = $derived(this.canAct(ActionType.PlaceTile))
