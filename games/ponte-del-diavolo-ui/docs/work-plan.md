@@ -101,11 +101,15 @@ They should read as arching stone.
 
 - Prompts: done — every prompt fits one row down to 320 wide with its Swap or Pass button. The
   waiting line is brief and names sides by colour chip, as the shown state colours them: "Red
-  placed E10 F10", "White bridged E10–F8", " · Red passed", "Red swapped to white"; islands
-  and points are left to the cards and the history panel, which keeps names. Prompts, legend
+  placed E10 F10", "White bridged E10–F8", " · Red passed", "Red swapped to white". A turn
+  that makes an island ends with the cards' island drawing (each tile traced in a fine dark line, user pick D) (two for two; screen readers hear
+  ", an island"), except where a forced pass shares the line, which would wrap; points are left to the cards and the history
+  panel, which keeps names. Prompts, legend
   and option text say white and red too.
-- Player cards: points, islands and bridges, possibly with small piece drawings; the active and
-  winning states.
+- Player cards: done — one row under the name band: points large with their caption, then at
+  the right an island (four of the side's tiles) and an arch, each with its count and no
+  caption, the two tallies held 22px apart. Active card ringed orange, PLAYING / WINNER in the
+  band.
 - History: icons and wording, a turn's two tiles grouped, and forced passes.
 - The end panel's tiebreak wording.
 - Phone: the board is limited by width at 390, with room left below; the toggle row; the zoom

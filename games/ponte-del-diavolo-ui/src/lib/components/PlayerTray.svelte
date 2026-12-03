@@ -1,6 +1,8 @@
 <script lang="ts">
     import type { HydratedPontePlayerState } from '@tabletop/ponte-del-diavolo'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { LOOK_URLS } from '$lib/board/lookUrls.js'
+    import IslandIcon from './IslandIcon.svelte'
 
     let { playerState }: { playerState: HydratedPontePlayerState } = $props()
 
@@ -13,6 +15,9 @@
     )
     const color = $derived(session.colorOf(playerState.playerId))
     const standing = $derived(session.gameState.standing(playerState.playerId))
+
+    // A bridge drawn as a straight arch.
+    const BRIDGE_LOOK = LOOK_URLS['bridge-p2p0-tilt0']
 </script>
 
 <div class="tray" class:active={isActive}>
@@ -25,12 +30,18 @@
         </span>
     </div>
     <div class="body">
-        <span class="count">{standing.points}</span>
+        <span class="points">{standing.points}</span>
         <span class="caption">points</span>
-        <span class="count">{standing.islands}</span>
-        <span class="caption">islands</span>
-        <span class="count">{standing.bridges}</span>
-        <span class="caption">bridges</span>
+        <span class="tally ms-auto" title="islands">
+            <IslandIcon {color} />
+            <span class="count">{standing.islands}</span>
+            <span class="sr-only">islands</span>
+        </span>
+        <span class="tally" title="bridges">
+            <img class="arch" src={BRIDGE_LOOK} alt="" aria-hidden="true" />
+            <span class="count">{standing.bridges}</span>
+            <span class="sr-only">bridges</span>
+        </span>
     </div>
 </div>
 
@@ -53,23 +64,44 @@
 
     .body {
         display: flex;
-        align-items: baseline;
+        align-items: center;
         gap: 4px;
         padding: 6px 12px;
     }
 
+    .points {
+        font-size: 24px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+    }
+
+    .caption {
+        font-size: 13px;
+        letter-spacing: 0.04em;
+        color: var(--ponte-ink-quiet);
+    }
+
+    /* A tally: the piece, then its count; the two tallies held well apart. */
+    .tally {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .tally + .tally {
+        margin-left: 22px;
+    }
+
     .count {
         min-width: 1.4ch;
-        text-align: right;
         font-size: 18px;
         font-weight: 700;
         font-variant-numeric: tabular-nums;
     }
 
-    .caption {
-        margin-right: 10px;
-        font-size: 13px;
-        letter-spacing: 0.04em;
-        color: var(--ponte-ink-quiet);
+    .arch {
+        width: 30px;
+        flex: none;
     }
 </style>
