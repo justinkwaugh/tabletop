@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import {
     actionArea,
     chooseDecision,
+    expectHeldBy,
     expectNoSidewaysScroll,
     failOnPageErrors,
     openChicagoTurn,
@@ -113,6 +114,54 @@ test('the track panels read short labels with full names, the cube count as Deve
     await expect(table(page).locator('.game-column')).not.toContainText(/Dividends\s*\d/)
 })
 
+// The board frame at 1880 × 900 on a Decision turn with the railroad cards in a row under the map.
+const FRAME_HEIGHT_WITH_CARDS_UNDER = 531
+
+test.describe('at 1880 × 900', () => {
+    test.use({ viewport: { width: 1880, height: 900 } })
+
+    test('the five railroad cards stack in the end column under a Railroads heading, each holding a Held by row that matches its holders, and the frame grows into the room under the map', async ({
+        page
+    }) => {
+        await openChicagoTurn(page)
+        const end = table(page).locator('.end-column')
+        const heading = end.getByRole('heading', { name: 'Railroads' })
+        await expect(heading).toBeVisible()
+        const cards = end.getByRole('region', { name: 'Railroads' }).locator('[data-railroad]')
+        await expect(cards).toHaveCount(RAILROAD_ORDER.length)
+        expect(await cards.evaluateAll((all) => all.map((card) => card.dataset.railroad))).toEqual(
+            RAILROAD_ORDER
+        )
+        const title = await boxOf(heading)
+        const boxes = await Promise.all(RAILROAD_ORDER.map((_, index) => boxOf(cards.nth(index))))
+        for (const [index, box] of boxes.entries()) {
+            expect(Math.abs(box.x - boxes[0].x)).toBeLessThan(1)
+            expect(box.y).toBeGreaterThan(index > 0 ? boxes[index - 1].bottom : title.bottom)
+        }
+        await expectHeldBy(page, cards)
+
+        // The heading reads like the turn line: cream Playfair, letterspaced capitals.
+        const style = (target: Locator) =>
+            target.evaluate((element) => {
+                const computed = getComputedStyle(element)
+                return [
+                    computed.color,
+                    computed.fontFamily,
+                    computed.fontSize,
+                    computed.letterSpacing,
+                    computed.textTransform
+                ]
+            })
+        expect(await style(heading)).toEqual(await style(table(page).locator('.header')))
+
+        // No cards under the map, and the frame takes their room.
+        await expect(table(page).locator('.game-column [data-railroad]')).toHaveCount(0)
+        const frame = await boxOf(table(page).locator('.board-frame'))
+        expect(frame.height).toBeGreaterThan(FRAME_HEIGHT_WITH_CARDS_UNDER + 60)
+        await expectNoSidewaysScroll(page)
+    })
+})
+
 // From 640 px, where the sidebar first sits beside the game column, the panels stay inside the
 // frame and nothing scrolls sideways.
 for (const viewport of [
@@ -136,15 +185,14 @@ for (const viewport of [
     })
 }
 
-test('a railroad card reads its Treasury, Income and Dividend, its shares left and its track, with no owners', async ({
+test('below the pane’s width a railroad card under the map reads its Treasury, Income and Dividend, its shares left and its track, with no Held by row', async ({
     page
 }) => {
     await openChicagoTurn(page)
     const ledgers = await session(page, (s) =>
         s.gameState.railroads.map((railroad) => ({
             id: railroad.id,
-            treasury: railroad.treasury,
-            owners: railroad.owners.length
+            treasury: railroad.treasury
         }))
     )
     for (const ledger of ledgers) {
@@ -156,7 +204,7 @@ test('a railroad card reads its Treasury, Income and Dividend, its shares left a
         await expect(card).toContainText(/Track\s*\d+/)
         await expect(card.locator('.mini')).toHaveCount(1)
     }
-    await expect(railroadCards(page).locator('.owner')).toHaveCount(0)
+    await expect(railroadCards(page).locator('.holders')).toHaveCount(0)
 })
 
 // The cards that carry each edge, read from the row under the map.

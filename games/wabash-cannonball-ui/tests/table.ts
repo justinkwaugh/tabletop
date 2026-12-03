@@ -215,20 +215,22 @@ export function picksInFrame(page: Page): Promise<string[]> {
 }
 
 // Waits until a finger could tap the target where it is: enabled, wholly on screen, the game
-// column scrolled to its rest at the end of the sideways scroller, and the target the element
-// found at its centre. Just after a press the page can find nothing but the document there for a
-// frame or two; a tap then makes Playwright retry with a forced scroll that pushes the scroller
-// off the game column, which no finger does.
+// column scrolled to its rest between the two side panes (wholly inside the sideways scroller),
+// and the target the element found at its centre. Just after a press the page can find nothing
+// but the document there for a frame or two; a tap then makes Playwright retry with a forced
+// scroll that pushes the scroller off the game column, which no finger does.
 async function expectTappable(target: Locator) {
     await expect(target).toBeEnabled()
     await expect(target).toBeInViewport({ ratio: 1 })
     await expect
         .poll(() =>
             target.evaluate((element) => {
-                const scroller = element.closest('.table-scroller')
+                const scroller = element.closest('.table-scroller')?.getBoundingClientRect()
+                const column = element.closest('.game-column')?.getBoundingClientRect()
                 const atColumn =
                     !scroller ||
-                    scroller.scrollWidth - scroller.clientWidth - scroller.scrollLeft < 1
+                    !column ||
+                    (column.left >= scroller.left - 0.5 && column.right <= scroller.right + 0.5)
                 const box = element.getBoundingClientRect()
                 const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
                 return atColumn && hit !== null && element.contains(hit)
@@ -279,9 +281,15 @@ export async function playOpeningsByHand(page: Page) {
     throw Error('The opening auctions did not finish')
 }
 
-// Nothing in the title's DOM, including titles and labels, reads as rules or a formula.
+// Nothing in the title's DOM, including titles and labels, reads as rules or a formula. A share
+// count in a railroad's Held by row ("×2") is a count, not a formula, and is read past alone.
 export async function expectNoRulesText(page: Page) {
-    const found = await table(page).evaluate((root) => {
+    const found = await table(page).evaluate((shown) => {
+        const root = shown.cloneNode(true)
+        if (!(root instanceof Element)) return ['the table is not an element']
+        for (const count of root.querySelectorAll('.holders .holder .count')) {
+            if (/^×\d+$/.test(count.textContent ?? '')) count.remove()
+        }
         const banned = [/÷/, /×/, /rounded/i, /\brules?\b/i, /how to/i]
         const texts = [
             root.textContent ?? '',
@@ -417,4 +425,54 @@ export async function expectChatReadable(page: Page) {
 
     await composer.fill('Next stop Chicago')
     await expectReadable(composer)
+}
+
+// Each railroad card's Held by row against the state: per holder, in the order each first bought
+// a share, a token with the seat's initial on the seat's colour, the name and "×n"; no row for a
+// railroad nobody holds.
+export async function expectHeldBy(page: Page, cards: Locator) {
+    const railroads = await session(page, (s) =>
+        s.gameState.railroads.map((railroad) => {
+            const shares = new Map<string, number>()
+            for (const owner of railroad.owners) shares.set(owner, (shares.get(owner) ?? 0) + 1)
+            return {
+                id: railroad.id,
+                holders: [...shares].map(([playerId, count]) => ({
+                    initial: s.playerInitial(playerId),
+                    colour: s.colors.getPlayerBgColorValue(playerId),
+                    text: `${s.getPlayerName(playerId)} ×${count}`
+                }))
+            }
+        })
+    )
+    expect(railroads.some((railroad) => railroad.holders.length > 1)).toBe(true)
+    for (const railroad of railroads) {
+        const row = cards.and(page.locator(`[data-railroad="${railroad.id}"]`)).locator('.holders')
+        if (railroad.holders.length === 0) {
+            await expect(row).toHaveCount(0)
+            continue
+        }
+        await expect(row.locator('.label')).toHaveText('Held by')
+        const read = await row.locator('.holder').evaluateAll((chips) =>
+            chips.map((chip) => ({
+                initial: chip.querySelector('.token')?.textContent?.trim() ?? '',
+                text: `${chip.querySelector('.who')?.textContent?.trim()} ${chip.querySelector('.count')?.textContent?.trim()}`
+            }))
+        )
+        expect(read).toEqual(railroad.holders.map(({ initial, text }) => ({ initial, text })))
+        // Each token is drawn in the colour the session gives its seat.
+        const colours = await row.locator('.holder .token').evaluateAll(
+            (tokens, declared) =>
+                tokens.map((token, index) => {
+                    const probe = document.createElement('span')
+                    probe.style.backgroundColor = declared[index] ?? ''
+                    token.append(probe)
+                    const want = getComputedStyle(probe).backgroundColor
+                    probe.remove()
+                    return getComputedStyle(token).backgroundColor === want
+                }),
+            railroad.holders.map((holder) => holder.colour)
+        )
+        expect(colours).toEqual(railroad.holders.map(() => true))
+    }
 }

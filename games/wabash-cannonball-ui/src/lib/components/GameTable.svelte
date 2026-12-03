@@ -23,7 +23,7 @@
     import TracksStrip from './TracksStrip.svelte'
     import WaveBorder from './WaveBorder.svelte'
     import { FontFaces } from '$lib/fonts/fonts.js'
-    import { wideTable } from '$lib/utils/tableLayout.svelte.js'
+    import { railroadsPane, wideTable } from '$lib/utils/tableLayout.svelte.js'
     import { BOARD_WIDTH } from '$lib/utils/boardGeometry.js'
     import {
         BOARD_VIEW,
@@ -147,7 +147,9 @@
 {/each}
 
 <div class="wabash-table" data-testid="wabash-table">
-    <DefaultTableLayout>
+    <!-- The railroads' own pane, where there is one, peeks in beside the game column like the
+         sidebar; on a phone each peeks 5 vw, so the game column keeps 90 vw. -->
+    <DefaultTableLayout showEndSidebar={railroadsPane.current} phoneColumns={{ sidePeekVw: 5 }}>
         {#snippet mobileControlsContent()}
             <HistoryControls
                 enabledColor="text-[var(--wc-on-table)]"
@@ -188,6 +190,9 @@
                 {/snippet}
             </DefaultTabs>
         {/snippet}
+        {#snippet endContent()}
+            <RailroadsPanel pane />
+        {/snippet}
         {#snippet gameContent()}
             <div class="table-column">
                 <div class="shrink-0">
@@ -224,13 +229,15 @@
                             {/if}
                         </div>
                     </div>
-                    <div class="under">
-                        {#if wideTable.current}
-                            <RailroadsPanel />
-                        {:else}
+                    {#if !wideTable.current}
+                        <div class="under">
                             <TracksStrip layout="phone" />
-                        {/if}
-                    </div>
+                        </div>
+                    {:else if !railroadsPane.current}
+                        <div class="under">
+                            <RailroadsPanel />
+                        </div>
+                    {/if}
                 </div>
             </div>
         {/snippet}

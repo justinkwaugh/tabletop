@@ -5,8 +5,9 @@
     import { ledgerView } from '$lib/utils/ledgers.js'
     import { RAILROAD_STYLE } from '$lib/utils/railroadStyle.js'
 
-    // A railroad's figures; the Players list shows who holds its shares.
-    let { railroadId }: { railroadId: RailroadId } = $props()
+    // A railroad's figures, and in the railroads' own pane who holds its shares. In the row under
+    // the map a Held by row would take the map's height; the Players list shows the holdings.
+    let { railroadId, holders = false }: { railroadId: RailroadId; holders?: boolean } = $props()
 
     const gameSession = getGameSession()
 
@@ -44,6 +45,24 @@
         </div>
     {:else}
         <div class="row muted">Not open</div>
+    {/if}
+    {#if holders && ledger.holders.length > 0}
+        <div class="holders">
+            <span class="label">Held by</span>
+            {#each ledger.holders as holder (holder.playerId)}
+                <span class="holder">
+                    <span
+                        class="token"
+                        aria-hidden="true"
+                        style:background={gameSession.colors.getPlayerBgColorValue(holder.playerId)}
+                        style:color={gameSession.colors.getPlayerTextColorValue(holder.playerId)}
+                        >{gameSession.playerInitial(holder.playerId)}</span
+                    >
+                    <span class="who">{gameSession.getPlayerName(holder.playerId)}</span>
+                    <span class="count">×{holder.shares}</span>
+                </span>
+            {/each}
+        </div>
     {/if}
 </div>
 
@@ -127,5 +146,55 @@
         height: 9px;
         border: 1px solid var(--wc-ink);
         border-radius: 1.5px;
+    }
+
+    /* Who holds the shares: a chip per holder, the seat's token, the name and the count. */
+    .holders {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 6px;
+        align-items: center;
+        padding: 4px 8px 6px;
+        border-top: 1px solid var(--wc-line);
+        color: var(--wc-ink);
+    }
+
+    .label {
+        color: var(--wc-muted);
+    }
+
+    .holder {
+        display: inline-flex;
+        gap: 3px;
+        align-items: center;
+        min-width: 0;
+        max-width: 100%;
+        padding: 1px 7px 1px 1px;
+        border-radius: 999px;
+        background: var(--wc-pill);
+        font-weight: 700;
+    }
+
+    .holder .token {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        font-family: var(--wc-font-display);
+        font-size: 11px;
+    }
+
+    .who {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .count {
+        flex: none;
+        font-family: var(--wc-font-display);
     }
 </style>

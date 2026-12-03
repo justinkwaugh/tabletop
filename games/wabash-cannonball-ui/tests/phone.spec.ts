@@ -4,6 +4,7 @@ import {
     createGame,
     decisionButton,
     expectChatReadable,
+    expectHeldBy,
     expectMapAtRest,
     expectMapStill,
     expectNoSidewaysScroll,
@@ -231,7 +232,7 @@ test('long seat names stay on one line inside their auction chips at 390 px', as
 
 // The Development turn of the Chicago scenario: the tracks block sits under the map, at most
 // 80 px tall in three rows (Cap, Dev, Exp; Detroit and Wheeling; Pittsburgh and the cube count),
-// and the railroad cards sit in the Players tab in two columns.
+// with no railroad card in the game column.
 async function expectTracksUnderMap(page: Page) {
     await openChicagoTurn(page)
     await chooseDecision(page, 'Development')
@@ -263,15 +264,47 @@ async function expectTracksUnderMap(page: Page) {
     ])
     await expect(tracks(page)).toContainText(/\d+\s*Development Cubes/)
     await expect(table(page).locator('.game-column')).not.toContainText(/Dividends\s*\d/)
-    const cards = table(page).locator('.side-column [data-railroad]')
-    await expect(cards).toHaveCount(5)
     await expect(table(page).locator('.game-column [data-railroad]')).toHaveCount(0)
+    await expectNoSidewaysScroll(page)
+}
+
+// The game column's width at the base, with the sidebar alone beside it: 90 vw.
+const BASE_GAME_COLUMN_VW = 0.9
+
+// The railroads sit in the pane at the end of the row, a swipe from the game column: the five
+// cards stacked under a Railroads heading, each with its Held by row; the Players tab lists none,
+// and the game column keeps its width.
+async function expectRailroadsPane(page: Page) {
+    await openChicagoTurn(page)
+    const scroller = table(page).locator('.table-scroller')
+    const column = await table(page).locator('.game-column').boundingBox()
+    const viewport = page.viewportSize()
+    if (!column || !viewport) throw Error('No game column or viewport')
+    expect(Math.abs(column.width - viewport.width * BASE_GAME_COLUMN_VW)).toBeLessThanOrEqual(2)
+    expect(column.x).toBeGreaterThanOrEqual(0)
+    expect(column.x + column.width).toBeLessThanOrEqual(viewport.width)
+
+    const pane = table(page).locator('.end-column')
+    const cards = pane.getByRole('region', { name: 'Railroads' }).locator('[data-railroad]')
+    await expect(cards).toHaveCount(5)
+    await expect(cards.first()).not.toBeInViewport({ ratio: 0.5 })
+    // A swipe to the end of the row.
+    await scroller.evaluate((element) =>
+        element.scrollTo({ left: element.scrollWidth, behavior: 'instant' })
+    )
+    await expect(pane.getByRole('heading', { name: 'Railroads' })).toBeInViewport()
+    await expect(cards.first()).toBeInViewport({ ratio: 1 })
     const lefts = await cards.evaluateAll((all) =>
         all.map((card) => Math.round(card.getBoundingClientRect().left))
     )
-    expect(new Set(lefts).size).toBe(2)
-    await expect(cards.locator('.owner')).toHaveCount(0)
-    await expectNoSidewaysScroll(page)
+    expect(new Set(lefts).size).toBe(1)
+    await expectHeldBy(page, cards)
+
+    // The Players tab holds the tickets and nothing else.
+    await scroller.evaluate((element) => element.scrollTo({ left: 0, behavior: 'instant' }))
+    await table(page).getByRole('tab', { name: 'Players' }).click()
+    await expect(table(page).locator('.side-column [data-player]').first()).toBeVisible()
+    await expect(table(page).locator('.side-column [data-railroad]')).toHaveCount(0)
 }
 
 // After the zoom: hexes at least 37 px wide on screen, and the group of picks nearest the frame's
@@ -436,10 +469,16 @@ test('a table opened mid-expansion at 390 × 844 zooms to the picks, and End exp
     await expectMapAtRest(page)
 })
 
-test('the tracks block sits under the map at 390 px, at most 80 px tall, and the cards in the Players tab in two columns', async ({
+test('the tracks block sits under the map at 390 px, at most 80 px tall, with no railroad card in the game column', async ({
     page
 }) => {
     await expectTracksUnderMap(page)
+})
+
+test('at 390 px the railroads stack in the pane a swipe to the end, each with its Held by row; the Players tab lists none, and the game column stays 90 vw', async ({
+    page
+}) => {
+    await expectRailroadsPane(page)
 })
 
 // The Decisions stack in three rows under the band: each button the same width at the left, its
@@ -500,10 +539,16 @@ test.describe('on a 375 px phone', () => {
         await expectSeatNamesInside(page)
     })
 
-    test('the tracks block sits under the map, at most 80 px tall, and the cards in the Players tab in two columns', async ({
+    test('the tracks block sits under the map, at most 80 px tall, with no railroad card in the game column', async ({
         page
     }) => {
         await expectTracksUnderMap(page)
+    })
+
+    test('the railroads stack in the pane a swipe to the end; the Players tab lists none, and the game column stays 90 vw', async ({
+        page
+    }) => {
+        await expectRailroadsPane(page)
     })
 
     test('the panel and the map both show, with nothing scrolling sideways', async ({ page }) => {

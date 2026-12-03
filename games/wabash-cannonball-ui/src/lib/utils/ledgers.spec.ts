@@ -4,7 +4,7 @@ import { act, edited, hydrated, openedTable, seatId } from '$lib/testing/session
 import { ledgerView } from './ledgers.js'
 
 describe('railroad ledgers', () => {
-    it('shows an open railroad’s treasury, income, dividend per share, shares unsold and cubes left', () => {
+    it('shows an open railroad’s treasury, income, dividend per share, shares unsold, cubes left and holders', () => {
         const state = hydrated(openedTable())
         expect(ledgerView(state, RailroadId.NYC)).toEqual({
             open: true,
@@ -12,7 +12,8 @@ describe('railroad ledgers', () => {
             income: 8,
             dividend: 8,
             unsold: 4,
-            cubesLeft: 23
+            cubesLeft: 23,
+            holders: [{ playerId: seatId('Tovah'), shares: 1 }]
         })
     })
 
@@ -38,6 +39,16 @@ describe('railroad ledgers', () => {
         })
     })
 
+    it('lists who holds a railroad’s shares and how many, in the order each first bought one', () => {
+        const table = edited(openedTable(), (state) => {
+            state.railroad(RailroadId.BO).owners.push(seatId('Ann'), seatId('Rhys'), seatId('Ann'))
+        })
+        expect(ledgerView(hydrated(table), RailroadId.BO).holders).toEqual([
+            { playerId: seatId('Rhys'), shares: 2 },
+            { playerId: seatId('Ann'), shares: 2 }
+        ])
+    })
+
     it('shows the Wabash as not open until it opens', () => {
         const state = hydrated(openedTable())
         expect(ledgerView(state, RailroadId.Wabash)).toEqual({
@@ -46,7 +57,8 @@ describe('railroad ledgers', () => {
             income: 0,
             dividend: undefined,
             unsold: 2,
-            cubesLeft: 10
+            cubesLeft: 10,
+            holders: []
         })
     })
 })
