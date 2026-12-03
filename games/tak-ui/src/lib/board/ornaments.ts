@@ -3,11 +3,14 @@
 // where a stone would land. Each is one shape to fill.
 const f = (n: number) => n.toFixed(2)
 
+// How wide a fitting's bar is.
+export const BAR_WIDTH = 4.2
+
 // One corner's piece for the corner at (h, h): a bar of even width, its arms running back along
 // the two sides. `p` writes a point mirrored into the corner being drawn.
 function corner(h: number, p: (x: number, y: number) => string): string {
     const arm = 21
-    const w = 4.2
+    const w = BAR_WIDTH
     return `M ${p(h - arm, h)} L ${p(h, h)} L ${p(h, h - arm)} L ${p(h - w, h - arm)} L ${p(h - w, h - w)} L ${p(h - arm, h - w)} Z`
 }
 

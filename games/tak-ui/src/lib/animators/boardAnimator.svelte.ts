@@ -71,8 +71,9 @@ const THUMP = { bounce: 5, jolt: 1.6, joltTime: 0.12 }
 const QUICK = 0.18
 const QUICK_ARC = 16
 const MARK_FADE = 0.15
-// A winning road's outline grows along it over `draw`.
-const ROAD = { draw: 0.55 }
+// A winning road's outline grows along it over `draw` from when the last piece touches down,
+// slowing as it reaches the far edge.
+const ROAD = { draw: 0.6 }
 const DRAW_WAIT = 0.01
 
 type Timeline = gsap.core.Timeline
@@ -623,7 +624,7 @@ export class BoardAnimator implements MoveInterrupter {
                 {
                     t: 1,
                     duration: quick ? QUICK : ROAD.draw,
-                    ease: quick ? 'none' : 'sine.inOut',
+                    ease: quick ? 'none' : 'sine.out',
                     onUpdate: show
                 },
                 quick ? 0 : Math.max(0, ...landings.values())

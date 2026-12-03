@@ -39,7 +39,7 @@
     import { pieceTop, stackHeight } from '$lib/board/stackLayout.js'
     import { roadOutline } from '$lib/board/roadOutline.js'
     import { squeezeClip } from '$lib/board/footprint.js'
-    import { cornerOrnament, landingOrnament } from '$lib/board/ornaments.js'
+    import { BAR_WIDTH, cornerOrnament, landingOrnament } from '$lib/board/ornaments.js'
     import {
         layPieces,
         STACK_CAP,
@@ -289,8 +289,6 @@
         const [winner] = state.winningPlayerIds
         return winner === undefined ? undefined : state.board.roadOf(state.colorOf(winner))
     })
-    // The road as one shape: a fill and an outline that grow from the edge it starts on.
-    const roadShape = $derived(road && roadOutline(view, road, 6))
 
     // A space's outline on the board's plane, inset from its cell.
     function cellOutline(coords: OffsetCoordinates, inset: number): string {
@@ -307,8 +305,19 @@
     // Choice marks inlaid in brass: a bar at each corner of a space you may tap, and a diamond on
     // the surface a dropped piece would land on.
     const MARK_INSET = 11
+    // A fitting's layers, each shifted as the `fitting` snippet shifts its own.
+    const ROAD_RELIEF = [
+        { kind: 'cast', dx: 1.8, dy: 2.8 },
+        { kind: 'shade', dx: 0.9, dy: 1.3 },
+        { kind: 'light', dx: -0.9, dy: -1.3 },
+        { kind: 'face', dx: 0, dy: 0 }
+    ]
     const cornerShape = $derived(cornerOrnament(CELL / 2 - MARK_INSET, view.angle))
     const landingShape = $derived(landingOrnament(11, view.angle))
+
+    // The road as one shape: a fill and an outline that grow from the edge it starts on, the
+    // outline a brass bar like the choice marks', its outer edge where theirs is.
+    const roadShape = $derived(road && roadOutline(view, road, MARK_INSET + BAR_WIDTH / 2))
 
     // The tap area for a space: its cell on the board and up to the top of what stands on it, the
     // outline round the cell and the cell raised to that height.
@@ -467,9 +476,10 @@
         <!-- The winning road, traced round its spaces once the game is won by one. -->
         {#if roadShape}
             {@const { sides, middle, width } = roadShape}
+            {@const plane = `matrix(1 0 0 ${-view.tilt} 0 0)`}
             <g class="road">
                 <!-- Stroked on the board's plane, so it narrows with the tilt as the spaces do. -->
-                <g transform="matrix(1 0 0 {-view.tilt} 0 0)">
+                <g transform={plane}>
                     <path
                         d={middle.d}
                         class="fill"
@@ -477,11 +487,18 @@
                         {@attach animator.roadSide(middle.length)}
                     ></path>
                 </g>
-                {#each sides as side, index (index)}
-                    <path d={side.d} class="under" {@attach animator.roadSide(side.length)}></path>
-                {/each}
-                {#each sides as side, index (index)}
-                    <path d={side.d} class="over" {@attach animator.roadSide(side.length)}></path>
+                <!-- A brass bar in relief, as the choice marks' fittings are. -->
+                {#each ROAD_RELIEF as layer (layer.kind)}
+                    <g transform="translate({layer.dx} {layer.dy * view.tilt}) {plane}">
+                        {#each sides as side, index (index)}
+                            <path
+                                d={side.d}
+                                class="fitting-{layer.kind}"
+                                stroke-width={BAR_WIDTH}
+                                {@attach animator.roadSide(side.length)}
+                            ></path>
+                        {/each}
+                    </g>
                 {/each}
             </g>
         {/if}
@@ -677,25 +694,29 @@
 
     .road path {
         fill: none;
-        stroke-linejoin: round;
-        stroke-linecap: round;
-    }
-
-    .road .fill {
-        stroke: var(--tak-road);
-        stroke-opacity: 0.55;
         stroke-linecap: square;
         stroke-linejoin: miter;
     }
 
-    .road .under {
-        stroke: rgb(0 0 0 / 0.75);
-        stroke-width: 6;
+    .road .fill {
+        stroke: var(--tak-road);
+        stroke-opacity: 0.75;
     }
 
-    .road .over {
-        stroke: var(--tak-road);
-        stroke-width: 3.4;
+    .road .fitting-cast {
+        stroke: rgb(20 8 0 / 0.45);
+    }
+
+    .road .fitting-shade {
+        stroke: #5a3608;
+    }
+
+    .road .fitting-light {
+        stroke: #fff1bd;
+    }
+
+    .road .fitting-face {
+        stroke: #e3b24c;
     }
 
     .road {
