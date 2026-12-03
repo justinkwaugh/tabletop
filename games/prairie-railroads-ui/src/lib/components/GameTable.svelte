@@ -16,6 +16,7 @@
     } from '@tabletop/prairie-railroads'
     import ActionPanel from '$lib/components/ActionPanel.svelte'
     import Board from '$lib/components/Board.svelte'
+    import BoardLookButton from '$lib/components/BoardLookButton.svelte'
     import Header from '$lib/components/Header.svelte'
     import History from '$lib/components/History.svelte'
     import PlayersPanel from '$lib/components/PlayersPanel.svelte'
@@ -157,6 +158,9 @@
                     >
                         <Board />
                         {#snippet toolbar()}
+                            <!-- The board-look button stands beside the zoom bar, which the wrapper
+                                 draws in its corner; here it is in full screen's dialog too. -->
+                            <BoardLookButton {expanded} />
                             <!-- Full screen is a modal dialog, so the turn controls come inside it. -->
                             <div {@attach watchExpansion}>
                                 {#if expanded}

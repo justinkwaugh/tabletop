@@ -2,13 +2,26 @@ import { expect, test, type Page } from '@playwright/test'
 import { BOARD_LOOKS, PRAIRIE_MAP } from '@tabletop/prairie-railroads'
 import { boardLayout } from '../src/lib/utils/boardLayout.js'
 import { ground } from '../src/lib/utils/ground.js'
-import { chooseBoardLook, failOnPageErrors, map, openScenario, settle } from './table.js'
+import {
+    actionArea,
+    boardLookButton,
+    chooseBoardLook,
+    failOnPageErrors,
+    holdNextSave,
+    map,
+    openScenario,
+    releaseSave,
+    session,
+    settle,
+    table
+} from './table.js'
 
 // Contract, Map: the player's board look. The atlas draws Kansas washed among its neighbours, with
 // rivers, hills and their names; classic draws the ground as it was before the atlas: a hatched
 // surround and flat land under a faint grid. Both stand in the same frame and margin, so the
-// drawing, every place, target and hit area are the same in both. At 1280 px and on a 390 px
-// phone with touch (the Playwright projects).
+// drawing, every place, target and hit area are the same in both. A button beside the map's zoom
+// and full-screen buttons switches the look at once and saves it to the player's preferences. At
+// 1280 px and on a 390 px phone with touch (the Playwright projects).
 
 failOnPageErrors()
 
@@ -202,3 +215,152 @@ for (const scenario of ['Build targets', 'Growth fallback']) {
         }
     })
 }
+
+function groundLayer(page: Page) {
+    return map(page).locator('g.ground')
+}
+
+// Presses the button as the device would: a tap on a touch screen, a click otherwise.
+async function pressBoardLook(page: Page) {
+    if (test.info().project.use.hasTouch) await boardLookButton(page).tap()
+    else await boardLookButton(page).click()
+}
+
+// The board-look button's box and the zoom bar's, on screen.
+function controlBoxes(page: Page) {
+    return table(page).evaluate((root) => {
+        const look = root.querySelector('[data-board-look-button]')?.getBoundingClientRect()
+        const bar = root
+            .querySelector('button[aria-label="Zoom in"]')
+            ?.parentElement?.getBoundingClientRect()
+        const edges = (box: DOMRect | undefined) =>
+            box ? { left: box.left, right: box.right, top: box.top, height: box.height } : null
+        return { look: edges(look), bar: edges(bar) }
+    })
+}
+
+// The button stands level with the zoom bar, just past its right end, and as tall.
+async function expectBesideZoomBar(page: Page) {
+    const { look, bar } = await controlBoxes(page)
+    expect(look).not.toBeNull()
+    expect(bar).not.toBeNull()
+    if (!look || !bar) return
+    expect(Math.abs(look.top - bar.top)).toBeLessThanOrEqual(1)
+    expect(Math.abs(look.height - bar.height)).toBeLessThanOrEqual(1)
+    expect(look.left - bar.right).toBeGreaterThanOrEqual(2)
+    expect(look.left - bar.right).toBeLessThanOrEqual(8)
+}
+
+test('The board-look button stands beside the zoom bar and switches the ground both ways at once', async ({
+    page
+}) => {
+    await openScenario(page, 'Build targets')
+    const button = boardLookButton(page)
+    await expect(button).toBeVisible()
+    await expectBesideZoomBar(page)
+    await expect(button.locator('svg')).toHaveCount(1)
+    const start = await session(page, (shown) => shown.boardLook)
+    const other = start === 'atlas' ? 'classic' : 'atlas'
+    await expect(button).toHaveAccessibleName(`Board look: ${start}`)
+    await expect(groundLayer(page)).toHaveAttribute('data-board-look', start)
+
+    await pressBoardLook(page)
+    await expect(button).toHaveAccessibleName(`Board look: ${other}`)
+    await expect(groundLayer(page)).toHaveAttribute('data-board-look', other)
+    await pressBoardLook(page)
+    await expect(button).toHaveAccessibleName(`Board look: ${start}`)
+    await expect(groundLayer(page)).toHaveAttribute('data-board-look', start)
+})
+
+// The board look the harness's preference store holds for the signed-in developer, if any.
+function savedBoardLook(page: Page): Promise<string | undefined> {
+    return page.evaluate(() => {
+        const saved = Object.entries(localStorage)
+            .filter(([key]) => key.startsWith('tabletop:harness:preferences:'))
+            .map(([, value]) => /"boardLook":"(\w+)"/.exec(value)?.[1])
+        return saved.find((look) => look !== undefined)
+    })
+}
+
+test('The board look is saved to the player’s preferences and kept across a reload', async ({
+    page
+}) => {
+    await openScenario(page, 'Build targets')
+    expect(await savedBoardLook(page)).toBeUndefined()
+    for (const look of [...BOARD_LOOKS].reverse()) {
+        await chooseBoardLook(page, look)
+        await expect.poll(() => savedBoardLook(page)).toBe(look)
+        await openScenario(page, 'Build targets')
+        await expect(boardLookButton(page)).toHaveAccessibleName(`Board look: ${look}`)
+        await expect(groundLayer(page)).toHaveAttribute('data-board-look', look)
+    }
+})
+
+test('The board-look button is reached and pressed by keyboard, in full screen too', async ({
+    page
+}) => {
+    test.skip(!!test.info().project.use.hasTouch, 'A phone has no keyboard; its tap is tested')
+    await openScenario(page, 'Build targets')
+    const button = boardLookButton(page)
+    let reached = false
+    for (let step = 0; step < 120 && !reached; step++) {
+        await page.keyboard.press('Tab')
+        reached = await button.evaluate((node) => node === document.activeElement)
+    }
+    expect(reached).toBe(true)
+    const start = await session(page, (shown) => shown.boardLook)
+    const other = start === 'atlas' ? 'classic' : 'atlas'
+    await page.keyboard.press('Enter')
+    await expect(groundLayer(page)).toHaveAttribute('data-board-look', other)
+    await page.keyboard.press('Space')
+    await expect(groundLayer(page)).toHaveAttribute('data-board-look', start)
+
+    await table(page).getByRole('button', { name: 'Enter full screen' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Full screen view' })
+    await expect(dialog).toBeVisible()
+    await settle(page)
+    const inDialog = dialog.locator('[data-board-look-button]')
+    await expect(inDialog).toBeVisible()
+    await expectBesideZoomBar(page)
+    await inDialog.focus()
+    await page.keyboard.press('Enter')
+    await expect(groundLayer(page)).toHaveAttribute('data-board-look', other)
+})
+
+test('In full screen the board-look button stands beside the zoom bar and switches the look', async ({
+    page
+}) => {
+    await openScenario(page, 'Build targets')
+    await table(page).getByRole('button', { name: 'Enter full screen' }).click()
+    await expect(page.getByRole('dialog', { name: 'Full screen view' })).toBeVisible()
+    await settle(page)
+    await expectBesideZoomBar(page)
+    const start = await session(page, (shown) => shown.boardLook)
+    await pressBoardLook(page)
+    await expect(groundLayer(page)).not.toHaveAttribute('data-board-look', start)
+})
+
+test('The board-look button switches while a save is in flight, which holds every game control', async ({
+    page
+}) => {
+    await openScenario(page, 'Initial auction')
+    const panel = actionArea(page)
+    const smallest = await session(page, (shown) => shown.auctionView?.smallestBid ?? 0)
+    const before = await session(page, (shown) => shown.gameState.actionCount)
+    await holdNextSave(page)
+    const bid = panel.getByRole('button', { name: `Bid $${smallest}` })
+    if (test.info().project.use.hasTouch) await bid.tap()
+    else await bid.click()
+    await expect
+        .poll(() => session(page, (shown) => shown.gameState.actionCount))
+        .toBeGreaterThan(before)
+    expect(await session(page, (shown) => shown.busy)).toBe(true)
+    await expect(panel.getByRole('button', { name: 'Pass', exact: true })).toBeDisabled()
+
+    const start = await session(page, (shown) => shown.boardLook)
+    await expect(boardLookButton(page)).toBeEnabled()
+    await pressBoardLook(page)
+    await expect(groundLayer(page)).not.toHaveAttribute('data-board-look', start)
+    expect(await session(page, (shown) => shown.busy)).toBe(true)
+    await releaseSave(page)
+})

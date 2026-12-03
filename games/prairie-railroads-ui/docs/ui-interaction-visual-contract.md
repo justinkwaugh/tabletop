@@ -34,9 +34,9 @@ The visual contract this UI keeps, in the sections [`docs/ui-interaction-visual-
 
     The ground runs past the board into the frame's margin, 44 units at the sides and 28 above and below, so the neighbours show round Kansas at the fit view, zoomed and in full screen. The frame stands at the margin's outer edge: a 6-unit slate-green (`--pr-slate`) edge with rounded corners and a hairline neat line in `--pr-ground-border` inside it. The margin makes the whole drawing about 5 % wider and 6 % taller than the board, so at fit the board is drawn that much smaller; every place, box, chip, name and hit area keeps its size in map units.
 
-    **Board look.** Each player picks their own ground, saved to their account as the title preference `boardLook` (schema version 1; every account starts on `DEFAULT_BOARD_LOOK`, the atlas for now): the **atlas** above, or **classic**, the ground as it was drawn before the atlas: the board's flat land (`--pr-land`, edged in `--pr-ground-land-edge`) on a surround of `--pr-ground-sea` hatched at 45° in `--pr-ground-sea-hatch`, the faint grid's lines in `--pr-ground-grid-line`, and no rivers, Flint Hills, state lines or geography names; a place's name stands on a halo of the flat land. Both grounds come from the one `GroundLayer` under one switch, fill the same margin and stand under the same slate frame, so the drawing, every place, name, chip, box, the key, every target and hit area are the same in both; only the ground and the geography names change (`boardLook.spec.ts`). The look belongs to the account, not the game: no state, action, Undo or replay changes, and on a host without the preference API the choice lasts the session.
+    **Board look.** Each player picks their own ground, saved to their account as the title preference `boardLook` (schema version 1; every account starts on `DEFAULT_BOARD_LOOK`, the atlas for now): the **atlas** above, or **classic**, the ground as it was drawn before the atlas: the board's flat land (`--pr-land`, edged in `--pr-ground-land-edge`) on a surround of `--pr-ground-sea` hatched at 45° in `--pr-ground-sea-hatch`, the faint grid's lines in `--pr-ground-grid-line`, and no rivers, Flint Hills, state lines or geography names; a place's name stands on a halo of the flat land. Both grounds come from the one `GroundLayer` under one switch, fill the same margin and stand under the same slate frame, so the drawing, every place, name, chip, box, the key, every target and hit area are the same in both; only the ground and the geography names change (`boardLook.spec.ts`). The look belongs to the account, not the game: no state, action, Undo or replay changes, and on a host without the preference API the choice lasts the session. One small button switches it: a folded map drawn in code, dressed as the zoom bar and standing level with it just past its right end, on desktop, on a phone and in full screen, named "Board look: atlas" or "Board look: classic" for the look on show. Pressing it switches the ground at once and saves the choice; it is reached by keyboard like the zoom buttons, and a save in flight does not hold it, since it changes nothing in the game. There is no settings page.
 
-    The map carries no controls other than its targets. Zoom and full-screen controls sit in a strip just above it. The map takes the game column's full width. It opens showing the whole board when that is half size or more, and otherwise at a cover fit that pans: always on the phone, and at 1280 px when the window is too short for the whole board above the ledgers.
+    The map carries no controls other than its targets. Zoom and full-screen controls sit in a strip just above it, and beside them the board-look button. The map takes the game column's full width. It opens showing the whole board when that is half size or more, and otherwise at a cover fit that pans: always on the phone, and at 1280 px when the window is too short for the whole board above the ledgers.
 
 - **Player tickets.** Preussische Ostbahn's passbook, a card per player:
     - a head band in the player's colour with their name, and "to act" while they act;
@@ -79,7 +79,7 @@ Below the `sm` breakpoint the table keeps the platform's default layout: the his
 - The sidebar holds the Players / History / Chat tabs, with the tickets full width.
 - The railroads' cards are in the end column, after the game column.
 
-Nothing inside the game column scrolls sideways at 390 px. In the panel, button rows wrap, and the four card buttons form a 2×2 grid. The certificate is not drawn and the tokens sit two by two above the stepper. Every control the title draws is at least 34 px tall to tap: the panel's buttons and bid field, Undo, the railroad cards' choices and the history's turn headings. The platform's own controls keep the platform's sizes, as they do in South African Railroads: the map's zoom and full-screen buttons (24 px), the sidebar tabs (32 px) and the history strip above the table (22 to 25 px). Map targets are drawn at the map's scale, which zoom and full screen enlarge, and each takes a press over an invisible area wider than it draws: everything within 24 map units of a lit segment's cube circle and of its line (stopping short of a city where other segments meet it, so neighbouring targets never overlap), within 24 map units of a growth city, and a 56 by 48 box around a Western Build box. Only the drawn target and its focus ring show. The city icons and names take no press, so they never cover a target (`mapTargets.spec.ts` checks the geometry on the map; scenarios 5 and 7 press beyond the drawn targets). Hover adds nothing, so every target is a tap target. The map is drawn as one surface at its displayed size (`renderAtViewScale`), never laid out and then scaled.
+Nothing inside the game column scrolls sideways at 390 px. In the panel, button rows wrap, and the four card buttons form a 2×2 grid. The certificate is not drawn and the tokens sit two by two above the stepper. Every control the title draws is at least 34 px tall to tap: the panel's buttons and bid field, Undo, the railroad cards' choices and the history's turn headings. The platform's own controls keep the platform's sizes, as they do in South African Railroads: the map's zoom and full-screen buttons (24 px, and the board-look button dressed as them), the sidebar tabs (32 px) and the history strip above the table (22 to 25 px). Map targets are drawn at the map's scale, which zoom and full screen enlarge, and each takes a press over an invisible area wider than it draws: everything within 24 map units of a lit segment's cube circle and of its line (stopping short of a city where other segments meet it, so neighbouring targets never overlap), within 24 map units of a growth city, and a 56 by 48 box around a Western Build box. Only the drawn target and its focus ring show. The city icons and names take no press, so they never cover a target (`mapTargets.spec.ts` checks the geometry on the map; scenarios 5 and 7 press beyond the drawn targets). Hover adds nothing, so every target is a tap target. The map is drawn as one surface at its displayed size (`renderAtViewScale`), never laid out and then scaled.
 
 ## Animation
 
@@ -89,52 +89,53 @@ No animation in the pre-alpha. Nothing moves, fades, pulses or transitions: no t
 
 Every colour is a token declared in `src/app.css` under `:root`, which the build scopes to `[data-game-ui="prairie-railroads"]`. Components name tokens, never a raw colour. The colours are Preussische Ostbahn's.
 
-| Token                                            | Meaning                                                                                      |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| `--pr-table`                                     | The navy table behind everything                                                             |
-| `--pr-table-ink`                                 | Text and controls on the table: the turn header, tabs, history strip                         |
-| `--pr-table-ink-off`                             | A disabled control on the table                                                              |
-| `--pr-frame`                                     | A built segment's casing, railroad badge borders, Undo's hover                               |
-| `--pr-slate`                                     | The map's frame, Western Build boxes, the hubs' edge, the cards' edge, a plain prompt's band |
-| `--pr-ink`                                       | Text and outlines on the cards and the map                                                   |
-| `--pr-ink-soft`                                  | Secondary text                                                                               |
-| `--pr-muted`                                     | Labels, fine print                                                                           |
-| `--pr-line`                                      | Pill borders, dividers                                                                       |
-| `--pr-row-rule`                                  | The rules between ledger rows                                                                |
-| `--pr-rule`                                      | The fine rule inside a card's edge and under the ledgers' header                             |
-| `--pr-chat-hover`                                | A chat message under the pointer                                                             |
-| `--pr-card`                                      | Parchment: the panel, tickets, ledgers                                                       |
-| `--pr-pill`                                      | Counter and hand pills, the ledger header                                                    |
-| `--pr-chit`                                      | Bid cards and stepper buttons                                                                |
-| `--pr-white`                                     | A lit segment's cube spot; text on a railroad's band, card band and filled buttons           |
-| `--pr-lit`                                       | Anything selectable: the navy ring, the lifted bidder, chips, buttons                        |
-| `--pr-lit-fill`                                  | The pale fill inside the navy ring                                                           |
-| `--pr-on-lit`                                    | Text on the lit navy                                                                         |
-| `--pr-stamp`                                     | The ALL SOLD stamp                                                                           |
-| `--pr-ground-west`, `--pr-ground-east`           | The land's wash, shortgrass in the west to tallgrass in the east                             |
-| `--pr-ground-neighbours`                         | The neighbouring states and territories                                                      |
-| `--pr-ground-river`, `--pr-ground-lining`        | The rivers and the Missouri's lining strokes                                                 |
-| `--pr-ground-hills`                              | The Flint Hills' hill strokes                                                                |
-| `--pr-ground-border`                             | The land's edge and the state lines                                                          |
-| `--pr-ground-state-ink`, `--pr-ground-river-ink` | The neighbours' names and the rivers' names                                                  |
-| `--pr-land`                                      | A start city's cream inset; classic's land, and the halo under a place's name there          |
-| `--pr-ground-sea`, `--pr-ground-sea-hatch`       | Classic's surround and its 45° hatch                                                         |
-| `--pr-ground-land-edge`                          | Classic's land edge                                                                          |
-| `--pr-ground-grid-line`                          | Classic's grid lines                                                                         |
-| `--pr-key`                                       | The symbol key's pill, edged in `--pr-ground-border`                                         |
-| `--pr-grid`                                      | Grid numbers and row letters                                                                 |
-| `--pr-track`                                     | An unbuilt segment and its cube spot's edge                                                  |
-| `--pr-spot`                                      | A cube spot and a place's paper centre                                                       |
-| `--pr-city-rim`                                  | A city's grey rim                                                                            |
-| `--pr-hub`                                       | A hub's hexagon                                                                              |
-| `--pr-start`                                     | A start city                                                                                 |
-| `--pr-grown`                                     | A grown place's wheat fill                                                                   |
-| `--pr-grown-ring`                                | A grown place's outer ring; the seat to bid's ring and a pickable railroad card's edge       |
-| `--pr-card-ct`                                   | Construct Track cards                                                                        |
-| `--pr-card-os`                                   | Offer Stock cards                                                                            |
-| `--pr-card-pd`                                   | Pay Dividends cards                                                                          |
-| `--pr-on-railroad`                               | Text on a railroad's badges and stamps                                                       |
-| `--pr-railroad-<short>`                          | Each railroad's colour: CRIP black, ATSF blue, KP purple, MKT green, SLSF red, MP brown      |
+| Token                                                   | Meaning                                                                                      |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `--pr-table`                                            | The navy table behind everything                                                             |
+| `--pr-table-ink`                                        | Text and controls on the table: the turn header, tabs, history strip                         |
+| `--pr-table-ink-off`                                    | A disabled control on the table                                                              |
+| `--pr-frame`                                            | A built segment's casing, railroad badge borders, Undo's hover                               |
+| `--pr-slate`                                            | The map's frame, Western Build boxes, the hubs' edge, the cards' edge, a plain prompt's band |
+| `--pr-ink`                                              | Text and outlines on the cards and the map                                                   |
+| `--pr-ink-soft`                                         | Secondary text                                                                               |
+| `--pr-muted`                                            | Labels, fine print                                                                           |
+| `--pr-line`                                             | Pill borders, dividers                                                                       |
+| `--pr-row-rule`                                         | The rules between ledger rows                                                                |
+| `--pr-rule`                                             | The fine rule inside a card's edge and under the ledgers' header                             |
+| `--pr-chat-hover`                                       | A chat message under the pointer                                                             |
+| `--pr-card`                                             | Parchment: the panel, tickets, ledgers                                                       |
+| `--pr-pill`                                             | Counter and hand pills, the ledger header                                                    |
+| `--pr-chit`                                             | Bid cards and stepper buttons                                                                |
+| `--pr-white`                                            | A lit segment's cube spot; text on a railroad's band, card band and filled buttons           |
+| `--pr-lit`                                              | Anything selectable: the navy ring, the lifted bidder, chips, buttons                        |
+| `--pr-lit-fill`                                         | The pale fill inside the navy ring                                                           |
+| `--pr-on-lit`                                           | Text on the lit navy                                                                         |
+| `--pr-stamp`                                            | The ALL SOLD stamp                                                                           |
+| `--pr-ground-west`, `--pr-ground-east`                  | The land's wash, shortgrass in the west to tallgrass in the east                             |
+| `--pr-ground-neighbours`                                | The neighbouring states and territories                                                      |
+| `--pr-ground-river`, `--pr-ground-lining`               | The rivers and the Missouri's lining strokes                                                 |
+| `--pr-ground-hills`                                     | The Flint Hills' hill strokes                                                                |
+| `--pr-ground-border`                                    | The land's edge and the state lines                                                          |
+| `--pr-ground-state-ink`, `--pr-ground-river-ink`        | The neighbours' names and the rivers' names                                                  |
+| `--pr-land`                                             | A start city's cream inset; classic's land, and the halo under a place's name there          |
+| `--pr-ground-sea`, `--pr-ground-sea-hatch`              | Classic's surround and its 45° hatch                                                         |
+| `--pr-ground-land-edge`                                 | Classic's land edge                                                                          |
+| `--pr-ground-grid-line`                                 | Classic's grid lines                                                                         |
+| `--pr-control`, `--pr-control-edge`, `--pr-control-ink` | The board-look button, dressed as the zoom bar: its fill, border and icon                    |
+| `--pr-key`                                              | The symbol key's pill, edged in `--pr-ground-border`                                         |
+| `--pr-grid`                                             | Grid numbers and row letters                                                                 |
+| `--pr-track`                                            | An unbuilt segment and its cube spot's edge                                                  |
+| `--pr-spot`                                             | A cube spot and a place's paper centre                                                       |
+| `--pr-city-rim`                                         | A city's grey rim                                                                            |
+| `--pr-hub`                                              | A hub's hexagon                                                                              |
+| `--pr-start`                                            | A start city                                                                                 |
+| `--pr-grown`                                            | A grown place's wheat fill                                                                   |
+| `--pr-grown-ring`                                       | A grown place's outer ring; the seat to bid's ring and a pickable railroad card's edge       |
+| `--pr-card-ct`                                          | Construct Track cards                                                                        |
+| `--pr-card-os`                                          | Offer Stock cards                                                                            |
+| `--pr-card-pd`                                          | Pay Dividends cards                                                                          |
+| `--pr-on-railroad`                                      | Text on a railroad's badges and stamps                                                       |
+| `--pr-railroad-<short>`                                 | Each railroad's colour: CRIP black, ATSF blue, KP purple, MKT green, SLSF red, MP brown      |
 
 Text on a railroad's band, on a railroad card's band and on a button filled in a railroad's colour is the palette white (`--pr-white`), which meets AA on every railroad colour; the MKT's green is the lowest at 5.1 : 1, where the cream `--pr-on-railroad` would be 4.40 : 1. The slate band's text, `--pr-on-lit`, is 11.7 : 1. The counter pill in a band is outlined in the band's text colour, not tinted, so it keeps the band's ratio. `palette.spec.ts` checks the ratios of the tokens, and a contract spec those of the bands as drawn.
 
@@ -175,7 +176,7 @@ History View shows none of these: `canAct` is false, so there are no targets and
 - Every name is drawn no wider than the room its placement keeps clear, so it never runs into what it was placed clear of.
 - Each geography name inside the board slides along its line to the clear spot nearest the one it prefers: clear of every place, place name, Western Build box and letter, start chip, the key, the grid numbers, the other rivers and the names before it, and a ring's width (8 units) clear of every segment; where its line has no such spot (FLINT HILLS, across the band's segments, and the Verdigris), 3 units. The neighbours' names stand in the margin, clear of the same, inside the neat line. Each name's outline is estimated from Libre Baskerville's measured glyph widths with a margin, so it is never narrower than the name drawn (`mapLabels.spec.ts`; scenario 7 measures the names drawn).
 - The start chips stand in the east band, off the land, so they are clear of every name and icon; groups of chips that would touch are pushed apart, and no chip moves when others go (`mapLabels.spec.ts`, `startChips.spec.ts`).
-- The zoom and full-screen controls sit outside the map's drawing, so they never cover a label.
+- The zoom and full-screen controls, and the board-look button beside them, sit outside the map's drawing, so they never cover a label.
 - In full screen the action area comes inside the wrapper's toolbar, so play goes on.
 
 ## Verification scenarios

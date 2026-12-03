@@ -161,11 +161,20 @@ export function session<T>(page: Page, read: (session: PrairieGameSession) => T)
     return page.evaluate<T>(`(${read.toString()})(window.prairieSession)`)
 }
 
-// Switches the board to a look, unless it is on it already, and waits for its ground.
+// The board-look button beside the map's zoom and full-screen buttons.
+export function boardLookButton(page: Page) {
+    return table(page).locator('[data-board-look-button]')
+}
+
+// Switches the board to a look with its button, as a player would, unless it is on it already,
+// and waits for its ground.
 export async function chooseBoardLook(page: Page, look: BoardLookPreference) {
-    if ((await session(page, (shown) => shown.boardLook)) !== look) {
-        await page.evaluate(() => window.prairieSession.toggleBoardLook())
+    const button = boardLookButton(page)
+    if ((await button.getAttribute('aria-label')) !== `Board look: ${look}`) {
+        if (test.info().project.use.hasTouch) await button.tap()
+        else await button.click()
     }
+    await expect(button).toHaveAccessibleName(`Board look: ${look}`)
     await expect(map(page).locator('g.ground')).toHaveAttribute('data-board-look', look)
 }
 
