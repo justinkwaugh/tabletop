@@ -67,7 +67,7 @@ const CLEARS = Math.acos(1 - 2 * 0.65) / Math.PI
 // bounces higher than a dropped piece does and the stack under it gives a little and springs back.
 const THUMP = { bounce: 5, jolt: 1.6, joltTime: 0.12 }
 // A step without an action (Undo, a step back) ends within QUICK: each piece goes straight back
-// over a low arc, a placement lifts off and fades.
+// over a low arc, a placement is lifted away and fades near the top.
 const QUICK = 0.18
 const QUICK_ARC = 16
 const MARK_FADE = 0.15
@@ -990,13 +990,14 @@ export class BoardAnimator implements MoveInterrupter {
         return fall
     }
 
-    // An undone placement lifts off, seen rising before it fades.
+    // An undone placement is picked up and taken away: it rises to the height a placed piece drops
+    // from, gathering speed, and fades as it nears the top.
     private liftOff(node: SVGGElement, timeline: Timeline, rise: number) {
         const pose = poseOf(node)
         this.tweened.add(pose)
         this.tweened.add(node)
-        timeline.to(pose, { y: -40 * rise, duration: QUICK, ease: 'power1.out' }, 0)
-        timeline.to(node, { opacity: 0, duration: QUICK, ease: 'power2.in' }, 0)
+        timeline.to(pose, { y: -DROP.height * rise, duration: QUICK, ease: 'power2.in' }, 0)
+        timeline.to(node, { opacity: 0, duration: QUICK * 0.3, ease: 'none' }, QUICK * 0.7)
     }
 
     // Undo and steps back: straight to where it was, over a low arc.
