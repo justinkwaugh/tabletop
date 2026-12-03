@@ -109,10 +109,10 @@ test('the auction shows a band in the railroad’s colour, its share certificate
             .evaluate((token) => getComputedStyle(token).boxShadow)
     ).toContain(await resolved(page, '--wc-line'))
 
-    // One row: the tokens on the left, the stepper, Bid and Pass on the right.
+    // One row: the stepper, Bid and Pass, then the tokens.
     const first = await boxOf(actionArea(page).locator('.seat').first())
     const pass = await boxOf(actionArea(page).getByRole('button', { name: 'Pass', exact: true }))
-    expect(pass.x).toBeGreaterThan(first.right)
+    expect(first.x).toBeGreaterThan(pass.right)
     expect(Math.abs(pass.y + pass.height / 2 - (first.y + first.height / 2))).toBeLessThan(12)
     expect((await boxOf(actionArea(page))).height).toBeLessThanOrEqual(110)
     expect(await dashed(page)).toEqual([])
@@ -162,7 +162,7 @@ test('a Decision turn is a dark band and three solid Decision buttons, each name
     for (const box of boxes) expect(Math.abs(box.y - boxes[0].y)).toBeLessThan(1)
 })
 
-test('shares to offer and railroads to build are solid buttons in each railroad’s colour, the plain choice at the right', async ({
+test('shares to offer and railroads to build are solid buttons in each railroad’s colour, the plain choice after them', async ({
     page
 }) => {
     await openChicagoTurn(page)
@@ -228,3 +228,76 @@ test('developing is one dark band with the prompt and Develop nothing', async ({
         (await boxOf(band(page))).height + 4
     )
 })
+
+// A row of controls as laid out: its buttons left to right, how far each one's right edge stands
+// from the row's inner right edge, and each control or block whose left neighbour is a sibling,
+// with the gap between them and the gap their parent sets.
+function controlRow(row: Locator) {
+    return row.evaluate((element) => {
+        const style = getComputedStyle(element)
+        const inner = element.getBoundingClientRect().right - Number.parseFloat(style.paddingRight)
+        const name = (control: Element) =>
+            control.getAttribute('aria-label') ?? control.textContent?.trim() ?? '?'
+        const buttons = [...element.querySelectorAll('button')]
+        const neighbours = [...element.children, ...buttons].flatMap((control) => {
+            const before = control.previousElementSibling
+            const parent = control.parentElement
+            if (!before || !parent) return []
+            return [
+                {
+                    name: name(control),
+                    gap: Math.round(
+                        control.getBoundingClientRect().left - before.getBoundingClientRect().right
+                    ),
+                    rowGap: Math.round(Number.parseFloat(getComputedStyle(parent).columnGap))
+                }
+            ]
+        })
+        return {
+            buttons: buttons
+                .toSorted((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
+                .map(name),
+            clearOfEdge: buttons.map((button) => inner - button.getBoundingClientRect().right),
+            neighbours
+        }
+    })
+}
+
+async function expectLeftAligned(row: Locator, last: string) {
+    const laid = await controlRow(row)
+    expect(laid.buttons.at(-1)).toBe(last)
+    for (const clear of laid.clearOfEdge) expect(clear).toBeGreaterThan(1)
+    for (const pair of laid.neighbours) expect(pair, pair.name).toMatchObject({ gap: pair.rowGap })
+}
+
+for (const width of [1280, 1880]) {
+    test.describe(`at ${width} × 900`, () => {
+        test.use({ viewport: { width, height: 900 } })
+
+        test('the auction row sets the stepper, Bid and Pass first, Pass last, then the seat chips, one gap apart, nothing pinned to the right edge', async ({
+            page
+        }) => {
+            await openScenario(page, 'Chicago and the wabash auction')
+            const row = actionArea(page).locator('.auction .row')
+            await expectLeftAligned(row, 'Pass')
+            const pass = await boxOf(row.getByRole('button', { name: 'Pass', exact: true }))
+            const certificate = await boxOf(actionArea(page).locator('.certificate-holder'))
+            const lower = await boxOf(row.getByRole('button', { name: 'Lower the bid' }))
+            expect(lower.x).toBeGreaterThan(certificate.right)
+            for (const chip of await row.locator('.seat').all()) {
+                expect((await boxOf(chip)).x).toBeGreaterThan(pass.right)
+            }
+        })
+
+        test('a row of choices ends with its plain choice right after the others, one gap apart, nothing pinned to the right edge', async ({
+            page
+        }) => {
+            await openChicagoTurn(page)
+            await chooseDecision(page, 'Capitalization')
+            await expectLeftAligned(actionArea(page).locator('.row.choices'), 'Offer no share')
+            await press(page, table(page).getByRole('button', { name: 'Undo', exact: true }))
+            await chooseDecision(page, 'Expansion')
+            await expectLeftAligned(actionArea(page).locator('.row.choices'), 'Build nothing')
+        })
+    })
+}

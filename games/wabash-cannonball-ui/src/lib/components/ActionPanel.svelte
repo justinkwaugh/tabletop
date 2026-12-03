@@ -187,10 +187,6 @@
         font-size: 15px;
     }
 
-    .last {
-        margin-left: auto;
-    }
-
     /* A share or a railroad: a solid button in the railroad's colour. */
     .offer,
     .railroad {
@@ -257,7 +253,6 @@
 
         .last {
             grid-column: 1 / -1;
-            margin-left: 0;
             min-height: 40px;
         }
     }

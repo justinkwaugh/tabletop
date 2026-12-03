@@ -64,6 +64,23 @@
         {/if}
     </div>
     <div class="row">
+        {#if gameSession.bidding && range}
+            <div class="controls">
+                {#if affordable(range)}
+                    <BidStepper
+                        {range}
+                        disabled={!gameSession.canAct}
+                        onbid={(amount) => gameSession.placeBid(amount)}
+                    />
+                {/if}
+                <button
+                    type="button"
+                    class="pass"
+                    disabled={!gameSession.canAct}
+                    onclick={() => gameSession.passBid()}>Pass</button
+                >
+            </div>
+        {/if}
         <div class="tokens">
             {#each auction.seats as seat (seat.playerId)}
                 <div
@@ -87,23 +104,6 @@
                 </div>
             {/each}
         </div>
-        {#if gameSession.bidding && range}
-            <div class="controls">
-                {#if affordable(range)}
-                    <BidStepper
-                        {range}
-                        disabled={!gameSession.canAct}
-                        onbid={(amount) => gameSession.placeBid(amount)}
-                    />
-                {/if}
-                <button
-                    type="button"
-                    class="pass"
-                    disabled={!gameSession.canAct}
-                    onclick={() => gameSession.passBid()}>Pass</button
-                >
-            </div>
-        {/if}
     </div>
 </div>
 
@@ -163,7 +163,7 @@
         font-size: 14px;
     }
 
-    /* The seats' tokens on the left, the bid controls on the right, in one row. */
+    /* One row: the bid controls first, Pass last among them, then the seats' tokens. */
     .row {
         display: flex;
         gap: 8px 12px;
@@ -247,7 +247,6 @@
         flex: none;
         gap: 6px;
         align-items: center;
-        margin-left: auto;
     }
 
     .pass {
@@ -316,7 +315,6 @@
             grid-row: 3;
             grid-column: 1 / -1;
             gap: 5px;
-            margin-left: 0;
             padding: 8px;
         }
 
