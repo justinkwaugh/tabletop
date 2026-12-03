@@ -9,6 +9,7 @@ import {
     failOnPageErrors,
     holdNextSave,
     map,
+    newGame,
     openScenario,
     press,
     releaseSave,
@@ -1299,3 +1300,93 @@ test('22. Panels: parchment cards with a slate edge, a fine double rule and ital
     expect(look.figureLabel).toBe('italic small-caps')
     expect(look.terms).toMatch(/^italic /)
 })
+
+// The auction strip's first line, as laid out: each piece's name, left, right and top, in order
+// across the screen.
+async function stripPieces(page: Page) {
+    return actionArea(page).evaluate((area) => {
+        const named = [
+            ['certificate', '.line > :first-child'],
+            ['minus', '.controls .step:first-of-type'],
+            ['amount', '.controls .amount'],
+            ['plus', '.controls .step:last-of-type'],
+            ['bid', '.controls .stepper > button:last-child'],
+            ['pass', '.controls .pass'],
+            ...[...area.querySelectorAll('.seats .seat')].map((_, index) => [
+                `seat ${index + 1}`,
+                `.seats .seat:nth-child(${index + 1})`
+            ])
+        ]
+        const line = area.querySelector('.auction .line')?.getBoundingClientRect()
+        const second = area.querySelector('.auction .second')?.getBoundingClientRect()
+        return {
+            pieces: named.map(([name, selector]) => {
+                const box = area.querySelector(selector)?.getBoundingClientRect()
+                return {
+                    name,
+                    left: box?.left ?? NaN,
+                    right: box?.right ?? NaN,
+                    top: box?.top ?? NaN,
+                    bottom: box?.bottom ?? NaN
+                }
+            }),
+            lineRight: line?.right ?? NaN,
+            lineBottom: line?.bottom ?? NaN,
+            secondTop: second?.top ?? NaN
+        }
+    })
+}
+
+for (const count of [3, 4, 5]) {
+    test(`1. Initial auction: with ${count} seats the bidder's strip is two lines, Pass right after Bid and nothing at the right edge`, async ({
+        page
+    }, info) => {
+        await newGame(page, count)
+        await expect(actionArea(page).locator('.auction .seat')).toHaveCount(count)
+        await expect(actionArea(page).locator('.controls .pass')).toBeVisible()
+        const strip = await stripPieces(page)
+        const names = strip.pieces.map((piece) => piece.name)
+        expect(names).toEqual([
+            'certificate',
+            'minus',
+            'amount',
+            'plus',
+            'bid',
+            'pass',
+            ...Array.from({ length: count }, (_, index) => `seat ${index + 1}`)
+        ])
+        if (info.project.name === 'phone') {
+            // The phone keeps the bids on their own row, above the stepper and Pass.
+            const seat = strip.pieces.find((piece) => piece.name === 'seat 1')
+            const bid = strip.pieces.find((piece) => piece.name === 'bid')
+            expect(seat?.bottom).toBeLessThanOrEqual(bid?.top ?? 0)
+            return
+        }
+        // One row: every piece's top within a few pixels of the certificate's centre line.
+        const middle = (piece: (typeof strip.pieces)[number]) => (piece.top + piece.bottom) / 2
+        const row = middle(strip.pieces[0])
+        expect(strip.pieces.filter((piece) => Math.abs(middle(piece) - row) > 4)).toEqual([])
+        // The terms are the second line, directly below.
+        expect(strip.secondTop).toBeGreaterThanOrEqual(strip.lineBottom - 1)
+        // Left to right in that order, packed: no gap wider than the strip's own.
+        const ordered = strip.pieces.map((piece) => piece.name).join()
+        expect(
+            strip.pieces
+                .toSorted((a, b) => a.left - b.left)
+                .map((piece) => piece.name)
+                .join()
+        ).toBe(ordered)
+        const gaps = strip.pieces.slice(1).map((piece, index) => ({
+            between: `${strip.pieces[index].name} and ${piece.name}`,
+            gap: piece.left - strip.pieces[index].right
+        }))
+        expect(gaps.filter(({ gap }) => gap > 10)).toEqual([])
+        const pass = strip.pieces.find((piece) => piece.name === 'pass')
+        const bid = strip.pieces.find((piece) => piece.name === 'bid')
+        expect((pass?.left ?? 0) - (bid?.right ?? 0)).toBeLessThanOrEqual(10)
+        // Nothing pinned to the line's right edge: room is left after the last bid card.
+        const last = strip.pieces[strip.pieces.length - 1]
+        expect(strip.lineRight - last.right).toBeGreaterThan(0)
+        await page.screenshot({ path: info.outputPath(`strip-${count}.png`) })
+    })
+}

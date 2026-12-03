@@ -123,6 +123,24 @@ export async function openScenario(page: Page, name: string) {
     await settle(page)
 }
 
+// Starts a new hotseat game in the harness with the first `count` of the example seats; it opens
+// on the first initial offering.
+export async function newGame(page: Page, count: number) {
+    await exposeSession(page)
+    await page.goto('/', { waitUntil: 'networkidle' })
+    await page.getByRole('button', { name: 'New game', exact: true }).click()
+    await page.getByPlaceholder('choose a name for your game').fill('Prairie')
+    await page.getByRole('button', { name: String(count), exact: true }).click()
+    const names = page.getByPlaceholder('player name')
+    await expect(names).toHaveCount(count)
+    const seats = ['Dana', 'Rhys', 'Ann', 'Tovah', 'Imre']
+    // The first seat is the harness user.
+    for (let i = 1; i < count; i++) await names.nth(i).fill(seats[i])
+    await page.getByRole('button', { name: 'Create Game', exact: true }).click()
+    await expect(map(page)).toBeVisible({ timeout: 20_000 })
+    await settle(page)
+}
+
 // Shows the table as one seat (by player id) or as a spectator, through the harness's
 // protected mode.
 export async function viewAs(page: Page, view: string) {

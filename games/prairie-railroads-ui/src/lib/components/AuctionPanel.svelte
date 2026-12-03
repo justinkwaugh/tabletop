@@ -21,13 +21,30 @@
     )
 </script>
 
-<!-- A compact strip: the certificate, the bids in one row and the stepper inline; the terms and
-     what comes up next on a second line. -->
+<!-- A compact strip: the certificate, the bidder's stepper, Bid and Pass, then the bids, packed
+     from the left on one line; the terms and what comes up next on a second line. On a phone the
+     bids keep their own row above the stepper. -->
 {#if view && terms}
     <div class="auction">
         <div class="line">
             <BigShareCertificate railroadId={view.railroadId} />
-            <div class="seats">
+            {#if myBid}
+                <div class="controls">
+                    <BidStepper
+                        minimum={view.smallestBid}
+                        maximum={cash}
+                        disabled={!gameSession.canAct}
+                        onbid={(amount) => gameSession.placeBid(amount)}
+                    />
+                    <button
+                        type="button"
+                        class="pass"
+                        disabled={!gameSession.canAct}
+                        onclick={() => gameSession.passBid()}>Pass</button
+                    >
+                </div>
+            {/if}
+            <div class="seats" class:crowded={view.seats.length > 4}>
                 {#each view.seats as seat (seat.playerId)}
                     {@const current = seat.playerId === view.currentBidderId}
                     <div
@@ -50,22 +67,6 @@
                     </div>
                 {/each}
             </div>
-            {#if myBid}
-                <div class="controls">
-                    <BidStepper
-                        minimum={view.smallestBid}
-                        maximum={cash}
-                        disabled={!gameSession.canAct}
-                        onbid={(amount) => gameSession.placeBid(amount)}
-                    />
-                    <button
-                        type="button"
-                        class="pass"
-                        disabled={!gameSession.canAct}
-                        onclick={() => gameSession.passBid()}>Pass</button
-                    >
-                </div>
-            {/if}
         </div>
         <div class="second">
             <span class="terms">
@@ -107,7 +108,7 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 8px;
-        padding-right: 150px;
+        padding-right: 144px;
     }
 
     .seats {
@@ -138,8 +139,13 @@
     }
 
     .name {
+        max-width: 100%;
+        overflow: hidden;
+        padding: 0 3px;
         font-size: 12.5px;
         font-weight: 700;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .amount {
@@ -218,14 +224,31 @@
         font-weight: 700;
     }
 
+    /* Five bids still fit one line beside the stepper and Pass at 1280. */
+    @media (min-width: 640px) {
+        .seats.crowded {
+            gap: 5px;
+        }
+
+        .seats.crowded .seat {
+            width: 60px;
+        }
+    }
+
     @media (max-width: 639px) {
         .line {
             padding-right: 0;
             gap: 8px;
         }
 
+        /* The bids keep their own row, above the stepper, as before. */
         .seats {
             flex-basis: 100%;
+            order: 1;
+        }
+
+        .controls {
+            order: 2;
         }
 
         .seat {
