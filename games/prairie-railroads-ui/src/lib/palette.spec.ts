@@ -212,6 +212,24 @@ describe('palette', () => {
         ).not.toEqual([])
     })
 
+    it('keeps the navy table and the lit navy as approved, on the atlas paper', () => {
+        expect(token('pr-table')).toBe('#1b2b44')
+        expect(token('pr-lit')).toBe('#1f3a5f')
+        expect(token('pr-card')).toBe('#f4ecd2')
+        expect(token('pr-slate')).toBe('#26332d')
+    })
+
+    it('keeps the text on every paper at AA or better', () => {
+        const papers = ['pr-card', 'pr-pill', 'pr-chit', 'pr-chat-hover']
+        const inks = ['pr-ink', 'pr-ink-soft', 'pr-muted']
+        const below = papers.flatMap((paper) =>
+            inks
+                .filter((ink) => contrastRatio(token(ink), token(paper)) < 4.5)
+                .map((ink) => `${ink} on ${paper}`)
+        )
+        expect(below).toEqual([])
+    })
+
     it('finds a seat too near a railroad, a neutral or another seat', () => {
         const near = (value: string) => [{ name: 'probe', value }]
         expect(seatClashes(near(token('pr-railroad-mkt')))).not.toEqual([])

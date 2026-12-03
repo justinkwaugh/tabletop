@@ -70,24 +70,37 @@
 </section>
 
 <style>
+    /* An atlas card: a slate edge with a fine rule just inside it, over the rows. */
     .railroads {
         --ledger-columns: minmax(0, 1fr) 84px 112px 68px 64px 80px 112px;
+        position: relative;
         overflow: hidden;
-        border: 2px solid var(--pr-frame);
+        border: 1.5px solid var(--pr-slate);
         border-radius: 10px;
         background: var(--pr-card);
         color: var(--pr-ink);
     }
 
+    .railroads::after {
+        position: absolute;
+        inset: 2.5px;
+        border: 0.9px solid var(--pr-rule);
+        border-radius: 7px;
+        content: '';
+        pointer-events: none;
+    }
+
+    /* Italic small capitals over a fine rule. */
     .head {
         display: grid;
         grid-template-columns: var(--ledger-columns);
+        border-bottom: 1px solid var(--pr-rule);
         background: var(--pr-pill);
         color: var(--pr-muted);
-        font-size: 10.5px;
-        letter-spacing: 0.06em;
+        font-size: 12px;
+        font-style: italic;
+        font-variant: small-caps;
         text-align: right;
-        text-transform: uppercase;
     }
 
     .head > span {

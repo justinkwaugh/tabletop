@@ -1236,3 +1236,66 @@ test('21. Chat: message, composer, time and system text meet AA on the panel and
     }
     await page.screenshot({ path: test.info().outputPath('chat.png') })
 })
+
+// The atlas paper of the panels: each card's edge, the fine rule just inside it, and the type
+// of its subheads, as the browser resolves them.
+test('22. Panels: parchment cards with a slate edge, a fine double rule and italic small-capital subheads', async ({
+    page
+}) => {
+    await openScenario(page, 'Initial auction')
+    const look = await table(page).evaluate((root) => {
+        const resolve = (colour: string) => {
+            const swatch = document.createElement('div')
+            swatch.style.color = colour
+            root.append(swatch)
+            const value = getComputedStyle(swatch).color
+            swatch.remove()
+            return value
+        }
+        const card = (selector: string) => {
+            const element = root.querySelector(selector)
+            if (!element) return null
+            const edge = getComputedStyle(element)
+            const rule = getComputedStyle(element, '::after')
+            return {
+                edge: `${edge.borderTopWidth} ${edge.borderTopStyle} ${edge.borderTopColor}`,
+                fill: edge.backgroundColor,
+                rule: `${rule.borderTopWidth} ${rule.borderTopColor} ${rule.top}`
+            }
+        }
+        const type = (selector: string) => {
+            const element = root.querySelector(selector)
+            if (!element) return null
+            const style = getComputedStyle(element)
+            return `${style.fontStyle} ${style.fontVariantCaps}`
+        }
+        const ticket = root.querySelector('.ticket')
+        return {
+            slate: resolve('var(--pr-slate)'),
+            rule: resolve('var(--pr-rule)'),
+            paper: getComputedStyle(root.querySelector('.action-area') ?? root).backgroundColor,
+            card: resolve('var(--pr-card)'),
+            strip: card('.action-area'),
+            ledger: card('.railroads'),
+            ticket: ticket ? getComputedStyle(ticket).borderTop : null,
+            ledgerHead: type('.railroads .head'),
+            figureLabel: type('.ticket .figures small'),
+            terms: type('.auction .second')
+        }
+    })
+    expect(look.paper).toBe(look.card)
+    // Chromium reports 1.5 px borders and 0.9 px rules at the device's pixel grid.
+    const edge = new RegExp(`^1(\\.5)?px solid ${look.slate.replace(/[()]/g, '\\$&')}$`)
+    for (const card of [look.strip, look.ledger]) {
+        expect(card?.edge).toMatch(edge)
+        // A fine rule, thinner than the edge, 2.5 px inside it.
+        const [width, ...rest] = (card?.rule ?? '').split(' ')
+        expect(Number.parseFloat(width)).toBeGreaterThan(0)
+        expect(Number.parseFloat(width)).toBeLessThan(1.5)
+        expect(rest.join(' ')).toBe(`${look.rule} 2.5px`)
+    }
+    expect(look.ticket).toMatch(edge)
+    expect(look.ledgerHead).toBe('italic small-caps')
+    expect(look.figureLabel).toBe('italic small-caps')
+    expect(look.terms).toMatch(/^italic /)
+})

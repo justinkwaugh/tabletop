@@ -123,7 +123,7 @@
         justify-content: center;
         width: 72px;
         height: 44px;
-        border: 2px solid var(--pr-frame);
+        border: 2px solid var(--pr-slate);
         border-top: 5px solid var(--seat);
         border-radius: 7px;
         background: var(--pr-chit);
@@ -193,6 +193,7 @@
         gap: 4px 14px;
         color: var(--pr-muted);
         font-size: 12.5px;
+        font-style: italic;
     }
 
     .upcoming {
@@ -213,6 +214,7 @@
         padding: 0 4px;
         font-family: 'Prairie Alegreya', Georgia, serif;
         font-size: 11px;
+        font-style: normal;
         font-weight: 700;
     }
 

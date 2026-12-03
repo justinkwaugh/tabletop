@@ -176,12 +176,23 @@
         font-family: 'Prairie Baskerville', Georgia, serif;
     }
 
+    /* An atlas card: a slate edge with a fine rule just inside it. */
     .action-area {
+        position: relative;
         margin: 0 8px;
-        border: 2px solid var(--pr-frame);
+        border: 1.5px solid var(--pr-slate);
         border-radius: 12px;
         background: var(--pr-card);
         color: var(--pr-ink);
+    }
+
+    .action-area::after {
+        position: absolute;
+        inset: 2.5px;
+        border: 0.9px solid var(--pr-rule);
+        border-radius: 9px;
+        content: '';
+        pointer-events: none;
     }
 
     .table-column {

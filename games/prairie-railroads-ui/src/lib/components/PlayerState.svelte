@@ -64,6 +64,7 @@
 <style>
     .ticket {
         overflow: hidden;
+        border: 1.5px solid var(--pr-slate);
         border-radius: 6px;
         background: var(--pr-card);
         color: var(--pr-ink);
@@ -112,10 +113,11 @@
     .figures small {
         display: block;
         color: var(--pr-muted);
-        font-size: 9.5px;
-        letter-spacing: 0.08em;
+        font-size: 11px;
+        font-style: italic;
+        font-variant: small-caps;
+        letter-spacing: 0.04em;
         line-height: 1.3;
-        text-transform: uppercase;
     }
 
     .figures b {

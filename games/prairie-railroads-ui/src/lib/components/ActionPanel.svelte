@@ -294,6 +294,7 @@
         align-items: center;
         gap: 4px 8px;
         font-size: 13.5px;
+        font-style: italic;
     }
 
     /* The card in play and the roll: a muted second line. */
@@ -305,6 +306,7 @@
         margin: 0;
         color: var(--pr-muted);
         font-size: 12.5px;
+        font-style: italic;
     }
 
     .row,
@@ -397,7 +399,7 @@
     }
 
     .seat-button {
-        border: 2px solid var(--pr-frame);
+        border: 2px solid var(--pr-slate);
         background: var(--pr-chit);
         color: var(--pr-ink);
     }
@@ -432,6 +434,7 @@
         background: var(--pr-pill);
         color: var(--pr-ink-soft);
         font-size: 12.5px;
+        font-style: normal;
         white-space: nowrap;
     }
 
