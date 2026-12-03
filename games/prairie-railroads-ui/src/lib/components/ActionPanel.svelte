@@ -78,7 +78,7 @@
         type="button"
         class="railroad-fill offer"
         style:--rr={RAILROAD_STYLE[offer.railroadId].fill}
-        style:--rr-ink={RAILROAD_STYLE[offer.railroadId].text}
+        style:--rr-ink={RAILROAD_STYLE[offer.railroadId].band}
         aria-label={ownShare
             ? `Offer one of your ${shortName} shares`
             : `Offer a ${shortName} share`}
@@ -213,7 +213,7 @@
                         type="button"
                         class="railroad-fill railroad-button"
                         style:--rr={RAILROAD_STYLE[railroadId].fill}
-                        style:--rr-ink={RAILROAD_STYLE[railroadId].text}
+                        style:--rr-ink={RAILROAD_STYLE[railroadId].band}
                         disabled={!gameSession.canAct}
                         onclick={() => gameSession.selectRailroad(railroadId)}
                     >

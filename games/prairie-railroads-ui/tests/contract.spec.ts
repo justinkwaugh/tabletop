@@ -1566,6 +1566,53 @@ for (const scenario of ['Build targets', 'Delegation', 'Growth fallback', 'Offer
     })
 }
 
+// Each band's text against its fill, as the browser draws them: the action band, the railroad
+// cards' bands and the railroad buttons.
+async function bandInks(page: Page, selector: string) {
+    return table(page).evaluate((root, selector) => {
+        const swatch = document.createElement('div')
+        swatch.style.color = 'var(--pr-white)'
+        root.append(swatch)
+        const white = getComputedStyle(swatch).color
+        swatch.remove()
+        return {
+            white,
+            bands: [...root.querySelectorAll(selector)].map((element) => ({
+                text: element.textContent?.replace(/\s+/g, ' ').trim().slice(0, 24) ?? '',
+                colour: getComputedStyle(element).color,
+                fill: getComputedStyle(element).backgroundColor
+            }))
+        }
+    }, selector)
+}
+
+test('Bands: text on every railroad’s colour is the palette white at AA, and the slate band’s text is AA', async ({
+    page
+}, info) => {
+    if (info.project.name === 'desktop') await page.setViewportSize({ width: 1880, height: 900 })
+    const below: string[] = []
+    const notWhite: string[] = []
+    const check = (shown: Awaited<ReturnType<typeof bandInks>>, white: boolean) => {
+        expect(shown.bands.length).toBeGreaterThan(0)
+        for (const band of shown.bands) {
+            const ratio = contrast(band.colour, band.fill)
+            if (ratio < 4.5) below.push(`${band.text}: ${ratio.toFixed(2)}`)
+            if (white && band.colour !== shown.white) notWhite.push(band.text)
+        }
+    }
+    // A build band, and the six railroads' card bands in the pane.
+    await openScenario(page, 'Build targets')
+    check(await bandInks(page, '.action-area .band'), true)
+    check(await bandInks(page, '.railroad-pane .card-band'), true)
+    // Railroad buttons, under a slate band.
+    await openScenario(page, 'Delegation')
+    check(await bandInks(page, '.action-area .railroad-button'), true)
+    check(await bandInks(page, '.action-area .band'), false)
+    // Every railroad's band and button colour, with the MKT's green the lowest at 5.1 : 1.
+    expect(below).toEqual([])
+    expect(notWhite).toEqual([])
+})
+
 // The atlas paper of the panels: each card's edge, the fine rule just inside it, and the type
 // of its subheads, as the browser resolves them.
 test('22. Panels: parchment cards with a slate edge, a fine double rule and italic small-capital subheads', async ({

@@ -104,7 +104,7 @@ Every colour is a token declared in `src/app.css` under `:root`, which the build
 | `--pr-card`                                      | Parchment: the panel, tickets, ledgers                                                       |
 | `--pr-pill`                                      | Counter and hand pills, the ledger header                                                    |
 | `--pr-chit`                                      | Bid cards and stepper buttons                                                                |
-| `--pr-white`                                     | A lit segment's cube spot                                                                    |
+| `--pr-white`                                     | A lit segment's cube spot; text on a railroad's band, card band and filled buttons           |
 | `--pr-lit`                                       | Anything selectable: the navy ring, the lifted bidder, chips, buttons                        |
 | `--pr-lit-fill`                                  | The pale fill inside the navy ring                                                           |
 | `--pr-on-lit`                                    | Text on the lit navy                                                                         |
@@ -128,8 +128,10 @@ Every colour is a token declared in `src/app.css` under `:root`, which the build
 | `--pr-card-ct`                                   | Construct Track cards                                                                        |
 | `--pr-card-os`                                   | Offer Stock cards                                                                            |
 | `--pr-card-pd`                                   | Pay Dividends cards                                                                          |
-| `--pr-on-railroad`                               | Text on a railroad's colour                                                                  |
+| `--pr-on-railroad`                               | Text on a railroad's badges, stamps and certificate box                                      |
 | `--pr-railroad-<short>`                          | Each railroad's colour: CRIP black, ATSF blue, KP purple, MKT green, SLSF red, MP brown      |
+
+Text on a railroad's band, on a railroad card's band and on a button filled in a railroad's colour is the palette white (`--pr-white`), which meets AA on every railroad colour; the MKT's green is the lowest at 5.1 : 1, where the cream `--pr-on-railroad` would be 4.40 : 1. The slate band's text, `--pr-on-lit`, is 11.7 : 1. The counter pill in a band is outlined in the band's text colour, not tinted, so it keeps the band's ratio. `palette.spec.ts` checks the ratios of the tokens, and a contract spec those of the bands as drawn.
 
 Seat colours come from the session's colour helpers (`gameSession.colors`) and the title's seat palette, so a viewer's preferred colour carries through. The seats are Preussische Ostbahn's: pink, grey, white, teal and light blue. The title opts out of the site's colour-blind palette, whose brown and dark grey would sit too close to the railroads; its seat palette is kept apart from every other colour instead (`palette.spec.ts`): a seat from every railroad, a railroad from every other and from the lit navy and the grown wheat by a CIE76 difference of 27 or more, seats from one another by 30, and a seat from the table's and the map's neutrals by 20; the ground's colours, drawn only under the map where no seat colour is drawn, are not among those neutrals. Against each ground (the west and east wash and the neighbours) the grown wheat keeps a CIE76 difference of 33.5 or more, the lit navy ring a contrast of 6.2:1 or more, and every railroad's chip a difference of 40 or more. The white seat is a paper colour, as in Preussische Ostbahn, so it is not held apart from the paper-light neutrals it sits among.
 

@@ -17,7 +17,7 @@
     } = $props()
 
     const fill = $derived(railroadId ? RAILROAD_STYLE[railroadId].fill : 'var(--pr-slate)')
-    const ink = $derived(railroadId ? RAILROAD_STYLE[railroadId].text : 'var(--pr-on-lit)')
+    const ink = $derived(railroadId ? RAILROAD_STYLE[railroadId].band : 'var(--pr-on-lit)')
 </script>
 
 <!-- One band: the railroad's colour while building or choosing for one, slate for a plain prompt,

@@ -219,6 +219,20 @@ describe('palette', () => {
         expect(token('pr-slate')).toBe('#26332d')
     })
 
+    it('draws text on every railroad’s colour in the palette white at AA, and the slate band’s text at AA', () => {
+        const ink = (value: string) => token(value.replace(/^var\(--(.*)\)$/, '$1'))
+        const below = RAILROADS.flatMap((railroad) => {
+            const style = RAILROAD_STYLE[railroad.id]
+            const ratio = contrastRatio(ink(style.band), token(style.token))
+            return ratio < 4.5 ? [`${railroad.shortName} ${ratio.toFixed(2)}`] : []
+        })
+        expect(below).toEqual([])
+        for (const railroad of RAILROADS) {
+            expect(RAILROAD_STYLE[railroad.id].band).toBe('var(--pr-white)')
+        }
+        expect(contrastRatio(token('pr-on-lit'), token('pr-slate'))).toBeGreaterThanOrEqual(4.5)
+    })
+
     it('keeps the text on every paper at AA or better', () => {
         const papers = ['pr-card', 'pr-pill', 'pr-chit', 'pr-chat-hover']
         const inks = ['pr-ink', 'pr-ink-soft', 'pr-muted']

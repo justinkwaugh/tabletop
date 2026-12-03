@@ -41,7 +41,7 @@
 <!-- A card per railroad: a band in its colour with the short and full name and the treasury,
      then Income and Dividend, Value and Final payoff, and who holds it with the shares left. -->
 {#snippet face()}
-    <span class="card-band" style:background={style.fill} style:color={style.text}>
+    <span class="card-band" style:background={style.fill} style:color={style.band}>
         <b class="short">{definition.shortName}</b>
         <span class="full">{definition.name}</span>
         {#if ledger.open}
