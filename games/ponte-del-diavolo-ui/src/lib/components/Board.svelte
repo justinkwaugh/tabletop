@@ -207,6 +207,26 @@
             .join('')
     }
 
+    // The last turn's tiles, or its bridge, rimmed in amber so the move just made is easy to find.
+    const lastSquares = $derived(new Set(session.turnMarks.tiles))
+    const lastBridgeKey = $derived.by(() => {
+        const ends = session.turnMarks.bridge
+        if (ends === undefined) return undefined
+        const bridge = board.bridges.find(
+            (b) =>
+                (b.ends[0] === ends[0] && b.ends[1] === ends[1]) ||
+                (b.ends[0] === ends[1] && b.ends[1] === ends[0])
+        )
+        return bridge ? `bridge-${bridge.id}` : undefined
+    })
+
+    // Whether an item was the last turn's, and carries its rim.
+    function rimmed(item: TileItem | BridgeItem): boolean {
+        if (item.ghost) return false
+        if (item.kind === 'bridge') return item.key === lastBridgeKey
+        return lastSquares.has(item.square)
+    }
+
     // How each tile is marked while bridges are being chosen.
     function markOf(square: string): 'chosen' | 'end' | 'start' | 'faded' | undefined {
         const from = session.bridgeFrom
@@ -289,6 +309,41 @@
         role="group"
         aria-label="Ponte del Diavolo board"
     >
+        <!-- The last turn's rim: the piece's picture grown a little, dark then amber, behind it, in a
+             filter bounded to the piece. -->
+        {#snippet rim(key: string, box: Box, href: string)}
+            {@const id = `ponte-rim-${key}`}
+            <filter
+                {id}
+                filterUnits="userSpaceOnUse"
+                x={box.x - 6}
+                y={box.y - 6}
+                width={box.width + 12}
+                height={box.height + 12}
+            >
+                <feMorphology in="SourceAlpha" operator="dilate" radius="3.2" result="outer"
+                ></feMorphology>
+                <feMorphology in="SourceAlpha" operator="dilate" radius="2" result="inner"
+                ></feMorphology>
+                <feFlood flood-color="rgb(0 0 0 / 0.7)"></feFlood>
+                <feComposite in2="outer" operator="in" result="band"></feComposite>
+                <feFlood class="rim-flood"></feFlood>
+                <feComposite in2="inner" operator="in" result="amber"></feComposite>
+                <feMerge>
+                    <feMergeNode in="band"></feMergeNode>
+                    <feMergeNode in="amber"></feMergeNode>
+                </feMerge>
+            </filter>
+            <image
+                {href}
+                x={box.x}
+                y={box.y}
+                width={box.width}
+                height={box.height}
+                filter="url(#{id})"
+                class="rim"
+            ></image>
+        {/snippet}
         {#if !view.flat}
             <path d={shapes.shadow} class="table-shadow"></path>
         {/if}
@@ -352,6 +407,9 @@
                 {@const box = spriteAt(view, item.at)}
                 {@const look = spriteName(item.color, item.variant, view)}
                 <g class="tile" class:ghost={item.ghost}>
+                    {#if rimmed(item)}
+                        {@render rim(item.key, box, LOOK_URLS[look])}
+                    {/if}
                     <image
                         href={LOOK_URLS[look]}
                         data-look={look}
@@ -366,6 +424,9 @@
                 </g>
             {:else}
                 <g class="bridge" class:ghost={item.ghost}>
+                    {#if rimmed(item)}
+                        {@render rim(item.key, item.box, LOOK_URLS[item.look])}
+                    {/if}
                     <image
                         href={LOOK_URLS[item.look]}
                         data-look={item.look}
@@ -394,6 +455,15 @@
                 ></image>
             </g>
         {/each}
+
+        <!-- The turn's first tile, framed while its second is placed. -->
+        {#if session.turnMarks.first !== undefined}
+            {@const d = tileTopPath(view, grid.squareOf(session.turnMarks.first), MARK_INSET)}
+            <g class="mark chosen">
+                <path {d} class="band"></path>
+                <path {d} class="line"></path>
+            </g>
+        {/if}
 
         <!-- Choice marks over everything, so no bridge beside a tile hides its mark. -->
         {#each tiles as tile (tile.key)}
@@ -509,6 +579,14 @@
     .mark .band,
     .mark .line {
         stroke-linecap: round;
+    }
+
+    .rim-flood {
+        flood-color: var(--ponte-last);
+    }
+
+    .rim {
+        pointer-events: none;
     }
 
     .mark.faded {

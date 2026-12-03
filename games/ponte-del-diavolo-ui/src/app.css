@@ -81,6 +81,8 @@
     --ponte-target: #e08a00;
     /* Marks on the tiles, drawn over a dark band so they read on both colours. */
     --ponte-mark: #5ef0ff;
+    /* The last turn's tiles. */
+    --ponte-last: #ffc93c;
 }
 
 /* A side's colour behind its player's name, on the cards and in the turn header. */

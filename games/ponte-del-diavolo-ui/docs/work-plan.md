@@ -88,8 +88,11 @@ They should read as arching stone.
 - Bridges: done — brackets on the starts, then the chosen tile's frame and its ends' brackets; a
   faded bridge on hover only (on touch the bracketed ends say where a tap builds, Undo takes it
   back); every target's centre and inner points pick it in all views, beside bridges too.
-- The last turn's tiles or bridge, marked so the opponent's move is easy to find.
-- The second tile: a mark on the first, or the prompt alone. Undo walks back one tile at a time.
+- Last turn: done — its tiles or its bridge carry an amber rim round their whole picture (a
+  piece-sized dilate filter), found from the actions the shown state has played, so history
+  marks its own; a half-finished turn is not the last.
+- Second tile: done — the turn's first tile carries the full cyan chosen frame while the second
+  is placed; Undo walks back one tile at a time.
 - Keyboard focus rings, and checks that every target's real centre is clickable.
 
 ## 5. Panels and layout

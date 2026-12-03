@@ -19,6 +19,7 @@ import {
 } from '@tabletop/ponte-del-diavolo'
 import { boardView, quarterTurnsOf, type BoardView } from '$lib/board/view.js'
 import { PonteStageOrder, setPonteSelection, type PonteSelection } from './stagedSelection.js'
+import { historyEntries } from '$lib/history/historyEntries.js'
 
 // Lets the session stop the move the board animator is playing.
 export type MoveInterrupter = {
@@ -102,6 +103,26 @@ export class PonteGameSession extends GameSession<PonteGameState, HydratedPonteG
     )
 
     secondTile = $derived(this.gameState.machineState === MachineState.PlacingSecondTile)
+
+    // The turns the board marks, from the actions the shown state has played, so history shows
+    // its own: the last finished turn's tiles or bridge, and between a turn's two tiles, its
+    // first.
+    turnMarks: {
+        tiles: readonly string[]
+        bridge: readonly [string, string] | undefined
+        first: string | undefined
+    } = $derived.by(() => {
+        const played = historyEntries(this.actions.slice(0, this.gameState.actionCount)).filter(
+            (entry) => entry.kind !== 'call'
+        )
+        const current = this.secondTile ? played.at(-1) : undefined
+        const finished = this.secondTile ? played.at(-2) : played.at(-1)
+        return {
+            tiles: finished?.kind === 'tiles' ? finished.squares : [],
+            bridge: finished?.kind === 'bridge' ? [finished.from, finished.to] : undefined,
+            first: current?.kind === 'tiles' ? current.squares[0] : undefined
+        }
+    })
 
     // The squares the next tile may go on.
     placeable: ReadonlySet<string> = $derived.by(() => {
