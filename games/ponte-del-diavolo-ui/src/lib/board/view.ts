@@ -6,12 +6,14 @@ export const CELL = 40
 export const TILT = 0.75
 export const FLAT = 1
 
-// Heights, as shares of a square's width.
-// The board's rim stands this far above the water, and is this wide.
-export const RIM_HEIGHT = 0.12
+// Heights, as shares of a square's width, above the lagoon's bed.
+// A tile's top stands this high.
+export const TILE_HEIGHT = 0.28
+// The water stands this far up the tiles and the walls.
+export const WATER_LEVEL = 0.13
+// The board's rim is a stone wall coped level with the tiles' tops, this wide.
+export const RIM_HEIGHT = TILE_HEIGHT
 export const RIM_WIDTH = 0.42
-// A tile's top stands this far above the water.
-export const TILE_HEIGHT = 0.22
 // The tallest a bridge reaches above the water.
 export const BRIDGE_TOP = 0.95
 
@@ -53,7 +55,7 @@ export class BoardView {
         this.viewBox = `${round(this.frame.x)} ${round(this.frame.y)} ${round(this.frame.width)} ${round(this.frame.height)}`
     }
 
-    // A point of the board's plan on screen, `height` squares above the water.
+    // A point of the board's plan on screen, `height` squares above the lagoon's bed.
     at(x: number, y: number, height = 0): Point {
         const [u, w] = this.turn(x, y)
         return { x: u * CELL, y: w * CELL * this.tilt - this.lift(height) }

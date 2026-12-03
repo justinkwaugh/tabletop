@@ -52,13 +52,10 @@
     --ponte-panel-rule: color-mix(in srgb, var(--ponte-panel), #2a2418 20%);
     /* The ring round a toggle that is on. */
     --ponte-toggle-on: #0a8fb0;
-    /* The board: pale water ruled in paler lines, in a blue rim, as the printed board. */
-    --ponte-water: #9cc6e4;
+    /* The board: a lagoon in grey stone walls (pictures from the /looks page), ruled in paler
+       lines. */
     --ponte-water-line: #d3e7f5;
     --ponte-water-closed: rgb(22 58 104 / 0.16);
-    --ponte-rim: #2e62a8;
-    --ponte-rim-wall: #1f4a85;
-    --ponte-rim-front: #234f8b;
     --ponte-board-shadow: rgb(60 44 24 / 0.14);
     /* Shadows the tiles and bridges cast on the water. */
     --ponte-cast: rgb(16 48 88 / 0.22);

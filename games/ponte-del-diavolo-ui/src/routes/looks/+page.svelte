@@ -2,25 +2,40 @@
     import { onMount } from 'svelte'
     import { Color } from '@tabletop/common'
     import { BoardSize, type TileColor } from '@tabletop/ponte-del-diavolo'
-    import { boardView, type Box, type QuarterTurns } from '$lib/board/view.js'
+    import {
+        RIM_HEIGHT,
+        RIM_WIDTH,
+        WATER_LEVEL,
+        boardView,
+        type Box,
+        type QuarterTurns
+    } from '$lib/board/view.js'
     import { lightOf } from '$lib/board/pieces.js'
     import {
+        FOOT,
         SPRITE_PIXELS,
         TILE_FORM,
         TILE_VARIANTS,
+        meniscusBox,
+        meniscusName,
+        meniscusRings,
         spriteBox,
-        spriteName
+        spriteName,
+        tileFoot
     } from '$lib/board/tileSprite.js'
     import { AMBIENT, tileFrame } from '$lib/board/tileLooks.js'
     import { renderBrick, renderSide, renderStone, type Relief } from '$lib/board/stoneTexture.js'
-    import { bridgeLook } from '$lib/board/bridgeShape.js'
+    import { bridgeBox, bridgeLook } from '$lib/board/bridgeShape.js'
     import { rasterBridge } from '$lib/board/bridgeRaster.js'
     import { shadeBridge } from '$lib/board/bridgeLooks.js'
     import { BRIDGE_RUNS, DRAWN_FROM, bridgeName } from '$lib/board/bridgeSprite.js'
+    import { drawCoping, drawFace, drawWater, type Picture } from '$lib/board/boardLooks.js'
+    import { BASE_DEPTH, boardLookNames } from '$lib/board/boardShapes.js'
 
     // Every tile's and bridge's picture, for scripts/render-looks.mjs to save: each colour's
-    // looks and each way a bridge runs, in each of the eight ways the board is seen. Drawn
-    // here, and nowhere else in the game; the page takes a few minutes.
+    // looks and each way a bridge runs, in each of the eight ways the board is seen; and the
+    // board's water, coping and wall faces for each size of board. Drawn here, and nowhere else
+    // in the game; the page takes a few minutes.
 
     const RELIEF: Relief = { rough: 1, pits: 1, erosion: 1, wear: 1 }
     const COLORS: TileColor[] = [Color.White, Color.Red] as TileColor[]
@@ -29,7 +44,8 @@
     // then halved.
     const TEXTURE = 384
     const SUPER = 2
-    const TOTAL = (COLORS.length * TILE_VARIANTS + BRIDGE_RUNS.length) * 8
+    const SIZES = [BoardSize.Eight, BoardSize.Ten, BoardSize.Twelve]
+    const TOTAL = (COLORS.length * TILE_VARIANTS + BRIDGE_RUNS.length) * 8 + SIZES.length * 4 + 8
 
     let looks: string | undefined = $state()
     // Each bridge picture's box on the board, from the screen point of DRAWN_FROM.
@@ -107,6 +123,30 @@
                 }
             }
         }
+        for (const turns of TURNS) {
+            for (const flat of [false, true]) {
+                const view = boardView(BoardSize.Eight, flat, turns)
+                const name = meniscusName(view)
+                out[name] = drawMeniscus(view)
+                shown = [...shown, { name, url: out[name] }]
+            }
+        }
+        for (const size of SIZES) {
+            const n = boardView(size, false, 0).side
+            const names = boardLookNames(n)
+            const pictures: [string, Picture][] = [
+                [names.water, drawWater(n)],
+                [names.coping, drawCoping(n)],
+                [names.far, drawFace(n, RIM_HEIGHT, RIM_HEIGHT - WATER_LEVEL)],
+                [names.near, drawFace(n + 2 * RIM_WIDTH, RIM_HEIGHT + BASE_DEPTH)]
+            ]
+            for (const [name, { data, width, height }] of pictures) {
+                out[name] = canvasOf(data, width, height).toDataURL('image/webp', 0.9)
+                shown = [...shown, { name, url: out[name] }]
+                progress = `${Object.keys(out).length} of ${TOTAL}`
+                await pause()
+            }
+        }
         boxes = JSON.stringify(frames)
         looks = JSON.stringify(out)
     })
@@ -121,23 +161,51 @@
             view,
             look.faces,
             (face, u, v, z) => shadeBridge(face, u, v, z, context),
-            SPRITE_PIXELS * SUPER
+            SPRITE_PIXELS * SUPER,
+            bridgeBox(view, look.faces)
         )
-        const big = document.createElement('canvas')
-        big.width = pixels.width
-        big.height = pixels.height
-        big.getContext('2d')!.putImageData(pixels, 0, 0)
-        const small = document.createElement('canvas')
-        small.width = Math.round(pixels.width / SUPER)
-        small.height = Math.round(pixels.height / SUPER)
-        const halve = small.getContext('2d')!
-        halve.imageSmoothingQuality = 'high'
-        halve.drawImage(big, 0, 0, small.width, small.height)
+        const halved = (image: ImageData) => {
+            const big = document.createElement('canvas')
+            big.width = image.width
+            big.height = image.height
+            big.getContext('2d')!.putImageData(image, 0, 0)
+            const small = document.createElement('canvas')
+            small.width = Math.round(image.width / SUPER)
+            small.height = Math.round(image.height / SUPER)
+            const halve = small.getContext('2d')!
+            halve.imageSmoothingQuality = 'high'
+            halve.drawImage(big, 0, 0, small.width, small.height)
+            return small.toDataURL('image/webp', 0.9)
+        }
         const from = view.at(DRAWN_FROM.column, DRAWN_FROM.row)
         return {
-            url: small.toDataURL('image/webp', 0.9),
+            url: halved(pixels),
             box: { ...box, x: box.x - from.x, y: box.y - from.y }
         }
+    }
+
+    // The meniscus round a tile, twice the size it is saved, then halved.
+    function drawMeniscus(view: ReturnType<typeof boardView>): string {
+        const box = meniscusBox(view)
+        const width = Math.round(box.width * SPRITE_PIXELS)
+        const height = Math.round(box.height * SPRITE_PIXELS)
+        const big = document.createElement('canvas')
+        big.width = width * SUPER
+        big.height = height * SUPER
+        const context = big.getContext('2d')!
+        const scale = SPRITE_PIXELS * SUPER
+        context.setTransform(scale, 0, 0, scale, -box.x * scale, -box.y * scale)
+        for (const ring of meniscusRings(view)) {
+            context.fillStyle = `rgb(255 255 255 / ${ring.alpha})`
+            context.fill(new Path2D(ring.d))
+        }
+        const small = document.createElement('canvas')
+        small.width = width
+        small.height = height
+        const halve = small.getContext('2d')!
+        halve.imageSmoothingQuality = 'high'
+        halve.drawImage(big, 0, 0, width, height)
+        return small.toDataURL('image/webp', 0.9)
     }
 
     function compose(
@@ -167,6 +235,21 @@
             context.clip(wall)
             context.transform(...frame.side.matrix)
             context.drawImage(side, 0, 0, 1, 1)
+            context.restore()
+            // The foot: under the water, the wet band above it, and the meniscus over the part
+            // under the water.
+            const foot = tileFoot(view)
+            const under = new Path2D(foot.under)
+            context.fillStyle = FOOT.under
+            context.fill(under)
+            context.fillStyle = FOOT.wet
+            context.fill(new Path2D(foot.wet))
+            context.save()
+            context.clip(under)
+            for (const ring of foot.rings) {
+                context.fillStyle = `rgb(255 255 255 / ${ring.alpha})`
+                context.fill(new Path2D(ring.d))
+            }
             context.restore()
         }
         context.save()

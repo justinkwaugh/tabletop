@@ -1,5 +1,5 @@
 import type { Square, TileColor } from '@tabletop/ponte-del-diavolo'
-import { BoardView, pathOf, TILE_HEIGHT, type Box, type Point } from './view.js'
+import { BoardView, pathOf, TILE_HEIGHT, WATER_LEVEL, type Box, type Point } from './view.js'
 import { lightOf } from './pieces.js'
 
 // A tile as the board shows it: a block of Istrian stone or herringbone brick, its corners
@@ -59,16 +59,136 @@ export function tileSilhouette(view: BoardView, square: Square): string {
 // The shadow a tile casts on the water round it.
 export function tileShadow(view: BoardView, square: Square): string {
     const light = lightOf(view)
-    const h = TILE_HEIGHT
+    const h = TILE_HEIGHT - WATER_LEVEL
     const outline = tileOutline(square)
     return pathOf(
         hull(
             outline.flatMap((p) => [
-                view.at(p.x, p.y, 0),
-                view.at(p.x - (light.x / light.z) * h, p.y - (light.y / light.z) * h, 0)
+                view.at(p.x, p.y, WATER_LEVEL),
+                view.at(p.x - (light.x / light.z) * h, p.y - (light.y / light.z) * h, WATER_LEVEL)
             ])
         )
     )
+}
+
+// The tile's outline pushed `by` out over the water, its corners rounder to match.
+function outlineOut(view: BoardView, { column, row }: Square, by: number): Point[] {
+    const { gap, corner } = TILE_FORM
+    const r = corner + by
+    const x0 = column + gap + corner
+    const x1 = column + 1 - gap - corner
+    const y0 = row + gap + corner
+    const y1 = row + 1 - gap - corner
+    const centres: [number, number, number][] = [
+        [x1, y0, -Math.PI / 2],
+        [x1, y1, 0],
+        [x0, y1, Math.PI / 2],
+        [x0, y0, Math.PI]
+    ]
+    const points: Point[] = []
+    for (const [cx, cy, start] of centres) {
+        for (let k = 0; k <= 6; k += 1) {
+            const angle = start + (Math.PI / 2) * (k / 6)
+            points.push(view.at(cx + r * Math.cos(angle), cy + r * Math.sin(angle), WATER_LEVEL))
+        }
+    }
+    return points
+}
+
+// The meniscus round each tile: the water curves up to meet it, steepest against it, so it
+// shines most there and fades fast as the curve flattens out. Rings from the outermost in, each
+// laid over the last in white, so the shine at d out from the tile is PEAK * exp(-d / FALL).
+const MENISCUS = { peak: 0.5, fall: 0.03, reach: 0.12, steps: 8 }
+const MENISCUS_RINGS: readonly { by: number; alpha: number }[] = (() => {
+    const { peak, fall, reach, steps } = MENISCUS
+    const rings: { by: number; alpha: number }[] = []
+    let outside = 0
+    for (let k = steps; k >= 1; k -= 1) {
+        const by = (reach * k) / steps
+        const want = peak * Math.exp(-(by - reach / steps / 2) / fall)
+        rings.push({ by, alpha: 1 - (1 - want) / (1 - outside) })
+        outside = want
+    }
+    return rings
+})()
+
+// The meniscus round the tile on the square at the board's near left corner, as its picture
+// (the /looks page) draws it: the rings in place, and the box the picture fills.
+export function meniscusRings(view: BoardView): { d: string; alpha: number }[] {
+    const square = { column: 0, row: 0 }
+    return MENISCUS_RINGS.map(({ by, alpha }) => ({
+        d: pathOf(outlineOut(view, square, by)),
+        alpha
+    }))
+}
+
+export function meniscusBox(view: BoardView): Box {
+    const points = outlineOut(view, { column: 0, row: 0 }, MENISCUS.reach)
+    const xs = points.map((p) => p.x)
+    const ys = points.map((p) => p.y)
+    const x = Math.floor(Math.min(...xs) - 1)
+    const y = Math.floor(Math.min(...ys) - 1)
+    return {
+        x,
+        y,
+        width: Math.ceil(Math.max(...xs) + 1) - x,
+        height: Math.ceil(Math.max(...ys) + 1) - y
+    }
+}
+
+// The meniscus picture's box on `square`. Where two tiles stand close, their menisci overlap and
+// the water between them shines brighter, as it rises higher there.
+export function meniscusAt(view: BoardView, square: Square): Box {
+    const box = meniscusBox(view)
+    const origin = view.at(0, 0)
+    const here = view.at(square.column, square.row)
+    return { ...box, x: box.x + here.x - origin.x, y: box.y + here.y - origin.y }
+}
+
+export function meniscusName(view: BoardView): string {
+    return `meniscus-${viewKey(view)}`
+}
+
+// The foot of the tile on the square at the board's near left corner, below and just above the
+// water line, drawn into its picture: the side facing you under the water, seen through it; a
+// wet band above it; and the meniscus rings again over the side under the water, which the
+// picture covers on the board. Each runs round the side facing you, from the tile's left edge
+// on screen to its right.
+export const FOOT = { under: 'rgb(92 148 142 / 0.9)', wet: 'rgb(36 44 32 / 0.5)', wetHeight: 0.035 }
+export function tileFoot(view: BoardView) {
+    const square = { column: 0, row: 0 }
+    const outline = tileOutline(square)
+    const flat = outline.map((p) => view.at(p.x, p.y))
+    let left = 0
+    let right = 0
+    flat.forEach((p, i) => {
+        if (p.x < flat[left].x) left = i
+        if (p.x > flat[right].x) right = i
+    })
+    // The chain from the left to the right that runs along the bottom on screen.
+    const chain = (step: number) => {
+        const indices = [left]
+        for (let i = left; i !== right;) {
+            i = (i + step + outline.length) % outline.length
+            indices.push(i)
+        }
+        return indices
+    }
+    const forward = chain(1)
+    const backward = chain(-1)
+    const lowest = (indices: number[]) =>
+        indices.reduce((sum, i) => sum + flat[i].y, 0) / indices.length
+    const front = lowest(forward) > lowest(backward) ? forward : backward
+    const at = (h: number) => front.map((i) => view.at(outline[i].x, outline[i].y, h))
+    const band = (from: number, to: number) => pathOf([...at(from), ...at(to).toReversed()])
+    return {
+        under: band(0, WATER_LEVEL),
+        wet: band(WATER_LEVEL, WATER_LEVEL + FOOT.wetHeight),
+        rings: MENISCUS_RINGS.map(({ by, alpha }) => ({
+            d: pathOf(outlineOut(view, square, by)),
+            alpha
+        }))
+    }
 }
 
 // The box the tile's picture fills on the square at the board's near left corner, in board

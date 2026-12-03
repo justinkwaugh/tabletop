@@ -8,6 +8,8 @@
     import {
         spriteAt,
         spriteName,
+        meniscusAt,
+        meniscusName,
         shadowOnTile,
         tileShadow,
         tileSilhouette,
@@ -75,7 +77,7 @@
             shadow,
             onTops,
             ghost,
-            // After both its tiles and any its feet rest on, before the next row nearer you.
+            // After both its tiles and any beside its feet, before the next row nearer you.
             depth: Math.max(...[a, b, ...beside].map((square) => view.depthOf(square))) + 1
         }
     }
@@ -241,11 +243,29 @@
         {#if !view.flat}
             <path d={shapes.shadow} class="table-shadow"></path>
         {/if}
-        <path d={shapes.water} class="water"></path>
+        {#each shapes.under as part, index (index)}
+            <image
+                class="board-look"
+                href={LOOK_URLS[part.name]}
+                width="1"
+                height="1"
+                preserveAspectRatio="none"
+                transform={part.transform}
+            ></image>
+        {/each}
+        <image
+            class="board-look"
+            href={LOOK_URLS[shapes.water.name]}
+            width="1"
+            height="1"
+            preserveAspectRatio="none"
+            transform={shapes.water.transform}
+        ></image>
         <path d={shapes.grid} class="grid-line"></path>
         {#each closed as square (square)}
             <path d={tileShape(view, grid.squareOf(square), 0).top} class="closed"></path>
         {/each}
+        <path d={shapes.wallShadow} class="wall-shadow"></path>
         <!-- Shadows on the water, which show how high each piece stands. -->
         <g class="cast">
             {#each tiles as tile (tile.key)}
@@ -255,8 +275,27 @@
                 <path d={bridge.shadow}></path>
             {/each}
         </g>
+        <!-- The water's shine round every tile's foot. -->
+        {#each tiles as tile (tile.key)}
+            {@const box = meniscusAt(view, tile.at)}
+            <image
+                class="board-look meniscus"
+                href={LOOK_URLS[meniscusName(view)]}
+                x={box.x}
+                y={box.y}
+                width={box.width}
+                height={box.height}
+            ></image>
+        {/each}
         {#each shapes.behind as part, index (index)}
-            <path d={part.d} class="rim {part.kind}"></path>
+            <image
+                class="board-look"
+                href={LOOK_URLS[part.name]}
+                width="1"
+                height="1"
+                preserveAspectRatio="none"
+                transform={part.transform}
+            ></image>
         {/each}
 
         {#each items as item (item.key)}
@@ -298,8 +337,21 @@
             {/if}
         {/each}
 
+        <!-- The near strip of coping and the board's near side, over the pieces. -->
         {#each shapes.inFront as part, index (index)}
-            <path d={part.d} class="rim {part.kind}"></path>
+            {#if part.clip}
+                <clipPath id="ponte-near-{index}"><path d={part.clip}></path></clipPath>
+            {/if}
+            <g clip-path={part.clip ? `url(#ponte-near-${index})` : undefined}>
+                <image
+                    class="board-look"
+                    href={LOOK_URLS[part.name]}
+                    width="1"
+                    height="1"
+                    preserveAspectRatio="none"
+                    transform={part.transform}
+                ></image>
+            </g>
         {/each}
 
         {#if session.showCoordinates}
@@ -347,14 +399,16 @@
         fill: var(--ponte-board-shadow);
     }
 
-    .water {
-        fill: var(--ponte-water);
+    .wall-shadow {
+        fill: var(--ponte-cast);
+        fill-rule: evenodd;
     }
 
     .grid-line {
         fill: none;
         stroke: var(--ponte-water-line);
-        stroke-width: 1.3;
+        stroke-width: 1;
+        opacity: 0.5;
     }
 
     .cast path {
@@ -369,19 +423,7 @@
         fill: var(--ponte-water-closed);
     }
 
-    .rim.top {
-        fill: var(--ponte-rim);
-        fill-rule: evenodd;
-    }
-
-    .rim.wall {
-        fill: var(--ponte-rim-wall);
-    }
-
-    .rim.front {
-        fill: var(--ponte-rim-front);
-    }
-
+    .board-look,
     .tile image {
         pointer-events: none;
     }

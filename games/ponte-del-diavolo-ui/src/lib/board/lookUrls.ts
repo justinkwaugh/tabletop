@@ -1,4 +1,16 @@
 // Written by scripts/render-looks.mjs: the file of every look, by name.
+import boardCoping10 from '../images/looks/board-coping-10.webp'
+import boardCoping12 from '../images/looks/board-coping-12.webp'
+import boardCoping8 from '../images/looks/board-coping-8.webp'
+import boardFar10 from '../images/looks/board-far-10.webp'
+import boardFar12 from '../images/looks/board-far-12.webp'
+import boardFar8 from '../images/looks/board-far-8.webp'
+import boardNear10 from '../images/looks/board-near-10.webp'
+import boardNear12 from '../images/looks/board-near-12.webp'
+import boardNear8 from '../images/looks/board-near-8.webp'
+import boardWater10 from '../images/looks/board-water-10.webp'
+import boardWater12 from '../images/looks/board-water-12.webp'
+import boardWater8 from '../images/looks/board-water-8.webp'
 import bridgeM1p2Flat0 from '../images/looks/bridge-m1p2-flat0.webp'
 import bridgeM1p2Flat1 from '../images/looks/bridge-m1p2-flat1.webp'
 import bridgeM1p2Flat2 from '../images/looks/bridge-m1p2-flat2.webp'
@@ -63,6 +75,14 @@ import bridgeP2p2Tilt0 from '../images/looks/bridge-p2p2-tilt0.webp'
 import bridgeP2p2Tilt1 from '../images/looks/bridge-p2p2-tilt1.webp'
 import bridgeP2p2Tilt2 from '../images/looks/bridge-p2p2-tilt2.webp'
 import bridgeP2p2Tilt3 from '../images/looks/bridge-p2p2-tilt3.webp'
+import meniscusFlat0 from '../images/looks/meniscus-flat0.webp'
+import meniscusFlat1 from '../images/looks/meniscus-flat1.webp'
+import meniscusFlat2 from '../images/looks/meniscus-flat2.webp'
+import meniscusFlat3 from '../images/looks/meniscus-flat3.webp'
+import meniscusTilt0 from '../images/looks/meniscus-tilt0.webp'
+import meniscusTilt1 from '../images/looks/meniscus-tilt1.webp'
+import meniscusTilt2 from '../images/looks/meniscus-tilt2.webp'
+import meniscusTilt3 from '../images/looks/meniscus-tilt3.webp'
 import tileRed0Flat0 from '../images/looks/tile-red-0-flat0.webp'
 import tileRed0Flat1 from '../images/looks/tile-red-0-flat1.webp'
 import tileRed0Flat2 from '../images/looks/tile-red-0-flat2.webp'
@@ -193,6 +213,18 @@ import tileWhite7Tilt2 from '../images/looks/tile-white-7-tilt2.webp'
 import tileWhite7Tilt3 from '../images/looks/tile-white-7-tilt3.webp'
 
 export const LOOK_URLS: Record<string, string> = {
+    'board-coping-10': boardCoping10,
+    'board-coping-12': boardCoping12,
+    'board-coping-8': boardCoping8,
+    'board-far-10': boardFar10,
+    'board-far-12': boardFar12,
+    'board-far-8': boardFar8,
+    'board-near-10': boardNear10,
+    'board-near-12': boardNear12,
+    'board-near-8': boardNear8,
+    'board-water-10': boardWater10,
+    'board-water-12': boardWater12,
+    'board-water-8': boardWater8,
     'bridge-m1p2-flat0': bridgeM1p2Flat0,
     'bridge-m1p2-flat1': bridgeM1p2Flat1,
     'bridge-m1p2-flat2': bridgeM1p2Flat2,
@@ -257,6 +289,14 @@ export const LOOK_URLS: Record<string, string> = {
     'bridge-p2p2-tilt1': bridgeP2p2Tilt1,
     'bridge-p2p2-tilt2': bridgeP2p2Tilt2,
     'bridge-p2p2-tilt3': bridgeP2p2Tilt3,
+    'meniscus-flat0': meniscusFlat0,
+    'meniscus-flat1': meniscusFlat1,
+    'meniscus-flat2': meniscusFlat2,
+    'meniscus-flat3': meniscusFlat3,
+    'meniscus-tilt0': meniscusTilt0,
+    'meniscus-tilt1': meniscusTilt1,
+    'meniscus-tilt2': meniscusTilt2,
+    'meniscus-tilt3': meniscusTilt3,
     'tile-red-0-flat0': tileRed0Flat0,
     'tile-red-0-flat1': tileRed0Flat1,
     'tile-red-0-flat2': tileRed0Flat2,

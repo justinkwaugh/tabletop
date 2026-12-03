@@ -4,20 +4,29 @@ import { bridgeBox, eyeOf, type BridgeFace } from './bridgeShape.js'
 
 // A bridge drawn into pixels with a depth buffer, so each pixel shows the nearest of its faces
 // however the bridge turns over itself. `shade` colours a pixel from its face, its texture
-// coordinates and its height.
+// coordinates and its height. The bridge stands wholly above the tiles' tops, and the board
+// draws it after the tiles at its ends and beside its feet, so no tile hides any of it.
 
 export type Shade = (face: BridgeFace, u: number, v: number, z: number) => [number, number, number]
 
 // The bridge's picture and the box it fills on the board, in board units.
 export type BridgeImage = { pixels: ImageData; box: Box }
 
-type P = { x: number; y: number; depth: number; u: number; v: number; z: number }
+type P = {
+    x: number
+    y: number
+    depth: number
+    u: number
+    v: number
+    z: number
+}
 
 export function rasterBridge(
     view: BoardView,
     faces: readonly BridgeFace[],
     shade: Shade,
-    scale: number
+    scale: number,
+    box: Box = bridgeBox(view, faces)
 ): BridgeImage {
     const eye = eyeOf(view)
     const project = (c: Vec, uv: [number, number]): P => {
@@ -32,7 +41,6 @@ export function rasterBridge(
         }
     }
     const projected = faces.map((face) => face.corners.map((c, k) => project(c, face.uv[k])))
-    const box = bridgeBox(view, faces)
     const width = Math.ceil(box.width * scale)
     const height = Math.ceil(box.height * scale)
     const depth = new Float32Array(width * height).fill(-Infinity)

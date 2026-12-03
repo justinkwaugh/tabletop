@@ -66,10 +66,11 @@ They should read as arching stone.
 
 ## 3. Board, water and table
 
-- The water: colour, ruled lines, a little surface life without a texture the real board lacks.
-  Choose with the user.
-- The rim and the board's thickness and edge, and the board's shadow on the table (now a hard
-  offset shape).
+- Done (2026-12-02): lagoon water after Mexica's, standing WATER_LEVEL up the tiles, with
+  grid lines; straight grey ashlar walls under masegno coping level with the tiles' tops; tiles
+  a quarter thicker; a meniscus round each tile's foot. All pre-rendered by the /looks page.
+- Done (2026-12-02): bridges arch higher, springing from the tiles' tops, so the tiles beside a
+  diagonal's feet never meet them; each foot stands on a plinth over a lower stone course.
 - The table colour, taken from the box or rulebook art and checked against a photo with the box
   in frame. Warm the panels, cards, tabs and history controls to match.
 - Blocked water under bridges, and squares where your tile may not go: how, and whether, to show

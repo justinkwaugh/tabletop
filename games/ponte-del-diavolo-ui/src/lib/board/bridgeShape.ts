@@ -1,33 +1,41 @@
 import type { Square } from '@tabletop/ponte-del-diavolo'
-import { BoardView, CELL, pathOf, TILE_HEIGHT, type Box, type Point } from './view.js'
+import { BoardView, CELL, pathOf, TILE_HEIGHT, WATER_LEVEL, type Box, type Point } from './view.js'
 import { lightOf, type Vec } from './pieces.js'
 import { hull, TILE_FORM } from './tileSprite.js'
 
 // A bridge from one tile to another, in the manner of the Ponte del Diavolo on Torcello: a brick
-// arch springing from the water at the tiles' sides, and a flight of sloping steps, brick framed
-// in Istrian stone, climbing from the tiles' edges to a ridged landing at the crown. Its foot
-// lies flush on each tile. Built as faces swept along the bridge, each carrying what its
-// texture needs (bridgeLooks.ts); the pictures are drawn ahead of time.
+// arch springing from the tiles' tops where it leaves them, and a flight of sloping steps, brick
+// framed in Istrian stone, climbing high to a ridged landing at the crown. Its foot stands on
+// each tile on a low plinth, set on a lower stone course. The bridge keeps above the tiles'
+// tops throughout, so the tiles beside a diagonal's feet never meet it. Built as faces swept
+// along the bridge, each carrying what its texture needs (bridgeLooks.ts); the pictures are
+// drawn ahead of time.
 
 // Half the bridge's width.
 const HALF_WIDTH = 0.25
-// How far onto the tile the foot reaches, and the first riser stands, in from its edge.
-const FOOT = 0.36
-const FIRST_STEP = 0.08
+// How far in from where the bridge's first side leaves the tile its first riser stands, and
+// how far the flush foot reaches on from it.
+const LEAD = 0.3
+const FOOT = 0.28
 // The steps: each tread about this deep, the landing at the crown this long, and the share
 // of each step's height its tread climbs, the riser the rest.
 const TREAD = 0.2
 const LANDING = 0.24
 const TILT = 0.35
 // The landing's height above the tiles at its edges, the same for every length.
-const HEIGHT = 0.36
+const HEIGHT = 0.45
+// How far the foot stands above the tile: a stone plinth, framed like the steps, that the
+// steps rise from.
+const RELIEF = 0.045
+// The course the plinth stands on: how high, and how far it reaches past the plinth's front
+// and sides. Along the sides it runs under the steps to near where the bridge leaves the tile.
+const COURSE = 0.018
+const LIP = 0.03
 // The least brick between the arch and the steps.
 const MASONRY = 0.084
 // The depth of the ring of arch stones on the sides, and of the stone band along their tops.
 const RING = 0.045
 const BAND = 0.03
-// How far below the tiles' tops the arch springs, beside them.
-const SPRING_DEPTH = 0.28
 
 const SEGMENTS = 28
 // Where the underside is divided across the bridge, as shares of its half width.
@@ -157,29 +165,28 @@ function walkOf(from: Square, to: Square) {
 
     // Each line along the bridge, `l` across from its middle, leaves the near tile and reaches
     // the far one where the tiles' outlines cross it, so the bridge closes on a tile's corner
-    // as on its side. The far tile is the near one turned half round.
+    // as on its side; its arch springs there. The far tile is the near one turned half round.
     const exits = new Map<number, number>()
-    const exitAt = (l: number) => {
-        let e = exits.get(l)
-        if (e === undefined) {
-            e = lineExit(d, l)
-            exits.set(l, e)
-        }
-        return e
+    const tileExit = (l: number) => {
+        if (!exits.has(l)) exits.set(l, lineExit(d, l))
+        return exits.get(l)!
     }
-    const nearEdge = (l: number) => exitAt(l)
-    const farEdge = (l: number) => length - exitAt(-l)
+    const nearEdge = (l: number) => tileExit(l)
+    const farEdge = (l: number) => length - tileExit(-l)
 
-    // Equal risers up to the landing and down from it.
-    const first = nearEdge(0) - FIRST_STEP
+    // Equal risers up to the landing and down from it, the first in from where the bridge's
+    // first side leaves the tile, so the walk stands above the arch where it springs.
+    const leaves = Math.min(...LANES.map(nearEdge))
+    const first = leaves - LEAD
     const available = middle - LANDING / 2 - first
     const count = Math.max(1, Math.round(available / TREAD))
     const run = available / count
     const risers: { at: number; climbs: boolean }[] = []
     for (let i = 0; i < count; i += 1) risers.push({ at: first + i * run, climbs: true })
     for (let i = 0; i < count; i += 1) risers.push({ at: length - first - i * run, climbs: false })
-    const rise = HEIGHT / (count - TILT)
-    const start = nearEdge(0) - FOOT
+    const foot = base + RELIEF
+    const rise = (HEIGHT - RELIEF) / (count - TILT)
+    const start = first - FOOT
     const end = length - start
     const levelAt = (s: number) => {
         let up = 0
@@ -190,15 +197,15 @@ function walkOf(from: Square, to: Square) {
         }
         return Math.min(up, down)
     }
-    // The foot lies flush; each tread above it, the landing too, climbs a share TILT of a
+    // The foot lies on its plinth; each tread above it, the landing too, climbs a share TILT of a
     // step, its riser the rest, so the landing rises to a ridge at the crown.
     const deck = (s: number) => {
         const level = levelAt(s)
-        if (level === 0) return base
+        if (level === 0) return foot
         const from = risers[level - 1].at
         const tread = level === count ? middle - from : run
         const along = (s < middle ? s - from : length - from - s) / tread
-        return base + (level - TILT + TILT * along) * rise
+        return foot + (level - TILT + TILT * along) * rise
     }
     // A point `side` across the bridge from its middle line, `s` along it, at height `z`.
     const world = (s: number, side: number, z: number): Vec => ({
@@ -206,7 +213,22 @@ function walkOf(from: Square, to: Square) {
         y: a.y + d.y * s + p.y * side,
         z
     })
-    return { length, d, p, base, middle, nearEdge, farEdge, risers, rise, start, end, deck, world }
+    return {
+        length,
+        d,
+        p,
+        base,
+        middle,
+        nearEdge,
+        farEdge,
+        risers,
+        foot,
+        rise,
+        start,
+        end,
+        deck,
+        world
+    }
 }
 
 // The places along the bridge where its walk bends: its ends, the crown, and either side of
@@ -230,8 +252,8 @@ export function bridgeShadow(view: BoardView, from: Square, to: Square): string 
     const sun = lightOf(view)
     const stations = stationsOf(walk)
     const cast = (v: Vec): Point => {
-        const ground = castTo(sun, v, 0)
-        return view.at(ground.x, ground.y, 0)
+        const ground = castTo(sun, v, WATER_LEVEL)
+        return view.at(ground.x, ground.y, WATER_LEVEL)
     }
     return pathOf([
         ...stations.map((s) => cast(world(s, HALF_WIDTH, deck(s)))),
@@ -269,14 +291,28 @@ export function bridgeShadowOnTops(view: BoardView, from: Square, to: Square): P
 }
 
 export function bridgeLook(view: BoardView, from: Square, to: Square): BridgeLook {
-    const { length, d, p, base, middle, nearEdge, farEdge, risers, rise, start, end, deck, world } =
-        walkOf(from, to)
+    const {
+        length,
+        d,
+        p,
+        base,
+        middle,
+        nearEdge,
+        farEdge,
+        risers,
+        foot,
+        rise,
+        start,
+        end,
+        deck,
+        world
+    } = walkOf(from, to)
     const hw = HALF_WIDTH
-    const springZ = base - SPRING_DEPTH
+    const springZ = base
     const overWater = (s: number, l: number) => s > nearEdge(l) && s < farEdge(l)
 
-    // The arch along each line, springing from the water at the tiles and rising as high as
-    // it can while every tread clears it by MASONRY: part of a circle.
+    // The arch along each line, springing from the tiles' tops where it leaves them and rising
+    // as high as it can while every tread clears it by MASONRY: part of a circle.
     type Arch = { s0: number; mid: number; radius: number; centreZ: number }
     let total = 0
     const arches = new Map<number, Arch>()
@@ -292,19 +328,21 @@ export function bridgeLook(view: BoardView, from: Square, to: Square): BridgeLoo
         }
         return arch
     }
-    const under = (s: number, l: number) => {
-        if (!overWater(s, l)) return base
+    // The arch's underside along each line.
+    const archUnder = (s: number, l: number) => {
         const arch = archOf(l)
         const x = s - arch.mid
-        return Math.max(0, arch.centreZ + Math.sqrt(Math.max(0, arch.radius ** 2 - x * x)))
+        return Math.max(springZ, arch.centreZ + Math.sqrt(Math.max(0, arch.radius ** 2 - x * x)))
     }
+    // The bridge's underside: the arch, and the tiles' tops under the feet.
+    const under = (s: number, l: number) => (overWater(s, l) ? archUnder(s, l) : base)
     const fits = () => {
         for (const l of LANES) {
             const s0 = nearEdge(l)
             const s1 = farEdge(l)
             for (let n = 1; n < 200; n += 1) {
                 const at = s0 + ((s1 - s0) * n) / 200
-                if (under(at, l) + MASONRY > deck(at) + 1e-6) return false
+                if (archUnder(at, l) + MASONRY > deck(at) + 1e-6) return false
             }
         }
         return true
@@ -344,7 +382,7 @@ export function bridgeLook(view: BoardView, from: Square, to: Square): BridgeLoo
     // risers, and the arch between.
     const stations = [start, end]
     const leave = Math.min(nearEdge(hw), nearEdge(-hw), nearEdge(0)) - 0.01
-    const clear = Math.max(...LANES.map((l) => nearEdge(l))) + 0.03
+    const clear = Math.max(...LANES.map(nearEdge)) + 0.03
     for (let i = 0; i <= 16; i += 1) {
         const s = leave + ((clear - leave) * i) / 16
         stations.push(s, length - s)
@@ -441,6 +479,90 @@ export function bridgeLook(view: BoardView, from: Square, to: Square): BridgeLoo
             add('deck', walk, uv, upward)
         }
     })
+    // The plinth's front at each end, from the tile up to the foot.
+    for (const [s, out] of [
+        [start, -1],
+        [end, 1]
+    ] as const) {
+        const front = [
+            world(s, hw, base),
+            world(s, -hw, base),
+            world(s, -hw, foot),
+            world(s, hw, foot)
+        ]
+        add(
+            'riser',
+            front,
+            front.map((c, k) => [k === 0 || k === 3 ? hw : -hw, c.z]) as [number, number][],
+            {
+                x: d.x * out,
+                y: d.y * out,
+                z: 0
+            }
+        )
+    }
+    // The course under each foot: its front LIP before the plinth's, its top, and along each
+    // side a wall, the strip of top beside the plinth and the course's end under the steps.
+    const course = base + COURSE
+    const outer = hw + LIP
+    const reach = Math.min(nearEdge(outer), nearEdge(-outer)) - LIP
+    // An upright face through points along the bridge, across it and up, u along the bridge
+    // (or across it, `across`) and v up; and a level face between two stations and two lines,
+    // u along the bridge and v across.
+    const upright = (points: [number, number, number][], across: boolean) => ({
+        corners: points.map(([s, l, z]) => world(s, l, z)),
+        uv: points.map(([s, l, z]) => [across ? l : s, z]) as [number, number][]
+    })
+    const level = (s0: number, s1: number, l0: number, l1: number, z: number) => {
+        const at: [number, number][] = [
+            [s0, l0],
+            [s1, l0],
+            [s1, l1],
+            [s0, l1]
+        ]
+        return { corners: at.map(([s, l]) => world(s, l, z)), uv: at }
+    }
+    const put = (surface: Surface, face: { corners: Vec[]; uv: [number, number][] }, n: Vec) =>
+        add(surface, face.corners, face.uv, n)
+    for (const [at, out] of [
+        [(t: number) => t, -1],
+        [(t: number) => length - t, 1]
+    ] as const) {
+        const towards = { x: d.x * out, y: d.y * out, z: 0 }
+        const back = { x: -towards.x, y: -towards.y, z: 0 }
+        const f0 = at(start)
+        const a0 = at(start - LIP)
+        const a1 = at(reach)
+        const across = (s: number, l0: number, l1: number) =>
+            upright(
+                [
+                    [s, l0, base],
+                    [s, l1, base],
+                    [s, l1, course],
+                    [s, l0, course]
+                ],
+                true
+            )
+        put('riser', across(a0, outer, -outer), towards)
+        put('band', level(a0, f0, outer, -outer, course), upward)
+        for (const side of [1, -1]) {
+            put(
+                'band',
+                upright(
+                    [
+                        [a0, side * outer, base],
+                        [a1, side * outer, base],
+                        [a1, side * outer, course],
+                        [a0, side * outer, course]
+                    ],
+                    false
+                ),
+                side > 0 ? left : right
+            )
+            put('band', level(f0, a1, side * hw, side * outer, course), upward)
+            put('riser', across(a1, side * hw, side * outer), back)
+        }
+    }
 
     // The underside, in lanes across the bridge, each running from where it leaves the near
     // tile to where it reaches the far one, so its ends follow the tiles' outlines.
@@ -476,7 +598,7 @@ export function bridgeLook(view: BoardView, from: Square, to: Square): BridgeLoo
     return {
         faces,
         voussoirs: { count: voussoirs, arc },
-        steps: { from: base, rise, tilt: TILT, risers, start, end },
+        steps: { from: foot, rise, tilt: TILT, risers, start, end },
         ring: RING,
         halfWidth: HALF_WIDTH
     }
