@@ -196,10 +196,12 @@ function riverTable(width: number, height: number): Record<string, River> {
                 [524, 241],
                 [640, 230],
                 [749, 211],
-                [805, 222],
-                [860, 236],
-                [930, 262],
-                [990, 292],
+                [775, 258],
+                [817, 281],
+                [860, 282],
+                [905, 276],
+                [955, 284],
+                [992, 300],
                 [1016, 321]
             ]
         },
@@ -210,10 +212,10 @@ function riverTable(width: number, height: number): Record<string, River> {
                 [476, 289],
                 [596, 308],
                 [700, 300],
-                [800, 300],
-                [850, 300],
-                [890, 284],
-                [945, 291],
+                [800, 302],
+                [850, 306],
+                [895, 304],
+                [945, 298],
                 [968, 328]
             ]
         },
@@ -233,14 +235,15 @@ function riverTable(width: number, height: number): Record<string, River> {
         Cimarron: {
             weight: RiverWeight.Minor,
             points: [
-                [x0, 822],
-                [0, 824],
-                [82, 826],
-                [174, 848],
-                [262, 842],
-                [318, 812],
-                [352, 790],
-                [392, 806],
+                [x0, 816],
+                [0, 814],
+                [82, 804],
+                [150, 772],
+                [217, 738],
+                [275, 752],
+                [333, 774],
+                [370, 798],
+                [392, 810],
                 [424, 830],
                 [490, 837],
                 [555, 862],
@@ -318,7 +321,7 @@ export const RIVER_SIDES: Readonly<Record<string, readonly RiverSide[]>> = {
     ],
     Solomon: [
         { place: 'osborne', side: 'south' },
-        { place: 'beloit', side: 'north' }
+        { place: 'beloit', side: 'south' }
     ],
     Saline: [{ place: 'lincoln', side: 'north' }],
     Verdigris: [
@@ -326,7 +329,7 @@ export const RIVER_SIDES: Readonly<Record<string, readonly RiverSide[]>> = {
         { place: 'coffeyville', side: 'west' }
     ],
     Cimarron: [
-        { place: 'liberal', side: 'south-east' },
+        { place: 'liberal', side: 'north-east' },
         { place: 'meade', side: 'south' },
         { place: 'ashland', side: 'south' }
     ],
