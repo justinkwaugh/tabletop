@@ -1,12 +1,12 @@
 <script lang="ts">
-    import { untrack } from 'svelte'
     import type { Attachment } from 'svelte/attachments'
     import type { Square, TileColor } from '@tabletop/ponte-del-diavolo'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { LABEL_SIZE, TILE_HEIGHT, WATER_LEVEL, pathOf, type Point } from '$lib/board/view.js'
     import { tileTopPath } from '$lib/board/pieces.js'
     import { bridgeAt } from '$lib/board/bridgeSprite.js'
-    import type { Box } from '$lib/board/view.js'
+    import type { BoardView, Box } from '$lib/board/view.js'
+    import { SquareMemo } from '$lib/board/squareMemo.js'
     import {
         spriteAt,
         spriteName,
@@ -25,6 +25,8 @@
     import { bridgeGlowName, glowBox, tileGlowName } from '$lib/board/glow.js'
 
     const session = getGameSession()
+    // The "+N" a move's points rise as, in board units.
+    const GAIN_SIZE = 20
     const animator = new BoardAnimator(session)
 
     const view = $derived(session.view)
@@ -61,10 +63,23 @@
         depth: number
     }
 
-    const tiles: TileItem[] = $derived(
-        animator.tiles.map((tile) => {
+    // A tile's or bridge's item stays the same object while the piece stays put in the same view,
+    // so the keyed lists below work out no shape again for the pieces a move left alone.
+    type Kept<T> = { view: BoardView; where: string; item: T }
+    let keptTiles = new Map<number, Kept<TileItem>>()
+    let keptBridges = new Map<number, Kept<BridgeItem>>()
+
+    const tiles: TileItem[] = $derived.by(() => {
+        const kept = new Map<number, Kept<TileItem>>()
+        const list = animator.tiles.map((tile) => {
+            const where = `${tile.square} ${tile.color}`
+            const known = keptTiles.get(tile.id)
+            if (known !== undefined && known.view === view && known.where === where) {
+                kept.set(tile.id, known)
+                return known.item
+            }
             const at = grid.squareOf(tile.square)
-            return {
+            const item: TileItem = {
                 kind: 'tile',
                 id: tile.id,
                 key: `tile-${tile.id}`,
@@ -75,8 +90,12 @@
                 ghost: false,
                 depth: view.depthOf(at)
             }
+            kept.set(tile.id, { view, where, item })
+            return item
         })
-    )
+        keptTiles = kept
+        return list
+    })
 
     function bridgeItem(
         id: number,
@@ -102,11 +121,23 @@
         }
     }
 
-    const bridges: BridgeItem[] = $derived(
-        animator.bridges.map((bridge) =>
-            bridgeItem(bridge.id, `bridge-${bridge.id}`, bridge.ends[0], bridge.ends[1], false)
-        )
-    )
+    const bridges: BridgeItem[] = $derived.by(() => {
+        const kept = new Map<number, Kept<BridgeItem>>()
+        const list = animator.bridges.map((bridge) => {
+            const [from, to] = bridge.ends
+            const where = `${from} ${to}`
+            const known = keptBridges.get(bridge.id)
+            if (known !== undefined && known.view === view && known.where === where) {
+                kept.set(bridge.id, known)
+                return known.item
+            }
+            const item = bridgeItem(bridge.id, `bridge-${bridge.id}`, from, to, false)
+            kept.set(bridge.id, { view, where, item })
+            return item
+        })
+        keptBridges = kept
+        return list
+    })
 
     // A tile shown where the pointer or the keyboard would place one, or a bridge where it would
     // build one.
@@ -150,13 +181,7 @@
         })
         const shadows = new Map<string, string>()
         for (const tile of tiles) {
-            const corners = view.squareCorners(tile.at, 0, TILE_HEIGHT)
-            const xs = corners.map((p) => p.x)
-            const ys = corners.map((p) => p.y)
-            const x0 = Math.min(...xs)
-            const x1 = Math.max(...xs)
-            const y0 = Math.min(...ys)
-            const y1 = Math.max(...ys)
+            const { x0, x1, y0, y1 } = topBounds.get(view, tile.at)
             const near = pieces.filter(
                 (_, i) =>
                     bounds[i].x0 < x1 && bounds[i].x1 > x0 && bounds[i].y0 < y1 && bounds[i].y1 > y0
@@ -184,20 +209,33 @@
 
     // The last turn's tiles glow gold, drawn just before the farthest of them, so no glow
     // covers another of the turn's tiles.
-    type GlowItem = { kind: 'glow'; key: string; tiles: TileItem[]; depth: number }
-    const glowing: GlowItem | undefined = $derived.by(() => {
-        const last = tiles.filter((tile) => lastSquares.has(tile.square))
-        if (last.length === 0) return undefined
-        return {
-            kind: 'glow',
-            key: 'last-glow',
-            tiles: last,
-            depth: Math.min(...last.map((tile) => tile.depth)) - 0.5
-        }
-    })
+    // The turn the move playing ends glows as it plays (`lead`), fading in.
+    type GlowItem = { kind: 'glow'; key: string; tiles: TileItem[]; depth: number; lead: boolean }
+    function glowOf(squares: ReadonlySet<string>, lead: boolean): GlowItem[] {
+        const last = tiles.filter((tile) => squares.has(tile.square))
+        if (last.length === 0) return []
+        return [
+            {
+                kind: 'glow',
+                key: lead ? 'lead-glow' : 'last-glow',
+                tiles: last,
+                depth: Math.min(...last.map((tile) => tile.depth)) - 0.5,
+                lead
+            }
+        ]
+    }
+    const glowing: GlowItem[] = $derived.by(() => [
+        ...glowOf(
+            new Set(
+                [...lastSquares].filter((square) => !animator.leadGlow?.tiles.includes(square))
+            ),
+            false
+        ),
+        ...glowOf(new Set(animator.leadGlow?.tiles ?? []), true)
+    ])
 
     const items = $derived(
-        [...tiles, ...bridges, ...(ghost ? [ghost] : []), ...(glowing ? [glowing] : [])].sort(
+        [...tiles, ...bridges, ...(ghost ? [ghost] : []), ...glowing].sort(
             (a, b) => a.depth - b.depth
         )
     )
@@ -234,6 +272,9 @@
         }
         return lines.join('')
     }
+
+    // Every closed square's hatching as one path: it comes back after each placement and Undo.
+    const hatching = $derived(closed.map(hatchOf).join(''))
 
     // A choice mark on a tile's top: brackets at its corners while it may be chosen, a frame near
     // its edge once it is, in board units.
@@ -272,17 +313,15 @@
         return bridge ? `bridge-${bridge.id}` : undefined
     })
 
-    // The last turn's bridge glows once it stands.
+    // The last turn's bridge glows once it stands, or a bridge built as it drops.
     function glows(item: BridgeItem): boolean {
-        return !item.ghost && item.key === lastBridgeKey && !animator.building.has(item.id)
+        if (item.ghost) return false
+        if (leads(item)) return true
+        return item.key === lastBridgeKey && !animator.building.has(item.id)
     }
 
-    // A glow that comes with a move just played fades in; one shown as the game opens, or by
-    // Undo or history, is simply there.
-    const fadeIn: Attachment<SVGElement> = (node) => {
-        if (untrack(() => animator.marksFade)) {
-            node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: 'ease-out' })
-        }
+    function leads(item: BridgeItem): boolean {
+        return item.id === animator.leadGlow?.bridge
     }
 
     // How each tile is marked while bridges are being chosen.
@@ -298,6 +337,39 @@
         return session.bridgeStarts.has(square) ? 'start' : undefined
     }
 
+    type MarkKind = NonNullable<ReturnType<typeof markOf>>
+
+    // The marks of each kind as one path, since they come back at every turn's start. No two
+    // tiles' marks meet, so drawing all the bands before all the lines changes nothing.
+    const markPaths: { kind: MarkKind; d: string }[] = $derived.by(() => {
+        const parts = new Map<MarkKind, string[]>()
+        for (const tile of tiles) {
+            const kind = markOf(tile.square)
+            if (kind === undefined) continue
+            const list = parts.get(kind) ?? []
+            list.push(markPath(tile.at, kind))
+            parts.set(kind, list)
+        }
+        return [...parts].map(([kind, list]) => ({ kind, d: list.join('') }))
+    })
+
+    // The tap areas' outlines and the tiles' tops' bounds, kept per square and view.
+    const waterTargets = new SquareMemo((view, at) =>
+        pathOf(view.squareCorners(at, 0, WATER_LEVEL))
+    )
+    const tileTargets = new SquareMemo(tileSilhouette)
+    const topBounds = new SquareMemo((view, at) => {
+        const corners = view.squareCorners(at, 0, TILE_HEIGHT)
+        const xs = corners.map((p) => p.x)
+        const ys = corners.map((p) => p.y)
+        return {
+            x0: Math.min(...xs),
+            x1: Math.max(...xs),
+            y0: Math.min(...ys),
+            y1: Math.max(...ys)
+        }
+    })
+
     type Target = { square: string; d: string; depth: number; label: string; tile: boolean }
 
     const targets: Target[] = $derived.by(() => {
@@ -307,7 +379,7 @@
             list.push({
                 square,
                 // The water square the eye aims at, not the top a tile placed there would have.
-                d: pathOf(view.squareCorners(at, 0, WATER_LEVEL)),
+                d: waterTargets.get(view, at),
                 depth: view.depthOf(at),
                 label: `place a tile on ${square}`,
                 tile: false
@@ -319,7 +391,7 @@
             const at = grid.squareOf(tile.square)
             list.push({
                 square: tile.square,
-                d: tileSilhouette(view, at),
+                d: tileTargets.get(view, at),
                 depth: view.depthOf(at),
                 label:
                     mark === 'end'
@@ -402,9 +474,9 @@
             transform={shapes.water.transform}
         ></image>
         <path d={shapes.grid} class="grid-line"></path>
-        {#each closed as square (square)}
-            <path d={hatchOf(square)} class="closed-hatch"></path>
-        {/each}
+        {#if hatching}
+            <path d={hatching} class="closed-hatch"></path>
+        {/if}
         <path d={shapes.wallShadow} class="wall-shadow"></path>
         <!-- Shadows on the water, which show how high each piece stands. -->
         <g class="cast">
@@ -460,7 +532,7 @@
                         y={box.y}
                         width={box.width}
                         height={box.height}
-                        {@attach fadeIn}
+                        {@attach item.lead ? animator.glowPart : undefined}
                     ></image>
                 {/each}
             {:else if item.kind === 'tile'}
@@ -549,7 +621,7 @@
                             y={box.y}
                             width={box.width}
                             height={box.height}
-                            {@attach fadeIn}
+                            {@attach leads(item) ? animator.glowPart : undefined}
                         ></image>
                     {/if}
                     <!-- Wrapped so a bridge built can drop in and lift off. -->
@@ -584,16 +656,21 @@
             </g>
         {/each}
 
-        <!-- Choice marks over everything, so no bridge beside a tile hides its mark. -->
-        {#each tiles as tile (tile.key)}
-            {@const mark = markOf(tile.square)}
-            {#if mark}
-                {@const d = markPath(tile.at, mark)}
-                <g class="mark {mark}">
-                    <path {d} class="band"></path>
-                    <path {d} class="line"></path>
+        <!-- Points a move has just gained, rising from where it scored. -->
+        {#each animator.gains as gain (gain.key)}
+            <g transform="translate({gain.x} {gain.y})" class="gain">
+                <g {@attach animator.gain(gain.key)} opacity="0">
+                    <text dy={GAIN_SIZE * 0.35} font-size={GAIN_SIZE}>+{gain.points}</text>
                 </g>
-            {/if}
+            </g>
+        {/each}
+
+        <!-- Choice marks over everything, so no bridge beside a tile hides its mark. -->
+        {#each markPaths as mark (mark.kind)}
+            <g class="mark {mark.kind}">
+                <path d={mark.d} class="band"></path>
+                <path d={mark.d} class="line"></path>
+            </g>
         {/each}
 
         {#each targets as target (target.square)}
@@ -747,6 +824,21 @@
 
     .glow {
         pointer-events: none;
+    }
+
+    /* Green as the history's gains, on a pale halo that shows on water and both tiles. */
+    .gain {
+        pointer-events: none;
+    }
+
+    .gain text {
+        fill: var(--ponte-gain);
+        stroke: #fffdf6;
+        stroke-width: 4;
+        stroke-linejoin: round;
+        paint-order: stroke;
+        font-weight: 800;
+        text-anchor: middle;
     }
 
     .mark.faded {

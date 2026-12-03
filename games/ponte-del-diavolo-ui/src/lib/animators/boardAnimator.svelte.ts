@@ -6,18 +6,38 @@ import type {
     TransitionKind,
     TransitionStep
 } from '@tabletop/frontend-components'
-import type { Bridge, HydratedPonteGameState, Square, Tile } from '@tabletop/ponte-del-diavolo'
+import {
+    MachineState,
+    type Bridge,
+    type HydratedPonteGameState,
+    type Square,
+    type Tile
+} from '@tabletop/ponte-del-diavolo'
 import type { MoveInterrupter, PonteGameSession } from '$lib/model/session.svelte.js'
 import { TILE_HEIGHT, WATER_LEVEL, type BoardView } from '$lib/board/view.js'
 import { tileSlab } from '$lib/board/tileSprite.js'
 import { footFoam, sideLip, sideWater, waterRing } from '$lib/board/waterShapes.js'
 import { poseOf, setPose } from './svgPose.js'
 import { lightOf } from '$lib/board/pieces.js'
+import { CROWN_HEIGHT } from '$lib/board/bridgeShape.js'
 
 // A bridge built drops into place from `height` squares up, fading in over `appear` as it
 // starts and gathering speed until it lands at `fall`, its shadow on the tiles coming over the
 // last `settle`; ripples run out from its tiles (chosen over laying it course by course).
 const DROP = { height: 0.5, fall: 0.34, appear: 0.08, settle: 0.08 }
+
+// The points a move gains rise as "+N" from where it scored, an island's middle or just above a
+// bridge's crown, `rise` board units over `duration`: from `tile` into a tile's rise, as it stands clear
+// of the water, or `bridge` into a bridge's drop, just before it lands. A turn's first tile's
+// points rise on a timeline of their own, like its foam and ripple, so the second tile can follow
+// at once; the turn's end plays its points with the move.
+const GAIN = { duration: 0.45, rise: 12, tile: 0.25, bridge: 0.2 }
+// The glow of the turn a move ends fades in over `duration` once its last tile stands clear of
+// its water, at `tileAt`, or its bridge has landed, on a timeline of its own so the next move
+// need not wait for it. It may come while the move's points still rise.
+const GLOW = { duration: 0.18, tileAt: 0.5 }
+// A bridge's points rise from this far above its crown, in board units, clear of its stones.
+const ABOVE_CROWN = 14
 
 // A page load, a sync with the server or a switch of view shows the board as it is, unmoved.
 const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
@@ -67,6 +87,8 @@ const JUMP_LIMIT = 4
 type Timeline = gsap.core.Timeline
 type Step = TransitionStep<HydratedPonteGameState, AnimationContext>
 export type TileMotion = 'rise' | 'sink'
+// Points a move gained, shown rising at `x`, `y` on the board.
+export type Gain = { key: number; points: number; x: number; y: number }
 // The parts of a moving tile the animator moves.
 export type TilePart =
     | 'body'
@@ -211,11 +233,14 @@ export class BoardAnimator implements MoveInterrupter {
     moving: ReadonlyMap<number, TileMotion> = $state.raw(new Map())
     // The bridges dropping in or lifting off.
     building: ReadonlyMap<number, 'build' | 'unbuild'> = $state.raw(new Map())
-    // Whether the last turn's glow fades in as it comes: after a move played here, not as the
-    // game opens or Undo or history shows a state.
-    marksFade = $state(false)
     // The tiles whose foam and ripple still spread after their move has landed.
     settling: ReadonlySet<number> = $state.raw(new Set())
+    // The points moves have just gained, rising over the board.
+    gains: readonly Gain[] = $state.raw([])
+    // The turn a tile or bridge ends: its tiles, or its bridge, whose glow fades in as the move
+    // plays. Shown as the game opens, or by Undo or history, the glow is simply there.
+    leadGlow: { tiles: readonly string[]; bridge: number | undefined } | undefined =
+        $state.raw(undefined)
 
     private readonly nodes = new Map<string, SVGElement>()
     private readonly bridgeNodes = new Map<string, SVGElement>()
@@ -229,6 +254,13 @@ export class BoardAnimator implements MoveInterrupter {
     // The view the settling water is laid out in, and the tiles the move playing raises.
     private tailView: string | undefined
     private moveTails: readonly number[] = []
+    // Each rising gain's node, and the timelines of those rising on after their move.
+    private readonly gainNodes = new Map<number, SVGElement>()
+    private readonly gainTails = new Map<number, Timeline>()
+    private readonly glowNodes = new Set<SVGElement>()
+    // The fade of a turn's glow, which runs on after its move has landed.
+    private glowFade: Timeline | undefined
+    private gainCount = 0
     // The state of a presentation a switch of view left behind.
     private abandoned: HydratedPonteGameState | undefined
 
@@ -246,6 +278,8 @@ export class BoardAnimator implements MoveInterrupter {
 
     interrupt() {
         this.settle([...this.tails.keys()])
+        this.finishGlow()
+        this.dropGains([...this.gainTails.keys()])
         this.stop()
     }
 
@@ -272,6 +306,114 @@ export class BoardAnimator implements MoveInterrupter {
     // Whether the water round a tile is drawn: while it moves, and while its water settles.
     wet(id: number): boolean {
         return this.moving.has(id) || this.settling.has(id)
+    }
+
+    // A gain's "+N", which rises while its move plays.
+    gain(key: number): Attachment<SVGElement> {
+        return (node) => {
+            this.gainNodes.set(key, node)
+            return () => {
+                if (this.gainNodes.get(key) === node) this.gainNodes.delete(key)
+            }
+        }
+    }
+
+    // The glow of the turn the move playing ends, faded in as it plays.
+    readonly glowPart: Attachment<SVGElement> = (node) => {
+        this.glowNodes.add(node)
+        return () => {
+            this.glowNodes.delete(node)
+        }
+    }
+
+    // Ends a turn's glow fading in: the glow is then simply there.
+    private finishGlow() {
+        if (this.glowFade === undefined) return
+        this.glowFade.kill()
+        gsap.set([...this.glowNodes], { clearProps: 'opacity' })
+        this.glowFade = undefined
+        this.leadGlow = undefined
+    }
+
+    // Stops these gains rising and takes them off the board.
+    private dropGains(keys: readonly number[]) {
+        if (keys.length === 0) return
+        for (const key of keys) {
+            this.gainTails.get(key)?.kill()
+            this.gainTails.delete(key)
+        }
+        this.gains = this.gains.filter((gain) => !keys.includes(gain.key))
+    }
+
+    // The tiles, or the bridge, of the turn a tile or bridge ends.
+    private turnOf(
+        to: HydratedPonteGameState,
+        risen: readonly Tile[],
+        built: readonly Bridge[]
+    ): { tiles: readonly string[]; bridge: number | undefined } {
+        const [bridge] = built
+        if (bridge !== undefined) return { tiles: [], bridge: bridge.id }
+        const color = risen[0]?.color
+        const tiles = to.board.tiles.slice(-2).filter((tile) => tile.color === color)
+        return { tiles: tiles.map((tile) => tile.square), bridge: undefined }
+    }
+
+    // The points the move gained its player, rising from the middle of the island its tile
+    // made, or from the crown of its bridge.
+    private gainOf(
+        view: BoardView,
+        from: HydratedPonteGameState,
+        to: HydratedPonteGameState,
+        playerId: string,
+        risen: readonly Tile[],
+        built: readonly Bridge[]
+    ): Gain | undefined {
+        const points = to.standing(playerId).points - from.standing(playerId).points
+        if (points <= 0) return undefined
+        const { grid, layout } = to.board
+        const key = (this.gainCount += 1)
+        const [bridge] = built
+        if (bridge !== undefined) {
+            const [a, b] = bridge.ends.map((end) => grid.squareOf(end))
+            const crown = view.at(
+                (a.column + b.column) / 2 + 0.5,
+                (a.row + b.row) / 2 + 0.5,
+                CROWN_HEIGHT
+            )
+            return { key, points, x: crown.x, y: crown.y - ABOVE_CROWN }
+        }
+        const [tile] = risen
+        if (tile === undefined) return undefined
+        const squares = layout.group(grid.indexOf(tile.square)).map((at) => layout.squareAt(at))
+        const middle = view.at(
+            squares.reduce((sum, square) => sum + square.column, 0) / squares.length + 0.5,
+            squares.reduce((sum, square) => sum + square.row, 0) / squares.length + 0.5,
+            TILE_HEIGHT
+        )
+        return { key, points, x: middle.x, y: middle.y }
+    }
+
+    // A gain rises and fades as its move plays.
+    private raise(key: number, timeline: Timeline, at: number): SVGElement[] {
+        const node = this.gainNodes.get(key)
+        if (node === undefined) return []
+        timeline.fromTo(
+            poseOf(node),
+            { y: 0 },
+            { y: -GAIN.rise, duration: GAIN.duration, ease: 'power1.out' },
+            at
+        )
+        timeline.fromTo(
+            node,
+            { opacity: 0 },
+            {
+                keyframes: { opacity: [0, 1, 1, 0], easeEach: 'none' },
+                duration: GAIN.duration,
+                ease: 'none'
+            },
+            at
+        )
+        return [node]
     }
 
     // Stops the water settling round these tiles.
@@ -337,6 +479,9 @@ export class BoardAnimator implements MoveInterrupter {
             this.bridges = this.session.gameState.board.bridges
             this.moving = new Map()
             this.building = new Map()
+            this.dropGains(this.gains.map((gain) => gain.key))
+            this.finishGlow()
+            this.leadGlow = undefined
             throw error
         }
     }
@@ -347,9 +492,11 @@ export class BoardAnimator implements MoveInterrupter {
         const after = new Set(to.board.tiles.map((tile) => tile.id))
         const changed = this.viewKey() !== this.tailView
         this.settle([...this.tails.keys()].filter((id) => changed || !after.has(id)))
-        // A switch to another player's view of the same state leaves it as it was.
-        if (kind !== 'view-switch') {
-            this.marksFade = from !== undefined && action !== undefined && ANIMATED_KINDS.has(kind)
+        // Points still rising after their move go with Undo, history and a change of view, and
+        // a glow still fading in is simply there.
+        if (changed || (kind !== 'view-switch' && action === undefined)) {
+            this.dropGains([...this.gainTails.keys()])
+            this.finishGlow()
         }
         if (from === undefined || !ANIMATED_KINDS.has(kind)) return
         const presenting = this.session.presentingState
@@ -385,6 +532,18 @@ export class BoardAnimator implements MoveInterrupter {
               ])
             : new Map()
         const rising = !quick && moves && risen.length + built.length > 0
+        const gain =
+            rising && action?.playerId !== undefined
+                ? this.gainOf(this.session.view, from, to, action.playerId, risen, built)
+                : undefined
+        const ends = to.machineState !== MachineState.PlacingSecondTile
+        this.gains = [
+            ...this.gains.filter((other) => this.gainTails.has(other.key)),
+            ...(gain === undefined ? [] : [gain])
+        ]
+        // The glow of the turn the move ends has faded in by the time it lands.
+        this.finishGlow()
+        this.leadGlow = rising && ends ? this.turnOf(to, risen, built) : undefined
         if (rising) gsap.ticker.lagSmoothing(STALL.threshold, STALL.frame)
         const drawing = performance.now()
         await tick()
@@ -413,6 +572,40 @@ export class BoardAnimator implements MoveInterrupter {
                 touched.push(...this.dropBridge(view, bridge, from, timeline, -1))
             }
         }
+        const gainAt = built.length > 0 ? GAIN.bridge : GAIN.tile
+        if (gain !== undefined && ends) {
+            touched.push(...this.raise(gain.key, timeline, gainAt))
+        } else if (gain !== undefined) {
+            // The turn's first tile: its points rise on after it stands.
+            const key = gain.key
+            const tail = gsap.timeline({ paused: true, onComplete: () => this.dropGains([key]) })
+            this.raise(key, tail, 0)
+            this.gainTails.set(key, tail)
+            timeline.call(() => void tail.play(), undefined, gainAt)
+        }
+        if (this.leadGlow !== undefined) {
+            const fade = gsap.timeline({
+                paused: true,
+                // The glow stays the move's until it lands, when the board shows it as the
+                // last turn's.
+                onComplete: () => {
+                    if (this.glowFade !== fade) return
+                    this.glowFade = undefined
+                    if (this.timeline !== timeline) this.leadGlow = undefined
+                }
+            })
+            for (const node of this.glowNodes) {
+                fade.fromTo(
+                    node,
+                    { opacity: 0 },
+                    { opacity: 1, duration: GLOW.duration, ease: 'power1.out' },
+                    0
+                )
+            }
+            this.glowFade = fade
+            const glowAt = built.length > 0 ? DROP.fall : GLOW.tileAt
+            timeline.call(() => void fade.play(), undefined, glowAt)
+        }
 
         const land = () => {
             if (this.landMove === land) {
@@ -428,6 +621,17 @@ export class BoardAnimator implements MoveInterrupter {
             }
             this.moving = new Map()
             this.building = new Map()
+            // A turn's glow fades in on after the move lands, unless it was cut short before it
+            // started.
+            if (this.glowFade === undefined) this.leadGlow = undefined
+            else if (this.glowFade.paused()) this.finishGlow()
+            // Points cut short before they started rising go with their move.
+            const played = this.gains.filter(
+                (other) => this.gainTails.get(other.key)?.isActive() ?? false
+            )
+            this.dropGains(
+                this.gains.filter((other) => !played.includes(other)).map((other) => other.key)
+            )
             // A switch of view while the move played has already shown another state, which
             // this move's board must not cover.
             if (this.session.gameState !== shown) return

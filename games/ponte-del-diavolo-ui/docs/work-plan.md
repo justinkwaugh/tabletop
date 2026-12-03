@@ -91,8 +91,10 @@ They should read as arching stone.
 - Last turn: done — its tiles or its bridge glow soft gold, each tile its own glow (user pick
   over the outline, 2026-12-03), from pictures pre-rendered on the /looks page (no filter);
   found from the actions the shown state has played, so history marks its own; a
-  half-finished turn is not the last. The glow fades in (0.35 s) after a move played here,
-  and is simply there as the game opens or after Undo or history.
+  half-finished turn is not the last. The glow fades in (0.18 s) once the turn's last tile
+  stands or its bridge has landed, while any "+N" still rises, on a timeline of its own so it
+  adds no time (fading during the rise covered it too much). Simply there as the game opens or
+  after Undo or history.
 - Second tile: done — the turn's first tile carries the full cyan chosen frame while the second
   is placed; Undo walks back one tile at a time.
 - Focus: done — a target focused from the keyboard carries a white line on a dark band, apart
@@ -153,14 +155,36 @@ Load the `game-ui-animation` skill and the new-game skill's animation lessons fi
   Undo lifts it off the same way in 0.18 s. Chosen over laying it course by course from both
   feet or from the end chosen first. The marks round its ends go as it is sent, and its glow
   waits for it to stand. Video `tmp/ponte/bridge-video/bridges.mp4`.
-- **Swap:** colours trade on the cards and prompt.
+- **Done (user pick C, 2026-12-03): swap.** On the player cards each side's new colour sweeps
+  across its old one in 0.45 s (0.18 s for Undo and history), the first card from the left and
+  the second from the right; the name band and the island tally sweep together. PLAYING moves
+  with the colours (it is drawn on the new band), and the orange ring fades across during the
+  wipe, so the turn passes with the swap rather than after it. The header and prompt change as
+  the move lands, as after every move. Chosen over a fade and a flip like a turned tile. Video
+  `tmp/ponte/swap-video/swaps2.mp4`.
+- **Done (2026-12-03): per-move work.** Closed-water hatching is one path, and the
+  choice marks one band and one line per kind. Tiles and bridges keep their items while they stay
+  put in the same view, and tap areas and tile bounds are kept per square and view
+  (`board/squareMemo.ts`), so a move works out only the new piece's shapes. At 4x CPU on the
+  phone stand-in (Scoring chances, median of 6) a placement's script time went 117 -> 99 ms and a
+  bridge's 108 -> 91 ms; the board's shape work halved. Screenshots match. The rule queries need
+  no incremental lookahead: over 2,699 positions of 20 random 12x12 games the slowest took 0.19 ms
+  at desktop speed (`tmp/ponte/rulequeries.mjs`, `busy.mjs`, `pathperf.mjs`).
+- **Done (2026-12-03): points.** What a move scores rises as a green "+N" (0.45 s)
+  from the island's middle, or from 14 units above the bridge's crown (B, chosen over on the
+  crown). A turn's first tile's "+N" runs on its own timeline so the second tile can follow at
+  once; the turn's last move plays its "+N" with the move (tile lands at 0.70 s, bridge 0.65 s).
+  Scenario **Scoring chances** (+1, +2, +3 each side); videos `tmp/ponte/gain-video/turns4.mp4`,
+  `gains2.mp4`.
 - **Passes and the end:** the scores counting up, and network highlights at the end.
 - Never animate on refresh. Interrupts land when a view toggle changes, and history steps take
   the quick path.
 
 ## 7. Scenarios, specs and checks
 
-- Harness scenarios (`add-harness-scenario` skill), replacing Hex's `scripts/build-scenarios.mjs`:
+- Harness scenarios (`add-harness-scenario` skill). `scripts/build-scenarios.mjs` is rewritten for
+  Ponte (plays real turns), with **Scoring chances** (+1, +2, +3 for each side) and the
+  scenario-files spec; still to add:
     - the pie-rule swap;
     - second tile;
     - a bridge in every direction;

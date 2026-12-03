@@ -24,6 +24,8 @@ const LANDING = 0.24
 const TILT = 0.35
 // The landing's height above the tiles at its edges, the same for every length.
 const HEIGHT = 0.45
+// The height of the landing's ridge at the crown, above the lagoon's bed.
+export const CROWN_HEIGHT = TILE_HEIGHT + HEIGHT
 // How far the foot stands above the tile: a stone plinth, framed like the steps, that the
 // steps rise from.
 const RELIEF = 0.045
