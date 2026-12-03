@@ -24,34 +24,35 @@
   "config": {
    "size": "5",
    "komi": "2",
-   "whitePlayer": "Random"
+   "whitePlayer": "Random",
+   "takWarning": false
   },
   "hotseat": false,
   "winningPlayerIds": [],
-  "seed": 1528368830,
+  "seed": 2765890499,
   "activePlayerIds": [
    "player-1"
   ],
-  "createdAt": "2026-12-02T20:03:30.384Z",
+  "createdAt": "2026-12-03T02:22:20.756Z",
   "storage": "remote",
   "category": "standard",
-  "startedAt": "2026-12-02T20:03:30.384Z"
+  "startedAt": "2026-12-03T02:22:20.757Z"
  },
  "state": {
   "systemVersion": 3,
-  "id": "L89DxjG1LUCx1R-smYDEQ",
+  "id": "A1arpnlI1d831BN1j6FwH",
   "gameId": "scenario-capstone-and-walls",
-  "seed": 1528368830,
+  "seed": 2765890499,
   "prng": {
-   "seed": 1528368830,
+   "seed": 2765890499,
    "invocations": 1
   },
   "protectedPrng": {
    "algorithm": "chacha20-v1",
-   "seed": "ac41b1c866205797787ddcd59970b93a4de5aa6de3cdb937fac38e63577ad942",
+   "seed": "499f04bf4b05c958404da284288e3a0b96301b38a103e7c280e77481e2e68635",
    "invocations": 0
   },
-  "masterSeed": "aa2b0812e3d64698fbb050ca6ed4bc90",
+  "masterSeed": "e9310e96abacb75a3b3701feeacbbb05",
   "activePlayerIds": [
    "player-1"
   ],

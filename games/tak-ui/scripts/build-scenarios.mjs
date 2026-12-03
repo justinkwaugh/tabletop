@@ -25,7 +25,7 @@ const SECOND = 'player-2'
  * stacks read bottom to top: 1 a white stone, 2 a black one, ending in S for a wall or C for a
  * capstone on top. `left` takes stones out of a reserve without putting them on the board.
  */
-function position(size, stacks, { komi } = {}) {
+function position(size, stacks, { komi, takWarning } = {}) {
     const game = TakRuntime.initializer.initializeGame(
         {
             id: 'scenario',
@@ -34,7 +34,8 @@ function position(size, stacks, { komi } = {}) {
             config: {
                 ...defaultGameConfig(TakInfo.configurator?.options ?? []),
                 size: String(size),
-                ...(komi === undefined ? {} : { komi: String(komi) })
+                ...(komi === undefined ? {} : { komi: String(komi) }),
+                ...(takWarning === undefined ? {} : { takWarning })
             },
             players: [FIRST, SECOND].map((id, index) => ({
                 id,
@@ -119,22 +120,41 @@ write(
     })
 )
 
-// Bob has a road one placement away along row 3 (F3 is open), so the Tak warning shows on
-// Alice's turn; she can block it by placing a wall on F3.
+// A tower one row from the back: carrying its top six onto D6 stands a tall stack on the far row,
+// and the frame rises to keep it in view.
+write(
+    'tower-at-the-back',
+    'Tower at the back',
+    position(6, {
+        D5: '21212121211',
+        D6: '2',
+        C3: '1',
+        E2: '2',
+        B1: '1',
+        F4: '2'
+    })
+)
+
+// Bob has a road one placement away along row 3 (F3 is open), so in a game set to warn of Tak
+// the warning shows on Alice's turn; she can block it by placing a wall on F3.
 write(
     'tak-warning',
     'Tak warning',
-    position(6, {
-        A3: '2',
-        B3: '2',
-        C3: '2',
-        D3: '12',
-        E3: '2',
-        A1: '1',
-        B1: '1',
-        C5: '1',
-        D4: '1'
-    })
+    position(
+        6,
+        {
+            A3: '2',
+            B3: '2',
+            C3: '2',
+            D3: '12',
+            E3: '2',
+            A1: '1',
+            B1: '1',
+            C5: '1',
+            D4: '1'
+        },
+        { takWarning: true }
+    )
 )
 
 // Alice's capstone on C3 can flatten Bob's wall on D3, alone or at the end of a longer move from
@@ -165,6 +185,26 @@ write(
         E3: '2',
         A1: '1',
         E5: '2'
+    })
+)
+
+// Alice wins by placing a flat on E3, which ends a road that bends its way from A1.
+write(
+    'winding-road',
+    'Winding road',
+    position(5, {
+        A1: '1',
+        B1: '1',
+        B2: '1',
+        C2: '21',
+        C3: '1',
+        D3: '1',
+        A2: '2',
+        C1: '2',
+        D2: '2',
+        B3: '2',
+        D4: '2S',
+        E2: '2'
     })
 )
 

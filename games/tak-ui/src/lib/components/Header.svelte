@@ -14,9 +14,10 @@
 
 <div
     id={headerId}
-    class="relative flex h-[44px] items-center justify-between px-4 tracking-[0.08em] text-(--tak-table-ink) max-sm:h-[30px] max-sm:px-1"
+    class="relative flex h-[44px] items-center justify-between gap-2 px-4 tracking-[0.08em] text-(--tak-table-ink) max-sm:h-[30px] max-sm:px-1"
 >
-    <div class="header-grid grid text-[18px] max-sm:text-[14px]">
+    <!-- A long name is cut short rather than pushing into Undo. -->
+    <div class="header-grid status grid min-w-0 text-[18px] max-sm:text-[14px]">
         {#if session.isViewingHistory}
             <div in:fade={{ duration: 200 }} out:fade={{ duration: 120 }}>HISTORY</div>
         {:else if session.gameState.result}
@@ -25,22 +26,22 @@
             <div
                 in:fade={{ duration: 200 }}
                 out:fade={{ duration: 120 }}
-                class="inline-flex gap-x-1"
+                class="flex min-w-0 gap-x-1"
             >
                 <PlayerName
                     playerId={currentTurnPlayerId}
                     capitalization="uppercase"
                     possessive={true}
-                    additionalClasses="tracking-widest"
+                    additionalClasses="tracking-widest min-w-0 truncate"
                 />
-                <span>TURN</span>
+                <span class="shrink-0">TURN</span>
             </div>
         {:else}
             <div in:fade={{ duration: 200 }} out:fade={{ duration: 120 }}>YOUR TURN</div>
         {/if}
     </div>
 
-    <div class="flex items-center gap-2 max-sm:gap-1.5">
+    <div class="flex shrink-0 items-center gap-2 max-sm:gap-1.5">
         <div class="header-grid grid text-[18px] max-sm:text-[14px]">
             {#if session.hasLocalSelection || session.undoableAction}
                 <button type="button" onclick={() => session.undo()} class="header-button"
@@ -55,6 +56,16 @@
 <style>
     .header-grid > * {
         grid-area: 1 / 1;
+    }
+
+    .status {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .status > * {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .header-button {

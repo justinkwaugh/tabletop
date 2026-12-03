@@ -24,34 +24,35 @@
   "config": {
    "size": "5",
    "komi": "2",
-   "whitePlayer": "Random"
+   "whitePlayer": "Random",
+   "takWarning": false
   },
   "hotseat": false,
   "winningPlayerIds": [],
-  "seed": 1543383499,
+  "seed": 730280972,
   "activePlayerIds": [
    "player-1"
   ],
-  "createdAt": "2026-12-02T20:03:30.386Z",
+  "createdAt": "2026-12-03T02:22:20.759Z",
   "storage": "remote",
   "category": "standard",
-  "startedAt": "2026-12-02T20:03:30.386Z"
+  "startedAt": "2026-12-03T02:22:20.759Z"
  },
  "state": {
   "systemVersion": 3,
-  "id": "JtPP_1m41LZimsD0-I_14",
+  "id": "bhkELI99reeabUTOKluMx",
   "gameId": "scenario-last-piece",
-  "seed": 1543383499,
+  "seed": 730280972,
   "prng": {
-   "seed": 1543383499,
+   "seed": 730280972,
    "invocations": 1
   },
   "protectedPrng": {
    "algorithm": "chacha20-v1",
-   "seed": "a8ea3579e893ccd65aeb914fea6460daf16157f3dd77fc09f184527a8cb688dd",
+   "seed": "53b5c30ff880f533c79cdf1c0dbf42e53c9e6421f8d1f6f32df28b2b35b1de22",
    "invocations": 0
   },
-  "masterSeed": "1df7b49d8a96d1b75498ef6a51104882",
+  "masterSeed": "827e72106b4fbb85807b85be61eba4b7",
   "activePlayerIds": [
    "player-1"
   ],

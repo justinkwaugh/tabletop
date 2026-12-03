@@ -24,34 +24,35 @@
   "config": {
    "size": "6",
    "komi": "2",
-   "whitePlayer": "Random"
+   "whitePlayer": "Random",
+   "takWarning": true
   },
   "hotseat": false,
   "winningPlayerIds": [],
-  "seed": 2824937849,
+  "seed": 3301751531,
   "activePlayerIds": [
    "player-1"
   ],
-  "createdAt": "2026-12-02T20:03:30.382Z",
+  "createdAt": "2026-12-03T02:22:20.755Z",
   "storage": "remote",
   "category": "standard",
-  "startedAt": "2026-12-02T20:03:30.383Z"
+  "startedAt": "2026-12-03T02:22:20.755Z"
  },
  "state": {
   "systemVersion": 3,
-  "id": "-KbVBky-PDkXDlJVIa3NH",
+  "id": "e3OQLDrerwvimoeSOTaVq",
   "gameId": "scenario-tak-warning",
-  "seed": 2824937849,
+  "seed": 3301751531,
   "prng": {
-   "seed": 2824937849,
+   "seed": 3301751531,
    "invocations": 1
   },
   "protectedPrng": {
    "algorithm": "chacha20-v1",
-   "seed": "69ca2a6366c642464ee18ef48ba6741f3ce79361920b03d009b3c33512eb4385",
+   "seed": "cc3a6fc2572f5c744b5d1711b78a61c8347785dfa4182de99802e12dea6d2c7a",
    "invocations": 0
   },
-  "masterSeed": "a912a0b91a2e9116810beed500bb6625",
+  "masterSeed": "e57883d8ccce8f9da4974f9fbad82295",
   "activePlayerIds": [
    "player-1"
   ],

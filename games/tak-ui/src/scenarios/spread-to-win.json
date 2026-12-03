@@ -24,34 +24,35 @@
   "config": {
    "size": "5",
    "komi": "2",
-   "whitePlayer": "Random"
+   "whitePlayer": "Random",
+   "takWarning": false
   },
   "hotseat": false,
   "winningPlayerIds": [],
-  "seed": 696176100,
+  "seed": 3450246999,
   "activePlayerIds": [
    "player-1"
   ],
-  "createdAt": "2026-12-02T20:03:30.385Z",
+  "createdAt": "2026-12-03T02:22:20.757Z",
   "storage": "remote",
   "category": "standard",
-  "startedAt": "2026-12-02T20:03:30.385Z"
+  "startedAt": "2026-12-03T02:22:20.757Z"
  },
  "state": {
   "systemVersion": 3,
-  "id": "bukIj3KJTlaD5TlQ0yTw6",
+  "id": "IaTOeqFfkaEYkbZqsXhIL",
   "gameId": "scenario-spread-to-win",
-  "seed": 696176100,
+  "seed": 3450246999,
   "prng": {
-   "seed": 696176100,
+   "seed": 3450246999,
    "invocations": 1
   },
   "protectedPrng": {
    "algorithm": "chacha20-v1",
-   "seed": "dff32013696270a79c2d467c8ffc4d31fe9abca8abc9a1ab80b92c3d33598b20",
+   "seed": "674723b46df5ab9c776a870bb13ea16d66f7ac503de2e900318fd12734def196",
    "invocations": 0
   },
-  "masterSeed": "9711484527ecf91ab9614ba269cd59bf",
+  "masterSeed": "34cde52c4d30bb1a8b355e83669727cd",
   "activePlayerIds": [
    "player-1"
   ],

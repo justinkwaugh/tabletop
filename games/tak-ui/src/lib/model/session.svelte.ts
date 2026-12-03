@@ -9,6 +9,7 @@ import { Color, type GameAction, type OffsetCoordinates } from '@tabletop/common
 import {
     ActionType,
     isMoveStack,
+    isPlacePiece,
     MoveStack,
     PlacedAs,
     PlacePiece,
@@ -16,6 +17,7 @@ import {
     TakPreferenceDefinition,
     otherColor,
     komiFromConfig,
+    takWarningFromConfig,
     type HydratedTakGameState,
     type PieceColor,
     type TakGameState,
@@ -45,13 +47,7 @@ import {
 
 // Every title preference is a toggle on the board.
 export type TakToggle =
-    | 'flatBoard'
-    | 'showCoordinates'
-    | 'turned'
-    | 'quarterTurn'
-    | 'shrinkStacks'
-    | 'squarePieces'
-    | 'takWarning'
+    'flatBoard' | 'showCoordinates' | 'turned' | 'quarterTurn' | 'shrinkStacks' | 'squarePieces'
 
 export function sameSpace(a: OffsetCoordinates, b: OffsetCoordinates): boolean {
     return a.col === b.col && a.row === b.row
@@ -79,6 +75,8 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
     )
     // The move your own Undo takes back, which comes back lifted, all but its last drop made.
     private undoingMove: MoveStack | undefined
+    // The kind your own Undo of a placement takes back, chosen again in the panel.
+    private undoingPlacement: PlacedAs | undefined
     moveInterrupter: MoveInterrupter | undefined
 
     // What a placement puts down. Kept between turns as a panel choice, but back to a flat stone
@@ -107,7 +105,8 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
     quarterTurn: boolean = $derived(this.preferences.values.quarterTurn)
     shrinkStacks: boolean = $derived(this.preferences.values.shrinkStacks)
     squarePieces: boolean = $derived(this.preferences.values.squarePieces)
-    takWarning: boolean = $derived(this.preferences.values.takWarning)
+    // Chosen with the game: a table that calls "Tak" warns both players.
+    takWarning: boolean = $derived(takWarningFromConfig(this.game.config))
 
     turns: number = $derived((this.turned ? 2 : 0) + (this.quarterTurn ? 1 : 0))
 
@@ -277,6 +276,7 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
 
     override willUndo(action: GameAction): void {
         this.undoingMove = isMoveStack(action) ? action : undefined
+        this.undoingPlacement = isPlacePiece(action) ? action.as : undefined
     }
 
     get presentingState(): HydratedTakGameState | undefined {
@@ -304,12 +304,17 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
     }
 
     // Undoing your move brings it back lifted, every drop made but the last, so Undo walks back
-    // the way you came, one tap at a time.
+    // the way you came, one tap at a time. Undoing a placement chooses its kind again.
     override beforeNewState({ kind }: PresentedTransition): void {
         if (kind === 'view-switch') this.moveInterrupter?.abandon()
         const incoming = this.incomingGameState
         const restaged = incoming ? this.restagedTaps(kind, incoming) : undefined
+        const placement = this.undoingPlacement
         this.undoingMove = undefined
+        this.undoingPlacement = undefined
+        if (kind === 'undo' && placement !== undefined && !this.isViewingAsNonActivePlayer) {
+            this.placeAs = placement
+        }
         if (restaged === undefined || incoming === undefined) return
         this.selection = restagedSelection(
             spaceKey(incoming.board.size, restaged.move.from),

@@ -1,8 +1,10 @@
 <script lang="ts">
     import type { Attachment } from 'svelte/attachments'
+    import { MediaQuery } from 'svelte/reactivity'
     import {
         DefaultTableLayout,
         DefaultTabs,
+        type DefaultTab,
         GameChat,
         GameSession,
         HistoryControls,
@@ -16,12 +18,38 @@
     import Header from '$lib/components/Header.svelte'
     import ActionPanel from '$lib/components/ActionPanel.svelte'
     import OverlayToggle from '$lib/components/OverlayToggle.svelte'
+    import SideRail from '$lib/components/SideRail.svelte'
     import { TakGameSession } from '$lib/model/session.svelte.js'
-    import { setGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { getGameSession, setGameSession } from '$lib/model/sessionContext.svelte.js'
 
     let { gameSession }: { gameSession: GameSession<TakGameState, HydratedTakGameState> } = $props()
     assert(gameSession instanceof TakGameSession, 'Tak needs its own game session')
     setGameSession(gameSession)
+    const session = getGameSession()
+
+    // On a phone held sideways the side column folds to a rail, so the board has the width; a
+    // fold or unfold the player makes holds until the phone turns.
+    // Only a phone: a short desktop window keeps the desktop layout. The styles below repeat it.
+    const sideways = new MediaQuery(
+        '(max-height: 520px) and (orientation: landscape) and (pointer: coarse)'
+    )
+    let foldChoice: { sideways: boolean; folded: boolean } | undefined = $state()
+    const sideFolded = $derived(
+        foldChoice !== undefined && foldChoice.sideways === sideways.current
+            ? foldChoice.folded
+            : sideways.current
+    )
+    function foldSide(folded: boolean) {
+        foldChoice = { sideways: sideways.current, folded }
+    }
+
+    let wrapper: ScalingWrapper | undefined = $state()
+
+    let sideTab: DefaultTab | undefined = $state()
+    function openSideAt(tab: DefaultTab) {
+        sideTab = tab
+        foldSide(false)
+    }
 
     // The shared wrapper exposes full screen only as its dialog becoming modal.
     let expanded = $state(false)
@@ -38,15 +66,98 @@
     }
 </script>
 
+<!-- Upright, the turn row runs over the prompt above the board; on a phone held sideways both
+     stand to the right of the board with the view toggles under them, so the board takes the
+     column's full height. Only on phones: desktops keep them above the board. -->
 {#snippet turnControls()}
-    <Header />
+    {#if !sideways.current}
+        <Header />
+        <div class="action-card">
+            <ActionPanel />
+        </div>
+    {/if}
+{/snippet}
+
+{#snippet toggles()}
+    <OverlayToggle
+        label="Square pieces"
+        pressed={session.squarePieces}
+        onToggle={() => session.toggle('squarePieces')}
+    >
+        <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
+            <rect x="-5.5" y="-5.5" width="11" height="11" rx="1.5" class="line"></rect>
+        </svg>
+    </OverlayToggle>
+    <!-- Tall stacks shrink to a height unless a player would rather see
+         them whole and turn the board to see past them. -->
+    <OverlayToggle
+        label="Stack limit"
+        pressed={session.shrinkStacks}
+        onToggle={() => session.toggle('shrinkStacks')}
+    >
+        <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
+            <path d="M -5 5 H 5 M -5 2 H 5 M -5 -1 H 5" class="line"></path>
+            <path d="M -6.5 -5 H 6.5" class="line"></path>
+            <path d="M -2 -7.5 L 0 -5.5 L 2 -7.5" class="line"></path>
+        </svg>
+    </OverlayToggle>
+    <OverlayToggle
+        glyph="A1"
+        label="Coordinates"
+        pressed={session.showCoordinates}
+        onToggle={() => session.toggle('showCoordinates')}
+    />
+    <OverlayToggle
+        label="Flat view"
+        pressed={session.flatBoard}
+        onToggle={() => session.toggle('flatBoard')}
+    >
+        <!-- The board seen straight down: a square grid. -->
+        <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
+            <path
+                d="M -6 -6 H 6 V 6 H -6 Z M -2 -6 V 6 M 2 -6 V 6 M -6 -2 H 6 M -6 2 H 6"
+                class="line thin"
+            ></path>
+        </svg>
+    </OverlayToggle>
+    <OverlayToggle
+        label="Quarter turn"
+        pressed={session.quarterTurn}
+        onToggle={() => session.toggle('quarterTurn')}
+    >
+        <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
+            <path d="M -5.5 2 A 5.5 5.5 0 1 1 2 5.5" class="line"></path>
+            <path d="M -0.6 3.2 L 2.2 5.5 L -0.4 7.6" class="line"></path>
+        </svg>
+    </OverlayToggle>
+    <OverlayToggle
+        label="Far side"
+        pressed={session.turned}
+        onToggle={() => session.toggle('turned')}
+    >
+        <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
+            <path d="M -5.5 -1 A 5.5 5.5 0 0 1 4.5 -3.2" class="line"></path>
+            <path d="M 2 -5 L 4.8 -3 L 2.2 -0.8" class="line"></path>
+            <path d="M 5.5 1 A 5.5 5.5 0 0 1 -4.5 3.2" class="line"></path>
+            <path d="M -2 5 L -4.8 3 L -2.2 0.8" class="line"></path>
+        </svg>
+    </OverlayToggle>
+{/snippet}
+
+{#snippet beside()}
+    <div class="beside-header">
+        <Header />
+    </div>
     <div class="action-card">
         <ActionPanel />
+    </div>
+    <div class="side-toggles grid justify-center gap-1">
+        {@render toggles()}
     </div>
 {/snippet}
 
 <div class="tak-table">
-    <DefaultTableLayout>
+    <DefaultTableLayout bind:sideFolded={() => sideFolded, foldSide}>
         {#snippet mobileControlsContent()}
             <!-- Faded controls in a colour that still shows on the panels. -->
             <HistoryControls
@@ -55,6 +166,9 @@
                 borderClass="border-b border-(--tak-panel-edge)"
                 bgClass="bg-(--tak-panel) shadow-(--tak-panel-shadow)"
             />
+        {/snippet}
+        {#snippet foldedSideContent()}
+            <SideRail onopen={openSideAt} />
         {/snippet}
         {#snippet sideContent()}
             <div class="max-sm:hidden">
@@ -66,6 +180,7 @@
                 />
             </div>
             <DefaultTabs
+                bind:selectedTab={sideTab}
                 activeTabClass="py-1 px-3 max-sm:[&_svg]:hidden bg-(--tak-panel) shadow-(--tak-panel-shadow) border-2 border-transparent rounded-lg text-(--tak-ink)"
                 inactiveTabClass="text-(--tak-table-ink) py-1 px-3 max-sm:[&_svg]:hidden rounded-lg border-2 border-transparent hover:border-[rgb(255_255_255/0.5)]"
             >
@@ -93,134 +208,32 @@
             <div class="shrink-0">
                 {@render turnControls()}
             </div>
-            <div class="grow-0 overflow-hidden pt-2" style="flex:1; min-height: 40dvh;">
+            <div class="board-side grow-0 overflow-hidden pt-2">
                 <ScalingWrapper
-                    justify="center"
+                    bind:this={wrapper}
+                    justify={sideways.current ? 'right' : 'center'}
                     controls="bottom-left"
                     maxScale={4}
                     maxFitScale={1.6}
                     renderAtViewScale
                     expandable
                 >
-                    <Board />
+                    <Board viewScale={wrapper?.viewScale()} />
                     {#snippet overlay()}
-                        <!-- Two rows in the bottom-right corner, clear of the zoom controls. -->
-                        <div
-                            class="pointer-events-auto absolute right-3 bottom-2 z-10 grid grid-cols-4 gap-1.5"
-                        >
-                            <OverlayToggle
-                                label="Tak warning"
-                                pressed={gameSession.takWarning}
-                                onToggle={() => gameSession.toggle('takWarning')}
+                        {#if sideways.current}
+                            <!-- In the room kept clear to the right of the board; the overlay
+                                 shows in full screen too. -->
+                            <div class="beside pointer-events-auto absolute top-0 bottom-0 z-10">
+                                {@render beside()}
+                            </div>
+                        {:else}
+                            <!-- Two rows in the bottom-right corner, clear of the zoom controls. -->
+                            <div
+                                class="pointer-events-auto absolute right-3 bottom-2 z-10 grid grid-cols-3 gap-1.5"
                             >
-                                <svg
-                                    width="16"
-                                    height="16"
-                                    viewBox="-8 -8 16 16"
-                                    aria-hidden="true"
-                                >
-                                    <path d="M 0 -6.5 L 7 6 H -7 Z" class="line"></path>
-                                    <path d="M 0 -2 V 2" class="line"></path>
-                                    <circle cy="4.1" r="0.6" class="dot"></circle>
-                                </svg>
-                            </OverlayToggle>
-                            <OverlayToggle
-                                label="Square pieces"
-                                pressed={gameSession.squarePieces}
-                                onToggle={() => gameSession.toggle('squarePieces')}
-                            >
-                                <svg
-                                    width="16"
-                                    height="16"
-                                    viewBox="-8 -8 16 16"
-                                    aria-hidden="true"
-                                >
-                                    <rect
-                                        x="-5.5"
-                                        y="-5.5"
-                                        width="11"
-                                        height="11"
-                                        rx="1.5"
-                                        class="line"
-                                    ></rect>
-                                </svg>
-                            </OverlayToggle>
-                            <!-- Tall stacks shrink to a height unless a player would rather see
-                                 them whole and turn the board to see past them. -->
-                            <OverlayToggle
-                                label="Stack limit"
-                                pressed={gameSession.shrinkStacks}
-                                onToggle={() => gameSession.toggle('shrinkStacks')}
-                            >
-                                <svg
-                                    width="16"
-                                    height="16"
-                                    viewBox="-8 -8 16 16"
-                                    aria-hidden="true"
-                                >
-                                    <path d="M -5 5 H 5 M -5 2 H 5 M -5 -1 H 5" class="line"></path>
-                                    <path d="M -6.5 -5 H 6.5" class="line"></path>
-                                    <path d="M -2 -7.5 L 0 -5.5 L 2 -7.5" class="line"></path>
-                                </svg>
-                            </OverlayToggle>
-                            <OverlayToggle
-                                glyph="A1"
-                                label="Coordinates"
-                                pressed={gameSession.showCoordinates}
-                                onToggle={() => gameSession.toggle('showCoordinates')}
-                            />
-                            <OverlayToggle
-                                label="Flat view"
-                                pressed={gameSession.flatBoard}
-                                onToggle={() => gameSession.toggle('flatBoard')}
-                            >
-                                <!-- The board seen straight down: a square grid. -->
-                                <svg
-                                    width="16"
-                                    height="16"
-                                    viewBox="-8 -8 16 16"
-                                    aria-hidden="true"
-                                >
-                                    <path
-                                        d="M -6 -6 H 6 V 6 H -6 Z M -2 -6 V 6 M 2 -6 V 6 M -6 -2 H 6 M -6 2 H 6"
-                                        class="line thin"
-                                    ></path>
-                                </svg>
-                            </OverlayToggle>
-                            <OverlayToggle
-                                label="Quarter turn"
-                                pressed={gameSession.quarterTurn}
-                                onToggle={() => gameSession.toggle('quarterTurn')}
-                            >
-                                <svg
-                                    width="16"
-                                    height="16"
-                                    viewBox="-8 -8 16 16"
-                                    aria-hidden="true"
-                                >
-                                    <path d="M -5.5 2 A 5.5 5.5 0 1 1 2 5.5" class="line"></path>
-                                    <path d="M -0.6 3.2 L 2.2 5.5 L -0.4 7.6" class="line"></path>
-                                </svg>
-                            </OverlayToggle>
-                            <OverlayToggle
-                                label="Far side"
-                                pressed={gameSession.turned}
-                                onToggle={() => gameSession.toggle('turned')}
-                            >
-                                <svg
-                                    width="16"
-                                    height="16"
-                                    viewBox="-8 -8 16 16"
-                                    aria-hidden="true"
-                                >
-                                    <path d="M -5.5 -1 A 5.5 5.5 0 0 1 4.5 -3.2" class="line"
-                                    ></path>
-                                    <path d="M 2 -5 L 4.8 -3 L 2.2 -0.8" class="line"></path>
-                                    <path d="M 5.5 1 A 5.5 5.5 0 0 1 -4.5 3.2" class="line"></path>
-                                    <path d="M -2 5 L -4.8 3 L -2.2 0.8" class="line"></path>
-                                </svg>
-                            </OverlayToggle>
-                        </div>
+                                {@render toggles()}
+                            </div>
+                        {/if}
                     {/snippet}
                     {#snippet toolbar()}
                         <!-- Full screen is a modal dialog, so the turn controls must come inside it. -->
@@ -265,6 +278,65 @@
         .tak-table :global(div:has(+ .game-column)) {
             width: 260px;
             min-width: 260px;
+        }
+    }
+
+    .board-side {
+        flex: 1;
+        min-height: 40dvh;
+    }
+
+    /* On a phone held sideways the board's surface keeps room at its right for the turn row, the
+       prompt and the toggles, drawn there from the overlay, compact, and scrolling if a very short
+       screen can't hold them. The board stands beside them, leaving the zoom controls room at the
+       bottom left. The wrapper sets the surface's padding inline, so this must override it. */
+    .beside {
+        --beside-width: min(250px, 36vw);
+        right: calc(-1 * (var(--beside-width) + 8px));
+        width: var(--beside-width);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        overflow-y: auto;
+    }
+
+    .beside-header :global(> div) {
+        height: 32px;
+        padding-inline: 4px;
+    }
+
+    .beside-header :global(.header-grid) {
+        font-size: 14px;
+        white-space: nowrap;
+    }
+
+    .beside .action-card {
+        margin: 0;
+    }
+
+    .beside :global(.panel.panel) {
+        min-height: 0;
+        padding: 4px 8px;
+        font-size: 16px;
+    }
+
+    .beside :global(.kind.kind) {
+        height: 30px;
+        min-width: 32px;
+    }
+
+    .side-toggles {
+        grid-template-columns: repeat(6, auto);
+    }
+
+    @media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
+        .board-side {
+            min-height: 0;
+            padding-top: 0;
+        }
+
+        .tak-table :global(.scaling-surface) {
+            padding-right: calc(min(250px, 36vw) + 16px) !important;
         }
     }
 

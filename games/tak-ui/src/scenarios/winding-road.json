@@ -1,0 +1,208 @@
+{
+ "game": {
+  "id": "scenario-winding-road",
+  "isPublic": false,
+  "status": "started",
+  "typeId": "tak",
+  "deleted": false,
+  "name": "Winding road",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "player-1",
+    "name": "Alice",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "player-2",
+    "name": "Bob",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {
+   "size": "5",
+   "komi": "2",
+   "whitePlayer": "Random",
+   "takWarning": false
+  },
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 3009887758,
+  "activePlayerIds": [
+   "player-1"
+  ],
+  "createdAt": "2026-12-03T02:22:20.758Z",
+  "storage": "remote",
+  "category": "standard",
+  "startedAt": "2026-12-03T02:22:20.758Z"
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "ZzVE7XXLgfwVwy0sYSfSx",
+  "gameId": "scenario-winding-road",
+  "seed": 3009887758,
+  "prng": {
+   "seed": 3009887758,
+   "invocations": 1
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "29c429605939c164f00308ba63bdeabec29ca2f506d17a7f2248131bb38e7694",
+   "invocations": 0
+  },
+  "masterSeed": "6f71968e007454cc3f3bf9e8de679d6a",
+  "activePlayerIds": [
+   "player-1"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 0,
+  "actionChecksum": 0,
+  "players": [
+   {
+    "playerId": "player-1",
+    "color": "white"
+   },
+   {
+    "playerId": "player-2",
+    "color": "black"
+   }
+  ],
+  "machineState": "TakingTurn",
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "player-1",
+     "start": 0
+    }
+   ],
+   "turnOrder": [
+    "player-1",
+    "player-2"
+   ],
+   "turnCounts": {
+    "player-1": 0,
+    "player-2": 0
+   },
+   "seriesKeeps": "latest"
+  },
+  "board": {
+   "size": 5,
+   "stacks": [
+    {
+     "coords": {
+      "col": 0,
+      "row": 0
+     },
+     "pieces": [
+      0
+     ]
+    },
+    {
+     "coords": {
+      "col": 1,
+      "row": 0
+     },
+     "pieces": [
+      1
+     ]
+    },
+    {
+     "coords": {
+      "col": 1,
+      "row": 1
+     },
+     "pieces": [
+      2
+     ]
+    },
+    {
+     "coords": {
+      "col": 2,
+      "row": 1
+     },
+     "pieces": [
+      22,
+      3
+     ]
+    },
+    {
+     "coords": {
+      "col": 2,
+      "row": 2
+     },
+     "pieces": [
+      4
+     ]
+    },
+    {
+     "coords": {
+      "col": 3,
+      "row": 2
+     },
+     "pieces": [
+      5
+     ]
+    },
+    {
+     "coords": {
+      "col": 0,
+      "row": 1
+     },
+     "pieces": [
+      23
+     ]
+    },
+    {
+     "coords": {
+      "col": 2,
+      "row": 0
+     },
+     "pieces": [
+      24
+     ]
+    },
+    {
+     "coords": {
+      "col": 3,
+      "row": 1
+     },
+     "pieces": [
+      25
+     ]
+    },
+    {
+     "coords": {
+      "col": 1,
+      "row": 2
+     },
+     "pieces": [
+      26
+     ]
+    },
+    {
+     "coords": {
+      "col": 3,
+      "row": 3
+     },
+     "pieces": [
+      27
+     ],
+     "wall": true
+    },
+    {
+     "coords": {
+      "col": 4,
+      "row": 1
+     },
+     "pieces": [
+      28
+     ]
+    }
+   ]
+  }
+ },
+ "actions": []
+}

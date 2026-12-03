@@ -8,9 +8,10 @@ import type {
 } from '@tabletop/frontend-components'
 import { isPlacePiece, type BoardSize, type HydratedTakGameState } from '@tabletop/tak'
 import type { MoveInterrupter, TakGameSession } from '$lib/model/session.svelte.js'
-import { SHADOW_OPACITY, type BoardView } from '$lib/board/geometry.js'
+import { SHADOW_OPACITY, STACK_STEP, WALL_HEIGHT, type BoardView } from '$lib/board/geometry.js'
 import { layPieces, type PlacedPiece, type ShownBoard } from '$lib/board/pieceLayout.js'
-import { stackHeight } from '$lib/board/stackLayout.js'
+import { pieceTop, stackHeight } from '$lib/board/stackLayout.js'
+import type { Stance } from '$lib/board/looks.js'
 import { poseOf, setPose } from './svgPose.js'
 
 // A page load, a sync with the server or a switch of view shows the board as it is, unmoved.
@@ -32,6 +33,8 @@ const DROP = { fall: 0.26, height: 70, bounce: 3.5, bounceTime: 0.14 }
 const QUICK = 0.18
 const QUICK_ARC = 16
 const MARK_FADE = 0.15
+// A winning road's outline grows along it over `draw`.
+const ROAD = { draw: 0.55 }
 const DRAW_WAIT = 0.01
 
 type Timeline = gsap.core.Timeline
@@ -42,6 +45,11 @@ export type BoardLayout = { view: BoardView; size: BoardSize; cap?: number }
 export class BoardAnimator implements MoveInterrupter {
     // What the board draws while a step plays, and until the state it leads to is shown.
     shown: ShownBoard | undefined = $derived.by(() => {
+        void this.session.gameState
+        return undefined
+    })
+    // The state a step leads to while it plays, so what it brings (a winning road) can be drawn in.
+    leadsTo: HydratedTakGameState | undefined = $derived.by(() => {
         void this.session.gameState
         return undefined
     })
@@ -56,12 +64,30 @@ export class BoardAnimator implements MoveInterrupter {
         return new Set<number>()
     })
 
+    // A wall a capstone flattens stands until the capstone comes down on it, and after a step back
+    // lies flat until the capstone has lifted off it: the stance each such piece keeps till then.
+    stances: ReadonlyMap<number, Stance> = $derived.by(() => {
+        void this.session.gameState
+        return new Map<number, Stance>()
+    })
+
+    // The highest point on screen of each piece the hand carries over the board while a move plays,
+    // so the frame can rise to keep it in view.
+    reach: number[] = $derived.by(() => {
+        void this.session.gameState
+        return []
+    })
+
     private readonly nodes = new Map<number, SVGGElement>()
     private readonly markNodes = new Set<SVGElement>()
+    // The two sides of a winning road's outline, each with its length.
+    private readonly roadNodes = new Map<SVGElement, number>()
     private readonly shadowNodes = new Map<string, SVGElement>()
     private readonly listener = (step: Step) => this.onGameStateChange(step)
     private readonly tweened = new Set<object>()
     private landMove: (() => void) | undefined
+    // How far each piece carried in the hand falls onto its space, in board height.
+    private readonly falls = new Map<number, number>()
     private abandoned: HydratedTakGameState | undefined
 
     constructor(
@@ -117,6 +143,13 @@ export class BoardAnimator implements MoveInterrupter {
         }
     }
 
+    roadSide(length: number): Attachment<SVGElement> {
+        return (node) => {
+            this.roadNodes.set(node, length)
+            return () => this.roadNodes.delete(node)
+        }
+    }
+
     mark(): Attachment<SVGElement> {
         return (node) => {
             this.markNodes.add(node)
@@ -129,6 +162,7 @@ export class BoardAnimator implements MoveInterrupter {
             await this.present(step)
         } catch (error) {
             this.shown = undefined
+            this.leadsTo = undefined
             this.leaving = []
             this.flying = new Set()
             throw error
@@ -149,13 +183,16 @@ export class BoardAnimator implements MoveInterrupter {
         const before = new Map(this.drawnPieces().map((piece) => [piece.id, piece]))
         const target = this.session.restagedBoard(kind, to) ?? boardOf(to)
         const after = layPieces(view, size, target, cap)
+        // A wall flattened where it stands, or stood up again, stays put and turns in its time.
+        const turning = after.filter((piece) => {
+            const was = before.get(piece.id)
+            return was !== undefined && sameSpace(was, piece) && was.stance !== piece.stance
+        })
         const arriving = after.filter((piece) => {
             const was = before.get(piece.id)
             return (
-                was === undefined ||
-                was.x !== piece.x ||
-                was.y !== piece.y ||
-                was.stance !== piece.stance
+                !turning.includes(piece) &&
+                (was === undefined || was.x !== piece.x || was.y !== piece.y)
             )
         })
         const going = [...before.values()].filter(
@@ -163,6 +200,7 @@ export class BoardAnimator implements MoveInterrupter {
         )
 
         this.shown = target
+        this.leadsTo = to
         this.leaving = going
         this.flying = new Set([...arriving, ...going].map((piece) => piece.id))
         const drawing = performance.now()
@@ -182,7 +220,9 @@ export class BoardAnimator implements MoveInterrupter {
                 ...target.stacks.map((stack) => stackHeight(size, stack.pieces, stack.wall, cap))
             ) + MOVE.clearance
         const placed = isPlacePiece(action)
+        this.falls.clear()
         const landings = new Map<number, number>()
+        const reach: number[] = []
         for (const piece of arriving) {
             const node = this.nodeOf(piece.id)
             touched.push(node)
@@ -194,7 +234,7 @@ export class BoardAnimator implements MoveInterrupter {
             } else {
                 landings.set(
                     piece.id,
-                    this.travel(node, was, piece, timeline, view, clear, before, arriving)
+                    this.travel(node, was, piece, timeline, view, clear, before, arriving, reach)
                 )
             }
         }
@@ -214,6 +254,29 @@ export class BoardAnimator implements MoveInterrupter {
                 landing - fade
             )
         }
+        this.reach = reach
+        if (turning.length > 0) {
+            const stances = new Map<number, Stance>()
+            for (const piece of turning) {
+                const was = before.get(piece.id)
+                if (was === undefined) continue
+                stances.set(piece.id, was.stance)
+                // The capstone landing on it, or lifting off it.
+                const capstone = arriving.find(
+                    (other) => sameSpace(other, piece) && other.z > piece.z
+                )
+                const lands = capstone && landings.get(capstone.id)
+                let at = 0
+                if (capstone !== undefined && lands !== undefined) {
+                    at =
+                        was.stance === 'wall'
+                            ? Math.max(0, lands - this.lastFall(capstone, quick))
+                            : QUICK * 0.35
+                }
+                timeline.call(() => this.letStand(piece.id), undefined, at)
+            }
+            this.stances = stances
+        }
         for (const piece of going) {
             const node = this.nodeOf(piece.id)
             touched.push(node)
@@ -221,6 +284,30 @@ export class BoardAnimator implements MoveInterrupter {
         }
         if (this.markNodes.size > 0) {
             timeline.to([...this.markNodes], { opacity: 0, duration: quick ? QUICK : MARK_FADE }, 0)
+        }
+        // The winning road's outline grows from the edge it starts on, both sides together, and
+        // closes at the other edge, once the last piece is down.
+        const road = [...this.roadNodes]
+        if (road.length > 0) {
+            const drawn = { t: 0 }
+            const show = () => {
+                for (const [node, length] of road) {
+                    node.setAttribute('visibility', drawn.t > 0 ? 'visible' : 'hidden')
+                    node.setAttribute('stroke-dasharray', `${length * drawn.t} ${length + 1}`)
+                }
+            }
+            show()
+            this.tweened.add(drawn)
+            timeline.to(
+                drawn,
+                {
+                    t: 1,
+                    duration: quick ? QUICK : ROAD.draw,
+                    ease: quick ? 'none' : 'sine.inOut',
+                    onUpdate: show
+                },
+                quick ? 0 : Math.max(0, ...landings.values())
+            )
         }
 
         const land = () => {
@@ -231,14 +318,40 @@ export class BoardAnimator implements MoveInterrupter {
                 gsap.set(node, { opacity: 1 })
             }
             if (shadows.length > 0) gsap.set(shadows, { clearProps: 'opacity' })
+            for (const [node] of road) {
+                node.removeAttribute('visibility')
+                node.removeAttribute('stroke-dasharray')
+            }
             if (this.markNodes.size > 0) gsap.set([...this.markNodes], { clearProps: 'opacity' })
             this.leaving = []
             this.flying = new Set()
+            this.reach = []
+            if (this.stances.size > 0) this.stances = new Map()
             // A switch of view while the move played has already shown another state.
-            if (this.session.gameState !== shownState) this.shown = undefined
+            if (this.session.gameState !== shownState) {
+                this.shown = undefined
+                this.leadsTo = undefined
+            }
         }
         this.landMove = land
         animationContext.afterAnimations(land)
+    }
+
+    private letStand(id: number) {
+        if (!this.stances.has(id)) return
+        const stances = new Map(this.stances)
+        stances.delete(id)
+        this.stances = stances
+    }
+
+    // How long before it lands a capstone falling onto a wall meets the wall's top: the last
+    // stretch of its drop, from the wall's height down to the stone it then lies on.
+    private lastFall(capstone: PlacedPiece, quick: boolean): number {
+        if (quick) return QUICK * 0.4
+        const fall = this.falls.get(capstone.id)
+        if (fall === undefined || fall <= 0) return 0
+        const below = WALL_HEIGHT - STACK_STEP
+        return MOVE.drop * (1 - Math.sqrt(Math.max(0, 1 - below / fall)))
     }
 
     private nodeOf(id: number): SVGGElement {
@@ -257,7 +370,8 @@ export class BoardAnimator implements MoveInterrupter {
         view: BoardView,
         clear: number,
         before: Map<number, PlacedPiece>,
-        arriving: PlacedPiece[]
+        arriving: PlacedPiece[],
+        reach: number[]
     ): number {
         // The hand keeps its shape: each piece rides as far above the hand's lowest piece as it
         // started above it.
@@ -271,6 +385,7 @@ export class BoardAnimator implements MoveInterrupter {
             Math.abs(was.coords.row - piece.coords.row)
         const startCenter = view.center(was.coords)
         const endCenter = view.center(piece.coords)
+        reach.push(pieceTop(view, Math.min(startCenter.y, endCenter.y), ride, piece.stance))
         const up = { x: was.x - piece.x, y: startCenter.y - view.height(ride) - piece.y }
         const over = { x: 0, y: endCenter.y - view.height(ride) - piece.y }
         const pose = poseOf(node)
@@ -282,6 +397,7 @@ export class BoardAnimator implements MoveInterrupter {
         if (slide > 0) timeline.to(pose, { ...over, duration: slide, ease: 'none' }, lift)
         const down = lift + slide
         timeline.to(pose, { x: 0, y: 0, duration: MOVE.drop, ease: 'power2.in' }, down)
+        this.falls.set(piece.id, ride - piece.z)
         this.bounce(pose, timeline, down + MOVE.drop, MOVE.bounce * view.rise, MOVE.bounceTime)
         return down + MOVE.drop
     }

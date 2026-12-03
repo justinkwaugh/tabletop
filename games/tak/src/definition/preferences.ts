@@ -8,8 +8,7 @@ export const TakPreferences = Type.Object(
         turned: Type.Boolean(),
         quarterTurn: Type.Boolean(),
         shrinkStacks: Type.Boolean(),
-        squarePieces: Type.Boolean(),
-        takWarning: Type.Boolean()
+        squarePieces: Type.Boolean()
     },
     { additionalProperties: false }
 )
@@ -23,8 +22,7 @@ export const TakPreferenceDefinition = {
             turned: false,
             quarterTurn: false,
             shrinkStacks: false,
-            squarePieces: false,
-            takWarning: false
+            squarePieces: false
         },
         version: 1
     }

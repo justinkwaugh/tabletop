@@ -31,16 +31,34 @@ export const TILT = 0.75
 // layer's edge shows.
 export const FLAT_RISE = 0.3
 
-// Beyond the board's edge on screen, to the centre of a coordinate label.
-const LABEL_GAP = 20
-const LABEL_HALF = { x: 9, y: 10 }
+// Coordinate labels show at this many pixels on screen, within a range of board units: a board
+// shown small on a phone gets labels larger on the board, so they stay readable.
+const LABEL_PIXELS = 11
+const LABEL_FONT = { min: 16, max: 30 }
+
+export function labelFontSize(viewScale: number): number {
+    const wanted = LABEL_PIXELS / Math.max(viewScale, 0.01)
+    return Math.min(LABEL_FONT.max, Math.max(LABEL_FONT.min, wanted))
+}
+
+// Beyond the board's edge on screen, to the centre of a coordinate label, with room for the
+// largest label.
+const LABEL_GAP = 30
+const LABEL_HALF = { x: 16, y: 15 }
 const FRAME_MARGIN = 12
 // The board's shadow falls away from the lamp at the near left, onto the table at its right.
 const SHADOW_ROOM = 28
 // Room below the bottom labels for the zoom controls in the bottom-left corner.
 const CONTROLS_ROOM = 34
 // The frame keeps room above the far row for a stack this many stones tall with a capstone on top.
-export const FRAMED_STONES = 8
+// A taller stack that would stand out of it raises the frame (`raiseFor`), and the board shrinks
+// to keep it in view.
+export const FRAMED_STONES = 3
+// How far a piece's top reaches past its centre, toward the far side of the board: a stone's
+// top face (a wall's turned edge reaches about as far), and a capstone's narrow head.
+export const TOP_REACH = { stone: (CELL * PIECE_SIZE) / 2, capstone: 6 }
+
+export type Frame = { x: number; y: number; width: number; height: number }
 
 export type Label = { key: string; text: string; at: Point }
 
@@ -52,7 +70,7 @@ export class BoardView {
     readonly half: number
     readonly gridHalf: number
     readonly labels: Label[]
-    readonly frame: { x: number; y: number; width: number; height: number }
+    readonly frame: Frame
 
     constructor(
         readonly size: number,
@@ -68,7 +86,10 @@ export class BoardView {
         const near = this.half * tilt + BOARD_THICKNESS * this.rise
         const farRow = -(this.gridHalf - CELL / 2) * tilt
         const tallest =
-            farRow - this.height(FRAMED_STONES * STACK_STEP + CAPSTONE_HEIGHT) - FRAME_MARGIN
+            farRow -
+            this.height(FRAMED_STONES * STACK_STEP + CAPSTONE_HEIGHT) -
+            TOP_REACH.capstone * tilt -
+            FRAME_MARGIN
         const top = Math.min(-this.half * tilt - FRAME_MARGIN, tallest)
         const labelRoom = labelled ? LABEL_GAP + LABEL_HALF.x : 0
         const left = -this.half - labelRoom - FRAME_MARGIN
@@ -141,9 +162,17 @@ export class BoardView {
         return [...bottom, ...left]
     }
 
-    get viewBox(): string {
-        const { x, y, width, height } = this.frame
-        return `${x} ${y} ${width} ${height}`
+    // How far the frame must rise to keep in view `tops`, the highest point on screen of each piece
+    // drawn or in flight.
+    raiseFor(tops: Iterable<number>): number {
+        let top = this.frame.y
+        for (const y of tops) top = Math.min(top, y - FRAME_MARGIN)
+        return this.frame.y - top
+    }
+
+    // The frame raised by `raise`.
+    raised(raise: number): Frame {
+        return { ...this.frame, y: this.frame.y - raise, height: this.frame.height + raise }
     }
 }
 

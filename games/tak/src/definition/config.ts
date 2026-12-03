@@ -24,7 +24,8 @@ export type TakGameConfig = Type.Static<typeof TakGameConfig>
 export const TakGameConfig = Type.Object({
     size: Type.Optional(Type.String()),
     komi: Type.Optional(Type.String()),
-    whitePlayer: Type.Optional(Type.Enum(FirstPlayer))
+    whitePlayer: Type.Optional(Type.Enum(FirstPlayer)),
+    takWarning: Type.Optional(Type.Boolean())
 })
 
 function sizeDescription(size: BoardSize): string {
@@ -94,6 +95,15 @@ export const TakGameConfigOptions: GameConfigOptions = [
             }
         ],
         alwaysShow: true
+    },
+    {
+        id: 'takWarning',
+        type: ConfigOptionType.Boolean,
+        name: 'Tak warning',
+        description:
+            'Say “Tak!” when the player to move faces a road their opponent could finish next move.',
+        default: false,
+        alwaysShow: true
     }
 ]
 
@@ -121,4 +131,9 @@ export function firstPlayerFromConfig(config: GameConfig): FirstPlayer {
     const choice = Object.values(FirstPlayer).find((known) => known === config.whitePlayer)
     assertExists(choice, `Unknown choice of first player ${String(config.whitePlayer)}`)
     return choice
+}
+
+// Whether the table calls "Tak" when a player faces a road one move away.
+export function takWarningFromConfig(config: GameConfig): boolean {
+    return config.takWarning === true
 }

@@ -24,34 +24,35 @@
   "config": {
    "size": "6",
    "komi": "2",
-   "whitePlayer": "Random"
+   "whitePlayer": "Random",
+   "takWarning": false
   },
   "hotseat": false,
   "winningPlayerIds": [],
-  "seed": 62000746,
+  "seed": 554754919,
   "activePlayerIds": [
    "player-1"
   ],
-  "createdAt": "2026-12-02T20:03:30.375Z",
+  "createdAt": "2026-12-03T02:22:20.745Z",
   "storage": "remote",
   "category": "standard",
-  "startedAt": "2026-12-02T20:03:30.375Z"
+  "startedAt": "2026-12-03T02:22:20.746Z"
  },
  "state": {
   "systemVersion": 3,
-  "id": "55oBW3stwf9c-l1U_QtMb",
+  "id": "8LohlXR41isz_Nn8_8brX",
   "gameId": "scenario-midgame",
-  "seed": 62000746,
+  "seed": 554754919,
   "prng": {
-   "seed": 62000746,
+   "seed": 554754919,
    "invocations": 1
   },
   "protectedPrng": {
    "algorithm": "chacha20-v1",
-   "seed": "81fdd216babfa05e8c9ad89a41140729168c31657d839a06300ac1336b917e83",
+   "seed": "2bea4c4f1f852cd2bb79a08ef78a332e6e9a2d60c0bd7b3019b0c06e9286ffea",
    "invocations": 0
   },
-  "masterSeed": "a20623b8e83586999c9c34f8962091f9",
+  "masterSeed": "46bf20c4a65a62fadf77913ba228e24e",
   "activePlayerIds": [
    "player-1"
   ],

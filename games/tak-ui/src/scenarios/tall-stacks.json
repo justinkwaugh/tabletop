@@ -24,34 +24,35 @@
   "config": {
    "size": "6",
    "komi": "2",
-   "whitePlayer": "Random"
+   "whitePlayer": "Random",
+   "takWarning": false
   },
   "hotseat": false,
   "winningPlayerIds": [],
-  "seed": 200789974,
+  "seed": 380612067,
   "activePlayerIds": [
    "player-1"
   ],
-  "createdAt": "2026-12-02T20:03:30.381Z",
+  "createdAt": "2026-12-03T02:22:20.752Z",
   "storage": "remote",
   "category": "standard",
-  "startedAt": "2026-12-02T20:03:30.381Z"
+  "startedAt": "2026-12-03T02:22:20.752Z"
  },
  "state": {
   "systemVersion": 3,
-  "id": "exKq8WIsUcw4DobCz9DPt",
+  "id": "pkdmaJOgkkaQOZOX2TFYl",
   "gameId": "scenario-tall-stacks",
-  "seed": 200789974,
+  "seed": 380612067,
   "prng": {
-   "seed": 200789974,
+   "seed": 380612067,
    "invocations": 1
   },
   "protectedPrng": {
    "algorithm": "chacha20-v1",
-   "seed": "f7b00bb61a40172e7ff92590a28e23fbd87244fa5e66bb11599a1eb69157b0d7",
+   "seed": "b17d57d8c89086c5c74e5da7aa8c8df050647abbef6fc8613c02df78b1ce52f8",
    "invocations": 0
   },
-  "masterSeed": "04ba6f9ed700421fd1a63a7088e9533d",
+  "masterSeed": "83987950f1c6a3e3763c451909d2a13b",
   "activePlayerIds": [
    "player-1"
   ],
