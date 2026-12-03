@@ -57,6 +57,7 @@ const OVERLAP_COST = 12
 const BAR_CROWDING_COST = 1
 const STRAY_COST = 3
 const DRIFT_COST = 0.02
+const AT_THE_ANCHOR: Point = { x: 0, y: 0 }
 
 export interface BlockSprite extends BlockFootprint {
     unit: ProjectedUnit
@@ -168,6 +169,10 @@ export interface LayoutOptions {
     singledOut?: readonly SingledOut[]
     /** Approaches on offer as targets, whose target bars every piece stands clear of. */
     offeredApproaches?: readonly number[]
+}
+
+function isLoose(localeId: number, options: LayoutOptions): boolean {
+    return options.looseLocales?.includes(localeId) === true
 }
 
 function rankSpacing(count: number, room: number, loose: boolean): number {
@@ -361,7 +366,7 @@ function layoutBlockers(
     const deepest = Math.max(
         ...filed.map(({ group, ranksAhead }) => ranksAhead + group.units.length)
     )
-    const loose = options.looseLocales?.includes(groups[0].position.locale) === true
+    const loose = isLoose(groups[0].position.locale, options)
     const gapsInAFile = Math.max(...filed.map(({ groupsAhead }) => groupsAhead))
     const spacing = fileSpacing(
         deepest,
@@ -430,6 +435,11 @@ interface PlacedBlocks {
     spacing: number
 }
 
+interface ReserveArrangement {
+    reserve: PlacedBlocks[]
+    columns: number
+}
+
 function isBelow(place: Point, locale: LocaleGeometry, down: Point): boolean {
     return (place.x - locale.anchor.x) * down.x + (place.y - locale.anchor.y) * down.y > 0
 }
@@ -445,17 +455,17 @@ function arrangeReserve(
     options: LayoutOptions,
     columns: number,
     squeeze = 1
-): PlacedBlocks[] {
+): ReserveArrangement {
     const locale = LOCALE_GEOMETRY[groups[0].position.locale]
     const { right, down } = screenAxes(options.rotation)
     const angle = uprightAngle(screenRightAngle(options.rotation), options.rotation)
-    const loose = options.looseLocales?.includes(groups[0].position.locale) === true
+    const loose = isLoose(groups[0].position.locale, options)
     const room = Math.max(BLOCK_THICKNESS * 2, locale.clearance * 2.2 * squeeze)
     const rows = Math.ceil(groups.length / columns)
     const tallest = Math.max(...groups.map((group) => group.units.length))
     const spacing = rankSpacing(tallest * rows, room, loose)
     const rowHeight = BLOCK_THICKNESS + (tallest - 1) * spacing + RESERVE_ROW_GAP * 2
-    return groups.map((group, index) => {
+    const reserve = groups.map((group, index) => {
         const column = index % columns
         const row = Math.floor(index / columns)
         const inRow = Math.min(columns, groups.length - row * columns)
@@ -482,15 +492,19 @@ function arrangeReserve(
         })
         return { group, blocks: topToBottom.toReversed(), spacing }
     })
+    return { reserve, columns }
 }
 
 function moved(point: Point, shift: Point): Point {
     return { x: point.x + shift.x, y: point.y + shift.y }
 }
 
-interface ReserveSpot {
-    reserve: PlacedBlocks[]
+interface ReserveStand {
+    columns: number
     shift: Point
+}
+
+interface ReserveSpot extends ReserveArrangement, ReserveStand {
     strandedBlocks: number
 }
 
@@ -535,9 +549,10 @@ function crowdsABar(spot: ReserveSpot, bars: readonly OrientedBox[]): boolean {
 }
 
 function spotsFor(
-    reserve: PlacedBlocks[],
+    { reserve, columns }: ReserveArrangement,
     locale: LocaleGeometry,
     placed: readonly BlockFootprint[],
+    standingShift: Point,
     bars: readonly OrientedBox[] = []
 ): ReserveSpots {
     const samples = reserve.flatMap(({ blocks }) => blocks.flatMap(blockSamples))
@@ -555,9 +570,10 @@ function spotsFor(
     const onPiece = coveredBy(near, RESERVE_CLEARANCE)
     const onBar = nearAnyBar(bars)
     const spotAt = (shift: Point): CandidateSpot => {
-        const drift = Math.hypot(shift.x, shift.y) * DRIFT_COST
+        const drift = Math.hypot(shift.x - standingShift.x, shift.y - standingShift.y) * DRIFT_COST
         return {
             reserve,
+            columns,
             shift,
             strandedBlocks: centres.filter(
                 (centre) => !insidePolygon(moved(centre, shift), locale.outline)
@@ -589,15 +605,18 @@ function spotsFor(
             }
         }
     }
-    const stay = spotAt({ x: 0, y: 0 })
+    const stay = spotAt(standingShift)
     let searched: CandidateSpot[] | undefined
     const all = () => {
-        searched ??= [stay, ...shiftsInside(locale).map(spotAt)]
+        searched ??= [stay, ...[AT_THE_ANCHOR, ...shiftsInside(locale)].map(spotAt)]
         return searched
     }
     return {
         stay,
-        stayIsClear: samples.every((sample) => !onPiece(sample) && !onBar(sample)),
+        stayIsClear: samples.every((sample) => {
+            const point = moved(sample, standingShift)
+            return !onPiece(point) && !onBar(point)
+        }),
         spotAt,
         all
     }
@@ -638,7 +657,7 @@ function cheapestSpot(spots: readonly CandidateSpot[], chosen?: CandidateSpot): 
             best = { spot, listed, cost }
         }
     }
-    assertExists(best, 'A reserve always has its own anchor to stand at')
+    assertExists(best, 'A reserve always has the place it stands to choose from')
     return best.spot
 }
 
@@ -658,38 +677,63 @@ function columnsToTry(groupCount: number, locale: LocaleGeometry): number[] {
 // A reserve that would crowd an approach bar lying level with it may close up this much further to keep clear.
 const BAR_SQUEEZE = 0.8
 
-// Deliberate: a block whose middle leaves its locale is read as standing in the next one, so a
-// reserve whose clearest spot would put one there keeps every middle inside instead, overlapping
-// other pieces if it must, and may stand in more columns than its locale's clearance gives it.
-function settleReserve(
+function clearOfLevelBars(
+    clearest: CandidateSpot,
     groups: PlacedGroup[],
     options: LayoutOptions,
     placed: readonly BlockFootprint[]
 ): ReserveSpot {
     const localeId = groups[0].position.locale
-    const locale = LOCALE_GEOMETRY[localeId]
-    const spotsIn = (columns: number) =>
-        spotsFor(arrangeReserve(groups, options, columns), locale, placed)
-    const [fittedColumns, ...widerColumns] = columnsToTry(groups.length, locale)
-    const fitted = spotsIn(fittedColumns)
-    const clearest = fitted.stayIsClear ? fitted.stay : cheapestSpot(fitted.all())
-    if (clearest.strandedBlocks === 0) {
-        const bars = levelBarsOf(localeId, screenRightAngle(options.rotation))
-        if (!crowdsABar(clearest, bars)) {
-            return clearest
-        }
-        const besideBars = (squeeze: number) =>
-            spotsFor(arrangeReserve(groups, options, fittedColumns, squeeze), locale, placed, bars)
-        const asLaidOut = besideBars(1)
-        const closedUp = besideBars(BAR_SQUEEZE)
-        const inside = [...asLaidOut.all(), ...closedUp.all()].filter(
-            (spot) => spot.strandedBlocks === 0
-        )
-        return cheapestSpot(inside, asLaidOut.spotAt(clearest.shift))
+    const bars = levelBarsOf(localeId, screenRightAngle(options.rotation))
+    if (!crowdsABar(clearest, bars)) {
+        return clearest
     }
-    return cheapestKeepingInside(
-        [fitted, ...widerColumns.map(spotsIn)].flatMap((spots) => spots.all())
+    const besideBars = (squeeze: number) =>
+        spotsFor(
+            arrangeReserve(groups, options, clearest.columns, squeeze),
+            LOCALE_GEOMETRY[localeId],
+            placed,
+            AT_THE_ANCHOR,
+            bars
+        )
+    const asLaidOut = besideBars(1)
+    const closedUp = besideBars(BAR_SQUEEZE)
+    const inside = [...asLaidOut.all(), ...closedUp.all()].filter(
+        (spot) => spot.strandedBlocks === 0
     )
+    return cheapestSpot(inside, asLaidOut.spotAt(clearest.shift))
+}
+
+// Deliberate: a block whose middle leaves its locale is read as standing in the next one, so a
+// reserve whose clearest spot would put one there keeps every middle inside instead, overlapping
+// other pieces if it must, and may stand in more columns than its locale's clearance gives it.
+// A reserve spread out to be read moves as little as it can from where it stood closed up, and may
+// lie over an approach bar it was clear of there.
+function settleReserve(
+    groups: PlacedGroup[],
+    options: LayoutOptions,
+    placed: readonly BlockFootprint[],
+    closedUp?: ReserveStand
+): ReserveSpot {
+    const locale = LOCALE_GEOMETRY[groups[0].position.locale]
+    const spotsIn = (columns: number) =>
+        spotsFor(
+            arrangeReserve(groups, options, columns),
+            locale,
+            placed,
+            closedUp?.shift ?? AT_THE_ANCHOR
+        )
+    const columnChoices = columnsToTry(groups.length, locale)
+    const firstColumns = closedUp?.columns ?? columnChoices[0]
+    const otherColumns = columnChoices.filter((columns) => columns !== firstColumns)
+    const first = spotsIn(firstColumns)
+    const clearest = first.stayIsClear ? first.stay : cheapestSpot(first.all())
+    if (clearest.strandedBlocks > 0) {
+        return cheapestKeepingInside(
+            [first, ...otherColumns.map(spotsIn)].flatMap((spots) => spots.all())
+        )
+    }
+    return closedUp ? clearest : clearOfLevelBars(clearest, groups, options, placed)
 }
 
 // Block-sized stand-ins laid end to end along a target bar, so the pieces placed after them keep off it.
@@ -722,6 +766,23 @@ export function layoutPieces(
 }
 
 export function layoutGroups(groups: PlacedGroup[], options: LayoutOptions): GroupSprite[] {
+    const closedUp = layOut(groups, { ...options, looseLocales: [] })
+    return options.looseLocales?.length
+        ? layOut(groups, options, closedUp.reserveStands).sprites
+        : closedUp.sprites
+}
+
+interface LaidOut {
+    sprites: GroupSprite[]
+    reserveStands: ReadonlyMap<number, ReserveStand>
+}
+
+function layOut(
+    groups: PlacedGroup[],
+    options: LayoutOptions,
+    closedUpStands?: ReadonlyMap<number, ReserveStand>
+): LaidOut {
+    const reserveStands = new Map<number, ReserveStand>()
     const byPosition: PlacedGroup[][] = []
     for (const group of groups) {
         const peers = byPosition.find((entry) => samePosition(entry[0].position, group.position))
@@ -756,7 +817,14 @@ export function layoutGroups(groups: PlacedGroup[], options: LayoutOptions): Gro
     const inReserve = byPosition
         .filter((groups) => groups[0].position.approach === undefined)
         .flatMap((groups) => {
-            const { reserve, shift } = settleReserve(sortGroups(groups), options, placed)
+            const { locale } = groups[0].position
+            const { reserve, columns, shift } = settleReserve(
+                sortGroups(groups),
+                options,
+                placed,
+                isLoose(locale, options) ? closedUpStands?.get(locale) : undefined
+            )
+            reserveStands.set(locale, { columns, shift })
             const settled = reserve.map(({ group, blocks, spacing }) =>
                 sprite(
                     group,
@@ -768,5 +836,5 @@ export function layoutGroups(groups: PlacedGroup[], options: LayoutOptions): Gro
             placed.push(...settled.flatMap((sprite) => sprite.blocks))
             return settled
         })
-    return [...blocking, ...inReserve]
+    return { sprites: [...blocking, ...inReserve], reserveStands }
 }
