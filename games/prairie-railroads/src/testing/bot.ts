@@ -14,6 +14,7 @@ import { ActionType } from '../definition/actions.js'
 import { PrairieRuntime } from '../definition/runtime.js'
 import { PRAIRIE_MAP } from '../maps/maps.js'
 import type { PrairieMap } from '../maps/prairieMap.js'
+import { AuctionKind } from '../model/auction.js'
 import type { HydratedPrairieGameState, PrairieGameState } from '../model/gameState.js'
 import { MASTER_SEED, createGame, runtimeOn } from './game.js'
 import type { PlayerInput } from './table.js'
@@ -79,10 +80,12 @@ export function legalMoves(state: HydratedPrairieGameState, playerId: string): P
 }
 
 // A legal move chosen at random from the given stream, as an action of the first active player.
+// Bidding all in, a bidder in an initial auction bids every dollar they have instead.
 export function randomAction(
     state: HydratedPrairieGameState,
     random: RandomFunction,
-    step: number
+    step: number,
+    { allIn = false }: { allIn?: boolean } = {}
 ): GameAction {
     const [playerId] = state.activePlayerIds
     assertExists(playerId, `No active player in ${state.machineState}`)
@@ -90,12 +93,18 @@ export function randomAction(
     if (moves.length === 0) {
         throw Error(`${playerId} has no legal move in ${state.machineState}`)
     }
+    const bidsAllIn =
+        allIn &&
+        state.auction?.kind === AuctionKind.InitialOffering &&
+        moves.some((move) => move.type === ActionType.PlaceBid)
     return {
         id: `move-${step}`,
         gameId: state.gameId,
         source: ActionSource.User,
         playerId,
-        ...pickRandom(moves, random)
+        ...(bidsAllIn
+            ? { type: ActionType.PlaceBid, amount: state.getPlayerState(playerId).cash }
+            : pickRandom(moves, random))
     }
 }
 
@@ -112,18 +121,22 @@ export type RandomGame = {
 }
 
 // A game of random legal moves from a fixed master seed and move stream, in the given seat
-// order or the seeded one, on the game's board unless another is named. It must finish: a game
-// with no legal move left, or one running past the step limit, has stalled.
+// order or the seeded one, on the game's board unless another is named. Bidding all in, every
+// initial share goes for all its buyer's cash, so the last initial auctions find nobody able to
+// bid. It must finish: a game with no legal move left, or one running past the step limit, has
+// stalled.
 export function playRandomGame({
     count,
     moveSeed,
     order,
-    map = PRAIRIE_MAP
+    map = PRAIRIE_MAP,
+    allIn = false
 }: {
     count: number
     moveSeed: number
     order?: string[]
     map?: PrairieMap
+    allIn?: boolean
 }): RandomGame {
     const runtime = runtimeOn(map)
     const engine = new GameEngine(runtime)
@@ -140,7 +153,7 @@ export function playRandomGame({
         assert(step < STEP_LIMIT, `The game stalled in ${state.machineState}`)
         const hydrated = runtime.hydrator.hydrateState(state)
         choices.push(legalMoves(hydrated, hydrated.activePlayerIds[0]).length)
-        const action = randomAction(hydrated, random, step)
+        const action = randomAction(hydrated, random, step, { allIn })
         const result = engine.executeCanonicalAction({ game, state, action })
         let before = state
         for (const processed of result.processedActions) {
