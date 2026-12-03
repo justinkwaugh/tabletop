@@ -427,9 +427,14 @@ export async function expectChatReadable(page: Page) {
     await expectReadable(composer)
 }
 
+// The most seats a game takes, so the most chips a Held by row can hold.
+const MOST_HOLDERS = 6
+
 // Each railroad card's Held by row against the state: per holder, in the order each first bought
-// a share, a token with the seat's initial on the seat's colour, the name and "×n"; no row for a
-// railroad nobody holds.
+// a share, a chip showing only the seat's token (the initial on the seat's colour) and "×n" when
+// the seat holds two shares or more, with no name; each chip named for assistive technology by
+// the seat and its count. The label and every chip sit on one line inside the card, with room for
+// six chips as wide as the widest shown. No row for a railroad nobody holds.
 export async function expectHeldBy(page: Page, cards: Locator) {
     const railroads = await session(page, (s) =>
         s.gameState.railroads.map((railroad) => {
@@ -440,12 +445,14 @@ export async function expectHeldBy(page: Page, cards: Locator) {
                 holders: [...shares].map(([playerId, count]) => ({
                     initial: s.playerInitial(playerId),
                     colour: s.colors.getPlayerBgColorValue(playerId),
-                    text: `${s.getPlayerName(playerId)} ×${count}`
+                    count: count > 1 ? `×${count}` : '',
+                    name: `${s.getPlayerName(playerId)}, ${count} ${count > 1 ? 'shares' : 'share'}`
                 }))
             }
         })
     )
     expect(railroads.some((railroad) => railroad.holders.length > 1)).toBe(true)
+    const fits: { room: number; label: number; gap: number; widest: number }[] = []
     for (const railroad of railroads) {
         const row = cards.and(page.locator(`[data-railroad="${railroad.id}"]`)).locator('.holders')
         if (railroad.holders.length === 0) {
@@ -453,13 +460,25 @@ export async function expectHeldBy(page: Page, cards: Locator) {
             continue
         }
         await expect(row.locator('.label')).toHaveText('Held by')
-        const read = await row.locator('.holder').evaluateAll((chips) =>
-            chips.map((chip) => ({
+        const chips = row.locator('.holder')
+        // The chip's whole text, hidden or not, is the initial and any count: no name.
+        const read = await chips.evaluateAll((all) =>
+            all.map((chip) => ({
                 initial: chip.querySelector('.token')?.textContent?.trim() ?? '',
-                text: `${chip.querySelector('.who')?.textContent?.trim()} ${chip.querySelector('.count')?.textContent?.trim()}`
+                count: chip.querySelector('.count')?.textContent?.trim() ?? '',
+                text: (chip.textContent ?? '').replace(/\s/g, '')
             }))
         )
-        expect(read).toEqual(railroad.holders.map(({ initial, text }) => ({ initial, text })))
+        expect(read).toEqual(
+            railroad.holders.map(({ initial, count }) => ({
+                initial,
+                count,
+                text: `${initial}${count}`
+            }))
+        )
+        for (const [index, holder] of railroad.holders.entries()) {
+            await expect(chips.nth(index)).toHaveAccessibleName(holder.name)
+        }
         // Each token is drawn in the colour the session gives its seat.
         const colours = await row.locator('.holder .token').evaluateAll(
             (tokens, declared) =>
@@ -474,5 +493,35 @@ export async function expectHeldBy(page: Page, cards: Locator) {
             railroad.holders.map((holder) => holder.colour)
         )
         expect(colours).toEqual(railroad.holders.map(() => true))
+
+        // The label and the chips on one line, each inside the row's padding, the row in its card.
+        const fit = await row.evaluate((element) => {
+            const style = getComputedStyle(element)
+            const box = element.getBoundingClientRect()
+            const left = box.left + parseFloat(style.paddingLeft)
+            const right = box.right - parseFloat(style.paddingRight)
+            const parts = [...element.children].map((child) => child.getBoundingClientRect())
+            const card = element.parentElement?.getBoundingClientRect()
+            return {
+                lines: new Set(parts.map((part) => Math.round(part.top + part.height / 2))).size,
+                inside: parts.every((part) => part.left >= left - 0.5 && part.right <= right + 0.5),
+                inCard: card !== undefined && box.left >= card.left && box.right <= card.right,
+                room: right - left,
+                label: element.querySelector('.label')?.getBoundingClientRect().width ?? 0,
+                gap: parseFloat(style.columnGap),
+                widest: Math.max(
+                    ...[...element.querySelectorAll('.holder')].map(
+                        (chip) => chip.getBoundingClientRect().width
+                    )
+                )
+            }
+        })
+        expect(fit).toMatchObject({ lines: 1, inside: true, inCard: true })
+        fits.push(fit)
+    }
+    // Six chips as wide as the widest shown fit after the label, in every row.
+    const widest = Math.max(...fits.map((fit) => fit.widest))
+    for (const fit of fits) {
+        expect(fit.label + MOST_HOLDERS * (fit.gap + widest)).toBeLessThanOrEqual(fit.room)
     }
 }

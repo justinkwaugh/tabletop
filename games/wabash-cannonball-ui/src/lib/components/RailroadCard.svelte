@@ -14,6 +14,11 @@
     const style = $derived(RAILROAD_STYLE[railroadId])
     const ledger = $derived(ledgerView(gameSession.gameState, railroadId))
     const mark = $derived(gameSession.ledgerMarks.get(railroadId))
+
+    // A holder's chip shows only the seat's token, so its name says whose it is and how many.
+    function holderName(playerId: string, shares: number): string {
+        return `${gameSession.getPlayerName(playerId)}, ${shares} ${shares > 1 ? 'shares' : 'share'}`
+    }
 </script>
 
 <div
@@ -50,16 +55,20 @@
         <div class="holders">
             <span class="label">Held by</span>
             {#each ledger.holders as holder (holder.playerId)}
-                <span class="holder">
+                <span
+                    class="holder"
+                    role="img"
+                    aria-label={holderName(holder.playerId, holder.shares)}
+                >
                     <span
                         class="token"
-                        aria-hidden="true"
                         style:background={gameSession.colors.getPlayerBgColorValue(holder.playerId)}
                         style:color={gameSession.colors.getPlayerTextColorValue(holder.playerId)}
                         >{gameSession.playerInitial(holder.playerId)}</span
                     >
-                    <span class="who">{gameSession.getPlayerName(holder.playerId)}</span>
-                    <span class="count">×{holder.shares}</span>
+                    {#if holder.shares > 1}
+                        <span class="count">×{holder.shares}</span>
+                    {/if}
                 </span>
             {/each}
         </div>
@@ -148,7 +157,8 @@
         border-radius: 1.5px;
     }
 
-    /* Who holds the shares: a chip per holder, the seat's token, the name and the count. */
+    /* Who holds the shares: a chip per holder, the seat's token and, from two shares, the count.
+       Six chips, a full table, fit on the label's line. */
     .holders {
         display: flex;
         flex-wrap: wrap;
@@ -165,13 +175,9 @@
 
     .holder {
         display: inline-flex;
-        gap: 3px;
+        flex: none;
+        gap: 2px;
         align-items: center;
-        min-width: 0;
-        max-width: 100%;
-        padding: 1px 7px 1px 1px;
-        border-radius: 999px;
-        background: var(--wc-pill);
         font-weight: 700;
     }
 
@@ -184,13 +190,6 @@
         border-radius: 50%;
         font-family: var(--wc-font-display);
         font-size: 11px;
-    }
-
-    .who {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
     .count {

@@ -604,6 +604,27 @@ test('at 390 px the railroads stack in the pane a swipe to the end, each with it
     await expectRailroadsPane(page)
 })
 
+test('at 390 px a seat holding two shares of a railroad shows its token and “×2” in the pane, named with its count', async ({
+    page
+}) => {
+    await openScenario(page, 'Shared city')
+    await table(page)
+        .locator('.table-scroller')
+        .evaluate((element) => element.scrollTo({ left: element.scrollWidth, behavior: 'instant' }))
+    const cards = table(page)
+        .locator('.end-column')
+        .getByRole('region', { name: 'Railroads' })
+        .locator('[data-railroad]')
+    await expect(cards.first()).toBeInViewport({ ratio: 1 })
+    await expectHeldBy(page, cards)
+    const chip = cards.and(page.locator('[data-railroad="PA"]')).locator('.holder')
+    await expect(chip).toHaveCount(1)
+    await expect(chip.locator('.token')).toHaveText('R')
+    await expect(chip.locator('.count')).toHaveText('×2')
+    await expect(chip.locator('.count')).toBeVisible()
+    await expect(chip).toHaveAccessibleName('Rhys, 2 shares')
+})
+
 // The Decisions stack in three rows under the band: each button the same width at the left, its
 // track after it with the cube on the box its marker stands on, nothing scrolling sideways.
 async function expectDecisionRows(page: Page) {

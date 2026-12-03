@@ -6,6 +6,7 @@ import {
     expectNoSidewaysScroll,
     failOnPageErrors,
     openChicagoTurn,
+    openScenario,
     press,
     session,
     table,
@@ -159,6 +160,23 @@ test.describe('at 1880 × 900', () => {
         const frame = await boxOf(table(page).locator('.board-frame'))
         expect(frame.height).toBeGreaterThan(FRAME_HEIGHT_WITH_CARDS_UNDER + 60)
         await expectNoSidewaysScroll(page)
+    })
+
+    test('a seat holding two shares of a railroad shows its token and “×2” in the Held by row, named with its count', async ({
+        page
+    }) => {
+        await openScenario(page, 'Shared city')
+        const cards = table(page)
+            .locator('.end-column')
+            .getByRole('region', { name: 'Railroads' })
+            .locator('[data-railroad]')
+        await expectHeldBy(page, cards)
+        const chip = cards.and(page.locator('[data-railroad="PA"]')).locator('.holder')
+        await expect(chip).toHaveCount(1)
+        await expect(chip.locator('.token')).toHaveText('R')
+        await expect(chip.locator('.count')).toHaveText('×2')
+        await expect(chip.locator('.count')).toBeVisible()
+        await expect(chip).toHaveAccessibleName('Rhys, 2 shares')
     })
 })
 

@@ -58,7 +58,7 @@ Seats in examples are Dana, Rhys, Ann and Tovah.
     - a band in the railroad's colour with its short name and "Treasury $n";
     - "Income $n" and "Dividend $n" on one line (per share now, or a dash with none sold);
     - "Shares n left" or "Shares All sold", and "Track" with a cube in the railroad's colour and the count;
-    - in the railroads' pane only, "Held by" and a chip per holder, in the order each first bought: the seat's token (the initial on the seat's colour), the name and "×n". The row under the map has none, so the map keeps its height; the player tickets show who holds what.
+    - in the railroads' pane only, "Held by" and a chip per holder, in the order each first bought: the seat's token (the initial on the seat's colour) and, only from two shares, "×n", with no name. Each chip is named for assistive technology by the seat and its count ("Rhys, 1 share", "Ann, 2 shares"). The label and six chips, a full table, fit on one line. The row under the map has none, so the map keeps its height; the player tickets show who holds what.
 
     The Wabash card is greyed (muted text, no figures) and reads "Not open" until the Wabash opens.
 
