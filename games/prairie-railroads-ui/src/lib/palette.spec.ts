@@ -212,7 +212,7 @@ describe('palette', () => {
         ).not.toEqual([])
     })
 
-    it('keeps the navy table and the lit navy as approved, on the atlas paper', () => {
+    it('keeps the navy table and the lit navy unchanged on the atlas paper', () => {
         expect(token('pr-table')).toBe('#1b2b44')
         expect(token('pr-lit')).toBe('#1f3a5f')
         expect(token('pr-card')).toBe('#f4ecd2')
