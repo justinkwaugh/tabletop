@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { railroadDefinition, type RailroadId } from '@tabletop/wabash-cannonball'
 import type { WabashGameSession } from '../src/lib/model/session.svelte.js'
 
 declare global {
@@ -314,15 +315,11 @@ export async function playOpeningsByHand(page: Page) {
     throw Error('The opening auctions did not finish')
 }
 
-// Nothing in the title's DOM, including titles and labels, reads as rules or a formula. A share
-// count in a railroad's Held by row ("×2") is a count, not a formula, and is read past alone.
+// Nothing in the title's DOM, including titles and labels, reads as rules or a formula.
 export async function expectNoRulesText(page: Page) {
     const found = await table(page).evaluate((shown) => {
         const root = shown.cloneNode(true)
         if (!(root instanceof Element)) return ['the table is not an element']
-        for (const count of root.querySelectorAll('.holders .holder .count')) {
-            if (/^×\d+$/.test(count.textContent ?? '')) count.remove()
-        }
         const banned = [/÷/, /×/, /rounded/i, /\brules?\b/i, /how to/i]
         const texts = [
             root.textContent ?? '',
@@ -460,101 +457,161 @@ export async function expectChatReadable(page: Page) {
     await expectReadable(composer)
 }
 
-// The most seats a game takes, so the most chips a Held by row can hold.
-const MOST_HOLDERS = 6
+// The most shares a railroad has (the C&O), so six seats can hold one each.
+const MOST_SHARES = 6
 
-// Each railroad card's Held by row against the state: per holder, in the order each first bought
-// a share, a chip showing only the seat's token (the initial on the seat's colour) and "×n" when
-// the seat holds two shares or more, with no name; each chip named for assistive technology by
-// the seat and its count. The label and every chip sit on one line inside the card, with room for
-// six chips as wide as the widest shown. No row for a railroad nobody holds.
-export async function expectHeldBy(page: Page, cards: Locator) {
+// Each open railroad card's line of share circles against the state. A seat circle per share
+// held, in the order of the holders (each in the order they first bought one, a holder's shares
+// together), its initial on the seat's colour; then an open circle per unsold share, empty, a
+// ring of 1.5 px dots at 3:1 or more on the card; "All sold" after the circles exactly when none is
+// left. One accessible name for the line, the holdings once ("Shares: Rhys 2, 1 left"), and no
+// name on any circle. No Held by or Shares n left text. The circles about 17 px, on one line
+// inside the card, with room on that line for six seats each holding a share of the largest
+// railroad and "All sold".
+export async function expectShareCircles(page: Page, cards: Locator) {
     const railroads = await session(page, (s) =>
         s.gameState.railroads.map((railroad) => {
             const shares = new Map<string, number>()
             for (const owner of railroad.owners) shares.set(owner, (shares.get(owner) ?? 0) + 1)
             return {
                 id: railroad.id,
+                open: s.gameState.isOpen(railroad.id),
+                sold: railroad.owners.length,
                 holders: [...shares].map(([playerId, count]) => ({
+                    name: s.getPlayerName(playerId),
                     initial: s.playerInitial(playerId),
                     colour: s.colors.getPlayerBgColorValue(playerId),
-                    count: count > 1 ? `×${count}` : '',
-                    name: `${s.getPlayerName(playerId)}, ${count} ${count > 1 ? 'shares' : 'share'}`
+                    count
                 }))
             }
         })
     )
+    const unsoldOf = (id: RailroadId, sold: number) => railroadDefinition(id).shares - sold
+    expect(
+        railroads.some((railroad) => railroad.open && unsoldOf(railroad.id, railroad.sold) === 0)
+    ).toBe(true)
     expect(railroads.some((railroad) => railroad.holders.length > 1)).toBe(true)
-    const fits: { room: number; label: number; gap: number; widest: number }[] = []
+    const fits: { room: number; circle: number; gap: number; sold: number }[] = []
     for (const railroad of railroads) {
-        const row = cards.and(page.locator(`[data-railroad="${railroad.id}"]`)).locator('.holders')
-        if (railroad.holders.length === 0) {
-            await expect(row).toHaveCount(0)
+        const card = cards.and(page.locator(`[data-railroad="${railroad.id}"]`))
+        await expect(card).toHaveCount(1)
+        await expect(card).not.toContainText('Held by')
+        await expect(card).not.toContainText(/Shares\s*(\d+ left|All sold)/)
+        const line = card.locator('.shares')
+        if (!railroad.open) {
+            await expect(line).toHaveCount(0)
+            await expect(card).toContainText('Not open')
             continue
         }
-        await expect(row.locator('.label')).toHaveText('Held by')
-        const chips = row.locator('.holder')
-        // The chip's whole text, hidden or not, is the initial and any count: no name.
-        const read = await chips.evaluateAll((all) =>
-            all.map((chip) => ({
-                initial: chip.querySelector('.token')?.textContent?.trim() ?? '',
-                count: chip.querySelector('.count')?.textContent?.trim() ?? '',
-                text: (chip.textContent ?? '').replace(/\s/g, '')
-            }))
+        const unsold = unsoldOf(railroad.id, railroad.sold)
+        const seats = railroad.holders.flatMap((holder) =>
+            Array.from({ length: holder.count }, () => holder)
         )
-        expect(read).toEqual(
-            railroad.holders.map(({ initial, count }) => ({
-                initial,
-                count,
-                text: `${initial}${count}`
-            }))
+        await expect(line.locator('.share.seat')).toHaveText(seats.map((seat) => seat.initial))
+        await expect(line.locator('.share.open')).toHaveCount(unsold)
+        await expect(line.locator('.share.open')).toHaveText(
+            Array.from({ length: unsold }, () => '')
         )
-        for (const [index, holder] of railroad.holders.entries()) {
-            await expect(chips.nth(index)).toHaveAccessibleName(holder.name)
-        }
-        // Each token is drawn in the colour the session gives its seat.
-        const colours = await row.locator('.holder .token').evaluateAll(
-            (tokens, declared) =>
-                tokens.map((token, index) => {
+        if (unsold === 0) await expect(line.locator('.sold')).toHaveText('All sold')
+        else await expect(line.locator('.sold')).toHaveCount(0)
+        const held = railroad.holders.map((holder) => `${holder.name} ${holder.count}`)
+        await expect(line).toHaveAccessibleName(
+            `Shares: ${[...held, unsold > 0 ? `${unsold} left` : 'all sold'].join(', ')}`
+        )
+        await expect(line.locator('[aria-label], [role]')).toHaveCount(0)
+
+        // Each seat circle in the colour the session gives its seat.
+        const colours = await line.locator('.share.seat').evaluateAll(
+            (circles, declared) =>
+                circles.map((circle, index) => {
                     const probe = document.createElement('span')
                     probe.style.backgroundColor = declared[index] ?? ''
-                    token.append(probe)
+                    circle.append(probe)
                     const want = getComputedStyle(probe).backgroundColor
                     probe.remove()
-                    return getComputedStyle(token).backgroundColor === want
+                    return getComputedStyle(circle).backgroundColor === want
                 }),
-            railroad.holders.map((holder) => holder.colour)
+            seats.map((seat) => seat.colour)
         )
-        expect(colours).toEqual(railroad.holders.map(() => true))
+        expect(colours).toEqual(seats.map(() => true))
 
-        // The label and the chips on one line, each inside the row's padding, the row in its card.
-        const fit = await row.evaluate((element) => {
+        // The open circles: a ring of 1.5 px round dots, nothing inside, at 3:1 or more on the
+        // card.
+        const rings = await line.locator('.share.open').evaluateAll((circles) =>
+            circles.map((circle) => {
+                const ring = circle.querySelector('circle')
+                const card = circle.closest('[data-railroad]')
+                if (!ring || !card) return undefined
+                const style = getComputedStyle(ring)
+                const dashes = style.strokeDasharray.split(/[\s,]+/).map(parseFloat)
+                return {
+                    width: style.strokeWidth,
+                    fill: style.fill,
+                    cap: style.strokeLinecap,
+                    dot: dashes[0],
+                    space: dashes[1] ?? 0,
+                    ring: style.stroke,
+                    panel: getComputedStyle(card).backgroundColor
+                }
+            })
+        )
+        for (const ring of rings) {
+            if (!ring) throw Error('An open circle has no ring')
+            expect(ring).toMatchObject({ width: '1.5px', fill: 'none', cap: 'round', dot: 0 })
+            expect(ring.space).toBeGreaterThan(1.5)
+            expect(ring.space).toBeLessThan(4)
+            expect(contrastOf(ring.ring, ring.panel)).toBeGreaterThanOrEqual(3)
+        }
+
+        // The circles and any "All sold" on one line, inside the line's padding, the line in its
+        // card.
+        const fit = await line.evaluate((element) => {
             const style = getComputedStyle(element)
             const box = element.getBoundingClientRect()
             const left = box.left + parseFloat(style.paddingLeft)
             const right = box.right - parseFloat(style.paddingRight)
             const parts = [...element.children].map((child) => child.getBoundingClientRect())
-            const card = element.parentElement?.getBoundingClientRect()
+            const card = element.closest('[data-railroad]')?.getBoundingClientRect()
+            const circle = element.querySelector('.share')?.getBoundingClientRect()
             return {
                 lines: new Set(parts.map((part) => Math.round(part.top + part.height / 2))).size,
                 inside: parts.every((part) => part.left >= left - 0.5 && part.right <= right + 0.5),
-                inCard: card !== undefined && box.left >= card.left && box.right <= card.right,
+                inCard:
+                    card !== undefined &&
+                    box.left >= card.left &&
+                    box.right <= card.right &&
+                    box.bottom <= card.bottom,
                 room: right - left,
-                label: element.querySelector('.label')?.getBoundingClientRect().width ?? 0,
+                circle: circle?.width ?? 0,
+                round: circle ? Math.abs(circle.width - circle.height) < 0.5 : false,
                 gap: parseFloat(style.columnGap),
-                widest: Math.max(
-                    ...[...element.querySelectorAll('.holder')].map(
-                        (chip) => chip.getBoundingClientRect().width
-                    )
+                sold: element.querySelector('.sold')?.getBoundingClientRect().width ?? 0,
+                soldGap: parseFloat(
+                    getComputedStyle(element.querySelector('.sold') ?? element).marginLeft
                 )
             }
         })
-        expect(fit).toMatchObject({ lines: 1, inside: true, inCard: true })
-        fits.push(fit)
+        expect(fit).toMatchObject({ lines: 1, inside: true, inCard: true, round: true })
+        expect(fit.circle).toBeGreaterThanOrEqual(16)
+        expect(fit.circle).toBeLessThanOrEqual(18)
+        fits.push({ ...fit, sold: fit.sold ? fit.sold + fit.soldGap : 0 })
     }
-    // Six chips as wide as the widest shown fit after the label, in every row.
-    const widest = Math.max(...fits.map((fit) => fit.widest))
+    // Six circles and "All sold" fit one line, in every card.
+    const sold = Math.max(...fits.map((fit) => fit.sold))
     for (const fit of fits) {
-        expect(fit.label + MOST_HOLDERS * (fit.gap + widest)).toBeLessThanOrEqual(fit.room)
+        expect(MOST_SHARES * (fit.circle + fit.gap) + sold).toBeLessThanOrEqual(fit.room)
     }
+}
+
+// The Shared city scenario's PA card: Rhys holds two of its three shares, so two circles with
+// "R", then one open circle, and no "All sold"; the line named once with the count; the other
+// cards as the state has them.
+export async function expectTwoSharesOfOne(page: Page, cards: Locator) {
+    await expectShareCircles(page, cards)
+    const line = cards.and(page.locator('[data-railroad="PA"]')).locator('.shares')
+    await expect(line.locator('.share.seat')).toHaveText(['R', 'R'])
+    await expect(line.locator('.share.open')).toHaveCount(1)
+    await expect(line.locator('.sold')).toHaveCount(0)
+    await expect(line).toHaveAccessibleName('Shares: Rhys 2, 1 left')
+    await expect(line.locator('.share').first()).toBeVisible()
 }

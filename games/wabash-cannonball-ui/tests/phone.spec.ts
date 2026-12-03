@@ -5,7 +5,8 @@ import {
     createGame,
     decisionButton,
     expectChatReadable,
-    expectHeldBy,
+    expectShareCircles,
+    expectTwoSharesOfOne,
     expectMapAtRest,
     expectMapStill,
     expectNoSidewaysScroll,
@@ -389,10 +390,14 @@ const TRACKS_BLOCK_AND_GAP = 74
 // The game column's width at the base, with the sidebar alone beside it: 90 vw.
 const BASE_GAME_COLUMN_VW = 0.9
 
+// The frame's cap over 40% of the screen: 25 px, the 74 px the tracks block and its gap took
+// before they moved to the pane, and the 29 px the smaller certificate saves in the auction box.
+const FRAME_CAP_OVER_40VH = 25 + TRACKS_BLOCK_AND_GAP + 29
+
 // The map's frame at rest on a phone: 6 px inside the play area and under the action box, as wide
-// as before (the game column, 90 vw, less 6 px each side) and taller by the tracks block and its
-// gap, within 2 px; the map's cover fit no smaller than that of the frame before; nothing under
-// the frame but the play area's bottom padding, and the frame's bottom on screen.
+// as before (the game column, 90 vw, less 6 px each side), no taller than its cap; the map's
+// cover fit no smaller than that of the frame before the tracks block left the column; nothing
+// under the frame but the play area's bottom padding, and the frame's bottom on screen.
 async function expectFrameFigures(page: Page) {
     await openScenario(page, 'Chicago and the wabash auction')
     const frame = await boardFrameFigures(page)
@@ -403,11 +408,60 @@ async function expectFrameFigures(page: Page) {
     if (!viewport) throw Error('No viewport')
     const width = viewport.width * BASE_GAME_COLUMN_VW - 12
     expect(Math.abs(frame.width - width)).toBeLessThanOrEqual(1)
+    expect(frame.height).toBeLessThanOrEqual(0.4 * viewport.height + FRAME_CAP_OVER_40VH + 0.5)
     const before = frameHeightBefore(viewport.height)
-    expect(Math.abs(frame.height - (before + TRACKS_BLOCK_AND_GAP))).toBeLessThanOrEqual(2)
     expect(frame.hex).toBeGreaterThanOrEqual(await restingHexWidth(page, before))
     await expectNothingUnderFrame(page)
     await expectNoSidewaysScroll(page)
+}
+
+// The action box over the map in each phase a phone shows: the opening auction with its Up next
+// row, a six-seat opening auction (its chips in two rows), a later auction and a Decision. On each
+// the frame keeps one height, its bottom on screen with nothing under it, and the play area does
+// not scroll (within 1 px). On the tallest box the frame runs to the play area's bottom padding,
+// unless it stands at its cap: the frame takes all the room the tallest box leaves.
+async function expectFrameFitsEveryBox(page: Page) {
+    const viewport = page.viewportSize()
+    if (!viewport) throw Error('No viewport')
+    const phases: { phase: string; box: number; frame: number; room: number }[] = []
+    const measure = async (phase: string) => {
+        const frame = (await boardFrameFigures(page)).height
+        await expectNothingUnderFrame(page)
+        const play = await table(page)
+            .locator('.play')
+            .evaluate((area) => ({
+                scroll: area.scrollHeight - area.clientHeight,
+                // From the frame's bottom to the play area's bottom padding.
+                room:
+                    area.getBoundingClientRect().bottom -
+                    parseFloat(getComputedStyle(area).paddingBottom) -
+                    (area.querySelector('.board-frame')?.getBoundingClientRect().bottom ?? 0),
+                box: area.querySelector('.action-area')?.getBoundingClientRect().height ?? 0
+            }))
+        expect(play.scroll, phase).toBeLessThanOrEqual(1)
+        phases.push({ phase, box: play.box, frame, room: play.room })
+    }
+    await openScenario(page, 'Opening auction')
+    await expect(actionArea(page)).toContainText('Up next')
+    await measure('opening auction')
+    await createGame(page, LONG_SEATS)
+    await expect(actionArea(page)).toContainText('Up next')
+    await expect(actionArea(page).locator('.seat')).toHaveCount(LONG_SEATS.length)
+    await press(page, actionArea(page).getByRole('button', { name: /^Bid \$\d+$/ }))
+    await expect(actionArea(page).locator('.high')).toBeVisible()
+    await measure('six-seat opening auction with a bid')
+    await openScenario(page, 'Chicago and the wabash auction')
+    await expect(actionArea(page)).not.toContainText('Up next')
+    await measure('later auction')
+    await finishAuction(page)
+    await expect(actionArea(page)).toContainText('Pick an Action')
+    await measure('Decision')
+    for (const { phase, frame } of phases) {
+        expect(Math.abs(frame - phases[0].frame), phase).toBeLessThanOrEqual(0.5)
+    }
+    const tallest = phases.toSorted((first, second) => second.box - first.box)[0]
+    const cap = 0.4 * viewport.height + FRAME_CAP_OVER_40VH
+    if (Math.abs(tallest.frame - cap) > 0.5) expect(tallest.room, tallest.phase).toBeLessThan(1)
 }
 
 // The frame is the play area's last child, so only the play area's padding is under it, and its
@@ -423,10 +477,16 @@ async function expectNothingUnderFrame(page: Page) {
     expect(under.bottom).toBeLessThanOrEqual(page.viewportSize()?.height ?? 0)
 }
 
-test('the map’s frame sits 6 px inside the play area, as wide as before and taller by the tracks block and its gap, nothing under it, the map’s hex no smaller', async ({
+test('the map’s frame sits 6 px inside the play area, as wide as before and no taller than its cap, nothing under it, the map’s hex no smaller', async ({
     page
 }) => {
     await expectFrameFigures(page)
+})
+
+test('on an opening auction with its Up next row, a six-seat opening auction, a later auction and a Decision the map’s frame keeps one height, its bottom on screen with nothing under it, the play area not scrolling, and on the tallest box it takes all the room', async ({
+    page
+}) => {
+    await expectFrameFitsEveryBox(page)
 })
 
 // The Development turn of the Chicago scenario: nothing named Tracks in the game column; the
@@ -563,9 +623,13 @@ async function expectInsidePane(page: Page) {
     expect(problems).toEqual([])
 }
 
+// A railroad card in the pane at the base: the band, two rows and the Held by row.
+const BASE_PANE_CARD = 100
+
 // The railroads sit in the pane at the end of the row, a swipe from the game column: the five
-// cards stacked under a Railroads heading, each with its Held by row, the fifth whole on screen
-// once the pane is scrolled to its end; the Players tab lists none, and the game column keeps its
+// cards stacked under a Railroads heading, each shorter than before with its line of share
+// circles, all five under the tracks block without scrolling the pane; the Players tab lists
+// none, and the game column keeps its
 // width.
 async function expectRailroadsPane(page: Page) {
     await openChicagoTurn(page)
@@ -591,12 +655,20 @@ async function expectRailroadsPane(page: Page) {
         all.map((card) => Math.round(card.getBoundingClientRect().left))
     )
     expect(new Set(lefts).size).toBe(1)
-    await expectHeldBy(page, cards)
+    for (const height of await cards.evaluateAll((all) =>
+        all.map((card) => card.getBoundingClientRect().height)
+    )) {
+        expect(height).toBeLessThan(BASE_PANE_CARD - 20)
+    }
+    await expectShareCircles(page, cards)
 
-    // Scrolled to its end, the pane shows the fifth card whole, inside the pane and on screen.
-    await pane
-        .locator('.phone-pane')
-        .evaluate((element) => element.scrollTo({ top: element.scrollHeight, behavior: 'instant' }))
+    // The pane does not scroll: all five cards sit under the tracks block, the fifth whole,
+    // inside the pane and on screen.
+    expect(
+        await pane
+            .locator('.phone-pane')
+            .evaluate((element) => element.scrollHeight - element.clientHeight)
+    ).toBeLessThanOrEqual(0.5)
     await expect(cards.nth(4)).toBeInViewport({ ratio: 1 })
     const last = await cards.nth(4).boundingBox()
     const paneBox = await pane.boundingBox()
@@ -713,19 +785,34 @@ test('on a phone the auction’s chips run left to right in at most two rows ove
     await expectOnScreen(page, actionArea(page).getByRole('button', { name: 'Develop nothing' }))
 })
 
-test('on a phone the auction draws the share certificate at the box’s left, 100 × 67 and tilted, the tokens to its right and the controls under both', async ({
-    page
-}) => {
+// The auction box on a phone at the base, on the Chicago scenario's auction: the certificate
+// 100 × 67 beside the chips.
+const BASE_AUCTION_BOX = 170.5
+
+// The certificate at the auction box's left, about 60 × 40 (at most 62 × 42) and tilted, drawn at
+// the size it shows; the tokens to its right and the controls under both; the box shorter than at
+// the base.
+async function expectSmallCertificate(page: Page) {
     await openScenario(page, 'Chicago and the wabash auction')
     const certificate = actionArea(page).locator('svg.certificate')
     await expect(certificate).toHaveCount(1)
     await expect(certificate).toContainText('WABASH')
     const holder = certificate.locator('xpath=..')
+    const [width, height] = await holder.evaluate((element) =>
+        element instanceof HTMLElement ? [element.offsetWidth, element.offsetHeight] : [0, 0]
+    )
+    expect(width).toBeLessThanOrEqual(62)
+    expect(height).toBeLessThanOrEqual(42)
+    expect(width).toBeGreaterThanOrEqual(56)
+    expect(height).toBeGreaterThanOrEqual(37)
+    // Drawn at its displayed size: the drawing fills the holder, with no transform of its own.
     expect(
-        await holder.evaluate((element) =>
-            element instanceof HTMLElement ? [element.offsetWidth, element.offsetHeight] : []
-        )
-    ).toEqual([100, 67])
+        await certificate.evaluate((svg) => [
+            svg.clientWidth,
+            svg.clientHeight,
+            getComputedStyle(svg).transform
+        ])
+    ).toEqual([width, height, 'none'])
     // Tilted two degrees to the left where it stands in the grid: a rotation and no shift.
     const [a, b, , , e, f] = (
         (await holder.evaluate((element) => getComputedStyle(element).transform)).match(
@@ -734,18 +821,27 @@ test('on a phone the auction draws the share certificate at the box’s left, 10
     ).map(Number)
     expect((Math.atan2(b, a) * 180) / Math.PI).toBeCloseTo(-2, 1)
     expect([e, f]).toEqual([0, 0])
-    const [drawn, area, seat, pass] = await Promise.all([
+    expect(await holder.evaluate((element) => getComputedStyle(element).boxShadow)).not.toBe('none')
+    const [drawn, area, seat, pass, box] = await Promise.all([
         holder.boundingBox(),
         actionArea(page).boundingBox(),
         actionArea(page).locator('.seat').first().boundingBox(),
-        actionArea(page).getByRole('button', { name: 'Pass', exact: true }).boundingBox()
+        actionArea(page).getByRole('button', { name: 'Pass', exact: true }).boundingBox(),
+        actionArea(page).locator('.auction').boundingBox()
     ])
-    if (!drawn || !area || !seat || !pass) throw Error('No certificate, token or Pass box')
+    if (!drawn || !area || !seat || !pass || !box) throw Error('No certificate, token or Pass box')
     expect(drawn.x - area.x).toBeLessThan(16)
     expect(seat.x).toBeGreaterThan(drawn.x + drawn.width)
     expect(pass.y).toBeGreaterThan(drawn.y + drawn.height - 2)
+    expect(box.height).toBeLessThan(BASE_AUCTION_BOX - 10)
     await expectOnScreen(page, actionArea(page).getByRole('button', { name: 'Pass', exact: true }))
     await expectSeatChipsInside(page)
+}
+
+test('on a phone the auction draws the share certificate at the box’s left, at most 62 × 42, tilted and drawn at its size, the tokens to its right and the controls under both, the box shorter than before', async ({
+    page
+}) => {
+    await expectSmallCertificate(page)
 })
 
 test('placing track zooms to the picks at 37 px a hex or more, each in view tappable at its centre, and End expansion returns the view', async ({
@@ -788,13 +884,13 @@ test('the tracks block sits at the top of the pane a swipe to the end at 390 px,
     await expectTracksInPane(page)
 })
 
-test('at 390 px the railroads stack in the pane a swipe to the end, each with its Held by row, the fifth whole once the pane scrolls to its end; the Players tab lists none, and the game column stays 90 vw', async ({
+test('at 390 px the railroads stack in the pane a swipe to the end, each shorter than before with its line of share circles, all five on screen without scrolling the pane; the Players tab lists none, and the game column stays 90 vw', async ({
     page
 }) => {
     await expectRailroadsPane(page)
 })
 
-test('at 390 px a seat holding two shares of a railroad shows its token and “×2” in the pane, named with its count', async ({
+test('at 390 px a seat holding two shares of a railroad shows two circles with its initial in the pane, then an open circle per unsold share, the line named once with the counts', async ({
     page
 }) => {
     await openScenario(page, 'Shared city')
@@ -806,13 +902,7 @@ test('at 390 px a seat holding two shares of a railroad shows its token and “�
         .getByRole('region', { name: 'Railroads' })
         .locator('[data-railroad]')
     await expect(cards.first()).toBeInViewport({ ratio: 1 })
-    await expectHeldBy(page, cards)
-    const chip = cards.and(page.locator('[data-railroad="PA"]')).locator('.holder')
-    await expect(chip).toHaveCount(1)
-    await expect(chip.locator('.token')).toHaveText('R')
-    await expect(chip.locator('.count')).toHaveText('×2')
-    await expect(chip.locator('.count')).toBeVisible()
-    await expect(chip).toHaveAccessibleName('Rhys, 2 shares')
+    await expectTwoSharesOfOne(page, cards)
 })
 
 // The Decisions stack in three rows under the band: each button the same width at the left, its
@@ -875,10 +965,22 @@ test.describe('on a 375 px phone', () => {
         await expectSeatChipsInside(page)
     })
 
-    test('the map’s frame sits 6 px inside the play area, as wide as before and taller by the tracks block and its gap, nothing under it, the map’s hex no smaller', async ({
+    test('the auction draws the share certificate at the box’s left, at most 62 × 42, tilted and drawn at its size, the tokens to its right and the controls under both, the box shorter than before', async ({
+        page
+    }) => {
+        await expectSmallCertificate(page)
+    })
+
+    test('the map’s frame sits 6 px inside the play area, as wide as before and no taller than its cap, nothing under it, the map’s hex no smaller', async ({
         page
     }) => {
         await expectFrameFigures(page)
+    })
+
+    test('on an opening auction with its Up next row, a six-seat opening auction, a later auction and a Decision the map’s frame keeps one height, its bottom on screen with nothing under it, the play area not scrolling, and on the tallest box it takes all the room', async ({
+        page
+    }) => {
+        await expectFrameFitsEveryBox(page)
     })
 
     test('the tracks block sits at the top of the pane a swipe to the end, under its own heading and above the Railroads, its values the state’s, nothing cut; nothing named Tracks in the game column', async ({
@@ -887,7 +989,7 @@ test.describe('on a 375 px phone', () => {
         await expectTracksInPane(page)
     })
 
-    test('the railroads stack in the pane a swipe to the end, the fifth whole once the pane scrolls to its end; the Players tab lists none, and the game column stays 90 vw', async ({
+    test('the railroads stack in the pane a swipe to the end, each shorter than before with its line of share circles, all five on screen without scrolling the pane; the Players tab lists none, and the game column stays 90 vw', async ({
         page
     }) => {
         await expectRailroadsPane(page)
@@ -944,6 +1046,12 @@ function navbarHeight(page: Page) {
 test.describe('on a 390 × 760 phone', () => {
     // A height where the frame ends at the screen's bottom, less than its full height.
     test.use({ viewport: { width: 390, height: 760 } })
+
+    test('on an opening auction with its Up next row, a six-seat opening auction, a later auction and a Decision the map’s frame keeps one height, its bottom on screen with nothing under it, the play area not scrolling, and on the tallest box it takes all the room', async ({
+        page
+    }) => {
+        await expectFrameFitsEveryBox(page)
+    })
 
     test('with the site’s bars 20 px taller, the map’s frame is 20 px shorter, its bottom on screen with nothing under it, on an auction and on a Decision turn', async ({
         page

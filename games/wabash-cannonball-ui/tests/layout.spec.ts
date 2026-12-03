@@ -3,7 +3,8 @@ import {
     actionArea,
     boardFrameFigures,
     chooseDecision,
-    expectHeldBy,
+    expectShareCircles,
+    expectTwoSharesOfOne,
     expectNoSidewaysScroll,
     failOnPageErrors,
     openChicagoTurn,
@@ -142,13 +143,16 @@ test('the track panels read short labels with full names, the cube count as Deve
     await expect(table(page).locator('.game-column')).not.toContainText(/Dividends\s*\d/)
 })
 
+// A railroad card in the end column at the base: the band, two rows and the Held by row.
+const BASE_PANE_CARD = 100
+
 // The board frame on a Decision turn at 900 px tall with the railroad cards in a row under the map.
 const FRAME_HEIGHT_WITH_CARDS_UNDER = 554
 
 test.describe('at 1880 × 900', () => {
     test.use({ viewport: { width: 1880, height: 900 } })
 
-    test('the five railroad cards stack in the end column under a Railroads heading, each holding a Held by row that matches its holders, and the frame grows into the room under the map', async ({
+    test('the five railroad cards stack in the end column under a Railroads heading, each holding a line of share circles that matches its shares, each shorter than before, and the frame grows into the room under the map', async ({
         page
     }) => {
         await openChicagoTurn(page)
@@ -165,8 +169,9 @@ test.describe('at 1880 × 900', () => {
         for (const [index, box] of boxes.entries()) {
             expect(Math.abs(box.x - boxes[0].x)).toBeLessThan(1)
             expect(box.y).toBeGreaterThan(index > 0 ? boxes[index - 1].bottom : title.bottom)
+            expect(box.height).toBeLessThan(BASE_PANE_CARD - 20)
         }
-        await expectHeldBy(page, cards)
+        await expectShareCircles(page, cards)
 
         // The heading reads like the turn line: cream Playfair, letterspaced capitals.
         const style = (target: Locator) =>
@@ -189,7 +194,7 @@ test.describe('at 1880 × 900', () => {
         await expectNoSidewaysScroll(page)
     })
 
-    test('a seat holding two shares of a railroad shows its token and “×2” in the Held by row, named with its count', async ({
+    test('a seat holding two shares of a railroad shows two circles with its initial, then an open circle per unsold share, the line named once with the counts', async ({
         page
     }) => {
         await openScenario(page, 'Shared city')
@@ -197,13 +202,7 @@ test.describe('at 1880 × 900', () => {
             .locator('.end-column')
             .getByRole('region', { name: 'Railroads' })
             .locator('[data-railroad]')
-        await expectHeldBy(page, cards)
-        const chip = cards.and(page.locator('[data-railroad="PA"]')).locator('.holder')
-        await expect(chip).toHaveCount(1)
-        await expect(chip.locator('.token')).toHaveText('R')
-        await expect(chip.locator('.count')).toHaveText('×2')
-        await expect(chip.locator('.count')).toBeVisible()
-        await expect(chip).toHaveAccessibleName('Rhys, 2 shares')
+        await expectTwoSharesOfOne(page, cards)
     })
 })
 
@@ -230,7 +229,7 @@ for (const viewport of [
     })
 }
 
-test('below the pane’s width a railroad card under the map reads its Treasury, Income and Dividend, its shares left and its track, with no Held by row', async ({
+test('below the pane’s width a railroad card under the map reads its Treasury, Income and Dividend, its shares left and its track, with no share circles', async ({
     page
 }) => {
     await openChicagoTurn(page)
@@ -249,7 +248,7 @@ test('below the pane’s width a railroad card under the map reads its Treasury,
         await expect(card).toContainText(/Track\s*\d+/)
         await expect(card.locator('.mini')).toHaveCount(1)
     }
-    await expect(railroadCards(page).locator('.holders')).toHaveCount(0)
+    await expect(railroadCards(page).locator('.shares')).toHaveCount(0)
 })
 
 // The cards that carry each edge, read from the row under the map.

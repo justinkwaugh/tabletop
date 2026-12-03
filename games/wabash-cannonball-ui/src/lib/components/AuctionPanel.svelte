@@ -267,12 +267,13 @@
         cursor: default;
     }
 
-    /* Phones: the band across the top; the certificate at the left of the tokens, which run in
-       rows as they fit; then the controls on one row under both. */
+    /* Phones: the band across the top; the certificate, drawn at 60 × 40, at the left of the
+       tokens, which run in rows as they fit; then the controls on one row under both. The
+       smaller certificate and the tighter padding give the map their room. */
     @media (max-width: 639px) {
         .auction {
             display: grid;
-            grid-template-columns: 4px 100px minmax(0, 1fr);
+            grid-template-columns: 4px 60px minmax(0, 1fr);
             padding-left: 0;
         }
 
@@ -286,6 +287,8 @@
             grid-row: 2;
             grid-column: 2;
             align-self: center;
+            width: 60px;
+            height: 40px;
             margin: 6px 0;
             transform: rotate(-2deg);
         }
@@ -299,7 +302,7 @@
             grid-column: 3;
             gap: 4px;
             align-content: center;
-            padding: 8px 8px 0;
+            padding: 6px 8px 0;
         }
 
         .seat {
@@ -311,7 +314,7 @@
             grid-row: 3;
             grid-column: 1 / -1;
             gap: 5px;
-            padding: 8px;
+            padding: 6px 8px 8px;
         }
 
         .pass {

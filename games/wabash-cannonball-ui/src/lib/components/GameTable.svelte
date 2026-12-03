@@ -348,24 +348,27 @@
         }
 
         /* A fixed height, so the map keeps its fit and any reveal when the panel above changes.
-           The map is the last thing in the column: 40% of the screen plus 25 px, and the 74 px
-           the tracks block and its gap took under it before they moved to the pane at the end.
-           Where the screen is too short for that (a 667 px phone), as far as the screen's bottom
-           allows, never shorter than before. That is the game column's height as the table
+           The map is the last thing in the column: at most 40% of the screen plus 25 px, the
+           74 px the tracks block and its gap took under it before they moved to the pane at the
+           end, and the 29 px the smaller certificate saves in the auction box. Below that, as far
+           as the screen's bottom allows under the tallest action box, never shorter than 40% of
+           the screen plus 25 px (a 667 px phone). That is the game column's height as the table
            layout sets it on a phone (the screen less the site's bars, the 44 px history bar, the
            table's top padding and its 8 px bottom padding), less what this column puts round the
            frame: the 36 px turn line, the play area's 6 px padding above and below, the action
-           box at its tallest (an auction, 172.5 px; a Decision's is 168) and the frame's 6 px
-           top margin. The action box's figure is a constant, so the frame never follows it. */
+           box at its tallest and the frame's 6 px top margin. The tallest box is an opening
+           auction of six seats with a bid: its band carries the Up next row and its chips take
+           two rows, 183.5 px (a later auction's is 143.5, a Decision's 168). The figure is a
+           constant, so the frame never follows the box. */
         .board-frame {
             flex: none;
             height: clamp(
                 calc(40dvh + 25px),
                 calc(
                     100dvh - var(--app-shell-height) - 44px - var(--table-top-padding) - 8px -
-                        36px - 12px - 172.5px - 6px
+                        36px - 12px - 183.5px - 6px
                 ),
-                calc(40dvh + 99px)
+                calc(40dvh + 128px)
             );
             min-height: 0;
             margin: 6px 6px 0;
