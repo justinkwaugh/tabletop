@@ -17,6 +17,7 @@ import {
     UserStatus,
     type Game,
     type GameState,
+    type Player,
     type UndoVote,
     type User
 } from '@tabletop/common'
@@ -98,6 +99,40 @@ function names(service: GameService): string[] {
 
 const earlier = new Date('2026-10-02T10:00:00Z')
 const later = new Date('2026-10-02T11:00:00Z')
+const earliest = new Date('2026-10-02T09:00:00Z')
+
+const otherPlayer: Player = {
+    id: 'p1',
+    userId: 'other',
+    name: 'Other',
+    status: PlayerStatus.Joined,
+    isHuman: true
+}
+const me: Player = {
+    id: 'p2',
+    userId: 'user',
+    name: 'User',
+    status: PlayerStatus.Joined,
+    isHuman: true
+}
+const openSeat: Player = { id: 'p3', name: '', status: PlayerStatus.Open, isHuman: true }
+
+function openGame(overrides: Partial<Game> = {}): Game {
+    return game('g', { isPublic: true, players: [otherPlayer, openSeat], ...overrides })
+}
+
+function listedNames(service: GameService): string[] | undefined {
+    return service.openGamesByTitleId.get('test')?.map(({ name }) => name)
+}
+
+const vote: UndoVote = {
+    id: 'v',
+    kind: PlayerVoteKind.Undo,
+    initiatorPlayerId: 'p1',
+    targetActionId: 'a1',
+    targetActionIndex: 1,
+    approvingPlayerIds: ['p1', 'p2']
+}
 
 beforeEach(() => {
     stubLocalStorage()
@@ -274,15 +309,6 @@ it("keeps each game's time offsets from the latest list, so an opt-out applies",
     expect(service.timeOffsets.offsetFor('g', 'other')).toBeUndefined()
 })
 
-const vote: UndoVote = {
-    id: 'v',
-    kind: PlayerVoteKind.Undo,
-    initiatorPlayerId: 'p1',
-    targetActionId: 'a1',
-    targetActionIndex: 1,
-    approvingPlayerIds: ['p1', 'p2']
-}
-
 it('keeps a closed vote closed when the update before it arrives late', async () => {
     const { service, notify } = fixture()
     await notify(GameNotificationAction.Update, game('g', { updatedAt: later }))
@@ -318,22 +344,67 @@ it('keeps an update that arrived while an older copy of the game was loading', a
 
 it('lists an open game as its latest update has it', async () => {
     const { service, notify } = fixture()
-    const open = (overrides: Partial<Game>) =>
-        game('g', {
-            isPublic: true,
-            players: [
-                {
-                    id: 'p1',
-                    userId: 'other',
-                    name: 'Other',
-                    status: PlayerStatus.Joined,
-                    isHuman: true
-                },
-                { id: 'p2', name: '', status: PlayerStatus.Open, isHuman: true }
-            ],
-            ...overrides
-        })
-    await notify(GameNotificationAction.Update, open({ name: 'renamed', updatedAt: later }))
-    await notify(GameNotificationAction.Update, open({ name: 'original', updatedAt: earlier }))
-    expect(service.openGamesByTitleId.get('test')?.map(({ name }) => name)).toEqual(['renamed'])
+    await notify(GameNotificationAction.Update, openGame({ name: 'renamed', updatedAt: later }))
+    await notify(GameNotificationAction.Update, openGame({ name: 'old', updatedAt: earlier }))
+    expect(listedNames(service)).toEqual(['renamed'])
+})
+
+it('keeps a game just joined when the open list already holds a later copy', async () => {
+    const { service, api } = fixture()
+    vi.spyOn(api, 'getOpenGameList').mockResolvedValueOnce({
+        games: [openGame({ name: 'later', updatedAt: later, players: [otherPlayer, me] })],
+        timeOffsets: {}
+    })
+    await service.loadOpenGames('test')
+    vi.spyOn(api, 'joinGame').mockResolvedValueOnce(
+        openGame({ name: 'joined', updatedAt: earlier, players: [otherPlayer, me] })
+    )
+    await service.joinGame('g')
+    expect(service.cachedGame('g')).toMatchObject({ name: 'later' })
+})
+
+it('keeps the latest copy in the open list when its own copy is older', async () => {
+    const { service, api, notify } = fixture()
+    const seated = { players: [otherPlayer, me, openSeat] }
+    await notify(GameNotificationAction.Update, openGame({ updatedAt: earliest, ...seated }))
+    vi.spyOn(api, 'getOpenGameList').mockResolvedValueOnce({
+        games: [openGame({ name: 'latest', updatedAt: later, ...seated })],
+        timeOffsets: {}
+    })
+    await service.loadOpenGames('test')
+    await notify(
+        GameNotificationAction.Update,
+        openGame({ name: 'late', updatedAt: earlier, ...seated })
+    )
+    expect(listedNames(service)).toEqual(['latest'])
+    expect(service.cachedGame('g')).toMatchObject({ name: 'latest' })
+})
+
+it('keeps an update that arrived while an older open list was loading', async () => {
+    const { service, api, notify } = fixture()
+    const response = Promise.withResolvers<Awaited<ReturnType<TabletopApi['getOpenGameList']>>>()
+    vi.spyOn(api, 'getOpenGameList').mockReturnValueOnce(response.promise)
+    const loading = service.loadOpenGames('test')
+    await notify(GameNotificationAction.Update, openGame({ name: 'renamed', updatedAt: later }))
+    response.resolve({ games: [openGame({ name: 'old', updatedAt: earlier })], timeOffsets: {} })
+    await loading
+    expect(listedNames(service)).toEqual(['renamed'])
+})
+
+it('keeps an update that arrived before the reply to creating the game', async () => {
+    const { service, api, notify } = fixture()
+    Reflect.set(service, 'libraryService', { whenReady: async () => {} })
+    const created = { status: GameStatus.WaitingForPlayers, players: [me, openSeat] }
+    const response = Promise.withResolvers<Game>()
+    vi.spyOn(api, 'createGame').mockReturnValueOnce(response.promise)
+    const creating = service.createGame({ typeId: 'test' })
+    await vi.waitFor(() => expect(api.createGame).toHaveBeenCalled())
+    await notify(
+        GameNotificationAction.Update,
+        openGame({ name: 'joined', updatedAt: later, ...created })
+    )
+    response.resolve(openGame({ name: 'created', updatedAt: earlier, ...created }))
+    await creating
+    expect(service.cachedGame('g')).toMatchObject({ name: 'joined' })
+    expect(listedNames(service)).toEqual(['joined'])
 })
