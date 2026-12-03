@@ -521,6 +521,10 @@ for (const viewport of [
             () => openChicagoTurn(page)
         ]) {
             await open()
+            // The frame moves and resizes while the table's faces load and the action box takes
+            // its height; the map refits after it. Measure once the faces are in and the map rests.
+            await page.evaluate(() => document.fonts.ready)
+            await settled(boardFrame(page))
             const names = await placeNames(page)
             expect(names).toHaveLength(PLACE_NAMES.length)
             const frame = await boxOf(boardFrame(page))
