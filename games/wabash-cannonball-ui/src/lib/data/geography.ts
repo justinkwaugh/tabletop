@@ -134,8 +134,8 @@ export const PLACE_NAMES: readonly PlaceName[] = [
     { text: 'NEW ENGLAND', x: 936.0, y: 70.0, kind: 'land', size: 9.5, spacing: 3.4 },
     { text: 'ILLINOIS', x: -38.0, y: 262.3, kind: 'land', size: 9.5, spacing: 3.4 },
     { text: 'INDIANA', x: 40.0, y: 440.0, kind: 'land', size: 9.5, spacing: 3.4 },
-    { text: 'KENTUCKY', x: 232.0, y: 590.0, kind: 'land', size: 9.5, spacing: 3.4 },
-    { text: 'VIRGINIA', x: 730.4, y: 596.4, kind: 'land', size: 9.5, spacing: 3.4 },
-    { text: 'Ohio River', x: 186.0, y: 520.0, kind: 'river', size: 8.5, spacing: 0.8 },
+    { text: 'KENTUCKY', x: 244.0, y: 590.0, kind: 'land', size: 9.5, spacing: 3.4 },
+    { text: 'VIRGINIA', x: 754.0, y: 596.4, kind: 'land', size: 9.5, spacing: 3.4 },
+    { text: 'Ohio River', x: 222.0, y: 546.0, kind: 'river', size: 8.5, spacing: 0.8 },
     { text: 'Wabash River', x: -11.0, y: 470.0, kind: 'river', size: 8.5, spacing: 0.8 }
 ]

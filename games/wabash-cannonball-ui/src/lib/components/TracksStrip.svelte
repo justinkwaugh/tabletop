@@ -10,8 +10,8 @@
 
     // The tracks, in one of three places: on a desktop frame, the decision track with the
     // development cubes in a panel at its top left, and the industrial city tracks in a panel at
-    // its bottom left; on a phone, one block under the map. Short labels keep the full names as
-    // accessible names.
+    // its bottom left; on a phone, one block at the top of the pane at the end of the row. Short
+    // labels keep the full names as accessible names.
     let { layout }: { layout: 'decisions' | 'industry' | 'phone' } = $props()
 
     const gameSession = getGameSession()

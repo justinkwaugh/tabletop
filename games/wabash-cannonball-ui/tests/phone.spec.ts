@@ -16,6 +16,7 @@ import {
     picksInFrame,
     playOpeningsByHand,
     press,
+    restingHexWidth,
     session,
     table,
     tracks
@@ -378,39 +379,107 @@ test('six auction chips, without names, keep inside the box in at most two rows 
     await expectSeatChipsInside(page)
 })
 
-// The map's frame at rest on a phone: 6 px inside the play area and under the action box, at least
-// 40% of the screen's height plus 24 px tall, the map's cover fit at least `hex` px a hex.
-async function expectFrameFigures(page: Page, hex: number) {
+// The map's frame on a phone before the tracks block left the column: 40% of the screen's height
+// plus 25 px, with the block (66 px) and its 8 px gap under it. The frame now takes both.
+function frameHeightBefore(screen: number) {
+    return 0.4 * screen + 25
+}
+const TRACKS_BLOCK_AND_GAP = 74
+
+// The game column's width at the base, with the sidebar alone beside it: 90 vw.
+const BASE_GAME_COLUMN_VW = 0.9
+
+// The map's frame at rest on a phone: 6 px inside the play area and under the action box, as wide
+// as before (the game column, 90 vw, less 6 px each side) and taller by the tracks block and its
+// gap, within 2 px; the map's cover fit no smaller than that of the frame before; nothing under
+// the frame but the play area's bottom padding, and the frame's bottom on screen.
+async function expectFrameFigures(page: Page) {
     await openScenario(page, 'Chicago and the wabash auction')
     const frame = await boardFrameFigures(page)
     expect(frame.left).toBeCloseTo(6, 0)
     expect(frame.right).toBeCloseTo(6, 0)
     expect(frame.top).toBeCloseTo(6, 0)
-    const screen = page.viewportSize()?.height ?? 0
-    expect(frame.height).toBeGreaterThanOrEqual(0.4 * screen + 24)
-    expect(frame.hex).toBeGreaterThanOrEqual(hex)
+    const viewport = page.viewportSize()
+    if (!viewport) throw Error('No viewport')
+    const width = viewport.width * BASE_GAME_COLUMN_VW - 12
+    expect(Math.abs(frame.width - width)).toBeLessThanOrEqual(1)
+    const before = frameHeightBefore(viewport.height)
+    expect(Math.abs(frame.height - (before + TRACKS_BLOCK_AND_GAP))).toBeLessThanOrEqual(2)
+    expect(frame.hex).toBeGreaterThanOrEqual(await restingHexWidth(page, before))
+    await expectNothingUnderFrame(page)
     await expectNoSidewaysScroll(page)
 }
 
-test('the map’s frame sits 6 px inside the play area, at least 40% of the screen plus 24 px tall, the map at 31 px a hex or more', async ({
+// The frame is the play area's last child, so only the play area's padding is under it, and its
+// bottom is on screen.
+async function expectNothingUnderFrame(page: Page) {
+    const under = await table(page)
+        .locator('.board-frame')
+        .evaluate((frame) => ({
+            next: frame.nextElementSibling?.className ?? 'nothing',
+            bottom: frame.getBoundingClientRect().bottom
+        }))
+    expect(under.next).toBe('nothing')
+    expect(under.bottom).toBeLessThanOrEqual(page.viewportSize()?.height ?? 0)
+}
+
+test('the map’s frame sits 6 px inside the play area, as wide as before and taller by the tracks block and its gap, nothing under it, the map’s hex no smaller', async ({
     page
 }) => {
-    await expectFrameFigures(page, 31)
+    await expectFrameFigures(page)
 })
 
-// The Development turn of the Chicago scenario: the tracks block sits under the map, at most
-// 80 px tall in three rows (Cap, Dev, Exp; Detroit and Wheeling; Pittsburgh and the cube count),
-// with no railroad card in the game column.
-async function expectTracksUnderMap(page: Page) {
+// The Development turn of the Chicago scenario: nothing named Tracks in the game column; the
+// tracks block sits in the pane at the end of the row, a swipe away, at the top under a Tracks
+// heading set like the Railroads heading, and above that heading; at most 80 px tall in three
+// rows (Cap, Dev, Exp; Detroit and Wheeling; Pittsburgh and the cube count), each marker where
+// the state has it, inside the pane with nothing cut; no railroad card in the game column.
+async function expectTracksInPane(page: Page) {
     await openChicagoTurn(page)
     await chooseDecision(page, 'Development')
     await expect(actionArea(page)).toContainText('Develop a hex')
-    await expect(tracks(page)).toBeVisible()
-    const frame = await table(page).locator('.board-frame').boundingBox()
+    const column = table(page).locator('.game-column')
+    const pane = table(page).locator('.end-column')
+    await expect(column.getByRole('region', { name: 'Tracks' })).toHaveCount(0)
+    await expect(column.getByRole('heading', { name: 'Tracks' })).toHaveCount(0)
+    await expect(tracks(page)).toHaveCount(1)
+    await expect(pane.getByRole('region', { name: 'Tracks', exact: true })).toHaveCount(1)
+    await expect(tracks(page)).not.toBeInViewport({ ratio: 0.5 })
+
+    // A swipe to the end of the row.
+    await table(page)
+        .locator('.table-scroller')
+        .evaluate((element) => element.scrollTo({ left: element.scrollWidth, behavior: 'instant' }))
+    await expect(tracks(page)).toBeInViewport({ ratio: 1 })
+    const heading = pane.getByRole('heading', { name: 'Tracks', exact: true })
+    const railroads = pane.getByRole('heading', { name: 'Railroads', exact: true })
+    await expect(heading).toBeInViewport({ ratio: 1 })
+    const top = await heading.boundingBox()
     const block = await tracks(page).boundingBox()
-    if (!frame || !block) throw Error('The map or the tracks block has no box')
-    expect(block.y).toBeGreaterThanOrEqual(frame.y + frame.height)
+    const next = await railroads.boundingBox()
+    const end = await pane.boundingBox()
+    if (!top || !block || !next || !end) throw Error('No box for the pane, a heading or the block')
+    expect(top.y - end.y).toBeLessThan(1)
+    expect(block.y).toBeGreaterThanOrEqual(top.y + top.height)
+    expect(next.y).toBeGreaterThanOrEqual(block.y + block.height)
+    expect(top.x).toBeCloseTo(next.x, 0)
     expect(block.height).toBeLessThanOrEqual(80)
+    const looks = (element: Element) => {
+        const style = getComputedStyle(element)
+        const box = element.getBoundingClientRect()
+        return [
+            style.fontFamily,
+            style.fontSize,
+            style.fontWeight,
+            style.color,
+            style.letterSpacing,
+            style.textTransform,
+            style.paddingLeft,
+            box.height
+        ]
+    }
+    expect(await heading.evaluate(looks)).toEqual(await railroads.evaluate(looks))
+
     const rows = await tracks(page)
         .locator('[role="group"]')
         .evaluateAll((groups) => {
@@ -430,14 +499,69 @@ async function expectTracksUnderMap(page: Page) {
         ['Detroit', 'Wheeling'],
         ['Pittsburgh']
     ])
-    await expect(tracks(page)).toContainText(/\d+\s*Development Cubes/)
-    await expect(table(page).locator('.game-column')).not.toContainText(/Dividends\s*\d/)
-    await expect(table(page).locator('.game-column [data-railroad]')).toHaveCount(0)
+
+    // The values: each decision's marker on its box, each city's marker on its value, the cubes.
+    for (const view of await session(page, (s) => s.decisions)) {
+        const row = tracks(page).getByRole('group', { name: view.decision, exact: true })
+        await expect(row.locator('.box')).toHaveCount(view.end + 1)
+        const marked = await row.evaluate((element) =>
+            [...element.querySelectorAll('.box')].findIndex((box) => box.querySelector('.marker'))
+        )
+        expect(marked).toBe(view.marker)
+    }
+    const industry = await session(page, (s) => s.gameState.industry)
+    const cities: { city: string; at: number; values: number[] }[] = [
+        { city: 'Detroit', at: industry.detroit, values: [1, 2, 3, 4, 5, 6, 7, 8] },
+        { city: 'Wheeling', at: industry.wheeling, values: [3, 4, 5, 6] },
+        { city: 'Pittsburgh', at: industry.pittsburgh, values: [4, 6, 8] }
+    ]
+    for (const { city, at, values } of cities) {
+        const row = tracks(page).getByRole('group', { name: city, exact: true })
+        await expect(row.locator('.box')).toHaveText(values.map(String))
+        await expect(row.locator('.box.at')).toHaveText(String(values[at]))
+    }
+    const cubes = await session(page, (s) => s.gameState.developmentCubesLeft())
+    await expect(tracks(page)).toContainText(new RegExp(`${cubes}\\s*Development Cubes`))
+    await expectInsidePane(page)
+
+    await expect(column).not.toContainText(/Dividends\s*\d/)
+    await expect(column.locator('[data-railroad]')).toHaveCount(0)
     await expectNoSidewaysScroll(page)
 }
 
-// The game column's width at the base, with the sidebar alone beside it: 90 vw.
-const BASE_GAME_COLUMN_VW = 0.9
+// The tracks block and every railroad card lie inside the pane's 320 px, with room for their
+// certificate frames, none wider than its content, and no text inside them cut.
+async function expectInsidePane(page: Page) {
+    const problems = await table(page)
+        .locator('.end-column')
+        .evaluate((pane) => {
+            const style = getComputedStyle(pane)
+            const box = pane.getBoundingClientRect()
+            const left = box.left + parseFloat(style.paddingLeft)
+            const right = box.right - parseFloat(style.paddingRight)
+            const found: string[] = []
+            const blocks = pane.querySelectorAll('section[aria-label="Tracks"], [data-railroad]')
+            for (const block of blocks) {
+                const name = block.getAttribute('aria-label') ?? block.getAttribute('data-railroad')
+                const edges = block.getBoundingClientRect()
+                if (edges.left < left + 2 || edges.right > right - 2) found.push(`${name} outside`)
+                if (block.scrollWidth > block.clientWidth) found.push(`${name} overflows`)
+                for (const inner of block.querySelectorAll('*')) {
+                    const own = inner.getBoundingClientRect()
+                    // Text for assistive technology only sits in a 1 px box, clipped on purpose.
+                    if (own.width <= 1) continue
+                    if (own.left < edges.left - 0.5 || own.right > edges.right + 0.5) {
+                        found.push(`${name}: ${inner.textContent ?? ''} outside`)
+                    }
+                    if (inner.clientWidth > 0 && inner.scrollWidth > inner.clientWidth + 0.5) {
+                        found.push(`${name}: ${inner.textContent ?? ''} cut`)
+                    }
+                }
+            }
+            return found
+        })
+    expect(problems).toEqual([])
+}
 
 // The railroads sit in the pane at the end of the row, a swipe from the game column: the five
 // cards stacked under a Railroads heading, each with its Held by row; the Players tab lists none,
@@ -646,10 +770,10 @@ test('a table opened mid-expansion at 390 × 844 zooms to the picks, and End exp
     await expectMapAtRest(page)
 })
 
-test('the tracks block sits under the map at 390 px, at most 80 px tall, with no railroad card in the game column', async ({
+test('the tracks block sits at the top of the pane a swipe to the end at 390 px, under its own heading and above the Railroads, its values the state’s, nothing cut; nothing named Tracks in the game column', async ({
     page
 }) => {
-    await expectTracksUnderMap(page)
+    await expectTracksInPane(page)
 })
 
 test('at 390 px the railroads stack in the pane a swipe to the end, each with its Held by row; the Players tab lists none, and the game column stays 90 vw', async ({
@@ -739,16 +863,16 @@ test.describe('on a 375 px phone', () => {
         await expectSeatChipsInside(page)
     })
 
-    test('the map’s frame sits 6 px inside the play area, at least 40% of the screen plus 24 px tall, the map at 30 px a hex or more', async ({
+    test('the map’s frame sits 6 px inside the play area, as wide as before and taller by the tracks block and its gap, nothing under it, the map’s hex no smaller', async ({
         page
     }) => {
-        await expectFrameFigures(page, 30)
+        await expectFrameFigures(page)
     })
 
-    test('the tracks block sits under the map, at most 80 px tall, with no railroad card in the game column', async ({
+    test('the tracks block sits at the top of the pane a swipe to the end, under its own heading and above the Railroads, its values the state’s, nothing cut; nothing named Tracks in the game column', async ({
         page
     }) => {
-        await expectTracksUnderMap(page)
+        await expectTracksInPane(page)
     })
 
     test('the railroads stack in the pane a swipe to the end; the Players tab lists none, and the game column stays 90 vw', async ({
@@ -776,5 +900,22 @@ test.describe('on a 375 px phone', () => {
         // The scenario's picks run from Chicago to the coast, wider than the frame at 37 px a hex.
         expect(await session(page, (s) => s.picks.length)).toBeGreaterThan(20)
         await expectNearestPicksTappable(page)
+    })
+})
+
+test.describe('on a 375 × 667 phone', () => {
+    test.use({ viewport: { width: 375, height: 667 } })
+
+    test('the map’s frame keeps its bottom on screen on an auction and on a Decision turn, nothing under it, and is no shorter than before', async ({
+        page
+    }) => {
+        const before = frameHeightBefore(667)
+        await openScenario(page, 'Chicago and the wabash auction')
+        expect((await boardFrameFigures(page)).height).toBeGreaterThanOrEqual(before - 0.5)
+        await expectNothingUnderFrame(page)
+        await finishAuction(page)
+        await expect(actionArea(page)).toContainText('Pick an Action')
+        expect((await boardFrameFigures(page)).height).toBeGreaterThanOrEqual(before - 0.5)
+        await expectNothingUnderFrame(page)
     })
 })

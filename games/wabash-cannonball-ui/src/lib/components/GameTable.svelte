@@ -19,6 +19,7 @@
     import Header from './Header.svelte'
     import History from './History.svelte'
     import PlayersPanel from './PlayersPanel.svelte'
+    import PaneHeading from './PaneHeading.svelte'
     import RailroadsPanel from './RailroadsPanel.svelte'
     import TracksStrip from './TracksStrip.svelte'
     import { FontFaces } from '$lib/fonts/fonts.js'
@@ -199,7 +200,19 @@
             </DefaultTabs>
         {/snippet}
         {#snippet endContent()}
-            <RailroadsPanel pane />
+            {#if wideTable.current}
+                <RailroadsPanel pane />
+            {:else}
+                <!-- A phone's pane: the tracks at the top under their own heading, then the
+                     railroads, in one column that scrolls when it is taller than the screen. -->
+                <div class="phone-pane">
+                    <PaneHeading title="Tracks" />
+                    <div class="pane-tracks">
+                        <TracksStrip layout="phone" />
+                    </div>
+                    <RailroadsPanel pane />
+                </div>
+            {/if}
         {/snippet}
         {#snippet gameContent()}
             <div class="table-column">
@@ -237,11 +250,7 @@
                             </div>
                         {/if}
                     </div>
-                    {#if !wideTable.current}
-                        <div class="under">
-                            <TracksStrip layout="phone" />
-                        </div>
-                    {:else if !railroadsPane.current}
+                    {#if !railroadsPane.current}
                         <div class="under">
                             <RailroadsPanel />
                         </div>
@@ -321,19 +330,33 @@
         margin: 8px 8px 0;
     }
 
+    /* A phone's pane at the end of the row: one column that scrolls, the tracks block with room
+       round it for its certificate frame, like the cards under it. */
+    .phone-pane {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .pane-tracks {
+        padding: 6px;
+    }
+
     @media (max-width: 639px) {
         .action-area {
             margin: 0 6px;
         }
 
-        .under {
-            margin: 8px 6px 0;
-        }
-
-        /* A fixed height, so the map keeps its fit and any reveal when the panel above changes. */
+        /* A fixed height, so the map keeps its fit and any reveal when the panel above changes.
+           The map is the last thing in the column: 40% of the screen plus 25 px, and the 74 px
+           the tracks block and its gap took under it before they moved to the pane at the end.
+           Where the screen is too short for that (a 667 px phone), as far as the screen's bottom
+           allows: on an auction about 373 px stand above the frame (the site's bars, the turn
+           line, the auction box) and 14 px under it (the column's padding, the table's edge);
+           never shorter than before. */
         .board-frame {
             flex: none;
-            height: calc(40dvh + 25px);
+            height: clamp(calc(40dvh + 25px), calc(100dvh - 387px), calc(40dvh + 99px));
             min-height: 0;
             margin: 6px 6px 0;
         }

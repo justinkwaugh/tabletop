@@ -1,5 +1,6 @@
 <script lang="ts">
     import { RAILROAD_IDS } from '@tabletop/wabash-cannonball'
+    import PaneHeading from './PaneHeading.svelte'
     import RailroadCard from './RailroadCard.svelte'
 
     // In a pane of their own (the end column, or a phone's pane at the end) the cards stack under
@@ -9,7 +10,7 @@
 
 <section class="railroads" class:pane aria-label="Railroads">
     {#if pane}
-        <h2 class="title">Railroads</h2>
+        <PaneHeading title="Railroads" />
     {/if}
     <div class="cards">
         {#each RAILROAD_IDS as railroadId (railroadId)}
@@ -27,7 +28,8 @@
     }
 
     /* A pane of its own scrolls when the cards are taller than the screen, with room round each
-       card for its certificate frame, which is drawn outside it. */
+       card for its certificate frame, which is drawn outside it. On a phone the pane round the
+       tracks and the cards scrolls instead, and this one takes the cards' height. */
     .pane {
         display: flex;
         flex-direction: column;
@@ -38,27 +40,5 @@
     .pane .cards {
         grid-template-columns: 1fr;
         padding: 6px;
-    }
-
-    /* The heading reads like the turn line over the game column, and lines up with it. */
-    .title {
-        display: flex;
-        flex: none;
-        align-items: center;
-        height: 40px;
-        padding: 0 6px;
-        color: var(--wc-on-table);
-        font-family: var(--wc-font-display);
-        font-size: 17px;
-        font-weight: 700;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-    }
-
-    @media (max-width: 639px) {
-        .title {
-            height: 36px;
-            font-size: 14px;
-        }
     }
 </style>

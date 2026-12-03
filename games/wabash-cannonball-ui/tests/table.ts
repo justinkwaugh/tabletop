@@ -128,7 +128,8 @@ export async function openChicagoTurn(page: Page) {
     await expect(actionArea(page)).toContainText('Pick an Action')
 }
 
-// The phone's tracks block under the map: the decision and industrial city tracks and the cubes.
+// The phone's tracks block at the top of its pane at the end of the row: the decision and
+// industrial city tracks and the cubes.
 export function tracks(page: Page) {
     return table(page).getByRole('region', { name: 'Tracks', exact: true })
 }
@@ -162,15 +163,20 @@ export function hexWidth(page: Page): Promise<number> {
 
 // The width of a hex at the map's rest in its frame now: the whole map fitted under the zoom
 // strip, at most 1.5 times its size; where that is below 0.6 times (a phone), the frame covered.
-export function restingHexWidth(page: Page): Promise<number> {
-    return map(page).evaluate((svg, strip) => {
-        const frame = svg.closest('.board-frame')
-        if (!(svg instanceof SVGSVGElement) || !frame) return 0
-        const width = frame.clientWidth / svg.viewBox.baseVal.width
-        const height = (frame.clientHeight - strip) / svg.viewBox.baseVal.height
-        const fit = Math.min(width, height, 1.5)
-        return 60 * (fit < 0.6 ? Math.min(Math.max(width, height), 1.5) : fit)
-    }, ZOOM_STRIP)
+// Given a frame height, the width a frame as wide as this one but that tall would rest at.
+export function restingHexWidth(page: Page, frameHeight?: number): Promise<number> {
+    return map(page).evaluate(
+        (svg, { strip, frameHeight }) => {
+            const frame = svg.closest('.board-frame')
+            if (!(svg instanceof SVGSVGElement) || !frame) return 0
+            const width = frame.clientWidth / svg.viewBox.baseVal.width
+            const tall = frameHeight ?? frame.clientHeight
+            const height = (tall - strip) / svg.viewBox.baseVal.height
+            const fit = Math.min(width, height, 1.5)
+            return 60 * (fit < 0.6 ? Math.min(Math.max(width, height), 1.5) : fit)
+        },
+        { strip: ZOOM_STRIP, frameHeight }
+    )
 }
 
 // Waits until the map rests in its frame: hexes at the resting width, the map centred under the
