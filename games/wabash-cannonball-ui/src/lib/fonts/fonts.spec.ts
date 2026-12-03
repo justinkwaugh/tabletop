@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { appCss } from '$lib/testing/paletteSource.js'
 import gameTable from '$lib/components/GameTable.svelte?raw'
-import { DisplayFamily, FontFaces, TextFamily } from './fonts.js'
+import { DisplayFamily, FiguresFamily, FontFaces, TextFamily } from './fonts.js'
 
 // Every font file in this folder, by name, as the URL the table loads it from and as its bytes.
 const urls = import.meta.glob<string>('./*.{woff2,woff,ttf,otf}', {
@@ -49,7 +49,7 @@ describe('fonts', () => {
         )
     })
 
-    it('loads Playfair Display at 400 and 700 and Old Standard TT at 400, 400 italic and 700', () => {
+    it('loads Playfair Display at 400 and 700, Old Standard TT at 400, 400 italic and 700, and Roboto Condensed at 700', () => {
         const covers = (weight: string, value: number) => {
             const [low, high = low] = weight.split(' ').map(Number)
             return low <= value && value <= high
@@ -64,11 +64,13 @@ describe('fonts', () => {
         expect(has(TextFamily, 400, 'normal')).toBe(true)
         expect(has(TextFamily, 400, 'italic')).toBe(true)
         expect(has(TextFamily, 700, 'normal')).toBe(true)
+        expect(has(FiguresFamily, 700, 'normal')).toBe(true)
     })
 
-    it('the palette’s font stacks name the two families', () => {
+    it('the palette’s font stacks name the three families', () => {
         expect(appCss).toContain(`--wc-font-display: '${DisplayFamily}', Georgia, serif;`)
         expect(appCss).toContain(`--wc-font-text: '${TextFamily}', Georgia, serif;`)
+        expect(appCss).toContain(`--wc-font-figures: '${FiguresFamily}', Arial, sans-serif;`)
     })
 
     it('a family whose licence reserves its name ships whole, under that name', () => {

@@ -1,10 +1,11 @@
 <script lang="ts">
     import type { Point } from '@tabletop/common'
     import type { RailroadId } from '@tabletop/wabash-cannonball'
-    import { CUBE_RX, type Box } from '$lib/utils/hexLayout.js'
+    import { CUBE_RX, type CubeBox } from '$lib/utils/hexLayout.js'
     import { RAILROAD_STYLE } from '$lib/utils/railroadStyle.js'
 
-    let { center, box, railroadId }: { center: Point; box: Box; railroadId: RailroadId } = $props()
+    let { center, box, railroadId }: { center: Point; box: CubeBox; railroadId: RailroadId } =
+        $props()
 </script>
 
 <rect
@@ -15,5 +16,5 @@
     rx={CUBE_RX}
     fill={RAILROAD_STYLE[railroadId].fill}
     stroke="var(--wc-ink)"
-    stroke-width="1.1"
+    stroke-width={box.edge}
 ></rect>

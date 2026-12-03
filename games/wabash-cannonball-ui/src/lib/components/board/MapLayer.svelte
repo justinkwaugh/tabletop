@@ -118,7 +118,8 @@
     const dim = $derived(gameSession.picks.length > 0 ? dimPath(gameSession.picks) : undefined)
 </script>
 
-<g class="map-layer">
+<!-- Every name and figure on the map in the figures face. -->
+<g class="map-layer" font-family="var(--wc-font-figures)">
     {#each GROUNDS as { hex, center, look } (hex.id)}
         <polygon
             points={hexPoints(center)}
@@ -189,6 +190,7 @@
                 x={center.x}
                 y={center.y + mark.slotName.y}
                 font-size={mark.slotName.size}
+                font-weight="700"
                 text-anchor="middle"
                 fill="var(--wc-ink)"
                 textLength={squeezed(mark.hex.name, mark.slotName)}
@@ -224,7 +226,7 @@
                     WABASH_TAG.size
                 )}
                 font-size={WABASH_TAG.size}
-                font-weight="800"
+                font-weight="700"
                 text-anchor="middle"
                 fill="var(--wc-on-railroad)">W</text
             >

@@ -1,5 +1,6 @@
 import { assert } from '@tabletop/common'
 import { FORT_WAYNE, HexKind, type MapHex } from '@tabletop/wabash-cannonball'
+import { figureWidth } from '$lib/fonts/figureMetrics.js'
 import { centredBaseline } from './boardGeometry.js'
 import { ValueMark, type ValueItem } from './mapLabels.js'
 
@@ -8,6 +9,8 @@ import { ValueMark, type ValueItem } from './mapLabels.js'
 
 // A square from its top-left corner.
 export type Box = { x: number; y: number; size: number }
+// A railroad cube: its square and the width of its edge.
+export type CubeBox = Box & { edge: number }
 // The reach of something printed on a hex.
 export type Band = { x: number; y: number; width: number; height: number }
 // A line of text on its baseline, compressed to `maxWidth` when longer.
@@ -22,7 +25,7 @@ export type HexLayout = {
     // Wabash tag.
     valueY: number
     valueX: number
-    cubes: Box[]
+    cubes: CubeBox[]
 }
 
 export const COIN = { y: -17.4, radius: 2.5, step: 6.2, edge: 1 }
@@ -32,34 +35,39 @@ export const COIN = { y: -17.4, radius: 2.5, step: 6.2, edge: 1 }
 export const VALUE_CUBE = {
     height: 10.5,
     top: -8.2,
-    digitSize: 8.2,
+    digitSize: 9,
     rx: 2,
     edge: 1.2,
     dashes: '2 1.3'
 }
 const VALUE_CUBE_WIDTH = { one: 11, two: 15 }
 const VALUE_PAIR_OFFSET = 11
-const ARROW = { text: '→', dy: -0.8, size: 7.5 }
-const BLANK_CUBE = { size: 9, top: -7.5, payX: -14 }
-const PAYMENT = { x: 4, size: 8 }
+const ARROW = { text: '→', dy: -0.8, size: 9 }
+const BLANK_CUBE = { size: 9, top: -7.5 }
+// Timber's payment follows its blank cube after a small gap, the two centred on the row.
+const PAYMENT = { gap: 1, size: 9 }
 
 const CUBE_GAP = 1.6
 export const CUBE_RX = 1.6
 
+// Every name and figure on the map is set in the figures face, at 9 where there is room.
+
 // Start cities: the railroad's short name over the city's name.
 export const START_LABELS = {
-    short: { y: -4, size: 9.5, maxWidth: 40 },
-    name: { y: 6, size: 6.2, maxWidth: 40 }
+    short: { y: -4, size: 9, maxWidth: 40 },
+    name: { y: 6, size: 9, maxWidth: 40 }
 } satisfies Record<string, TextLine>
 
+// A named hex's name between its coins and its value row, clear of a pick's tag; a crowded
+// one's row sits higher and leaves room for 6.5.
 const NAME: Record<'roomy' | 'crowded', TextLine> = {
-    roomy: { y: -7.5, size: 6.3, maxWidth: 40 },
-    crowded: { y: -9, size: 6, maxWidth: 40 }
+    roomy: { y: -6.5, size: 9, maxWidth: 40 },
+    crowded: { y: -9.1, size: 6.5, maxWidth: 40 }
 }
 
 // A plain city's name in its empty cube slot, centred on the slot's middle, inside the city's
 // cream centre.
-const SLOT_NAME = { size: 8, maxWidth: 38 }
+const SLOT_NAME = { size: 9, maxWidth: 38 }
 
 // Where the value row and the middle of the cubes sit: a crowded hex (four or five railroads)
 // moves them up to make room for a second row of cubes.
@@ -69,7 +77,6 @@ const ROWS = {
 }
 const CROWDED = 4
 const MOST_RAILROADS = 5
-const START_CUBES_Y = 16
 
 // The small Wabash tag Fort Wayne carries until the Wabash opens: in the hex's right corner,
 // at the end of its value row (moved left to make room), where a pick's tag at the top never
@@ -86,9 +93,8 @@ export const WABASH_TAG: Band & { size: number; rowShift: number } = {
 // A pick's tag: over the coins at the top of the hex.
 export const PICK_TAG = { y: -19.5, height: 11, size: 9.5, padding: 8, glyph: 5.6 }
 
-// Text reach, estimated from its size: glyphs about 0.6 of it wide, ascenders 0.75 up and
-// descenders 0.2 down.
-const GLYPH = 0.6
+// Text reach: its width from the figures face, ascenders 0.75 of its size up and descenders 0.2
+// down.
 const ASCENT = 0.75
 const DESCENT = 0.2
 
@@ -101,15 +107,24 @@ export function isNamedHex(hex: MapHex): boolean {
     )
 }
 
-function cubeRows(count: number): { size: number; rows: number[] } {
-    assert(count <= MOST_RAILROADS, `No hex holds ${count} railroads`)
-    if (count <= 3) return { size: 10.5, rows: count > 0 ? [count] : [] }
-    return count === 4 ? { size: 9.5, rows: [2, 2] } : { size: 8.6, rows: [3, 2] }
+// Railroad cubes by how many share a hex: up to three in a row; four as two and two, five as
+// three and two, smaller. Each count takes the largest size, up to 30% over its base (10.5 up to
+// three, 9.5 for four, 8.6 for five), at which every cube clears the hex edge, the coins, the
+// value row, a name and every other cube by a unit in every kind of hex that holds railroads.
+// One and two grow the full 30%; three and four have no room to grow in a named hex, and keep
+// their base; five grows a little. A grown cube takes a heavier edge.
+const CUBE_ROWS: Record<number, { size: number; edge: number; rows: number[] }> = {
+    1: { size: 13.65, edge: 1.3, rows: [1] },
+    2: { size: 13.65, edge: 1.3, rows: [2] },
+    3: { size: 10.5, edge: 1.1, rows: [3] },
+    4: { size: 9.5, edge: 1.1, rows: [2, 2] },
+    5: { size: 8.85, edge: 1.3, rows: [3, 2] }
 }
 
-// Railroad cubes: up to three in a row; four as two and two, five as three and two, smaller.
-function cubeBoxes(count: number, middle: number): Box[] {
-    const { size, rows } = cubeRows(count)
+function cubeBoxes(count: number, middle: number): CubeBox[] {
+    assert(count <= MOST_RAILROADS, `No hex holds ${count} railroads`)
+    if (count === 0) return []
+    const { size, edge, rows } = CUBE_ROWS[count]
     const step = size + CUBE_GAP
     const centre = middle + (rows.length > 1 ? 1 : 0)
     return rows.flatMap((inRow, row) => {
@@ -118,7 +133,8 @@ function cubeBoxes(count: number, middle: number): Box[] {
         return Array.from({ length: inRow }, (_, index) => ({
             x: -width / 2 + index * step,
             y,
-            size
+            size,
+            edge
         }))
     })
 }
@@ -126,12 +142,8 @@ function cubeBoxes(count: number, middle: number): Box[] {
 export function hexLayout(hex: MapHex, cubeCount: number, wabashTag = false): HexLayout {
     assert(!wabashTag || hex.id === FORT_WAYNE, 'Only Fort Wayne carries the Wabash tag')
     if (hex.kind === HexKind.StartCity) {
-        return {
-            name: START_LABELS.name,
-            valueY: 0,
-            valueX: 0,
-            cubes: cubeBoxes(cubeCount, START_CUBES_Y)
-        }
+        assert(cubeCount === 0, 'No railroad enters another railroad’s start city')
+        return { name: START_LABELS.name, valueY: 0, valueX: 0, cubes: [] }
     }
     const crowded = cubeCount >= CROWDED ? 'crowded' : 'roomy'
     const named = isNamedHex(hex)
@@ -164,16 +176,16 @@ export function cubeBand(box: Box): Band {
 }
 
 function textWidth(text: string, line: TextLine): number {
-    return Math.min(text.length * line.size * GLYPH, line.maxWidth)
+    return Math.min(figureWidth(text, line.size), line.maxWidth)
 }
 
 // Whether a line must be compressed to stay inside its hex.
 export function squeezed(text: string, line: TextLine): number | undefined {
-    return text.length * line.size * GLYPH > line.maxWidth ? line.maxWidth : undefined
+    return figureWidth(text, line.size) > line.maxWidth ? line.maxWidth : undefined
 }
 
 function textBand(text: string, x: number, line: Omit<TextLine, 'maxWidth'>): Band {
-    const width = textWidth(text, { ...line, maxWidth: Infinity })
+    const width = figureWidth(text, line.size)
     return {
         x: x - width / 2,
         y: line.y - ASCENT * line.size,
@@ -228,13 +240,15 @@ export function valueRowLayout(items: readonly ValueItem[], y: number, x = 0): V
     if (!first) return { cubes: [], texts: [] }
     if (!second) return { cubes: [valueCube(first, x, y)], texts: [] }
     if (second.mark === ValueMark.Payment) {
-        const blank = valueCube(first, x + BLANK_CUBE.payX + BLANK_CUBE.size / 2, y)
+        const text = `${ARROW.text} $${second.value}`
+        const width = figureWidth(text, PAYMENT.size)
+        const left = x - (BLANK_CUBE.size + PAYMENT.gap + width) / 2
         return {
-            cubes: [blank],
+            cubes: [valueCube(first, left + BLANK_CUBE.size / 2, y)],
             texts: [
                 {
-                    text: `${ARROW.text} $${second.value}`,
-                    x: x + PAYMENT.x,
+                    text,
+                    x: left + BLANK_CUBE.size + PAYMENT.gap + width / 2,
                     y,
                     size: PAYMENT.size,
                     payment: true

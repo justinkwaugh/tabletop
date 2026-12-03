@@ -99,11 +99,11 @@ test('a plain city with no railroad cube shows its name in its cube slot, and on
             .map((city) => city.name)
             .toSorted()
     )
-    // Each name sits inside its hex, below the hex's centre where the cubes would go, size 8,
+    // Each name sits inside its hex, below the hex's centre where the cubes would go, size 9,
     // squeezed to 40 units when longer.
     for (const city of cities.filter((each) => !each.cubed)) {
         const text = names.filter({ hasText: new RegExp(`^${city.name}$`) })
-        expect(await text.getAttribute('font-size')).toBe('8')
+        expect(await text.getAttribute('font-size')).toBe('9')
         const length = await text.getAttribute('textLength')
         if (length !== null) expect(Number(length)).toBeLessThanOrEqual(40)
         const hex = await boxOf(hexPolygon(page, city.hexId))

@@ -49,7 +49,7 @@ function rawColours(source: string): string[] {
 
 const tokens = declaredTokens()
 
-// The palette's colours: every token but the two font stacks.
+// The palette's colours: every token but the three font stacks and the certificate frame.
 const colourTokens = [...tokens].filter(([, value]) => value.startsWith('#'))
 
 function token(name: string): string {
@@ -122,10 +122,10 @@ describe('palette', () => {
         expect(unknown).toEqual([])
     })
 
-    it('declares every token as a colour but the two font stacks and the certificate frame', () => {
+    it('declares every token as a colour but the three font stacks and the certificate frame', () => {
         expect(
             [...tokens].filter(([, value]) => !value.startsWith('#')).map(([name]) => name)
-        ).toEqual(['wc-font-display', 'wc-font-text', 'wc-certificate'])
+        ).toEqual(['wc-font-display', 'wc-font-text', 'wc-font-figures', 'wc-certificate'])
         expect(token('wc-certificate').match(/var\(--wc-[a-z]+\)/g)).toEqual([
             'var(--wc-panel)',
             'var(--wc-rule)',
@@ -203,6 +203,8 @@ describe('palette', () => {
         expect(closePairs(MinColourDifference, development, seatColours)).toEqual([])
     })
 
+    // The terrain (the kinds, the farm edge, the rims and the hatch) is 1.35 times as saturated as
+    // it was, at the same lightness; the hex edge, the marks and the ground round the map are not.
     it('draws the map in its palette: kinds, rims, the industrial hatch, the key’s frame, coins and value cubes', () => {
         const names = [
             'wc-cream',
@@ -223,17 +225,17 @@ describe('palette', () => {
             'wc-development'
         ]
         expect(names.map(token)).toEqual([
-            '#f4ecd6',
-            '#b9ac88',
+            '#f9eed1',
+            '#c2b07f',
             '#efe5c8',
-            '#cfd6b4',
-            '#e2cfae',
-            '#d6d0bd',
-            '#9c9478',
-            '#b9c9c0',
-            '#8e9797',
-            '#cdb995',
-            '#b39e7d',
+            '#d3dcae',
+            '#ebd1a5',
+            '#dad2b9',
+            '#a49a75',
+            '#b6ccc0',
+            '#8c9999',
+            '#d7bc8b',
+            '#c0a57a',
             '#6f7f6a',
             '#e2b33c',
             '#3e4a3f',

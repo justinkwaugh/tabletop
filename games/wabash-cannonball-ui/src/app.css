@@ -35,9 +35,11 @@
    seat colour, and the purple seat is drawn lilac. Gold, the tan markers, the stamp red and the
    industrial hatch are set where they keep ΔE 30 from the brown seat. */
 :root {
-    /* Type: Playfair Display for headings, names and figures; Old Standard TT for text. */
+    /* Type: Playfair Display for headings, names and figures; Old Standard TT for text; Roboto
+       Condensed bold for the map's figures and names. */
     --wc-font-display: 'WC Playfair', Georgia, serif;
     --wc-font-text: 'WC Old Standard', Georgia, serif;
+    --wc-font-figures: 'WC Roboto Condensed', Arial, sans-serif;
     /* The table: bank-note green with a fine cross-hatch; cream turn line and Undo on it. */
     --wc-table: #1f3b2e;
     --wc-table-hatch: #274235;
@@ -83,21 +85,24 @@
     --wc-engrave-nyc: #284c2f;
     --wc-engrave-co: #36341a;
     --wc-engrave-wabash: #1d211f;
-    /* The map. Each kind is a flat fill; farms are edged darker, every other hex in cream. */
-    --wc-cream: #f4ecd6;
-    --wc-farm-edge: #b9ac88;
+    /* The map. Each kind is a flat fill; farms are edged darker, every other hex in cream. The
+       terrain (kinds, farm edge, rims and hatch) is a little saturated: 1.35 times the HSL
+       saturation of the first palette, at the same lightness, but the city rim 1% and the hatch
+       2% lighter to keep ΔE 30 from the brown seat. */
+    --wc-cream: #f9eed1;
+    --wc-farm-edge: #c2b07f;
     --wc-hex-edge: #efe5c8;
-    --wc-timber: #cfd6b4;
-    --wc-mine: #e2cfae;
+    --wc-timber: #d3dcae;
+    --wc-mine: #ebd1a5;
     /* Cities: a thin rim round a cream centre; Chicago blue-grey. Its rim is greyed to stay ΔE 30
        from the teal seat. */
-    --wc-city: #d6d0bd;
-    --wc-city-rim: #9c9478;
-    --wc-chicago: #b9c9c0;
-    --wc-chicago-rim: #8e9797;
+    --wc-city: #dad2b9;
+    --wc-city-rim: #a49a75;
+    --wc-chicago: #b6ccc0;
+    --wc-chicago-rim: #8c9999;
     /* Industrial cities: tan with a diagonal hatch, drawn solid and kept clear of the brown seat. */
-    --wc-industrial: #cdb995;
-    --wc-industrial-hatch: #b39e7d;
+    --wc-industrial: #d7bc8b;
+    --wc-industrial-hatch: #c0a57a;
     /* Start cities: a rim in the railroad's colour round a tint of it, edged darker. */
     --wc-start-pa: #de978b;
     --wc-start-bo: #98a7c0;
