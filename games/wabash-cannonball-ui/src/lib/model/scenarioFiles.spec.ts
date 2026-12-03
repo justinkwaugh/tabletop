@@ -10,7 +10,9 @@ import {
     WabashRuntime,
     isPayGeneralDividends,
     occupants,
+    offerableRailroads,
     MAP_HEXES,
+    RAILROAD_IDS,
     type WabashGameState
 } from '@tabletop/wabash-cannonball'
 
@@ -105,6 +107,7 @@ describe('the scenarios the harness offers', () => {
                 'general-dividends',
                 'expansion',
                 'decision-at-end',
+                'five-shares-to-offer',
                 'game-end-track-built',
                 'game-end-shares-sold',
                 'game-end-development-cubes',
@@ -167,6 +170,12 @@ describe('the scenarios the harness offers', () => {
         expect(atEnd.decisions[Decision.Capitalization]).toBe(
             DECISION_STEPS_TO_END[Decision.Capitalization]
         )
+        const offers = scenario('five-shares-to-offer').state
+        expect(offers.machineState).toBe(MachineState.ChoosingDecision)
+        expect(offers.decisions[Decision.Capitalization]).not.toBe(
+            DECISION_STEPS_TO_END[Decision.Capitalization]
+        )
+        expect(offerableRailroads(offers)).toEqual([...RAILROAD_IDS])
         const ends: [string, EndCondition][] = [
             ['game-end-track-built', EndCondition.TrackBuilt],
             ['game-end-shares-sold', EndCondition.SharesSold],

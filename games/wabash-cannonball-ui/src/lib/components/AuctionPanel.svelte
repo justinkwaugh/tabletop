@@ -69,10 +69,29 @@
             </span>
         {/if}
         {#if auction.high}
-            <span class="high">
-                high <b>${auction.high.amount}</b>
-                {gameSession.getPlayerName(auction.high.playerId)}
-            </span>
+            {@const high = auction.high}
+            {#if wideTable.current}
+                <span class="high">
+                    high <b>${high.amount}</b>
+                    {gameSession.getPlayerName(high.playerId)}
+                </span>
+            {:else}
+                <!-- A phone shows the high bidder's seat circle where a frame shows the name, so a
+                     long name never wraps the band; the name stays in the accessible name. -->
+                <span
+                    class="high"
+                    role="img"
+                    aria-label={`High bid $${high.amount}, ${gameSession.getPlayerName(high.playerId)}`}
+                >
+                    high <b>${high.amount}</b>
+                    <span
+                        class="token"
+                        style:background={gameSession.colors.getPlayerBgColorValue(high.playerId)}
+                        style:color={gameSession.colors.getPlayerTextColorValue(high.playerId)}
+                        >{gameSession.playerInitial(high.playerId)}</span
+                    >
+                </span>
+            {/if}
         {/if}
     </div>
     <div class="row">
@@ -280,6 +299,22 @@
         .band {
             grid-column: 1 / -1;
             padding: 6px 10px;
+        }
+
+        /* The high bid, then the bidder's seat circle as the chips draw it, centred on the band's
+           line. At 22 px the circle is as tall as the Up next badges and shorter than the
+           railroad's line, so a bid never makes the band taller. */
+        .high {
+            display: inline-flex;
+            gap: 5px;
+            align-items: center;
+            align-self: center;
+        }
+
+        .high .token {
+            width: 22px;
+            height: 22px;
+            font-size: 11px;
         }
 
         .certificate-holder {

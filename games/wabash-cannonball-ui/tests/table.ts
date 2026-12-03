@@ -16,6 +16,7 @@ export const SCENARIOS = [
     'General dividends',
     'Expansion',
     'Decision at end',
+    'Five shares to offer',
     'Game end track built',
     'Game end shares sold',
     'Game end development cubes',

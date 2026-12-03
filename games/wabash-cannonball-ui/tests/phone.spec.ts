@@ -380,6 +380,65 @@ test('six auction chips, without names, keep inside the box in at most two rows 
     await expectSeatChipsInside(page)
 })
 
+// On a phone the band shows the high bid, then the high bidder's seat circle (the initial on the
+// seat's colour, as the bidder's chip draws it), and no name: the long names never wrap it. The
+// six long-named seats of an opening auction bid round the table, so each seat in turn holds the
+// high bid. Each time the band's high bid is one image named "High bid $n, <seat>", its circle
+// round, and the band no taller than before the first bid (within 1 px).
+async function expectHighBidderCircle(page: Page) {
+    await createGame(page, LONG_SEATS)
+    await expect(actionArea(page)).toContainText('Up next')
+    const band = actionArea(page).locator('.band')
+    await expect(band.locator('.high')).toHaveCount(0)
+    const before = (await band.boundingBox())?.height ?? 0
+    expect(before).toBeGreaterThan(0)
+    for (let turn = 0; turn < LONG_SEATS.length; turn++) {
+        await press(page, actionArea(page).getByRole('button', { name: /^Bid \$\d+$/ }))
+        const high = await session(page, (s) => {
+            const bid = s.auction?.high
+            return bid
+                ? {
+                      amount: bid.amount,
+                      name: s.getPlayerName(bid.playerId),
+                      initial: s.playerInitial(bid.playerId)
+                  }
+                : undefined
+        })
+        if (!high) throw Error('No high bid after a bid')
+        const label = `High bid $${high.amount}, ${high.name}`
+        await expect(band.getByRole('img', { name: label, exact: true })).toHaveCount(1)
+        const shown = band.locator('.high')
+        await expect(shown).toHaveAttribute('aria-label', label)
+        expect((await shown.textContent())?.replace(/\s+/g, ' ').trim()).toBe(
+            `high $${high.amount} ${high.initial}`
+        )
+        await expect(band).not.toContainText(high.name)
+        const circle = shown.locator('.token')
+        await expect(circle).toHaveText(high.initial)
+        const chip = actionArea(page).locator(`.seat[aria-label^="${high.name}, "] .token`)
+        const look = (target: Locator) =>
+            target.evaluate((element) => {
+                const style = getComputedStyle(element)
+                const box = element.getBoundingClientRect()
+                return {
+                    background: style.backgroundColor,
+                    color: style.color,
+                    round: style.borderRadius === '50%' && Math.abs(box.width - box.height) < 0.5
+                }
+            })
+        expect(await look(circle)).toEqual(await look(chip))
+        expect((await look(circle)).round).toBe(true)
+        const after = (await band.boundingBox())?.height ?? 0
+        expect(Math.abs(after - before), high.name).toBeLessThanOrEqual(1)
+    }
+}
+
+test('on a phone the band shows the high bid and the bidder’s seat circle, not the name, named for both, and a bid never makes the band taller', async ({
+    page
+}) => {
+    await expectHighBidderCircle(page)
+})
+
 // The map's frame on a phone before the tracks block left the column: 40% of the screen's height
 // plus 25 px, with the block (66 px) and its 8 px gap under it. The frame now takes both.
 function frameHeightBefore(screen: number) {
@@ -416,10 +475,11 @@ async function expectFrameFigures(page: Page) {
 }
 
 // The action box over the map in each phase a phone shows: the opening auction with its Up next
-// row, a six-seat opening auction (its chips in two rows), a later auction and a Decision. On each
-// the frame keeps one height, its bottom on screen with nothing under it, and the play area does
-// not scroll (within 1 px). On the tallest box the frame runs to the play area's bottom padding,
-// unless it stands at its cap: the frame takes all the room the tallest box leaves.
+// row, a six-seat opening auction (its chips in two rows), a later auction, a Decision, and
+// Capitalization with five shares, the most it offers. On each the frame keeps one height, its
+// bottom on screen with nothing under it, and the play area does not scroll (within 1 px). On the
+// tallest box the frame runs to the play area's bottom padding, unless it stands at its cap: the
+// frame takes all the room the tallest box leaves. The game end panel is exempt.
 async function expectFrameFitsEveryBox(page: Page) {
     const viewport = page.viewportSize()
     if (!viewport) throw Error('No viewport')
@@ -456,6 +516,8 @@ async function expectFrameFitsEveryBox(page: Page) {
     await finishAuction(page)
     await expect(actionArea(page)).toContainText('Pick an Action')
     await measure('Decision')
+    await openFiveOffers(page)
+    await measure('Capitalization with five shares')
     for (const { phase, frame } of phases) {
         expect(Math.abs(frame - phases[0].frame), phase).toBeLessThanOrEqual(0.5)
     }
@@ -477,13 +539,78 @@ async function expectNothingUnderFrame(page: Page) {
     expect(under.bottom).toBeLessThanOrEqual(page.viewportSize()?.height ?? 0)
 }
 
+// Capitalization with a share of every railroad to offer: five, the most the game offers.
+async function openFiveOffers(page: Page) {
+    await openScenario(page, 'Five shares to offer')
+    await chooseDecision(page, 'Capitalization')
+    expect(await session(page, (s) => s.shareOffers.length)).toBe(5)
+    await expect(actionArea(page).locator('button.offer')).toHaveCount(5)
+}
+
+// Capitalization's shares on a phone sit three to a row, in two rows for five shares, each
+// button one width, at least 37 px tall, its railroad and minimum whole; Offer no share full
+// width under them. With the five, the frame's bottom is on screen with nothing under it, and the
+// play area does not scroll (within 1 px).
+async function expectOffersThreeToARow(page: Page) {
+    await openFiveOffers(page)
+    const offers = actionArea(page).locator('button.offer')
+    const shown = await offers.evaluateAll((all) =>
+        all.map((offer) => {
+            const box = offer.getBoundingClientRect()
+            return {
+                x: box.x,
+                y: box.y,
+                width: box.width,
+                height: box.height,
+                cut: [offer, ...offer.children].some(
+                    (part) => part.scrollWidth > part.clientWidth + 0.5
+                ),
+                text: offer.textContent?.replace(/\s+/g, ' ').trim() ?? ''
+            }
+        })
+    )
+    const offered = await session(page, (s) => s.shareOffers.map((offer) => `${offer.minimum}`))
+    const rows = [shown.slice(0, 3), shown.slice(3)]
+    for (const row of rows) {
+        for (const offer of row) expect(Math.abs(offer.y - row[0].y)).toBeLessThan(1)
+    }
+    expect(rows[1][0].y).toBeGreaterThan(rows[0][0].y + rows[0][0].height - 1)
+    expect(Math.abs(rows[1][0].x - rows[0][0].x)).toBeLessThan(1)
+    for (const [index, offer] of shown.entries()) {
+        expect(Math.abs(offer.width - shown[0].width)).toBeLessThan(1)
+        expect(offer.height).toBeGreaterThanOrEqual(37)
+        expect(offer.cut, offer.text).toBe(false)
+        expect(offer.text).toMatch(new RegExp(`^\\S+ min \\$${offered[index]}$`))
+    }
+    const none = await actionArea(page)
+        .getByRole('button', { name: 'Offer no share' })
+        .boundingBox()
+    const area = await actionArea(page).boundingBox()
+    if (!none || !area) throw Error('Offer no share has no box')
+    expect(none.width).toBeGreaterThan(area.width - 30)
+    expect(none.height).toBeGreaterThanOrEqual(37)
+    expect(none.y).toBeGreaterThan(rows[1][0].y + rows[1][0].height - 1)
+    await expectNothingUnderFrame(page)
+    const scroll = await table(page)
+        .locator('.play')
+        .evaluate((area) => area.scrollHeight - area.clientHeight)
+    expect(scroll).toBeLessThanOrEqual(1)
+    await expectNoSidewaysScroll(page)
+}
+
+test('Capitalization’s five shares sit three to a row over a full-width Offer no share, each whole and 37 px tall or more, and the map’s frame keeps its bottom on screen with nothing under it, the play area not scrolling', async ({
+    page
+}) => {
+    await expectOffersThreeToARow(page)
+})
+
 test('the map’s frame sits 6 px inside the play area, as wide as before and no taller than its cap, nothing under it, the map’s hex no smaller', async ({
     page
 }) => {
     await expectFrameFigures(page)
 })
 
-test('on an opening auction with its Up next row, a six-seat opening auction, a later auction and a Decision the map’s frame keeps one height, its bottom on screen with nothing under it, the play area not scrolling, and on the tallest box it takes all the room', async ({
+test('on an opening auction with its Up next row, a six-seat opening auction, a later auction, a Decision and Capitalization with five shares the map’s frame keeps one height, its bottom on screen with nothing under it, the play area not scrolling, and on the tallest box it takes all the room', async ({
     page
 }) => {
     await expectFrameFitsEveryBox(page)
@@ -730,7 +857,7 @@ async function expectNearestPicksTappable(page: Page) {
     expect(report.untappable).toEqual([])
 }
 
-test('on a phone the auction’s chips run left to right in at most two rows over one row of controls, shares sit two by two over a full-width Offer no share, and developing reads Develop a hex', async ({
+test('on a phone the auction’s chips run left to right in at most two rows over one row of controls, shares sit three to a row over a full-width Offer no share, and developing reads Develop a hex', async ({
     page
 }) => {
     await openScenario(page, 'Chicago and the wabash auction')
@@ -765,17 +892,19 @@ test('on a phone the auction’s chips run left to right in at most two rows ove
     await finishAuction(page)
     await chooseDecision(page, 'Capitalization')
     const offers = actionArea(page).locator('button.offer')
-    expect(await offers.count()).toBeGreaterThanOrEqual(2)
-    const [first, second] = await Promise.all([
+    expect(await offers.count()).toBeGreaterThanOrEqual(3)
+    const [first, second, third] = await Promise.all([
         offers.nth(0).boundingBox(),
-        offers.nth(1).boundingBox()
+        offers.nth(1).boundingBox(),
+        offers.nth(2).boundingBox()
     ])
     const none = await actionArea(page)
         .getByRole('button', { name: 'Offer no share' })
         .boundingBox()
     const area = await actionArea(page).boundingBox()
-    if (!first || !second || !none || !area) throw Error('A share button has no box')
+    if (!first || !second || !third || !none || !area) throw Error('A share button has no box')
     expect(Math.abs(first.y - second.y)).toBeLessThan(1)
+    expect(Math.abs(first.y - third.y)).toBeLessThan(1)
     expect(none.width).toBeGreaterThan(area.width - 30)
     await expectNoSidewaysScroll(page)
 
@@ -965,6 +1094,18 @@ test.describe('on a 375 px phone', () => {
         await expectSeatChipsInside(page)
     })
 
+    test('the band shows the high bid and the bidder’s seat circle, not the name, named for both, and a bid never makes the band taller', async ({
+        page
+    }) => {
+        await expectHighBidderCircle(page)
+    })
+
+    test('Capitalization’s five shares sit three to a row over a full-width Offer no share, each whole and 37 px tall or more, and the map’s frame keeps its bottom on screen with nothing under it, the play area not scrolling', async ({
+        page
+    }) => {
+        await expectOffersThreeToARow(page)
+    })
+
     test('the auction draws the share certificate at the box’s left, at most 62 × 42, tilted and drawn at its size, the tokens to its right and the controls under both, the box shorter than before', async ({
         page
     }) => {
@@ -977,7 +1118,7 @@ test.describe('on a 375 px phone', () => {
         await expectFrameFigures(page)
     })
 
-    test('on an opening auction with its Up next row, a six-seat opening auction, a later auction and a Decision the map’s frame keeps one height, its bottom on screen with nothing under it, the play area not scrolling, and on the tallest box it takes all the room', async ({
+    test('on an opening auction with its Up next row, a six-seat opening auction, a later auction, a Decision and Capitalization with five shares the map’s frame keeps one height, its bottom on screen with nothing under it, the play area not scrolling, and on the tallest box it takes all the room', async ({
         page
     }) => {
         await expectFrameFitsEveryBox(page)
@@ -1047,10 +1188,16 @@ test.describe('on a 390 × 760 phone', () => {
     // A height where the frame ends at the screen's bottom, less than its full height.
     test.use({ viewport: { width: 390, height: 760 } })
 
-    test('on an opening auction with its Up next row, a six-seat opening auction, a later auction and a Decision the map’s frame keeps one height, its bottom on screen with nothing under it, the play area not scrolling, and on the tallest box it takes all the room', async ({
+    test('on an opening auction with its Up next row, a six-seat opening auction, a later auction, a Decision and Capitalization with five shares the map’s frame keeps one height, its bottom on screen with nothing under it, the play area not scrolling, and on the tallest box it takes all the room', async ({
         page
     }) => {
         await expectFrameFitsEveryBox(page)
+    })
+
+    test('Capitalization’s five shares sit three to a row over a full-width Offer no share, each whole and 37 px tall or more, and the map’s frame keeps its bottom on screen with nothing under it, the play area not scrolling', async ({
+        page
+    }) => {
+        await expectOffersThreeToARow(page)
     })
 
     test('with the site’s bars 20 px taller, the map’s frame is 20 px shorter, its bottom on screen with nothing under it, on an auction and on a Decision turn', async ({

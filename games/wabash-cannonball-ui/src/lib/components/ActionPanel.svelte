@@ -32,7 +32,7 @@
             <b class="title">Choose a share to offer</b>
             <span class="kicker">Capitalization</span>
         </div>
-        <div class="row choices">
+        <div class="row choices offers">
             {#each gameSession.shareOffers as offer (offer.railroadId)}
                 {@const style = RAILROAD_STYLE[offer.railroadId]}
                 <button
@@ -206,7 +206,8 @@
         font-weight: 700;
     }
 
-    /* Phones: choices two by two, the plain choice full width; the figures on a second line. */
+    /* Phones: choices two by two (Capitalization's shares three to a row), the plain choice full
+       width; the figures on a second line. */
     @media (max-width: 639px) {
         .band {
             gap: 4px 8px;
@@ -254,6 +255,28 @@
         .last {
             grid-column: 1 / -1;
             min-height: 40px;
+        }
+
+        /* Capitalization: the shares three to a row, each its railroad over its minimum, then
+           the full-width Offer no share; every button 38 px tall, the gaps 6 px. Five shares,
+           the most the game offers, take two rows, so the box is no taller than an opening
+           auction's and the map's frame keeps its height. */
+        .offers {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+        }
+
+        .offers .offer {
+            flex-direction: column;
+            gap: 0;
+            align-items: center;
+            min-height: 38px;
+            padding: 2px 4px;
+            line-height: 1.15;
+        }
+
+        .offers .last {
+            min-height: 38px;
         }
     }
 </style>

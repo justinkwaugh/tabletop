@@ -49,6 +49,22 @@ test('the shared city draws four railroads’ cubes in one hex', async ({ page }
     await expect(actionArea(page)).toContainText('Pick an Action')
 })
 
+test('with five shares to offer, Capitalization offers a share of every railroad, the Wabash among them, and Offer no share', async ({
+    page
+}) => {
+    await openScenario(page, 'Five shares to offer')
+    await expect(actionArea(page)).toContainText('Pick an Action')
+    await chooseDecision(page, 'Capitalization')
+    const railroads = await session(page, (s) => s.gameState.railroads.map((r) => r.id))
+    expect(railroads).toHaveLength(5)
+    expect(await session(page, (s) => s.shareOffers.map((offer) => offer.railroadId))).toEqual(
+        railroads
+    )
+    await expect(actionArea(page).locator('button.offer')).toHaveCount(5)
+    await expect(actionArea(page).locator('button.offer').last()).toContainText('Wabash')
+    await expect(actionArea(page).getByRole('button', { name: 'Offer no share' })).toBeVisible()
+})
+
 // The colour most of a screenshot shows, as #rrggbb, read back through a canvas on the page.
 function commonestColour(page: Page, png: Buffer): Promise<string> {
     return page.evaluate(async (data) => {

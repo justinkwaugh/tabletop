@@ -8,11 +8,13 @@ import {
     HexKind,
     MAP_HEXES,
     MachineState,
+    RAILROAD_IDS,
     RailroadId,
     ShareAuctionKind,
     WabashRuntime,
     isPayGeneralDividends,
     occupants,
+    offerableRailroads,
     type HydratedWabashGameState
 } from '@tabletop/wabash-cannonball'
 import {
@@ -120,6 +122,18 @@ function decisionAtEnd(): PlayedTable {
     )
 }
 
+// A Decision to choose with Capitalization open and a share of every railroad to offer, the
+// Wabash among them: the most offers the Capitalization row shows.
+function fiveSharesToOffer(): PlayedTable {
+    return tableWhere(
+        (_table, state) =>
+            state.machineState === MachineState.ChoosingDecision &&
+            state.decisions[Decision.Capitalization] !==
+                DECISION_STEPS_TO_END[Decision.Capitalization] &&
+            offerableRailroads(state).length === RAILROAD_IDS.length
+    )
+}
+
 // A railroad's expansion under way: the seat on the clock is placing track.
 function expansion(): PlayedTable {
     return tableWhere((_table, state) => state.machineState === MachineState.Expanding)
@@ -183,6 +197,7 @@ describe('the harness scenarios', () => {
         save('general-dividends', generalDividends())
         save('expansion', expansion())
         save('decision-at-end', decisionAtEnd())
+        save('five-shares-to-offer', fiveSharesToOffer())
         save('game-end-track-built', gameEnd(EndCondition.TrackBuilt))
         save('game-end-shares-sold', gameEnd(EndCondition.SharesSold))
         save('game-end-development-cubes', gameEnd(EndCondition.DevelopmentCubes))

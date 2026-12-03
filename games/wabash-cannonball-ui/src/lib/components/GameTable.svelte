@@ -357,16 +357,18 @@
            table's top padding and its 8 px bottom padding), less what this column puts round the
            frame: the 36 px turn line, the play area's 6 px padding above and below, the action
            box at its tallest and the frame's 6 px top margin. The tallest box is an opening
-           auction of six seats with a bid: its band carries the Up next row and its chips take
-           two rows, 183.5 px (a later auction's is 143.5, a Decision's 168). The figure is a
-           constant, so the frame never follows the box. */
+           auction of six seats: its band carries the Up next row and its chips take two rows,
+           181.5 px with a bid or without (the band shows the high bidder's circle, not the
+           name). A later auction's is 143.5, a Decision's 168, and Capitalization's 180 with
+           five shares, the most it offers. The game end panel is taller and exempt: there the
+           play area may scroll. The figure is a constant, so the frame never follows the box. */
         .board-frame {
             flex: none;
             height: clamp(
                 calc(40dvh + 25px),
                 calc(
                     100dvh - var(--app-shell-height) - 44px - var(--table-top-padding) - 8px -
-                        36px - 12px - 183.5px - 6px
+                        36px - 12px - 181.5px - 6px
                 ),
                 calc(40dvh + 128px)
             );
