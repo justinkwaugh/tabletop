@@ -19,6 +19,7 @@ describe('viewedHistoryPosition', () => {
         viewedHistoryPosition({
             actionIndex,
             liveActionCount: 4,
+            viewedActions: liveActions,
             liveActions,
             playerId,
             replaying: false
@@ -48,6 +49,7 @@ describe('viewedHistoryPosition', () => {
         const position = viewedHistoryPosition({
             actionIndex: 1,
             liveActionCount: 2,
+            viewedActions: instructed,
             liveActions: instructed,
             playerId: 'a',
             replaying: false
@@ -61,10 +63,56 @@ describe('viewedHistoryPosition', () => {
             viewedHistoryPosition({
                 actionIndex: 2,
                 liveActionCount: 4,
+                viewedActions: liveActions,
                 liveActions,
                 playerId: 'a',
                 replaying: true
             }).replaying
         ).toBe(true)
+    })
+
+    describe('when the live game has changed since History View opened', () => {
+        const reindexed = (actions: GameAction[]) =>
+            actions.map((action, index) => ({ ...action, index }))
+        const from = (viewedActions: GameAction[], live: GameAction[], actionIndex: number) =>
+            viewedHistoryPosition({
+                actionIndex,
+                liveActionCount: live.length,
+                viewedActions,
+                liveActions: reindexed(live),
+                playerId: 'a',
+                replaying: false
+            })
+        const [declaration, mine, others, later] = history(['b'], ['a'], ['b'], ['b'])
+        declaration.outOfTurn = true
+        const viewed = [declaration, mine, others]
+
+        it('names the action shown next where it now is', () => {
+            expect(from(viewed, [mine, others, later], 1)).toMatchObject({
+                targetActionId: mine.id,
+                actionIndex: 0,
+                startsWithUserAction: true
+            })
+        })
+
+        it('passes over a declaration that has been replaced', () => {
+            expect(from(viewed, [mine, others, later], 0)).toMatchObject({
+                targetActionId: mine.id,
+                actionIndex: 0
+            })
+        })
+
+        it('offers nothing once the action shown next is gone', () => {
+            const position = from(viewed, [declaration], 1)
+            expect(position.targetActionId).toBeUndefined()
+            expect(position.startsWithUserAction).toBe(false)
+        })
+
+        it('names the action that followed the last one shown', () => {
+            expect(from(viewed, [mine, others, later], 3)).toMatchObject({
+                targetActionId: later.id,
+                actionIndex: 2
+            })
+        })
     })
 })

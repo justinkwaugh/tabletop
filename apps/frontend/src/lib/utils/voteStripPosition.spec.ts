@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { offersUndoRequest, shownProposal, voteStripPosition } from './voteStripPosition'
+import {
+    offersUndoRequest,
+    shownProposal,
+    undoRequestTarget,
+    voteStripPosition
+} from './voteStripPosition'
 
 const viewed = {
     actionIndex: 3,
@@ -92,7 +97,7 @@ describe('offersUndoRequest', () => {
 })
 
 describe('shownProposal', () => {
-    const proposal = { actionIndex: 3, kind: 'ownUndo' as const }
+    const proposal = { target: { actionIndex: 3 }, kind: 'ownUndo' as const }
 
     it('shows a proposal at the position it was made for', () => {
         expect(shownProposal(proposal, viewed)).toBe(proposal)
@@ -102,5 +107,31 @@ describe('shownProposal', () => {
 
     it('holds a proposal back while a replay plays', () => {
         expect(shownProposal(proposal, { ...viewed, replaying: true })).toBeUndefined()
+    })
+})
+
+describe('undoRequestTarget', () => {
+    it('names the action a UI Artifact reports', () => {
+        expect(undoRequestTarget({ ...viewed, targetActionId: 'a3' })).toEqual({
+            targetActionId: 'a3'
+        })
+    })
+
+    it('names the index where the UI Artifact reports no action', () => {
+        expect(undoRequestTarget(viewed)).toEqual({ actionIndex: 3 })
+    })
+})
+
+describe('a proposal for a reported action', () => {
+    const position = { ...viewed, targetActionId: 'a3' }
+
+    it('stays shown when its action moves', () => {
+        const proposal = { target: undoRequestTarget(position) }
+        expect(shownProposal(proposal, { ...position, actionIndex: 2 })).toBe(proposal)
+    })
+
+    it('goes when another action takes its place', () => {
+        const proposal = { target: undoRequestTarget(position) }
+        expect(shownProposal(proposal, { ...position, targetActionId: 'a4' })).toBeUndefined()
     })
 })

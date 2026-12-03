@@ -68,6 +68,7 @@ import {
     type TournamentDraft,
     type TournamentListQuery,
     UndoVotePreview,
+    type UndoVoteTarget,
     type LocaleTag
 } from '@tabletop/common'
 import type {
@@ -1072,9 +1073,9 @@ export class TabletopApi {
 
     /** End of Game Specific Endpoints */
 
-    async previewUndoVote(game: Game, actionIndex: number): Promise<UndoVotePreview> {
+    async previewUndoVote(game: Game, target: UndoVoteTarget): Promise<UndoVotePreview> {
         const response = await this.titleRequest(game.typeId)
-            .post({ gameId: game.id, actionIndex }, `/game/${game.typeId}/vote/undo/preview`)
+            .post({ gameId: game.id, ...target }, `/game/${game.typeId}/vote/undo/preview`)
             .unauthorized(this.on401)
             .badRequest(this.handleError)
             .json<UndoVotePreviewResponse>()
@@ -1084,8 +1085,8 @@ export class TabletopApi {
         return preview
     }
 
-    async openUndoVote(game: Game, actionIndex: number, targetActionId: string): Promise<Game> {
-        return this.postVote(game, 'undo/open', { actionIndex, targetActionId })
+    async openUndoVote(game: Game, targetActionId: string): Promise<Game> {
+        return this.postVote(game, 'undo/open', { targetActionId })
     }
 
     async requestCall(game: Game, declaredWinnerId?: string): Promise<Game> {
@@ -1107,10 +1108,7 @@ export class TabletopApi {
     private async postVote(
         game: Game,
         route: VoteRoute,
-        body:
-            | { actionIndex: number; targetActionId: string }
-            | { declaredWinnerId?: string }
-            | { voteId: string }
+        body: { targetActionId: string } | { declaredWinnerId?: string } | { voteId: string }
     ): Promise<Game> {
         const response = await this.titleRequest(game.typeId)
             .post({ gameId: game.id, ...body }, `/game/${game.typeId}/vote/${route}`)

@@ -43,6 +43,7 @@ import {
     isActiveNamedAccount,
     UndoVote,
     UndoVotePreview,
+    UndoVoteTarget,
     playerVoteIneligibility,
     gameHoldsUpPlayer,
     awaitsAnswerFrom,
@@ -2020,14 +2021,13 @@ export class GameService {
         user,
         definition,
         gameId,
-        actionIndex
+        ...target
     }: {
         user: User
         definition: GameDefinition
         gameId: string
-        actionIndex: number
-    }): Promise<UndoVotePreview> {
-        const { game, plan } = await this.readUndoVotePlan({ definition, gameId, actionIndex })
+    } & UndoVoteTarget): Promise<UndoVotePreview> {
+        const { game, plan } = await this.readUndoVotePlan({ definition, gameId, target })
         return this.undoVotePreview(plan, this.findVotingPlayer({ user, game }))
     }
 
@@ -2036,21 +2036,21 @@ export class GameService {
         user,
         definition,
         gameId,
-        actionIndex,
         targetActionId
     }: {
         user: User
         definition: GameDefinition
         gameId: string
-        actionIndex: number
         targetActionId: string
     }): Promise<Game> {
-        const { game, plan } = await this.readUndoVotePlan({ definition, gameId, actionIndex })
+        const { game, plan } = await this.readUndoVotePlan({
+            definition,
+            gameId,
+            target: { targetActionId }
+        })
         const player = this.findVotingPlayer({ user, game })
-        if (plan.actionToUndo.id !== targetActionId) {
-            throw new DisallowedPlayerVoteError({ gameId, reason: 'the history has changed' })
-        }
-        if (this.undoVotePreview(plan, player).ownUndoReaches) {
+        const { targetActionIndex, ownUndoReaches } = this.undoVotePreview(plan, player)
+        if (ownUndoReaches) {
             throw new DisallowedPlayerVoteError({ gameId, reason: 'you can undo this yourself' })
         }
 
@@ -2059,7 +2059,7 @@ export class GameService {
             kind: PlayerVoteKind.Undo,
             initiatorPlayerId: player.id,
             targetActionId,
-            targetActionIndex: actionIndex,
+            targetActionIndex,
             approvingPlayerIds: [player.id]
         })
     }
@@ -2536,19 +2536,19 @@ export class GameService {
     private async readUndoVotePlan({
         definition,
         gameId,
-        actionIndex
+        target
     }: {
         definition: GameDefinition
         gameId: string
-        actionIndex: number
+        target: UndoVoteTarget
     }): Promise<{ game: Game; plan: UndoPlan }> {
-        const { game, undoWindow } = await this.readUndoWindow(gameId, { actionIndex })
+        const { game, undoWindow } = await this.readUndoWindow(
+            gameId,
+            'targetActionId' in target ? { actionId: target.targetActionId } : target
+        )
         this.assertGameTitle(game, definition)
         if (!undoWindow) {
-            throw new DisallowedPlayerVoteError({
-                gameId,
-                reason: `there is no action at ${actionIndex}`
-            })
+            throw new DisallowedPlayerVoteError({ gameId, reason: 'the history has changed' })
         }
         const actionId = undoWindow.targetAction.id
         return { game, plan: this.planUndo({ definition, game, undoWindow, actionId }) }
@@ -2779,8 +2779,6 @@ export class GameService {
         priorChecksum: number
         resolvingVoteId?: string
     }): Promise<UndoResultsRepresentation> {
-        const undoneFromIndex = actionToUndo.index
-        assertExists(undoneFromIndex, 'Undo target has no index')
         const gameEngine = new GameEngine(definition.runtime)
         measureSync('engine.validate', () => gameEngine.validateCanonicalState(updatedState))
         const {
@@ -2834,13 +2832,18 @@ export class GameService {
                 if (resolvingVoteId !== undefined && existingGame.vote?.id !== resolvingVoteId) {
                     throw new DisallowedPlayerVoteError({ gameId, reason: 'the vote is closed' })
                 }
-                if (
-                    existingGame.vote &&
-                    (existingGame.vote.id === resolvingVoteId ||
-                        (existingGame.vote.kind === PlayerVoteKind.Undo &&
-                            existingGame.vote.targetActionIndex >= undoneFromIndex))
-                ) {
+                const vote = existingGame.vote
+                if (vote && vote.id === resolvingVoteId) {
                     gameUpdates.vote = undefined
+                } else if (
+                    vote?.kind === PlayerVoteKind.Undo &&
+                    actions.some((action) => action.id === vote.targetActionId)
+                ) {
+                    const target = redoneActions.find((action) => action.id === vote.targetActionId)
+                    gameUpdates.vote =
+                        target?.index === undefined
+                            ? undefined
+                            : { ...vote, targetActionIndex: target.index }
                 }
                 return UpdateValidationResult.Proceed
             }

@@ -40,6 +40,7 @@ import {
     sameSeatAccounts,
     type SeriesActivity,
     type UndoVotePreview,
+    type UndoVoteTarget,
     type User,
     type PlayerVote
 } from '@tabletop/common'
@@ -483,16 +484,12 @@ export class GameService implements GameServiceInterface {
         this.upsertCachedGame(omitGameState(game))
     }
 
-    async previewUndoVote(game: Game, actionIndex: number): Promise<UndoVotePreview> {
-        return this.api.previewUndoVote(game, actionIndex)
+    async previewUndoVote(game: Game, target: UndoVoteTarget): Promise<UndoVotePreview> {
+        return this.api.previewUndoVote(game, target)
     }
 
     async openUndoVote(game: Game, preview: UndoVotePreview): Promise<Game> {
-        const updatedGame = await this.api.openUndoVote(
-            game,
-            preview.targetActionIndex,
-            preview.targetActionId
-        )
+        const updatedGame = await this.api.openUndoVote(game, preview.targetActionId)
         this.upsertCachedGame(updatedGame)
         return updatedGame
     }

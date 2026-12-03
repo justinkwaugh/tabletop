@@ -5,19 +5,16 @@ import { GameClientCapability } from '@tabletop/common'
 import { publishedUiSupports } from '../../lib/publishedUi.js'
 
 type UndoVoteTarget = Static<typeof UndoVoteTarget>
-const UndoVoteTarget = Type.Object(
-    {
-        gameId: Type.String(),
-        actionIndex: Type.Integer({ minimum: 0 })
-    },
-    { additionalProperties: false }
-)
+// A UI Artifact that does not report the viewed Action's id leaves the host only its index.
+const UndoVoteTarget = Type.Union([
+    Type.Object({ gameId: Type.String(), targetActionId: Type.String() }),
+    Type.Object({ gameId: Type.String(), actionIndex: Type.Integer({ minimum: 0 }) })
+])
 
 type UndoVoteOpening = Static<typeof UndoVoteOpening>
 const UndoVoteOpening = Type.Object(
     {
         gameId: Type.String(),
-        actionIndex: Type.Integer({ minimum: 0 }),
         targetActionId: Type.String()
     },
     { additionalProperties: false }
@@ -52,10 +49,16 @@ export default async function (title: TitleResolver, fastify: FastifyInstance) {
             if (!request.user) {
                 throw Error('No user found for undo vote preview')
             }
+            const { body } = request
+            const target =
+                'targetActionId' in body
+                    ? { targetActionId: body.targetActionId }
+                    : { actionIndex: body.actionIndex }
             const preview = await fastify.gameService.previewUndoVote({
                 user: request.user,
                 definition,
-                ...request.body
+                gameId: body.gameId,
+                ...target
             })
             return { status: 'ok', payload: { preview } }
         }

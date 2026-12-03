@@ -34,6 +34,9 @@ export const CallVote = Type.Evaluate(
 export type PlayerVote = Type.Static<typeof PlayerVote>
 export const PlayerVote = Type.Union([UndoVote, CallVote])
 
+/** Where an undo request goes back to before; by index only from where the id is not known. */
+export type UndoVoteTarget = { targetActionId: string } | { actionIndex: number }
+
 export type UndoVotePreview = Type.Static<typeof UndoVotePreview>
 export const UndoVotePreview = Type.Object({
     targetActionId: Type.String(),

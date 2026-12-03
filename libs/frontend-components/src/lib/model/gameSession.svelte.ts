@@ -256,6 +256,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         return viewedHistoryPosition({
             actionIndex: viewedActionCount,
             liveActionCount: this.gameContext.state.actionCount,
+            viewedActions: this.history.recordedActions,
             liveActions: this.gameContext.actions,
             playerId: this.myPlayer.id,
             replaying: this.history.replaying
