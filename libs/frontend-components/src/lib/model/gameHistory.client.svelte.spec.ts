@@ -80,7 +80,7 @@ describe('GameHistory stepping over an instructed turn', () => {
         )
         return new GameHistory(context, {
             shouldAutoStepAction: () => true,
-            alwaysStopsBefore: (actions, next) => startsInstructedTurn(actions, next, viewer)
+            stopsBefore: (actions, next) => startsInstructedTurn(actions, next, viewer) || undefined
         })
     }
 

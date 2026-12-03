@@ -61,9 +61,8 @@ export function latestPlayerUndoTarget<T extends UndoAction>(
 ): T | undefined {
     const latest = actions.findLastIndex(
         (action, index) =>
-            action.playerId === playerId &&
-            (isInstructedAction(action) ||
-                (action.source === ActionSource.User && !isStandingDeclaration(actions, index)))
+            (action.playerId === playerId && isInstructedAction(action)) ||
+            isOwnUserAction(actions, index, playerId)
     )
     const position =
         latest >= 0 && isInstructedAction(actions[latest])
@@ -150,18 +149,28 @@ export function startsInstructedTurn(
     return false
 }
 
-/** Whether one of the Player's own moves starts at `position`: a User Action, or an instructed turn. */
 export function startsUndoableMove(
     actions: readonly UndoAction[],
     position: number,
     playerId: string
 ): boolean {
+    return (
+        isOwnUserAction(actions, position, playerId) ||
+        startsInstructedTurn(actions, position, playerId)
+    )
+}
+
+function isOwnUserAction(
+    actions: readonly UndoAction[],
+    position: number,
+    playerId: string
+): boolean {
     const action = actions[position]
-    const ownUserAction =
+    return (
         action?.source === ActionSource.User &&
         action.playerId === playerId &&
         !isStandingDeclaration(actions, position)
-    return ownUserAction || startsInstructedTurn(actions, position, playerId)
+    )
 }
 
 export function playerUndoReach(

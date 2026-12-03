@@ -133,13 +133,27 @@ async function seated({ game, state, actions }: Played, playerId: string) {
     return session
 }
 
+async function stopsOf(
+    session: Awaited<ReturnType<typeof seated>>,
+    actions: readonly GameAction[]
+) {
+    const stops: GameAction[] = []
+    while (session.history.hasPreviousAction) {
+        await session.history.goToPreviousAction()
+        await session.waitForVisibleTransitionSettled()
+        await new Promise((resolve) => setTimeout(resolve))
+        stops.push(actions[session.gameState.actionCount])
+    }
+    return stops
+}
+
 /** Steps back from the live game to its beginning, returning the Actions shown last and next at each stop. */
 async function stopsSteppingBack(played: Played, viewerId: string) {
     const session = await seated(played, viewerId)
     const stops: {
         shown: GameAction | undefined
         next: GameAction
-        ownMoveNext: boolean
+        shownMoveIsOver: boolean
         asksForVote: boolean
     }[] = []
     while (session.history.hasPreviousAction) {
@@ -151,7 +165,7 @@ async function stopsSteppingBack(played: Played, viewerId: string) {
         stops.push({
             shown: played.actions[position.actionIndex - 1],
             next: played.actions[position.actionIndex],
-            ownMoveNext: session.stoppedBeforeMyMove,
+            shownMoveIsOver: session.shownMoveIsOver,
             asksForVote: position.beyondUndoReach && position.startsWithUserAction
         })
     }
@@ -223,6 +237,69 @@ describe('stepping back through a stock round', () => {
     })
 })
 
+describe('a move that follows the viewer’s own stopped instruction', () => {
+    it('can be asked back to', async () => {
+        const { play, buy, endTurn, ended } = trading()
+        const [, , viewerId] = play.state.turnManager.turnOrder
+        const owned = play.state.certificates.find(
+            (certificate) =>
+                certificate.kind === 'share' &&
+                certificate.owner.kind === 'player' &&
+                certificate.owner.playerId === viewerId
+        )
+        assert(owned?.kind === 'share', 'The viewer holds a share')
+        play.act(
+            'SetStockInstruction',
+            {
+                instruction: {
+                    kind: 'buy',
+                    companyId: owned.companyId,
+                    preferredPoolId: 'initial-offering',
+                    until: { kind: 'shares', count: 1 },
+                    thenPass: false
+                },
+                outOfTurn: true,
+                supersedable: true
+            },
+            viewerId
+        )
+        endTurn()
+        endTurn()
+        expect(play.processed.at(-1)).toMatchObject({
+            type: 'StopStockInstruction',
+            playerId: viewerId
+        })
+        const purchase = play.processed.length
+        buy()
+        endTurn()
+        endTurn()
+        const stops = await stopsSteppingBack(ended(), viewerId)
+        const stop = stops.find(({ next }) => next === play.processed[purchase])
+        expect(stop?.asksForVote).toBe(true)
+        expect(stop?.shownMoveIsOver).toBe(false)
+    })
+})
+
+describe('an Exploration', () => {
+    it('stops nowhere for the player whose turn it plays', async () => {
+        const { play, buy, endTurn, ended } = trading()
+        const viewerId = play.state.activePlayerIds[0]
+        buy()
+        endTurn()
+        const othersPurchase = play.processed.length
+        buy()
+        endTurn()
+        const session = await seated(ended(), viewerId)
+        await session.startExploring()
+        await session.waitForVisibleTransitionSettled()
+        await new Promise((resolve) => setTimeout(resolve))
+        expect(session.isExploring).toBe(true)
+        const stops = await stopsOf(session, play.processed)
+        expect(stops).toContain(play.processed[othersPurchase + 1])
+        expect(stops).not.toContain(play.processed[othersPurchase])
+    })
+})
+
 describe('a stop before the viewer’s own move', () => {
     it('is told apart from a stop on the move before it', async () => {
         const { play, buy, endTurn, ended } = trading()
@@ -232,9 +309,9 @@ describe('a stop before the viewer’s own move', () => {
         const viewerId = play.state.activePlayerIds[0]
         buy()
         const stops = await stopsSteppingBack(ended(), viewerId)
-        const ownMoveNext = stops.filter(({ ownMoveNext }) => ownMoveNext)
-        expect(ownMoveNext.map(({ next }) => next)).toEqual([play.processed[purchase]])
-        expect(stops.length).toBeGreaterThan(ownMoveNext.length)
+        const shownMoveIsOver = stops.filter(({ shownMoveIsOver }) => shownMoveIsOver)
+        expect(shownMoveIsOver.map(({ next }) => next)).toEqual([play.processed[purchase]])
+        expect(stops.length).toBeGreaterThan(shownMoveIsOver.length)
     })
 })
 

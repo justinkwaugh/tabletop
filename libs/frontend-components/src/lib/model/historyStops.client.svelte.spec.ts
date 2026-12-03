@@ -21,7 +21,7 @@ class StoppingSession extends SkippingSession {
         position: number,
         playerId: string
     ) {
-        return startsUndoableMove(actions, position, playerId)
+        return startsUndoableMove(actions, position, playerId) || undefined
     }
 }
 

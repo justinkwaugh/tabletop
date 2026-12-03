@@ -2,7 +2,6 @@ import {
     ActionSource,
     isCallGameAction,
     isCascadedSystemAction,
-    startsInstructedTurn,
     startsUndoableMove,
     type GameAction
 } from '@tabletop/common'
@@ -20,7 +19,7 @@ import {
     isRunInstructionAction
 } from '@tabletop/18xx'
 
-function isUnshownDeclaration(action: GameAction): boolean {
+function isUnshownAction(action: GameAction): boolean {
     return (
         isStockInstructionAction(action) ||
         isRunInstructionAction(action) ||
@@ -35,7 +34,7 @@ export function isHistoryBookkeeping(action: GameAction): boolean {
         isFinishStations(action) ||
         isFinishOperatingTurn(action) ||
         (isFinishStockTurn(action) && action.metadata?.passed === false) ||
-        isUnshownDeclaration(action)
+        isUnshownAction(action)
     )
 }
 
@@ -62,16 +61,30 @@ export function shouldContinueHistoryStep(action: GameAction, next?: GameAction)
 }
 
 /**
- * Whether stepping stops before the viewer's move at `position` though it would skip on. It never
- * does so only because of a declaration history does not show, which the stop would give away.
+ * Whether stepping stops before the Action at `position`, or undefined where
+ * `shouldContinueHistoryStep` decides. It stops before each of the viewer's own moves; a stop with
+ * only unshown Actions between it and the move shifts to the move, since a second stop would give
+ * those Actions away.
  */
-export function stopsBeforeOwnMove(
+export function stopsHistoryBefore(
+    actions: readonly GameAction[],
+    position: number,
+    playerId: string
+): boolean | undefined {
+    if (startsUndoableMove(actions, position, playerId))
+        return actions.slice(0, position).some((action) => !isUnshownAction(action)) || undefined
+    const next = actions[position]
+    if (next === undefined || !isUnshownAction(next)) return undefined
+    return stopsHistoryBefore(actions, position + 1, playerId) === undefined ? undefined : false
+}
+
+/** Whether the move shown last before `position` is over and the viewer's own move comes next. */
+export function shownMoveIsOver(
     actions: readonly GameAction[],
     position: number,
     playerId: string
 ): boolean {
-    if (startsInstructedTurn(actions, position, playerId)) return true
     if (!startsUndoableMove(actions, position, playerId)) return false
-    const shown = actions.slice(0, position).findLast((action) => !isUnshownDeclaration(action))
-    return shown !== undefined && shouldContinueHistoryStep(shown, actions[position])
+    const shown = actions.slice(0, position).findLastIndex((action) => !isUnshownAction(action))
+    return shown >= 0 && shouldContinueHistoryStep(actions[shown], actions[shown + 1])
 }

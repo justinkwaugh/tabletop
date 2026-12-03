@@ -68,7 +68,11 @@ import {
     type AwaitedDecision,
     type AwaitedDecisionNames
 } from '../table/awaitedDecision.js'
-import { shouldContinueHistoryStep, stopsBeforeOwnMove } from '../table/historyNavigation.js'
+import {
+    shouldContinueHistoryStep,
+    shownMoveIsOver,
+    stopsHistoryBefore
+} from '../table/historyNavigation.js'
 import { operatingRoundInProgress, operatingSetUnderway } from '../table/roundHeading.js'
 import type { HistoryWording } from '../table/historyDescription.js'
 import { roundIncomeHistory } from '../table/roundIncomeHistory.js'
@@ -1124,8 +1128,19 @@ export class EighteenXXSession<
         position: number,
         playerId: string
     ) {
-        return stopsBeforeOwnMove(actions, position, playerId)
+        return stopsHistoryBefore(actions, position, playerId)
     }
+    /** Whether History View stands past the move it shows last, before the viewer's own. */
+    shownMoveIsOver: boolean = $derived.by(
+        () =>
+            this.isViewingHistory &&
+            this.undoVoteSeat !== undefined &&
+            shownMoveIsOver(
+                this.history.recordedActions,
+                this.gameState.actionCount,
+                this.undoVoteSeat.id
+            )
+    )
     get passing() {
         return this.rules.stockRules.round.passing
     }

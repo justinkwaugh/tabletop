@@ -93,7 +93,7 @@
         displayButton?.click()
     }
     const viewedAction = $derived(
-        session.isViewingHistory && !session.stoppedBeforeMyMove
+        session.isViewingHistory && !session.shownMoveIsOver
             ? session.actions
                   .slice(0, gameState.actionCount)
                   .findLast((action) => !isHistoryBookkeeping(action))

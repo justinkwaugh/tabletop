@@ -14,7 +14,10 @@ export type HistoryAnimationIntent = 'full-action' | 'state-only' | 'silent-swap
 export type HistoryEnterCallback = () => void
 export type HistoryActionCallback = (action: GameAction | undefined) => void
 export type HistoryShouldAutoStepCallback = (action: GameAction, next?: GameAction) => boolean
-export type HistoryAlwaysStopsCallback = (actions: GameAction[], next: number) => boolean
+export type HistoryStopsBeforeCallback = (
+    actions: GameAction[],
+    next: number
+) => boolean | undefined
 export type HistoryExitCallback = () => void
 export type HistoryPresentCallback = (
     animationIntent: HistoryAnimationIntent,
@@ -26,7 +29,7 @@ export type HistoryCallbacks = {
     onHistoryEnter?: HistoryEnterCallback
     onHistoryAction?: HistoryActionCallback
     shouldAutoStepAction?: HistoryShouldAutoStepCallback
-    alwaysStopsBefore?: HistoryAlwaysStopsCallback
+    stopsBefore?: HistoryStopsBeforeCallback
     onHistoryExit?: HistoryExitCallback
     present?: HistoryPresentCallback
     waitForTransitionSettled?: HistoryWaitForTransitionSettledCallback
@@ -74,6 +77,11 @@ export class GameHistory<T extends GameState, U extends HydratedGameState<T> & T
         return this.historyContext ? this.visibleContext.state.actionCount : undefined
     })
 
+    /** Every Action of the history being viewed, those after the viewed position included. */
+    get recordedActions(): readonly GameAction[] {
+        return (this.historyContext ?? this.gameContext).actions
+    }
+
     currentAction: GameAction | undefined = $derived.by(() => {
         if (!this.historyContext || this.actionIndex < 0) {
             return undefined
@@ -111,7 +119,7 @@ export class GameHistory<T extends GameState, U extends HydratedGameState<T> & T
     private onHistoryEnter: HistoryEnterCallback = () => {}
     private onHistoryAction: HistoryActionCallback = () => {}
     private shouldAutoStepAction: HistoryShouldAutoStepCallback = () => false
-    private alwaysStopsBefore: HistoryAlwaysStopsCallback = () => false
+    private stopsBefore: HistoryStopsBeforeCallback = () => undefined
     private onHistoryExit: HistoryExitCallback = () => {}
     private present: HistoryPresentCallback = (_animationIntent, write) => write()
     private waitForTransitionSettled: HistoryWaitForTransitionSettledCallback = async () => {}
@@ -123,7 +131,7 @@ export class GameHistory<T extends GameState, U extends HydratedGameState<T> & T
             this.onHistoryEnter = callbacks.onHistoryEnter ?? this.onHistoryEnter
             this.onHistoryAction = callbacks.onHistoryAction ?? this.onHistoryAction
             this.shouldAutoStepAction = callbacks.shouldAutoStepAction ?? this.shouldAutoStepAction
-            this.alwaysStopsBefore = callbacks.alwaysStopsBefore ?? this.alwaysStopsBefore
+            this.stopsBefore = callbacks.stopsBefore ?? this.stopsBefore
             this.onHistoryExit = callbacks.onHistoryExit ?? this.onHistoryExit
             this.present = callbacks.present ?? this.present
             this.waitForTransitionSettled =
@@ -387,10 +395,10 @@ export class GameHistory<T extends GameState, U extends HydratedGameState<T> & T
     }
 
     private autoStepsAt(actions: GameAction[], actionIndex: number): boolean {
-        return (
-            !this.alwaysStopsBefore(actions, actionIndex + 1) &&
-            this.shouldAutoStepAction(actions[actionIndex], actions.at(actionIndex + 1))
-        )
+        const stops = this.stopsBefore(actions, actionIndex + 1)
+        return stops === undefined
+            ? this.shouldAutoStepAction(actions[actionIndex], actions.at(actionIndex + 1))
+            : !stops
     }
 
     private async stepBackward({

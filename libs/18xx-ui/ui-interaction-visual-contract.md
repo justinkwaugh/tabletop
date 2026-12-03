@@ -498,10 +498,12 @@ and StopStockInstruction,
 which count as bookkeeping for navigation. The runtime's automatic FinishStockTurn
 and BuyShares actions render and step exactly like the same actions taken by
 hand, with no automatic marker, so history never reveals that an instruction
-existed. Stepping also stops before each of the viewer's own moves that it would
-otherwise skip to, whether they took it or their instruction did, so that they can ask for an
-undo vote there. It adds no such stop before another player's move, nor because of a
-declaration it does not show. This is a
+existed. Stepping also stops before each of the viewer's own moves, whether they took it or their
+instruction did, so that they can ask for an undo vote there, and never for that reason before
+another player's. Where only unshown actions lie between an ordinary stop and the viewer's move,
+that stop moves to just before the move rather than a second one being added, so what is unshown
+changes neither how many stops there are nor what they look like. Hotseat play and Explorations,
+which have no votes, add no stops. This is a
 presentation rule; Game State itself remains public.
 
 An exploration starts with no standing instructions, including after Undo
@@ -1276,8 +1278,12 @@ the artwork toggle stay at the right edge. When the centered group cannot fit
 with symmetric margins, the round label compacts first and the group then yields
 toward the left rather than overlapping the controls. The non-paned layout keeps
 the round group at the left and Undo at the right, without the active player's name.
-In History View the name is the player whose move is shown last; at a stop before the viewer's own
-move it is whoever's turn it is, as in Live View.
+In History View the header names the player whose move is shown last, and the company the title names
+for that move. Where that move is over and the viewer's own comes next (the session's
+`shownMoveIsOver`, derived from the displayed state and the viewed history), it names whoever's turn
+it is and their company, as in Live View; the position panel keeps describing the last move.
+Verification: step back as each player past another's End turn, past a pass, and past a round's
+start; the name is theirs after an End turn and a round's start, and the passer's after a pass.
 
 The session's map.select is the common map-intent entry point for both the
 table and the logic workbench. While track choices show, a click selects or rotates
@@ -2298,7 +2304,7 @@ History, spectators, and non-active players see PositionPanel, beneath the title
 
 Every game-data lookup in PositionPanel comes from the session's published game state and the actions up to its action count, so the panel follows the animation framework like the rest of the table and updates once state-change animations complete, in live and history positions alike. Title-provided names, train definitions, token appearances and auction rules remain presentation inputs. Auction lot lookup takes that same state explicitly. Returning to an actionable current position restores the normal controls. The mechanism is shared across title-specific auction, stock and operating procedures; state labels belong to the existing finance-example flow, not a universal 18xx turn sequence. No bridge or host API shape changes are introduced.
 
-18xx history stepping skips finish-track, finish-station, finish-operating-turn and non-pass finish-stock-turn bookkeeping records without stopping on them. Automatic stock-turn completion after a purchase never creates an invisible stop; the purchase and next player's pass remain separate stops. PositionPanel keeps the preceding action description after an exact jump to bookkeeping. A share purchase that floats a company is one step, and PositionPanel shows the purchase and flotation together, including the recorded capital detail. Train runs and payouts remain separate stops. Exact history targeting and stored records are unchanged. Read-only operating progress and the round/company header use the same visible history context as the position panel.
+18xx history stepping skips finish-track, finish-station, finish-operating-turn and non-pass finish-stock-turn bookkeeping records without stopping on them, except just before one of the viewer's own moves (see Standing instructions). Automatic stock-turn completion after a purchase creates a stop only there; the purchase and next player's pass remain separate stops. PositionPanel keeps the preceding action description after an exact jump to bookkeeping. A share purchase that floats a company is one step, and PositionPanel shows the purchase and flotation together, including the recorded capital detail. Train runs and payouts remain separate stops. Exact history targeting and stored records are unchanged. Read-only operating progress and the round/company header use the same visible history context as the position panel, except where the header names the turn to come (see the phase header).
 
 History navigation projects map framing from the selected history context: a recorded run fits all route locations, a committed tile lay fits its location and outlines that hex only while its event is selected, a station placement fits and outlines its tile with a “Placed [token] for $N” summary, other OR events fit the operating company’s stations (reserved homes if none are placed), and stock/auction positions fit the full map. Route overlays are limited to the selected run event. Camera framing is applied without an additional animation after the displayed map reaches that history position; cancelled navigation cannot apply stale focus. Live placement and autoroute camera effects do not run in history. Historical inspection modals remain independent.
 

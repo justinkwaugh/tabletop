@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { ActionSource, CALL_GAME_ACTION_TYPE, type GameAction } from '@tabletop/common'
-import type { FinishStockTurn, FinishOperatingTurn, SetStockInstruction } from '@tabletop/18xx'
+import type {
+    BuyShares,
+    FinishOperatingTurn,
+    FinishStockTurn,
+    FloatCompany,
+    SetStockInstruction,
+    StopStockInstruction
+} from '@tabletop/18xx'
 import {
     isHistoryBookkeeping,
     shouldContinueHistoryStep,
-    stopsBeforeOwnMove
+    shownMoveIsOver,
+    stopsHistoryBefore
 } from './historyNavigation.js'
 
 it('skips turn completion while retaining a player pass as a history stop', () => {
@@ -80,49 +88,100 @@ it('steps onto automatic passes and purchases like hand-taken ones', () => {
     ).toBe(false)
 })
 
-describe('stopping before the viewer’s own move', () => {
-    const stockTurn = (playerId: string, passed: boolean): GameAction => ({
-        id: `${playerId}-${passed ? 'pass' : 'end'}`,
-        gameId: 'g',
+describe('stepping to before the viewer’s own move', () => {
+    const base = { gameId: 'g', source: ActionSource.User } as const
+    const finish = (playerId: string, passed: boolean): FinishStockTurn => ({
+        ...base,
+        id: `finish-${playerId}`,
         type: 'FinishStockTurn',
-        source: ActionSource.User,
         playerId,
-        ...{ metadata: { passed } }
+        metadata: { passed }
     })
-    const declaration: GameAction = {
+    const declaration: SetStockInstruction = {
+        ...base,
         id: 'declaration',
-        gameId: 'g',
+        playerId: 'blair',
         type: 'SetStockInstruction',
-        source: ActionSource.User,
-        playerId: 'blair',
         outOfTurn: true,
-        ...{ supersedable: true, instruction: { kind: 'pass' } }
+        supersedable: true,
+        instruction: { kind: 'pass' }
     }
-    const instructionStopped: GameAction = {
-        id: 'stopped',
+    const instructionStopped = (playerId: string): StopStockInstruction => ({
+        id: `stopped-${playerId}`,
         gameId: 'g',
-        type: 'StopStockInstruction',
         source: ActionSource.System,
-        playerId: 'blair',
-        ...{ reason: { code: 'goal-met', companyId: 'PRR' } }
+        playerId,
+        type: 'StopStockInstruction',
+        reason: { code: 'goal-met', companyId: 'PRR' }
+    })
+    const automaticBuy: BuyShares = {
+        id: 'buy',
+        gameId: 'g',
+        source: ActionSource.System,
+        playerId: 'alex',
+        type: 'BuyShares',
+        buyer: { kind: 'player', playerId: 'alex' },
+        certificateId: 'c',
+        expectedPrice: 10
     }
-    const mine = stockTurn('alex', true)
-    const stopsBeforeMine = (...before: GameAction[]) =>
-        stopsBeforeOwnMove([...before, mine], before.length, 'alex')
+    const floated: FloatCompany = {
+        id: 'float',
+        gameId: 'g',
+        source: ActionSource.System,
+        playerId: 'alex',
+        type: 'FloatCompany',
+        companyId: 'PRR'
+    }
+    const mine = finish('alex', true)
 
-    it('stops where stepping skips another player’s End turn', () => {
-        expect(stopsBeforeMine(stockTurn('blair', false))).toBe(true)
+    /** Where stepping stops, as the count of Actions shown, leaving out the beginning. */
+    function stops(actions: GameAction[], playerId = 'alex') {
+        return actions.flatMap((action, position) => {
+            const next = position + 1
+            if (next === actions.length) return []
+            const stopsThere =
+                stopsHistoryBefore(actions, next, playerId) ??
+                !shouldContinueHistoryStep(action, actions[next])
+            return stopsThere ? [next] : []
+        })
+    }
+
+    it('stops after another player’s End turn', () => {
+        expect(stops([finish('blair', false), mine])).toEqual([1])
     })
 
-    it('adds no stop where stepping already stops', () => {
-        expect(stopsBeforeMine(stockTurn('blair', true))).toBe(false)
+    it('stops once after another player’s pass, whatever hidden Actions follow it', () => {
+        expect(stops([finish('casey', true), mine])).toEqual([1])
+        expect(stops([finish('casey', true), declaration, mine])).toEqual([2])
+        expect(stops([finish('casey', true), instructionStopped('blair'), mine])).toEqual([2])
+        expect(stops([finish('casey', true), instructionStopped('alex'), mine])).toEqual([2])
+        expect(
+            stops([finish('casey', true), instructionStopped('blair'), declaration, mine])
+        ).toEqual([3])
     })
 
-    it('adds no stop for another player’s hidden instruction', () => {
-        expect(stopsBeforeMine(declaration)).toBe(false)
-        expect(stopsBeforeMine(stockTurn('casey', true), declaration)).toBe(false)
-        expect(stopsBeforeMine(stockTurn('casey', true), instructionStopped)).toBe(false)
-        expect(stopsBeforeMine(stockTurn('casey', false), declaration)).toBe(true)
-        expect(stopsBeforeMine(stockTurn('casey', false), instructionStopped)).toBe(true)
+    it('adds no stop for a declaration made before anything else', () => {
+        expect(stops([declaration, mine])).toEqual([])
+    })
+
+    it('stops before finishing a turn whose automatic purchase floated a company', () => {
+        expect(
+            stops([automaticBuy, floated, instructionStopped('alex'), finish('alex', false)])
+        ).toEqual([3])
+    })
+
+    it('keeps another player’s stops where they were', () => {
+        expect(stops([finish('blair', false), mine], 'casey')).toEqual([])
+        expect(stops([finish('casey', true), declaration, mine], 'casey')).toEqual([1])
+    })
+
+    it('knows when the move shown last is over', () => {
+        const overAfter = (...before: GameAction[]) =>
+            shownMoveIsOver([...before, mine], before.length, 'alex')
+        expect(overAfter(finish('blair', false))).toBe(true)
+        expect(overAfter(finish('blair', false), declaration)).toBe(true)
+        expect(overAfter(finish('blair', true))).toBe(false)
+        expect(overAfter(finish('blair', true), declaration)).toBe(false)
+        expect(shownMoveIsOver([finish('blair', false), mine], 1, 'casey')).toBe(false)
     })
 })

@@ -64,7 +64,6 @@ export type GameSessionView<
     | 'currentActionIndex'
     | 'isMyTurn'
     | 'isViewingHistory'
-    | 'stoppedBeforeMyMove'
     | 'myPrimaryPlayer'
     | 'busy'
     | 'undoableAction'
