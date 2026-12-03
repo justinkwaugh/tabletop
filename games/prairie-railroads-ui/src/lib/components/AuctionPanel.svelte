@@ -12,20 +12,16 @@
 
     const view = $derived(gameSession.auctionView)
     const high = $derived(view ? highBid(view.seats) : undefined)
-    // "one share · opened by Ann · minimum bid $1"; once a bid is in, the high bid replaces the
-    // minimum.
+    // "one share · opened by (A) · minimum bid $1", the seat drawn as its circle; once a bid is
+    // in, the high bid replaces the minimum.
     const terms = $derived.by(() => {
-        if (!view) return ''
+        if (!view) return undefined
         const known = auctionTerms(view)
-        const parts = ['one share']
-        if ('openerId' in known && known.openerId) {
-            parts.push(`opened by ${gameSession.getPlayerName(known.openerId)}`)
+        return {
+            openerId: 'openerId' in known ? known.openerId : undefined,
+            sellerId: 'sellerId' in known ? known.sellerId : undefined,
+            minimum: known.minimum
         }
-        if ('sellerId' in known && known.sellerId) {
-            parts.push(`offered by ${gameSession.getPlayerName(known.sellerId)}`)
-        }
-        if (!high) parts.push(`minimum bid $${known.minimum}`)
-        return parts.join(' · ')
     })
     const cash = $derived(
         gameSession.myPlayerId
@@ -52,11 +48,19 @@
     <div class="auction">
         <ActionBand railroadId={view.railroadId}>
             <b class="short">{railroadDefinition(view.railroadId).shortName}</b>
-            <span class="terms">{terms}</span>
+            <span class="terms"
+                >one share{#if terms?.openerId}{' · opened by '}<SeatCircle
+                        playerId={terms.openerId}
+                        named
+                    />{/if}{#if terms?.sellerId}{' · offered by '}<SeatCircle
+                        playerId={terms.sellerId}
+                        named
+                    />{/if}{#if !high}{` · minimum bid $${terms?.minimum}`}{/if}</span
+            >
             {#snippet end()}
                 {#if high}
                     <span class="high"
-                        >high <b>${high.bid}</b> {gameSession.getPlayerName(high.playerId)}</span
+                        >high <b>${high.bid}</b> <SeatCircle playerId={high.playerId} named /></span
                     >
                 {/if}
             {/snippet}
@@ -105,6 +109,13 @@
 {/if}
 
 <style>
+    /* A seat named in the band, the opener, the seller or the high bidder, is its circle. */
+    .terms,
+    .high {
+        --circle-size: 22px;
+        --circle-font: 13px;
+    }
+
     .row {
         display: flex;
         flex-wrap: wrap;

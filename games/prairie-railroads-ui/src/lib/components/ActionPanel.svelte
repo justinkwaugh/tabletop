@@ -14,6 +14,7 @@
     import GrowthResult from './GrowthResult.svelte'
     import HistoryStep from './HistoryStep.svelte'
     import RailroadBadge from './RailroadBadge.svelte'
+    import SeatCircle from './SeatCircle.svelte'
     import SeatName from './SeatName.svelte'
     import WaitingView from './WaitingView.svelte'
 
@@ -180,21 +181,14 @@
             </ActionBand>
             <div class="choices">
                 {#each gameSession.delegateBuilders as builderId (builderId)}
-                    {@const name = gameSession.getPlayerName(builderId)}
+                    <!-- The seat's circle; the circle names the button for the seat in full. -->
                     <button
                         type="button"
                         class="seat-button"
                         disabled={!gameSession.canAct}
                         onclick={() => gameSession.delegateBuild(builderId)}
                     >
-                        <span
-                            class="initial"
-                            aria-hidden="true"
-                            style:background={gameSession.colors.getPlayerUiColor(builderId)}
-                            style:color={gameSession.colors.getPlayerTextColorValue(builderId)}
-                            >{name.slice(0, 1)}</span
-                        >
-                        <span class="name">{name}</span>
+                        <SeatCircle playerId={builderId} named />
                     </button>
                 {/each}
             </div>
@@ -437,30 +431,22 @@
         font-size: 12.5px;
     }
 
+    /* A seat to choose: its circle, centred in a pill as large as the named buttons were. */
     .seat-button {
+        --circle-size: 28px;
+        --circle-font: 16px;
+
         display: inline-flex;
         align-items: center;
-        gap: 6px;
+        justify-content: center;
+        min-width: 100px;
         min-height: 36px;
         border: 2px solid transparent;
         border-radius: 18px;
-        padding: 3px 14px 3px 4px;
+        padding: 3px 14px;
         background: var(--pr-lit);
         color: var(--pr-on-lit);
         font-weight: 700;
-    }
-
-    .initial {
-        display: inline-flex;
-        flex: none;
-        align-items: center;
-        justify-content: center;
-        width: 26px;
-        height: 26px;
-        border-radius: 50%;
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pr-ink) 45%, transparent);
-        font-family: 'Prairie Alegreya', Georgia, serif;
-        font-size: 13px;
     }
 
     /* The single button of a turn, in the band, outlined in the band's text colour. */
