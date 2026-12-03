@@ -1,12 +1,13 @@
 <script lang="ts">
+    import type { BoardLookPreference } from '@tabletop/prairie-railroads'
     import { GRID_BAND, type BoardLayout } from '$lib/utils/boardLayout.js'
+    import { GRID_LINE } from '$lib/utils/boardLook.js'
 
-    let { layout }: { layout: BoardLayout } = $props()
+    let { layout, look }: { layout: BoardLayout; look: BoardLookPreference } = $props()
 
     // The column numbers stand just inside the land's north edge.
     const NUMBER_Y = GRID_BAND + 20
-    // The grid is a faint ink wash, so it reads the same across the land's west-to-east wash.
-    const GRID_OPACITY = 0.12
+    const ink = $derived(GRID_LINE[look])
 </script>
 
 <!-- A faint grid, as Preussische Ostbahn draws one; the row letters stand over the Western Build
@@ -18,8 +19,8 @@
             y1={line.from.y}
             x2={line.to.x}
             y2={line.to.y}
-            stroke="var(--pr-ink)"
-            stroke-opacity={GRID_OPACITY}
+            stroke={ink.stroke}
+            stroke-opacity={ink.opacity}
             stroke-width="1"
         ></line>
     {/each}

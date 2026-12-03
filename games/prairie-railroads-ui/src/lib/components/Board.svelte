@@ -14,6 +14,9 @@
 
     const layout = $derived(boardLayout(gameSession.gameState.map))
     const drawnGround = $derived(ground(gameSession.gameState.map))
+    // The player's own board look picks the ground; the frame and every layer above it are the
+    // same in both.
+    const look = $derived(gameSession.boardLook)
 
     // An atlas frame in slate green with a hairline neat line inside it, out at the edge of the
     // margin the ground runs into.
@@ -25,6 +28,7 @@
 
     const uid = $props.id()
     const washId = `${uid}-wash`
+    const seaId = `${uid}-sea`
 </script>
 
 <!-- One surface: every layer is a group of this one SVG. -->
@@ -36,8 +40,15 @@
     role="img"
     aria-label="Map"
 >
-    <GroundLayer ground={drawnGround} {washId} radius={FRAME_RADIUS} />
-    <GridLayer {layout} />
+    <GroundLayer
+        {look}
+        ground={drawnGround}
+        landOutline={layout.landOutline}
+        {washId}
+        {seaId}
+        radius={FRAME_RADIUS}
+    />
+    <GridLayer {layout} {look} />
     <WesternBuildLayer {layout} />
     <TrackLayer {layout} />
     <CityLayer {layout} />

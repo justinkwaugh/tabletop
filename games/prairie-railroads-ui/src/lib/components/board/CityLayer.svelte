@@ -8,7 +8,7 @@
         type BoardLayout
     } from '$lib/utils/boardLayout.js'
     import { pointList } from '$lib/utils/mapGeometry.js'
-    import { landHalo } from '$lib/utils/ground.js'
+    import { nameHalo } from '$lib/utils/boardLook.js'
     import { NAME_FONT_SIZE, mapLabels, nameBox } from '$lib/utils/mapLabels.js'
     import { CITY_CENTRE_RADIUS, OUTER_RING_GAP, placeLook } from '$lib/utils/placeStyle.js'
 
@@ -156,8 +156,10 @@
             x={entry.label.x}
             y={entry.label.y}
             style:font-size="{NAME_FONT_SIZE}px"
-            style:stroke={landHalo(entry.label.x + nameBox(entry.city.name, entry.label).width / 2)}
-            >{entry.city.name}</text
+            style:stroke={nameHalo(
+                gameSession.boardLook,
+                entry.label.x + nameBox(entry.city.name, entry.label).width / 2
+            )}>{entry.city.name}</text
         >
     {/each}
 </g>

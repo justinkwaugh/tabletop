@@ -28,8 +28,9 @@
 }
 
 /* Prairie Railroads' palette, in the style of Preussische Ostbahn: a navy table, parchment cards
-   with a slate edge and a fine double rule, and a drawn atlas ground: Kansas washed from shortgrass to tallgrass among
-   parchment neighbours, with quiet rivers. The `--pr-ground-*` colours are drawn only
+   with a slate edge and a fine double rule, and a drawn ground in the player's board look: the
+   atlas, Kansas washed from shortgrass to tallgrass among parchment neighbours, with quiet rivers;
+   or classic, flat land on a hatched surround. The `--pr-ground-*` colours are drawn only
    under the map. Components name these tokens, never a raw
    colour. The scope plugin in postcss.config.js rewrites `:root` to the title root,
    `[data-game-ui="prairie-railroads"]`. Navy rings mark anything selectable and wheat a grown
@@ -64,6 +65,10 @@
     --pr-ground-border: #4d5a52;
     --pr-ground-state-ink: #6a5d43;
     --pr-ground-river-ink: #6e8279;
+    --pr-ground-sea: #c4d3d6;
+    --pr-ground-sea-hatch: #aec1c5;
+    --pr-ground-land-edge: #b5ab95;
+    --pr-ground-grid-line: #e7dec6;
     --pr-land: #f7f3e7;
     --pr-key: #efe6cc;
     --pr-grid: #5f5640;

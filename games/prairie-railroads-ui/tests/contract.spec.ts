@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
-import { PRAIRIE_MAP } from '@tabletop/prairie-railroads'
+import { BOARD_LOOKS, PRAIRIE_MAP } from '@tabletop/prairie-railroads'
 import { estimatedWidth, ground } from '../src/lib/utils/ground.js'
 import { mapLabels, nameBox } from '../src/lib/utils/mapLabels.js'
 import {
     actionArea,
+    chooseBoardLook,
     expectNoAnimation,
     expectNoRulesText,
     failOnPageErrors,
@@ -329,36 +330,39 @@ async function groundCover(page: Page) {
     })
 }
 
-test('Map: the ground runs into the frame’s margin at fit, zoomed and in full screen', async ({
-    page
-}) => {
-    await openScenario(page, 'Build targets')
-    const { extent } = ground(PRAIRIE_MAP)
-    const views: string[] = []
-    const check = async (view: string) => {
-        const cover = await groundCover(page)
-        expect(cover?.viewBox, view).toBe(`-44 -28 ${extent.width} ${extent.height}`)
-        // The frame's slate edge stands at the margin's outer edge, 44 units out at the sides and
-        // 28 above and below.
-        expect(cover?.frame, view).toEqual([-41, -25, extent.width - 6, extent.height - 6])
-        const drawing = cover?.drawing ?? []
-        expect(
-            cover?.ground.every((edge, index) => Math.abs(edge - drawing[index]) <= 1),
-            view
-        ).toBe(true)
-        views.push(view)
-    }
-    await check('fit')
-    await table(page).getByRole('button', { name: 'Zoom in' }).click()
-    await table(page).getByRole('button', { name: 'Zoom in' }).click()
-    await settle(page)
-    await check('zoomed')
-    await table(page).getByRole('button', { name: 'Enter full screen' }).click()
-    await expect(page.getByRole('dialog')).toHaveCount(1)
-    await settle(page)
-    await check('full screen')
-    expect(views).toEqual(['fit', 'zoomed', 'full screen'])
-})
+for (const look of BOARD_LOOKS) {
+    test(`Map: the ${look} ground runs into the frame’s margin at fit, zoomed and in full screen`, async ({
+        page
+    }) => {
+        await openScenario(page, 'Build targets')
+        await chooseBoardLook(page, look)
+        const { extent } = ground(PRAIRIE_MAP)
+        const views: string[] = []
+        const check = async (view: string) => {
+            const cover = await groundCover(page)
+            expect(cover?.viewBox, view).toBe(`-44 -28 ${extent.width} ${extent.height}`)
+            // The frame's slate edge stands at the margin's outer edge, 44 units out at the sides and
+            // 28 above and below.
+            expect(cover?.frame, view).toEqual([-41, -25, extent.width - 6, extent.height - 6])
+            const drawing = cover?.drawing ?? []
+            expect(
+                cover?.ground.every((edge, index) => Math.abs(edge - drawing[index]) <= 1),
+                view
+            ).toBe(true)
+            views.push(view)
+        }
+        await check('fit')
+        await table(page).getByRole('button', { name: 'Zoom in' }).click()
+        await table(page).getByRole('button', { name: 'Zoom in' }).click()
+        await settle(page)
+        await check('zoomed')
+        await table(page).getByRole('button', { name: 'Enter full screen' }).click()
+        await expect(page.getByRole('dialog')).toHaveCount(1)
+        await settle(page)
+        await check('full screen')
+        expect(views).toEqual(['fit', 'zoomed', 'full screen'])
+    })
+}
 
 test('2. Free first segment', async ({ page }) => {
     await openScenario(page, 'Free first segment')
@@ -648,6 +652,8 @@ test('7. Build targets: every geography name drawn fits the outline its placemen
     page
 }) => {
     await openScenario(page, 'Build targets')
+    // The geography is named on the atlas only.
+    await chooseBoardLook(page, 'atlas')
     await page.evaluate(() => document.fonts.ready)
     const names = ground(PRAIRIE_MAP).names
     const placed = Object.fromEntries(

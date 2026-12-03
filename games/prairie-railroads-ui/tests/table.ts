@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import type { BoardLookPreference } from '@tabletop/prairie-railroads'
 import type { PrairieGameSession } from '../src/lib/model/session.svelte.js'
 
 declare global {
@@ -158,6 +159,14 @@ export async function viewAs(page: Page, view: string) {
 // Reads from the session on the page; the reader runs there, so it may use only its argument.
 export function session<T>(page: Page, read: (session: PrairieGameSession) => T): Promise<T> {
     return page.evaluate<T>(`(${read.toString()})(window.prairieSession)`)
+}
+
+// Switches the board to a look, unless it is on it already, and waits for its ground.
+export async function chooseBoardLook(page: Page, look: BoardLookPreference) {
+    if ((await session(page, (shown) => shown.boardLook)) !== look) {
+        await page.evaluate(() => window.prairieSession.toggleBoardLook())
+    }
+    await expect(map(page).locator('g.ground')).toHaveAttribute('data-board-look', look)
 }
 
 // Taps a control. A target on the map that the cover fit has panned out of its frame is brought

@@ -200,20 +200,22 @@ describe('palette', () => {
         expect(closePairs(MinColourDifference, stateColours)).toEqual([])
     })
 
-    it('keeps the grown wheat, the lit ring and the start chips clear of every ground', () => {
+    it('keeps the grown wheat, the lit ring and the start chips clear of every ground, in both looks', () => {
         const wheat = token('pr-grown')
         const ring = token('pr-lit')
+        // The atlas's grounds, and classic's flat land.
+        const lands = [...grounds, { name: 'pr-land', value: token('pr-land') }]
         expect(
-            grounds
+            lands
                 .filter((ground) => colourDifference(wheat, ground.value) < WheatGroundDifference)
                 .map((ground) => ground.name)
         ).toEqual([])
         expect(
-            grounds
+            lands
                 .filter((ground) => contrastRatio(ring, ground.value) < RingGroundRatio)
                 .map((ground) => ground.name)
         ).toEqual([])
-        expect(closePairs(ChipGroundDifference, railroadColours, grounds)).toEqual([])
+        expect(closePairs(ChipGroundDifference, railroadColours, lands)).toEqual([])
     })
 
     it('finds a ground too near the wheat, the ring or a chip', () => {

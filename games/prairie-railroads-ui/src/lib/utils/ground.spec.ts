@@ -217,10 +217,13 @@ describe('the ground', () => {
         expect(drawn.riverPaths.map((paths) => paths.weight)).toEqual(WEIGHTS)
     })
 
-    it('is one static group: no filter, raster, mask, pattern or animation', () => {
-        expect(groundLayerSource).not.toMatch(
-            /<filter|<image|<animate|<pattern|mask=|<foreignObject/
-        )
+    it('is one static group: no filter, raster, mask or animation, and only classic’s hatch pattern', () => {
+        expect(groundLayerSource).not.toMatch(/<filter|<image|<animate|mask=|<foreignObject/)
         expect(groundLayerSource.match(/<g[\s>]/g)?.length).toBe(1)
+        // The atlas draws no pattern; classic's surround is the one hatch it was drawn with
+        // before the atlas.
+        const atlas = groundLayerSource.slice(groundLayerSource.indexOf('{:else}'))
+        expect(atlas).not.toMatch(/<pattern/)
+        expect(groundLayerSource.match(/<pattern/g)).toHaveLength(1)
     })
 })
