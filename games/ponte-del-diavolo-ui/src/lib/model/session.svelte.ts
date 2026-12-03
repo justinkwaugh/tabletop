@@ -94,23 +94,19 @@ export class PonteGameSession extends GameSession<PonteGameState, HydratedPonteG
 
     secondTile = $derived(this.gameState.machineState === MachineState.PlacingSecondTile)
 
-    // The turns the board marks, from the actions the shown state has played, so history shows
-    // its own: the last finished turn's tiles or bridge, and between a turn's two tiles, its
-    // first.
+    // The last finished turn's tiles or bridge, which glow on the board, from the actions the
+    // shown state has played, so history shows its own.
     turnMarks: {
         tiles: readonly string[]
         bridge: readonly [string, string] | undefined
-        first: string | undefined
     } = $derived.by(() => {
         const played = historyEntries(this.actions.slice(0, this.gameState.actionCount)).filter(
             (entry) => entry.kind !== 'call'
         )
-        const current = this.secondTile ? played.at(-1) : undefined
         const finished = this.secondTile ? played.at(-2) : played.at(-1)
         return {
             tiles: finished?.kind === 'tiles' ? finished.squares : [],
-            bridge: finished?.kind === 'bridge' ? [finished.from, finished.to] : undefined,
-            first: current?.kind === 'tiles' ? current.squares[0] : undefined
+            bridge: finished?.kind === 'bridge' ? [finished.from, finished.to] : undefined
         }
     })
 

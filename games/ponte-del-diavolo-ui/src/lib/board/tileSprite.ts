@@ -157,6 +157,19 @@ export function meniscusName(view: BoardView): string {
 export const FOOT = { under: 'rgb(92 148 142 / 0.9)', wet: 'rgb(36 44 32 / 0.5)', wetHeight: 0.035 }
 export function tileFoot(view: BoardView) {
     const square = { column: 0, row: 0 }
+    return {
+        under: tileFront(view, square, 0, WATER_LEVEL),
+        wet: tileFront(view, square, WATER_LEVEL, WATER_LEVEL + FOOT.wetHeight),
+        rings: MENISCUS_RINGS.map(({ by, alpha }) => ({
+            d: pathOf(outlineOut(view, square, by)),
+            alpha
+        }))
+    }
+}
+
+// The band of the tile's sides facing you between two heights, from its left edge on screen to
+// its right.
+export function tileFront(view: BoardView, square: Square, from: number, to: number): string {
     const outline = tileOutline(square)
     const flat = outline.map((p) => view.at(p.x, p.y))
     let left = 0
@@ -180,15 +193,13 @@ export function tileFoot(view: BoardView) {
         indices.reduce((sum, i) => sum + flat[i].y, 0) / indices.length
     const front = lowest(forward) > lowest(backward) ? forward : backward
     const at = (h: number) => front.map((i) => view.at(outline[i].x, outline[i].y, h))
-    const band = (from: number, to: number) => pathOf([...at(from), ...at(to).toReversed()])
-    return {
-        under: band(0, WATER_LEVEL),
-        wet: band(WATER_LEVEL, WATER_LEVEL + FOOT.wetHeight),
-        rings: MENISCUS_RINGS.map(({ by, alpha }) => ({
-            d: pathOf(outlineOut(view, square, by)),
-            alpha
-        }))
-    }
+    return pathOf([...at(from), ...at(to).toReversed()])
+}
+
+// What a tile shows of itself between two heights: its outline at both, and its sides between.
+export function tileSlab(view: BoardView, square: Square, from: number, to: number): string {
+    const outline = tileOutline(square)
+    return pathOf(hull(outline.flatMap((p) => [view.at(p.x, p.y, from), view.at(p.x, p.y, to)])))
 }
 
 // The box the tile's picture fills on the square at the board's near left corner, in board

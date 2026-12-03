@@ -5,6 +5,7 @@
 // board/bridgeBoxes.ts, the box each bridge picture fills, so the game need not build the
 // bridges to place them. Rerun after changing any look, with the harness running:
 //   pnpm run render-looks   (PORT defaults to 5221)
+// ONLY=glows redraws just the glows behind the pieces, from the pictures already saved.
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,14 +15,20 @@ const LIB = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'lib')
 const OUT = join(LIB, 'images', 'looks')
 const browser = await chromium.launch()
 const page = await browser.newPage()
-await page.goto(`http://localhost:${process.env.PORT ?? 5221}/looks`, { waitUntil: 'networkidle' })
+const glowsOnly = process.env.ONLY === 'glows'
+await page.goto(
+    `http://localhost:${process.env.PORT ?? 5221}/looks${glowsOnly ? '?only=glows' : ''}`,
+    { waitUntil: 'networkidle' }
+)
 const drawn = await page.locator('[data-looks]').getAttribute('data-looks', { timeout: 900_000 })
 const boxes = JSON.parse(await page.locator('[data-boxes]').getAttribute('data-boxes'))
 await browser.close()
 
 const looks = Object.entries(JSON.parse(drawn)).toSorted(([a], [b]) => a.localeCompare(b))
 mkdirSync(OUT, { recursive: true })
-for (const old of readdirSync(OUT)) rmSync(join(OUT, old))
+for (const old of readdirSync(OUT)) {
+    if (!glowsOnly || old.startsWith('glow-')) rmSync(join(OUT, old))
+}
 let total = 0
 for (const [name, data] of looks) {
     const bytes = Buffer.from(data.split(',')[1], 'base64')
@@ -29,6 +36,11 @@ for (const [name, data] of looks) {
     total += bytes.length
 }
 console.log(`${looks.length} looks, ${Math.round(total / 1024)} KB`)
+// Every file saved, with the pictures kept when only the glows were drawn.
+const saved = readdirSync(OUT)
+    .filter((file) => file.endsWith('.webp'))
+    .map((file) => [file.slice(0, -'.webp'.length)])
+    .toSorted(([a], [b]) => a.localeCompare(b))
 
 // Each file imported on its own: Vite and the published bundle's rolldown both turn such an
 // import into the file's URL, where a glob is Vite's alone and fails in the bundle.
@@ -37,18 +49,19 @@ writeFileSync(
     join(LIB, 'board', 'lookUrls.ts'),
     [
         '// Written by scripts/render-looks.mjs: the file of every look, by name.',
-        ...looks.map(([name]) => `import ${variable(name)} from '../images/looks/${name}.webp'`),
+        ...saved.map(([name]) => `import ${variable(name)} from '../images/looks/${name}.webp'`),
         '',
         'export const LOOK_URLS: Record<string, string> = {',
-        ...looks.map(
+        ...saved.map(
             ([name], index) =>
-                `    '${name}': ${variable(name)}${index < looks.length - 1 ? ',' : ''}`
+                `    '${name}': ${variable(name)}${index < saved.length - 1 ? ',' : ''}`
         ),
         '}',
         ''
     ].join('\n')
 )
 
+if (glowsOnly) process.exit(0)
 writeFileSync(
     join(LIB, 'board', 'bridgeBoxes.ts'),
     [

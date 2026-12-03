@@ -88,9 +88,11 @@ They should read as arching stone.
 - Bridges: done — brackets on the starts, then the chosen tile's frame and its ends' brackets; a
   faded bridge on hover only (on touch the bracketed ends say where a tap builds, Undo takes it
   back); every target's centre and inner points pick it in all views, beside bridges too.
-- Last turn: done — its tiles or its bridge carry an amber rim round their whole picture (a
-  piece-sized dilate filter), found from the actions the shown state has played, so history
-  marks its own; a half-finished turn is not the last.
+- Last turn: done — its tiles or its bridge glow soft gold, each tile its own glow (user pick
+  over the outline, 2026-12-03), from pictures pre-rendered on the /looks page (no filter);
+  found from the actions the shown state has played, so history marks its own; a
+  half-finished turn is not the last. The glow fades in (0.35 s) after a move played here,
+  and is simply there as the game opens or after Undo or history.
 - Second tile: done — the turn's first tile carries the full cyan chosen frame while the second
   is placed; Undo walks back one tile at a time.
 - Focus: done — a target focused from the keyboard carries a white line on a dark band, apart
@@ -119,6 +121,8 @@ They should read as arching stone.
   decided it: points, then islands and bridges while tied, drawn as the cards draw them, the
   deciding count in bold ("4–4 points · [island] 3–2"); two lines in the panel's 50px, so the
   board stays put. Every case fits at 320.
+- **Done (2026-12-03, user ask):** the Quarter turn and Far side toggles replaced by Tak's turn
+  anticlockwise and turn clockwise buttons (preference `turns`, quarter turns clockwise).
 - **Done (user pick A, no change):** phone layout. The board fills the width at 390 and sits at
   the top of its room under the prompt, the toggle row and zoom bar at the bottom (they fit at
   320 with 13px between). Centring the board in its room (B) was turned down: the board would move
@@ -131,10 +135,24 @@ They should read as arching stone.
 
 Load the `game-ui-animation` skill and the new-game skill's animation lessons first.
 
-- **Placing a tile:** stone rising out of the water with water spilling off it (the user's idea).
-  Prototype, then show timing options as side-by-side videos.
-- **Undo:** the tile sinks back the way it came, within 0.2 s for actionless steps.
-- **Building a bridge:** the arch rising or settling into place. Undo reverses it.
+- **Done (user picks, 2026-12-03): placing a tile.** The stone shows dimly under the water,
+  breaks the surface and rises (0.5 s). The water film on its top dries from the middle out;
+  a strong sheet with a bright lip runs down its near sides; foam spreads at its foot; one
+  ripple of 0.4 s, a light crest over a darker trough, rounds out as it spreads (chosen over
+  none, two, and 0.6 s). The sheet ends as the tile stands, and the move lands then (about
+  0.51 s): the foam and ripple run on round it on a timeline of the animator's own, so the next
+  tile can be placed while they spread (user ask). They stop when their tile goes (Undo,
+  history) or the view turns, not when the table switches to the other player's view. Streams
+  down the sides and a light sheet were turned down. The cyan frame on a turn's first tile was
+  removed. Sheets:
+  `tmp/ponte/screens/water6/`, `tmp/ponte/screens/marks/`; videos `tmp/ponte/water6-video/`.
+- **Done: Undo** sinks the tile back in 0.18 s, the water closing over its top.
+- **Done (user pick A, 2026-12-03): building a bridge.** It shows half a square up, fading in,
+  and drops into place in 0.34 s, gathering speed, its shadow sliding in along the light and
+  darkening; as it lands a ripple runs out round each of its tiles, on after the move lands.
+  Undo lifts it off the same way in 0.18 s. Chosen over laying it course by course from both
+  feet or from the end chosen first. The marks round its ends go as it is sent, and its glow
+  waits for it to stand. Video `tmp/ponte/bridge-video/bridges.mp4`.
 - **Swap:** colours trade on the cards and prompt.
 - **Passes and the end:** the scores counting up, and network highlights at the end.
 - Never animate on refresh. Interrupts land when a view toggle changes, and history steps take

@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { untrack } from 'svelte'
+    import type { Attachment } from 'svelte/attachments'
     import type { Square, TileColor } from '@tabletop/ponte-del-diavolo'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { LABEL_SIZE, TILE_HEIGHT, WATER_LEVEL, pathOf, type Point } from '$lib/board/view.js'
@@ -12,13 +14,18 @@
         meniscusName,
         shadowOnTile,
         tileShadow,
+        tileSlab,
         tileSilhouette,
         variantOf
     } from '$lib/board/tileSprite.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import { boardShapes } from '$lib/board/boardShapes.js'
+    import { topFilm } from '$lib/board/waterShapes.js'
+    import { BoardAnimator } from '$lib/animators/boardAnimator.svelte.js'
+    import { bridgeGlowName, glowBox, tileGlowName } from '$lib/board/glow.js'
 
     const session = getGameSession()
+    const animator = new BoardAnimator(session)
 
     const view = $derived(session.view)
     const board = $derived(session.gameState.board)
@@ -32,6 +39,7 @@
 
     type TileItem = {
         kind: 'tile'
+        id: number
         key: string
         square: string
         at: Square
@@ -42,6 +50,7 @@
     }
     type BridgeItem = {
         kind: 'bridge'
+        id: number
         key: string
         look: string
         box: Box
@@ -53,10 +62,11 @@
     }
 
     const tiles: TileItem[] = $derived(
-        board.tiles.map((tile) => {
+        animator.tiles.map((tile) => {
             const at = grid.squareOf(tile.square)
             return {
                 kind: 'tile',
+                id: tile.id,
                 key: `tile-${tile.id}`,
                 square: tile.square,
                 at,
@@ -68,12 +78,19 @@
         })
     )
 
-    function bridgeItem(key: string, from: string, to: string, ghost: boolean): BridgeItem {
+    function bridgeItem(
+        id: number,
+        key: string,
+        from: string,
+        to: string,
+        ghost: boolean
+    ): BridgeItem {
         const a = grid.squareOf(from)
         const b = grid.squareOf(to)
         const { name, box, shadow, onTops, beside } = bridgeAt(view, a, b)
         return {
             kind: 'bridge',
+            id,
             key,
             look: name,
             box,
@@ -86,8 +103,8 @@
     }
 
     const bridges: BridgeItem[] = $derived(
-        board.bridges.map((bridge) =>
-            bridgeItem(`bridge-${bridge.id}`, bridge.ends[0], bridge.ends[1], false)
+        animator.bridges.map((bridge) =>
+            bridgeItem(bridge.id, `bridge-${bridge.id}`, bridge.ends[0], bridge.ends[1], false)
         )
     )
 
@@ -100,6 +117,7 @@
             const at = grid.squareOf(pointed)
             return {
                 kind: 'tile',
+                id: -1,
                 key: 'ghost-tile',
                 square: pointed,
                 at,
@@ -112,14 +130,14 @@
         }
         const from = session.bridgeFrom
         if (from !== undefined && session.bridgeEnds.has(pointed)) {
-            return bridgeItem('ghost-bridge', from, pointed, true)
+            return bridgeItem(-1, 'ghost-bridge', from, pointed, true)
         }
         return undefined
     })
 
     // The bridges' shadows lying on each tile's top, by tile key.
-    const shadowsOnTiles: Map<string, string> = $derived.by(() => {
-        const pieces = bridges.flatMap((bridge) => bridge.onTops)
+    function shadowsOn(list: BridgeItem[]): Map<string, string> {
+        const pieces = list.flatMap((bridge) => bridge.onTops)
         const bounds = pieces.map((piece) => {
             const xs = piece.map((p) => p.x)
             const ys = piece.map((p) => p.y)
@@ -148,10 +166,40 @@
             if (d) shadows.set(tile.key, d)
         }
         return shadows
+    }
+    const shadowsOnTiles = $derived(
+        shadowsOn(bridges.filter((bridge) => !animator.building.has(bridge.id)))
+    )
+    // The shadows on the tiles of the bridges dropping in or lifting off, which come and go
+    // with them.
+    const movingTops = $derived(
+        new Map(
+            bridges
+                .filter((bridge) => animator.building.has(bridge.id))
+                .flatMap((bridge) =>
+                    [...shadowsOn([bridge])].map(([key, d]) => [key, { d, id: bridge.id }] as const)
+                )
+        )
+    )
+
+    // The last turn's tiles glow gold, drawn just before the farthest of them, so no glow
+    // covers another of the turn's tiles.
+    type GlowItem = { kind: 'glow'; key: string; tiles: TileItem[]; depth: number }
+    const glowing: GlowItem | undefined = $derived.by(() => {
+        const last = tiles.filter((tile) => lastSquares.has(tile.square))
+        if (last.length === 0) return undefined
+        return {
+            kind: 'glow',
+            key: 'last-glow',
+            tiles: last,
+            depth: Math.min(...last.map((tile) => tile.depth)) - 0.5
+        }
     })
 
     const items = $derived(
-        [...tiles, ...bridges, ...(ghost ? [ghost] : [])].sort((a, b) => a.depth - b.depth)
+        [...tiles, ...bridges, ...(ghost ? [ghost] : []), ...(glowing ? [glowing] : [])].sort(
+            (a, b) => a.depth - b.depth
+        )
     )
 
     // Water a tile of yours may not go on, while you are placing.
@@ -211,12 +259,12 @@
             .join('')
     }
 
-    // The last turn's tiles, or its bridge, rimmed in amber so the move just made is easy to find.
+    // The last turn's tiles, or its bridge, glowing gold so the move just made is easy to find.
     const lastSquares = $derived(new Set(session.turnMarks.tiles))
     const lastBridgeKey = $derived.by(() => {
         const ends = session.turnMarks.bridge
         if (ends === undefined) return undefined
-        const bridge = board.bridges.find(
+        const bridge = animator.bridges.find(
             (b) =>
                 (b.ends[0] === ends[0] && b.ends[1] === ends[1]) ||
                 (b.ends[0] === ends[1] && b.ends[1] === ends[0])
@@ -224,15 +272,23 @@
         return bridge ? `bridge-${bridge.id}` : undefined
     })
 
-    // Whether an item was the last turn's, and carries its rim.
-    function rimmed(item: TileItem | BridgeItem): boolean {
-        if (item.ghost) return false
-        if (item.kind === 'bridge') return item.key === lastBridgeKey
-        return lastSquares.has(item.square)
+    // The last turn's bridge glows once it stands.
+    function glows(item: BridgeItem): boolean {
+        return !item.ghost && item.key === lastBridgeKey && !animator.building.has(item.id)
+    }
+
+    // A glow that comes with a move just played fades in; one shown as the game opens, or by
+    // Undo or history, is simply there.
+    const fadeIn: Attachment<SVGElement> = (node) => {
+        if (untrack(() => animator.marksFade)) {
+            node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: 'ease-out' })
+        }
     }
 
     // How each tile is marked while bridges are being chosen.
     function markOf(square: string): 'chosen' | 'end' | 'start' | 'faded' | undefined {
+        // A bridge sent goes up with no marks round its ends.
+        if (session.updatingVisibleState) return undefined
         const from = session.bridgeFrom
         if (from !== undefined) {
             if (square === from) return 'chosen'
@@ -322,42 +378,8 @@
         height={view.frame.height}
         role="group"
         aria-label="Ponte del Diavolo board"
+        {@attach animator.attach}
     >
-        <!-- The last turn's rim: the piece's picture grown a little, dark then amber, behind it, in a
-             filter bounded to the piece. -->
-        {#snippet rim(key: string, box: Box, href: string)}
-            {@const id = `ponte-rim-${key}`}
-            <filter
-                {id}
-                filterUnits="userSpaceOnUse"
-                x={box.x - 6}
-                y={box.y - 6}
-                width={box.width + 12}
-                height={box.height + 12}
-            >
-                <feMorphology in="SourceAlpha" operator="dilate" radius="3.2" result="outer"
-                ></feMorphology>
-                <feMorphology in="SourceAlpha" operator="dilate" radius="2" result="inner"
-                ></feMorphology>
-                <feFlood flood-color="rgb(0 0 0 / 0.7)"></feFlood>
-                <feComposite in2="outer" operator="in" result="band"></feComposite>
-                <feFlood class="rim-flood"></feFlood>
-                <feComposite in2="inner" operator="in" result="amber"></feComposite>
-                <feMerge>
-                    <feMergeNode in="band"></feMergeNode>
-                    <feMergeNode in="amber"></feMergeNode>
-                </feMerge>
-            </filter>
-            <image
-                {href}
-                x={box.x}
-                y={box.y}
-                width={box.width}
-                height={box.height}
-                filter="url(#{id})"
-                class="rim"
-            ></image>
-        {/snippet}
         {#if !view.flat}
             <path d={shapes.shadow} class="table-shadow"></path>
         {/if}
@@ -387,10 +409,11 @@
         <!-- Shadows on the water, which show how high each piece stands. -->
         <g class="cast">
             {#each tiles as tile (tile.key)}
-                <path d={tileShadow(view, tile.at)}></path>
+                <path d={tileShadow(view, tile.at)} {@attach animator.part(tile.id, 'shadow')}
+                ></path>
             {/each}
             {#each bridges as bridge (bridge.key)}
-                <path d={bridge.shadow}></path>
+                <path d={bridge.shadow} {@attach animator.bridgePart(bridge.id, 'shadow')}></path>
             {/each}
         </g>
         <!-- The water's shine round every tile's foot. -->
@@ -403,7 +426,17 @@
                 y={box.y}
                 width={box.width}
                 height={box.height}
+                {@attach animator.part(tile.id, 'meniscus')}
             ></image>
+        {/each}
+        <!-- Foam and a ripple round the tiles rising or sinking and just risen, the ripple a
+             light crest with a darker trough inside it. -->
+        {#each tiles as tile (tile.key)}
+            {#if animator.wet(tile.id)}
+                <path class="foam" {@attach animator.part(tile.id, 'foam')}></path>
+                <path class="trough" {@attach animator.part(tile.id, 'trough')}></path>
+                <path class="crest" {@attach animator.part(tile.id, 'crest')}></path>
+            {/if}
         {/each}
         {#each shapes.behind as part, index (index)}
             <image
@@ -417,38 +450,119 @@
         {/each}
 
         {#each items as item (item.key)}
-            {#if item.kind === 'tile'}
-                {@const box = spriteAt(view, item.at)}
-                {@const look = spriteName(item.color, item.variant, view)}
-                <g class="tile" class:ghost={item.ghost}>
-                    {#if rimmed(item)}
-                        {@render rim(item.key, box, LOOK_URLS[look])}
-                    {/if}
+            {#if item.kind === 'glow'}
+                {#each item.tiles as tile (tile.key)}
+                    {@const box = glowBox(spriteAt(view, tile.at))}
                     <image
-                        href={LOOK_URLS[look]}
-                        data-look={look}
+                        class="glow"
+                        href={LOOK_URLS[tileGlowName(view)]}
                         x={box.x}
                         y={box.y}
                         width={box.width}
                         height={box.height}
+                        {@attach fadeIn}
                     ></image>
-                    {#if shadowsOnTiles.has(item.key)}
-                        <path d={shadowsOnTiles.get(item.key)} class="cast-on-tile"></path>
-                    {/if}
-                </g>
+                {/each}
+            {:else if item.kind === 'tile'}
+                {@const box = spriteAt(view, item.at)}
+                {@const look = spriteName(item.color, item.variant, view)}
+                {#if animator.moving.has(item.id)}
+                    <!-- A tile rising or sinking: the part above the water whole, the part below
+                         seen dimly through it, and the water running off its top and sides. -->
+                    {@const clip = `ponte-above-${item.key}`}
+                    {@const below = `ponte-below-${item.key}`}
+                    <g class="tile">
+                        <clipPath id={clip}>
+                            <path {@attach animator.part(item.id, 'clip')}></path>
+                        </clipPath>
+                        <clipPath id={below}>
+                            <path d={tileSlab(view, item.at, 0, WATER_LEVEL)}></path>
+                        </clipPath>
+                        <g clip-path="url(#{below})">
+                            <image
+                                href={LOOK_URLS[look]}
+                                x={box.x}
+                                y={box.y}
+                                width={box.width}
+                                height={box.height}
+                                {@attach animator.part(item.id, 'under')}
+                            ></image>
+                        </g>
+                        <g clip-path="url(#{clip})">
+                            <g {@attach animator.part(item.id, 'body')}>
+                                <image
+                                    href={LOOK_URLS[look]}
+                                    x={box.x}
+                                    y={box.y}
+                                    width={box.width}
+                                    height={box.height}
+                                ></image>
+                                <radialGradient id="ponte-film-{item.key}" r="0.72">
+                                    <stop
+                                        class="film-stop"
+                                        stop-opacity="0"
+                                        {@attach animator.part(item.id, 'dry-stop')}
+                                    ></stop>
+                                    <stop
+                                        class="film-stop"
+                                        {@attach animator.part(item.id, 'wet-stop')}
+                                    ></stop>
+                                </radialGradient>
+                                <path d={topFilm(view, item.at)} fill="url(#ponte-film-{item.key})"
+                                ></path>
+                            </g>
+                        </g>
+                        <path class="fall" {@attach animator.part(item.id, 'fall')}></path>
+                        <path class="lip" {@attach animator.part(item.id, 'lip')}></path>
+                    </g>
+                {:else}
+                    <g class="tile" class:ghost={item.ghost}>
+                        <image
+                            href={LOOK_URLS[look]}
+                            data-look={look}
+                            x={box.x}
+                            y={box.y}
+                            width={box.width}
+                            height={box.height}
+                        ></image>
+                        {#if shadowsOnTiles.has(item.key)}
+                            <path d={shadowsOnTiles.get(item.key)} class="cast-on-tile"></path>
+                        {/if}
+                        {#if movingTops.has(item.key)}
+                            {@const moving = movingTops.get(item.key)!}
+                            <path
+                                d={moving.d}
+                                class="cast-on-tile"
+                                {@attach animator.bridgePart(moving.id, `tops-${item.key}`)}
+                            ></path>
+                        {/if}
+                    </g>
+                {/if}
             {:else}
                 <g class="bridge" class:ghost={item.ghost}>
-                    {#if rimmed(item)}
-                        {@render rim(item.key, item.box, LOOK_URLS[item.look])}
+                    {#if glows(item)}
+                        {@const box = glowBox(item.box)}
+                        <image
+                            class="glow"
+                            href={LOOK_URLS[bridgeGlowName(item.look)]}
+                            x={box.x}
+                            y={box.y}
+                            width={box.width}
+                            height={box.height}
+                            {@attach fadeIn}
+                        ></image>
                     {/if}
-                    <image
-                        href={LOOK_URLS[item.look]}
-                        data-look={item.look}
-                        x={item.box.x}
-                        y={item.box.y}
-                        width={item.box.width}
-                        height={item.box.height}
-                    ></image>
+                    <!-- Wrapped so a bridge built can drop in and lift off. -->
+                    <g {@attach item.ghost ? undefined : animator.bridgePart(item.id, 'body')}>
+                        <image
+                            href={LOOK_URLS[item.look]}
+                            data-look={item.look}
+                            x={item.box.x}
+                            y={item.box.y}
+                            width={item.box.width}
+                            height={item.box.height}
+                        ></image>
+                    </g>
                 </g>
             {/if}
         {/each}
@@ -469,15 +583,6 @@
                 ></image>
             </g>
         {/each}
-
-        <!-- The turn's first tile, framed while its second is placed. -->
-        {#if session.turnMarks.first !== undefined}
-            {@const d = tileTopPath(view, grid.squareOf(session.turnMarks.first), MARK_INSET)}
-            <g class="mark chosen">
-                <path {d} class="band"></path>
-                <path {d} class="line"></path>
-            </g>
-        {/if}
 
         <!-- Choice marks over everything, so no bridge beside a tile hides its mark. -->
         {#each tiles as tile (tile.key)}
@@ -586,6 +691,37 @@
         opacity: 0.55;
     }
 
+    /* The water round a rising tile, after the lagoon's shallow and deep tones. */
+    .crest {
+        fill: none;
+        stroke: rgb(236 250 246);
+        stroke-width: 1.3;
+    }
+
+    .trough {
+        fill: none;
+        stroke: rgb(40 92 88);
+        stroke-width: 1.3;
+    }
+
+    .foam {
+        fill: rgb(236 250 246);
+    }
+
+    .film-stop {
+        stop-color: #a8d2c8;
+    }
+
+    .fall {
+        fill: rgb(200 232 226);
+    }
+
+    .lip {
+        fill: none;
+        stroke: rgb(240 252 248);
+        stroke-linecap: round;
+    }
+
     .bridge image {
         pointer-events: none;
     }
@@ -609,11 +745,7 @@
         stroke-linecap: round;
     }
 
-    .rim-flood {
-        flood-color: var(--ponte-last);
-    }
-
-    .rim {
+    .glow {
         pointer-events: none;
     }
 

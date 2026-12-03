@@ -32,11 +32,15 @@
     import { BRIDGE_RUNS, DRAWN_FROM, bridgeName } from '$lib/board/bridgeSprite.js'
     import { drawCoping, drawFace, drawWater, type Picture } from '$lib/board/boardLooks.js'
     import { boardLookNames } from '$lib/board/boardShapes.js'
+    import { GLOW, bridgeGlowName, glowBox, tileGlowName } from '$lib/board/glow.js'
+    import { LOOK_URLS } from '$lib/board/lookUrls.js'
+    import { BRIDGE_BOXES } from '$lib/board/bridgeBoxes.js'
 
     // Every tile's and bridge's picture, for scripts/render-looks.mjs to save: each colour's
     // looks and each way a bridge runs, in each of the eight ways the board is seen; and the
-    // board's water, coping and wall faces for each size of board. Drawn here, and nowhere else
-    // in the game; the page takes a few minutes.
+    // board's water, coping and wall faces for each size of board; and the glow behind a tile
+    // and each bridge. Drawn here, and nowhere else in the game; the page takes a few minutes.
+    // With ?only=glows it draws just the glows, from the pictures already saved.
 
     const RELIEF: Relief = { rough: 1, pits: 1, erosion: 1, wear: 1 }
     const COLORS: TileColor[] = [Color.White, Color.Red] as TileColor[]
@@ -69,6 +73,12 @@
     onMount(async () => {
         const out: Record<string, string> = {}
         const frames: Record<string, Box> = {}
+        if (new URLSearchParams(location.search).get('only') === 'glows') {
+            await drawGlows(out, LOOK_URLS, BRIDGE_BOXES)
+            boxes = JSON.stringify({})
+            looks = JSON.stringify(out)
+            return
+        }
         for (const color of COLORS) {
             for (let variant = 0; variant < TILE_VARIANTS; variant += 1) {
                 for (const turns of TURNS) {
@@ -148,9 +158,91 @@
                 await pause()
             }
         }
+        await drawGlows(out, { ...out }, frames)
         boxes = JSON.stringify(frames)
         looks = JSON.stringify(out)
     })
+
+    // The glows behind a tile and each bridge, from their pictures.
+    async function drawGlows(
+        out: Record<string, string>,
+        pictures: Record<string, string>,
+        bridgeBoxes: Record<string, Box>
+    ) {
+        for (const turns of TURNS) {
+            for (const flat of [false, true]) {
+                const view = boardView(BoardSize.Eight, flat, turns)
+                const name = tileGlowName(view)
+                out[name] = await drawGlow(
+                    pictures[spriteName(COLORS[0], 0, view)],
+                    spriteBox(view)
+                )
+                shown = [...shown, { name, url: out[name] }]
+                for (const run of BRIDGE_RUNS) {
+                    const look = bridgeName(run, view)
+                    const glow = bridgeGlowName(look)
+                    out[glow] = await drawGlow(pictures[look], bridgeBoxes[look])
+                    shown = [...shown, { name: glow, url: out[glow] }]
+                }
+                progress = `${Object.keys(out).length} drawn`
+                await pause()
+            }
+        }
+    }
+
+    // A piece's glow: its outline grown, blurred and filled gold, with the piece cut out.
+    async function drawGlow(url: string, box: Box): Promise<string> {
+        const image = new Image()
+        image.src = url
+        await image.decode()
+        const s = GLOW.pixels
+        const outer = glowBox(box)
+        const width = Math.round(outer.width * s)
+        const height = Math.round(outer.height * s)
+        const x = (box.x - outer.x) * s
+        const y = (box.y - outer.y) * s
+        const w = box.width * s
+        const h = box.height * s
+        const grown = document.createElement('canvas')
+        grown.width = width
+        grown.height = height
+        const grow = grown.getContext('2d')!
+        const STEPS = 24
+        for (let k = 0; k < STEPS; k += 1) {
+            const angle = (k / STEPS) * Math.PI * 2
+            grow.drawImage(
+                image,
+                x + GLOW.grow * s * Math.cos(angle),
+                y + GLOW.grow * s * Math.sin(angle),
+                w,
+                h
+            )
+        }
+        grow.drawImage(image, x, y, w, h)
+        const glow = document.createElement('canvas')
+        glow.width = width
+        glow.height = height
+        const context = glow.getContext('2d', { willReadFrequently: true })!
+        context.filter = `blur(${GLOW.blur * s}px)`
+        context.drawImage(grown, 0, 0)
+        context.filter = 'none'
+        const pixels = context.getImageData(0, 0, width, height)
+        const gold = [
+            parseInt(GLOW.color.slice(1, 3), 16),
+            parseInt(GLOW.color.slice(3, 5), 16),
+            parseInt(GLOW.color.slice(5, 7), 16)
+        ]
+        for (let i = 0; i < pixels.data.length; i += 4) {
+            pixels.data[i] = gold[0]
+            pixels.data[i + 1] = gold[1]
+            pixels.data[i + 2] = gold[2]
+            pixels.data[i + 3] = Math.min(255, pixels.data[i + 3] * GLOW.strength)
+        }
+        context.putImageData(pixels, 0, 0)
+        context.globalCompositeOperation = 'destination-out'
+        context.drawImage(image, x, y, w, h)
+        return glow.toDataURL('image/webp', 0.85)
+    }
 
     // A bridge drawn from DRAWN_FROM along `run`, twice the size it is saved, then halved, and
     // the box it fills from DRAWN_FROM's point on screen.
