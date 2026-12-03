@@ -1,8 +1,8 @@
 import type { OffsetCoordinates } from '@tabletop/common'
 import type { BoardSize } from '@tabletop/tak'
-import { STACK_STEP, type BoardView } from './geometry.js'
+import type { BoardView } from './geometry.js'
 import { stanceOf, type Stance } from './looks.js'
-import { HAND_HOVER, stackHeight } from './stackLayout.js'
+import { HAND_HOVER, stackHeight, stoneStep, topSqueeze, type Stones } from './stackLayout.js'
 import type { Hand, ShownStack } from './movePlan.js'
 
 // One piece where it is drawn: its space, its height above the board, how it stands, and its base
@@ -14,6 +14,9 @@ export type PlacedPiece = {
     stance: Stance
     // Its place in its stack, from the bottom; the hand's pieces count on from the stack below.
     level: number
+    // How much thinner a squeezed top stone shows (`topSqueeze`): it is drawn this much lower,
+    // only its top this thick showing.
+    squeeze: number
     x: number
     y: number
 }
@@ -22,12 +25,7 @@ export type ShownBoard = { stacks: readonly ShownStack[]; hand?: Hand }
 
 // With the stack limit on, a stack taller than this keeps this height: its stones sit closer, each
 // showing as a thinner band of its colour.
-export const STACK_CAP = 10
-
-function stepFor(count: number, cap: number | undefined): number {
-    if (cap === undefined || count <= cap) return STACK_STEP
-    return (STACK_STEP * (cap - 1)) / (count - 1)
-}
+export const STACK_CAP = 6
 
 // Every piece of a shown board where it stands, far first and bottom up, so drawing them in this
 // order puts nearer pieces in front.
@@ -42,33 +40,34 @@ export function layPieces(
         board.stacks.find(
             (stack) => stack.coords.col === coords.col && stack.coords.row === coords.row
         )
-    const lay = (
-        coords: OffsetCoordinates,
-        ids: readonly number[],
-        wall: boolean,
-        lift: number,
-        firstLevel: number
-    ) => {
+    const lay = (coords: OffsetCoordinates, stones: Stones, lift: number, firstLevel: number) => {
         const center = view.center(coords)
-        const step = stepFor(ids.length, lift === 0 ? cap : undefined)
+        const step = stoneStep(stones, cap)
+        const ids = stones.pieces
+        const wall = stones.wall
+        const squeeze = topSqueeze(view, size, stones, cap)
         ids.forEach((id, index) => {
-            const z = lift + index * step
+            const top = index === ids.length - 1
+            const z = lift + index * step - (top ? squeeze : 0)
             pieces.push({
                 id,
                 coords,
                 z,
-                stance: stanceOf(size, id, wall && index === ids.length - 1),
+                stance: stanceOf(size, id, wall && top),
                 level: firstLevel + index,
+                squeeze: top ? squeeze : 0,
                 x: center.x,
                 y: center.y - view.height(z)
             })
         })
     }
-    for (const stack of board.stacks) lay(stack.coords, stack.pieces, stack.wall, 0, 0)
+    for (const stack of board.stacks) lay(stack.coords, stack, 0, 0)
     if (board.hand) {
         const below = stackAt(board.hand.coords)
-        const lift = (below ? stackHeight(size, below.pieces, below.wall, cap) : 0) + HAND_HOVER
-        lay(board.hand.coords, board.hand.pieces, board.hand.wall, lift, below?.pieces.length ?? 0)
+        const lift = (below ? stackHeight(view, size, below, cap) : 0) + HAND_HOVER
+        lay(board.hand.coords, board.hand, lift, below?.pieces.length ?? 0)
     }
-    return pieces.sort((a, b) => view.center(a.coords).y - view.center(b.coords).y || a.z - b.z)
+    return pieces.sort(
+        (a, b) => view.center(a.coords).y - view.center(b.coords).y || a.level - b.level
+    )
 }

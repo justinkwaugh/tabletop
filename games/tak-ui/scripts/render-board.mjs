@@ -19,11 +19,28 @@ const OUT = join(LIB, 'images', 'boards')
 const SCALE = 2.6
 const VIEWS = { tilted: 0.75, flat: 1 }
 
-const jobs = [5, 6, 7].flatMap((size) =>
-    Object.entries(VIEWS).flatMap(([view, tilt]) =>
-        [false, true].map((vertical) => ({ size, view, tilt, vertical }))
-    )
-)
+// The board turned 45 degrees on the table, seen from the near side only: an eighth turn, and
+// three eighths for the grain across the other diagonal.
+const jobs = [5, 6, 7].flatMap((size) => [
+    ...Object.entries(VIEWS).flatMap(([view, tilt]) =>
+        [false, true].map((vertical) => ({
+            size,
+            view,
+            tilt,
+            vertical,
+            angle: 0,
+            name: `${view}-${size}-${vertical ? 'vertical' : 'level'}`
+        }))
+    ),
+    ...[1, 3].map((eighths) => ({
+        size,
+        view: 'tilted45',
+        tilt: VIEWS.tilted,
+        vertical: false,
+        angle: (eighths * Math.PI) / 4,
+        name: `tilted45-${size}-${eighths === 1 ? 'level' : 'vertical'}`
+    }))
+])
 
 // Each image in bands of rows, spread over the workers.
 const BANDS = 8
@@ -59,18 +76,18 @@ for (const [index, job] of jobs.entries()) {
     const { width, height, x, y, unitsWide, unitsHigh } = bands[0]
     const rgba = new Uint8ClampedArray(width * height * 4)
     for (const band of bands) rgba.set(band.rgba, band.rowStart * width * 4)
-    const name = `${job.view}-${job.size}-${job.vertical ? 'vertical' : 'level'}`
+    const name = job.name
     const dataUrl = await page.evaluate(
-        ({ width, height, pixels }) => {
+        ({ width, height, base64 }) => {
+            const pixels = Uint8ClampedArray.from(atob(base64), (c) => c.charCodeAt(0))
             const canvas = document.createElement('canvas')
             canvas.width = width
             canvas.height = height
-            canvas
-                .getContext('2d')
-                .putImageData(new ImageData(new Uint8ClampedArray(pixels), width, height), 0, 0)
+            canvas.getContext('2d').putImageData(new ImageData(pixels, width, height), 0, 0)
             return canvas.toDataURL('image/webp', 0.86)
         },
-        { width, height, pixels: [...rgba] }
+        // As base64: an array of numbers this size runs Node out of memory.
+        { width, height, base64: Buffer.from(rgba.buffer).toString('base64') }
     )
     writeFileSync(join(OUT, `${name}.webp`), Buffer.from(dataUrl.split(',')[1], 'base64'))
     images.push({ name, job, x, y, unitsWide, unitsHigh })

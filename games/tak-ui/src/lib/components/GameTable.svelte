@@ -19,6 +19,8 @@
     import ActionPanel from '$lib/components/ActionPanel.svelte'
     import OverlayToggle from '$lib/components/OverlayToggle.svelte'
     import SideRail from '$lib/components/SideRail.svelte'
+    import { prepareView } from '$lib/board/viewImages.js'
+    import type { ViewOptions } from '$lib/board/looks.js'
     import { TakGameSession } from '$lib/model/session.svelte.js'
     import { getGameSession, setGameSession } from '$lib/model/sessionContext.svelte.js'
 
@@ -26,6 +28,26 @@
     assert(gameSession instanceof TakGameSession, 'Tak needs its own game session')
     setGameSession(gameSession)
     const session = getGameSession()
+
+    // A change of view loads and decodes the images the new view draws from before it switches,
+    // so the board never shows without them; pressing the button starts the loading.
+    type ViewChange = 'flatBoard' | 'diagonal' | 'shapedPieces' | 1 | -1
+    function viewAfter(change: ViewChange): ViewOptions {
+        return {
+            flat: change === 'flatBoard' ? !session.flatBoard : session.flatBoard,
+            square: change === 'shapedPieces' ? !session.squarePieces : session.squarePieces,
+            turns: typeof change === 'number' ? (session.turns + change + 4) % 4 : session.turns,
+            diagonal: change === 'diagonal' ? !session.diagonal : session.diagonal
+        }
+    }
+    function prepare(change: ViewChange) {
+        return prepareView(session.gameState.board.size, viewAfter(change))
+    }
+    async function changeView(change: ViewChange) {
+        await prepare(change)
+        if (typeof change === 'number') session.turnBoard(change)
+        else session.toggle(change)
+    }
 
     // On a phone held sideways the side column folds to a rail, so the board has the width; a
     // fold or unfold the player makes holds until the phone turns.
@@ -80,12 +102,20 @@
 
 {#snippet toggles()}
     <OverlayToggle
-        label="Square pieces"
-        pressed={session.squarePieces}
-        onToggle={() => session.toggle('squarePieces')}
+        glyph="A1"
+        label="Coordinates"
+        pressed={session.showCoordinates}
+        onToggle={() => session.toggle('showCoordinates')}
+    />
+    <OverlayToggle
+        label="Shaped pieces"
+        pressed={!session.squarePieces}
+        onPrepare={() => prepare('shapedPieces')}
+        onToggle={() => changeView('shapedPieces')}
     >
+        <!-- The maple stones' trapezoid. -->
         <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
-            <rect x="-5.5" y="-5.5" width="11" height="11" rx="1.5" class="line"></rect>
+            <path d="M -6.5 4.5 H 6.5 L 3.5 -4.5 H -3.5 Z" class="line"></path>
         </svg>
     </OverlayToggle>
     <!-- Tall stacks shrink to a height unless a player would rather see
@@ -102,15 +132,10 @@
         </svg>
     </OverlayToggle>
     <OverlayToggle
-        glyph="A1"
-        label="Coordinates"
-        pressed={session.showCoordinates}
-        onToggle={() => session.toggle('showCoordinates')}
-    />
-    <OverlayToggle
         label="Flat view"
         pressed={session.flatBoard}
-        onToggle={() => session.toggle('flatBoard')}
+        onPrepare={() => prepare('flatBoard')}
+        onToggle={() => changeView('flatBoard')}
     >
         <!-- The board seen straight down: a square grid. -->
         <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
@@ -121,27 +146,47 @@
         </svg>
     </OverlayToggle>
     <OverlayToggle
-        label="Quarter turn"
-        pressed={session.quarterTurn}
-        onToggle={() => session.toggle('quarterTurn')}
+        label="Corner on"
+        pressed={session.diagonal}
+        onPrepare={() => prepare('diagonal')}
+        onToggle={() => changeView('diagonal')}
     >
+        <!-- The board turned an eighth: a diamond. -->
         <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
-            <path d="M -5.5 2 A 5.5 5.5 0 1 1 2 5.5" class="line"></path>
-            <path d="M -0.6 3.2 L 2.2 5.5 L -0.4 7.6" class="line"></path>
+            <path
+                d="M 0 -6.5 L 6.5 0 L 0 6.5 L -6.5 0 Z M -3.25 -3.25 L 3.25 3.25"
+                class="line thin"
+            ></path>
         </svg>
     </OverlayToggle>
-    <OverlayToggle
-        label="Far side"
-        pressed={session.turned}
-        onToggle={() => session.toggle('turned')}
-    >
-        <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
-            <path d="M -5.5 -1 A 5.5 5.5 0 0 1 4.5 -3.2" class="line"></path>
-            <path d="M 2 -5 L 4.8 -3 L 2.2 -0.8" class="line"></path>
-            <path d="M 5.5 1 A 5.5 5.5 0 0 1 -4.5 3.2" class="line"></path>
-            <path d="M -2 5 L -4.8 3 L -2.2 0.8" class="line"></path>
-        </svg>
-    </OverlayToggle>
+    <!-- The two turns stay side by side wherever the toggles wrap. -->
+    <div class="turns">
+        <OverlayToggle
+            label="Turn anticlockwise"
+            onPrepare={() => prepare(1)}
+            onToggle={() => changeView(1)}
+        >
+            <!-- The board's square, an arrow running round its corner to the left. -->
+            <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
+                <path
+                    d="M 5.33 -2 V -3.33 A 1.33 1.33 0 0 0 4 -4.67 H 0 M 2 -6.67 L 0 -4.67 L 2 -2.67 M 5.33 0.67 V 4 A 1.33 1.33 0 0 1 4 5.33 H -4 A 1.33 1.33 0 0 1 -5.33 4 V -3.33 A 1.33 1.33 0 0 1 -4 -4.67 H -2.67"
+                    class="line"
+                ></path>
+            </svg>
+        </OverlayToggle>
+        <OverlayToggle
+            label="Turn clockwise"
+            onPrepare={() => prepare(-1)}
+            onToggle={() => changeView(-1)}
+        >
+            <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
+                <path
+                    d="M -5.33 -2 V -3.33 A 1.33 1.33 0 0 1 -4 -4.67 H 0 M -2 -6.67 L 0 -4.67 L -2 -2.67 M -5.33 0.67 V 4 A 1.33 1.33 0 0 0 -4 5.33 H 4 A 1.33 1.33 0 0 0 5.33 4 V -3.33 A 1.33 1.33 0 0 0 4 -4.67 H 2.67"
+                    class="line"
+                ></path>
+            </svg>
+        </OverlayToggle>
+    </div>
 {/snippet}
 
 {#snippet beside()}
@@ -229,7 +274,7 @@
                         {:else}
                             <!-- Two rows in the bottom-right corner, clear of the zoom controls. -->
                             <div
-                                class="pointer-events-auto absolute right-3 bottom-2 z-10 grid grid-cols-3 gap-1.5"
+                                class="pointer-events-auto absolute right-3 bottom-2 z-10 grid grid-cols-4 gap-1.5"
                             >
                                 {@render toggles()}
                             </div>
@@ -326,7 +371,14 @@
     }
 
     .side-toggles {
-        grid-template-columns: repeat(6, auto);
+        grid-template-columns: repeat(4, auto);
+    }
+
+    .turns {
+        grid-column: span 2;
+        display: flex;
+        justify-content: center;
+        gap: 0.375rem;
     }
 
     @media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {

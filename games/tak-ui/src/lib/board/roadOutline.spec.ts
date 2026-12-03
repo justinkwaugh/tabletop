@@ -9,7 +9,7 @@ const points = (d: string) =>
         .map((pair) => pair.split(' ').map(Number))
 
 describe('a road outline', () => {
-    const view = viewFor(5, true, 0, true)
+    const view = viewFor(5, true, 0, false, true)
 
     it('runs both sides from the middle of the start edge to the middle of the end edge', () => {
         const road = [0, 1, 2, 3, 4].map((col) => ({ col, row: 2 }))

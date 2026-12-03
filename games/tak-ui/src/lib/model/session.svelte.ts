@@ -38,6 +38,8 @@ import {
     nextTaps,
     planMove,
     stagedBoard,
+    restageTaps,
+    settleForced,
     tapsOf,
     type Hand,
     type MovePlan,
@@ -47,7 +49,7 @@ import {
 
 // Every title preference is a toggle on the board.
 export type TakToggle =
-    'flatBoard' | 'showCoordinates' | 'turned' | 'quarterTurn' | 'shrinkStacks' | 'squarePieces'
+    'flatBoard' | 'showCoordinates' | 'diagonal' | 'shrinkStacks' | 'shapedPieces'
 
 export function sameSpace(a: OffsetCoordinates, b: OffsetCoordinates): boolean {
     return a.col === b.col && a.row === b.row
@@ -100,18 +102,25 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
     // Straight down rather than from the near side of the table.
     flatBoard: boolean = $derived(this.preferences.values.flatBoard)
     showCoordinates: boolean = $derived(this.preferences.values.showCoordinates)
-    // Seen from the far side of the table, and a quarter turn round: between them, all four sides.
-    turned: boolean = $derived(this.preferences.values.turned)
-    quarterTurn: boolean = $derived(this.preferences.values.quarterTurn)
+    // The board turned a further eighth on the table, seen corner on.
+    diagonal: boolean = $derived(this.preferences.values.diagonal)
     shrinkStacks: boolean = $derived(this.preferences.values.shrinkStacks)
-    squarePieces: boolean = $derived(this.preferences.values.squarePieces)
+    // Square stones unless a player would rather have the trapezoids and rounded stones.
+    squarePieces: boolean = $derived(!this.preferences.values.shapedPieces)
     // Chosen with the game: a table that calls "Tak" warns both players.
     takWarning: boolean = $derived(takWarningFromConfig(this.game.config))
 
-    turns: number = $derived((this.turned ? 2 : 0) + (this.quarterTurn ? 1 : 0))
+    // Quarter turns anticlockwise seen from above: each side of the table in turn.
+    turns: number = $derived(this.preferences.values.turns)
 
     // A move's motion is laid out on the board it started on, so changing how the board is drawn
-    // lands it first.
+    // lands it first. Turns the board a quarter: anticlockwise seen from above for 1, clockwise
+    // for -1.
+    turnBoard(by: 1 | -1) {
+        this.moveInterrupter?.interrupt()
+        this.preferences.set({ turns: (this.turns + by + 4) % 4 })
+    }
+
     toggle(key: TakToggle) {
         this.moveInterrupter?.interrupt()
         const values: Record<TakToggle, boolean> = this.preferences.values
@@ -246,7 +255,11 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
                 const selection = addTap(this.ownSelection, key)
                 const plan = this.plan
                 if (plan === undefined) return
-                const next = foldTaps(this.gameState.board, plan.from, selection.taps?.value ?? [])
+                const board = this.gameState.board
+                const next = settleForced(
+                    board,
+                    foldTaps(board, plan.from, selection.taps?.value ?? [])
+                )
                 if (isComplete(next)) {
                     // The hand stays where it is shown until the move plays: the last drop is
                     // the move's own motion.
@@ -283,8 +296,8 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
         return this.incomingGameState
     }
 
-    // The move your own Undo takes back from `to`, with the taps that bring it back lifted, all
-    // but the last drop made. None when the view passes to the other player as the Undo lands.
+    // The move your own Undo takes back from `to`, with the taps that bring it back lifted, before
+    // its last chosen drop. None when the view passes to the other player as the Undo lands.
     private restagedTaps(
         kind: TransitionKind,
         to: HydratedTakGameState
@@ -293,7 +306,7 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
         if (kind !== 'undo' || move === undefined || move.index !== to.actionCount) return undefined
         if (this.isViewingAsNonActivePlayer) return undefined
         const taps = tapsOf(to.board, move.from, { direction: move.direction, drops: move.drops })
-        return { move, taps: taps.slice(0, -1) }
+        return { move, taps: restageTaps(to.board, move.from, taps) }
     }
 
     // The board your own Undo of a move lands on: the move lifted again.

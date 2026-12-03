@@ -5,10 +5,11 @@ export const TakPreferences = Type.Object(
     {
         flatBoard: Type.Boolean(),
         showCoordinates: Type.Boolean(),
-        turned: Type.Boolean(),
-        quarterTurn: Type.Boolean(),
+        // Quarter turns anticlockwise seen from above, and the board turned a further eighth.
+        turns: Type.Integer({ minimum: 0, maximum: 3 }),
+        diagonal: Type.Boolean(),
         shrinkStacks: Type.Boolean(),
-        squarePieces: Type.Boolean()
+        shapedPieces: Type.Boolean()
     },
     { additionalProperties: false }
 )
@@ -19,10 +20,10 @@ export const TakPreferenceDefinition = {
         defaults: {
             flatBoard: false,
             showCoordinates: true,
-            turned: false,
-            quarterTurn: false,
+            turns: 0,
+            diagonal: false,
             shrinkStacks: false,
-            squarePieces: false
+            shapedPieces: false
         },
         version: 1
     }

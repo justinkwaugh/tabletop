@@ -6,7 +6,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
-import { SHADOW_ROWS, SHADOW_SCALE, VIEWS } from './looks/catalogue.mjs'
+import { DIAGONAL, SHADOW_ROWS, SHADOW_SCALE, VIEWS } from './looks/catalogue.mjs'
 import { renderShadow } from './looks/pieceLight.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -19,10 +19,18 @@ mkdirSync(OUT, { recursive: true })
 const browser = await chromium.launch()
 const page = await browser.newPage()
 const sheets = []
-for (const [view, tilt] of Object.entries(VIEWS)) {
+const views = [
+    ...Object.entries(VIEWS).map(([view, tilt]) => ({ view, tilt, turn: 0 })),
+    { view: DIAGONAL.name, tilt: DIAGONAL.tilt, turn: DIAGONAL.turn }
+]
+for (const { view, tilt, turn } of views) {
     const cells = SHADOW_ROWS.map((row) =>
         row.angles.map((angle) =>
-            renderShadow(row.spec, { tilt, scale: SHADOW_SCALE, rotation: angle })
+            renderShadow(row.spec, {
+                tilt,
+                scale: SHADOW_SCALE,
+                rotation: angle + (row.spec.kind === 'capstone' ? 0 : turn)
+            })
         )
     )
     const cell = { width: cells[0][0].width, height: cells[0][0].height }

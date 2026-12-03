@@ -9,7 +9,16 @@ import {
     spaceKey,
     type TakBoard
 } from '@tabletop/tak'
-import { foldTaps, isComplete, nextTaps, planMove, stagedBoard, tapsOf } from './movePlan.js'
+import {
+    foldTaps,
+    isComplete,
+    nextTaps,
+    planMove,
+    restageTaps,
+    settleForced,
+    stagedBoard,
+    tapsOf
+} from './movePlan.js'
 
 const s = spaceFromName
 const white = pieceIdsOf(5, Color.White, PieceKind.Stone)
@@ -91,8 +100,39 @@ describe('a stack move built from taps', () => {
         expect(shown.hand).toEqual({
             coords: s('B3'),
             pieces: [white[2], white[3], white[4]],
-            wall: false
+            wall: false,
+            spread: 6
         })
+        // The stack lifted from keeps the spacing of the stack it was.
+        expect(at('A3')?.spread).toBe(6)
+    })
+
+    it('drops everything left in hand where the hand can go no further', () => {
+        // At the edge with one still in hand: it can only drop on E3.
+        const edge = foldTaps(tall, s('A3'), [key('B3'), key('C3'), key('D3'), key('E3')])
+        expect(nextTaps(tall, edge).map((tap) => tap.kind)).toEqual(['here'])
+        const settled = settleForced(tall, edge)
+        expect(settled.drops).toEqual([1, 1, 1, 2])
+        expect(isComplete(settled)).toBe(true)
+        // Partway along with a next space open, nothing is dropped for the player.
+        const partway = foldTaps(tall, s('A3'), [key('B3')])
+        expect(settleForced(tall, partway)).toEqual(partway)
+    })
+
+    it('drops the rest before a wall that only a lone capstone could flatten', () => {
+        const walled = board([
+            { coords: s('A2'), pieces: [black[0], black[1], whiteCap] },
+            { coords: s('C2'), pieces: [black[2]], wall: true }
+        ])
+        const three = foldTaps(walled, s('A2'), [key('B2')])
+        expect(settleForced(walled, three).drops).toEqual([3])
+    })
+
+    it('brings an undone move back before the tap that left the hand nowhere to go', () => {
+        const forced = tapsOf(tall, s('A3'), { direction: Direction.Right, drops: [1, 1, 1, 2] })
+        expect(restageTaps(tall, s('A3'), forced)).toEqual([key('B3'), key('C3'), key('D3')])
+        const chosen = tapsOf(tall, s('A3'), { direction: Direction.Right, drops: [2, 1, 1] })
+        expect(restageTaps(tall, s('A3'), chosen)).toEqual(chosen.slice(0, -1))
     })
 
     it('rebuilds the taps of a move', () => {

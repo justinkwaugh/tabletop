@@ -7,6 +7,10 @@
 export const LOOK_SCALE = 4
 
 export const VIEWS = { tilted: 0.75, flat: 1 }
+// The board turned 45 degrees on the table, seen from the near side only: each flat stone turned
+// the extra eighth. A wall stands along a side of its square there rather than across it, so it
+// faces the viewer as in the square view and uses the same looks.
+export const DIAGONAL = { name: 'tilted45', tilt: 0.75, turn: Math.PI / 4 }
 
 export const QUARTERS = [0, 1, 2, 3].map((turn) => (turn * Math.PI) / 2)
 export const DIAGONALS = [Math.PI / 4, (3 * Math.PI) / 4]
@@ -39,6 +43,19 @@ export const LOOK_CATALOGUE = Object.entries(VIEWS).flatMap(([view, tilt]) => [
             }
         ])
     ),
+    ...(view === 'tilted'
+        ? ['shaped', 'square'].flatMap((set) =>
+              ['white', 'black'].flatMap((color, colorIndex) => [
+                  {
+                      name: `${DIAGONAL.name}-${set}-${color}-flat`,
+                      tilt: DIAGONAL.tilt,
+                      spec: { wood: WOOD[color], shape: SHAPE[set][color], kind: 'flat' },
+                      angles: QUARTERS.map((angle) => angle + DIAGONAL.turn),
+                      seeds: seeds(6, colorIndex)
+                  }
+              ])
+          )
+        : []),
     ...['white', 'black'].map((color, colorIndex) => ({
         name: `${view}-capstone-${color}`,
         tilt,

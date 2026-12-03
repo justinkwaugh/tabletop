@@ -16,8 +16,10 @@
     import { sameSpace } from '$lib/model/session.svelte.js'
     import {
         CELL,
+        convexHull,
         labelFontSize,
         PIECE_SCALE,
+        PIECE_SIZE,
         SHADOW_OPACITY,
         SHADOW_SHIFT,
         viewFor,
@@ -29,11 +31,20 @@
         shadowId,
         shadowOf,
         stanceOf,
+        stoneShape,
+        stoneTurn,
         type Look,
         type Shadow
     } from '$lib/board/looks.js'
     import { pieceTop, stackHeight } from '$lib/board/stackLayout.js'
     import { roadOutline } from '$lib/board/roadOutline.js'
+    import { squeezeClip } from '$lib/board/footprint.js'
+    import {
+        cornerOrnament,
+        landingOrnament,
+        type CornerStyle,
+        type LandingStyle
+    } from '$lib/board/ornaments.js'
     import {
         layPieces,
         STACK_CAP,
@@ -41,7 +52,7 @@
         type ShownBoard
     } from '$lib/board/pieceLayout.js'
     import { BoardAnimator, boardOf } from '$lib/animators/boardAnimator.svelte.js'
-    import { BOARD_IMAGES } from '$lib/board/boardImages.js'
+    import { boardImageOf } from '$lib/board/viewImages.js'
 
     // The scale the board is shown at, from its ScalingWrapper: labels are sized to stay readable.
     let { viewScale = 1 }: { viewScale?: number } = $props()
@@ -54,13 +65,20 @@
     const phone = new MediaQuery('width < 40rem')
     const size = $derived(session.gameState.board.size as BoardSize)
     const view: BoardView = $derived(
-        viewFor(size, session.flatBoard, session.turns, session.showCoordinates || !phone.current)
+        viewFor(
+            size,
+            session.flatBoard,
+            session.turns,
+            session.diagonal,
+            session.showCoordinates || !phone.current
+        )
     )
 
     const options = $derived({
         flat: session.flatBoard,
         square: session.squarePieces,
-        turns: session.turns
+        turns: session.turns,
+        diagonal: view.diagonal
     })
 
     const animator = new BoardAnimator(
@@ -138,6 +156,7 @@
             z: 0,
             stance: stanceOf(size, id, as === PlacedAs.Wall),
             level: 0,
+            squeeze: 0,
             x: center.x,
             y: center.y
         }
@@ -153,8 +172,70 @@
         return all
     })
 
+    // How a space you may tap is marked: a frame on the board, brackets at its corners, a dot on
+    // the surface a dropped piece would land on, or brackets and dot.
+    const MARK_STYLE = 'both' as 'frame' | 'corners' | 'dot' | 'both'
+    const framed = $derived(MARK_STYLE !== 'dot')
+    type Dot = { coords: OffsetCoordinates; kind: string; x: number; y: number; z: number }
+    const dots: Dot[] = $derived.by(() => {
+        if (MARK_STYLE !== 'dot' && MARK_STYLE !== 'both') return []
+        return session.taps.map((tap) => {
+            const stack = shownStacks.find((candidate) => sameSpace(candidate.coords, tap.coords))
+            const z = stack ? stackHeight(view, size, stack, cap) : 0
+            const center = view.center(tap.coords)
+            return {
+                coords: tap.coords,
+                kind: tap.kind,
+                x: center.x,
+                y: center.y - view.height(z),
+                z
+            }
+        })
+    })
+
+    // The pieces and dots in drawing order: a dot on top of its stack, under the hand over it and
+    // behind the rows nearer the viewer.
+    // The lifted pieces' shadow on the surface under them: the stack they came off, or the board.
+    const HAND_SHADOW = true
+    const handShadow: Dot | undefined = $derived.by(() => {
+        const hand = shown.hand
+        if (!HAND_SHADOW || hand === undefined || animator.shown) return undefined
+        const stack = shownStacks.find((candidate) => sameSpace(candidate.coords, hand.coords))
+        const z = stack ? stackHeight(view, size, stack, cap) : 0
+        const center = view.center(hand.coords)
+        return { coords: hand.coords, kind: 'shadow', x: center.x, y: center.y - view.height(z), z }
+    })
+
+    type Item = { key: string; piece: PlacedPiece; faint: boolean } | { key: string; dot: Dot }
+    const items: Item[] = $derived.by(() => {
+        const all: Item[] = drawn.map((entry) => ({
+            key: entry.faint ? 'ghost' : String(entry.piece.id),
+            ...entry
+        }))
+        for (const dot of handShadow ? [handShadow, ...dots] : dots) {
+            const y = view.center(dot.coords).y
+            const at = all.findIndex((item) => {
+                if (!('piece' in item)) return false
+                const piece = item.piece
+                return (
+                    view.center(piece.coords).y > y ||
+                    (sameSpace(piece.coords, dot.coords) && piece.z >= dot.z)
+                )
+            })
+            const kind = dot.kind === 'shadow' ? 'shade' : 'dot'
+            const item = { key: `${kind}-${spaceKey(size, dot.coords)}`, dot }
+            all.splice(at === -1 ? all.length : at, 0, item)
+        }
+        return all
+    })
+
     function lookFor(piece: PlacedPiece): Look {
         return lookOf(size, piece.id, piece.stance, options)
+    }
+
+    function squeezePath(piece: PlacedPiece, lowered: number): string {
+        const shape = stoneShape(size, piece.id, options)
+        return squeezeClip(shape, stoneTurn(piece.id, options), view.tilt, lowered)
     }
 
     // Every look in use, defined once.
@@ -195,12 +276,7 @@
     })
 
     // The board drawn for this size and view, its grain along the screen or, turned a quarter, up it.
-    const boardImage = $derived.by(() => {
-        const name = `${session.flatBoard ? 'flat' : 'tilted'}-${size}-${session.turns % 2 === 1 ? 'vertical' : 'level'}`
-        const image = BOARD_IMAGES[name]
-        if (image === undefined) throw Error(`No board image ${name}`)
-        return image
-    })
+    const boardImage = $derived(boardImageOf(size, options))
 
     const spaces = $derived(spacesOf(size))
 
@@ -216,26 +292,69 @@
 
     // A space's outline on the board's plane, inset from its cell.
     function cellOutline(coords: OffsetCoordinates, inset: number): string {
-        const c = view.plan(coords)
         const h = CELL / 2 - inset
         const corners = [
-            { x: c.x - h, y: c.y - h },
-            { x: c.x + h, y: c.y - h },
-            { x: c.x + h, y: c.y + h },
-            { x: c.x - h, y: c.y + h }
-        ].map((point) => view.project(point))
+            [-h, -h],
+            [h, -h],
+            [h, h],
+            [-h, h]
+        ].map(([dx, dy]) => view.project(view.planAt(coords, dx, dy)))
         return `M ${corners.map((point) => `${point.x} ${point.y}`).join(' L ')} Z`
     }
 
-    // The tap area for a space: its cell on the board and up to the top of what stands on it.
+    // A choice mark's path on the board's plane: the space's frame, or brackets at its corners.
+    const MARK_INSET = 11
+    const MARK_ARM = 20
+    // Inlaid choice marks, and whether in brass or the plain marks' cyan.
+    const ORNATE = true
+    const BRASS = true
+    const CORNER = 'bar' as CornerStyle
+    const LANDING = 'diamond' as LandingStyle
+    const cornerShape = $derived(
+        ORNATE ? cornerOrnament(CORNER, CELL / 2 - MARK_INSET, view.angle) : undefined
+    )
+    const landingShape = $derived(ORNATE ? landingOrnament(LANDING, 11, view.angle) : undefined)
+
+    // The landing mark: a filled dot or an open ring, its radius in board units.
+    const DOT = 12
+    const RING = false
+    function markPath(coords: OffsetCoordinates): string {
+        if (MARK_STYLE === 'frame') return cellOutline(coords, 9)
+        const h = CELL / 2 - MARK_INSET
+        const at = (dx: number, dy: number) => view.project(view.planAt(coords, dx, dy))
+        return [
+            [-1, -1],
+            [1, -1],
+            [1, 1],
+            [-1, 1]
+        ]
+            .map(([sx, sy]) => {
+                const a = at(sx * (h - MARK_ARM), sy * h)
+                const b = at(sx * h, sy * h)
+                const d = at(sx * h, sy * (h - MARK_ARM))
+                return `M ${a.x} ${a.y} L ${b.x} ${b.y} L ${d.x} ${d.y}`
+            })
+            .join(' ')
+    }
+
+    // The tap area for a space: its cell on the board and up to the top of what stands on it, the
+    // outline round the cell and the cell raised to that height.
     function tapArea(coords: OffsetCoordinates): string {
-        const c = view.center(coords)
         const stack = shownStacks.find((candidate) => sameSpace(candidate.coords, coords))
-        const height = stack ? stackHeight(size, stack.pieces, stack.wall, cap) : 0
+        const height = stack ? stackHeight(view, size, stack, cap) : 0
         const top = view.height(height + 12)
-        const w = CELL / 2
-        const d = (CELL / 2) * view.tilt
-        return `M ${c.x - w} ${c.y + d} H ${c.x + w} V ${c.y - d - top} H ${c.x - w} Z`
+        const h = CELL / 2
+        const cell = [
+            [-h, -h],
+            [h, -h],
+            [h, h],
+            [-h, h]
+        ].map(([dx, dy]) => view.project(view.planAt(coords, dx, dy)))
+        const hull = convexHull([
+            ...cell,
+            ...cell.map((point) => ({ x: point.x, y: point.y - top }))
+        ])
+        return `M ${hull.map((point) => `${point.x} ${point.y}`).join(' L ')} Z`
     }
 
     const clickable = $derived(
@@ -256,6 +375,10 @@
             default:
                 return `drop a piece on ${name}`
         }
+    }
+
+    function isMarked(coords: OffsetCoordinates): boolean {
+        return session.taps.some((tap) => sameSpace(tap.coords, coords))
     }
 
     // The faint piece goes as the real one drops.
@@ -388,15 +511,27 @@
             </g>
         {/if}
 
-        <!-- Choice marks on the board round each space you may tap. -->
-        <g class="marks">
-            {#each session.taps as tap (`${tap.kind}-${spaceKey(size, tap.coords)}`)}
-                <g class="mark mark-{tap.kind}" {@attach animator.mark()}>
-                    <path d={cellOutline(tap.coords, 9)} class="under"></path>
-                    <path d={cellOutline(tap.coords, 9)} class="over"></path>
-                </g>
-            {/each}
-        </g>
+        <!-- Choice marks on the board round each space you may tap, hidden by what stands in front
+             as the board is. -->
+        {#if framed}
+            <g class="marks" class:frame={MARK_STYLE === 'frame'} class:brass={BRASS}>
+                {#each session.taps as tap (`${tap.kind}-${spaceKey(size, tap.coords)}`)}
+                    <g class="mark mark-{tap.kind}" {@attach animator.mark()}>
+                        {#if cornerShape}
+                            {@const c = view.center(tap.coords)}
+                            <g transform="translate({c.x} {c.y}) scale(1 {view.tilt})">
+                                {#each cornerShape as piece, index (index)}
+                                    {@render fitting(piece)}
+                                {/each}
+                            </g>
+                        {:else}
+                            <path d={markPath(tap.coords)} class="under"></path>
+                            <path d={markPath(tap.coords)} class="over"></path>
+                        {/if}
+                    </g>
+                {/each}
+            </g>
+        {/if}
 
         <!-- Each stack's shadow on the board: every stone's own, shifted away from the lamp by
              how high it stands, so a taller stack casts a longer shadow. -->
@@ -420,53 +555,156 @@
             {/each}
         </g>
 
+        <!-- A brass fitting in relief: its shadow on the wood, its edges lit on the far and left
+             sides and shaded on the near and right, its face flat, any line cut into it. -->
+        {#snippet fitting(fill: string, line?: string)}
+            <path d={fill} class="fitting-cast" transform="translate(1.8 2.8)"></path>
+            <path d={fill} class="fitting-shade" transform="translate(0.9 1.3)"></path>
+            <path d={fill} class="fitting-light" transform="translate(-0.9 -1.3)"></path>
+            <path d={fill} class="fitting"></path>
+            {#if line}
+                <path d={line} class="groove-light" transform="translate(0.6 0.9)"></path>
+                <path d={line} class="groove"></path>
+            {/if}
+        {/snippet}
+
         {#snippet stone(piece: PlacedPiece)}
             {@const look = lookFor(piece)}
+            <!-- A squeezed top stone, drawn lower, shows only what stands above its bottom edge
+                 as it stood. -->
+            {@const lowered = view.height(piece.squeeze) / PIECE_SCALE}
             <g transform="scale({PIECE_SCALE})">
                 <!-- Resting on another stone, its shadow darkens the crease between them. -->
                 {#if piece.level > 0}
                     <ellipse
                         cx="1"
-                        cy={view.height(1.2) + 1}
+                        cy={view.height(1.2) + 1 - lowered}
                         rx="37"
                         ry={37 * view.tilt}
                         fill="url(#tak-crease)"
                     ></ellipse>
                 {/if}
-                <use
-                    href="#{lookId(look)}"
-                    x={look.x}
-                    y={look.y}
-                    width={look.width}
-                    height={look.height}
-                ></use>
+                {#if piece.squeeze > 0}
+                    <clipPath id="tak-squeeze-{piece.id}">
+                        <path d={squeezePath(piece, lowered)}></path>
+                    </clipPath>
+                {/if}
+                <!-- On a group: a use's x and y move its own clip. -->
+                <g clip-path={piece.squeeze > 0 ? `url(#tak-squeeze-${piece.id})` : undefined}>
+                    <use
+                        href="#{lookId(look)}"
+                        x={look.x}
+                        y={look.y}
+                        width={look.width}
+                        height={look.height}
+                    ></use>
+                </g>
             </g>
         {/snippet}
 
-        {#each drawn as { piece, faint } (faint ? 'ghost' : piece.id)}
-            <g transform="translate({piece.x} {piece.y})" class="piece" class:ghost={faint}>
-                {#if faint}
-                    {@render stone(piece)}
-                {:else}
-                    <g {@attach animator.piece(piece.id)}>
+        {#each items as item (item.key)}
+            {#if 'dot' in item && item.dot.kind === 'shadow'}
+                {@const shade = item.dot}
+                <ellipse
+                    cx={shade.x}
+                    cy={shade.y}
+                    rx={46}
+                    ry={46 * view.tilt}
+                    fill="url(#tak-crease)"
+                    class="hand-shadow"
+                ></ellipse>
+            {:else if 'dot' in item}
+                {@const dot = item.dot}
+                <g
+                    class="mark mark-dot mark-{dot.kind}"
+                    class:brass={BRASS}
+                    {@attach animator.mark()}
+                >
+                    {#if landingShape}
+                        <g transform="translate({dot.x} {dot.y}) scale(1 {view.tilt})">
+                            {@render fitting(landingShape.fill, landingShape.line)}
+                        </g>
+                    {:else if RING}
+                        <ellipse
+                            cx={dot.x}
+                            cy={dot.y}
+                            rx={DOT}
+                            ry={DOT * view.tilt}
+                            class="ring-under"
+                        ></ellipse>
+                        <ellipse
+                            cx={dot.x}
+                            cy={dot.y}
+                            rx={DOT}
+                            ry={DOT * view.tilt}
+                            class="ring-over"
+                        ></ellipse>
+                    {:else}
+                        <ellipse
+                            cx={dot.x}
+                            cy={dot.y}
+                            rx={DOT + 2}
+                            ry={(DOT + 2) * view.tilt}
+                            class="dot-under"
+                        ></ellipse>
+                        <ellipse
+                            cx={dot.x}
+                            cy={dot.y}
+                            rx={DOT}
+                            ry={DOT * view.tilt}
+                            class="dot-over"
+                        ></ellipse>
+                    {/if}
+                </g>
+            {:else}
+                {@const { piece, faint } = item}
+                <g transform="translate({piece.x} {piece.y})" class="piece" class:ghost={faint}>
+                    {#if faint}
                         {@render stone(piece)}
-                    </g>
-                {/if}
-            </g>
+                    {:else}
+                        <g {@attach animator.piece(piece.id)}>
+                            {@render stone(piece)}
+                        </g>
+                    {/if}
+                </g>
+            {/if}
         {/each}
 
         <g class="targets">
             {#each clickable as coords (spaceKey(size, coords))}
+                {#if isMarked(coords)}
+                    <!-- Its square, labelled, lies over everything below. -->
+                    <path
+                        d={tapArea(coords)}
+                        class="target"
+                        aria-hidden="true"
+                        onclick={() => choose(coords)}
+                    ></path>
+                {:else}
+                    <path
+                        d={tapArea(coords)}
+                        class="target"
+                        role="button"
+                        tabindex="0"
+                        aria-label={describe(coords)}
+                        onclick={() => choose(coords)}
+                        onpointerenter={(event) => onPointerEnter(event, coords)}
+                        onpointerleave={() => onPointerLeave(coords)}
+                        onkeydown={(event) => onKey(event, () => choose(coords))}
+                    ></path>
+                {/if}
+            {/each}
+            <!-- A marked space takes a tap anywhere on its square, even where a stack or the hand
+                 stands over it. -->
+            {#each session.taps as tap (spaceKey(size, tap.coords))}
                 <path
-                    d={tapArea(coords)}
+                    d={cellOutline(tap.coords, 0)}
                     class="target"
                     role="button"
                     tabindex="0"
-                    aria-label={describe(coords)}
-                    onclick={() => choose(coords)}
-                    onpointerenter={(event) => onPointerEnter(event, coords)}
-                    onpointerleave={() => onPointerLeave(coords)}
-                    onkeydown={(event) => onKey(event, () => choose(coords))}
+                    aria-label={describe(tap.coords)}
+                    onclick={() => choose(tap.coords)}
+                    onkeydown={(event) => onKey(event, () => choose(tap.coords))}
                 ></path>
             {/each}
         </g>
@@ -492,6 +730,10 @@
 
     .ghost {
         opacity: 0.5;
+    }
+
+    .hand-shadow {
+        pointer-events: none;
     }
 
     .coordinate-label {
@@ -532,6 +774,73 @@
     .mark path {
         fill: none;
         stroke-linejoin: round;
+        stroke-linecap: round;
+    }
+
+    .mark .dot-under {
+        fill: rgb(0 0 0 / 0.8);
+    }
+
+    .mark .dot-over {
+        fill: var(--mark);
+    }
+
+    .mark .ring-under {
+        fill: none;
+        stroke: rgb(0 0 0 / 0.8);
+        stroke-width: 5;
+    }
+
+    .mark .ring-over {
+        fill: none;
+        stroke: var(--tak-mark);
+        stroke-width: 2.6;
+    }
+
+    .marks,
+    .mark-dot {
+        --mark: var(--tak-mark);
+    }
+
+    .brass {
+        --mark: #ffd060;
+    }
+
+    .mark .fitting-cast {
+        fill: rgb(20 8 0 / 0.45);
+    }
+
+    .mark .fitting-shade {
+        fill: #5a3608;
+    }
+
+    .mark .fitting-light {
+        fill: #fff1bd;
+    }
+
+    .mark .fitting {
+        fill: #e3b24c;
+    }
+
+    .mark .groove-light {
+        fill: none;
+        stroke: #fff1bd;
+        stroke-width: 1;
+    }
+
+    .mark .groove {
+        fill: none;
+        stroke: #5a3608;
+        stroke-width: 1;
+    }
+
+    .brass .under {
+        stroke: rgb(0 0 0 / 0.85);
+        stroke-width: 5.6;
+    }
+
+    .brass .over {
+        stroke-width: 3;
     }
 
     .mark .under {
@@ -540,12 +849,12 @@
     }
 
     .mark .over {
-        stroke: var(--tak-mark);
+        stroke: var(--mark);
         stroke-width: 2.4;
     }
 
-    .mark-first .over,
-    .mark-next .over {
+    .frame .mark-first .over,
+    .frame .mark-next .over {
         stroke-dasharray: 9 6;
     }
 

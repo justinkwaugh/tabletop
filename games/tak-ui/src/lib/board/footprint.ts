@@ -1,0 +1,91 @@
+import type { Point } from '@tabletop/common'
+import { convexHull } from './geometry.js'
+
+// The outline a flat stone stands on, in the units its look was rendered in (a round stone 62
+// across), from the signed distances scripts/looks/pieceLight.mjs renders it with: x right, y
+// away from the viewer, the long side of a shaped stone near.
+export type StoneShape = 'square' | 'trapezoid' | 'd'
+
+function box(x: number, y: number, bx: number, by: number): number {
+    const qx = Math.abs(x) - bx
+    const qy = Math.abs(y) - by
+    return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0)
+}
+
+function trapezoid(x: number, y: number, r1: number, r2: number, he: number): number {
+    const k2x = r2 - r1
+    const k2y = 2 * he
+    const px = Math.abs(x)
+    const cax = px - Math.min(px, y < 0 ? r1 : r2)
+    const cay = Math.abs(y) - he
+    const t = Math.min(Math.max(((r2 - px) * k2x + (he - y) * k2y) / (k2x ** 2 + k2y ** 2), 0), 1)
+    const cbx = px - r2 + k2x * t
+    const cby = y - he + k2y * t
+    const sign = cbx < 0 && cay < 0 ? -1 : 1
+    return sign * Math.sqrt(Math.min(cax ** 2 + cay ** 2, cbx ** 2 + cby ** 2))
+}
+
+function cutDisk(x: number, y: number, r: number, h: number): number {
+    const w = Math.sqrt(r * r - h * h)
+    const px = Math.abs(x)
+    const s = Math.max((h - r) * px * px + w * w * (h + r - 2 * y), h * px - w * y)
+    if (s < 0) return Math.hypot(px, y) - r
+    if (px < w) return h - y
+    return Math.hypot(px - w, y - h)
+}
+
+const PLANS: Record<StoneShape, (x: number, y: number) => number> = {
+    square: (x, y) => box(x, y, 25, 25) - 4,
+    trapezoid: (x, y) => trapezoid(x, y, 29.5, 18.5, 21.5) - 3.5,
+    d: (x, y) => {
+        const r = 31
+        const cut = 0.6 * r
+        const centre = -(r + cut) / 2 + cut
+        return cutDisk(x, y - centre, r - 3, -(cut - 3)) - 3
+    }
+}
+
+const OUTLINES = new Map<StoneShape, Point[]>()
+
+// Points round the outline, by bisection along rays from the centre.
+function outline(shape: StoneShape): Point[] {
+    let points = OUTLINES.get(shape)
+    if (points === undefined) {
+        const plan = PLANS[shape]
+        points = Array.from({ length: 72 }, (_, index) => {
+            const angle = (index * Math.PI * 2) / 72
+            const dx = Math.cos(angle)
+            const dy = Math.sin(angle)
+            let inside = 0
+            let outside = 60
+            for (let step = 0; step < 24; step++) {
+                const r = (inside + outside) / 2
+                if (plan(r * dx, r * dy) < 0) inside = r
+                else outside = r
+            }
+            return { x: inside * dx, y: inside * dy }
+        })
+        OUTLINES.set(shape, points)
+    }
+    return points
+}
+
+// What shows of a stone drawn `lowered` (on screen, in look units) below where it stands, cut
+// level with its own bottom edge as it stood: the stone turned `rotation` (anticlockwise seen from
+// above) and seen at `tilt`. Everything above that edge, as one path.
+export function squeezeClip(
+    shape: StoneShape,
+    rotation: number,
+    tilt: number,
+    lowered: number
+): string {
+    const c = Math.cos(rotation)
+    const s = Math.sin(rotation)
+    const edge = outline(shape).map(({ x, y }) => ({
+        x: x * c - y * s,
+        y: -(x * s + y * c) * tilt - lowered
+    }))
+    const above = edge.map(({ x, y }) => ({ x, y: y - 400 }))
+    const hull = convexHull([...edge, ...above])
+    return `M ${hull.map(({ x, y }) => `${x.toFixed(2)} ${y.toFixed(2)}`).join(' L ')} Z`
+}

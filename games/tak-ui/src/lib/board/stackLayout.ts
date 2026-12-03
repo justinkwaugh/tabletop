@@ -10,21 +10,38 @@ import {
 import type { Stance } from './looks.js'
 
 // How far the lifted hand hovers over the stack below it.
-export const HAND_HOVER = 22
+export const HAND_HOVER = 45
+
+export type Stones = { pieces: readonly number[]; wall: boolean; spread?: number }
+
+// How far each stone sits above the one below it. With a cap, a stack taller than the cap is drawn
+// as tall as the cap, its stones closer; a stack or hand a move lifts from such a stack keeps the
+// spacing it had (`spread`).
+export function stoneStep(stones: Stones, cap?: number): number {
+    const count = Math.max(stones.pieces.length, stones.spread ?? 0)
+    if (cap === undefined || count <= cap) return STACK_STEP
+    return (STACK_STEP * (cap - 1)) / (count - 1)
+}
+
+// How much thinner the top stone of a stack is drawn: with its stones closer than a stone is
+// thick, a flat stone on top shows as thin a band as each stone under it. Seen straight down a
+// stone shows no side, so none.
+export function topSqueeze(view: BoardView, size: BoardSize, stones: Stones, cap?: number): number {
+    const top = stones.pieces.at(-1)
+    if (top === undefined || view.tilt === 1 || stones.wall || isCapstone(size, top)) return 0
+    return Math.max(0, STONE_THICKNESS - stoneStep(stones, cap))
+}
 
 // How tall a stack stands: its stones, and on top a flat stone, a wall or a capstone.
-// With a cap, a taller stack is drawn as tall as the cap.
-export function stackHeight(
-    size: BoardSize,
-    pieces: readonly number[],
-    wall: boolean,
-    cap?: number
-): number {
-    const top = pieces.at(-1)
+export function stackHeight(view: BoardView, size: BoardSize, stack: Stones, cap?: number): number {
+    const top = stack.pieces.at(-1)
     if (top === undefined) return 0
-    const topHeight = isCapstone(size, top) ? CAPSTONE_HEIGHT : wall ? WALL_HEIGHT : STONE_THICKNESS
-    const below = cap === undefined ? pieces.length - 1 : Math.min(pieces.length, cap) - 1
-    return below * STACK_STEP + topHeight
+    const topHeight = isCapstone(size, top)
+        ? CAPSTONE_HEIGHT
+        : stack.wall
+          ? WALL_HEIGHT
+          : STONE_THICKNESS - topSqueeze(view, size, stack, cap)
+    return (stack.pieces.length - 1) * stoneStep(stack, cap) + topHeight
 }
 
 const STANCE_HEIGHT: Record<Stance, number> = {

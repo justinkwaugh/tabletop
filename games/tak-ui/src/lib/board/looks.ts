@@ -1,6 +1,7 @@
 import { Color } from '@tabletop/common'
 import { pieceColor, PieceKind, pieceKind, type BoardSize } from '@tabletop/tak'
 import { LOOK_SCALE, LOOK_SHEETS, type LookSheet } from './lookSheets.js'
+import type { StoneShape } from './footprint.js'
 import { SHADOW_ROWS, SHADOW_SCALE, SHADOW_SHEETS, type ShadowSheet } from './shadowSheets.js'
 
 export type Stance = 'flat' | 'wall' | 'capstone'
@@ -39,17 +40,31 @@ export function stanceOf(size: BoardSize, id: number, wall: boolean): Stance {
     return wall ? 'wall' : 'flat'
 }
 
-export function lookOf(
-    size: BoardSize,
-    id: number,
-    stance: Stance,
-    options: { flat: boolean; square: boolean; turns: number }
-): Look {
-    const color = pieceColor(size, id) === Color.White ? 'white' : 'black'
+// How the board is drawn, as far as the pieces' looks go.
+export type ViewOptions = { flat: boolean; square: boolean; turns: number; diagonal?: boolean }
+
+export type PieceColorName = 'white' | 'black'
+
+// The sheet a piece's look comes from. Corner on, a flat stone is turned a further eighth. A wall
+// stands along a side of its square instead of across it, facing the viewer as in the square
+// view, so it keeps its looks; a capstone, turned on a lathe, looks the same either way.
+export function lookSheetName(color: PieceColorName, stance: Stance, options: ViewOptions): string {
     const view = options.flat ? 'flat' : 'tilted'
     const set = options.square ? 'square' : 'shaped'
-    const sheetName =
-        stance === 'capstone' ? `${view}-capstone-${color}` : `${view}-${set}-${color}-${stance}`
+    if (stance === 'capstone') return `${view}-capstone-${color}`
+    const turnedView = options.diagonal && !options.flat && stance === 'flat' ? 'tilted45' : view
+    return `${turnedView}-${set}-${color}-${stance}`
+}
+
+// The sheet a piece's shadow comes from, by the same rule.
+export function shadowSheetName(stance: Stance, options: ViewOptions): string {
+    if (options.flat) return 'flat'
+    return options.diagonal && stance === 'flat' ? 'tilted45' : 'tilted'
+}
+
+export function lookOf(size: BoardSize, id: number, stance: Stance, options: ViewOptions): Look {
+    const color = pieceColor(size, id) === Color.White ? 'white' : 'black'
+    const sheetName = lookSheetName(color, stance, options)
     const sheet = LOOK_SHEETS[sheetName]
     if (sheet === undefined) throw Error(`No look sheet ${sheetName}`)
     const column = (pieceQuarter(id) + options.turns) % sheet.angles
@@ -64,6 +79,18 @@ export function lookOf(
         width: sheet.cell.width / LOOK_SCALE,
         height: sheet.cell.height / LOOK_SCALE
     }
+}
+
+// A flat stone's outline, and how far its look was turned when rendered, anticlockwise seen from
+// above (scripts/looks/catalogue.mjs): its column's quarter, and the eighth corner on.
+export function stoneShape(size: BoardSize, id: number, options: ViewOptions): StoneShape {
+    if (options.square) return 'square'
+    return pieceColor(size, id) === Color.White ? 'trapezoid' : 'd'
+}
+
+export function stoneTurn(id: number, options: ViewOptions): number {
+    const quarter = (pieceQuarter(id) + options.turns) % 4
+    return (quarter * Math.PI) / 2 + (options.diagonal && !options.flat ? Math.PI / 4 : 0)
 }
 
 export function lookId(look: Look): string {
@@ -88,9 +115,9 @@ export function shadowOf(
     size: BoardSize,
     id: number,
     stance: Stance,
-    options: { flat: boolean; square: boolean; turns: number }
+    options: ViewOptions
 ): Shadow {
-    const sheetName = options.flat ? 'flat' : 'tilted'
+    const sheetName = shadowSheetName(stance, options)
     const sheet = SHADOW_SHEETS[sheetName]
     if (sheet === undefined) throw Error(`No shadow sheet ${sheetName}`)
     const white = pieceColor(size, id) === Color.White

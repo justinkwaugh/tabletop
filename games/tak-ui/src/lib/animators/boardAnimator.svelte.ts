@@ -188,10 +188,23 @@ export class BoardAnimator implements MoveInterrupter {
             const was = before.get(piece.id)
             return was !== undefined && sameSpace(was, piece) && was.stance !== piece.stance
         })
+        // A stack lifted from with the stack limit on kept its stones' spacing while the move was
+        // chosen; the stones left on it settle to their own.
+        const settling = after.filter((piece) => {
+            const was = before.get(piece.id)
+            return (
+                was !== undefined &&
+                sameSpace(was, piece) &&
+                was.stance === piece.stance &&
+                was.level === piece.level &&
+                was.y !== piece.y
+            )
+        })
         const arriving = after.filter((piece) => {
             const was = before.get(piece.id)
             return (
                 !turning.includes(piece) &&
+                !settling.includes(piece) &&
                 (was === undefined || was.x !== piece.x || was.y !== piece.y)
             )
         })
@@ -215,10 +228,8 @@ export class BoardAnimator implements MoveInterrupter {
 
         // The hand of a move clears the tallest stack on its way.
         const clear =
-            Math.max(
-                0,
-                ...target.stacks.map((stack) => stackHeight(size, stack.pieces, stack.wall, cap))
-            ) + MOVE.clearance
+            Math.max(0, ...target.stacks.map((stack) => stackHeight(view, size, stack, cap))) +
+            MOVE.clearance
         const placed = isPlacePiece(action)
         this.falls.clear()
         const landings = new Map<number, number>()
@@ -276,6 +287,20 @@ export class BoardAnimator implements MoveInterrupter {
                 timeline.call(() => this.letStand(piece.id), undefined, at)
             }
             this.stances = stances
+        }
+        for (const piece of settling) {
+            const was = before.get(piece.id)
+            if (was === undefined) continue
+            const node = this.nodeOf(piece.id)
+            touched.push(node)
+            const pose = poseOf(node)
+            this.tweened.add(pose)
+            timeline.fromTo(
+                pose,
+                { y: was.y - piece.y },
+                { y: 0, duration: QUICK, ease: 'sine.inOut', immediateRender: true },
+                0
+            )
         }
         for (const piece of going) {
             const node = this.nodeOf(piece.id)

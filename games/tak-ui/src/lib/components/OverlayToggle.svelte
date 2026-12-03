@@ -1,18 +1,23 @@
 <script lang="ts">
     import type { Snippet } from 'svelte'
 
-    // A text glyph, or an icon drawn by the caller.
+    // A text glyph, or an icon drawn by the caller. Without `pressed` it is a plain button that
+    // acts each time it is pressed.
     let {
         glyph,
         label,
         pressed,
         onToggle,
+        onPrepare,
         children
     }: {
         glyph?: string
         label: string
-        pressed: boolean
+        pressed?: boolean
         onToggle: () => void
+        // Called as the button is pressed down, ahead of the click: to start loading what the
+        // change will draw.
+        onPrepare?: () => void
         children?: Snippet
     } = $props()
 </script>
@@ -21,9 +26,14 @@
     type="button"
     class="toggle"
     aria-pressed={pressed}
-    title={pressed ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+    title={pressed === undefined
+        ? label
+        : pressed
+          ? `Hide ${label.toLowerCase()}`
+          : `Show ${label.toLowerCase()}`}
     aria-label={label}
     onclick={onToggle}
+    onpointerdown={onPrepare}
 >
     <span class="glyph"
         >{#if children}{@render children()}{:else}{glyph}{/if}</span

@@ -8,6 +8,10 @@ import tiltedSquareWhiteFlat from '$lib/images/looks/tilted-square-white-flat.we
 import tiltedSquareWhiteWall from '$lib/images/looks/tilted-square-white-wall.webp'
 import tiltedSquareBlackFlat from '$lib/images/looks/tilted-square-black-flat.webp'
 import tiltedSquareBlackWall from '$lib/images/looks/tilted-square-black-wall.webp'
+import tilted45ShapedWhiteFlat from '$lib/images/looks/tilted45-shaped-white-flat.webp'
+import tilted45ShapedBlackFlat from '$lib/images/looks/tilted45-shaped-black-flat.webp'
+import tilted45SquareWhiteFlat from '$lib/images/looks/tilted45-square-white-flat.webp'
+import tilted45SquareBlackFlat from '$lib/images/looks/tilted45-square-black-flat.webp'
 import tiltedCapstoneWhite from '$lib/images/looks/tilted-capstone-white.webp'
 import tiltedCapstoneBlack from '$lib/images/looks/tilted-capstone-black.webp'
 import flatShapedWhiteFlat from '$lib/images/looks/flat-shaped-white-flat.webp'
@@ -106,6 +110,42 @@ export const LOOK_SHEETS: Record<string, LookSheet> = {
         anchor: { x: 152.0, y: 269.45 },
         angles: 2,
         grains: 3
+    },
+    'tilted45-shaped-white-flat': {
+        url: tilted45ShapedWhiteFlat,
+        width: 1216,
+        height: 1692,
+        cell: { width: 304, height: 282 },
+        anchor: { x: 152.0, y: 165.21 },
+        angles: 4,
+        grains: 6
+    },
+    'tilted45-shaped-black-flat': {
+        url: tilted45ShapedBlackFlat,
+        width: 1216,
+        height: 1692,
+        cell: { width: 304, height: 282 },
+        anchor: { x: 152.0, y: 165.21 },
+        angles: 4,
+        grains: 6
+    },
+    'tilted45-square-white-flat': {
+        url: tilted45SquareWhiteFlat,
+        width: 1216,
+        height: 1692,
+        cell: { width: 304, height: 282 },
+        anchor: { x: 152.0, y: 165.21 },
+        angles: 4,
+        grains: 6
+    },
+    'tilted45-square-black-flat': {
+        url: tilted45SquareBlackFlat,
+        width: 1216,
+        height: 1692,
+        cell: { width: 304, height: 282 },
+        anchor: { x: 152.0, y: 165.21 },
+        angles: 4,
+        grains: 6
     },
     'tilted-capstone-white': {
         url: tiltedCapstoneWhite,

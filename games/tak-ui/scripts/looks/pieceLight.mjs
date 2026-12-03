@@ -391,6 +391,38 @@ export function woodColor(wood, seed, x, y, z, turned) {
 // ---------- rendering ----------
 const LIGHT = normalize([-0.5, -0.38, 0.78])
 
+// How dark a stone's side grows toward the face it rests on (the light it gets there, 1 none
+// lost), and over what height: a stone on another shows a dark seam between them.
+export const SEAM = { contact: 1, height: 3, rim: 0.55, rimWidth: 1.5 }
+
+// Darkens a look along its outline, `rimWidth` board units in, to `rim` of its light at the very
+// edge: where a piece stands in front of another of the same wood, its outline still shows.
+function darkenRim(rgba, width, height, scale) {
+    const reach = SEAM.rimWidth * scale
+    const r = Math.ceil(reach)
+    const solid = (x, y) =>
+        x >= 0 && y >= 0 && x < width && y < height && rgba[(y * width + x) * 4 + 3] >= 128
+    const factors = new Float32Array(width * height).fill(1)
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            if (rgba[(y * width + x) * 4 + 3] === 0) continue
+            let nearest = reach
+            for (let dy = -r; dy <= r; dy++) {
+                for (let dx = -r; dx <= r; dx++) {
+                    if (solid(x + dx, y + dy)) continue
+                    nearest = Math.min(nearest, Math.hypot(dx, dy))
+                }
+            }
+            const t = Math.min(1, nearest / reach)
+            factors[y * width + x] = SEAM.rim + (1 - SEAM.rim) * t * t
+        }
+    }
+    for (let index = 0; index < factors.length; index++) {
+        const o = index * 4
+        for (let c = 0; c < 3; c++) rgba[o + c] = Math.round(rgba[o + c] * factors[index])
+    }
+}
+
 function normalize(v) {
     const l = Math.hypot(v[0], v[1], v[2])
     return [v[0] / l, v[1] / l, v[2] / l]
@@ -470,7 +502,12 @@ export function renderPiece(spec, { tilt, scale, rotation = 0, seed = 1, supersa
                     const h = normalize([LIGHT[0] - dir[0], LIGHT[1] - dir[1], LIGHT[2] - dir[2]])
                     const spec_ =
                         Math.pow(Math.max(0, n[0] * h[0] + n[1] * h[1] + n[2] * h[2]), 40) * 0.05
-                    const light = 0.26 * sky + 0.12 + 0.78 * diffuse
+                    let light = 0.26 * sky + 0.12 + 0.78 * diffuse
+                    if (!turned && SEAM.contact < 1) {
+                        // Height above the face it rests on.
+                        const t = Math.min(1, Math.max(0, q[2] / SEAM.height))
+                        light *= SEAM.contact + (1 - SEAM.contact) * t * t * (3 - 2 * t)
+                    }
                     r += base[0] * light + spec_
                     g += base[1] * light + spec_
                     b += base[2] * light + spec_
@@ -486,6 +523,7 @@ export function renderPiece(spec, { tilt, scale, rotation = 0, seed = 1, supersa
             rgba[o + 3] = Math.round((a / count) * 255)
         }
     }
+    if (SEAM.rim < 1) darkenRim(rgba, width, height, scale)
     return { width, height, anchorX: -minU * scale, anchorY: maxV * scale, rgba }
 }
 

@@ -5,14 +5,20 @@ import boardTilted5Level from '$lib/images/boards/tilted-5-level.webp'
 import boardTilted5Vertical from '$lib/images/boards/tilted-5-vertical.webp'
 import boardFlat5Level from '$lib/images/boards/flat-5-level.webp'
 import boardFlat5Vertical from '$lib/images/boards/flat-5-vertical.webp'
+import boardTilted455Level from '$lib/images/boards/tilted45-5-level.webp'
+import boardTilted455Vertical from '$lib/images/boards/tilted45-5-vertical.webp'
 import boardTilted6Level from '$lib/images/boards/tilted-6-level.webp'
 import boardTilted6Vertical from '$lib/images/boards/tilted-6-vertical.webp'
 import boardFlat6Level from '$lib/images/boards/flat-6-level.webp'
 import boardFlat6Vertical from '$lib/images/boards/flat-6-vertical.webp'
+import boardTilted456Level from '$lib/images/boards/tilted45-6-level.webp'
+import boardTilted456Vertical from '$lib/images/boards/tilted45-6-vertical.webp'
 import boardTilted7Level from '$lib/images/boards/tilted-7-level.webp'
 import boardTilted7Vertical from '$lib/images/boards/tilted-7-vertical.webp'
 import boardFlat7Level from '$lib/images/boards/flat-7-level.webp'
 import boardFlat7Vertical from '$lib/images/boards/flat-7-vertical.webp'
+import boardTilted457Level from '$lib/images/boards/tilted45-7-level.webp'
+import boardTilted457Vertical from '$lib/images/boards/tilted45-7-vertical.webp'
 
 export type BoardImage = { url: string; x: number; y: number; width: number; height: number }
 
@@ -39,6 +45,20 @@ export const BOARD_IMAGES: Record<string, BoardImage> = {
         width: 650.0,
         height: 648.0
     },
+    'tilted45-5-level': {
+        url: boardTilted455Level,
+        x: -436.122,
+        y: -322.394,
+        width: 890.244,
+        height: 666.683
+    },
+    'tilted45-5-vertical': {
+        url: boardTilted455Vertical,
+        x: -436.122,
+        y: -322.394,
+        width: 890.244,
+        height: 666.683
+    },
     'tilted-6-level': {
         url: boardTilted6Level,
         x: -366.0,
@@ -61,6 +81,20 @@ export const BOARD_IMAGES: Record<string, BoardImage> = {
         width: 750.0,
         height: 748.0
     },
+    'tilted45-6-level': {
+        url: boardTilted456Level,
+        x: -506.833,
+        y: -375.427,
+        width: 1031.665,
+        height: 772.749
+    },
+    'tilted45-6-vertical': {
+        url: boardTilted456Vertical,
+        x: -506.833,
+        y: -375.427,
+        width: 1031.665,
+        height: 772.749
+    },
     'tilted-7-level': {
         url: boardTilted7Level,
         x: -416.0,
@@ -82,5 +116,19 @@ export const BOARD_IMAGES: Record<string, BoardImage> = {
         y: -432.0,
         width: 850.0,
         height: 848.0
+    },
+    'tilted45-7-level': {
+        url: boardTilted457Level,
+        x: -577.543,
+        y: -428.46,
+        width: 1173.087,
+        height: 878.815
+    },
+    'tilted45-7-vertical': {
+        url: boardTilted457Vertical,
+        x: -577.543,
+        y: -428.46,
+        width: 1173.087,
+        height: 878.815
     }
 }

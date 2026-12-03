@@ -64,36 +64,48 @@ export type Label = { key: string; text: string; at: Point }
 
 // Where everything on the board is drawn, in board units. The board is seen from the near side of
 // the table (`tilt` < 1) or straight down, turned a number of quarter turns anticlockwise seen
-// from above. Every position on screen goes through here.
+// from above, and seen from the near side it may be turned a further eighth (`diagonal`), corner
+// on. Every position on screen goes through here.
 export class BoardView {
     readonly rise: number
     readonly half: number
     readonly gridHalf: number
     readonly labels: Label[]
     readonly frame: Frame
+    // How far the board is turned on the table, anticlockwise seen from above, in radians.
+    readonly angle: number
+    // How far the turned board reaches across and up the table, for each unit of its half width.
+    private readonly reach: number
 
     constructor(
         readonly size: number,
         readonly tilt: number,
         readonly turns: number,
+        readonly diagonal: boolean,
         labelled: boolean
     ) {
         this.rise = tilt < 1 ? Math.sqrt(1 - tilt ** 2) : FLAT_RISE
         this.gridHalf = (size * CELL) / 2
         this.half = this.gridHalf + BOARD_MARGIN
-        this.labels = labelled ? this.makeLabels() : []
+        this.angle = (turns * Math.PI) / 2 + (diagonal ? Math.PI / 4 : 0)
+        this.reach = diagonal ? Math.SQRT2 : 1
+        this.labels = labelled ? (diagonal ? this.makeDiagonalLabels() : this.makeLabels()) : []
 
-        const near = this.half * tilt + BOARD_THICKNESS * this.rise
-        const farRow = -(this.gridHalf - CELL / 2) * tilt
+        const half = this.half * this.reach
+        const near = half * tilt + BOARD_THICKNESS * this.rise
+        const farRow = -(this.gridHalf - CELL / 2) * this.reach * tilt
         const tallest =
             farRow -
             this.height(FRAMED_STONES * STACK_STEP + CAPSTONE_HEIGHT) -
             TOP_REACH.capstone * tilt -
             FRAME_MARGIN
-        const top = Math.min(-this.half * tilt - FRAME_MARGIN, tallest)
-        const labelRoom = labelled ? LABEL_GAP + LABEL_HALF.x : 0
-        const left = -this.half - labelRoom - FRAME_MARGIN
-        const right = this.half + SHADOW_ROOM
+        const top = Math.min(-half * tilt - FRAME_MARGIN, tallest)
+        // Corner on, the labels run down both near edges, out past the corners on either side.
+        const labelRoom = labelled
+            ? (diagonal ? LABEL_GAP * Math.SQRT1_2 : LABEL_GAP) + LABEL_HALF.x
+            : 0
+        const left = -half - labelRoom - FRAME_MARGIN
+        const right = half + Math.max(SHADOW_ROOM, diagonal ? labelRoom : 0)
         const bottom = near + (labelled ? LABEL_GAP + LABEL_HALF.y : 0) + FRAME_MARGIN
         this.frame = {
             x: left,
@@ -104,14 +116,30 @@ export class BoardView {
     }
 
     get turned(): boolean {
-        return this.turns % 4 !== 0
+        return this.turns % 4 !== 0 || this.diagonal
     }
 
     // A space's centre on the board's plane, x right and y away from the viewer, after the turn.
     plan(coords: OffsetCoordinates): Point {
-        const x = (coords.col - (this.size - 1) / 2) * CELL
-        const y = (coords.row - (this.size - 1) / 2) * CELL
-        return rotate({ x, y }, this.turns)
+        return this.planAt(coords, 0, 0)
+    }
+
+    // A point `dx` along the space's row and `dy` up its column from its centre, on the board's
+    // plane after the turn.
+    planAt(coords: OffsetCoordinates, dx: number, dy: number): Point {
+        const x = (coords.col - (this.size - 1) / 2) * CELL + dx
+        const y = (coords.row - (this.size - 1) / 2) * CELL + dy
+        return this.turn({ x, y })
+    }
+
+    // A point given on the board as it lies square to the table, after the turn.
+    turn(point: Point): Point {
+        const quartered = rotate(point, this.turns)
+        if (!this.diagonal) return quartered
+        return {
+            x: (quartered.x - quartered.y) * Math.SQRT1_2,
+            y: (quartered.x + quartered.y) * Math.SQRT1_2
+        }
     }
 
     // A point on the board's plane, on screen.
@@ -162,6 +190,31 @@ export class BoardView {
         return [...bottom, ...left]
     }
 
+    // Corner on, each line is named past its near end, along the line, beyond the board's edge.
+    private makeDiagonalLabels(): Label[] {
+        const offsets = Array.from(
+            { length: this.size },
+            (_, index) => (index - (this.size - 1) / 2) * CELL
+        )
+        const out = this.half + LABEL_GAP
+        const at = (point: Point) => {
+            const shown = this.project(this.turn(point))
+            return { x: shown.x, y: shown.y + BOARD_THICKNESS * this.rise }
+        }
+        const nearer = (a: Point, b: Point) => (this.turn(a).y < this.turn(b).y ? a : b)
+        const columns = offsets.map((x, index) => ({
+            key: `c${index}`,
+            text: spaceName({ col: index, row: 0 })[0],
+            at: at(nearer({ x, y: -out }, { x, y: out }))
+        }))
+        const rows = offsets.map((y, index) => ({
+            key: `r${index}`,
+            text: spaceName({ col: 0, row: index }).slice(1),
+            at: at(nearer({ x: -out, y }, { x: out, y }))
+        }))
+        return [...columns, ...rows]
+    }
+
     // How far the frame must rise to keep in view `tops`, the highest point on screen of each piece
     // drawn or in flight.
     raiseFor(tops: Iterable<number>): number {
@@ -198,12 +251,42 @@ function rotate(point: Point, turns: number): Point {
 
 const VIEWS = new Map<string, BoardView>()
 
-export function viewFor(size: number, flat: boolean, turns: number, labelled: boolean): BoardView {
-    const key = `${size}-${flat}-${turns}-${labelled}`
+// Seen straight down, the board always lies square: `diagonal` turns only the view from the side.
+export function viewFor(
+    size: number,
+    flat: boolean,
+    turns: number,
+    diagonal: boolean,
+    labelled: boolean
+): BoardView {
+    const corner = diagonal && !flat
+    const key = `${size}-${flat}-${turns}-${corner}-${labelled}`
     let view = VIEWS.get(key)
     if (view === undefined) {
-        view = new BoardView(size, flat ? 1 : TILT, turns, labelled)
+        view = new BoardView(size, flat ? 1 : TILT, turns, corner, labelled)
         VIEWS.set(key, view)
     }
     return view
+}
+
+// The convex hull of a handful of points on screen, in order round it.
+export function convexHull(points: readonly Point[]): Point[] {
+    const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y)
+    const cross = (o: Point, a: Point, b: Point) =>
+        (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+    const half = (from: Point[]) => {
+        const chain: Point[] = []
+        for (const point of from) {
+            while (
+                chain.length >= 2 &&
+                cross(chain[chain.length - 2], chain[chain.length - 1], point) <= 0
+            ) {
+                chain.pop()
+            }
+            chain.push(point)
+        }
+        chain.pop()
+        return chain
+    }
+    return [...half(sorted), ...half(sorted.reverse())]
 }

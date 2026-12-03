@@ -3,6 +3,7 @@
 // SHADOW_SCALE pixels per board unit.
 import tiltedShadows from '$lib/images/shadows/tilted.webp'
 import flatShadows from '$lib/images/shadows/flat.webp'
+import tilted45Shadows from '$lib/images/shadows/tilted45.webp'
 
 export const SHADOW_SCALE = 2
 
@@ -39,5 +40,12 @@ export const SHADOW_SHEETS: Record<string, ShadowSheet> = {
         height: 1764,
         cell: { width: 272, height: 252 },
         anchor: { x: 88.0, y: 164.0 }
+    },
+    tilted45: {
+        url: tilted45Shadows,
+        width: 1088,
+        height: 1323,
+        cell: { width: 272, height: 189 },
+        anchor: { x: 88.0, y: 123.0 }
     }
 }

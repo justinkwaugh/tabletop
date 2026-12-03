@@ -126,17 +126,17 @@ function outside(x, y, half) {
 // How dark the table is at (x, y) round a board of half-width `half` standing `thickness` tall:
 // the lamp's shadow, cast away from it and softening with the height of the edge that casts it,
 // over a contact shadow close round the base.
-function tableShadow(x, y, half, thickness) {
+function tableShadow(x, y, half, thickness, rot = (x, y) => [x, y]) {
     const sx = (-LIGHT[0] / LIGHT[2]) * thickness
     const sy = (-LIGHT[1] / LIGHT[2]) * thickness
     let cast = 0
     for (let i = 0; i <= 24; i++) {
         const t = i / 24
-        const d = outside(x - t * sx, y - t * sy, half)
+        const d = outside(...rot(x - t * sx, y - t * sy), half)
         const soft = 1.5 + 14 * t
         cast = Math.max(cast, 1 - smoothstep(-soft / 2, soft / 2, d))
     }
-    const base = outside(x, y, half)
+    const base = outside(...rot(x, y), half)
     const contact = 1 - (1 - 0.55 * Math.exp(-base / 3.5)) * (1 - 0.2 * Math.exp(-base / 9))
     return 1 - (1 - 0.34 * cast) * (1 - contact)
 }
@@ -150,24 +150,32 @@ function smoothstep(a, b, x) {
 // board turned a quarter). Returns the image and where the board's centre lies in it.
 export function renderBoard(
     size,
-    { tilt, scale, vertical = false, seed = 3, supersample = 2, rows }
+    { tilt, scale, vertical = false, seed = 3, supersample = 2, rows, angle = 0 }
 ) {
     const { cell, margin, thickness, edge, bevel, ease } = BOARD
     const half = (size * cell) / 2 + margin
+    // The board turned `angle` on the table (radians, counter-clockwise from above): a point on
+    // the table into the board's own frame.
+    const ca = Math.cos(angle)
+    const sa = Math.sin(angle)
+    const rot = (x, y) => [x * ca + y * sa, -x * sa + y * ca]
+    const reach = half * (Math.abs(ca) + Math.abs(sa))
     const cosT = Math.sqrt(1 - tilt * tilt)
     const room = BOARD.shadowRoom
-    const minU = -half - room.left
-    const maxU = half + room.right
-    const minV = -(half + room.near) * tilt - thickness * cosT
-    const maxV = Math.max(half * tilt, (half + room.far) * tilt - thickness * cosT) + 2
+    const minU = -reach - room.left
+    const maxU = reach + room.right
+    const minV = -(reach + room.near) * tilt - thickness * cosT
+    const maxV = Math.max(reach * tilt, (reach + room.far) * tilt - thickness * cosT) + 2
     const width = Math.ceil((maxU - minU) * scale)
     const height = Math.ceil((maxV - minV) * scale)
     const [rowStart, rowEnd] = rows ?? [0, height]
     const rgba = new Uint8ClampedArray(width * (rowEnd - rowStart) * 4)
+    const surf = (n, x, y) => surface(n, ...rot(x, y))
     const dir = [0, cosT, -tilt]
     const halfT = thickness / 2
     // The slab, its top edges bevelled, each crease eased.
-    const box = (x, y, z) => {
+    const box = (wx, wy, z) => {
+        const [x, y] = rot(wx, wy)
         const slab = sdRoundBox(x, y, z + halfT, half, half, halfT, edge)
         const bevelX = (Math.abs(x) + z - (half - bevel)) / Math.SQRT2
         const bevelY = (Math.abs(y) + z - (half - bevel)) / Math.SQRT2
@@ -181,7 +189,8 @@ export function renderBoard(
             box(p[0], p[1], p[2] + e) - box(p[0], p[1], p[2] - e)
         ])
     }
-    const grain = (x, y, z, wood) => {
+    const grain = (wx, wy, z, wood) => {
+        const [x, y] = rot(wx, wy)
         const along = vertical ? y : x
         const across = vertical ? x : y
         const base = cherry(along, across, z, seed)
@@ -235,7 +244,7 @@ export function renderBoard(
                         // Faded out before the image's edge, so the edge never shows.
                         const inside = Math.min(u - minU, maxU - u, v - minV, maxV - v)
                         const a =
-                            tableShadow(u, v * tilt + cosT * along, half, thickness) *
+                            tableShadow(u, v * tilt + cosT * along, half, thickness, rot) *
                             smoothstep(0, 12, inside)
                         sum = sum.map((c, i) => c + SHADOW_LIN[i] * a)
                         cover += a
@@ -246,7 +255,7 @@ export function renderBoard(
                     if (n[2] > 0.999 && p[2] > -0.01) {
                         // The flat top: follow the ray down into any cut.
                         let q = p
-                        let s = surface(size, q[0], q[1])
+                        let s = surf(size, q[0], q[1])
                         if (s.h < 0) {
                             const step = 0.04
                             for (let i = 0; i < 80; i++) {
@@ -255,15 +264,15 @@ export function renderBoard(
                                     q[1] + dir[1] * step,
                                     q[2] + dir[2] * step
                                 ]
-                                const ns = surface(size, next[0], next[1])
+                                const ns = surf(size, next[0], next[1])
                                 q = next
                                 s = ns
                                 if (q[2] <= ns.h) break
                             }
                         }
                         const e = 0.06
-                        const hx = surface(size, q[0] + e, q[1]).h - surface(size, q[0] - e, q[1]).h
-                        const hy = surface(size, q[0], q[1] + e).h - surface(size, q[0], q[1] - e).h
+                        const hx = surf(size, q[0] + e, q[1]).h - surf(size, q[0] - e, q[1]).h
+                        const hy = surf(size, q[0], q[1] + e).h - surf(size, q[0], q[1] - e).h
                         const cn = normalize([-hx / (2 * e), -hy / (2 * e), 1])
                         const base = grain(q[0], q[1], q[2], s.inlay ? 'stain' : 'cherry')
                         const stained = base.map((c) => c * (1 - 0.5 * s.stain))

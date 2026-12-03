@@ -3,7 +3,7 @@ import { FRAMED_STONES, STACK_STEP, labelFontSize, viewFor } from './geometry.js
 import { pieceTop } from './stackLayout.js'
 
 describe('the board frame', () => {
-    const view = viewFor(6, false, 0, true)
+    const view = viewFor(6, false, 0, false, true)
     const farRow = view.center({ col: 2, row: 5 }).y
     const top = (stones: number, stance: 'flat' | 'capstone') =>
         pieceTop(view, farRow, (stones - 1) * STACK_STEP, stance)
@@ -31,5 +31,35 @@ describe('coordinate labels', () => {
         expect(labelFontSize(1)).toBe(16)
         expect(labelFontSize(0.5)).toBe(22)
         expect(labelFontSize(0.1)).toBe(30)
+    })
+})
+
+describe('the board seen corner on', () => {
+    const square = viewFor(6, false, 0, false, true)
+    const corner = viewFor(6, false, 0, true, true)
+
+    it('turns the board an eighth, so a space and the one behind it are no longer in line', () => {
+        const a1 = corner.center({ col: 0, row: 0 })
+        const a2 = corner.center({ col: 0, row: 1 })
+        expect(Math.abs(a2.x - a1.x)).toBeCloseTo(100 * Math.SQRT1_2)
+        expect(a2.y).toBeLessThan(a1.y)
+        // The two corners on the diagonal through A1 lie straight up the screen from each other.
+        expect(corner.center({ col: 5, row: 5 }).x).toBeCloseTo(a1.x)
+    })
+
+    it('frames the diamond wider than the square board', () => {
+        expect(corner.frame.width).toBeGreaterThan(square.frame.width * 1.3)
+    })
+
+    it("names every line once, past its near end on the diamond's two near edges", () => {
+        expect(corner.labels.map((label) => label.text).sort()).toEqual(
+            ['A', 'B', 'C', 'D', 'E', 'F', '1', '2', '3', '4', '5', '6'].sort()
+        )
+        // The near half of the diamond lies below its centre.
+        for (const label of corner.labels) expect(label.at.y).toBeGreaterThan(0)
+    })
+
+    it('stays square seen straight down', () => {
+        expect(viewFor(6, true, 0, true, true).diagonal).toBe(false)
     })
 })

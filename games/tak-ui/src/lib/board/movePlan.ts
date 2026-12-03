@@ -18,10 +18,17 @@ export type MovePlan = {
     drops: number[]
 }
 
-export type ShownStack = { coords: OffsetCoordinates; pieces: number[]; wall: boolean }
+// `spread`: with the stack limit on, the stones keep the spacing of a stack this tall, so a stack
+// a move lifts from stays as low as it was drawn, and so does the hand.
+export type ShownStack = {
+    coords: OffsetCoordinates
+    pieces: number[]
+    wall: boolean
+    spread?: number
+}
 
 // The pieces in hand, hovering over the space they would drop on next.
-export type Hand = { coords: OffsetCoordinates; pieces: number[]; wall: boolean }
+export type Hand = { coords: OffsetCoordinates; pieces: number[]; wall: boolean; spread?: number }
 
 export type Tap = { coords: OffsetCoordinates; kind: 'fewer' | 'here' | 'next' | 'first' }
 
@@ -115,12 +122,42 @@ export function nextTaps(board: HydratedTakBoard, plan: MovePlan): Tap[] {
     return taps
 }
 
+// When the hand can go no further, every piece still in it can only drop where it is: one tap
+// drops them all.
+export function settleForced(board: HydratedTakBoard, plan: MovePlan): MovePlan {
+    if (plan.drops.length === 0 || isComplete(plan)) return plan
+    if (nextTaps(board, plan).some((tap) => tap.kind === 'next')) return plan
+    const drops = [...plan.drops]
+    drops[drops.length - 1] += plan.carried - dropped(plan)
+    return { ...plan, drops }
+}
+
+// The taps an Undo of a move brings back: all but its last, and none of the drops the hand could
+// only make where it was, so the move comes back before the tap that left it nowhere to go.
+export function restageTaps(
+    board: HydratedTakBoard,
+    from: OffsetCoordinates,
+    taps: readonly number[]
+): number[] {
+    const last = taps.at(-1)
+    let kept = taps.slice(0, -1)
+    while (kept.length > 0 && kept.at(-1) === last) {
+        const plan = foldTaps(board, from, kept)
+        if (plan.drops.length === 0 || nextTaps(board, plan).some((tap) => tap.kind === 'next')) {
+            break
+        }
+        kept = kept.slice(0, -1)
+    }
+    return kept
+}
+
 // The board as the plan leaves it, and the pieces still in hand.
 export function stagedBoard(
     board: HydratedTakBoard,
     plan: MovePlan
 ): { stacks: ShownStack[]; hand?: Hand } {
     const stack = [...board.stackAt(plan.from)]
+    const spread = stack.length
     const carriedWall = board.isWallAt(plan.from)
     const lifted = stack.splice(stack.length - plan.carried, plan.carried)
     const shown = new Map<number, ShownStack>()
@@ -133,7 +170,7 @@ export function stagedBoard(
     }
     const fromKey = spaceKey(board.size, plan.from)
     if (stack.length === 0) shown.delete(fromKey)
-    else shown.set(fromKey, { coords: plan.from, pieces: stack, wall: false })
+    else shown.set(fromKey, { coords: plan.from, pieces: stack, wall: false, spread })
     plan.drops.forEach((count, index) => {
         if (plan.direction === undefined) return
         const coords = stepFrom(plan.from, plan.direction, index + 1)
@@ -149,7 +186,7 @@ export function stagedBoard(
     })
     const stacks = [...shown.values()]
     if (lifted.length === 0) return { stacks }
-    return { stacks, hand: { coords: current(plan), pieces: lifted, wall: carriedWall } }
+    return { stacks, hand: { coords: current(plan), pieces: lifted, wall: carriedWall, spread } }
 }
 
 // The taps that build a move, for restaging it after Undo.
