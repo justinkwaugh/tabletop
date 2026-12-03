@@ -83,7 +83,7 @@ Nothing inside the game column scrolls sideways at 390 px. In the panel, button 
 
 ## Animation
 
-No animation in the pre-alpha. Nothing moves, fades, pulses or transitions: no target, header change, cube placement, dice roll or growth. Targets are static. The map has no filtered shadows. The title adds no replay of its own: the platform's history strip has its "play history" control, which steps through the recorded actions, and each step shows the title's static view of that state.
+No animation in this version. Nothing moves, fades, pulses or transitions: no target, header change, cube placement, dice roll or growth. Targets are static. The map has no filtered shadows. The title adds no replay of its own: the platform's history strip has its "play history" control, which steps through the recorded actions, and each step shows the title's static view of that state.
 
 ## Palette
 
