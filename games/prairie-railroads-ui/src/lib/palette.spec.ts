@@ -15,6 +15,7 @@ import {
     openSessionOn
 } from '$lib/testing/sessionHarness.js'
 import { RAILROAD_STYLE } from '$lib/utils/railroadStyle.js'
+import { seatCircleInk } from '$lib/utils/seatCircle.js'
 
 const sources = import.meta.glob<string>(['./**/*.svelte', './utils/*.ts'], {
     query: '?raw',
@@ -279,6 +280,34 @@ describe('palette', () => {
             expect(RAILROAD_STYLE[railroad.id].band).toBe('var(--pr-white)')
         }
         expect(contrastRatio(token('pr-on-lit'), token('pr-slate'))).toBeGreaterThanOrEqual(4.5)
+    })
+
+    it('draws the initial in a seat circle at AA on every seat colour: the navy frame, and the palette white on the grey', () => {
+        const ink = (value: string) => token(value.replace(/^var\(--(.*)\)$/, '$1'))
+        const seats = PrairieRuntime.playerColors.map((color) => ({
+            color,
+            fill: PrairieUiRuntime.colorizer.getUiColor(color),
+            ink: seatCircleInk(color)
+        }))
+        expect(seats).toHaveLength(5)
+        const below = seats.flatMap((seat) => {
+            const ratio = contrastRatio(ink(seat.ink), seat.fill)
+            return ratio < 4.5 ? [`${seat.color} ${ratio.toFixed(2)}`] : []
+        })
+        expect(below).toEqual([])
+        expect(seats.map((seat) => [seat.fill, seat.ink])).toEqual([
+            ['#d9609c', 'var(--pr-frame)'],
+            ['#6c7884', 'var(--pr-white)'],
+            ['#ffffff', 'var(--pr-frame)'],
+            ['#1f9e94', 'var(--pr-frame)'],
+            ['#8cc8ef', 'var(--pr-frame)']
+        ])
+    })
+
+    it('finds a circle ink below AA: the cream of the seats’ own text pair on the pink, grey and teal', () => {
+        for (const fill of ['#d9609c', '#6c7884', '#1f9e94']) {
+            expect(contrastRatio('#f4efe0', fill)).toBeLessThan(4.5)
+        }
     })
 
     it('keeps the text on every paper at AA or better', () => {

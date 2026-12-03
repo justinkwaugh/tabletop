@@ -1748,6 +1748,57 @@ test('Bands: text on every railroad’s colour is the palette white at AA, and t
     expect(notWhite).toEqual([])
 })
 
+// Every seat circle under the selector, as drawn: its fill and the initial's ink.
+async function circleInks(page: Page, selector: string) {
+    return table(page)
+        .locator(selector)
+        .evaluateAll((circles) =>
+            circles.map((circle) => ({
+                text: circle.textContent?.trim() ?? '',
+                fill: getComputedStyle(circle).backgroundColor,
+                ink: getComputedStyle(circle).color
+            }))
+        )
+}
+
+test('Seat circles: the initial meets AA on every seat colour, in the auction, the band and the cards', async ({
+    page
+}) => {
+    const below: string[] = []
+    const check = (shown: Awaited<ReturnType<typeof circleInks>>) => {
+        expect(shown.length).toBeGreaterThan(0)
+        for (const circle of shown) {
+            const ratio = contrast(circle.ink, circle.fill)
+            if (ratio < 4.5) below.push(`${circle.text} on ${circle.fill}: ${ratio.toFixed(2)}`)
+        }
+    }
+    // Five seats are the five seat colours; a bid puts the high bidder's circle in the band.
+    await newGame(page, 5)
+    await press(page, actionArea(page).getByRole('button', { name: 'Bid $1' }))
+    const row = await circleInks(page, '.action-area .auction .seats .seat-circle')
+    expect(new Set(row.map((circle) => circle.fill)).size).toBe(5)
+    check(row)
+    check(await circleInks(page, '.action-area .auction .band .seat-circle'))
+    // The share circles on the cards, and the seat buttons.
+    if (test.info().project.name !== 'phone') {
+        await page.setViewportSize({ width: 1880, height: 900 })
+    }
+    await openScenario(page, 'Build targets')
+    check(await circleInks(page, '.railroad-pane .seat-circle'))
+    await openScenario(page, 'Delegation')
+    const tied = await session(
+        page,
+        (s) =>
+            s.railroadChoices.find(
+                (railroadId) => s.gameState.controllers(railroadId).length > 1
+            ) ?? ''
+    )
+    await press(page, actionArea(page).locator('.railroad-button').filter({ hasText: tied }))
+    check(await circleInks(page, '.action-area .seat-button .seat-circle'))
+    // Cream on the pink, grey and teal would be 2.99, 3.92 and 2.87 : 1.
+    expect(below).toEqual([])
+})
+
 // The atlas paper of the panels: each card's edge, the fine rule just inside it, and the type
 // of its subheads, as the browser resolves them.
 test('22. Panels: parchment cards with a slate edge, a fine double rule and italic small-capital subheads', async ({

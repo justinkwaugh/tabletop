@@ -1,5 +1,6 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { seatCircleInk } from '$lib/utils/seatCircle.js'
 
     let {
         playerId,
@@ -24,7 +25,8 @@
     aria-label={named ? name : undefined}
     aria-hidden={named ? undefined : 'true'}
     style:background={gameSession.colors.getPlayerUiColor(playerId)}
-    style:color={gameSession.colors.getPlayerTextColorValue(playerId)}>{name.slice(0, 1)}</span
+    style:color={seatCircleInk(gameSession.colors.getPlayerColor(playerId))}
+    >{name.slice(0, 1)}</span
 >
 
 <style>
