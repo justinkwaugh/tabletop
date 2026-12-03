@@ -1,5 +1,9 @@
 import type { AuctionParticipant } from '@tabletop/common'
-import { GameSession, undoableStagedSelection } from '@tabletop/frontend-components'
+import {
+    GameSession,
+    undoableStagedSelection,
+    type TitlePreferences
+} from '@tabletop/frontend-components'
 import {
     AuctionKind,
     BuildTrack,
@@ -17,7 +21,10 @@ import {
     PassBid,
     PlaceBid,
     PlayCard,
+    PrairiePreferenceDefinition,
+    type BoardLookPreference,
     type CardKind,
+    type PrairiePreferences,
     type PrairieProjectedState,
     type RailroadId,
     type ShareOffer
@@ -63,6 +70,21 @@ export class PrairieGameSession extends GameSession<
     }
 
     myPlayerId = $derived(this.myPlayer?.id)
+
+    // The player's own choices, saved to their account rather than the game: on a host without
+    // the preference API they last the session.
+    readonly preferences: TitlePreferences<typeof PrairiePreferences> = this.createPreferences(
+        PrairiePreferenceDefinition
+    )
+
+    // The board's ground: the drawn atlas or the classic surround and flat land.
+    boardLook: BoardLookPreference = $derived(this.preferences.values.boardLook)
+
+    // Switches the board look and saves it. It changes nothing in the game, so a save in flight
+    // does not hold it.
+    toggleBoardLook() {
+        this.preferences.set({ boardLook: this.boardLook === 'atlas' ? 'classic' : 'atlas' })
+    }
 
     // Whose step it is decides which view the panels show, and it holds while a save is in
     // flight.

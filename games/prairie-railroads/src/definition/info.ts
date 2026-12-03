@@ -1,4 +1,5 @@
 import { GameVisibility, type GameInfo } from '@tabletop/common'
+import { PrairiePreferenceDefinition } from './preferences.js'
 import { GAME_VERSION } from './version.js'
 
 export const PrairieInfo: GameInfo = {
@@ -17,5 +18,6 @@ export const PrairieInfo: GameInfo = {
         version: GAME_VERSION,
         beta: true,
         visibility: GameVisibility.Alpha
-    }
+    },
+    preferences: PrairiePreferenceDefinition
 }
