@@ -22,6 +22,9 @@
                 <li class="deal">Hand {entry.deal}</li>
             {/if}
             <li class="entry" style:--seat={seatColor(entry.playerId)}>{entry.text}.</li>
+            {#if entry.leadsTrick}
+                <li class="trick-break" aria-hidden="true"></li>
+            {/if}
         {/if}
     {/each}
     {#if gameSession.hasCompleteHistory}
@@ -49,6 +52,13 @@
         --seat: transparent;
         font-weight: 600;
         color: #f2c94c;
+    }
+
+    /* Below a trick's lead, so each trick sits between hairlines. */
+    .trick-break {
+        height: 1px;
+        margin: 3px 0;
+        background: rgb(241 231 207 / 0.15);
     }
 
     .deal {

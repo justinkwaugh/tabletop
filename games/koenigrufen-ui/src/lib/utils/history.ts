@@ -1,5 +1,5 @@
 import { isCallGameAction, type CallGameAction, type GameAction } from '@tabletop/common'
-import { isDealHand } from '@tabletop/koenigrufen'
+import { isDealHand, isPlayCard } from '@tabletop/koenigrufen'
 import { describeAction, type Names } from './actionDescription.js'
 import type { CardStyle } from './cardStyle.js'
 
@@ -9,6 +9,8 @@ export type HistoryActionEntry = {
     deal?: number
     playerId?: string
     text: string
+    // The first card of a trick, which the history sets apart from what came before.
+    leadsTrick?: true
 }
 
 export type HistoryCallEntry = {
@@ -25,8 +27,20 @@ export function historyEntries(
     names: Names,
     style: CardStyle
 ): HistoryEntry[] {
+    // Whether the next card played leads a trick: any card but one following a card of an unfinished
+    // trick. Unknown, so false, before the first action read.
+    let leadNext = false
+    const leadsTrick = (action: GameAction): boolean => {
+        if (isCallGameAction(action)) {
+            return false
+        }
+        const leads = isPlayCard(action) && leadNext
+        leadNext = !isPlayCard(action) || action.metadata?.trickWinnerId !== undefined
+        return leads
+    }
     return actions
         .flatMap((action): HistoryEntry[] => {
+            const leads = leadsTrick(action)
             if (isCallGameAction(action)) {
                 return [{ kind: 'call', key: action.id, action }]
             }
@@ -41,7 +55,8 @@ export function historyEntries(
                     key: action.id,
                     ...(deal === undefined ? {} : { deal }),
                     ...(action.playerId === undefined ? {} : { playerId: action.playerId }),
-                    text
+                    text,
+                    ...(leads ? { leadsTrick: true as const } : {})
                 }
             ]
         })
