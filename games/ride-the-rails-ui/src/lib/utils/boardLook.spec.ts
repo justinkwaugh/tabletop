@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { USA_CITIES, USA_HEXES, boardMap, type HexId } from '@tabletop/ride-the-rails'
+import {
+    DEFAULT_BOARD_LOOK,
+    MAP_IDS,
+    USA_CITIES,
+    USA_HEXES,
+    boardMap,
+    type HexId
+} from '@tabletop/ride-the-rails'
 import { appCss, paletteNames } from '$lib/testing/paletteSource.js'
-import { BOARD_LOOK, hexPaint, LOOK_OPTIONS } from './boardLook.js'
+import { atlasPaint, BOARD_LOOK, hexPaint, LOOK_OPTIONS, takesTerrain } from './boardLook.js'
 
 const components = import.meta.glob<string>('../components/**/*.svelte', {
     query: '?raw',
@@ -28,7 +35,7 @@ function mountainHex(): HexId {
 }
 
 describe('the board look', () => {
-    it('picks one option for each of the twelve questions', () => {
+    it('picks one option for each of the thirteen questions, the atlas ground by default', () => {
         expect(BOARD_LOOK).toEqual({
             palette: 'mist',
             startMark: 'band',
@@ -41,7 +48,8 @@ describe('the board look', () => {
             litHex: 'hole',
             cityCentre: 'cream-inset',
             mapFrame: 'sea-line',
-            journeyStart: 'ring-only'
+            journeyStart: 'ring-only',
+            ground: 'atlas'
         })
     })
 
@@ -147,5 +155,26 @@ describe('hex paint', () => {
                 patch('var(--rtr-hex-chicago)')
             )
         }
+    })
+
+    it('starts every account on the ground its preference defaults to, the atlas', () => {
+        expect(BOARD_LOOK.ground).toBe(DEFAULT_BOARD_LOOK)
+        expect(LOOK_OPTIONS.ground).toEqual(['atlas', 'classic'])
+    })
+
+    it('colours the plains and mountains by terrain on the atlas; cities, long-distance and entry hexes keep their paint', () => {
+        for (const mapId of MAP_IDS) {
+            for (const hex of boardMap(mapId).hexes) {
+                const plain = hexPaint(hex.id).fill === 'var(--rtr-plain)'
+                const mountain = hex.terrain === 'mountain' || hex.terrain === 'alps'
+                expect(takesTerrain(hex.id), hex.id).toBe(plain || mountain)
+            }
+        }
+        expect(atlasPaint(plainHex(), '#d2d8aa')).toEqual({
+            fill: '#d2d8aa',
+            edge: 'var(--rtr-atlas-grid)',
+            edgeWidth: 0.9
+        })
+        expect(atlasPaint(hexOf('New York'), undefined)).toEqual(hexPaint(hexOf('New York')))
     })
 })
