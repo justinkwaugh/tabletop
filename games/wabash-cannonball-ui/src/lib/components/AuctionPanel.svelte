@@ -33,10 +33,22 @@
     })
     const range = $derived(gameSession.bidRange)
 
-    function bidText(seat: AuctionView['seats'][number]): string {
-        if (seat.passed) return 'passed'
+    type Seat = AuctionView['seats'][number]
+
+    // The bid state a chip shows: a short "pass" once passed, so six chips keep one row.
+    function bidText(seat: Seat): string {
+        if (seat.passed) return 'pass'
         if (seat.bid !== undefined) return `$${seat.bid}`
         return seat.playerId === auction.currentBidderId ? '?' : '—'
+    }
+
+    // A chip shows only the seat's circle and its bid state, so its name says whose it is and
+    // where they stand: "Rhys, to bid", "Dana, passed", "Tovah, $7" or "Ann, no bid".
+    function chipName(seat: Seat): string {
+        const name = gameSession.getPlayerName(seat.playerId)
+        if (seat.passed) return `${name}, passed`
+        if (seat.playerId === auction.currentBidderId) return `${name}, to bid`
+        return `${name}, ${seat.bid === undefined ? 'no bid' : `$${seat.bid}`}`
     }
 </script>
 
@@ -87,10 +99,11 @@
                     class="seat"
                     class:to-act={seat.playerId === auction.currentBidderId}
                     class:passed={seat.passed}
+                    role="img"
+                    aria-label={chipName(seat)}
                 >
                     <span
                         class="token"
-                        aria-hidden="true"
                         style:background={seat.passed
                             ? undefined
                             : gameSession.colors.getPlayerBgColorValue(seat.playerId)}
@@ -99,7 +112,6 @@
                             : gameSession.colors.getPlayerTextColorValue(seat.playerId)}
                         >{gameSession.playerInitial(seat.playerId)}</span
                     >
-                    <span class="name">{gameSession.getPlayerName(seat.playerId)}</span>
                     <span class="bid">{bidText(seat)}</span>
                 </div>
             {/each}
@@ -179,13 +191,12 @@
         min-width: 0;
     }
 
-    /* A seat: a round token in the seat's colour with the initial, then the name and the bid. */
+    /* A seat: a round token in the seat's colour with the initial, then the bid state. */
     .seat {
         display: inline-flex;
+        flex: none;
         gap: 6px;
         align-items: center;
-        min-width: 0;
-        max-width: 100%;
         padding: 2px 10px 2px 2px;
         border-radius: 999px;
         background: var(--wc-pill);
@@ -219,21 +230,11 @@
         color: var(--wc-panel);
     }
 
-    /* A long name stays on one line inside its token, clipped with an ellipsis; its text is whole. */
-    .name {
-        min-width: 0;
-        overflow: hidden;
-        font-size: 13px;
-        font-weight: 700;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
     .bid {
-        flex: none;
         font-family: var(--wc-font-display);
         font-size: 14px;
         font-weight: 700;
+        white-space: nowrap;
     }
 
     .passed .bid {
@@ -266,8 +267,8 @@
         cursor: default;
     }
 
-    /* Phones: the band across the top; the certificate at the left of the tokens, two by two;
-       then the controls on one row under both. */
+    /* Phones: the band across the top; the certificate at the left of the tokens, which run in
+       rows as they fit; then the controls on one row under both. */
     @media (max-width: 639px) {
         .auction {
             display: grid;
@@ -294,21 +295,16 @@
         }
 
         .tokens {
-            display: grid;
             grid-row: 2;
             grid-column: 3;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 4px;
             align-content: center;
             padding: 8px 8px 0;
         }
 
         .seat {
-            padding-right: 9px;
-        }
-
-        .bid {
-            margin-left: auto;
+            gap: 4px;
+            padding-right: 8px;
         }
 
         .controls {

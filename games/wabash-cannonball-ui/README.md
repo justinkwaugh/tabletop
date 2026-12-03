@@ -2,7 +2,7 @@
 
 `@tabletop/wabash-cannonball-ui` is the Svelte Game Client for Wabash Cannonball. It consumes the title logic from `@tabletop/wabash-cannonball`.
 
-The table is drawn in code in the look of a stock certificate: bank-note green and cream, certificate frames, an engraved wave border round the map, and a drawn share certificate for the railroad on the block in each auction. There is no scanned or raster art.
+The table is drawn in code in the look of a stock certificate: bank-note green and cream, certificate frames, the map in a plain rounded frame, and a drawn share certificate for the railroad on the block in each auction. There is no scanned or raster art.
 
 ## Development
 

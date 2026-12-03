@@ -131,7 +131,7 @@ export const PLACE_NAMES: readonly PlaceName[] = [
     { text: 'Lake Erie', x: 400.8, y: 69.8, kind: 'water', size: 11.0, spacing: 1.8 },
     { text: 'Atlantic', x: 918.0, y: 570.0, kind: 'water', size: 11.0, spacing: 1.8 },
     { text: 'CANADA', x: 360.0, y: 18.0, kind: 'land', size: 9.5, spacing: 3.4 },
-    { text: 'NEW ENGLAND', x: 944.0, y: 70.0, kind: 'land', size: 9.5, spacing: 3.4 },
+    { text: 'NEW ENGLAND', x: 936.0, y: 70.0, kind: 'land', size: 9.5, spacing: 3.4 },
     { text: 'ILLINOIS', x: -38.0, y: 262.3, kind: 'land', size: 9.5, spacing: 3.4 },
     { text: 'INDIANA', x: 40.0, y: 440.0, kind: 'land', size: 9.5, spacing: 3.4 },
     { text: 'KENTUCKY', x: 232.0, y: 590.0, kind: 'land', size: 9.5, spacing: 3.4 },

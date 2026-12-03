@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import {
     actionArea,
+    boardFrameFigures,
     chooseDecision,
     expectHeldBy,
     expectNoSidewaysScroll,
@@ -92,6 +93,32 @@ for (const viewport of [
     })
 }
 
+// The map's frame on a Decision turn at 900 px tall: the least height it takes and the least
+// width a hex draws when the whole map is fitted in it.
+const DECISION_FRAME = [
+    { width: 1280, height: 550, hex: 50 },
+    { width: 1880, height: 628, hex: 58 }
+]
+
+for (const figure of DECISION_FRAME) {
+    test(`at ${figure.width} × 900 the map’s frame sits 8 px inside the play area and 8 px under the action box, at least ${figure.height} px tall, the map fitted at ${figure.hex} px a hex or more`, async ({
+        page
+    }) => {
+        await page.setViewportSize({ width: figure.width, height: 900 })
+        await openChicagoTurn(page)
+        const frame = await boardFrameFigures(page)
+        expect(frame.left).toBeCloseTo(8, 0)
+        expect(frame.right).toBeCloseTo(8, 0)
+        expect(frame.top).toBeCloseTo(8, 0)
+        expect(frame.height).toBeGreaterThanOrEqual(figure.height)
+        expect(frame.hex).toBeGreaterThanOrEqual(figure.hex)
+        const action = await boxOf(actionArea(page))
+        const board = await boxOf(table(page).locator('.board-frame'))
+        expect(Math.abs(action.x - board.x)).toBeLessThan(1)
+        expect(Math.abs(action.right - board.right)).toBeLessThan(1)
+    })
+}
+
 test('the track panels read short labels with full names, the cube count as Development Cubes, and no General Dividends count', async ({
     page
 }) => {
@@ -115,8 +142,8 @@ test('the track panels read short labels with full names, the cube count as Deve
     await expect(table(page).locator('.game-column')).not.toContainText(/Dividends\s*\d/)
 })
 
-// The board frame at 1880 × 900 on a Decision turn with the railroad cards in a row under the map.
-const FRAME_HEIGHT_WITH_CARDS_UNDER = 531
+// The board frame on a Decision turn at 900 px tall with the railroad cards in a row under the map.
+const FRAME_HEIGHT_WITH_CARDS_UNDER = 554
 
 test.describe('at 1880 × 900', () => {
     test.use({ viewport: { width: 1880, height: 900 } })

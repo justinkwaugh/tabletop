@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import {
     actionArea,
     chooseDecision,
+    createGame,
     failOnPageErrors,
     openChicagoTurn,
     openScenario,
@@ -11,6 +12,9 @@ import {
 } from './table.js'
 
 failOnPageErrors()
+
+// A full table of invented seats.
+const SIX_SEATS = ['Dana', 'Rhys', 'Ann', 'Tovah', 'Imre', 'Bea']
 
 async function boxOf(target: Locator) {
     const box = await target.boundingBox()
@@ -50,18 +54,47 @@ function dashed(page: Page) {
         )
 }
 
-// The seats as their tokens read, in order: name and bid.
+// The seats as their chips read, in order: the chip's accessible name, the text it shows (the
+// circle's initial and the bid state), and its bid state alone.
 function tokens(page: Page) {
     return actionArea(page)
         .locator('.seat')
         .evaluateAll((all) =>
-            all.map((token) => ({
-                name: token.querySelector('.name')?.textContent?.trim() ?? '',
-                bid: token.querySelector('.bid')?.textContent?.trim() ?? '',
-                toAct: token.classList.contains('to-act'),
-                passed: token.classList.contains('passed')
+            all.map((chip) => ({
+                label: chip.getAttribute('aria-label') ?? '',
+                shown: chip.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+                initial: chip.querySelector('.token')?.textContent?.trim() ?? '',
+                bid: chip.querySelector('.bid')?.textContent?.trim() ?? '',
+                toAct: chip.classList.contains('to-act'),
+                passed: chip.classList.contains('passed')
             }))
         )
+}
+
+// Each chip shows only its circle's initial and its bid state, and is named for assistive
+// technology by its seat and that state ("Rhys, to bid", "Dana, passed", "Tovah, $7").
+async function expectNamelessChips(page: Page, seats: readonly string[]) {
+    const read = await tokens(page)
+    expect(read.map((chip) => chip.label.split(', ')[0])).toEqual(seats)
+    for (const [index, chip] of read.entries()) {
+        const state = chip.passed
+            ? 'passed'
+            : chip.toAct
+              ? 'to bid'
+              : chip.bid.startsWith('$')
+                ? chip.bid
+                : 'no bid'
+        expect(chip.label).toBe(`${seats[index]}, ${state}`)
+        expect(chip.shown).toBe(`${chip.initial} ${chip.bid}`)
+        expect(chip.initial).toBe(seats[index][0].toUpperCase())
+        if (seats[index].length > 1) expect(chip.shown).not.toContain(seats[index])
+    }
+    await expect(actionArea(page).locator('.seat .name')).toHaveCount(0)
+    for (const chip of read) {
+        await expect(
+            actionArea(page).getByRole('img', { name: chip.label, exact: true })
+        ).toHaveCount(1)
+    }
 }
 
 test('the auction shows a band in the railroad’s colour, its share certificate and a token per seat in bidding order, at most 110 px tall', async ({
@@ -80,11 +113,11 @@ test('the auction shows a band in the railroad’s colour, its share certificate
     expect(await band(page).evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
         await resolved(page, '--wc-railroad-wabash')
     )
-    expect((await tokens(page)).map((token) => token.name)).toEqual(auction.seats)
+    await expectNamelessChips(page, auction.seats)
     await expect(actionArea(page).locator('svg.certificate')).toHaveCount(1)
     await expect(actionArea(page).getByLabel('Events')).toHaveCount(0)
 
-    // A bid, then a pass: the band names the high bid; the tokens read "$n", "passed" and "?".
+    // A bid, then a pass: the band names the high bid; the chips read "$n", "pass" and "?".
     const bidder = await session(page, (s) => s.getPlayerName(s.auction?.currentBidderId ?? ''))
     const bid = actionArea(page).getByRole('button', { name: /^Bid \$\d+$/ })
     const amount = Number(/\d+/.exec((await bid.textContent()) ?? '')?.[0])
@@ -92,9 +125,13 @@ test('the auction shows a band in the railroad’s colour, its share certificate
     await press(page, actionArea(page).getByRole('button', { name: 'Pass', exact: true }))
     await expect(band(page)).toContainText(new RegExp(`high \\$${amount} ${bidder}`, 'i'))
     const read = await tokens(page)
-    expect(read.find((token) => token.name === bidder)?.bid).toBe(`$${amount}`)
-    expect(read.filter((token) => token.passed).map((token) => token.bid)).toEqual(['passed'])
+    expect(read.find((token) => token.label.startsWith(`${bidder}, `))?.bid).toBe(`$${amount}`)
+    expect(read.filter((token) => token.passed).map((token) => token.bid)).toEqual(['pass'])
     expect(read.filter((token) => token.toAct).map((token) => token.bid)).toEqual(['?'])
+    await expect(
+        actionArea(page).getByRole('img', { name: `${bidder}, $${amount}`, exact: true })
+    ).toHaveCount(1)
+    await expectNamelessChips(page, auction.seats)
 
     // The seat to act has a gold ring; a passed seat a grey outline.
     const gold = await resolved(page, '--wc-gold')
@@ -287,6 +324,37 @@ for (const width of [1280, 1880]) {
             for (const chip of await row.locator('.seat').all()) {
                 expect((await boxOf(chip)).x).toBeGreaterThan(pass.right)
             }
+        })
+
+        test('six seats’ auction chips keep one row, each its circle and bid state with no name, before and after a bid and four passes', async ({
+            page
+        }) => {
+            await createGame(page, SIX_SEATS)
+            const chips = actionArea(page).locator('.seat')
+            await expect(chips).toHaveCount(SIX_SEATS.length)
+            const seats = await session(page, (s) =>
+                (s.auction?.seats ?? []).map((seat) => s.getPlayerName(seat.playerId))
+            )
+            const expectOneRow = async () => {
+                await expectNamelessChips(page, seats)
+                const row = await boxOf(actionArea(page).locator('.auction .row'))
+                const boxes = await Promise.all((await chips.all()).map((chip) => boxOf(chip)))
+                const centre = (box: { y: number; height: number }) => box.y + box.height / 2
+                for (const box of boxes) {
+                    expect(Math.abs(centre(box) - centre(boxes[0]))).toBeLessThan(1)
+                    expect(box.right).toBeLessThanOrEqual(row.right)
+                }
+            }
+            await expectOneRow()
+            await press(page, actionArea(page).getByRole('button', { name: /^Bid \$\d+$/ }))
+            for (let seat = 0; seat < 4; seat++) {
+                await press(
+                    page,
+                    actionArea(page).getByRole('button', { name: 'Pass', exact: true })
+                )
+            }
+            await expect(actionArea(page).locator('.seat.passed')).toHaveCount(4)
+            await expectOneRow()
         })
 
         test('a row of choices ends with its plain choice right after the others, one gap apart, nothing pinned to the right edge', async ({

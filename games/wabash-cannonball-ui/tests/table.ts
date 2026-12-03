@@ -197,6 +197,33 @@ export async function expectMapAtRest(page: Page) {
     }
 }
 
+// The map's frame where it rests in the play area: its gaps to the play area's sides (inside any
+// scroll bar) and under the action box, its size, and the width of a hex at the map's rest.
+export async function boardFrameFigures(page: Page) {
+    await expectMapAtRest(page)
+    const figures = await table(page)
+        .locator('.board-frame')
+        .evaluate((frame) => {
+            const play = frame.closest('.play')
+            const action = play?.querySelector('.action-area')
+            if (!play || !action) return undefined
+            if (!(play instanceof HTMLElement)) return undefined
+            const box = frame.getBoundingClientRect()
+            const area = play.getBoundingClientRect()
+            // Whole pixels both, so their difference is the scroll bar and the right border.
+            const scrollBar = play.offsetWidth - play.clientWidth - play.clientLeft
+            return {
+                left: box.left - (area.left + play.clientLeft),
+                right: area.right - scrollBar - box.right,
+                top: box.top - action.getBoundingClientRect().bottom,
+                width: box.width,
+                height: box.height
+            }
+        })
+    if (!figures) throw Error('No play area or action box round the map')
+    return { ...figures, hex: await hexWidth(page) }
+}
+
 // The picks drawn whole inside the map's frame, under its zoom strip, by hex.
 export function picksInFrame(page: Page): Promise<string[]> {
     return map(page).evaluate((svg, strip) => {

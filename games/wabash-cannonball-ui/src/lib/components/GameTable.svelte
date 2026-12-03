@@ -21,7 +21,6 @@
     import PlayersPanel from './PlayersPanel.svelte'
     import RailroadsPanel from './RailroadsPanel.svelte'
     import TracksStrip from './TracksStrip.svelte'
-    import WaveBorder from './WaveBorder.svelte'
     import { FontFaces } from '$lib/fonts/fonts.js'
     import { railroadsPane, wideTable } from '$lib/utils/tableLayout.svelte.js'
     import { BOARD_WIDTH } from '$lib/utils/boardGeometry.js'
@@ -211,35 +210,32 @@
                     <div class="action-area">
                         <ActionArea />
                     </div>
-                    <div class="map-frame">
-                        <WaveBorder />
-                        <div class="board-frame" bind:this={boardFrame} {@attach followPicks}>
-                            <ScalingWrapper
-                                bind:this={wrapper}
-                                justify="center"
-                                controls="top-left"
-                                insetTop={CONTROLS_INSET}
-                                maxScale={BOARD_VIEW.maxScale}
-                                maxFitScale={BOARD_VIEW.maxFitScale}
-                                coverBelowScale={BOARD_VIEW.coverBelowScale}
-                                renderAtViewScale
-                                expandable
-                                onManualViewChange={movedByHand}
-                            >
-                                <Board
-                                    tagsHidden={zoomedToPicks}
-                                    shown={() => (boardFrame ? shownOf(boardFrame) : undefined)}
-                                />
-                            </ScalingWrapper>
-                            {#if wideTable.current}
-                                <div class="map-panel" style:top="{CONTROLS_INSET + 6}px">
-                                    <TracksStrip layout="decisions" />
-                                </div>
-                                <div class="map-panel industry">
-                                    <TracksStrip layout="industry" />
-                                </div>
-                            {/if}
-                        </div>
+                    <div class="board-frame" bind:this={boardFrame} {@attach followPicks}>
+                        <ScalingWrapper
+                            bind:this={wrapper}
+                            justify="center"
+                            controls="top-left"
+                            insetTop={CONTROLS_INSET}
+                            maxScale={BOARD_VIEW.maxScale}
+                            maxFitScale={BOARD_VIEW.maxFitScale}
+                            coverBelowScale={BOARD_VIEW.coverBelowScale}
+                            renderAtViewScale
+                            expandable
+                            onManualViewChange={movedByHand}
+                        >
+                            <Board
+                                tagsHidden={zoomedToPicks}
+                                shown={() => (boardFrame ? shownOf(boardFrame) : undefined)}
+                            />
+                        </ScalingWrapper>
+                        {#if wideTable.current}
+                            <div class="map-panel" style:top="{CONTROLS_INSET + 6}px">
+                                <TracksStrip layout="decisions" />
+                            </div>
+                            <div class="map-panel industry">
+                                <TracksStrip layout="industry" />
+                            </div>
+                        {/if}
                     </div>
                     {#if !wideTable.current}
                         <div class="under">
@@ -267,12 +263,11 @@
         font-family: var(--wc-font-text);
     }
 
-    /* The column's full width, in line with the map's frame inside its wave border, in a
-       certificate frame. */
+    /* The column's full width, in line with the map's frame, in a certificate frame. */
     .action-area {
         flex-shrink: 0;
         overflow: hidden;
-        margin: 0 16px;
+        margin: 0 8px;
         border: 1px solid var(--wc-rule);
         border-radius: 2px;
         background: var(--wc-panel);
@@ -296,23 +291,15 @@
         padding: 6px 0;
     }
 
-    /* The engraved wave border round the map's frame: 12 px of waves with a gold hairline. */
-    .map-frame {
-        position: relative;
-        display: flex;
-        flex: 1;
-        flex-direction: column;
-        min-height: calc(40dvh + 24px);
-        margin: 7px 4px 0;
-        padding: 12px;
-        box-shadow: 0 0 0 1px var(--wc-gold);
-    }
-
+    /* The map's frame: a plain clipped area with rounded corners on the table, no line round it;
+       the map's ground fills it to its edges. */
     .board-frame {
         position: relative;
         flex: 1;
-        min-height: 40dvh;
+        min-height: calc(40dvh + 24px);
+        margin: 8px 8px 0;
         overflow: hidden;
+        border-radius: 8px;
         background: var(--wc-board-frame);
     }
 
@@ -331,28 +318,24 @@
 
     .under {
         flex-shrink: 0;
-        margin: 8px 16px 0;
+        margin: 8px 8px 0;
     }
 
     @media (max-width: 639px) {
         .action-area {
-            margin: 0 14px;
-        }
-
-        .map-frame {
-            flex: none;
-            min-height: 0;
-            margin: 7px 2px 0;
+            margin: 0 6px;
         }
 
         .under {
-            margin: 8px 14px 0;
+            margin: 8px 6px 0;
         }
 
         /* A fixed height, so the map keeps its fit and any reveal when the panel above changes. */
         .board-frame {
             flex: none;
-            height: 40dvh;
+            height: calc(40dvh + 25px);
+            min-height: 0;
+            margin: 6px 6px 0;
         }
     }
 </style>

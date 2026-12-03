@@ -151,7 +151,6 @@ describe('palette', () => {
             'wc-gold-fill',
             'wc-tan',
             'wc-stamp',
-            'wc-wave',
             'wc-on-table',
             'wc-board-frame',
             'wc-engrave-pa',
@@ -175,7 +174,6 @@ describe('palette', () => {
             '#f3e6bf',
             '#c09a3e',
             '#8f2626',
-            '#d9c27a',
             '#efe2b8',
             '#e9dfc2',
             '#5a1818',
@@ -293,11 +291,11 @@ describe('palette', () => {
 
     it('compares the seats with every declared token but the text inks', () => {
         const compared = nonPlayerMarks.map((mark) => mark.name)
-        // Seventy-four colour tokens, less six text inks: wc-ink, wc-ink-soft and the four wc-on-*
+        // Seventy-three colour tokens, less six text inks: wc-ink, wc-ink-soft and the four wc-on-*
         // (railroad, C&O, development, table). The certificates' engraving inks and the ground's
         // name inks are marks, not text inks, so they are compared.
-        expect(colourTokens).toHaveLength(74)
-        expect(compared).toHaveLength(68)
+        expect(colourTokens).toHaveLength(73)
+        expect(compared).toHaveLength(67)
         expect(compared).toEqual(
             expect.arrayContaining([
                 'wc-city',

@@ -182,46 +182,57 @@ test('the action box, tickets, railroad cards and map panels carry a certificate
     }
 })
 
-test('an engraved wave border of pale gold on green, about 12 px, with a gold hairline, rings the map’s frame', async ({
+test('the map’s frame is a plain clipped area with 8 px rounded corners: no wave border, no hairline, no border, outline or ring', async ({
     page
 }) => {
-    await openChicagoTurn(page)
-    const ring = table(page).locator('.map-frame')
-    const frame = await table(page).locator('.board-frame').boundingBox()
-    const outer = await ring.boundingBox()
-    if (!frame || !outer) throw Error('No frame or ring box')
-    for (const side of [
-        frame.x - outer.x,
-        frame.y - outer.y,
-        outer.x + outer.width - (frame.x + frame.width),
-        outer.y + outer.height - (frame.y + frame.height)
+    for (const viewport of [
+        { width: 1280, height: 900 },
+        { width: 390, height: 844 }
     ]) {
-        expect(side).toBeGreaterThanOrEqual(10)
-        expect(side).toBeLessThanOrEqual(14)
+        await page.setViewportSize(viewport)
+        await openChicagoTurn(page)
+        const frame = table(page).locator('.board-frame')
+        await expect(frame).toHaveCount(1)
+        await expect(table(page).locator('.map-frame, svg.wave')).toHaveCount(0)
+        // The frame and everything round it up to the play area: no box draws a line round the map.
+        const boxes = await frame.evaluate((element) => {
+            const found = []
+            for (
+                let node: Element | null = element;
+                node && !node.classList.contains('play');
+                node = node.parentElement
+            ) {
+                const style = getComputedStyle(node)
+                found.push({
+                    name: node.className,
+                    radii: [
+                        style.borderTopLeftRadius,
+                        style.borderTopRightRadius,
+                        style.borderBottomRightRadius,
+                        style.borderBottomLeftRadius
+                    ],
+                    borders: [
+                        style.borderTopWidth,
+                        style.borderRightWidth,
+                        style.borderBottomWidth,
+                        style.borderLeftWidth
+                    ],
+                    outline: style.outlineStyle,
+                    shadow: style.boxShadow,
+                    overflow: style.overflow
+                })
+            }
+            return found
+        })
+        expect(boxes, `${viewport.width} px`).toHaveLength(1)
+        expect(boxes[0]).toMatchObject({
+            radii: ['8px', '8px', '8px', '8px'],
+            borders: ['0px', '0px', '0px', '0px'],
+            outline: 'none',
+            shadow: 'none',
+            overflow: 'hidden'
+        })
     }
-    const wave = await resolved(page, '--wc-wave')
-    const green = await resolved(page, '--wc-table')
-    const drawn = await ring.locator('svg.wave').evaluateAll((all) =>
-        all.map((svg) => ({
-            hidden: svg.getAttribute('aria-hidden'),
-            strokes: [...svg.querySelectorAll('pattern path')].map(
-                (path) => getComputedStyle(path).stroke
-            ),
-            grounds: [...svg.querySelectorAll('pattern rect')].map(
-                (rect) => getComputedStyle(rect).fill
-            )
-        }))
-    )
-    expect(drawn).toHaveLength(4)
-    for (const edge of drawn) {
-        expect(edge.hidden).toBe('true')
-        expect(edge.strokes.length).toBeGreaterThanOrEqual(2)
-        expect(new Set(edge.strokes)).toEqual(new Set([wave]))
-        expect(edge.grounds).toEqual([green])
-    }
-    expect((await styleOf(ring)).shadow).toContain(
-        `${await resolved(page, '--wc-gold')} 0px 0px 0px 1px`
-    )
 })
 
 test('the table draws no image, no CSS filter and no group or board-sized opacity', async ({

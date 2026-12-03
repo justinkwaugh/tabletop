@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import {
     actionArea,
+    boardFrameFigures,
     createGame,
     decisionButton,
     expectChatReadable,
@@ -289,13 +290,35 @@ test('at rest no place name is cut by the map’s frame: each one the frame show
 const LONG_NAME = 'Danadanadanadana'
 const LONG_SEATS = ['Dana', 'Annabelle-Rhys', LONG_NAME, 'Tovah', 'Imre', 'Bea']
 
-// Every seat name in the game column stays inside its box: an auction chip's name inside the
-// chip, on one line, clipped with an ellipsis when it is too long; each chip inside the row of
-// chips; a name in a line of text inside that line's box. The whole name stays in the chip's text.
-async function expectSeatNamesInside(page: Page) {
+// Every seat name in the game column stays inside its box, on one line, clipped with an ellipsis
+// when it is too long. An auction chip shows no name: only its circle's initial and its bid state,
+// whole, its seat's full name in its accessible name. A bid and four passes put every bid state in
+// the row; the six chips keep inside it in at most two rows.
+async function expectSeatChipsInside(page: Page) {
     await createGame(page, LONG_SEATS)
     const chips = actionArea(page).locator('.seat')
     await expect(chips).toHaveCount(LONG_SEATS.length)
+    await press(page, actionArea(page).getByRole('button', { name: /^Bid \$\d+$/ }))
+    for (let seat = 0; seat < 4; seat++) {
+        await press(page, actionArea(page).getByRole('button', { name: 'Pass', exact: true }))
+    }
+    await expect(actionArea(page).locator('.seat.passed')).toHaveCount(4)
+    await expect(actionArea(page).locator('.seat.to-act')).toHaveCount(1)
+    await expect(actionArea(page).locator('.seat .name')).toHaveCount(0)
+    const seats = await session(page, (s) =>
+        (s.auction?.seats ?? []).map((seat) => s.getPlayerName(seat.playerId))
+    )
+    const read = await chips.evaluateAll((all) =>
+        all.map((chip) => ({
+            label: chip.getAttribute('aria-label') ?? '',
+            shown: chip.textContent?.replace(/\s+/g, ' ').trim() ?? ''
+        }))
+    )
+    for (const [index, chip] of read.entries()) {
+        expect(chip.label.startsWith(`${seats[index]}, `), chip.label).toBe(true)
+        expect(chip.shown).toMatch(/^\S \S+$/)
+        expect(chip.shown).not.toContain(seats[index])
+    }
     const spills = await table(page)
         .locator('.game-column')
         .evaluate((column) => {
@@ -318,7 +341,7 @@ async function expectSeatNamesInside(page: Page) {
                     own.bottom <= outer.bottom + 0.5
                 )
             }
-            for (const name of column.querySelectorAll('.seat .name, .seat-name')) {
+            for (const name of column.querySelectorAll('.seat-name')) {
                 if (!inside(name, boxOf(name))) found.push(`${name.textContent} spills out`)
                 if (
                     name.scrollWidth > name.clientWidth &&
@@ -328,29 +351,51 @@ async function expectSeatNamesInside(page: Page) {
                 }
             }
             // Sideways only: the chip to act is raised a little above the row on purpose.
+            const tops = new Set<number>()
             for (const chip of column.querySelectorAll('.seat')) {
                 const own = chip.getBoundingClientRect()
                 const row = chip.parentElement?.getBoundingClientRect()
+                tops.add(Math.round(own.top + own.height / 2))
                 if (!row || own.left < row.left - 0.5 || own.right > row.right + 0.5) {
-                    found.push(`${chip.textContent?.trim()} chip spills out`)
+                    found.push(`${chip.getAttribute('aria-label')} chip spills out`)
+                }
+                for (const part of [chip, ...chip.children]) {
+                    if (part.scrollWidth > part.clientWidth + 0.5) {
+                        found.push(`${chip.getAttribute('aria-label')} chip is cut off`)
+                    }
                 }
             }
+            if (tops.size > 2) found.push(`the chips take ${tops.size} rows`)
             return found
         })
     expect(spills).toEqual([])
-    // One line each: every chip's name is as tall as the shortest name's.
-    const heights = await chips
-        .locator('.name')
-        .evaluateAll((names) => names.map((name) => name.getBoundingClientRect().height))
-    expect(new Set(heights).size).toBe(1)
-    for (const name of LONG_SEATS.slice(1)) {
-        await expect(chips.filter({ hasText: name })).toHaveCount(1)
-    }
     await expectNoSidewaysScroll(page)
 }
 
-test('long seat names stay on one line inside their auction chips at 390 px', async ({ page }) => {
-    await expectSeatNamesInside(page)
+test('six auction chips, without names, keep inside the box in at most two rows at 390 px', async ({
+    page
+}) => {
+    await expectSeatChipsInside(page)
+})
+
+// The map's frame at rest on a phone: 6 px inside the play area and under the action box, at least
+// 40% of the screen's height plus 24 px tall, the map's cover fit at least `hex` px a hex.
+async function expectFrameFigures(page: Page, hex: number) {
+    await openScenario(page, 'Chicago and the wabash auction')
+    const frame = await boardFrameFigures(page)
+    expect(frame.left).toBeCloseTo(6, 0)
+    expect(frame.right).toBeCloseTo(6, 0)
+    expect(frame.top).toBeCloseTo(6, 0)
+    const screen = page.viewportSize()?.height ?? 0
+    expect(frame.height).toBeGreaterThanOrEqual(0.4 * screen + 24)
+    expect(frame.hex).toBeGreaterThanOrEqual(hex)
+    await expectNoSidewaysScroll(page)
+}
+
+test('the map’s frame sits 6 px inside the play area, at least 40% of the screen plus 24 px tall, the map at 31 px a hex or more', async ({
+    page
+}) => {
+    await expectFrameFigures(page, 31)
 })
 
 // The Development turn of the Chicago scenario: the tracks block sits under the map, at most
@@ -477,18 +522,27 @@ async function expectNearestPicksTappable(page: Page) {
     expect(report.untappable).toEqual([])
 }
 
-test('on a phone the auction’s tokens sit two by two over one row of controls, shares sit two by two over a full-width Offer no share, and developing reads Develop a hex', async ({
+test('on a phone the auction’s chips run left to right in at most two rows over one row of controls, shares sit two by two over a full-width Offer no share, and developing reads Develop a hex', async ({
     page
 }) => {
     await openScenario(page, 'Chicago and the wabash auction')
     const seats = await actionArea(page).locator('.seat').all()
     expect(seats.length).toBeGreaterThanOrEqual(4)
-    const [a, b, c] = await Promise.all(seats.slice(0, 3).map((seat) => seat.boundingBox()))
-    if (!a || !b || !c) throw Error('A token has no box')
-    expect(Math.abs(a.y - b.y)).toBeLessThan(1)
-    expect(b.x).toBeGreaterThan(a.x + a.width - 1)
-    expect(c.y).toBeGreaterThan(a.y + a.height - 1)
-    expect(Math.abs(c.x - a.x)).toBeLessThan(1)
+    const boxes = await Promise.all(seats.map((seat) => seat.boundingBox()))
+    // Each chip follows the one before on its row, or starts the next row at the first's left.
+    const starts: number[] = []
+    for (const [index, box] of boxes.entries()) {
+        const before = boxes[index - 1]
+        if (!box || (index > 0 && !before)) throw Error('A chip has no box')
+        if (!before || box.y > before.y + before.height - 1) {
+            starts.push(box.x)
+        } else {
+            expect(Math.abs(box.y - before.y)).toBeLessThan(3)
+            expect(box.x).toBeGreaterThan(before.x + before.width - 1)
+        }
+    }
+    expect(starts.length).toBeLessThanOrEqual(2)
+    for (const start of starts) expect(Math.abs(start - starts[0])).toBeLessThan(1)
     const controls = await Promise.all(
         [
             actionArea(page).getByRole('button', { name: 'Lower the bid' }),
@@ -555,7 +609,7 @@ test('on a phone the auction draws the share certificate at the box’s left, 10
     expect(seat.x).toBeGreaterThan(drawn.x + drawn.width)
     expect(pass.y).toBeGreaterThan(drawn.y + drawn.height - 2)
     await expectOnScreen(page, actionArea(page).getByRole('button', { name: 'Pass', exact: true }))
-    await expectSeatNamesInside(page)
+    await expectSeatChipsInside(page)
 })
 
 test('placing track zooms to the picks at 37 px a hex or more, each in view tappable at its centre, and End expansion returns the view', async ({
@@ -679,8 +733,16 @@ test.describe('on a 375 px phone', () => {
         await expectDecisionRows(page)
     })
 
-    test('long seat names stay on one line inside their auction chips', async ({ page }) => {
-        await expectSeatNamesInside(page)
+    test('six auction chips, without names, keep inside the box in at most two rows', async ({
+        page
+    }) => {
+        await expectSeatChipsInside(page)
+    })
+
+    test('the map’s frame sits 6 px inside the play area, at least 40% of the screen plus 24 px tall, the map at 30 px a hex or more', async ({
+        page
+    }) => {
+        await expectFrameFigures(page, 30)
     })
 
     test('the tracks block sits under the map, at most 80 px tall, with no railroad card in the game column', async ({
