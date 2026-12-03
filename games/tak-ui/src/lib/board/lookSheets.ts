@@ -109,19 +109,19 @@ export const LOOK_SHEETS: Record<string, LookSheet> = {
     },
     'tilted-capstone-white': {
         url: tiltedCapstoneWhite,
-        width: 200,
-        height: 939,
-        cell: { width: 200, height: 313 },
-        anchor: { x: 100.0, y: 235.75 },
+        width: 192,
+        height: 984,
+        cell: { width: 192, height: 328 },
+        anchor: { x: 96.0, y: 253.91 },
         angles: 1,
         grains: 3
     },
     'tilted-capstone-black': {
         url: tiltedCapstoneBlack,
-        width: 200,
-        height: 939,
-        cell: { width: 200, height: 313 },
-        anchor: { x: 100.0, y: 235.75 },
+        width: 192,
+        height: 984,
+        cell: { width: 192, height: 328 },
+        anchor: { x: 96.0, y: 253.91 },
         angles: 1,
         grains: 3
     },
@@ -199,19 +199,19 @@ export const LOOK_SHEETS: Record<string, LookSheet> = {
     },
     'flat-capstone-white': {
         url: flatCapstoneWhite,
-        width: 200,
-        height: 600,
-        cell: { width: 200, height: 200 },
-        anchor: { x: 100.0, y: 100.0 },
+        width: 192,
+        height: 576,
+        cell: { width: 192, height: 192 },
+        anchor: { x: 96.0, y: 96.0 },
         angles: 1,
         grains: 3
     },
     'flat-capstone-black': {
         url: flatCapstoneBlack,
-        width: 200,
-        height: 600,
-        cell: { width: 200, height: 200 },
-        anchor: { x: 100.0, y: 100.0 },
+        width: 192,
+        height: 576,
+        cell: { width: 192, height: 192 },
+        anchor: { x: 96.0, y: 96.0 },
         angles: 1,
         grains: 3
     }

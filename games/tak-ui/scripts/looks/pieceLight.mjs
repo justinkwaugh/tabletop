@@ -112,34 +112,88 @@ export const SHAPES = {
     }
 }
 
-// A turned capstone: radius at each height (z from 0 to height), as a smooth profile.
+// A turned capstone like the box cover's: two rounded rings on the base, a collar tapering into a
+// slender neck, a head flaring to a wide shoulder, and a small domed cap. Radius at each height
+// (z from 0 to height), through these points, as a smooth curve that keeps each ring's bulge.
 export const CAPSTONE = {
-    height: 60,
+    height: 68,
     profile: [
         // [z, r]
-        [0, 19.5],
-        [1.5, 20.5],
-        [4.5, 20.5],
-        [6.5, 18.5],
-        [9.5, 14.2],
-        [13, 14.6],
-        [19, 14.4],
-        [27, 11.6],
-        [33, 9.2],
-        [35, 10.6],
-        [36.5, 12.2],
-        [39.5, 12.2],
-        [41, 10.4],
-        [43, 8.2],
-        [45, 8.6],
-        [47.5, 9.8],
-        [51, 10.2],
-        [54.5, 9.4],
-        [57.5, 6.8],
-        [59.4, 3],
-        [60, 0]
+        // the lower ring, standing on the board
+        [0, 18.2],
+        [0.6, 19.2],
+        [2, 19.8],
+        [4.6, 20],
+        [7.2, 19.6],
+        [8.6, 18.6],
+        [9.3, 17.6],
+        // the upper ring
+        [10, 18.6],
+        [11.4, 19.4],
+        [13.4, 19.6],
+        [15.4, 19.2],
+        [16.6, 18],
+        [17.4, 16],
+        // the collar, tapering to the neck
+        [17.8, 15],
+        [21, 14],
+        [25.6, 12.6],
+        [26.6, 12.2],
+        [27.2, 10.6],
+        [28.6, 9.6],
+        [30, 9.8],
+        // the head, a straight cone flaring to its shoulder
+        [33, 11.3],
+        [37, 13.2],
+        [41, 15.1],
+        [45, 17],
+        [48.6, 18.8],
+        [50.6, 19.6],
+        [52.6, 19.6],
+        [54.2, 18.8],
+        [57, 16.4],
+        [60, 14.4],
+        // a groove, then the domed cap
+        [60.8, 13.4],
+        [61.6, 13.8],
+        [64, 13.6],
+        [65.8, 12.6],
+        [67, 10.4],
+        [67.7, 6],
+        [68, 0]
     ]
 }
+
+// Slopes for a monotone cubic through the profile (Fritsch–Carlson): flat at each bulge and groove,
+// never overshooting between points.
+const CAP_SLOPES = (() => {
+    const p = CAPSTONE.profile
+    const n = p.length
+    const secant = p.slice(1).map(([z, r], i) => (r - p[i][1]) / (z - p[i][0]))
+    const m = p.map((_, i) =>
+        i === 0
+            ? secant[0]
+            : i === n - 1
+              ? secant[n - 2]
+              : secant[i - 1] * secant[i] <= 0
+                ? 0
+                : (secant[i - 1] + secant[i]) / 2
+    )
+    for (let i = 0; i < n - 1; i++) {
+        if (secant[i] === 0) {
+            m[i] = m[i + 1] = 0
+            continue
+        }
+        const a = m[i] / secant[i]
+        const b = m[i + 1] / secant[i]
+        const h = Math.hypot(a, b)
+        if (h > 3) {
+            m[i] = (3 * a * secant[i]) / h
+            m[i + 1] = (3 * b * secant[i]) / h
+        }
+    }
+    return m
+})()
 
 function capRadius(z) {
     const p = CAPSTONE.profile
@@ -148,21 +202,97 @@ function capRadius(z) {
         if (z <= p[i][0]) {
             const [z0, r0] = p[i - 1]
             const [z1, r1] = p[i]
-            const t = (z - z0) / (z1 - z0)
-            // smooth between profile points
-            const s = t * t * (3 - 2 * t)
-            return r0 + (r1 - r0) * (0.5 * t + 0.5 * s)
+            const h = z1 - z0
+            const t = (z - z0) / h
+            const t2 = t * t
+            const t3 = t2 * t
+            return (
+                (2 * t3 - 3 * t2 + 1) * r0 +
+                (t3 - 2 * t2 + t) * h * CAP_SLOPES[i - 1] +
+                (-2 * t3 + 3 * t2) * r1 +
+                (t3 - t2) * h * CAP_SLOPES[i]
+            )
         }
     }
     return 0
 }
 
+export const CAPSTONE_RADIUS = Math.max(...CAPSTONE.profile.map(([, r]) => r))
+
+// The capstone's outline in a half section (r, z) as a fine polyline: up the axis-side base, the
+// profile, down the axis from the top.
+const CAP_OUTLINE = (() => {
+    const points = [[0, 0]]
+    for (let z = 0; z <= CAPSTONE.height; z += 0.05) points.push([capRadius(z), z])
+    points.push([0, CAPSTONE.height])
+    return points
+})()
+
+// Signed distance to the section, precomputed on a fine (r, z) grid: exact, so rays can march
+// through steep steps and grooves without tearing.
+const CAP_GRID = (() => {
+    const step = 0.1
+    const pad = 4
+    const rCount = Math.ceil((CAPSTONE_RADIUS + pad) / step) + 1
+    const zMin = -pad
+    const zCount = Math.ceil((CAPSTONE.height + 2 * pad) / step) + 1
+    const field = new Float32Array(rCount * zCount)
+    const outline = CAP_OUTLINE
+    for (let j = 0; j < zCount; j++) {
+        const z = zMin + j * step
+        const radius = z < 0 || z > CAPSTONE.height ? -1 : capRadius(z)
+        for (let i = 0; i < rCount; i++) {
+            const r = i * step
+            // Straight across to the profile bounds the distance, so only outline points within
+            // that height need checking.
+            let best = radius < 0 ? Infinity : (r - radius) ** 2
+            for (let k = 1; k < outline.length; k++) {
+                const near = Math.min(Math.abs(outline[k][1] - z), Math.abs(outline[k - 1][1] - z))
+                if (near * near > best) continue
+                const [ax, ay] = outline[k - 1]
+                const [bx, by] = outline[k]
+                const dx = bx - ax
+                const dy = by - ay
+                const t = Math.max(
+                    0,
+                    Math.min(1, ((r - ax) * dx + (z - ay) * dy) / (dx * dx + dy * dy))
+                )
+                const ex = r - ax - dx * t
+                const ey = z - ay - dy * t
+                const d2 = ex * ex + ey * ey
+                if (d2 < best) best = d2
+            }
+            field[j * rCount + i] = (r < radius ? -1 : 1) * Math.sqrt(best)
+        }
+    }
+    return { step, zMin, rCount, zCount, field }
+})()
+
+function capDistance(r, z) {
+    const { step, zMin, rCount, zCount, field } = CAP_GRID
+    const fi = r / step
+    const fj = (z - zMin) / step
+    if (fi >= rCount - 1 || fj < 0 || fj >= zCount - 1) {
+        // Outside the grid: the distance to a box round the capstone, never more than the truth.
+        const dr = r - CAPSTONE_RADIUS
+        const dz = Math.max(-z, z - CAPSTONE.height, 0)
+        return Math.hypot(Math.max(dr, 0), dz) || Math.max(dr, dz)
+    }
+    const i = Math.floor(fi)
+    const j = Math.floor(fj)
+    const u = fi - i
+    const v = fj - j
+    const at = (a, b) => field[b * rCount + a]
+    return (
+        (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) +
+        (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v
+    )
+}
+
 // The solid's signed distance at a local point (x, y on the plan, z up from its base).
 function pieceSdf(spec, x, y, z) {
     if (spec.kind === 'capstone') {
-        const r = Math.hypot(x, y)
-        const d = r - capRadius(z)
-        return Math.max(d * 0.7, -z, z - CAPSTONE.height)
+        return capDistance(Math.hypot(x, y), z)
     }
     const shape = SHAPES[spec.shape]
     const e = shape.edge
@@ -267,7 +397,7 @@ function normalize(v) {
 }
 
 export function pieceBounds(spec) {
-    if (spec.kind === 'capstone') return { r: 23, h: CAPSTONE.height }
+    if (spec.kind === 'capstone') return { r: CAPSTONE_RADIUS + 2, h: CAPSTONE.height }
     const shape = SHAPES[spec.shape]
     if (spec.kind === 'wall') return { r: 36, h: shape.halfDepth * 2 }
     return { r: 36, h: shape.thickness }

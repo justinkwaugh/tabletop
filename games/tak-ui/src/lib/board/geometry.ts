@@ -18,7 +18,7 @@ export const STONE_THICKNESS = 18.6 * PIECE_SCALE
 export const STACK_STEP = 19.8 * PIECE_SCALE
 // How tall a standing stone or capstone is.
 export const WALL_HEIGHT = 50 * PIECE_SCALE
-export const CAPSTONE_HEIGHT = 60 * PIECE_SCALE
+export const CAPSTONE_HEIGHT = 68 * PIECE_SCALE
 // The lamp shines from the near left (scripts/looks/pieceLight.mjs LIGHT), so a piece's shadow on
 // the board shifts this far right and away from the viewer for each unit it stands above it.
 export const SHADOW_SHIFT = { x: 0.5 / 0.78, y: 0.38 / 0.78 }
