@@ -31,7 +31,7 @@ const DROP = { height: 0.5, fall: 0.34, appear: 0.08, settle: 0.08 }
 // of the water, or `bridge` into a bridge's drop, just before it lands. A turn's first tile's
 // points rise on a timeline of their own, like its foam and ripple, so the second tile can follow
 // at once; the turn's end plays its points with the move.
-const GAIN = { duration: 0.45, rise: 12, tile: 0.25, bridge: 0.2 }
+export const GAIN = { duration: 0.45, rise: 12, tile: 0.25, bridge: 0.2 }
 // The glow of the turn a move ends fades in over `duration` once its last tile stands clear of
 // its water, at `tileAt`, or its bridge has landed, on a timeline of its own so the next move
 // need not wait for it. It may come while the move's points still rise.

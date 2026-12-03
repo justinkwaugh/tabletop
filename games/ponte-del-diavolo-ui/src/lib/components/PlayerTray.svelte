@@ -3,10 +3,14 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import type { SwapAnimator } from '$lib/animators/swapAnimator.svelte.js'
+    import type { ScoreTicker } from '$lib/animators/scoreTicker.svelte.js'
     import IslandIcon from './IslandIcon.svelte'
 
-    let { playerState, swap }: { playerState: HydratedPontePlayerState; swap: SwapAnimator } =
-        $props()
+    let {
+        playerState,
+        swap,
+        ticker
+    }: { playerState: HydratedPontePlayerState; swap: SwapAnimator; ticker: ScoreTicker } = $props()
 
     const session = getGameSession()
 
@@ -53,7 +57,9 @@
         {/each}
     </div>
     <div class="body">
-        <span class="points">{standing.points}</span>
+        <span class="points" {@attach ticker.count(playerState.playerId, 'points')}
+            >{standing.points}</span
+        >
         <span class="caption">points</span>
         <span class="tally ms-auto" title="islands">
             <span class="stack">
@@ -67,12 +73,16 @@
                     >
                 {/each}
             </span>
-            <span class="count">{standing.islands}</span>
+            <span class="count" {@attach ticker.count(playerState.playerId, 'islands')}
+                >{standing.islands}</span
+            >
             <span class="sr-only">islands</span>
         </span>
         <span class="tally" title="bridges">
             <img class="arch" src={BRIDGE_LOOK} alt="" aria-hidden="true" />
-            <span class="count">{standing.bridges}</span>
+            <span class="count" {@attach ticker.count(playerState.playerId, 'bridges')}
+                >{standing.bridges}</span
+            >
             <span class="sr-only">bridges</span>
         </span>
     </div>
@@ -120,6 +130,7 @@
         font-weight: 700;
         font-variant-numeric: tabular-nums;
         line-height: 1;
+        transform-origin: center;
     }
 
     .caption {
