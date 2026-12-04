@@ -61,8 +61,49 @@
     --tak-table-ink: #2c1f15;
     --tak-table-ink-quiet: #6b5a48;
     --tak-target: #e08a00;
+    /* Cards and the prompt as the box dresses them: its serif and its cream lettering outlined
+       in oxblood, on parchment. */
+    --tak-serif: 'Tak Serif', Cardo, Georgia, serif;
+    --tak-parchment-top: #fbf6ec;
+    --tak-parchment: #efe5d3;
+    --tak-oxblood: #8a2410;
+    --tak-lettering: #f6ead0;
+    --tak-count-ink: #4a1a0c;
+    --tak-count-quiet: #7a4a36;
+    /* The turn's brass rim in relief, as the board's fittings are: its lit and shaded sides, and
+       the dark edge round it. */
+    --tak-brass-lit: #f6d58a;
+    --tak-brass-dim: #a8752a;
+    --tak-brass-shade: #5a3608;
     /* Marks on the board, drawn over a dark band so they read on every wood. */
     --tak-mark: #5ef0ff;
     /* The winning road. */
     --tak-road: #ffd25e;
+}
+
+/* A frame of the board's cherry (scripts/render-bands.mjs) round a card or the prompt, its edges
+   bevelled as the board's are, the parchment set into it. */
+.tak-frame {
+    padding: 7px;
+    border-radius: 9px;
+    background: url('./lib/images/bands/cherry.webp') center / cover;
+    box-shadow:
+        inset 0 0 0 1px rgb(60 25 8 / 0.55),
+        inset 1.5px 1.5px 0 1px rgb(255 215 170 / 0.35),
+        inset -1.5px -1.5px 0 1px rgb(60 25 8 / 0.35),
+        0 2px 7px rgb(60 30 10 / 0.35);
+}
+
+@media (max-width: 639px) {
+    .tak-frame {
+        padding: 5px;
+    }
+}
+
+.tak-frame > .tak-parchment {
+    border-radius: 3px;
+    background: linear-gradient(180deg, var(--tak-parchment-top), var(--tak-parchment));
+    box-shadow:
+        0 0 0 1px rgb(60 25 8 / 0.5),
+        inset 0 1px 3px rgb(60 25 8 / 0.35);
 }

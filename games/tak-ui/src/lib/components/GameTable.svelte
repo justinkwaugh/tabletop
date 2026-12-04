@@ -2,6 +2,7 @@
     import type { Attachment } from 'svelte/attachments'
     import { MediaQuery } from 'svelte/reactivity'
     import {
+        CustomFont,
         DefaultTableLayout,
         DefaultTabs,
         type DefaultTab,
@@ -19,6 +20,7 @@
     import ActionPanel from '$lib/components/ActionPanel.svelte'
     import OverlayToggle from '$lib/components/OverlayToggle.svelte'
     import SideRail from '$lib/components/SideRail.svelte'
+    import CardoBold from '$lib/fonts/Cardo-700.woff2'
     import { prepareView } from '$lib/board/viewImages.js'
     import type { ViewOptions } from '$lib/board/looks.js'
     import { TakGameSession } from '$lib/model/session.svelte.js'
@@ -94,8 +96,8 @@
 {#snippet turnControls()}
     {#if !sideways.current}
         <Header />
-        <div class="action-card">
-            <ActionPanel />
+        <div class="action-card tak-frame">
+            <div class="tak-parchment"><ActionPanel /></div>
         </div>
     {/if}
 {/snippet}
@@ -193,13 +195,16 @@
     <div class="beside-header">
         <Header />
     </div>
-    <div class="action-card">
-        <ActionPanel />
+    <div class="action-card tak-frame">
+        <div class="tak-parchment"><ActionPanel /></div>
     </div>
     <div class="side-toggles grid justify-center gap-1">
         {@render toggles()}
     </div>
 {/snippet}
+
+<!-- The box's serif (Cardo, SIL OFL): its bold only, for the cards and the prompt. -->
+<CustomFont fontFamily="Tak Serif" url={CardoBold} format="woff2" fontWeight="700" />
 
 <div class="tak-table">
     <DefaultTableLayout bind:sideFolded={() => sideFolded, foldSide}>
@@ -365,6 +370,10 @@
         font-size: 16px;
     }
 
+    .beside :global(.panel.panel.threat) {
+        padding-inline-start: 62px;
+    }
+
     .beside :global(.kind.kind) {
         height: 30px;
         min-width: 32px;
@@ -394,11 +403,12 @@
 
     .action-card {
         margin: 0 8px;
-        border-radius: 12px;
-        background: var(--tak-panel);
-        box-shadow:
-            inset 0 0 0 1px var(--tak-panel-edge),
-            var(--tak-panel-shadow);
+    }
+
+    @media (max-width: 639px) {
+        .action-card {
+            margin: 0 4px;
+        }
     }
 
     .fullscreen-backdrop {

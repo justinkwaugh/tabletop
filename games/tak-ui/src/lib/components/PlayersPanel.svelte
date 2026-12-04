@@ -7,7 +7,8 @@
     const ticker = new CardTicker(session)
 </script>
 
-<div class="flex flex-col gap-3" {@attach ticker.attach}>
+<!-- Room round the cards for the turn's brass rim, which stands outside the card. -->
+<div class="flex flex-col gap-3 p-2" {@attach ticker.attach}>
     {#each session.gameState.players as playerState (playerState.playerId)}
         <PlayerTray {playerState} {ticker} />
     {/each}

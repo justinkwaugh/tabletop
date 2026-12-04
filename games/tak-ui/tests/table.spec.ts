@@ -141,18 +141,18 @@ test('a wall clears the Tak warning, and a new threat calls Tak! on the board', 
     page
 }) => {
     await openScenario(page, 'Tak warning')
-    await expect(panel(page)).toContainText('Tak!')
+    await expect(panel(page).getByRole('img', { name: 'Tak!' })).toBeVisible()
     await kind(page, 'wall').click()
     await press(page, 'place a wall on F3')
     await expect.poll(() => actionCount(page)).toBe(1)
     await settle(page)
-    await expect(panel(page)).not.toContainText('Tak!')
+    await expect(panel(page).getByRole('img', { name: 'Tak!' })).toHaveCount(0)
     await expect(page.locator('svg.tak-board .tak-callout')).toHaveCount(0)
 
     await press(page, 'place a flat on E4')
     await expect.poll(() => actionCount(page)).toBe(2)
     await settle(page)
-    await expect(panel(page)).toContainText('Tak!')
+    await expect(panel(page).getByRole('img', { name: 'Tak!' })).toBeVisible()
     await expect(page.locator('svg.tak-board .tak-callout')).toHaveCount(1)
 })
 

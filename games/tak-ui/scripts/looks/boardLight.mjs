@@ -44,7 +44,7 @@ const CHERRY_LIN = { early: lin(CHERRY.early), late: lin(CHERRY.late) }
 // Flat-sawn cherry: rings round a log lying under the board, its axis tilted a little, so the top
 // cuts them in long cathedral arches; pores and a soft figure along the grain. `along` runs with the
 // grain, `across` across it.
-function cherry(along, across, depth, seed) {
+export function cherry(along, across, depth, seed) {
     const warp = fbm(along * 0.004, across * 0.02, seed, seed, 3) * 7
     const a = across + 40 * Math.sin(along * 0.0021 + seed)
     const b = 120 + depth + along * 0.07 + warp

@@ -10,6 +10,8 @@
     import { lookOf } from '$lib/board/looks.js'
     import PieceIcon from './PieceIcon.svelte'
     import CapstoneSlot from './CapstoneSlot.svelte'
+    import whiteBand from '$lib/images/bands/white.webp'
+    import blackBand from '$lib/images/bands/black.webp'
     import type { CardTicker } from '$lib/animators/cardTicker.js'
 
     let { playerState, ticker }: { playerState: HydratedTakPlayerState; ticker: CardTicker } =
@@ -27,6 +29,8 @@
     const reserve = $derived(session.gameState.board.reserve(color))
     const flats = $derived(session.gameState.board.flatCount(color))
     const komi = $derived(color === Color.Black ? session.komi : 0)
+    // The name stands on a strip of the player's own wood (scripts/render-bands.mjs).
+    const band = $derived(color === Color.Black ? blackBand : whiteBand)
 
     const options = $derived({ flat: false, square: session.squarePieces, turns: 0 })
     const stoneLook = $derived(
@@ -41,73 +45,119 @@
     )
 </script>
 
-<div class="tray" class:active={isActive}>
-    <div
-        class="flex items-center gap-2 px-3 py-1 font-semibold"
-        style:background={session.colors.getPlayerBgColorValue(playerState.playerId)}
-        style:color={session.colors.getPlayerTextColorValue(playerState.playerId)}
-    >
-        <span class="truncate text-[17px]">{session.getPlayerName(playerState.playerId)}</span>
-        <span class="ms-auto text-[13px] tracking-[0.12em] whitespace-nowrap uppercase">
-            {#if isWinner}Winner{:else if isActive}Playing{/if}
-        </span>
-    </div>
-    <div class="body">
-        <span class="count">
-            <span class="roll">
-                <strong {@attach ticker.count(color, 'stones')}>{reserve.stones}</strong>
-                <strong class="next" aria-hidden="true" {@attach ticker.next(color, 'stones')}
-                ></strong>
+<div class="tray tak-frame">
+    <div class="inner tak-parchment">
+        <div class="band" style:background-image="url({band})">
+            <span class="name lettered truncate">{session.getPlayerName(playerState.playerId)}</span
+            >
+            <span class="state lettered">
+                {#if isWinner}Winner{:else if isActive}Playing{/if}
             </span>
-            <PieceIcon look={stoneLook} height={28} />
-        </span>
-        <span class="capstones">
-            {#each capstones as capstone, index (index)}
-                <CapstoneSlot
-                    look={capstone.look}
-                    gone={capstone.gone}
-                    height={36}
-                    place={ticker.capstone(color, index)}
-                />
-            {/each}
-        </span>
-        <span
-            class="flats"
-            title="Flat stones on top of stacks, which decide a game without a road"
-        >
+        </div>
+        <div class="body">
             <span class="count">
                 <span class="roll">
-                    <strong {@attach ticker.count(color, 'flats')}>{flats}</strong>
-                    <strong class="next" aria-hidden="true" {@attach ticker.next(color, 'flats')}
+                    <strong {@attach ticker.count(color, 'stones')}>{reserve.stones}</strong>
+                    <strong class="next" aria-hidden="true" {@attach ticker.next(color, 'stones')}
                     ></strong>
                 </span>
-                <span class="caption">flats</span>
+                <PieceIcon look={stoneLook} height={28} />
             </span>
-            {#if komi > 0}<span class="komi">+{komi} komi</span>{/if}
-        </span>
+            <span class="capstones">
+                {#each capstones as capstone, index (index)}
+                    <CapstoneSlot
+                        look={capstone.look}
+                        gone={capstone.gone}
+                        height={36}
+                        place={ticker.capstone(color, index)}
+                    />
+                {/each}
+            </span>
+            <span
+                class="flats"
+                title="Flat stones on top of stacks, which decide a game without a road"
+            >
+                <span class="count">
+                    <span class="roll">
+                        <strong {@attach ticker.count(color, 'flats')}>{flats}</strong>
+                        <strong
+                            class="next"
+                            aria-hidden="true"
+                            {@attach ticker.next(color, 'flats')}
+                        ></strong>
+                    </span>
+                    <span class="caption">flats</span>
+                </span>
+                {#if komi > 0}<span class="komi">+{komi} komi</span>{/if}
+            </span>
+        </div>
     </div>
+    <span class="brass" class:shown={isActive} aria-hidden="true"></span>
 </div>
 
 <style>
     .tray {
         position: relative;
-        border-radius: 12px;
-        background: var(--tak-panel);
-        box-shadow:
-            inset 0 0 0 1px var(--tak-panel-edge),
-            var(--tak-panel-shadow);
-        color: var(--tak-ink);
+        color: var(--tak-count-ink);
+        font-family: var(--tak-serif);
+        font-weight: 700;
+    }
+
+    .inner {
         overflow: hidden;
     }
 
-    /* The turn's ring goes over the name band too. */
-    .tray.active::after {
-        content: '';
+    /* The turn's brass rim round the frame, in relief as the board's fittings are: lit along the
+       top and left, shaded along the bottom and right, a dark edge either side. */
+    .brass {
         position: absolute;
-        inset: 0;
-        border-radius: inherit;
-        box-shadow: inset 0 0 0 2px var(--tak-target);
+        inset: -4px;
+        border-radius: 12px;
+        border: 3.5px solid;
+        border-color: var(--tak-brass-lit) var(--tak-brass-dim) var(--tak-brass-dim)
+            var(--tak-brass-lit);
+        box-shadow:
+            0 0 0 1px var(--tak-brass-shade),
+            inset 0 0 0 1px var(--tak-brass-shade),
+            0 1.5px 2px 1px rgb(20 8 0 / 0.35);
         pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.2s;
+    }
+
+    .brass.shown {
+        opacity: 1;
+    }
+
+    .band {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 3px 14px;
+        background-size: cover;
+        background-position: center;
+        box-shadow: inset 0 -1px 0 rgb(40 20 8 / 0.3);
+    }
+
+    /* The box's lettering: cream, outlined in oxblood, a dark glow behind. */
+    .lettered {
+        color: var(--tak-lettering);
+        -webkit-text-stroke: 3px var(--tak-oxblood);
+        paint-order: stroke fill;
+        text-shadow: 0 1px 3px rgb(0 0 0 / 0.55);
+    }
+
+    .name {
+        font-size: 24px;
+        letter-spacing: 0.02em;
+        line-height: 1.3;
+    }
+
+    .state {
+        margin-inline-start: auto;
+        font-size: 17px;
+        letter-spacing: 0.06em;
+        white-space: nowrap;
     }
 
     .body {
@@ -115,7 +165,7 @@
         align-items: center;
         gap: 14px;
         min-height: 64px;
-        padding: 8px 12px;
+        padding: 8px 14px;
     }
 
     .count {
@@ -126,7 +176,7 @@
 
     .count strong {
         min-width: 2ch;
-        font-size: 22px;
+        font-size: 25px;
         text-align: end;
         font-variant-numeric: tabular-nums;
     }
@@ -138,7 +188,7 @@
         justify-items: end;
         width: 2.3ch;
         overflow: hidden;
-        font-size: 22px;
+        font-size: 25px;
         font-weight: 700;
     }
 
@@ -150,9 +200,11 @@
         visibility: hidden;
     }
 
+    /* Set well apart from the stones, still to the left of the card's middle. */
     .capstones {
         display: inline-flex;
         gap: 4px;
+        margin-inline-start: 18px;
     }
 
     .flats {
@@ -166,15 +218,14 @@
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--tak-ink-quiet);
+        font-size: 15px;
+        color: var(--tak-count-quiet);
         white-space: nowrap;
     }
 
     .caption {
-        font-size: 13px;
-        letter-spacing: 0.08em;
-        color: var(--tak-ink-quiet);
+        font-size: 16px;
+        letter-spacing: 0.03em;
+        color: var(--tak-count-quiet);
     }
 </style>

@@ -11,6 +11,7 @@
     import GameEndPanel from './GameEndPanel.svelte'
     import PieceIcon from './PieceIcon.svelte'
     import { TakAnimator } from '$lib/animators/takAnimator.js'
+    import { TAK_LETTERING } from '$lib/board/takLettering.js'
 
     const session = getGameSession()
     // "Tak!" pops up as the move that brings it lands.
@@ -52,6 +53,9 @@
         )
     }
 
+    // "Tak!" stands at the panel's left, in the box's lettering, clear of the prompt beside it.
+    const showTak = $derived(!ended && session.takThreat && !session.isViewingHistory)
+
     const inHand = $derived(session.plan ? session.plan.carried - dropped(session.plan) : 0)
 
     // A tap on the space the hand is over drops one there: back onto the lifted stack before any
@@ -72,25 +76,29 @@
 </script>
 
 <!-- One row: the last move while you wait, the prompt on your turn. -->
-<div class="panel" {@attach holdTallest} {@attach tak.attach}>
+<div class="panel" class:threat={showTak} {@attach holdTallest} {@attach tak.attach}>
+    {#if showTak}
+        <span class="tak-slot">
+            <span class="tak" aria-label="Tak!" role="img" {@attach tak.enter}>
+                <svg viewBox="-55 -61 107 64" height="28" width="47" aria-hidden="true">
+                    <path d={TAK_LETTERING}></path>
+                </svg>
+            </span>
+        </span>
+    {/if}
     {#if ended}
         <GameEndPanel />
     {:else if session.plan}
-        {#if session.takThreat}<span class="tak" {@attach tak.enter}>Tak!</span>{/if}
         <span>Carrying {inHand}:</span>
         <button type="button" class="act" onclick={dropHere}>Drop</button>
         <span>here or move</span>
     {:else if session.isViewingHistory || prompt === undefined}
-        {#if session.takThreat && !session.isViewingHistory}
-            <span class="tak" {@attach tak.enter}>Tak!</span>
-        {/if}
         {#if lastEntry}
             <HistoryEntryLine entry={lastEntry} brief />
         {:else}
             <span>{session.isViewingHistory ? 'The game begins' : 'Waiting for turn'}</span>
         {/if}
     {:else}
-        {#if session.takThreat}<span class="tak" {@attach tak.enter}>Tak!</span>{/if}
         {#if session.canPlace && !session.plan && !session.isOpening}
             <span>Place</span>
             <span class="kinds" role="radiogroup" aria-label="Piece to place">
@@ -115,6 +123,7 @@
 
 <style>
     .panel {
+        position: relative;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
@@ -123,9 +132,15 @@
         min-height: 50px;
         padding: 4px 16px;
         text-align: center;
+        font-family: var(--tak-serif);
         font-size: 18px;
-        letter-spacing: 0.02em;
-        color: var(--tak-ink);
+        font-weight: 700;
+        color: var(--tak-count-ink);
+    }
+
+    /* Room at the left for "Tak!", the prompt centred in the rest. */
+    .panel.threat {
+        padding-inline-start: 62px;
     }
 
     .kinds {
@@ -168,11 +183,30 @@
         }
     }
 
+    .tak-slot {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 10px;
+        display: flex;
+        align-items: center;
+    }
+
     .tak {
-        display: inline-block;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        color: #9a2a14;
+        display: inline-flex;
+    }
+
+    /* The box's lettering, as the board's callout draws it. */
+    .tak svg {
+        overflow: visible;
+        filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5));
+    }
+
+    .tak path {
+        fill: var(--tak-lettering);
+        stroke: var(--tak-oxblood);
+        stroke-width: 5;
+        stroke-linejoin: round;
+        paint-order: stroke;
     }
 
     @media (hover: hover) {
@@ -185,6 +219,24 @@
         .panel {
             font-size: 16px;
             padding: 4px 8px;
+        }
+
+        .panel.threat {
+            padding-inline: 48px 2px;
+            column-gap: 5px;
+        }
+
+        .panel.threat .kind {
+            min-width: 30px;
+        }
+
+        .tak-slot {
+            inset-inline-start: 6px;
+        }
+
+        .tak svg {
+            height: 22px;
+            width: 37px;
         }
 
         .kind {

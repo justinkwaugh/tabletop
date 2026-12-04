@@ -16,6 +16,7 @@
         "render-looks": "node scripts/render-looks.mjs",
         "render-board": "node scripts/render-board.mjs",
         "render-shadows": "node scripts/render-shadows.mjs",
+        "render-bands": "node scripts/render-bands.mjs",
         "test": "pnpm run test:integration && pnpm run test:unit",
         "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
         "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
