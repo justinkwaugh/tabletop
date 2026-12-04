@@ -54,14 +54,15 @@
 
     const inHand = $derived(session.plan ? session.plan.carried - dropped(session.plan) : 0)
 
+    // A tap on the space the hand is over drops one there: back onto the lifted stack before any
+    // drop (carrying one fewer, or putting it back), or another on the space dropped on last. With
+    // pieces still in hand, dropping the rest where the hand is always makes a move, so it always
+    // may.
+    function dropHere() {
+        if (session.handAt !== undefined) void session.chooseSpace(session.handAt)
+    }
+
     const prompt = $derived.by(() => {
-        const plan = session.plan
-        if (plan) {
-            if (plan.drops.length === 0) {
-                return `Carrying ${plan.carried}: drop on a marked space`
-            }
-            return `${inHand} in hand: drop on a marked space`
-        }
         if (session.isOpening && session.placingColor) {
             return `Place one of ${COLOR_NAMES[session.placingColor]}’s stones on an empty space`
         }
@@ -74,6 +75,11 @@
 <div class="panel" {@attach holdTallest} {@attach tak.attach}>
     {#if ended}
         <GameEndPanel />
+    {:else if session.plan}
+        {#if session.takThreat}<span class="tak" {@attach tak.enter}>Tak!</span>{/if}
+        <span>Carrying {inHand}:</span>
+        <button type="button" class="act" onclick={dropHere}>Drop</button>
+        <span>here or move</span>
     {:else if session.isViewingHistory || prompt === undefined}
         {#if session.takThreat && !session.isViewingHistory}
             <span class="tak" {@attach tak.enter}>Tak!</span>
@@ -144,6 +150,22 @@
             inset 0 0 0 2px #0a8fb0,
             0 0 0 1px rgb(0 0 0 / 0.35);
         background: #ffffff;
+    }
+
+    /* Does what a tap on the space the hand is over does. */
+    .act {
+        padding: 3px 12px;
+        border-radius: 9999px;
+        box-shadow: inset 0 0 0 1.5px currentColor;
+        font-size: 0.9em;
+        font-weight: 600;
+        line-height: 1.3;
+    }
+
+    @media (hover: hover) {
+        .act:hover {
+            background: color-mix(in srgb, currentColor 10%, transparent);
+        }
     }
 
     .tak {
