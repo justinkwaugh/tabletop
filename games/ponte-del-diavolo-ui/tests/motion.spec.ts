@@ -2,16 +2,16 @@ import { expect, test, type Page } from '@playwright/test'
 import { actionCount, expectNoErrors, openScenario, press, settle, watchErrors } from './harness.js'
 
 // Firefox 140 leaves the offset of an SVG matrix() transform out of a CSS zoom, and the board is
-// drawn under one at view scale, so nothing on the board may move by a matrix() with an offset.
-// Each step is sampled frame by frame on a paused clock. The board's own pictures (water, walls,
-// coping) stand still, placed by a matrix() each, and Firefox 157 draws them in place.
+// drawn under one at view scale, so nothing on the board, still or moving, may carry a matrix()
+// with an offset (Firefox 157 draws them in place; 140 ESR does not). Each step is sampled frame
+// by frame on a paused clock.
 
 test.beforeEach(({ page }) => watchErrors(page))
 test.afterEach(({ page }) => expectNoErrors(page))
 
 function offsetMatrices(page: Page) {
     return page.evaluate(() =>
-        [...document.querySelectorAll('svg.ponte-board *:not(.board-look)')]
+        [...document.querySelectorAll('svg.ponte-board *')]
             .flatMap(
                 (node) =>
                     `${node.getAttribute('transform') ?? ''} ${node.getAttribute('style') ?? ''}`.match(

@@ -103,7 +103,7 @@ Draw order inside the board: table shadow, water and walls, grid, closed water, 
 - **Steps without an action** (Undo, history, exploration): a tile sinks and a bridge lifts off in 0.18 s, the cards count back and trade colours in 0.18 s, no "+N"; all within 0.18 s plus at most 0.01 s waiting for the board to draw.
 - **Large jumps**: a step that raises or sinks more than 4 pieces (`JUMP_LIMIT`) shows them at once.
 - **Slow frames**: while a move raises a tile, a frame longer than 100 ms advances GSAP's clock by only 33 ms (`gsap.ticker.lagSmoothing`, put back to 500 ms as the move lands), so a stalling phone shows the rise late rather than skipping it.
-- **No offset matrices**: nothing that moves on the board is placed by a `matrix()` with an offset, which Firefox leaves out of a CSS zoom (`animators/svgPose.ts`).
+- **No offset matrices**: nothing on the board, moving or still, is placed by a `matrix()` with an offset, which Firefox 140 leaves out of a CSS zoom: pieces move by `translate()` (`animators/svgPose.ts`), and the water, walls and coping put their offset in a `translate()` before the matrix (`board/boardShapes.ts`).
 
 ## 6. Verification Scenarios
 

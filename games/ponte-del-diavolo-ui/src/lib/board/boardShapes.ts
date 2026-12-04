@@ -23,11 +23,13 @@ export function boardLookNames(n: number) {
 // screen; `clip` cuts it to a shape on screen.
 export type Placed = { name: string; transform: string; clip?: string }
 
+// The offset goes in a translate() of its own: Firefox 140 leaves a matrix()'s offset out of the
+// CSS zoom the board is drawn under, and would draw the picture off the grid.
 function placed(name: string, origin: Point, across: Point, down: Point, clip?: string): Placed {
     const m = [across.x - origin.x, across.y - origin.y, down.x - origin.x, down.y - origin.y]
     return {
         name,
-        transform: `matrix(${m.map((v) => v.toFixed(3)).join(' ')} ${origin.x.toFixed(2)} ${origin.y.toFixed(2)})`,
+        transform: `translate(${origin.x.toFixed(2)} ${origin.y.toFixed(2)}) matrix(${m.map((v) => v.toFixed(3)).join(' ')} 0 0)`,
         clip
     }
 }

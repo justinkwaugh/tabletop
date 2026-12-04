@@ -204,8 +204,9 @@ Load the `game-ui-animation` skill and the new-game skill's animation lessons fi
 - Done (2026-12-03, uncommitted): Hex's specs rewritten for Ponte. `src/lib/model/session.spec.ts` (staged
   bridge selection, tap-off, Undo) and the scenario-files spec run in vitest (34 tests); the
   Playwright specs (28 tests, port 5221) cover the table (`table.spec.ts`), motion without an
-  offset `matrix()` for Firefox under CSS zoom, tilted and flat (`motion.spec.ts`; the board's
-  still pictures are skipped, as Firefox 157 draws them in place), Undo, another player's Undo,
+  offset `matrix()` for Firefox under CSS zoom, tilted and flat, the board's still pictures
+  included (`motion.spec.ts`; Firefox 157 draws offset matrices in place, 140 ESR does not),
+  Undo, another player's Undo,
   a swap's Undo and history steps through a game's end within 0.2 s, history jumps of more than
   four pieces shown at once (`undo-timing.spec.ts`), and hover, keyboard, Flat board, Turn and
   Coordinates mid-move, a view switch mid-move and opening at rest (`coexistence.spec.ts`).
