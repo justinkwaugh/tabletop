@@ -1,5 +1,4 @@
 import {
-    addToChecksum,
     assert,
     assertExists,
     GameResult,
@@ -57,8 +56,8 @@ export const HomeworldsGameState = Type.Evaluate(
             starMap: StarMap,
             // The actions a sacrifice still gives this turn.
             sacrifice: Type.Optional(SacrificePowers),
-            // The position at the start of each turn, for the draw by repetition.
-            positions: Type.Array(Type.Number()),
+            // The position at the start of each turn, for the draw by repetition (positionKey).
+            positions: Type.Array(Type.String()),
             endReason: Type.Optional(Type.Enum(EndReason))
         })
     ])
@@ -90,7 +89,7 @@ export class HydratedHomeworldsGameState
     declare winningPlayerIds: string[]
     declare starMap: HydratedStarMap
     declare sacrifice?: SacrificePowers
-    declare positions: number[]
+    declare positions: string[]
     declare endReason?: EndReason
 
     constructor(data: HomeworldsGameState) {
@@ -99,16 +98,46 @@ export class HydratedHomeworldsGameState
         this.starMap = new HydratedStarMap(data.starMap)
     }
 
-    seatOf(playerId: string): number {
-        const seat = this.players.findIndex((player) => player.playerId === playerId)
-        assert(seat >= 0, `No player ${playerId}`)
-        return seat
+    // The system ID the next homeworld built takes: the first not yet used.
+    nextHomeworldSystemId(): number {
+        const id = HOMEWORLD_SYSTEM_IDS.find(
+            (candidate) => this.starMap.findSystem(candidate) === undefined
+        )
+        assertExists(id, 'Every homeworld is built')
+        return id
     }
 
-    homeworldSystemId(playerId: string): number {
-        const id = HOMEWORLD_SYSTEM_IDS[this.seatOf(playerId)]
-        assertExists(id, `No homeworld for seat of ${playerId}`)
-        return id
+    // The player whose homeworld the system is, if it is one.
+    homeworldOwner(systemId: number): string | undefined {
+        return this.starMap.findSystem(systemId)?.homeworldOf
+    }
+
+    // Each kind of piece the Bank holds, once.
+    bankKinds(): PieceKind[] {
+        const seen = new Map<string, PieceKind>()
+        for (const piece of this.starMap.bank()) {
+            const kind = { color: pieceColor(piece), size: pieceSize(piece) }
+            seen.set(`${kind.color}${kind.size}`, kind)
+        }
+        return [...seen.values()]
+    }
+
+    // The Bank's first free piece of each kind in turn, none taken twice: undefined where the
+    // Bank has no more of that kind.
+    takeFromBank(kinds: readonly PieceKind[]): (number | undefined)[] {
+        const taken: number[] = []
+        return kinds.map((kind) => {
+            const piece = this.starMap
+                .bank()
+                .find(
+                    (candidate) =>
+                        !taken.includes(candidate) &&
+                        pieceColor(candidate) === kind.color &&
+                        pieceSize(candidate) === kind.size
+                )
+            if (piece !== undefined) taken.push(piece)
+            return piece
+        })
     }
 
     opponentOf(playerId: string): string {
@@ -128,12 +157,7 @@ export class HydratedHomeworldsGameState
     createHomeworld(playerId: string, stars: PieceKind[], ship: PyramidColor) {
         const pieces = this.homeworldPieces(stars, ship)
         assertExists(pieces, 'The homeworld is not in the Bank')
-        this.starMap.addHomeworld(
-            this.homeworldSystemId(playerId),
-            playerId,
-            pieces.stars,
-            pieces.ship
-        )
+        this.starMap.addHomeworld(this.nextHomeworldSystemId(), playerId, pieces.stars, pieces.ship)
         return pieces
     }
 
@@ -298,28 +322,28 @@ export class HydratedHomeworldsGameState
     // Records the position the player to move faces and says whether it has come round often
     // enough to draw the game.
     recordPosition(playerId: string): boolean {
-        const hash = this.positionHash(playerId)
-        this.positions.push(hash)
-        return this.positions.filter((other) => other === hash).length >= REPETITIONS_TO_DRAW
+        const key = this.positionKey(playerId)
+        this.positions.push(key)
+        return this.positions.filter((other) => other === key).length >= REPETITIONS_TO_DRAW
     }
 
-    // Systems by what is in them, pieces by colour and size rather than id, so the same position
-    // reached with other copies of a piece counts as the same.
-    positionHash(playerId: string): number {
+    // The position written out in full, so two positions match only when they are the same:
+    // systems by what is in them, pieces by colour and size rather than id, so the same position
+    // reached with other copies of a piece counts as the same, and players by ID.
+    positionKey(playerId: string): string {
         const kind = (piece: number) => `${pieceColor(piece)}${pieceSize(piece)}`
         const systems = this.starMap.systems
             .map((system) => {
-                const home =
-                    system.homeworldOf === undefined ? '-' : String(this.seatOf(system.homeworldOf))
+                const home = system.homeworldOf ?? '-'
                 const stars = system.stars.map(kind).toSorted().join(',')
                 const ships = system.ships
-                    .map((ship: Ship) => `${this.seatOf(ship.ownerId)}${kind(ship.piece)}`)
+                    .map((ship: Ship) => `${ship.ownerId}/${kind(ship.piece)}`)
                     .toSorted()
                     .join(',')
                 return `${home}:${stars}:${ships}`
             })
             .toSorted()
-        return addToChecksum(0, [[...systems, '|', String(this.seatOf(playerId))].join(' ')])
+        return [...systems, '|', playerId].join(' ')
     }
 
     declareWinner(playerId: string) {
@@ -336,19 +360,8 @@ export class HydratedHomeworldsGameState
         stars: PieceKind[],
         shipColor: PyramidColor
     ): { stars: number[]; ship: number } | undefined {
-        const taken: number[] = []
-        for (const kind of [...stars, { color: shipColor, size: PyramidSize.Large }]) {
-            const piece = this.starMap
-                .bank()
-                .find(
-                    (candidate) =>
-                        !taken.includes(candidate) &&
-                        pieceColor(candidate) === kind.color &&
-                        pieceSize(candidate) === kind.size
-                )
-            if (piece === undefined) return undefined
-            taken.push(piece)
-        }
+        const taken = this.takeFromBank([...stars, { color: shipColor, size: PyramidSize.Large }])
+        if (taken.length !== 3 || taken.includes(undefined)) return undefined
         const [first, second, ship] = taken
         assertExists(first, 'A homeworld has two stars')
         assertExists(second, 'A homeworld has two stars')
@@ -371,7 +384,7 @@ export class HydratedHomeworldsGameState
             }
         }
         if (has(PyramidColor.Yellow)) {
-            const discoverable = uniqueKinds(this.starMap.bank()).filter((kind) =>
+            const discoverable = this.bankKinds().filter((kind) =>
                 this.starMap.canDiscoverFrom(system.id, kind.size)
             )
             for (const ship of own) {
@@ -404,13 +417,4 @@ export class HydratedHomeworldsGameState
             }
         }
     }
-}
-
-function uniqueKinds(pieces: number[]): PieceKind[] {
-    const seen = new Map<string, PieceKind>()
-    for (const piece of pieces) {
-        const kind = { color: pieceColor(piece), size: pieceSize(piece) }
-        seen.set(`${kind.color}${kind.size}`, kind)
-    }
-    return [...seen.values()]
 }

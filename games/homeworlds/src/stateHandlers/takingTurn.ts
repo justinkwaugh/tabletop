@@ -5,7 +5,7 @@ import { HydratedSacrifice, isSacrifice } from '../actions/sacrifice.js'
 import { HydratedCatastrophe, isCatastrophe } from '../actions/catastrophe.js'
 import { HydratedEndTurn, isEndTurn } from '../actions/endTurn.js'
 import { HydratedHomeworldsGameState } from '../model/gameState.js'
-import { POWER_ACTION_TYPES } from './powerActionTypes.js'
+import { closingActionTypes, openPowerActionTypes } from './powerActionTypes.js'
 import { continueTurn, endTurn, isPowerAction, type PowerAction, turnHolder } from './turnFlow.js'
 
 type TakingTurnAction = PowerAction | HydratedSacrifice | HydratedCatastrophe | HydratedEndTurn
@@ -29,14 +29,17 @@ export class TakingTurnStateHandler implements MachineStateHandler<
     }
 
     validActionsForPlayer(
-        _playerId: string,
-        _context: MachineContext<HydratedHomeworldsGameState>
+        playerId: string,
+        context: MachineContext<HydratedHomeworldsGameState>
     ): ActionType[] {
+        const { gameState } = context
+        const hasShip = gameState.starMap.systems.some((system) =>
+            gameState.starMap.hasShipIn(system, playerId)
+        )
         return [
-            ...POWER_ACTION_TYPES,
-            ActionType.Sacrifice,
-            ActionType.Catastrophe,
-            ActionType.EndTurn
+            ...openPowerActionTypes(gameState, playerId),
+            ...(hasShip ? [ActionType.Sacrifice] : []),
+            ...closingActionTypes(gameState)
         ]
     }
 

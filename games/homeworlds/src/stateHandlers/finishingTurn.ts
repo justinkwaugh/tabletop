@@ -4,6 +4,7 @@ import { ActionType } from '../definition/actions.js'
 import { HydratedCatastrophe, isCatastrophe } from '../actions/catastrophe.js'
 import { HydratedEndTurn, isEndTurn } from '../actions/endTurn.js'
 import { HydratedHomeworldsGameState } from '../model/gameState.js'
+import { closingActionTypes } from './powerActionTypes.js'
 import { continueTurn, endTurn, turnHolder } from './turnFlow.js'
 
 type FinishingAction = HydratedCatastrophe | HydratedEndTurn
@@ -22,9 +23,9 @@ export class FinishingTurnStateHandler implements MachineStateHandler<
 
     validActionsForPlayer(
         _playerId: string,
-        _context: MachineContext<HydratedHomeworldsGameState>
+        context: MachineContext<HydratedHomeworldsGameState>
     ): ActionType[] {
-        return [ActionType.Catastrophe, ActionType.EndTurn]
+        return closingActionTypes(context.gameState)
     }
 
     enter(context: MachineContext<HydratedHomeworldsGameState>) {

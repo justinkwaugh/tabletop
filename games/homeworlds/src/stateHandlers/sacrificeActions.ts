@@ -9,7 +9,7 @@ import { ActionType } from '../definition/actions.js'
 import { HydratedCatastrophe, isCatastrophe } from '../actions/catastrophe.js'
 import { HydratedEndTurn, isEndTurn } from '../actions/endTurn.js'
 import { HydratedHomeworldsGameState } from '../model/gameState.js'
-import { POWER_ACTION_TYPES } from './powerActionTypes.js'
+import { closingActionTypes, openPowerActionTypes } from './powerActionTypes.js'
 import { continueTurn, endTurn, isPowerAction, type PowerAction, turnHolder } from './turnFlow.js'
 
 type SacrificeAction = PowerAction | HydratedCatastrophe | HydratedEndTurn
@@ -28,10 +28,11 @@ export class SacrificeActionsStateHandler implements MachineStateHandler<
     }
 
     validActionsForPlayer(
-        _playerId: string,
-        _context: MachineContext<HydratedHomeworldsGameState>
+        playerId: string,
+        context: MachineContext<HydratedHomeworldsGameState>
     ): ActionType[] {
-        return [...POWER_ACTION_TYPES, ActionType.Catastrophe, ActionType.EndTurn]
+        const { gameState } = context
+        return [...openPowerActionTypes(gameState, playerId), ...closingActionTypes(gameState)]
     }
 
     enter(context: MachineContext<HydratedHomeworldsGameState>) {

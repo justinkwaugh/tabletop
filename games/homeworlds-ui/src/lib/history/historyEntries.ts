@@ -1,6 +1,5 @@
 import { assertExists, isCallGameAction, type GameAction } from '@tabletop/common'
 import {
-    HOMEWORLD_SYSTEM_IDS,
     isBuild,
     isCapture,
     isCatastrophe,
@@ -16,8 +15,8 @@ import {
 type Span = { id: string; firstIndex: number; lastIndex: number }
 type Played = Span & { playerId: string; turnEnded: boolean }
 
-// A system named by its star, or as a homeworld by seat.
-export type SystemName = { kind: 'star'; piece: number } | { kind: 'homeworld'; seat: number }
+// A system named by its star, or as the homeworld of the player its action recorded.
+export type SystemName = { kind: 'star'; piece: number } | { kind: 'homeworld'; playerId: string }
 
 export type ActionDetail =
     | { kind: 'homeworld'; stars: number[]; ship: number }
@@ -44,9 +43,10 @@ export type CallEntry = Span & { kind: 'call'; action: GameAction }
 
 export type HistoryEntry = ActionEntry | CallEntry
 
-export function systemName(systemId: number): SystemName {
-    const seat = HOMEWORLD_SYSTEM_IDS.findIndex((id) => id === systemId)
-    return seat >= 0 ? { kind: 'homeworld', seat } : { kind: 'star', piece: systemId }
+export function systemName(systemId: number, homeworldOf: string | undefined): SystemName {
+    return homeworldOf === undefined
+        ? { kind: 'star', piece: systemId }
+        : { kind: 'homeworld', playerId: homeworldOf }
 }
 
 // What the action did, and whether the turn ended with it.
@@ -65,7 +65,11 @@ function detailOf(action: GameAction): [ActionDetail, boolean] | undefined {
     if (isBuild(action)) {
         assertExists(action.metadata, 'A build records its piece')
         return [
-            { kind: 'build', piece: action.metadata.piece, at: systemName(action.systemId) },
+            {
+                kind: 'build',
+                piece: action.metadata.piece,
+                at: systemName(action.systemId, action.metadata.homeworldOf)
+            },
             action.metadata.turnEnded === true
         ]
     }
@@ -75,8 +79,8 @@ function detailOf(action: GameAction): [ActionDetail, boolean] | undefined {
             {
                 kind: 'move',
                 ship: action.ship,
-                from: systemName(action.metadata.fromSystemId),
-                to: systemName(action.systemId),
+                from: systemName(action.metadata.fromSystemId, action.metadata.fromHomeworldOf),
+                to: systemName(action.systemId, action.metadata.toHomeworldOf),
                 abandoned: action.metadata.abandonedStars.length > 0
             },
             action.metadata.turnEnded === true
@@ -88,7 +92,7 @@ function detailOf(action: GameAction): [ActionDetail, boolean] | undefined {
             {
                 kind: 'discover',
                 ship: action.ship,
-                from: systemName(action.metadata.fromSystemId),
+                from: systemName(action.metadata.fromSystemId, action.metadata.fromHomeworldOf),
                 star: action.metadata.starPiece,
                 abandoned: action.metadata.abandonedStars.length > 0
             },
@@ -126,7 +130,7 @@ function detailOf(action: GameAction): [ActionDetail, boolean] | undefined {
         return [
             {
                 kind: 'catastrophe',
-                at: systemName(action.systemId),
+                at: systemName(action.systemId, action.metadata.homeworldOf),
                 color: action.color,
                 stars: destroyed.stars,
                 ships: destroyed.ships.length,
@@ -167,6 +171,11 @@ export type TurnEntry = {
 }
 
 export type TurnOrCall = (TurnEntry & { kind: 'turn' }) | CallEntry
+
+// Whether the turn changed anything on the board to replay: a turn that only passed did not.
+export function changesBoard(turn: TurnEntry): boolean {
+    return turn.steps.some((step) => step.kind !== 'endTurn')
+}
 
 export function turnEntries(entries: readonly HistoryEntry[]): TurnOrCall[] {
     const turns: TurnOrCall[] = []

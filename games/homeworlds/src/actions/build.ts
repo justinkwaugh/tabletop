@@ -10,6 +10,8 @@ import { SystemId } from '../model/starMap.js'
 export type BuildMetadata = Type.Static<typeof BuildMetadata>
 export const BuildMetadata = Type.Object({
     piece: PieceId,
+    // The player whose homeworld the system is, if it is one, for history to name.
+    homeworldOf: Type.Optional(Type.String()),
     turnEnded: Type.Optional(Type.Boolean())
 })
 
@@ -56,8 +58,9 @@ export class HydratedBuild extends HydratableAction<typeof Build> implements Bui
         if (!this.isValid(state)) {
             throw Error('Invalid Build action')
         }
+        const homeworldOf = state.homeworldOwner(this.systemId)
         const { piece } = state.usePower(this.playerId, this.use())
         assertExists(piece, 'A build takes a piece')
-        this.metadata = { piece }
+        this.metadata = { piece, ...(homeworldOf === undefined ? {} : { homeworldOf }) }
     }
 }

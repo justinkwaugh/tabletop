@@ -123,7 +123,9 @@
                 }
             ]
         },
-        "positions": [577446749]
+        "positions": [
+            "-:red3:player-1/yellow1 player-1:blue1,green2:player-1/green3,player-2/green1,player-2/green1 player-2:blue2,yellow3:player-2/green3 | player-1"
+        ]
     },
     "actions": []
 }

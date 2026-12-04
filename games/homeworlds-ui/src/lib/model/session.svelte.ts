@@ -25,7 +25,6 @@ import {
     PyramidColor,
     PyramidSize,
     Sacrifice,
-    sameKind,
     Trade,
     type HomeworldsGameState,
     type HomeworldsPreferences,
@@ -211,6 +210,12 @@ export class HomeworldsGameSession extends GameSession<
         return this.incomingGameState
     }
 
+    // A ship, power or homeworld chosen belongs to the state it was chosen in: every new state
+    // shown lets it go, whatever brought it (docs/user-interactions.md, Lifetime).
+    override keepsLocalSelections(_transition: PresentedTransition): boolean {
+        return false
+    }
+
     override beforeNewState({ kind }: PresentedTransition): void {
         if (kind === 'view-switch') this.moveInterrupter?.abandon()
     }
@@ -237,9 +242,16 @@ export class HomeworldsGameSession extends GameSession<
         this.canDeclare ? this.gameState.starMap.overpopulations() : []
     )
 
-    // Every power the player could use now.
+    // Every power the player could use now, while the state takes power actions at all.
     private uses: PowerUse[] = $derived(
-        this.myPlayer && this.canAct(ActionType.Move)
+        this.myPlayer &&
+            [
+                ActionType.Build,
+                ActionType.Move,
+                ActionType.Discover,
+                ActionType.Capture,
+                ActionType.Trade
+            ].some((type) => this.canAct(type))
             ? [...this.gameState.powerUses(this.myPlayer.id)]
             : []
     )
@@ -348,24 +360,23 @@ export class HomeworldsGameSession extends GameSession<
         chosenShipColor(this.ownHomeworldSelection)
     )
 
+    // The kinds the Bank can still give for the next piece of the homeworld: a star while two are
+    // not chosen, then a Large ship, as the logic takes them.
     private homeworldChoices: (PieceKind & { role: 'star' | 'ship' })[] = $derived.by(() => {
-        const me = this.myPlayer?.id
-        if (me === undefined) return []
+        if (this.myPlayer === undefined) return []
+        const state = this.gameState
         const stars = this.homeworldStars
-        const bank = this.gameState.starMap.bank()
-        const left = (kind: PieceKind) =>
-            bank.filter(
-                (piece) => pieceColor(piece) === kind.color && pieceSize(piece) === kind.size
-            ).length - stars.filter((star) => sameKind(star, kind)).length
-        const kinds = bank
-            .map((piece) => ({ color: pieceColor(piece), size: pieceSize(piece) }))
-            .filter((kind, index, all) => all.findIndex((other) => sameKind(other, kind)) === index)
+        const left = (kind: PieceKind) => state.takeFromBank([...stars, kind]).at(-1) !== undefined
         if (stars.length < 2) {
-            return kinds.filter((kind) => left(kind) > 0).map((kind) => ({ ...kind, role: 'star' }))
+            return state
+                .bankKinds()
+                .filter(left)
+                .map((kind) => ({ ...kind, role: 'star' }))
         }
         if (this.homeworldShipColor !== undefined) return []
-        return kinds
-            .filter((kind) => kind.size === PyramidSize.Large && left(kind) > 0)
+        return state
+            .bankKinds()
+            .filter((kind) => kind.size === PyramidSize.Large && left(kind))
             .map((kind) => ({ ...kind, role: 'ship' }))
     })
 
@@ -382,35 +393,24 @@ export class HomeworldsGameSession extends GameSession<
         return [first.size, second.size].toSorted().join() === theirs.join()
     })
 
-    // The stars and ship chosen so far, as the Bank's first free pieces of each kind.
+    // The stars and ship chosen so far, as the pieces the logic takes from the Bank for them.
     private homeworldPreview: StarSystem | undefined = $derived.by(() => {
         const me = this.myPlayer?.id
         if (me === undefined || !this.canCreateHomeworld || this.homeworldStars.length === 0) {
             return undefined
         }
-        const bank = this.gameState.starMap.bank()
-        const taken: number[] = []
-        const take = (kind: PieceKind) => {
-            const piece = bank.find(
-                (candidate) =>
-                    !taken.includes(candidate) &&
-                    pieceColor(candidate) === kind.color &&
-                    pieceSize(candidate) === kind.size
-            )
-            if (piece !== undefined) taken.push(piece)
-            return piece
-        }
-        const stars = this.homeworldStars.flatMap((kind) => {
-            const piece = take(kind)
-            return piece === undefined ? [] : [piece]
-        })
         const color = this.homeworldShipColor
-        const ship = color === undefined ? undefined : take({ color, size: PyramidSize.Large })
+        const ship = color === undefined ? undefined : { color, size: PyramidSize.Large }
+        const taken = this.gameState.takeFromBank([...this.homeworldStars, ...(ship ? [ship] : [])])
+        const pieces = (from: number, to?: number) =>
+            taken.slice(from, to).filter((piece) => piece !== undefined)
+        const stars = pieces(0, this.homeworldStars.length)
+        const ships = pieces(this.homeworldStars.length)
         return {
-            id: this.gameState.homeworldSystemId(me),
+            id: this.gameState.nextHomeworldSystemId(),
             stars,
             homeworldOf: me,
-            ships: ship === undefined ? [] : [{ piece: ship, ownerId: me }]
+            ships: ships.map((piece) => ({ piece, ownerId: me }))
         }
     })
 

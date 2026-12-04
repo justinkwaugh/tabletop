@@ -12,6 +12,8 @@ export const DiscoverMetadata = Type.Object({
     starPiece: PieceId,
     fromSystemId: SystemId,
     abandonedStars: Type.Array(PieceId),
+    // The player whose homeworld the system left is, for history to name.
+    fromHomeworldOf: Type.Optional(Type.String()),
     turnEnded: Type.Optional(Type.Boolean())
 })
 
@@ -58,9 +60,15 @@ export class HydratedDiscover extends HydratableAction<typeof Discover> implemen
         if (!this.isValid(state)) {
             throw Error('Invalid Discover action')
         }
+        const fromHomeworldOf = state.starMap.systemOfShip(this.ship)?.homeworldOf
         const { piece, fromSystemId, abandonedStars } = state.usePower(this.playerId, this.use())
         assertExists(piece, 'A discovery takes a star')
         assertExists(fromSystemId, 'A discovery leaves a system')
-        this.metadata = { starPiece: piece, fromSystemId, abandonedStars: abandonedStars ?? [] }
+        this.metadata = {
+            starPiece: piece,
+            fromSystemId,
+            abandonedStars: abandonedStars ?? [],
+            ...(fromHomeworldOf === undefined ? {} : { fromHomeworldOf })
+        }
     }
 }

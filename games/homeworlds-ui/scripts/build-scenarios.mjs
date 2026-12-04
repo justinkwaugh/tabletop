@@ -84,7 +84,7 @@ function position(layout, toMove = ALICE) {
     state.machineState = MachineState.TakingTurn
     state.activePlayerIds = [toMove]
     state.turnManager.series = [{ ...state.turnManager.series[0], playerId: toMove }]
-    state.positions = [new HydratedHomeworldsGameState(state).positionHash(toMove)]
+    state.positions = [new HydratedHomeworldsGameState(state).positionKey(toMove)]
     if (!HomeworldsGameStateValidator.Check(state)) throw Error('Not a valid state')
     return { game: startedGame, state }
 }
@@ -253,6 +253,28 @@ write(
             ships: [['g3', 'B']]
         },
         { stars: ['r3'], ships: [['y1', 'A']] }
+    ])
+)
+
+// Alice's homeworld has two Medium stars, which stand as one stack seen from above, with its
+// count; her Medium yellow there can discover.
+write(
+    'twin-stars',
+    'Twin stars',
+    position([
+        {
+            home: 'A',
+            stars: ['g2', 'b2'],
+            ships: [
+                ['y2', 'A'],
+                ['g3', 'A']
+            ]
+        },
+        {
+            home: 'B',
+            stars: ['y3', 'r1'],
+            ships: [['g3', 'B']]
+        }
     ])
 )
 

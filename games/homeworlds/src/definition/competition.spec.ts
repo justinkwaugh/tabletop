@@ -22,11 +22,17 @@ const orders = [
 const owner = { ownerId: 'u2', userIds: { [P1]: 'u1', [P2]: 'u2' } }
 
 // The same position with the two players' seats exchanged.
+// The state with the two players' IDs swapped, wherever they appear: the recorded positions
+// name players inside their text, and list systems sorted, so they are sorted again.
 function swapPlayers(state: HomeworldsGameState): HomeworldsGameState {
-    const swapped = JSON.stringify(state).replace(/"p1"|"p2"/g, (id) =>
-        id === `"${P1}"` ? `"${P2}"` : `"${P1}"`
+    const swapped: HomeworldsGameState = JSON.parse(
+        JSON.stringify(state).replace(/\bp[12]\b/g, (id) => (id === P1 ? P2 : P1))
     )
-    return JSON.parse(swapped)
+    swapped.positions = swapped.positions.map((position) => {
+        const [systems = '', mover = ''] = position.split(' | ')
+        return [...systems.split(' ').toSorted(), '|', mover].join(' ')
+    })
+    return swapped
 }
 
 const setups = Object.values(Setup).flatMap((setup) =>

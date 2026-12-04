@@ -9,6 +9,8 @@ import { Destroyed, SystemId } from '../model/starMap.js'
 export type CatastropheMetadata = Type.Static<typeof CatastropheMetadata>
 export const CatastropheMetadata = Type.Object({
     destroyed: Destroyed,
+    // The player whose homeworld the system is, if it is one, for history to name.
+    homeworldOf: Type.Optional(Type.String()),
     turnEnded: Type.Optional(Type.Boolean())
 })
 
@@ -54,6 +56,10 @@ export class HydratedCatastrophe
         if (!this.isValid(state)) {
             throw Error('Invalid Catastrophe action')
         }
-        this.metadata = { destroyed: state.declareCatastrophe(this.systemId, this.color) }
+        const homeworldOf = state.homeworldOwner(this.systemId)
+        this.metadata = {
+            destroyed: state.declareCatastrophe(this.systemId, this.color),
+            ...(homeworldOf === undefined ? {} : { homeworldOf })
+        }
     }
 }

@@ -12,6 +12,9 @@ export const MoveMetadata = Type.Object({
     fromSystemId: SystemId,
     // The stars of a basic system the ship left empty, back in the Bank.
     abandonedStars: Type.Array(PieceId),
+    // The players whose homeworlds the systems left and reached are, for history to name.
+    fromHomeworldOf: Type.Optional(Type.String()),
+    toHomeworldOf: Type.Optional(Type.String()),
     turnEnded: Type.Optional(Type.Boolean())
 })
 
@@ -58,8 +61,15 @@ export class HydratedMove extends HydratableAction<typeof Move> implements Move 
         if (!this.isValid(state)) {
             throw Error('Invalid Move action')
         }
+        const toHomeworldOf = state.homeworldOwner(this.systemId)
+        const fromHomeworldOf = state.starMap.systemOfShip(this.ship)?.homeworldOf
         const { fromSystemId, abandonedStars } = state.usePower(this.playerId, this.use())
         assertExists(fromSystemId, 'A move leaves a system')
-        this.metadata = { fromSystemId, abandonedStars: abandonedStars ?? [] }
+        this.metadata = {
+            fromSystemId,
+            abandonedStars: abandonedStars ?? [],
+            ...(fromHomeworldOf === undefined ? {} : { fromHomeworldOf }),
+            ...(toHomeworldOf === undefined ? {} : { toHomeworldOf })
+        }
     }
 }

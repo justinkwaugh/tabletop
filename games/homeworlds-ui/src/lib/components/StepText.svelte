@@ -17,11 +17,9 @@
     // As the system's label names it on the map.
     function systemOf(name: SystemName): string {
         if (name.kind === 'star') return starName(name.piece)
-        const playerId = session.gameState.players[name.seat]?.playerId
-        if (playerId === undefined) return 'a homeworld'
-        return playerId === session.myPlayer?.id
+        return name.playerId === session.myPlayer?.id
             ? 'your homeworld'
-            : `${nameOf(playerId)}'s homeworld`
+            : `${nameOf(name.playerId)}'s homeworld`
     }
 </script>
 

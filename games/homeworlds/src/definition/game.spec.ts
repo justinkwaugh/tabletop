@@ -24,6 +24,7 @@ import type { CreateHomeworld } from '../actions/createHomeworld.js'
 import type { Sacrifice } from '../actions/sacrifice.js'
 import type { Catastrophe } from '../actions/catastrophe.js'
 import { type EndTurn, isEndTurn } from '../actions/endTurn.js'
+import { isMove } from '../actions/move.js'
 import { HomeworldsRuntime } from './runtime.js'
 import {
     actionBase as base,
@@ -713,7 +714,7 @@ describe('End of the game', () => {
             { home: B, stars: ['y3', 'b1'], ships: [['g3', B]] }
         ])
         const hydrated = hydrate(state)
-        state.positions = [hydrated.positionHash(A)]
+        state.positions = [hydrated.positionKey(A)]
         for (let round = 0; round < 2; round += 1) {
             state = act(state, endTurn(A))
             if (state.machineState === MachineState.EndOfGame) break
@@ -732,6 +733,65 @@ describe('End of the game', () => {
         assert(isEndTurn(recorded), 'The pass is recorded')
         expect(recorded.metadata).toEqual({ passed: true, unused: 0 })
         expect(result.updatedState.activePlayerIds).toEqual([B])
+    })
+})
+
+describe('What players are offered and what history records', () => {
+    const offered = (state: HomeworldsGameState, playerId = A) =>
+        engine.getValidActionTypesForPlayer(gameFor(), state, playerId)
+
+    it('offers only the powers the player can use, and a catastrophe only when one is there', () => {
+        const state = position([
+            { home: A, stars: ['g1', 'r2'], ships: [['g3', A]] },
+            { home: B, stars: ['y3', 'b1'], ships: [['g3', B]] }
+        ])
+        // Green and red at home: build, and no capture, as nothing of Bob's is there.
+        expect(offered(state)).toEqual([ActionType.Build, ActionType.Sacrifice, ActionType.EndTurn])
+    })
+
+    it('offers the catastrophe of an overpopulated system', () => {
+        const state = position([
+            ...HOMES,
+            {
+                stars: ['r3'],
+                ships: [
+                    ['r1', A],
+                    ['r2', B],
+                    ['r1', B]
+                ]
+            }
+        ])
+        expect(offered(state)).toContain(ActionType.Catastrophe)
+    })
+
+    it('records whose homeworld a move left, by player, for history to name', () => {
+        const game = gameFor()
+        const state = position([
+            { home: A, stars: ['y1', 'r2'], ships: [['g3', A]] },
+            HOMES[1] ?? { stars: [] },
+            { stars: ['b3'], ships: [['g1', B]] }
+        ])
+        const b3 = state.starMap.systems[2]?.id ?? -1
+        const result = engine.executeCanonicalAction({
+            game,
+            state,
+            action: move(shipAt(state, HOME_A, 'g3', A), b3)
+        })
+        const recorded = result.processedActions[0]
+        assert(isMove(recorded), 'The move is recorded')
+        expect(recorded.metadata).toMatchObject({ fromSystemId: HOME_A, fromHomeworldOf: A })
+        expect(recorded.metadata).not.toHaveProperty('toHomeworldOf')
+    })
+
+    it('records positions by player, so the same table with the players swapped differs', () => {
+        const state = hydrate(
+            position([
+                { home: A, stars: ['b1', 'y2'], ships: [['g3', A]] },
+                { home: B, stars: ['y2', 'b1'], ships: [['g3', B]] }
+            ])
+        )
+        expect(state.positionKey(A)).toContain(`${A}/green3`)
+        expect(state.positionKey(A)).not.toBe(state.positionKey(B))
     })
 })
 

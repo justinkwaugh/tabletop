@@ -75,6 +75,13 @@ describe('The homeworld selection', () => {
         ).toThrow(/does not exist in stage order/)
     })
 
+    it('another star pushed lets go of the ship chosen after the stars', () => {
+        const chosen = withShipColor(withStar({}, LARGE_YELLOW), PyramidColor.Green)
+        const pushed = withStar(chosen, MEDIUM_BLUE)
+        expect(pushed.shipColor).toBeUndefined()
+        expect(pushed.stars?.value).toEqual([LARGE_YELLOW, MEDIUM_BLUE])
+    })
+
     it('Undo takes back the ship, then each star in turn', () => {
         const chosen = withShipColor(
             withStar(withStar({}, LARGE_YELLOW), MEDIUM_BLUE),

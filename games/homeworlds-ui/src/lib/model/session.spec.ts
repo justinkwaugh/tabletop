@@ -16,6 +16,7 @@ import {
 import {
     BridgedContext,
     GameSession,
+    type TransitionKind,
     createHarnessAppContext,
     type GameUiDefinition
 } from '@tabletop/frontend-components'
@@ -318,7 +319,7 @@ describe('Taking an action', () => {
         session.tapTower(star!)
         await landed(session, 1)
         expect(session.gameState.starMap.systems).toHaveLength(systems + 1)
-        expect(systemOf(session, green)).not.toBe(session.gameState.homeworldSystemId(ALICE))
+        expect(systemOf(session, green)).not.toBe(session.gameState.starMap.homeworldOf(ALICE)?.id)
     })
 
     it('trades for the colour tapped, keeping the size', async () => {
@@ -481,6 +482,40 @@ describe('Building a homeworld', () => {
         expect(session.smallUniverse).toBe(false)
         session.tapTower(kind(PyramidColor.Blue, PyramidSize.Large))
         expect(session.smallUniverse).toBe(true)
+    })
+})
+
+describe('A choice in the making', () => {
+    it('is let go by every new state shown, whatever brings it', async () => {
+        const { session } = await everyPower()
+        const keeps = (kind: TransitionKind) =>
+            session.keepsLocalSelections({ kind, actions: [], intent: 'actions' })
+        for (const kind of [
+            'own-action',
+            'other-action',
+            'undo',
+            'history',
+            'reconciliation'
+        ] as const) {
+            expect(keeps(kind), kind).toBe(false)
+        }
+    })
+
+    it('is let go when history is viewed, and not brought back on leaving it', async () => {
+        const session = await sessionFor(scenario('sacrifice'))
+        session.selectShip(shipOf(session, ALICE, PyramidColor.Yellow, PyramidSize.Large))
+        session.choosePower(ShipPower.Sacrifice)
+        await landed(session, 1)
+        const green = shipOf(session, ALICE, PyramidColor.Green, PyramidSize.Large)
+        session.selectShip(green)
+        expect(session.selectedShip).toBe(green)
+
+        await settled(session.history.goToPreviousAction())
+        expect(session.hasLocalSelection).toBe(false)
+        session.history.goToEnd()
+        await settled()
+        expect(session.isViewingHistory).toBe(false)
+        expect(session.selectedShip).toBeUndefined()
     })
 })
 

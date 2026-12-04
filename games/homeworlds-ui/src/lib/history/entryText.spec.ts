@@ -16,7 +16,7 @@ function read(segments: Segment[]): string {
                     return `<${segment.playerId}>`
                 case 'system':
                     return segment.name.kind === 'homeworld'
-                        ? `<home ${segment.name.seat}>`
+                        ? `<home of ${segment.name.playerId}>`
                         : `<${starName(segment.name.piece)}>`
                 case 'color':
                     return segment.color
@@ -35,12 +35,12 @@ describe('stepSegments', () => {
             ...span,
             kind: 'move',
             ship: smallYellow ?? 0,
-            from: { kind: 'homeworld', seat: 0 },
+            from: { kind: 'homeworld', playerId: 'a' },
             to: { kind: 'star', piece: largeBlue ?? 0 },
             abandoned: false
         }
         expect(read(stepSegments(move))).toBe(
-            ` moved [Small yellow ship] from <home 0> to <${starName(largeBlue ?? 0)}>`
+            ` moved [Small yellow ship] from <home of a> to <${starName(largeBlue ?? 0)}>`
         )
         expect(read(stepSegments(move, true))).toBe(
             ` moved [Small yellow ship] to <${starName(largeBlue ?? 0)}>`
@@ -52,7 +52,7 @@ describe('stepSegments', () => {
             ...span,
             kind: 'discover',
             ship: smallYellow ?? 0,
-            from: { kind: 'homeworld', seat: 1 },
+            from: { kind: 'homeworld', playerId: 'b' },
             star: largeBlue ?? 0,
             abandoned: false
         }
