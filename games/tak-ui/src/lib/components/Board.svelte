@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { MediaQuery } from 'svelte/reactivity'
     import { Tween } from 'svelte/motion'
     import { cubicInOut } from 'svelte/easing'
     import type { OffsetCoordinates } from '@tabletop/common'
@@ -65,16 +64,9 @@
     const CALLOUT_GAP = 8
     const labelFont = $derived(labelFontSize(viewScale))
 
-    const phone = new MediaQuery('width < 40rem')
     const size = $derived(session.gameState.board.size as BoardSize)
     const view: BoardView = $derived(
-        viewFor(
-            size,
-            session.flatBoard,
-            session.turns,
-            session.diagonal,
-            session.showCoordinates || !phone.current
-        )
+        viewFor(size, session.flatBoard, session.turns, session.diagonal, session.showCoordinates)
     )
 
     const options = $derived({
