@@ -64,7 +64,7 @@ Choice marks are cyan (`--hw-mark`) and lie on the table round a piece's footpri
     - _Meaning:_ the ship the viewer chose to capture with, which the beam comes from.
     - _Producer and consumers:_ set by `capture()` and read by the board animator.
     - _Validity:_ applies only to an `own-action` capture of the same target. Otherwise the captor's largest ship in the system is used.
-- **Board drawing** (`BoardAnimator`: `pieces`, `flying`, `landed`, `leavingBank`, `reachedBank`, `moving`, `ripples`, and the effect flags `trail`, `beam`, `net`, `build`, `trade`, `sacrifice`, `boom`).
+- **Board drawing** (`BoardAnimator`: `pieces`, `flying`, `landed`, `leavingBank`, `reachedBank`, `moving`, `ripples`, and each action's effect, which owns its nodes and whether it is drawn: `capture` (`beam`, `net`), `trail`, `wireframe`, `trade`, `implosion` and `nova`, in `animators/effects/`).
     - _Meaning:_ what the board draws while an action plays: pieces in flight drawn over everything, pieces landed drawn in order by where they landed, Bank counts that change only as a piece lifts off its tower or lands on it, and which effect groups exist.
     - _Producer and consumers:_ produced by `BoardAnimator.present` and read by `Board.svelte`.
     - _Lifetime and validity:_ everything resets when the move lands (`afterAnimations`), on an interrupt, or on an error. A presentation that a view switch left behind is not played.
@@ -90,7 +90,7 @@ Choice marks are cyan (`--hw-mark`) and lie on the table round a piece's footpri
 
 ## Render ownership
 
-- **Motion.** `BoardAnimator` owns every piece, ring, lane, Bank and effect motion, in the action's `AnimationContext` timeline. All durations scale by `TEMPO` (`animators/tempo.ts`), and so do the CSS fades (`--fade`). Moving nodes and the pips pressed into each face are placed by `translate()`, `rotate()` and `scale()`, never a `matrix()` with an offset: Firefox leaves that offset out of the CSS zoom the board is drawn under.
+- **Motion.** `BoardAnimator` owns every piece, ring, lane, Bank and effect motion, in the action's `AnimationContext` timeline: it stages and schedules the step, and each effect in `animators/effects/` adds its tweens to that timeline from its flights (`play`). All durations scale by `TEMPO` (`animators/tempo.ts`), and so do the CSS fades (`--fade`). Moving nodes and the pips pressed into each face are placed by `translate()`, `rotate()` and `scale()`, never a `matrix()` with an offset: Firefox leaves that offset out of the CSS zoom the board is drawn under.
 - **Layer order** is maintained, since each effect wraps the pieces in flight. From the back:
     1. the Bank's board
     2. system rings and names

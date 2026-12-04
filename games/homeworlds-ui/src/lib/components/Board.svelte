@@ -394,50 +394,50 @@
                 {/each}
             </g>
 
-            {#if animator.trail}
+            {#if animator.trail.drawn}
                 <!-- Sparks thrown across the table where a travelling ship lifts off, under the pieces. -->
-                <g class="sparks" {@attach animator.sparksAt} opacity="0">
+                <g class="sparks" {@attach animator.trail.sparksAt} opacity="0">
                     <polygon class="flash"></polygon>
                     <path class="glow"></path>
                     <path class="spark"></path>
                 </g>
             {/if}
 
-            {#if animator.boom}
+            {#if animator.nova.drawn}
                 <!-- A catastrophe's heat under the system, its fireball, the glow round its
                      shockwaves and its shards, in its colour. -->
-                <g class="boom" {@attach animator.boomAt} opacity="0">
+                <g class="boom" {@attach animator.nova.at} opacity="0">
                     <defs>
                         <radialGradient id="boom-glow">
-                            <stop offset="0" stop-color={animator.boomLight}></stop>
-                            <stop offset="0.45" stop-color={animator.boomInk} stop-opacity="0.7"
+                            <stop offset="0" stop-color={animator.nova.light}></stop>
+                            <stop offset="0.45" stop-color={animator.nova.ink} stop-opacity="0.7"
                             ></stop>
-                            <stop offset="1" stop-color={animator.boomInk} stop-opacity="0"></stop>
+                            <stop offset="1" stop-color={animator.nova.ink} stop-opacity="0"></stop>
                         </radialGradient>
                     </defs>
                     <path class="heat" fill="url(#boom-glow)"></path>
                     <path class="fireball" fill="url(#boom-glow)"></path>
-                    <path class="shock-glow" stroke={animator.boomInk}></path>
-                    <path class="shard-glow" stroke={animator.boomInk}></path>
-                    <path class="shard" stroke={animator.boomLight}></path>
+                    <path class="shock-glow" stroke={animator.nova.ink}></path>
+                    <path class="shard-glow" stroke={animator.nova.ink}></path>
+                    <path class="shard" stroke={animator.nova.light}></path>
                 </g>
             {/if}
 
-            {#if animator.sacrifice}
+            {#if animator.implosion.drawn}
                 <!-- A sacrifice's rings closing on the ship over the table, and the glow flaring
                      under it as it lifts off, in its colour. -->
-                <g class="sacrifice" {@attach animator.sacrificeAt} opacity="0">
-                    <path class="glow" stroke={animator.sacrificeInk}></path>
-                    <path class="core" stroke={animator.sacrificeLight}></path>
+                <g class="sacrifice" {@attach animator.implosion.at} opacity="0">
+                    <path class="glow" stroke={animator.implosion.ink}></path>
+                    <path class="core" stroke={animator.implosion.light}></path>
                     <defs>
                         <radialGradient id="sacrifice-glow">
-                            <stop offset="0" stop-color={animator.sacrificeLight}></stop>
+                            <stop offset="0" stop-color={animator.implosion.light}></stop>
                             <stop
                                 offset="0.4"
-                                stop-color={animator.sacrificeInk}
+                                stop-color={animator.implosion.ink}
                                 stop-opacity="0.65"
                             ></stop>
-                            <stop offset="1" stop-color={animator.sacrificeInk} stop-opacity="0"
+                            <stop offset="1" stop-color={animator.implosion.ink} stop-opacity="0"
                             ></stop>
                         </radialGradient>
                     </defs>
@@ -445,9 +445,9 @@
                 </g>
             {/if}
 
-            {#if animator.trade}
+            {#if animator.trade.drawn}
                 <!-- A trade's blue spiral on the table where the ships swap. -->
-                <g class="swirl" {@attach animator.swirlAt} opacity="0">
+                <g class="swirl" {@attach animator.trade.swirlAt} opacity="0">
                     <path class="glow"></path>
                     <path class="core"></path>
                 </g>
@@ -510,68 +510,68 @@
                 </g>
             {/each}
 
-            {#if animator.net}
+            {#if animator.capture.net}
                 <!-- A capture's laser net, a lattice sphere round the ship: its far side here, behind
                      the ship in flight. -->
-                <g class="net" {@attach animator.netAt('back')} opacity="0">
+                <g class="net" {@attach animator.capture.netAt('back')} opacity="0">
                     <circle data-part="glow"></circle>
                     {#each [0, 1, 2, 3, 4, 5] as index (index)}
                         <path data-part="line"></path>
                     {/each}
                 </g>
             {/if}
-            {#if animator.beam}
+            {#if animator.capture.beam}
                 <!-- A capture's beam over the pieces, a soft glow round a bright core. -->
-                <g class="beam" {@attach animator.beamAt} opacity="0">
+                <g class="beam" {@attach animator.capture.beamAt} opacity="0">
                     <path stroke="#ff4a3d" stroke-width="10" stroke-opacity="0.35"></path>
                     <path stroke="#ffd0c8" stroke-width="2.4"></path>
                 </g>
             {/if}
 
-            {#if animator.build}
+            {#if animator.wireframe.drawn}
                 <!-- A ship built: its green wireframe where it lands. -->
-                <g class="build" {@attach animator.buildAt} opacity="0">
+                <g class="build" {@attach animator.wireframe.at} opacity="0">
                     <path class="wire-glow"></path>
                     <path class="wire"></path>
                 </g>
             {/if}
-            {#if animator.trade}
+            {#if animator.trade.drawn}
                 <!-- A trade's blue tether between the swapping ships. -->
-                <g class="tether" {@attach animator.tetherAt} style:--shown="0">
+                <g class="tether" {@attach animator.trade.tetherAt} style:--shown="0">
                     <path class="glow"></path>
                     <path class="core"></path>
                     <path class="current" stroke-dasharray="6 8"></path>
                 </g>
             {/if}
-            {#if animator.boom}
+            {#if animator.nova.drawn}
                 <!-- A catastrophe's flash over its pieces as it goes off. -->
-                <g class="boom" {@attach animator.boomFrontAt} opacity="0">
+                <g class="boom" {@attach animator.nova.frontAt} opacity="0">
                     <defs>
                         <radialGradient id="boom-flash">
                             <stop offset="0" stop-color="#fff"></stop>
-                            <stop offset="0.5" stop-color={animator.boomLight} stop-opacity="0.6"
+                            <stop offset="0.5" stop-color={animator.nova.light} stop-opacity="0.6"
                             ></stop>
-                            <stop offset="1" stop-color={animator.boomInk} stop-opacity="0"></stop>
+                            <stop offset="1" stop-color={animator.nova.ink} stop-opacity="0"></stop>
                         </radialGradient>
                     </defs>
                     <path class="flash" fill="url(#boom-flash)"></path>
                 </g>
             {/if}
-            {#if animator.sacrifice}
+            {#if animator.implosion.drawn}
                 <!-- A sacrifice's sphere of light closing on the ship, and the motes thrown up out
                      of it, behind it as it flies off. -->
-                <g class="sacrifice" {@attach animator.sacrificeFrontAt} opacity="0">
+                <g class="sacrifice" {@attach animator.implosion.frontAt} opacity="0">
                     <path
                         class="front-glow"
-                        stroke={animator.sacrificeInk}
-                        fill={animator.sacrificeInk}
+                        stroke={animator.implosion.ink}
+                        fill={animator.implosion.ink}
                     ></path>
-                    <path class="front-core" fill={animator.sacrificeLight}></path>
+                    <path class="front-core" fill={animator.implosion.light}></path>
                 </g>
             {/if}
-            {#if animator.trail}
+            {#if animator.trail.drawn}
                 <!-- A travelling ship's yellow comet's tail. -->
-                <g class="trail" {@attach animator.trailAt} style:--shown="0">
+                <g class="trail" {@attach animator.trail.at} style:--shown="0">
                     <polygon class="glow"></polygon>
                     <polygon class="core"></polygon>
                 </g>
@@ -582,16 +582,16 @@
                 {@render piece(drawn)}
             {/each}
 
-            {#if animator.trade}
+            {#if animator.trade.drawn}
                 <!-- The orbs at the swapping ships' tips the tether is tied to, over the ships. -->
-                <g class="tether" {@attach animator.tetherFrontAt} style:--shown="0">
+                <g class="tether" {@attach animator.trade.tetherFrontAt} style:--shown="0">
                     <path class="orb-glow"></path>
                     <path class="orb"></path>
                 </g>
             {/if}
-            {#if animator.net}
+            {#if animator.capture.net}
                 <!-- The near side of a capture's net, over the ship. -->
-                <g class="net near" {@attach animator.netAt('front')} opacity="0">
+                <g class="net near" {@attach animator.capture.netAt('front')} opacity="0">
                     {#each [0, 1, 2, 3, 4, 5] as index (index)}
                         <path data-part="line"></path>
                     {/each}

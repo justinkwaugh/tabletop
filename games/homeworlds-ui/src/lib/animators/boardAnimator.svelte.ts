@@ -36,13 +36,30 @@ import {
     systemsOf,
     tradesSwapped
 } from '$lib/board/stage.js'
-import { PYRAMID_BASE, solid } from '$lib/board/pyramid.js'
+import { PYRAMID_BASE } from '$lib/board/pyramid.js'
 import { PLASTIC_INK } from '$lib/board/ink.js'
-import { onTable, project, type BoardView } from '$lib/board/view.js'
+import { onTable, type BoardView } from '$lib/board/view.js'
 import { lanePath, lanesOf } from '$lib/board/lanes.js'
 import { paintPyramid } from './paintPyramid.js'
 import { setPose } from './svgPose.js'
 import { TEMPO } from './tempo.js'
+import {
+    BLAST,
+    HOP,
+    progress,
+    settling,
+    softly,
+    type Follow,
+    type Follower,
+    type Spots,
+    type Timeline
+} from './motion.js'
+import { ImplosionEffect, SACRIFICE } from './effects/implosion.svelte.js'
+import { LaserNetEffect, NET } from './effects/laserNet.svelte.js'
+import { NovaEffect } from './effects/nova.svelte.js'
+import { TradeEffect } from './effects/trade.svelte.js'
+import { TrailEffect } from './effects/trail.svelte.js'
+import { WireframeEffect } from './effects/wireframe.svelte.js'
 
 // A page load, a sync with the server or a switch of view shows the table as it is, unmoved.
 const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
@@ -76,11 +93,7 @@ const FLIGHT = {
     highest: 110,
     lowest: 26
 }
-const HOP = { height: 3, duration: 0.15 * TEMPO }
 const RIPPLE = { duration: HOP.duration, grow: 1.9, opacity: 0.5 }
-// A catastrophe goes off as two shockwaves in its colour, the second just after the first, and
-// flings its pieces off to the Bank; `lead` is how long they tremble first.
-const BLAST = { duration: 0.5 * TEMPO, radius: 120, lead: 0.38 * TEMPO, second: 0.08 * TEMPO }
 // A piece comes down into the board's order, far pieces first, this far through its flight, so
 // what stands nearer covers it as it settles rather than once the whole move is over.
 const DOWN_AMONG = 0.85
@@ -112,13 +125,10 @@ const TOKEN = { pass: 0.22 * TEMPO, least: 0.6 }
 const RING_SEED = 0.35
 const LANDING_INK = '#d8deff'
 
-type Timeline = gsap.core.Timeline
 type Step = TransitionStep<HydratedHomeworldsGameState, AnimationContext>
 type Parts = { body?: SVGGElement; shadow?: SVGElement }
 // A system's ring and name, and what rides with it as it moves: its catastrophe badges.
 type SystemParts = { ring?: SVGPolygonElement; label?: SVGTextElement; riders?: Set<SVGGElement> }
-// Where a piece stands as the move begins, once room is made, once it has moved, and at the end.
-type Spots = readonly [DrawnPiece, DrawnPiece, DrawnPiece, DrawnPiece]
 type Keys = { at: number; outline: readonly Point[]; shown: number }
 type LaneKeys = { points: readonly Point[]; shown: number }
 // A value at the start of a move, once room is made, and at its end.
@@ -144,78 +154,11 @@ const ACK = { pulse: 0.3 * TEMPO, hover: 16, rise: 0.2 * TEMPO }
 // The pieces a catastrophe destroys tremble harder and harder, side to side, until it goes off.
 const TREMBLE = { amplitude: 2.6, shakes: 7 }
 
-// A ship captured is caught in a laser net: a beam lashes out like a whip from the ship it is
-// captured with, over the pieces between, bowing by `bow` of its length, and reaches it in
-// `shoot`; its lash dies down over `settle`. Where it strikes a net opens round the ship, a sphere
-// of lattice `size` times the ship, tilted `tilt` degrees and turning `turns` half-turns, and lifts
-// it. The ship is held for `lead` in all, then pulled over to its captor's side `pull` times slower
-// than a flight, on an arc `tow` times as high, as room is made for it.
-const NET = {
-    shoot: 0.09 * TEMPO,
-    settle: 0.16 * TEMPO,
-    bow: 0.35,
-    size: 1.05,
-    tilt: -16,
-    turns: 1.6,
-    lead: 0.32 * TEMPO,
-    pull: 1.6,
-    tow: 0.6
-}
 // A capture is drawn in red, the colour that captures.
 const CAPTURE_INK = PLASTIC_INK[PyramidColor.Red]
-// A ship that moves or discovers flies in yellow, the colour that travels: a yellow ring where it
-// lifts off and where it lands, and a comet's tail `tail` units long behind it, `wide` across at
-// the ship round a `core` as bright. The ship lets go of the tail `at` through its flight, its
-// loose head tapering over `taper` ship widths.
-const TRAVEL = { tail: 160, wide: 18, core: 6 }
-const LET_GO = { at: 0.7, taper: 0.9 }
-// As it lifts off, `count` sparks thrown out across the table, gone by `duration` however far the
-// ship flies.
-const SPARKS = { count: 11, duration: 0.5 * TEMPO }
-// A ship built is drawn in green, the colour that builds: as it leaves the Bank its wireframe is
-// traced edge by edge where it will land, through `trace` of its flight, and it settles into the
-// frame, which fades over `fade` hops; a green ripple where it lands.
-const WIRE = { show: 0.04 * TEMPO, trace: 0.8, fade: 1.6 }
-// A trade is drawn in blue, the colour that trades: a spiral of `arms` turning `spin` times on
-// the table where the ships swap, each arm `turns` round, and a slack tether between glowing orbs
-// at the two ships' tips, `orb` of a ship's width, bowing up to `sag` and swaying `sways` times,
-// current running along it `dash` apart from the ship given up to the one taken. As the ships
-// pass the tether lets go, its halves whipping back over `release`, and the ships fly on alone;
-// the spiral fades over `fade` hops once the new ship lands, as its ripple spreads.
-const TRADE = {
-    arms: 2,
-    turns: 1.4,
-    spin: 1.2,
-    dash: 14,
-    fade: 1.6,
-    sag: 34,
-    sways: 2,
-    orb: 0.24,
-    release: 0.16 * TEMPO
-}
-// A ship sacrificed gives up its power in its own colour: for `lead` before it lifts off, rings
-// close in on it over the table, faster and faster, and a sphere of light closes on it. As they
-// meet a glow flares under it, and one mote for each pip, each an action it grants, bursts out of
-// it over `burst` and is thrown up out of sight, all gone `after` it lifts off, as it flies on to
-// the Bank.
-const SACRIFICE = { lead: 0.24 * TEMPO, burst: 0.1 * TEMPO, after: 0.42 * TEMPO }
-// A catastrophe is drawn in its colour: heat builds under the system, flickering, as its pieces
-// tremble and fades over `cool` once it goes off; then a white flash over the pieces for `flash`,
-// a fireball spreading over the table for `fireball`, a glow round each shockwave, and `count`
-// shards thrown out across the table, gone by `shards`.
-const BOOM = {
-    cool: 0.1 * TEMPO,
-    fireball: 0.36 * TEMPO,
-    flash: 0.14 * TEMPO,
-    shards: 0.55 * TEMPO,
-    count: 18
-}
 const TRADE_INK = PLASTIC_INK[PyramidColor.Blue]
 const BUILD_INK = PLASTIC_INK[PyramidColor.Green]
 const TRAVEL_INK = PLASTIC_INK[PyramidColor.Yellow]
-
-const softly = gsap.parseEase('power1.inOut')
-const settling = gsap.parseEase('power2.inOut')
 
 export class BoardAnimator implements MoveInterrupter {
     // What the board draws. A move first draws every piece and ring where it stood, then moves
@@ -240,33 +183,13 @@ export class BoardAnimator implements MoveInterrupter {
     reachedBank: ReadonlySet<number> = $state(new Set())
     // The ripples a move's landings leave on the table.
     ripples: readonly Ripple[] = $state([])
-    // Whether a capture's beam and net are drawn.
-    beam = $state(false)
-    net = $state(false)
-    // Whether a build's wireframe is drawn.
-    build = $state(false)
-    private buildNode: SVGGElement | undefined
-    // Whether a trade's spiral and tether are drawn.
-    trade = $state(false)
-    private swirlNode: SVGGElement | undefined
-    private tetherNode: SVGGElement | undefined
-    private tetherFrontNode: SVGGElement | undefined
-    // Whether a travelling ship's trail is drawn.
-    trail = $state(false)
-    private trailNode: SVGGElement | undefined
-    private sparksNode: SVGGElement | undefined
-    // Whether a catastrophe's heat, flash, fireball and shards are drawn, and in what colour.
-    boom = $state(false)
-    boomInk = $state('#fff')
-    boomLight = $state('#fff')
-    private boomNode: SVGGElement | undefined
-    private boomFrontNode: SVGGElement | undefined
-    // Whether a sacrifice's rings, light and motes are drawn, and in what colour.
-    sacrifice = $state(false)
-    sacrificeInk = $state('#fff')
-    sacrificeLight = $state('#fff')
-    private sacrificeNode: SVGGElement | undefined
-    private sacrificeFrontNode: SVGGElement | undefined
+    // Each action's effect in its colour (effects/).
+    readonly capture = new LaserNetEffect()
+    readonly wireframe = new WireframeEffect()
+    readonly trade = new TradeEffect()
+    readonly trail = new TrailEffect()
+    readonly nova = new NovaEffect()
+    readonly implosion = new ImplosionEffect()
 
     private readonly parts = new Map<number, Parts>()
     // While a move plays, how to draw each piece it moves, for a piece drawn anew as it comes down
@@ -277,8 +200,6 @@ export class BoardAnimator implements MoveInterrupter {
     private readonly countNodes = new Map<number, SVGGElement>()
     private readonly rippleNodes = new Map<number, SVGEllipseElement>()
     private readonly laneNodes = new Map<string, SVGGElement>()
-    private beamNode: SVGGElement | undefined
-    private readonly netNodes = new Map<'back' | 'front', SVGGElement>()
     // The Bank's board and its counts, which move with it.
     private readonly bankNodes = new Set<SVGGElement>()
     // Everything on the board, held where it stood on screen when a move frames the board anew,
@@ -398,92 +319,6 @@ export class BoardAnimator implements MoveInterrupter {
             return () => {
                 if (this.laneNodes.get(key) === node) this.laneNodes.delete(key)
             }
-        }
-    }
-
-    netAt(side: 'back' | 'front'): Attachment<SVGGElement> {
-        return (node) => {
-            this.netNodes.set(side, node)
-            return () => {
-                if (this.netNodes.get(side) === node) this.netNodes.delete(side)
-            }
-        }
-    }
-
-    readonly swirlAt: Attachment<SVGGElement> = (node) => {
-        this.swirlNode = node
-        return () => {
-            if (this.swirlNode === node) this.swirlNode = undefined
-        }
-    }
-
-    readonly tetherFrontAt: Attachment<SVGGElement> = (node) => {
-        this.tetherFrontNode = node
-        return () => {
-            if (this.tetherFrontNode === node) this.tetherFrontNode = undefined
-        }
-    }
-
-    readonly tetherAt: Attachment<SVGGElement> = (node) => {
-        this.tetherNode = node
-        return () => {
-            if (this.tetherNode === node) this.tetherNode = undefined
-        }
-    }
-
-    readonly buildAt: Attachment<SVGGElement> = (node) => {
-        this.buildNode = node
-        return () => {
-            if (this.buildNode === node) this.buildNode = undefined
-        }
-    }
-
-    readonly sparksAt: Attachment<SVGGElement> = (node) => {
-        this.sparksNode = node
-        return () => {
-            if (this.sparksNode === node) this.sparksNode = undefined
-        }
-    }
-
-    readonly boomAt: Attachment<SVGGElement> = (node) => {
-        this.boomNode = node
-        return () => {
-            if (this.boomNode === node) this.boomNode = undefined
-        }
-    }
-
-    readonly boomFrontAt: Attachment<SVGGElement> = (node) => {
-        this.boomFrontNode = node
-        return () => {
-            if (this.boomFrontNode === node) this.boomFrontNode = undefined
-        }
-    }
-
-    readonly sacrificeAt: Attachment<SVGGElement> = (node) => {
-        this.sacrificeNode = node
-        return () => {
-            if (this.sacrificeNode === node) this.sacrificeNode = undefined
-        }
-    }
-
-    readonly sacrificeFrontAt: Attachment<SVGGElement> = (node) => {
-        this.sacrificeFrontNode = node
-        return () => {
-            if (this.sacrificeFrontNode === node) this.sacrificeFrontNode = undefined
-        }
-    }
-
-    readonly trailAt: Attachment<SVGGElement> = (node) => {
-        this.trailNode = node
-        return () => {
-            if (this.trailNode === node) this.trailNode = undefined
-        }
-    }
-
-    readonly beamAt: Attachment<SVGGElement> = (node) => {
-        this.beamNode = node
-        return () => {
-            if (this.beamNode === node) this.beamNode = undefined
         }
     }
 
@@ -733,21 +568,13 @@ export class BoardAnimator implements MoveInterrupter {
         this.landed = new Map()
         this.moving = !quick
         this.ripples = ripples
-        this.beam = seizer !== undefined
-        this.net = seized !== undefined
-        this.trail = traveller !== undefined
-        this.build = built !== undefined
-        this.trade = traded?.in !== undefined && traded.out !== undefined
-        this.sacrifice = given !== undefined
-        this.boom = !quick && blastAt !== undefined
-        if (isCatastrophe(action)) {
-            this.boomInk = PLASTIC_INK[action.color]
-            this.boomLight = this.lighter(PLASTIC_INK[action.color], 0.7)
-        }
-        if (given) {
-            this.sacrificeInk = PLASTIC_INK[given.spots[0].color]
-            this.sacrificeLight = this.lighter(PLASTIC_INK[given.spots[0].color], 0.65)
-        }
+        this.capture.beam = seizer !== undefined
+        this.capture.net = seized !== undefined
+        this.trail.drawn = traveller !== undefined
+        this.wireframe.drawn = built !== undefined
+        this.trade.drawn = traded?.in !== undefined && traded.out !== undefined
+        if (given) this.implosion.show(given.spots[0].color)
+        if (!quick && blastAt && isCatastrophe(action)) this.nova.show(action.color)
         // The turn token passes from card to card: both hold it while the step plays.
         const tokenFrom = tokenHolder(from)
         const tokenTo = tokenHolder(to)
@@ -837,13 +664,13 @@ export class BoardAnimator implements MoveInterrupter {
             this.reachedBank = new Set()
             this.moving = false
             this.ripples = []
-            this.beam = false
-            this.net = false
-            this.trail = false
-            this.build = false
-            this.trade = false
-            this.sacrifice = false
-            this.boom = false
+            this.capture.beam = false
+            this.capture.net = false
+            this.trail.drawn = false
+            this.wireframe.drawn = false
+            this.trade.drawn = false
+            this.implosion.drawn = false
+            this.nova.drawn = false
             if (tokenPasses) {
                 gsap.set(tokenNodes, { clearProps: 'transform,opacity' })
                 this.session.turnToken.held = tokenTo === undefined ? [] : [tokenTo]
@@ -996,42 +823,9 @@ export class BoardAnimator implements MoveInterrupter {
             closing.length > 0 ? Math.max(...closing.map(({ id }) => emptiedAt(id))) : Infinity
         )
         const ackFor = Math.max(ACK.rise, room)
-        // How far the beam and net have come, and where the ship seized and the ship seizing it
-        // are drawn as they move.
-        const seize = { beam: 0, reach: 0, net: 0, spin: 0, whip: 0 }
-        const held = { x: 0, y: 0, body: 0 }
-        const holder = { x: 0, body: 0 }
-        let drawSeize = () => {}
-        const follows = new Map<
-            number,
-            (x: number, y: number, body: number, flown: number, settled: Point) => void
-        >()
-        // The wireframe a ship built settles into, set once its flight is known.
-        let building: (settled: Point) => void = () => {}
-        if (built) follows.set(built.piece, (_x, _y, _body, _flown, settled) => building(settled))
-        // A trade's tether between the ship sent back and the one taken, as they fly.
-        let tethering: (end: number, x: number, body: number) => void = () => {}
-        if (traded?.out && traded.in) {
-            follows.set(traded.out.piece, (x, _y, body) => tethering(0, x, body))
-            follows.set(traded.in.piece, (x, _y, body) => tethering(1, x, body))
-        }
-        // The travelling ship's trail, set once its flight is known.
-        let travelling: (x: number, y: number, body: number, flown: number) => void = () => {}
-        if (traveller) {
-            follows.set(traveller.piece, (x, y, body, flown) => travelling(x, y, body, flown))
-        }
-        if (seized) {
-            follows.set(seized.piece, (x, y, body) => {
-                Object.assign(held, { x, y, body })
-                drawSeize()
-            })
-        }
-        if (seizer) {
-            follows.set(seizer.piece, (x, _y, body) => {
-                Object.assign(holder, { x, body })
-                drawSeize()
-            })
-        }
+        // What each effect draws with a moving piece, given once the effect knows its flight.
+        const followers = new Map<number, Follow>()
+        const follow: Follower = (piece, drawn) => followers.set(piece, drawn)
         for (const track of tracks) {
             const parts = this.parts.get(track.piece)
             if (parts?.body === undefined) throw Error('A piece is drawn before it moves')
@@ -1041,19 +835,16 @@ export class BoardAnimator implements MoveInterrupter {
             // A stack's count, seen from above, moves with its lead star.
             const count = this.countNodes.get(track.piece)
             if (count) touchedPieces.push(count)
-            const follow = follows.get(track.piece)
             const motion = this.pieceMotion(
                 view,
                 track.piece,
                 track.spots,
                 flight?.arc ?? 0,
                 quick,
-                count
-                    ? (x, y, body, flown, settled) => {
-                          setPose(count, { x, y })
-                          follow?.(x, y, body, flown, settled)
-                      }
-                    : follow
+                (x, y, body, flown, settled) => {
+                    if (count) setPose(count, { x, y })
+                    followers.get(track.piece)?.(x, y, body, flown, settled)
+                }
             )
             const [first, , third] = track.spots.map((spot) => onTable(view, spot.x, spot.y))
             if (acked === track.piece) {
@@ -1143,7 +934,7 @@ export class BoardAnimator implements MoveInterrupter {
                             paint()
                         })
                         timeline.to(
-                            this.progress(turn, pose),
+                            progress(turn, pose),
                             {
                                 t: 1,
                                 duration: flight.duration * (TURN.to - TURN.from),
@@ -1277,7 +1068,7 @@ export class BoardAnimator implements MoveInterrupter {
         if (shownBefore) {
             if (reframeAt) {
                 timeline.to(
-                    this.progress(reframe, writeCamera),
+                    progress(reframe, writeCamera),
                     { u: 1, duration: reframeAt.duration, ease: 'power2.inOut' },
                     reframeAt.start
                 )
@@ -1298,7 +1089,7 @@ export class BoardAnimator implements MoveInterrupter {
                 }
             }
             const motion = { g1: room > 0 ? 0 : 1, g3: settle > 0 ? 0 : 1 }
-            const bankMotion = this.progress(motion, () => write(motion.g1, motion.g3))
+            const bankMotion = progress(motion, () => write(motion.g1, motion.g3))
             if (room > 0) {
                 timeline.to(
                     bankMotion,
@@ -1363,653 +1154,41 @@ export class BoardAnimator implements MoveInterrupter {
             })
         }
 
-        const boomNode = this.boomNode
-        const boomFront = this.boomFrontNode
-        if (this.boom && blastAt && boomNode && boomFront) {
+        // Each action's effect in its colour, timed by its flights.
+        const flightOf = (track: { piece: number } | undefined) =>
+            track ? flights.get(track.piece) : undefined
+        if (blastAt) {
             const flung = tracks
                 .filter((track) => track.kind === TO_BANK)
                 .map((track) => flights.get(track.piece)?.start ?? room)
             const burst = (flung.length > 0 ? Math.min(...flung) : room) - 0.04 * TEMPO
-            const centre = onTable(view, blastAt.x, blastAt.y)
-            const reach = Math.max(
-                40,
-                ...blastAt.outline.map((point) => {
-                    const seen = onTable(view, point.x, point.y)
-                    return Math.hypot(seen.x - centre.x, (seen.y - centre.y) / view.tilt)
-                })
-            )
-            // The heat builds as the pieces tremble.
-            const heats = BLAST.lead - 0.04 * TEMPO
-            const begins = burst - heats
-            const lasts = Math.max(BOOM.shards, BLAST.second + BLAST.duration) + (burst - begins)
-            const [heat, fireball, shockGlow, shardGlow, shards] = [
-                '.heat',
-                '.fireball',
-                '.shock-glow',
-                '.shard-glow',
-                '.shard'
-            ].map((part) => boomNode.querySelector(part))
-            const flash = boomFront.querySelector('.flash')
-            const ellipse = (rx: number, ry: number) =>
-                `M ${centre.x - rx} ${centre.y} a ${rx} ${ry} 0 1 0 ${rx * 2} 0 a ${rx} ${ry} 0 1 0 ${-rx * 2} 0`
-            const clamp = (value: number) => Math.min(1, Math.max(0, value))
-            const easeOut = gsap.parseEase('power2.out')
-            const state = { t: 0 }
-            const draw = () => {
-                const live = state.t > 0 && state.t < lasts
-                boomNode.setAttribute('opacity', live ? '1' : '0')
-                boomFront.setAttribute('opacity', live ? '1' : '0')
-                const after = state.t - (burst - begins)
-                // Heat building under the system as its pieces tremble, flickering.
-                if (after < BOOM.cool) {
-                    const build = clamp(state.t / heats)
-                    const flicker = 0.85 + 0.15 * Math.sin(state.t * 90)
-                    const fade = after > 0 ? 1 - after / BOOM.cool : 1
-                    const radius = reach * (0.7 + 0.25 * build)
-                    heat?.setAttribute('d', ellipse(radius, radius * view.tilt))
-                    heat?.setAttribute('opacity', String(0.75 * build * build * flicker * fade))
-                } else heat?.setAttribute('d', '')
-                if (after <= 0) {
-                    for (const node of [fireball, shockGlow, shardGlow, shards, flash]) {
-                        node?.setAttribute('d', '')
-                    }
-                    return
-                }
-                // The fireball spreading over the table.
-                const ball = clamp(after / BOOM.fireball)
-                const ballRadius = reach * (0.5 + 1.1 * easeOut(ball))
-                fireball?.setAttribute(
-                    'd',
-                    ball < 1 ? ellipse(ballRadius, ballRadius * view.tilt) : ''
-                )
-                fireball?.setAttribute('opacity', String((1 - ball) ** 2.2))
-                // A flash over the pieces.
-                const bright = clamp(after / BOOM.flash)
-                const flashRadius = reach * (0.6 + 0.6 * bright)
-                flash?.setAttribute(
-                    'd',
-                    bright < 1
-                        ? `M ${centre.x - flashRadius} ${centre.y - reach * 0.3} a ${flashRadius} ${flashRadius * 0.8} 0 1 0 ${flashRadius * 2} 0 a ${flashRadius} ${flashRadius * 0.8} 0 1 0 ${-flashRadius * 2} 0`
-                        : ''
-                )
-                flash?.setAttribute('opacity', String(0.9 * (1 - bright) ** 2))
-                // A glow round each shockwave ring, as the board draws them.
-                let glow = ''
-                for (const delay of [0, BLAST.second]) {
-                    const u = clamp((after - delay) / BLAST.duration)
-                    if (u <= 0 || u >= 1) continue
-                    const radius = BLAST.radius * (0.15 + 0.85 * easeOut(u))
-                    glow += ellipse(radius, radius * view.tilt)
-                }
-                shockGlow?.setAttribute('d', glow)
-                shockGlow?.setAttribute(
-                    'opacity',
-                    String(0.45 * (1 - clamp(after / BLAST.duration)))
-                )
-                // Shards thrown out across the table.
-                const out = clamp(after / BOOM.shards)
-                const spread = easeOut(out)
-                const strength = out < 1 ? (1 - out) ** 0.8 : 0
-                let lines = ''
-                for (let index = 0; index < BOOM.count; index++) {
-                    const turn = ((index + 0.43 * (index % 3)) / BOOM.count) * Math.PI * 2
-                    const far = reach * (0.3 + (1.5 + 0.35 * (index % 4)) * spread)
-                    const near = far - reach * 0.32 * (1 - 0.6 * spread)
-                    const at = (distance: number) => ({
-                        x: centre.x + distance * Math.cos(turn),
-                        y: centre.y + distance * Math.sin(turn) * view.tilt
-                    })
-                    const a = at(near)
-                    const b = at(far)
-                    lines += `M${a.x},${a.y}L${b.x},${b.y}`
-                }
-                for (const node of [shardGlow, shards]) {
-                    node?.setAttribute('d', out < 1 ? lines : '')
-                    node?.setAttribute('opacity', String(strength))
-                }
-            }
-            draw()
-            timeline.to(
-                this.progress(state, draw),
-                { t: lasts, duration: lasts, ease: 'none' },
-                Math.max(0, begins)
+            this.nova.play(timeline, view, blastAt, burst)
+        }
+        const outFlight = flightOf(traded?.out)
+        const inFlight = flightOf(traded?.in)
+        if (traded?.out && traded.in && outFlight && inFlight) {
+            const poseOf = (piece: number) => this.pieces.get(piece)?.pose
+            this.trade.play(
+                timeline,
+                view,
+                traded.out,
+                outFlight,
+                traded.in,
+                inFlight,
+                poseOf,
+                follow
             )
         }
-
-        const tradeIn = traded?.in
-        const tradeOut = traded?.out
-        const inFlight = tradeIn ? flights.get(tradeIn.piece) : undefined
-        const outFlight = tradeOut ? flights.get(tradeOut.piece) : undefined
-        if (tradeIn && tradeOut && inFlight && outFlight) {
-            // From the old ship lifting off to the new one landing.
-            const begins = outFlight.start
-            const lands = inFlight.start + inFlight.duration
-            const size = PYRAMID_BASE[tradeIn.spots[2].size]
-            const state = { shown: 0, u: 0, cut: 0 }
-            const swirlNode = this.swirlNode
-            const tetherNode = this.tetherNode
-            const tetherFront = this.tetherFrontNode
-            const arms = swirlNode ? [...swirlNode.querySelectorAll('path')] : []
-            const lines = tetherNode ? [...tetherNode.querySelectorAll('path')] : []
-            const orbs = tetherFront ? [...tetherFront.querySelectorAll('path')] : []
-            // Where the ships swap.
-            const swap = tradeIn.spots[2]
-            // Each ship's tip as it flies, from where it stood, as it is drawn: it turns as it flies.
-            const ends = [tradeOut, tradeIn].map((track) => ({
-                piece: track.piece,
-                from: track.spots[0],
-                x: 0,
-                body: 0
-            }))
-            const tipOf = (end: (typeof ends)[number]) => {
-                const pose = this.pieces.get(end.piece)?.pose ?? end.from.pose
-                const shape = solid(end.from.size, pose)
-                const at = project(view, [
-                    end.from.x + shape.apex[0],
-                    end.from.y + shape.apex[1],
-                    shape.apex[2]
-                ])
-                return { x: at.x + end.x, y: at.y + end.body }
-            }
-            tethering = (end, x, body) => {
-                Object.assign(ends[end]!, { x, body })
-                draw()
-            }
-            // The ships pass where they are nearest, on their flights as scheduled.
-            const placeAt = (
-                track: { spots: Spots },
-                flight: { start: number; duration: number; arc: number },
-                t: number
-            ) => {
-                const f = Math.min(1, Math.max(0, (t - flight.start) / flight.duration))
-                const [, a, b] = this.mapFour(track.spots, (spot) => onTable(view, spot.x, spot.y))
-                const along = softly(f)
-                return {
-                    x: a.x + (b.x - a.x) * along,
-                    y: a.y + (b.y - a.y) * along - flight.arc * 4 * f * (1 - f)
-                }
-            }
-            let passes = inFlight.start
-            let nearest = Infinity
-            for (let t = inFlight.start; t <= outFlight.start + outFlight.duration; t += 0.005) {
-                const p = placeAt(tradeOut, outFlight, t)
-                const q = placeAt(tradeIn, inFlight, t)
-                const apart = Math.hypot(q.x - p.x, q.y - p.y)
-                if (apart < nearest) {
-                    nearest = apart
-                    passes = t
-                }
-            }
-            const circle = ({ x, y }: Point, radius: number) =>
-                `M ${x - radius} ${y} a ${radius} ${radius} 0 1 0 ${radius * 2} 0 a ${radius} ${radius} 0 1 0 ${-radius * 2} 0`
-            const draw = () => {
-                swirlNode?.setAttribute('opacity', String(state.shown))
-                // Arms of a spiral on the table, turning as the ships swap.
-                const grow = 0.6 + 0.4 * state.shown
-                const spiral = Array.from({ length: TRADE.arms }, (_, arm) => {
-                    const points = Array.from({ length: 28 }, (_, index) => {
-                        const t = index / 27
-                        const turn =
-                            (arm / TRADE.arms + t * TRADE.turns + state.u * TRADE.spin) *
-                            Math.PI *
-                            2
-                        const reach = size * grow * (0.18 + 0.82 * t)
-                        const point = onTable(
-                            view,
-                            swap.x + reach * Math.cos(turn),
-                            swap.y + reach * Math.sin(turn)
-                        )
-                        return `${point.x} ${point.y}`
-                    })
-                    return `M ${points.join(' L ')}`
-                }).join(' ')
-                for (const path of arms) path.setAttribute('d', spiral)
-
-                // Faded on each path's own stroke or fill (Board's --shown), not as a group, so
-                // nothing larger than a path is drawn offscreen.
-                const shown = String(state.shown * (1 - state.cut))
-                tetherNode?.style.setProperty('--shown', shown)
-                tetherFront?.style.setProperty('--shown', shown)
-                // A glowing orb at each ship's tip, the tether tied to it.
-                const [p, q] = [tipOf(ends[0]!), tipOf(ends[1]!)]
-                const radius = size * TRADE.orb * (1 - 0.5 * state.cut)
-                orbs[0]?.setAttribute('d', `${circle(p, radius)} ${circle(q, radius)}`)
-                orbs[1]?.setAttribute('d', `${circle(p, radius * 0.4)} ${circle(q, radius * 0.4)}`)
-                // A slack line between the orbs, bowed to one side and swaying as the ships fly.
-                // As they pass it lets go, each half whipping back to its ship.
-                const length = Math.hypot(q.x - p.x, q.y - p.y) || 1
-                const bow =
-                    Math.min(TRADE.sag, length * 0.25) *
-                    (0.55 + 0.45 * Math.sin(state.u * Math.PI * 2 * TRADE.sways))
-                const across = { x: -(q.y - p.y) / length, y: (q.x - p.x) / length }
-                let d: string
-                if (state.cut <= 0) {
-                    const control = {
-                        x: (p.x + q.x) / 2 + across.x * bow,
-                        y: (p.y + q.y) / 2 + across.y * bow + bow * 0.3
-                    }
-                    d = `M ${p.x} ${p.y} Q ${control.x} ${control.y} ${q.x} ${q.y}`
-                } else {
-                    const left = 1 - state.cut
-                    const whip = TRADE.sag * 0.8 * Math.sin(state.cut * Math.PI) * left
-                    const mid = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }
-                    const half = (start: Point, side: number) => {
-                        const free = {
-                            x: start.x + (mid.x - start.x) * left,
-                            y: start.y + (mid.y - start.y) * left
-                        }
-                        const control = {
-                            x: (start.x + free.x) / 2 + across.x * whip * side,
-                            y: (start.y + free.y) / 2 + across.y * whip * side
-                        }
-                        return `M ${start.x} ${start.y} Q ${control.x} ${control.y} ${free.x} ${free.y}`
-                    }
-                    d = `${half(p, 1)} ${half(q, -1)}`
-                }
-                for (const path of lines) path.setAttribute('d', d)
-                // Current runs from the ship given up to the one taken.
-                lines.at(-1)?.setAttribute('stroke-dashoffset', String(-state.u * TRADE.dash * 12))
-            }
-            const motion = this.progress(state, draw)
-            draw()
-            timeline.to(motion, { shown: 1, duration: HOP.duration, ease: 'power1.out' }, begins)
-            timeline.to(
-                motion,
-                { u: 1, duration: lands + HOP.duration * TRADE.fade - begins, ease: 'none' },
-                begins
-            )
-            timeline.to(motion, { cut: 1, duration: TRADE.release, ease: 'power2.out' }, passes)
-            timeline.to(
-                motion,
-                { shown: 0, duration: HOP.duration * TRADE.fade, ease: 'power1.in' },
-                lands
-            )
-        }
-
-        const buildFlight = built ? flights.get(built.piece) : undefined
-        const buildNode = this.buildNode
-        if (built && buildFlight && buildNode) {
-            // The new ship's wireframe where it lands, carried as the map closes up.
-            const goes = built.spots[2]
-            const shape = solid(goes.size, goes.pose)
-            const corners = [...shape.base, shape.apex]
-            const settledAt = { x: 0, y: 0 }
-            const seen = (index: number) => {
-                const [x, y, z] = corners[index]!
-                const point = project(view, [goes.x + x, goes.y + y, z])
-                return { x: point.x + settledAt.x, y: point.y + settledAt.y }
-            }
-            // The face it lies on first, then the open base standing up, then its ridges.
-            const edges: [number, number][] = [
-                [0, 3],
-                [3, 4],
-                [4, 0],
-                [3, 2],
-                [2, 1],
-                [1, 0],
-                [2, 4],
-                [1, 4]
-            ]
-            const wires = [...buildNode.querySelectorAll<SVGPathElement>('.wire, .wire-glow')]
-            const state = { trace: 0, shown: 0 }
-            const draw = () => {
-                const traced = state.trace * edges.length
-                const d = edges
-                    .map(([a, b], index) => {
-                        const part = Math.min(1, Math.max(0, traced - index))
-                        if (part <= 0) return ''
-                        const start = seen(a)
-                        const end = seen(b)
-                        const x = start.x + (end.x - start.x) * part
-                        const y = start.y + (end.y - start.y) * part
-                        return `M ${start.x} ${start.y} L ${x} ${y}`
-                    })
-                    .join(' ')
-                for (const wire of wires) wire.setAttribute('d', d)
-                buildNode.setAttribute('opacity', String(state.shown))
-            }
-            building = (settled) => {
-                Object.assign(settledAt, settled)
-                draw()
-            }
-            const motion = this.progress(state, draw)
-            draw()
-            const lands = buildFlight.start + buildFlight.duration
-            timeline.to(motion, { shown: 1, duration: WIRE.show, ease: 'none' }, buildFlight.start)
-            timeline.to(
-                motion,
-                { trace: 1, duration: buildFlight.duration * WIRE.trace, ease: 'power1.inOut' },
-                buildFlight.start
-            )
-            timeline.to(
-                motion,
-                { shown: 0, duration: HOP.duration * WIRE.fade, ease: 'power1.in' },
-                lands
-            )
-        }
-
-        const travelFlight = traveller ? flights.get(traveller.piece) : undefined
-        const trailNode = this.trailNode
-        if (traveller && travelFlight && trailNode) {
-            const size = PYRAMID_BASE[traveller.spots[0].size]
-            const sparkNode = this.sparksNode
-            if (sparkNode) {
-                // Where the ship lifts off, a flash and sparks thrown out across the table.
-                const spot = traveller.spots[1]
-                const at = (reach: number, turn: number) =>
-                    onTable(view, spot.x + reach * Math.cos(turn), spot.y + reach * Math.sin(turn))
-                const [flash, glow, sparks] = [...sparkNode.children]
-                const burst = { u: 0 }
-                const drawSparks = () => {
-                    const u = burst.u
-                    const strength = u > 0 && u < 1 ? Math.min(1, u / 0.08) * (1 - u) ** 0.8 : 0
-                    sparkNode.setAttribute('opacity', String(strength > 0 ? 1 : 0))
-                    const steps = 24
-                    flash?.setAttribute(
-                        'points',
-                        Array.from({ length: steps }, (_, index) => {
-                            const point = at(size * 0.55, (index / steps) * Math.PI * 2)
-                            return `${point.x},${point.y}`
-                        }).join(' ')
-                    )
-                    flash?.setAttribute('opacity', String(0.55 * Math.max(0, 1 - u / 0.3)))
-                    const out = 1 - (1 - u) ** 2
-                    const lines = Array.from({ length: SPARKS.count }, (_, index) => {
-                        const turn = ((index + 0.37 * (index % 3)) / SPARKS.count) * Math.PI * 2
-                        const far = size * (0.5 + (1.3 + 0.25 * (index % 4)) * out)
-                        const near = far - size * 0.38 * (1 - 0.6 * out)
-                        const a = at(near, turn)
-                        const b = at(far, turn)
-                        return `M${a.x},${a.y}L${b.x},${b.y}`
-                    }).join('')
-                    for (const line of [glow, sparks]) {
-                        line?.setAttribute('d', lines)
-                        line?.setAttribute('opacity', String(strength))
-                    }
-                }
-                drawSparks()
-                timeline.to(
-                    this.progress(burst, drawSparks),
-                    { u: 1, duration: SPARKS.duration, ease: 'none' },
-                    travelFlight.start
-                )
-            }
-
-            // The trail follows the ship's body through the points it has passed.
-            const base = onTable(view, traveller.spots[0].x, traveller.spots[0].y)
-            const lift = size * 0.4 * view.rise
-            const ribbons = [...trailNode.querySelectorAll('.glow, .core')]
-            const passed: Point[] = []
-            const shown = { u: 1 }
-            // How far the ship has let go of its trail, 0 to 1.
-            const loose = { u: 0 }
-            const ribbon = (wide: number) => {
-                if (passed.length < 2) return ''
-                const left: string[] = []
-                const right: string[] = []
-                // Distance back from the head, for the loose head's taper.
-                const back: number[] = new Array(passed.length).fill(0)
-                for (let index = passed.length - 2; index >= 0; index--) {
-                    const a = passed[index]!
-                    const b = passed[index + 1]!
-                    back[index] = back[index + 1]! + Math.hypot(a.x - b.x, a.y - b.y)
-                }
-                const taper = size * LET_GO.taper * loose.u
-                passed.forEach((point, index) => {
-                    const before = passed[Math.max(0, index - 1)]!
-                    const after = passed[Math.min(passed.length - 1, index + 1)]!
-                    const dx = after.x - before.x
-                    const dy = after.y - before.y
-                    const length = Math.hypot(dx, dy) || 1
-                    const half =
-                        (wide / 2) *
-                        (index / (passed.length - 1)) *
-                        (taper > 0 ? Math.min(1, back[index]! / taper) : 1)
-                    left.push(`${point.x - (dy / length) * half},${point.y + (dx / length) * half}`)
-                    right.push(
-                        `${point.x + (dy / length) * half},${point.y - (dx / length) * half}`
-                    )
-                })
-                return [...left, ...right.reverse()].join(' ')
-            }
-            const drawTrail = () => {
-                trailNode.style.setProperty('--shown', String(shown.u))
-                ribbons[0]?.setAttribute('points', ribbon(TRAVEL.wide))
-                ribbons[1]?.setAttribute('points', ribbon(TRAVEL.core))
-            }
-            travelling = (x, _y, body, flown) => {
-                const point = { x: base.x + x, y: base.y + body - lift }
-                const last = passed.at(-1)
-                // The ship lets go of its trail as it comes down, so it drops out of it rather
-                // than the trail running into its top; the loose head tapers to a point.
-                const free = flown >= LET_GO.at
-                loose.u = free ? Math.min(1, (flown - LET_GO.at) / ((1 - LET_GO.at) * 0.5)) : 0
-                // Once let go, the trail stays where it was.
-                if (free) {
-                    drawTrail()
-                    return
-                }
-                if (flown > 0 && (!last || Math.hypot(point.x - last.x, point.y - last.y) > 1.5)) {
-                    passed.push(point)
-                    let length = 0
-                    for (let index = passed.length - 1; index > 0; index--) {
-                        const a = passed[index]!
-                        const b = passed[index - 1]!
-                        length += Math.hypot(a.x - b.x, a.y - b.y)
-                        if (length > TRAVEL.tail) {
-                            passed.splice(0, index - 1)
-                            break
-                        }
-                    }
-                } else if (last) {
-                    passed[passed.length - 1] = point
-                }
-                drawTrail()
-            }
-            drawTrail()
-            timeline.to(
-                this.progress(shown, drawTrail),
-                { u: 0, duration: HOP.duration, ease: 'power1.in' },
-                travelFlight.start + travelFlight.duration
-            )
-        }
-
-        const givenFlight = given ? flights.get(given.piece) : undefined
-        const sacrificeNode = this.sacrificeNode
-        const sacrificeFront = this.sacrificeFrontNode
-        if (given && givenFlight && sacrificeNode && sacrificeFront) {
-            const size = PYRAMID_BASE[given.spots[0].size]
-            const spot = given.spots[1]
-            const base = onTable(view, spot.x, spot.y)
-            const middle = { x: base.x, y: base.y - size * 0.4 * view.rise }
-            const [rings, ringCores, flash] = ['.glow', '.core', '.flash'].map((part) =>
-                sacrificeNode.querySelector(part)
-            )
-            const [lightGlow, light] = ['.front-glow', '.front-core'].map((part) =>
-                sacrificeFront.querySelector(part)
-            )
-            const pips = given.spots[0].size
-            const ellipse = (centre: Point, rx: number, ry: number) =>
-                `M ${centre.x - rx} ${centre.y} a ${rx} ${ry} 0 1 0 ${rx * 2} 0 a ${rx} ${ry} 0 1 0 ${-rx * 2} 0`
-            const clamp = (value: number) => Math.min(1, Math.max(0, value))
-            // Seconds since the rings began to close.
-            const state = { t: 0 }
-            const lasts = SACRIFICE.lead + SACRIFICE.after
-            const draw = () => {
-                const live = state.t > 0 && state.t < lasts
-                sacrificeNode.setAttribute('opacity', live ? '1' : '0')
-                sacrificeFront.setAttribute('opacity', live ? '1' : '0')
-                const inward = clamp(state.t / SACRIFICE.lead)
-                const after = state.t - SACRIFICE.lead
-                // Three rings, one after another, each closing faster as it nears the ship.
-                let table = ''
-                for (const index of [0, 1, 2]) {
-                    const p = clamp((inward - index * 0.2) / 0.6)
-                    if (p <= 0 || p >= 1) continue
-                    const radius = size * (0.4 + 1.9 * (1 - p * p))
-                    table += ellipse(base, radius, radius * view.tilt)
-                }
-                rings?.setAttribute('d', table)
-                ringCores?.setAttribute('d', table)
-                rings?.setAttribute('opacity', String(0.5 * Math.min(1, inward * 2)))
-                ringCores?.setAttribute('opacity', String(Math.min(1, inward * 2)))
-                let air = ''
-                if (after <= 0) {
-                    // The sphere closing on the ship, brighter as it shrinks.
-                    const shrink = inward * inward
-                    const radius = size * (0.55 + 1.3 * (1 - shrink))
-                    if (inward > 0) air = ellipse(middle, radius, radius)
-                    lightGlow?.setAttribute('opacity', String(0.35 * shrink))
-                    light?.setAttribute('opacity', String(0.8 * shrink))
-                } else {
-                    // The motes, spreading out of the ship, then thrown up as they fade.
-                    const out = clamp(after / SACRIFICE.burst)
-                    const up = clamp(
-                        (after - SACRIFICE.burst / 2) / (SACRIFICE.after - SACRIFICE.burst / 2)
-                    )
-                    for (let index = 0; index < pips; index++) {
-                        const turn = -Math.PI / 2 + ((index - (pips - 1) / 2) * Math.PI) / 3.2
-                        const spread = size * 0.75 * (1 - (1 - out) ** 3)
-                        const x = middle.x + Math.cos(turn) * spread
-                        const y = middle.y + Math.sin(turn) * spread * 0.9 - size * 3.2 * up * up
-                        const radius = size * 0.15 * (1 - up) ** 0.5
-                        if (radius > 0) air += ellipse({ x, y }, radius, radius)
-                    }
-                    lightGlow?.setAttribute('opacity', '0.5')
-                    light?.setAttribute('opacity', '1')
-                }
-                lightGlow?.setAttribute('d', air)
-                light?.setAttribute('d', air)
-                // The glow flaring under the ship as it lifts off.
-                const flare = clamp(after / SACRIFICE.after)
-                const radius = size * (0.7 + 1.1 * (1 - (1 - flare) ** 2))
-                flash?.setAttribute('d', after > 0 ? ellipse(base, radius, radius * view.tilt) : '')
-                flash?.setAttribute('opacity', String((1 - flare) ** 1.5))
-            }
-            draw()
-            timeline.to(
-                this.progress(state, draw),
-                { t: lasts, duration: lasts, ease: 'none' },
-                Math.max(0, givenFlight.start - SACRIFICE.lead)
-            )
-        }
-
-        const seizedFlight = seized ? flights.get(seized.piece) : undefined
+        const buildFlight = flightOf(built)
+        if (built && buildFlight) this.wireframe.play(timeline, view, built, buildFlight, follow)
+        const travelFlight = flightOf(traveller)
+        if (traveller && travelFlight)
+            this.trail.play(timeline, view, traveller, travelFlight, follow)
+        const givenFlight = flightOf(given)
+        if (given && givenFlight) this.implosion.play(timeline, view, given, givenFlight)
+        const seizedFlight = flightOf(seized)
         if (seized && seizedFlight) {
-            const netSides = [this.netNodes.get('back'), this.netNodes.get('front')]
-            const netLines = netSides.map((node) => [
-                ...(node?.querySelectorAll('[data-part="line"]') ?? [])
-            ])
-            const netRims = netSides.flatMap((node) => [
-                ...(node?.querySelectorAll('circle') ?? [])
-            ])
-            const beamNode = this.beamNode
-            const lines = beamNode ? [...beamNode.querySelectorAll('path')] : []
-            const [base] = [seized.spots[0]].map((spot) => onTable(view, spot.x, spot.y))
-            const source = seizer ? onTable(view, seizer.x, seizer.y) : undefined
-            const reach = PYRAMID_BASE[seized.spots[0].size] * 0.75
-            const aim = (size: DrawnPiece['size']) => PYRAMID_BASE[size] * 0.4 * view.rise
-            drawSeize = () => {
-                if (netSides.some(Boolean) && base) {
-                    // A lattice sphere round the ship: its rim, three lines of latitude, and three
-                    // meridians turning about its upright axis, each line's far half behind the
-                    // ship and its near half in front.
-                    const grown = settling(Math.min(1, seize.net))
-                    const fading = Math.max(0, seize.net - 1)
-                    const radius = reach * NET.size * grown
-                    const x = base.x + held.x
-                    const y = base.y + held.body - aim(seized.spots[0].size)
-                    const halves: [string, string][] = []
-                    for (const index of [0, 1, 2]) {
-                        // A line of latitude: its upper half is the far side.
-                        const height = (index - 1) * 0.55
-                        const across = radius * Math.sqrt(1 - height * height)
-                        const cy = height * radius
-                        const ry = across * 0.3
-                        const arc = (sweep: number) =>
-                            `M ${-across} ${cy} A ${across} ${ry} 0 0 ${sweep} ${across} ${cy}`
-                        halves.push([arc(1), arc(0)])
-                    }
-                    for (const index of [0, 1, 2]) {
-                        // A meridian: the half turned towards the viewer is near.
-                        const angle = seize.spin * Math.PI * NET.turns + (index * Math.PI) / 3
-                        const rx = radius * Math.abs(Math.cos(angle))
-                        const arc = (sweep: number) =>
-                            `M 0 ${-radius} A ${rx} ${radius} 0 0 ${sweep} 0 ${radius}`
-                        const right = arc(1)
-                        const left = arc(0)
-                        halves.push(
-                            Math.sin(angle) * Math.cos(angle) >= 0 ? [left, right] : [right, left]
-                        )
-                    }
-                    netSides.forEach((node, side) => {
-                        node?.setAttribute('transform', `translate(${x} ${y}) rotate(${NET.tilt})`)
-                        node?.setAttribute(
-                            'opacity',
-                            String(seize.net === 0 ? 0 : Math.min(1, seize.net * 3) * (1 - fading))
-                        )
-                        netLines[side]?.forEach((line, index) =>
-                            line.setAttribute('d', halves[index]?.[side] ?? '')
-                        )
-                    })
-                    for (const rim of netRims) rim.setAttribute('r', String(radius))
-                }
-                if (source && seizer && base && lines.length > 0) {
-                    const x1 = source.x + holder.x
-                    const y1 = source.y + holder.body - aim(seizer.size)
-                    const x2 = base.x + held.x
-                    const y2 = base.y + held.body - aim(seized.spots[0].size)
-                    // A curve bowed up over the pieces between, lashing and snaking as it shoots
-                    // out and dying down to a steady arc; drawn as far as it has reached.
-                    const length = Math.hypot(x2 - x1, y2 - y1)
-                    const slack = Math.pow(1 - seize.whip, 1.5)
-                    const bow = NET.bow * (1 + 0.9 * slack * Math.cos(seize.whip * Math.PI * 2.5))
-                    const sway = 0.35 * slack * Math.sin(seize.whip * Math.PI * 3)
-                    const across =
-                        length > 0
-                            ? { x: -(y2 - y1) / length, y: (x2 - x1) / length }
-                            : { x: 0, y: 0 }
-                    const cx = (x1 + x2) / 2 + across.x * sway * length
-                    const cy = (y1 + y2) / 2 - bow * length + across.y * sway * length
-                    const t = seize.reach
-                    const ax = x1 + (cx - x1) * t
-                    const ay = y1 + (cy - y1) * t
-                    const tipX = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * cx + t * t * x2
-                    const tipY = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * cy + t * t * y2
-                    for (const line of lines) {
-                        line.setAttribute('d', `M ${x1} ${y1} Q ${ax} ${ay} ${tipX} ${tipY}`)
-                    }
-                    beamNode?.setAttribute('opacity', String(seize.beam))
-                }
-            }
-            const seizing = this.progress(seize, drawSeize)
-            drawSeize()
-            const seizeAt = seizedFlight.start - NET.lead
-            const lands = seizedFlight.start + seizedFlight.duration
-            // The beam lashes out to the ship, the net opens where it strikes and turns as the ship
-            // is held and pulled over, and both fade as it lands.
-            timeline.to(seizing, { beam: 1, duration: 0.02, ease: 'none' }, seizeAt)
-            timeline.to(
-                seizing,
-                { whip: 1, duration: NET.shoot + NET.settle, ease: 'none' },
-                seizeAt
-            )
-            timeline.to(seizing, { reach: 1, duration: NET.shoot, ease: 'power1.in' }, seizeAt)
-            timeline.to(
-                seizing,
-                { net: 1, duration: NET.lead - NET.shoot, ease: 'none' },
-                seizeAt + NET.shoot
-            )
-            timeline.to(
-                seizing,
-                { spin: 1, duration: lands - seizeAt - NET.shoot, ease: 'none' },
-                seizeAt + NET.shoot
-            )
-            timeline.to(
-                seizing,
-                { net: 2, beam: 0, duration: seizedFlight.duration * 0.4, ease: 'power1.in' },
-                lands - seizedFlight.duration * 0.4
-            )
+            this.capture.play(timeline, view, seized, seizedFlight, seizer, follow)
         }
 
         const bound = tracks.find((track) => track.piece === acked)?.spots[2].systemId
@@ -2092,7 +1271,7 @@ export class BoardAnimator implements MoveInterrupter {
             for (const part of node.children) part.setAttribute('opacity', String(shown))
         }
         write()
-        return this.progress(state, write)
+        return progress(state, write)
     }
 
     private writeLane(view: BoardView, node: SVGGElement, points: readonly Point[]) {
@@ -2128,11 +1307,7 @@ export class BoardAnimator implements MoveInterrupter {
             ring.style.strokeWidth = String(3.4 + (restWidth - 3.4) * u)
         }
         write()
-        timeline.to(
-            this.progress(state, write),
-            { u: 1, duration: ACK.pulse, ease: 'power1.in' },
-            grows
-        )
+        timeline.to(progress(state, write), { u: 1, duration: ACK.pulse, ease: 'power1.in' }, grows)
     }
 
     private kindOf(leaves: string, goes: string, catastrophe: boolean): number {
@@ -2171,7 +1346,7 @@ export class BoardAnimator implements MoveInterrupter {
         spots: Spots,
         arc: number,
         quick: boolean,
-        follow?: (x: number, y: number, body: number, flown: number, settled: Point) => void
+        follow?: Follow
     ) {
         const seen = this.mapFour(spots, (spot) => onTable(view, spot.x, spot.y))
         const lifts = this.mapFour(spots, liftOf)
@@ -2216,7 +1391,7 @@ export class BoardAnimator implements MoveInterrupter {
             }
         }
         this.rewrites.set(piece, write)
-        return this.progress(state, write)
+        return progress(state, write)
     }
 
     // A ring and its name between the three tables, opening from a seed or closing to one.
@@ -2266,7 +1441,7 @@ export class BoardAnimator implements MoveInterrupter {
             }
         }
         write()
-        return this.progress(state, write)
+        return progress(state, write)
     }
 
     private landingRipple(
@@ -2287,7 +1462,7 @@ export class BoardAnimator implements MoveInterrupter {
             node.setAttribute('ry', String(radius * view.tilt))
             node.setAttribute('opacity', String(state.u === 0 ? 0 : RIPPLE.opacity * (1 - state.u)))
         }
-        const motion = this.progress(state, write)
+        const motion = progress(state, write)
         write()
         timeline.to(motion, { u: 1, duration: RIPPLE.duration, ease: 'power2.out' }, at)
     }
@@ -2301,7 +1476,7 @@ export class BoardAnimator implements MoveInterrupter {
             node.setAttribute('stroke-width', String(6 * (1 - state.u) + 1))
             node.setAttribute('opacity', String(state.u === 0 ? 0 : 0.85 * (1 - state.u)))
         }
-        const motion = this.progress(state, write)
+        const motion = progress(state, write)
         write()
         timeline.to(motion, { u: 1, duration: BLAST.duration, ease: 'power2.out' }, Math.max(0, at))
     }
@@ -2329,28 +1504,12 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     // Progress values a timeline tweens; each setter writes the drawing, so a seek leaves it right.
-    private progress<T extends Record<string, number>>(state: T, write: () => void): T {
-        return new Proxy(state, {
-            set: (target, key, value) => {
-                const done = Reflect.set(target, key, value)
-                write()
-                return done
-            }
-        })
-    }
-
     private mapThree<T, U>(items: Three<T>, f: (item: T) => U): Three<U> {
         return [f(items[0]), f(items[1]), f(items[2])]
     }
 
     private mapFour<T, U>(items: Four<T>, f: (item: T) => U): Four<U> {
         return [f(items[0]), f(items[1]), f(items[2]), f(items[3])]
-    }
-
-    // A colour mixed `share` of the way to white.
-    private lighter(hex: string, share: number): string {
-        const channels = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
-        return `rgb(${channels.map((value) => Math.round(value + (255 - value) * share)).join(' ')})`
     }
 
     private moved(a: Point, b: Point): boolean {
