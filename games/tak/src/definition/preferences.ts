@@ -9,7 +9,9 @@ export const TakPreferences = Type.Object(
         turns: Type.Integer({ minimum: 0, maximum: 3 }),
         diagonal: Type.Boolean(),
         shrinkStacks: Type.Boolean(),
-        shapedPieces: Type.Boolean()
+        shapedPieces: Type.Boolean(),
+        // Stones on the points where the lines cross, on a board a square smaller.
+        onPoints: Type.Boolean()
     },
     { additionalProperties: false }
 )
@@ -23,7 +25,8 @@ export const TakPreferenceDefinition = {
             turns: 0,
             diagonal: false,
             shrinkStacks: false,
-            shapedPieces: false
+            shapedPieces: false,
+            onPoints: false
         },
         version: 1
     }

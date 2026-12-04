@@ -41,7 +41,14 @@ export function stanceOf(size: BoardSize, id: number, wall: boolean): Stance {
 }
 
 // How the board is drawn, as far as the pieces' looks go.
-export type ViewOptions = { flat: boolean; square: boolean; turns: number; diagonal?: boolean }
+export type ViewOptions = {
+    flat: boolean
+    square: boolean
+    turns: number
+    diagonal?: boolean
+    // Played on the points of a board a square smaller.
+    points?: boolean
+}
 
 export type PieceColorName = 'white' | 'black'
 

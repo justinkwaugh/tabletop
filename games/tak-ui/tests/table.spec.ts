@@ -235,7 +235,14 @@ for (const [width, height] of [
     })
 }
 
-const TOGGLES = ['Coordinates', 'Shaped pieces', 'Stack limit', 'Flat view', 'Corner on']
+const TOGGLES = [
+    'Coordinates',
+    'Shaped pieces',
+    'Stack limit',
+    'On the points',
+    'Flat view',
+    'Corner on'
+]
 
 test('every toggle and both turns redraw the board whole, mid-game', async ({ page }) => {
     await openScenario(page, 'Midgame')
@@ -255,7 +262,7 @@ test('every toggle and both turns redraw the board whole, mid-game', async ({ pa
     expect(await page.evaluate(() => window.takSession.turns)).toBe(0)
 })
 
-for (const view of ['tilted', 'Flat view', 'Corner on'] as const) {
+for (const view of ['tilted', 'Flat view', 'Corner on', 'On the points'] as const) {
     test(`a tap on a space's centre acts there, among stacks, ${view}`, async ({ page }) => {
         await openScenario(page, 'Midgame')
         if (view !== 'tilted') {
@@ -284,6 +291,48 @@ for (const view of ['tilted', 'Flat view', 'Corner on'] as const) {
         await expect(panel(page)).toContainText('Carrying 3:')
     })
 }
+
+// Where the corner would put them over the labels, the toggles run along the bottom of a board
+// seen from the side and up the right of one seen from above.
+test.describe('the view toggles in a short, wide window', () => {
+    test.use({ viewport: { width: 1000, height: 800 } })
+
+    for (const view of ['tilted', 'Corner on', 'Flat view'] as const) {
+        test(`keep clear of the coordinates, ${view}`, async ({ page }) => {
+            await openScenario(page, 'Midgame')
+            for (const toggle of ['On the points', ...(view === 'tilted' ? [] : [view])]) {
+                const button = page.getByRole('button', { name: toggle })
+                await button.click()
+                // The view changes once its images have loaded.
+                await expect(button).toHaveAttribute('aria-pressed', 'true')
+                await settle(page)
+            }
+            const boxes = await page.evaluate(() => {
+                const rect = (node: Element) => node.getBoundingClientRect().toJSON() as DOMRect
+                const toggle = document.querySelector('button[aria-label="Corner on"]')
+                const block = toggle?.closest('.grid')
+                if (!block) throw Error('The toggles are drawn')
+                return {
+                    toggles: [...block.querySelectorAll('button')].map(rect),
+                    labels: [...document.querySelectorAll('.coordinate-label')].map(rect)
+                }
+            })
+            expect(boxes.labels.length).toBeGreaterThan(0)
+            for (const toggle of boxes.toggles) {
+                for (const label of boxes.labels) {
+                    const apart =
+                        toggle.right <= label.left ||
+                        label.right <= toggle.left ||
+                        toggle.bottom <= label.top ||
+                        label.bottom <= toggle.top
+                    expect(apart).toBe(true)
+                }
+            }
+            const rows = new Set(boxes.toggles.map((toggle) => Math.round(toggle.top)))
+            expect(rows.size).toBe({ tilted: 1, 'Corner on': 2, 'Flat view': 4 }[view])
+        })
+    }
+})
 
 test.describe('a phone held sideways', () => {
     test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })

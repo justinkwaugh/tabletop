@@ -50,7 +50,7 @@ import {
 
 // Every title preference is a toggle on the board.
 export type TakToggle =
-    'flatBoard' | 'showCoordinates' | 'diagonal' | 'shrinkStacks' | 'shapedPieces'
+    'flatBoard' | 'showCoordinates' | 'diagonal' | 'shrinkStacks' | 'shapedPieces' | 'onPoints'
 
 export function sameSpace(a: OffsetCoordinates, b: OffsetCoordinates): boolean {
     return a.col === b.col && a.row === b.row
@@ -110,6 +110,9 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
     shrinkStacks: boolean = $derived(this.preferences.values.shrinkStacks)
     // Square stones unless a player would rather have the trapezoids and rounded stones.
     squarePieces: boolean = $derived(!this.preferences.values.shapedPieces)
+    // Stones on the points where the lines cross, on a board a square smaller, rather than in the
+    // squares.
+    onPoints: boolean = $derived(this.preferences.values.onPoints)
     // Chosen with the game: a table that calls "Tak" warns both players.
     takWarning: boolean = $derived(takWarningFromConfig(this.game.config))
 

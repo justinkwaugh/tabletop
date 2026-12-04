@@ -22,6 +22,8 @@
     import SideRail from '$lib/components/SideRail.svelte'
     import CardoBold from '$lib/fonts/Cardo-700.woff2'
     import { prepareView } from '$lib/board/viewImages.js'
+    import { viewFor } from '$lib/board/geometry.js'
+    import { placeToggles } from '$lib/board/toggleLayout.js'
     import type { ViewOptions } from '$lib/board/looks.js'
     import { TakGameSession } from '$lib/model/session.svelte.js'
     import { getGameSession, setGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -33,13 +35,14 @@
 
     // A change of view loads and decodes the images the new view draws from before it switches,
     // so the board never shows without them; pressing the button starts the loading.
-    type ViewChange = 'flatBoard' | 'diagonal' | 'shapedPieces' | 1 | -1
+    type ViewChange = 'flatBoard' | 'diagonal' | 'shapedPieces' | 'onPoints' | 1 | -1
     function viewAfter(change: ViewChange): ViewOptions {
         return {
             flat: change === 'flatBoard' ? !session.flatBoard : session.flatBoard,
             square: change === 'shapedPieces' ? !session.squarePieces : session.squarePieces,
             turns: typeof change === 'number' ? (session.turns + change + 4) % 4 : session.turns,
-            diagonal: change === 'diagonal' ? !session.diagonal : session.diagonal
+            diagonal: change === 'diagonal' ? !session.diagonal : session.diagonal,
+            points: change === 'onPoints' ? !session.onPoints : session.onPoints
         }
     }
     function prepare(change: ViewChange) {
@@ -88,6 +91,41 @@
         read()
         return () => observer.disconnect()
     }
+
+    // Where the view toggles stand: in the corner, or, where they would cover the board or its
+    // labels there, in a row along the bottom or two columns at the right, with room kept for them
+    // if they need it. Measured round the surface, which the room kept doesn't change.
+    const MAX_FIT = 1.6
+    let surfaceSize = $state({ width: 0, height: 0 })
+    const measureSurface: Attachment<HTMLElement> = (node) => {
+        const surface = node.closest('.scaling-surface')
+        if (!surface) return
+        const observer = new ResizeObserver(([entry]) => {
+            const box = entry.borderBoxSize[0]
+            surfaceSize = { width: box.inlineSize, height: box.blockSize }
+        })
+        observer.observe(surface, { box: 'border-box' })
+        return () => observer.disconnect()
+    }
+    // Full screen pads the surface 8px all round.
+    const surfacePad = $derived(expanded ? 8 : 0)
+    // Placed for the frame before any tall stack raises it, which is rare.
+    const togglePlace = $derived.by(() => {
+        const view = viewFor(
+            session.gameState.board.size,
+            session.flatBoard,
+            session.turns,
+            session.diagonal,
+            session.showCoordinates,
+            session.onPoints
+        )
+        const surface = {
+            width: surfaceSize.width - 2 * surfacePad,
+            height: surfaceSize.height - 2 * surfacePad,
+            centred: expanded
+        }
+        return placeToggles(surface, view.frame, view.outline(), MAX_FIT)
+    })
 </script>
 
 <!-- Upright, the turn row runs over the prompt above the board; on a phone held sideways both
@@ -131,6 +169,18 @@
             <path d="M -5 5 H 5 M -5 2 H 5 M -5 -1 H 5" class="line"></path>
             <path d="M -6.5 -5 H 6.5" class="line"></path>
             <path d="M -2 -7.5 L 0 -5.5 L 2 -7.5" class="line"></path>
+        </svg>
+    </OverlayToggle>
+    <OverlayToggle
+        label="On the points"
+        pressed={session.onPoints}
+        onPrepare={() => prepare('onPoints')}
+        onToggle={() => changeView('onPoints')}
+    >
+        <!-- Two lines crossing, the board's diamond inlaid where they meet. -->
+        <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
+            <path d="M -6.5 0 H 6.5 M 0 -6.5 V 6.5" class="line thin"></path>
+            <path d="M 0 -3.2 L 3.2 0 L 0 3.2 L -3.2 0 Z" class="dot"></path>
         </svg>
     </OverlayToggle>
     <OverlayToggle
@@ -258,13 +308,20 @@
             <div class="shrink-0">
                 {@render turnControls()}
             </div>
-            <div class="board-side grow-0 overflow-hidden pt-2">
+            <div
+                class={[
+                    'board-side grow-0 overflow-hidden pt-2',
+                    !sideways.current && 'toggle-room'
+                ]}
+                style:--room-bottom="{surfacePad + togglePlace.padBottom}px"
+                style:--room-right="{surfacePad + togglePlace.padRight}px"
+            >
                 <ScalingWrapper
                     bind:this={wrapper}
                     justify={sideways.current ? 'right' : 'center'}
                     controls="bottom-left"
                     maxScale={4}
-                    maxFitScale={1.6}
+                    maxFitScale={MAX_FIT}
                     renderAtViewScale
                     expandable
                 >
@@ -277,9 +334,14 @@
                                 {@render beside()}
                             </div>
                         {:else}
-                            <!-- Two rows in the bottom-right corner, clear of the zoom controls. -->
+                            <!-- In the bottom-right corner, clear of the zoom controls, reaching down
+                                 or right into the room kept for them. -->
                             <div
-                                class="pointer-events-auto absolute right-3 bottom-2 z-10 grid grid-cols-4 gap-1.5"
+                                {@attach measureSurface}
+                                class="pointer-events-auto absolute z-10 grid gap-1.5"
+                                style:right="{12 - togglePlace.padRight}px"
+                                style:bottom="{8 - togglePlace.padBottom}px"
+                                style:grid-template-columns="repeat({togglePlace.columns}, auto)"
                             >
                                 {@render toggles()}
                             </div>
@@ -377,6 +439,13 @@
     .beside :global(.kind.kind) {
         height: 30px;
         min-width: 32px;
+    }
+
+    /* The room kept below or to the right of the board for the toggles. The wrapper sets the
+       surface's padding inline, so this must override it. */
+    .toggle-room :global(.scaling-surface) {
+        padding-bottom: var(--room-bottom) !important;
+        padding-right: var(--room-right) !important;
     }
 
     .side-toggles {

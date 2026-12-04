@@ -8,6 +8,7 @@ parentPort.on('message', (task) => {
         scale: task.scale,
         vertical: task.vertical,
         angle: task.angle,
+        margin: task.margin,
         rows: [0, 0]
     })
     const rowsPerBand = Math.ceil(whole.height / task.bands)
@@ -18,6 +19,7 @@ parentPort.on('message', (task) => {
         scale: task.scale,
         vertical: task.vertical,
         angle: task.angle,
+        margin: task.margin,
         rows: [rowStart, rowEnd]
     })
     parentPort.postMessage({ ...band, rowStart })

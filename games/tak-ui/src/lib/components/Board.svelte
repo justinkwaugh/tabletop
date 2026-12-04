@@ -61,14 +61,22 @@
 
     const size = $derived(session.gameState.board.size)
     const view: BoardView = $derived(
-        viewFor(size, session.flatBoard, session.turns, session.diagonal, session.showCoordinates)
+        viewFor(
+            size,
+            session.flatBoard,
+            session.turns,
+            session.diagonal,
+            session.showCoordinates,
+            session.onPoints
+        )
     )
 
     const options = $derived({
         flat: session.flatBoard,
         square: session.squarePieces,
         turns: session.turns,
-        diagonal: view.diagonal
+        diagonal: view.diagonal,
+        points: view.points
     })
 
     const animator = new BoardAnimator(

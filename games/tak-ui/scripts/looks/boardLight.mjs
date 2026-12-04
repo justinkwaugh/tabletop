@@ -8,6 +8,10 @@ import { fbm, linearToSrgb, noise3, srgbToLinear } from './pieceLight.mjs'
 export const BOARD = {
     cell: 100,
     margin: 40,
+    // Played on the points, the rim takes a square stone standing on an outer point (29 from its
+    // centre in the looks, drawn 0.75 / 0.62 as large) to where the bevel begins: 35 + 11.
+    // geometry.ts POINTS_MARGIN is the same.
+    pointsMargin: 46,
     // 1/2" on the 10" 5x5 board, its top edge bevelled at 45 degrees.
     thickness: 26,
     bevel: 11,
@@ -150,9 +154,18 @@ function smoothstep(a, b, x) {
 // board turned a quarter). Returns the image and where the board's centre lies in it.
 export function renderBoard(
     size,
-    { tilt, scale, vertical = false, seed = 3, supersample = 2, rows, angle = 0 }
+    {
+        tilt,
+        scale,
+        vertical = false,
+        seed = 3,
+        supersample = 2,
+        rows,
+        angle = 0,
+        margin = BOARD.margin
+    }
 ) {
-    const { cell, margin, thickness, edge, bevel, ease } = BOARD
+    const { cell, thickness, edge, bevel, ease } = BOARD
     const half = (size * cell) / 2 + margin
     // The board turned `angle` on the table (radians, counter-clockwise from above): a point on
     // the table into the board's own frame.

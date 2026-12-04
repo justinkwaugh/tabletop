@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FRAMED_STONES, STACK_STEP, labelFontSize, viewFor } from './geometry.js'
+import { FRAMED_STONES, POINTS_MARGIN, STACK_STEP, labelFontSize, viewFor } from './geometry.js'
 import { pieceTop } from './stackLayout.js'
 
 describe('the board frame', () => {
@@ -61,5 +61,41 @@ describe('the board seen corner on', () => {
 
     it('stays square seen straight down', () => {
         expect(viewFor(6, true, 0, true, true).diagonal).toBe(false)
+    })
+})
+
+describe('the board played on the points', () => {
+    const squares = viewFor(6, false, 0, false, true)
+    const points = viewFor(6, false, 0, false, true, true)
+
+    it('stands each stone where a square of the larger board has it, 100 apart', () => {
+        expect(points.center({ col: 0, row: 0 })).toEqual(squares.center({ col: 0, row: 0 }))
+        expect(points.center({ col: 5, row: 5 })).toEqual(squares.center({ col: 5, row: 5 }))
+    })
+
+    it('draws a board a square smaller, its edge the margin past the outer lines', () => {
+        expect(points.gridHalf).toBe(250)
+        expect(points.half).toBe(250 + POINTS_MARGIN)
+        expect(points.frame.width).toBe(squares.frame.width - 2 * (squares.half - points.half))
+    })
+
+    it('sets the labels as far past its edge as on the squares, not past the larger board', () => {
+        const left = (view: typeof squares) =>
+            Math.max(...view.labels.filter((label) => /\d/.test(label.text)).map((l) => l.at.x))
+        const below = (view: typeof squares) =>
+            Math.min(...view.labels.filter((label) => /[A-Z]/.test(label.text)).map((l) => l.at.y))
+        expect(left(points) + points.half).toBeCloseTo(left(squares) + squares.half)
+        expect(below(points)).toBeCloseTo(
+            below(squares) - (squares.half - points.half) * points.tilt
+        )
+        // Each letter stands under its line of stones.
+        const a = points.labels.find((label) => label.text === 'A')
+        expect(a?.at.x).toBeCloseTo(points.center({ col: 0, row: 0 }).x)
+    })
+
+    it('keeps the same room above the far row for a tall stack', () => {
+        expect(points.frame.y - points.center({ col: 0, row: 5 }).y).toBeCloseTo(
+            squares.frame.y - squares.center({ col: 0, row: 5 }).y
+        )
     })
 })

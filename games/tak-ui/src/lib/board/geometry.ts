@@ -6,6 +6,9 @@ import { spaceName } from '@tabletop/tak'
 export const CELL = 100
 // The board runs this far past the grid on each side.
 export const BOARD_MARGIN = 40
+// Played on the points, the board runs this far past its outer lines: a square stone on an outer
+// point reaches where the edge's bevel begins (scripts/looks/boardLight.mjs BOARD.pointsMargin).
+export const POINTS_MARGIN = 46
 export const BOARD_THICKNESS = 26
 // The bloodwood diamonds at the grid's corners, centre to tip.
 export const DIAMOND = 13
@@ -65,9 +68,12 @@ export type Label = { key: string; text: string; at: Point }
 // Where everything on the board is drawn, in board units. The board is seen from the near side of
 // the table (`tilt` < 1) or straight down, turned a number of quarter turns anticlockwise seen
 // from above, and seen from the near side it may be turned a further eighth (`diagonal`), corner
-// on. Every position on screen goes through here.
+// on. Played on the points (`points`), the stones stand where the lines of a board a square
+// smaller cross: the same places, 100 apart, with the board's edge a square nearer. Every
+// position on screen goes through here.
 export class BoardView {
     readonly rise: number
+    // Half the board's width, and half its grid's: its squares', or on the points, the lines'.
     readonly half: number
     readonly gridHalf: number
     readonly labels: Label[]
@@ -82,18 +88,19 @@ export class BoardView {
         readonly tilt: number,
         readonly turns: number,
         readonly diagonal: boolean,
-        labelled: boolean
+        labelled: boolean,
+        readonly points = false
     ) {
         this.rise = tilt < 1 ? Math.sqrt(1 - tilt ** 2) : FLAT_RISE
-        this.gridHalf = (size * CELL) / 2
-        this.half = this.gridHalf + BOARD_MARGIN
+        this.gridHalf = ((points ? size - 1 : size) * CELL) / 2
+        this.half = this.gridHalf + (points ? POINTS_MARGIN : BOARD_MARGIN)
         this.angle = (turns * Math.PI) / 2 + (diagonal ? Math.PI / 4 : 0)
         this.reach = diagonal ? Math.SQRT2 : 1
         this.labels = labelled ? (diagonal ? this.makeDiagonalLabels() : this.makeLabels()) : []
 
         const half = this.half * this.reach
         const near = half * tilt + BOARD_THICKNESS * this.rise
-        const farRow = -(this.gridHalf - CELL / 2) * this.reach * tilt
+        const farRow = -((this.size - 1) / 2) * CELL * this.reach * tilt
         const tallest =
             farRow -
             this.height(FRAMED_STONES * STACK_STEP + CAPSTONE_HEIGHT) -
@@ -215,6 +222,23 @@ export class BoardView {
         return [...columns, ...rows]
     }
 
+    // What the board covers on screen, round its top, its near edges and its labels: the view
+    // toggles keep clear of it.
+    outline(): Point[] {
+        const drop = BOARD_THICKNESS * this.rise
+        const signs = [-1, 1]
+        const corners = signs.flatMap((sx) =>
+            signs.map((sy) => this.project(this.turn({ x: sx * this.half, y: sy * this.half })))
+        )
+        const edges = corners.flatMap((corner) => [corner, { x: corner.x, y: corner.y + drop }])
+        const labels = this.labels.flatMap(({ at }) =>
+            signs.flatMap((sx) =>
+                signs.map((sy) => ({ x: at.x + sx * LABEL_HALF.x, y: at.y + sy * LABEL_HALF.y }))
+            )
+        )
+        return convexHull([...edges, ...labels])
+    }
+
     // How far the frame must rise to keep in view `tops`, the highest point on screen of each piece
     // drawn or in flight.
     raiseFor(tops: Iterable<number>): number {
@@ -258,13 +282,14 @@ export function viewFor(
     flat: boolean,
     turns: number,
     diagonal: boolean,
-    labelled: boolean
+    labelled: boolean,
+    points = false
 ): BoardView {
     const corner = diagonal && !flat
-    const key = `${size}-${flat}-${turns}-${corner}-${labelled}`
+    const key = `${size}-${flat}-${turns}-${corner}-${labelled}-${points}`
     let view = VIEWS.get(key)
     if (view === undefined) {
-        view = new BoardView(size, flat ? 1 : TILT, turns, corner, labelled)
+        view = new BoardView(size, flat ? 1 : TILT, turns, corner, labelled, points)
         VIEWS.set(key, view)
     }
     return view

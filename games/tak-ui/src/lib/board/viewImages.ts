@@ -3,11 +3,13 @@ import { LOOK_SHEETS } from './lookSheets.js'
 import { SHADOW_SHEETS } from './shadowSheets.js'
 import { lookSheetName, shadowSheetName, type Stance, type ViewOptions } from './looks.js'
 
-// The board drawn for a size and view: corner on, square, or straight down, its grain along the
-// screen or, turned a quarter, up it.
+// The board drawn for a game's size and view: corner on, square, or straight down, its grain along
+// the screen or, turned a quarter, up it. Played on the points, a board a square smaller with a
+// wider rim (`-points`).
 export function boardImageOf(size: number, options: ViewOptions): BoardImage {
     const kind = options.flat ? 'flat' : options.diagonal ? 'tilted45' : 'tilted'
-    const name = `${kind}-${size}-${options.turns % 2 === 1 ? 'vertical' : 'level'}`
+    const points = options.points ? '-points' : ''
+    const name = `${kind}-${size}${points}-${options.turns % 2 === 1 ? 'vertical' : 'level'}`
     const image = BOARD_IMAGES[name]
     if (image === undefined) throw Error(`No board image ${name}`)
     return image
