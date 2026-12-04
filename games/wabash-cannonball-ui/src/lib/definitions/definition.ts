@@ -4,7 +4,7 @@ import {
 } from '@tabletop/frontend-components/definition/gameUiDefinition'
 import { WabashInfo } from '@tabletop/wabash-cannonball'
 import type { HydratedWabashGameState, WabashGameState } from '@tabletop/wabash-cannonball'
-import coverImg from '$lib/images/wabash_cannonball_cover.svg'
+import coverImg from '$lib/images/cover.webp'
 
 export const UiDefinition: GameUiDefinition<WabashGameState, HydratedWabashGameState> = {
     info: {
