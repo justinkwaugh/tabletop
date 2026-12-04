@@ -1,6 +1,6 @@
 # Ponte del Diavolo scenarios
 
-The dev harness lists these under **Scenarios**. Alice plays first, so white, and Bob red, on the 10 board; loading one again starts it over. Regenerate them with `node scripts/build-scenarios.mjs` after building `@tabletop/ponte-del-diavolo`.
+The dev harness lists these under **Scenarios**. Alice plays first, so white, and Bob red, on the 10 board unless named; loading one again starts it over. Regenerate them with `node scripts/build-scenarios.mjs` after building `@tabletop/ponte-del-diavolo`.
 
 - **Scoring chances.** Each side has two islands joined by a bridge, a lone island beside them, a sandbank of three and a sandbank of three bridged to the pair, and stands on 4 points; Bob's layout is Alice's turned half round. It is Alice's turn. Each scoring move shows its points rising as "+N" while it plays, and the cards' points change as it lands:
     - Alice places E2, finishing the sandbank at D1 alone: "+1" rises from the island's middle (5 points). Her second tile on B8 finishes the sandbank bridged to her pair: "+3" (8 points).
@@ -21,3 +21,11 @@ The dev harness lists these under **Scenarios**. Alice plays first, so white, an
 - **Parallel bridges.** Alice (white) has bridged D3 to E5, with tiles at E3 beside D3 and at D5 and F5 beside E5. It is Alice's turn:
     - Alice taps E3: only F5 is offered. The bridge E3–F5 runs beside D3–E5, both spanning E4, and builds.
     - D5 is not offered from E3, as that bridge would cross D3–E5, and D5 offers no bridge at all.
+- **Small board end.** Near the end of a greedy bot's game on the small board, 7–7 (islands 5–4 to Alice). Alice (white) can no longer place two tiles: one tile still fits, at H8, but not two.
+    - A single tile would still fit at H8, but a turn needs two, so the prompt offers a bridge (F5 to E7 or F7, G5 to E7) or Pass.
+    - Alice passes: Bob (red) has his last turn, with two tiles to place, and that ends the game.
+- **Large board end.** Near the end on the 12 × 12 board, crowded with 90 tiles, 13–22 to Bob. No tile fits for Alice; she has ten bridges to choose from, or Pass. Check that the board stays quick to tap and reads clearly at this size, on the phone too.
+    - Alice passes: Bob cannot place two tiles either, but may build one of five bridges or pass, which ends the game.
+- **Forced pass.** Alice (white) leads 18–7 and has no move left at all, neither two tiles nor a bridge. It is Bob's turn:
+    - Bob places two tiles (J2 and J3, say): Alice passes at once, the history notes her pass on its own quiet line, her card says PASSED and Bob's LAST TURN, and Bob plays again.
+    - Bob's last turn ends the game.

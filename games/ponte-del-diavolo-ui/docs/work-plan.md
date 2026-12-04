@@ -197,13 +197,10 @@ Load the `game-ui-animation` skill and the new-game skill's animation lessons fi
 - Harness scenarios (`add-harness-scenario` skill). `scripts/build-scenarios.mjs` is rewritten for
   Ponte (plays real turns), with **Scoring chances** (+1, +2, +3 for each side), **Last turns**,
   **Swap**, **Second tile** (also shows an island's touching rule), **Bridge directions** and
-  **Parallel bridges**, and the scenario-files spec; sheet `tmp/ponte/screens/scenarios/sheet.png`.
-  Still to add:
-    - one tile fits but not two (Pass);
-    - light passes (dark's last turn);
-    - a forced pass;
-    - near the end on each board size;
-    - a crowded 12 × 12.
+  **Parallel bridges**, **Small board end** (8 × 8, one tile fits but not two), **Large board end**
+  (12 × 12, crowded, 90 tiles) and **Forced pass**, and the scenario-files spec; light passing is
+  in Last turns and both end scenarios. Sheets `tmp/ponte/screens/scenarios/`; the bot positions
+  come from `tmp/ponte/scenariosearch.mjs`.
 - Rewrite Hex's specs, set aside in `tmp/ponte/hex-tests`, for Ponte:
     - session staged-selection specs;
     - scenario-files spec;

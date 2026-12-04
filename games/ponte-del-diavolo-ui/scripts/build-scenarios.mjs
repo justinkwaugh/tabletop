@@ -217,3 +217,158 @@ if (!parallelBoard.canBridge('E3', 'F5') || parallelBoard.canBridge('E3', 'D5'))
     throw Error('E3 should bridge to F5 and not to D5')
 }
 write('parallel-bridges', 'Parallel bridges', parallel)
+
+// Played by a greedy bot that grows islands (tmp/ponte/scenariosearch.mjs): Alice (white) can no
+// longer place two tiles, on the small board at 7-7 and on the large one crowded with 90 tiles.
+const END_EIGHT = [
+    ['A1', 'A2'],
+    ['E4', 'E5'],
+    ['C4', 'A3'],
+    ['E3', 'E2'],
+    ['B1', 'C3'],
+    ['A6', 'A5'],
+    ['D3', 'D4'],
+    ['A8', 'A7'],
+    'A3-C3',
+    ['C8', 'C7'],
+    ['H5', 'G5'],
+    ['D8', 'D7'],
+    ['F5', 'F4'],
+    'A8-C8',
+    ['G2', 'H2'],
+    'E5-C7',
+    ['G1', 'F1'],
+    ['C5', 'C1'],
+    'G2-F4',
+    'C5-A7',
+    'B1-D3',
+    'C1-E2',
+    ['E8', 'E7'],
+    ['H6', 'G6'],
+    ['C6', 'F7'],
+    ['G7', 'H7'],
+    ['F8', 'B7'],
+    ['G4', 'H1']
+]
+const END_TWELVE = [
+    ['A1', 'B1'],
+    ['K10', 'K9'],
+    ['A2', 'A3'],
+    ['L9', 'L10'],
+    ['H2', 'L8'],
+    ['F6', 'K3'],
+    ['H1', 'H3'],
+    ['K4', 'L4'],
+    ['H4', 'J3'],
+    ['K2', 'B4'],
+    'H1-J3',
+    ['B3', 'A4'],
+    ['J4', 'J2'],
+    ['B5', 'G7'],
+    ['J1', 'C7'],
+    ['G6', 'E6'],
+    ['C8', 'D7'],
+    ['D11', 'D10'],
+    ['B8', 'L7'],
+    ['I6', 'D9'],
+    ['K7', 'K6'],
+    ['D8', 'F3'],
+    'J4-K6',
+    'F6-D8',
+    ['E11', 'E10'],
+    ['I7', 'I4'],
+    ['E9', 'F9'],
+    ['I5', 'F2'],
+    ['L2', 'L1'],
+    'I5-G6',
+    'J1-L1',
+    'I7-K9',
+    ['L3', 'B12'],
+    'I6-G7',
+    ['B11', 'A10'],
+    ['F1', 'G3'],
+    ['B10', 'A6'],
+    ['C1', 'D1'],
+    'B8-A10',
+    ['D2', 'D3'],
+    'A6-C8',
+    'C1-B3',
+    ['A5', 'C4'],
+    'D1-F2',
+    ['D4', 'C3'],
+    ['A12', 'A11'],
+    ['E4', 'J12'],
+    ['L6', 'I1'],
+    'A5-C7',
+    ['A8', 'A7'],
+    ['I12', 'I11'],
+    ['G9', 'H9'],
+    ['K12', 'H8'],
+    ['G10', 'I9'],
+    ['I8', 'F7'],
+    'I9-K10',
+    ['G11', 'G12'],
+    ['L12', 'F12']
+]
+for (const [slug, name, turns, size] of [
+    ['small-board-end', 'Small board end', END_EIGHT, BoardSize.Eight],
+    ['large-board-end', 'Large board end', END_TWELVE, BoardSize.Twelve]
+]) {
+    const end = position(turns, { size })
+    const endShown = new HydratedPonteGameState(end.state)
+    if (endShown.activePlayerIds[0] !== FIRST || endShown.canPlaceTwo(FIRST)) {
+        throw Error(`${name}: Alice should be to move, unable to place two tiles`)
+    }
+    write(slug, name, end)
+}
+
+// Bob (red) to move, where every move he has leaves Alice (white) none: she passes at once, and
+// Bob plays one last turn.
+const FORCED = [
+    ['I1', 'I2'],
+    ['I10', 'I9'],
+    ['J1', 'H1'],
+    ['G3', 'J9'],
+    ['B2', 'D4'],
+    ['H9', 'F3'],
+    ['B1', 'B4'],
+    ['F2', 'F1'],
+    ['B3', 'G8'],
+    ['E9', 'B5'],
+    ['D3', 'E8'],
+    ['B6', 'B7'],
+    ['F8', 'G7'],
+    ['A6', 'D2'],
+    ['E4', 'E3'],
+    ['F7', 'D1'],
+    'D3-B4',
+    'D1-F2',
+    ['F10', 'E10'],
+    ['C1', 'C2'],
+    'G8-F10',
+    ['D5', 'D6'],
+    ['I5', 'D10'],
+    'B5-D5',
+    ['C10', 'I4'],
+    ['E6', 'D9'],
+    ['J4', 'H4'],
+    'B6-D6',
+    'I5-G7',
+    'B7-D9',
+    'I2-H4',
+    ['D8', 'C9'],
+    ['A9', 'A8'],
+    ['A3', 'A2'],
+    ['B8', 'A7'],
+    'E6-D8',
+    'A8-C10',
+    ['A1', 'J7'],
+    ['I8', 'I7'],
+    ['H5', 'G5'],
+    ['J8', 'H10']
+]
+const forced = position(FORCED)
+if (new HydratedPonteGameState(forced.state).activePlayerIds[0] !== SECOND) {
+    throw Error('Bob should be to move')
+}
+write('forced-pass', 'Forced pass', forced)
