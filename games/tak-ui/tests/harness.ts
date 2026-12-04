@@ -62,6 +62,9 @@ export async function createGame(page: Page) {
     const names = page.getByPlaceholder('player name')
     for (let i = 1; i < (await names.count()); i++) await names.nth(i).fill(`Player ${i + 1}`)
     await page.getByRole('button', { name: 'Create Game', exact: true }).click()
+    // The form's modal dialog keeps the board inert, out of reach of the keyboard, until it has
+    // closed.
+    await expect(page.locator('dialog[open][class*="backdrop:"]')).toHaveCount(0)
     await ready(page)
 }
 
@@ -80,4 +83,46 @@ export function undoButton(page: Page) {
 // Taps a board button by keyboard, which reaches it wherever a piece stands over it.
 export function press(page: Page, name: string) {
     return page.getByRole('button', { name, exact: true }).press('Enter')
+}
+
+// A space's place on the board: column A as 0, row 1 as 0.
+export function space(name: string) {
+    return { col: name.charCodeAt(0) - 'A'.charCodeAt(0), row: Number(name.slice(1)) - 1 }
+}
+
+export function stackAt(page: Page, name: string) {
+    return page.evaluate(
+        (coords) => [...window.takSession.gameState.board.stackAt(coords)],
+        space(name)
+    )
+}
+
+export function isWallAt(page: Page, name: string) {
+    return page.evaluate(
+        (coords) => window.takSession.gameState.board.isWallAt(coords),
+        space(name)
+    )
+}
+
+// The pieces the game holds on the board, and the pieces drawn there, the faint hover aside.
+export function piecesHeld(page: Page) {
+    return page.evaluate(() => window.takSession.gameState.board.piecesOnBoard())
+}
+
+export function piecesDrawn(page: Page) {
+    return page.locator('svg.tak-board g.piece:not(.ghost)').count()
+}
+
+// Walls drawn standing, by the look each piece is drawn with.
+export function wallsDrawn(page: Page) {
+    return page.locator('svg.tak-board g.piece:not(.ghost) use[href*="-wall-"]').count()
+}
+
+export function activePlayer(page: Page) {
+    return page.evaluate(() => window.takSession.gameState.activePlayerIds[0])
+}
+
+// The panel's prompt row.
+export function panel(page: Page) {
+    return page.locator('.panel').first()
 }
