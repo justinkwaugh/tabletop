@@ -36,7 +36,6 @@
         if (shown.active) return lightPassed ? 'Last turn' : 'Playing'
         return ''
     }
-    const standing = $derived(session.gameState.standing(playerState.playerId))
 
     // A bridge drawn as a straight arch.
     const BRIDGE_LOOK = LOOK_URLS['bridge-p2p0-tilt0']
@@ -85,9 +84,7 @@
         {/each}
     </div>
     <div class="body">
-        <span class="points" {@attach ticker.count(playerState.playerId, 'points')}
-            >{standing.points}</span
-        >
+        <span class="points" {@attach ticker.count(playerState.playerId, 'points')}></span>
         <span class="caption">points</span>
         <span class="tally ms-auto" title="islands">
             <span class="stack">
@@ -101,16 +98,12 @@
                     >
                 {/each}
             </span>
-            <span class="count" {@attach ticker.count(playerState.playerId, 'islands')}
-                >{standing.islands}</span
-            >
+            <span class="count" {@attach ticker.count(playerState.playerId, 'islands')}></span>
             <span class="sr-only">islands</span>
         </span>
         <span class="tally" title="bridges">
             <img class="arch" src={BRIDGE_LOOK} alt="" aria-hidden="true" />
-            <span class="count" {@attach ticker.count(playerState.playerId, 'bridges')}
-                >{standing.bridges}</span
-            >
+            <span class="count" {@attach ticker.count(playerState.playerId, 'bridges')}></span>
             <span class="sr-only">bridges</span>
         </span>
     </div>

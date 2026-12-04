@@ -33,6 +33,8 @@ const TALLIES: readonly Tally[] = ['points', 'islands', 'bridges']
 
 export class ScoreTicker {
     private readonly counts = new Map<string, HTMLElement>()
+    // The counts a count is driving, with the value each shows. The rest show the published state.
+    private readonly driven = new Map<string, number>()
     private readonly listener = (step: Step) => this.present(step)
     // The counts playing, on a timeline of their own so the next move need not wait for them.
     private timeline: gsap.core.Timeline | undefined
@@ -51,15 +53,25 @@ export class ScoreTicker {
         }
     }
 
-    // The node a player's count is written in; its text is written directly while it changes.
+    // The node a player's count is written in. The ticker is its only writer: the published
+    // count as the state lands, unless a count is driving it, so Svelte never writes a total
+    // over a count still running on after its step (it re-runs as the state changes).
     count(playerId: string, tally: Tally): Attachment<HTMLElement> {
         const key = `${playerId} ${tally}`
         return (node) => {
+            const published = this.session.gameState.standing(playerId)[tally]
             this.counts.set(key, node)
+            write(node, this.driven.get(key) ?? published)
             return () => {
                 if (this.counts.get(key) === node) this.counts.delete(key)
             }
         }
+    }
+
+    private show(key: string, value: number) {
+        this.driven.set(key, value)
+        const node = this.counts.get(key)
+        if (node !== undefined) write(node, value)
     }
 
     private async present({ kind, from, to, action, animationContext }: Step) {
@@ -69,21 +81,27 @@ export class ScoreTicker {
             TALLIES.flatMap((tally) => {
                 const was = from.standing(playerId)[tally]
                 const now = to.standing(playerId)[tally]
-                const node = this.counts.get(`${playerId} ${tally}`)
-                const text = node?.firstChild
-                if (was === now || node === undefined || text?.nodeType !== Node.TEXT_NODE) {
-                    return []
-                }
-                return [{ tally, node, text, was, now }]
+                const key = `${playerId} ${tally}`
+                const node = this.counts.get(key)
+                return was === now || node === undefined ? [] : [{ tally, key, node, was, now }]
             })
         )
         if (changes.length === 0) return
         const quick = action === undefined
+        // A count ends on the step's own totals, which the state shows once it lands: the step
+        // ends before the state it brings does, and a live move's count runs on after both.
+        const timeline = gsap.timeline({
+            paused: !quick,
+            onComplete: () => {
+                this.settle()
+                for (const { key, now } of changes) this.show(key, now)
+                this.driven.clear()
+            }
+        })
+        this.timeline = timeline
         // A step without an action counts back within its time. A live move counts with its
         // "+N", started by the move's timeline where the "+N" starts, and runs on after the move
         // lands so the next move need not wait for it.
-        const timeline = gsap.timeline({ paused: !quick, onComplete: () => this.land() })
-        this.timeline = timeline
         if (quick) {
             animationContext.actionTimeline.add(timeline, 0)
         } else {
@@ -97,10 +115,10 @@ export class ScoreTicker {
             )
         }
         const duration = quick ? QUICK : COUNT.duration
-        for (const { tally, node, text, was, now } of changes) {
-            text.nodeValue = String(was)
+        for (const { tally, key, node, was, now } of changes) {
+            this.show(key, was)
             if (tally !== 'points') {
-                timeline.call(() => void (text.nodeValue = String(now)), undefined, 0)
+                timeline.call(() => this.show(key, now), undefined, 0)
                 continue
             }
             const count = { value: was }
@@ -110,9 +128,7 @@ export class ScoreTicker {
                     value: now,
                     duration,
                     ease: COUNT.ease,
-                    onUpdate: () => {
-                        text.nodeValue = String(Math.round(count.value))
-                    }
+                    onUpdate: () => this.show(key, Math.round(count.value))
                 },
                 0
             )
@@ -136,23 +152,32 @@ export class ScoreTicker {
         }
     }
 
-    // Ends any count: each card shows its side's counts as they are. Svelte rewrites a count
-    // only when it differs from the one it last wrote, so a count cut short is put right here.
-    private land() {
+    // Stops any count and puts back its swell.
+    private settle() {
         this.timeline?.kill()
         this.timeline = undefined
         if (this.swollen.size > 0) {
             gsap.set([...this.swollen], { clearProps: 'transform,color' })
             this.swollen.clear()
         }
-        for (const { playerId } of this.session.gameState.players) {
-            const standing = this.session.gameState.standing(playerId)
-            for (const tally of TALLIES) {
-                const node = this.counts.get(`${playerId} ${tally}`)
-                if (node === undefined) continue
-                const text = node.firstChild
-                if (text?.nodeType === Node.TEXT_NODE) text.nodeValue = String(standing[tally])
-            }
-        }
     }
+
+    // Ends any count cut short: its cards show the published counts again.
+    private land() {
+        this.settle()
+        if (this.driven.size === 0) return
+        for (const key of this.driven.keys()) {
+            const node = this.counts.get(key)
+            const [playerId, tally] = key.split(' ') as [string, Tally]
+            if (node !== undefined) write(node, this.session.gameState.standing(playerId)[tally])
+        }
+        this.driven.clear()
+    }
+}
+
+// A count's text, written in place.
+function write(node: HTMLElement, value: number) {
+    const text = node.firstChild
+    if (text?.nodeType === Node.TEXT_NODE) text.nodeValue = String(value)
+    else node.textContent = String(value)
 }
