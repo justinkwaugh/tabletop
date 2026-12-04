@@ -20,12 +20,11 @@ import {
     CELL,
     SHADOW_SHIFT,
     STACK_STEP,
-    WALL_HEIGHT,
     type BoardView
 } from '$lib/board/geometry.js'
 import { stagedBoard, type ShownStack } from '$lib/board/movePlan.js'
 import { layPieces, type PlacedPiece, type ShownBoard } from '$lib/board/pieceLayout.js'
-import { HAND_HOVER, pieceTop } from '$lib/board/stackLayout.js'
+import { HAND_HOVER, pieceTop, standingHeight, wallHeight } from '$lib/board/stackLayout.js'
 import type { Stance } from '$lib/board/looks.js'
 import { poseOf, setPose, type Pose } from './svgPose.js'
 
@@ -84,7 +83,11 @@ type Timeline = gsap.core.Timeline
 type Leg = { node: SVGGElement; was: PlacedPiece; piece: PlacedPiece }
 type Step = TransitionStep<HydratedTakGameState, AnimationContext>
 
-export type BoardLayout = { view: BoardView; size: BoardSize; cap?: number }
+// `square`: square stones rather than shaped ones.
+export type BoardLayout = { view: BoardView; size: BoardSize; square: boolean; cap?: number }
+
+// A wall a capstone comes down on, and how tall it stands.
+type Wall = { coords: OffsetCoordinates; height: number }
 
 export class BoardAnimator implements MoveInterrupter {
     // What the board draws while a step plays, and until the state it leads to is shown.
@@ -380,7 +383,7 @@ export class BoardAnimator implements MoveInterrupter {
         if (presenting !== undefined && presenting === this.abandoned) return
         this.abandoned = undefined
         const shownState = this.session.gameState
-        const { view, size, cap } = this.layout()
+        const { view, size, cap, square } = this.layout()
         const quick = action === undefined
 
         // From where each piece is drawn now (a move being chosen shows its hand) to where the
@@ -390,7 +393,7 @@ export class BoardAnimator implements MoveInterrupter {
         // The hand holds its pieces as far apart as they stood on the stack they came from.
         const carriedFrom = isMoveStack(action) ? from.board.stackAt(action.from).length : 0
         const landing = quick ? target : spacedForLanding(target, before, carriedFrom, cap)
-        const after = layPieces(view, size, landing, cap)
+        const after = layPieces(view, size, landing, square, cap)
         // A wall flattened where it stands, or stood up again, stays put and turns in its time.
         const turning = after.filter((piece) => {
             const was = before.get(piece.id)
@@ -447,9 +450,9 @@ export class BoardAnimator implements MoveInterrupter {
         this.falls.clear()
         this.meetsWall.clear()
         // Walls standing where the hand lets a capstone fall on them.
-        const walls = turning
+        const walls: Wall[] = turning
             .filter((piece) => before.get(piece.id)?.stance === 'wall')
-            .map((piece) => piece.coords)
+            .map((piece) => ({ coords: piece.coords, height: wallHeight(size, piece.id, square) }))
         const landings = new Map<number, number>()
         const reach: number[] = []
         // Your own move's last tap: the hand carries on as it did for every tap before.
@@ -458,7 +461,7 @@ export class BoardAnimator implements MoveInterrupter {
         // when you tap it, and the hand takes it on as it would at each of your taps.
         const lifted =
             !quick && isMoveStack(action) && ![...before.values()].some((piece) => piece.held)
-                ? liftedHand(view, size, from, action, cap)
+                ? liftedHand(view, size, from, action, square, cap)
                 : undefined
         const raised: Leg[] = []
         for (const piece of arriving) {
@@ -521,7 +524,7 @@ export class BoardAnimator implements MoveInterrupter {
         // The hand's route sets where each piece it carries is drawn as it sets off.
         this.drawnWith = new Map(drawnWith)
         if (landing !== target) {
-            const settled = layPieces(view, size, target, cap)
+            const settled = layPieces(view, size, target, square, cap)
             for (const stack of landing.stacks) {
                 if (stack.spread === undefined) continue
                 const onIt = stack.pieces.map((id) => landings.get(id) ?? 0)
@@ -567,7 +570,15 @@ export class BoardAnimator implements MoveInterrupter {
                     at =
                         was.stance === 'wall'
                             ? (this.meetsWall.get(capstone.id) ??
-                              Math.max(0, lands - this.lastFall(capstone, quick)))
+                              Math.max(
+                                  0,
+                                  lands -
+                                      this.lastFall(
+                                          capstone,
+                                          wallHeight(size, piece.id, square),
+                                          quick
+                                      )
+                              ))
                             : QUICK * 0.35
                 }
                 if (was.stance === 'wall' && !quick && capstone !== undefined && lands) {
@@ -737,13 +748,13 @@ export class BoardAnimator implements MoveInterrupter {
         this.stances = stances
     }
 
-    // How long before it lands a capstone falling onto a wall meets the wall's top: the last
-    // stretch of its drop, from the wall's height down to the stone it then lies on.
-    private lastFall(capstone: PlacedPiece, quick: boolean): number {
+    // How long before it lands a capstone falling onto a wall `height` tall meets the wall's top:
+    // the last stretch of its drop, from the wall's height down to the stone it then lies on.
+    private lastFall(capstone: PlacedPiece, height: number, quick: boolean): number {
         if (quick) return QUICK * 0.4
         const fall = this.falls.get(capstone.id)
         if (fall === undefined || fall <= 0) return 0
-        const below = WALL_HEIGHT - STACK_STEP
+        const below = height - STACK_STEP
         return HAND.fall * (1 - Math.sqrt(Math.max(0, 1 - below / fall)))
     }
 
@@ -792,15 +803,16 @@ export class BoardAnimator implements MoveInterrupter {
         // Each piece's drawing order as it sets off, filled in.
         drawnWith: Map<number, DrawnWith>,
         reach: number[],
-        walls: OffsetCoordinates[] = [],
+        walls: Wall[] = [],
         // How long the hand waits over each space it drops on before going on.
         pause = HAND.pause
     ): Map<number, number> {
         // Over a wall that still stands till the capstone comes down on it, the hand clears it.
-        const standing = (coords: OffsetCoordinates) =>
-            walls.some((wall) => wall.col === coords.col && wall.row === coords.row)
-                ? WALL_HEIGHT - STACK_STEP
-                : 0
+        const standing = (coords: OffsetCoordinates) => {
+            const wall = walls.find((wall) => sameSpace(wall, { coords }))
+            return wall ? wall.height - STACK_STEP : 0
+        }
+        const { size, square } = this.layout()
         const times = new Map<number, number>()
         const stageOf = (leg: Leg) =>
             Math.abs(leg.piece.coords.col - leg.was.coords.col) +
@@ -852,7 +864,8 @@ export class BoardAnimator implements MoveInterrupter {
                 const highest =
                     Math.min(groundFrom, groundTo) +
                     Math.min(piece.y + from.at.y - groundFrom, piece.y + at.y - groundTo)
-                reach.push(pieceTop(view, highest, 0, piece.stance))
+                const height = standingHeight(size, piece.id, piece.stance, square)
+                reach.push(pieceTop(view, highest, 0, piece.stance, height))
                 // It goes among the stacks of the space ahead once clear of the one it leaves;
                 // toward the viewer, once it is above the stack ahead, so that stack stays in
                 // front of it till then.
@@ -1158,12 +1171,13 @@ function liftedHand(
     size: BoardSize,
     state: HydratedTakGameState,
     move: MoveStack,
+    square: boolean,
     cap?: number
 ): Map<number, PlacedPiece> {
     const carried = move.drops.reduce((sum, count) => sum + count, 0)
     const hand = stagedBoard(state.board, { from: move.from, carried, drops: [] })
     return new Map(
-        layPieces(view, size, hand, cap)
+        layPieces(view, size, hand, square, cap)
             .filter((piece) => piece.held)
             .map((piece) => [piece.id, piece])
     )

@@ -90,7 +90,11 @@ export function lookOf(size: BoardSize, id: number, stance: Stance, options: Vie
 
 // A flat stone's outline, and how far its look was turned when rendered, anticlockwise seen from
 // above (scripts/looks/catalogue.mjs): its column's quarter, and the eighth corner on.
-export function stoneShape(size: BoardSize, id: number, options: ViewOptions): StoneShape {
+export function stoneShape(
+    size: BoardSize,
+    id: number,
+    options: Pick<ViewOptions, 'square'>
+): StoneShape {
     if (options.square) return 'square'
     return pieceColor(size, id) === Color.White ? 'trapezoid' : 'd'
 }

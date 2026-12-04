@@ -38,6 +38,14 @@ function cutDisk(x: number, y: number, r: number, h: number): number {
 // as scripts/looks/pieceLight.mjs renders them.
 const SHAPED_SCALE = { trapezoid: 58 / 66, d: 58 / 62 }
 
+// How deep each stone is, near side to far: how tall it stands as a wall, on its near side
+// (scripts/looks/pieceLight.mjs `halfDepth`, twice).
+export const STONE_DEPTH: Record<StoneShape, number> = {
+    square: 58,
+    trapezoid: 50 * SHAPED_SCALE.trapezoid,
+    d: 49.6 * SHAPED_SCALE.d
+}
+
 function scaled(plan: (x: number, y: number) => number, scale: number) {
     return (x: number, y: number) => plan(x / scale, y / scale) * scale
 }

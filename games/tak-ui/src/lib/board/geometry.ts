@@ -19,8 +19,7 @@ export const PIECE_SCALE = PIECE_SIZE / 0.62
 // A flat stone's thickness, and how far each stone in a stack sits above the one below.
 export const STONE_THICKNESS = 18.6 * PIECE_SCALE
 export const STACK_STEP = 19.8 * PIECE_SCALE
-// How tall a standing stone or capstone is.
-export const WALL_HEIGHT = 50 * PIECE_SCALE
+// How tall a capstone is. A wall stands as tall as its stone is deep (`wallHeight`).
 export const CAPSTONE_HEIGHT = 68 * PIECE_SCALE
 // The lamp shines from the near left (scripts/looks/pieceLight.mjs LIGHT), so a piece's shadow on
 // the board shifts this far right and away from the viewer for each unit it stands above it.

@@ -27,7 +27,7 @@
         type Look,
         type Shadow
     } from '$lib/board/looks.js'
-    import { pieceTop, stackHeight } from '$lib/board/stackLayout.js'
+    import { pieceTop, stackHeight, standingHeight } from '$lib/board/stackLayout.js'
     import { roadOutline } from '$lib/board/roadOutline.js'
     import { squeezeClip } from '$lib/board/footprint.js'
     import { BAR_WIDTH, cornerOrnament, landingOrnament } from '$lib/board/ornaments.js'
@@ -81,7 +81,7 @@
 
     const animator = new BoardAnimator(
         session,
-        () => ({ view, size, cap }),
+        () => ({ view, size, cap, square: options.square }),
         () => placed
     )
 
@@ -95,7 +95,7 @@
     // Every piece where it stands, far first; pieces in motion over everything else.
     const cap = $derived(session.shrinkStacks ? STACK_CAP : undefined)
     const placed: PlacedPiece[] = $derived.by(() => {
-        const laid = layPieces(view, size, shown, cap)
+        const laid = layPieces(view, size, shown, options.square, cap)
         const stances = animator.stances
         if (stances.size === 0) return laid
         return laid.map((piece) => {
@@ -108,7 +108,13 @@
     // rows, only pass: for them the board slides down first, its near edge passing under the
     // controls below it, and shrinks only for what that leaves out.
     const topOf = (piece: PlacedPiece) =>
-        pieceTop(view, view.center(piece.coords).y, piece.z, piece.stance)
+        pieceTop(
+            view,
+            view.center(piece.coords).y,
+            piece.z,
+            piece.stance,
+            standingHeight(size, piece.id, piece.stance, options.square)
+        )
     // "Tak!" over the piece that brought it, while no move is chosen or played: drawn, unseen, as
     // the move bringing it starts, where that move will leave it.
     const takCallout = new TakAnimator<SVGGElement>(session, calloutEntry)
@@ -194,7 +200,7 @@
     const dots: Dot[] = $derived.by(() => {
         return session.taps.map((tap) => {
             const stack = shownStacks.find((candidate) => sameSpace(candidate.coords, tap.coords))
-            const z = stack ? stackHeight(view, size, stack, cap) : 0
+            const z = stack ? stackHeight(view, size, stack, options.square, cap) : 0
             const center = view.center(tap.coords)
             return {
                 coords: tap.coords,
@@ -214,7 +220,7 @@
         const hand = shown.hand
         if (!HAND_SHADOW || hand === undefined || animator.shown) return undefined
         const stack = shownStacks.find((candidate) => sameSpace(candidate.coords, hand.coords))
-        const z = stack ? stackHeight(view, size, stack, cap) : 0
+        const z = stack ? stackHeight(view, size, stack, options.square, cap) : 0
         const center = view.center(hand.coords)
         return { coords: hand.coords, kind: 'shadow', x: center.x, y: center.y - view.height(z), z }
     })
@@ -335,7 +341,7 @@
     // outline round the cell and the cell raised to that height.
     function tapArea(coords: OffsetCoordinates): string {
         const stack = shownStacks.find((candidate) => sameSpace(candidate.coords, coords))
-        const height = stack ? stackHeight(view, size, stack, cap) : 0
+        const height = stack ? stackHeight(view, size, stack, options.square, cap) : 0
         const top = view.height(height + 12)
         const h = CELL / 2
         const cell = [

@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { FRAMED_STONES, POINTS_MARGIN, STACK_STEP, labelFontSize, viewFor } from './geometry.js'
-import { pieceTop } from './stackLayout.js'
+import { pieceTop, standingHeight } from './stackLayout.js'
 
 describe('the board frame', () => {
     const view = viewFor(6, false, 0, false, true)
     const farRow = view.center({ col: 2, row: 5 }).y
     const top = (stones: number, stance: 'flat' | 'capstone') =>
-        pieceTop(view, farRow, (stones - 1) * STACK_STEP, stance)
+        pieceTop(
+            view,
+            farRow,
+            (stones - 1) * STACK_STEP,
+            stance,
+            standingHeight(6, 1, stance, true)
+        )
 
     it('keeps room for a framed stack with a capstone on the far row', () => {
         expect(view.raiseFor([top(FRAMED_STONES + 1, 'capstone')])).toBe(0)

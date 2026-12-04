@@ -35,6 +35,7 @@ export function layPieces(
     view: BoardView,
     size: BoardSize,
     board: ShownBoard,
+    square: boolean,
     cap?: number
 ): PlacedPiece[] {
     const pieces: PlacedPiece[] = []
@@ -73,7 +74,7 @@ export function layPieces(
     for (const stack of board.stacks) lay(stack.coords, stack, 0, 0, false)
     if (board.hand) {
         const below = stackAt(board.hand.coords)
-        const lift = (below ? stackHeight(view, size, below, cap) : 0) + HAND_HOVER
+        const lift = (below ? stackHeight(view, size, below, square, cap) : 0) + HAND_HOVER
         lay(board.hand.coords, board.hand, lift, below?.pieces.length ?? 0, true)
     }
     return pieces.sort(
