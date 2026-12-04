@@ -274,5 +274,9 @@
     {
         "gameId": "great-zimbabwe",
         "packageId": "great-zimbabwe"
+    },
+    {
+        "gameId": "ponte-del-diavolo",
+        "packageId": "ponte-del-diavolo"
     }
 ]
