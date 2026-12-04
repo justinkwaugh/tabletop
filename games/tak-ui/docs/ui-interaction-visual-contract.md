@@ -80,7 +80,7 @@ Draw order inside the board: the board image, labels, the road, choice-mark bars
     - Meaning: the pieces the board draws while a step plays, which lag the published state.
     - Producer: `BoardAnimator`, from each listener step's `from` and `to`. Consumer: `Board.svelte`.
     - Lifetime: from the step's start until it lands; a stack the stack limit closes up keeps `shown` until it is drawn at the limit. Validity: the landing writes the board only while the state it began on is still shown.
-- **Layout preferences** (`flatBoard`, `diagonal`, `turns`, `showCoordinates`, `shrinkStacks`, `shapedPieces`): kept per player. Every toggle and turn lands a playing move at once first (`moveInterrupter.interrupt`), since its motion was laid out on the old board.
+- **Layout preferences** (`flatBoard`, `diagonal`, `turns`, `showCoordinates`, `shrinkStacks`, `shapedPieces`, `onPoints`): kept per player. Every toggle and turn lands a playing move at once first (`moveInterrupter.interrupt`), since its motion was laid out on the old board.
 - **Stopping a move** (`TakGameSession.moveInterrupter`, set by `BoardAnimator`): `beforeNewState` abandons the move on `view-switch`; the animator recognises an abandoned presentation's later steps by `presentingState` and skips them.
 
 ### Motion
@@ -135,4 +135,4 @@ When touching interactive visuals:
 ## 8. Status
 
 - Interactive visual system status: `Initial`
-- Last updated for interaction change: cherry-framed cards and prompt, brass turn rim, "Tak!" in the box's lettering popping in on the shared timeline, its shade and shadow drawn as shapes, coordinate labels as glyph paths
+- Last updated for interaction change: cherry-framed cards and prompt, brass turn rim, "Tak!" in the box's lettering popping in on the shared timeline, its glow and shadow pre-rendered, coordinate labels as glyph paths, On the points, view toggles out of the board's way, shaped stones as wide as the square ones, walls as tall as their stones

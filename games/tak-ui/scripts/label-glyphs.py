@@ -1,7 +1,8 @@
 """Writes src/lib/board/labelGlyphs.ts: the outlines of the characters Tak's coordinate labels
-use (A-G, 1-7), from Inter SemiBold (SIL Open Font License, @fontsource/inter, installed for the
-18xx UI), in thousandths of an em, y down, origin on the baseline at the glyph's left. The board
-draws them as paths: SVG text cost a phone a relayout of every label whenever the board changed.
+use (A-G, 1-7), from Inter SemiBold (SIL Open Font License, @fontsource/inter, a dev dependency
+of this package), in thousandths of an em, y down, origin on the baseline at the glyph's left. The
+board draws them as paths: SVG text cost a phone a relayout of every label whenever the board
+changed.
 The module comes out as prettier formats it, so a rerun reproduces it exactly.
 
 Run from games/tak-ui, with fonttools and brotli installed (pip install fonttools brotli):
@@ -13,11 +14,9 @@ from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 
 UI = Path(__file__).resolve().parents[1]
-ROOT = UI.parents[1]
-FONTS = sorted(ROOT.glob('node_modules/.pnpm/@fontsource+inter@*/node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2'))
-if not FONTS:
-    raise SystemExit('Inter not found: run pnpm install at the repository root')
-FONT = FONTS[-1]
+FONT = UI / 'node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2'
+if not FONT.exists():
+    raise SystemExit('Inter not found: run pnpm install')
 OUT = UI / 'src/lib/board/labelGlyphs.ts'
 CHARS = 'ABCDEFG1234567'
 
