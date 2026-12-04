@@ -176,7 +176,14 @@ Load the `game-ui-animation` skill and the new-game skill's animation lessons fi
   once; the turn's last move plays its "+N" with the move (tile lands at 0.70 s, bridge 0.65 s).
   Scenario **Scoring chances** (+1, +2, +3 each side); videos `tmp/ponte/gain-video/turns4.mp4`,
   `gains2.mp4`.
-- **Passes and the end:** the scores counting up, and network highlights at the end.
+- **Done (2026-12-03): card count-up.** A move's points count up on its card over 0.45 s with
+  the board's "+N", swelling 1.3x in the same green; the island and bridge counts change then, not
+  on tap. Undo and history count back in 0.18 s without the swell.
+- **Done (user pick B, 2026-12-03): passes.** After white passes, its card says PASSED and red's
+  LAST TURN (in place of PLAYING) until the game ends, both fading in over 0.18 s; Undo puts
+  PLAYING back. Chosen over PASSED alone and over also fading the passed card. Scenario **Last
+  turns**; sheet `tmp/ponte/screens/pass/sheet.png`.
+- **The end:** network highlights.
 - Never animate on refresh. Interrupts land when a view toggle changes, and history steps take
   the quick path.
 

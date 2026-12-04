@@ -109,3 +109,54 @@ for (const playerId of [FIRST, SECOND]) {
     if (shown.standing(playerId).points !== 4) throw Error(`${playerId} should start on 4 points`)
 }
 write('scoring-chances', 'Scoring chances', scoring)
+
+// Near the end of a close game, played by a simple bot: Alice (white) can no longer place two
+// tiles, so she may build a bridge or pass; her pass leaves Bob (red) one last turn.
+const LAST_TURNS = [
+    ['B6', 'C6'],
+    ['C5', 'D5'],
+    ['A6', 'B5'],
+    ['B4', 'C4'],
+    ['G3', 'G4'],
+    ['B7', 'B8'],
+    ['G2', 'G5'],
+    ['D8', 'C8'],
+    ['C1', 'D1'],
+    ['J5', 'J6'],
+    ['E2', 'D2'],
+    ['I6', 'H6'],
+    'E2-G4',
+    ['H3', 'H2'],
+    ['J9', 'J10'],
+    ['I2', 'H4'],
+    ['I9', 'I8'],
+    'H3-J5',
+    ['D9', 'C9'],
+    ['B1', 'A1'],
+    ['E9', 'D10'],
+    ['B2', 'A2'],
+    ['E5', 'E4'],
+    'B2-B4',
+    ['E7', 'E6'],
+    ['F9', 'F10'],
+    'G5-E7',
+    ['F8', 'F7'],
+    'C6-E6',
+    'H6-F7',
+    ['J2', 'J1'],
+    'D8-F8',
+    ['J3', 'J4'],
+    ['F4', 'F5'],
+    ['A9', 'A8'],
+    ['F2', 'F1'],
+    ['G8', 'A10'],
+    ['B10', 'E1'],
+    ['G10', 'G9'],
+    ['C10', 'E3']
+]
+const last = position(LAST_TURNS)
+const lastShown = new HydratedPonteGameState(last.state)
+if (lastShown.activePlayerIds[0] !== FIRST || lastShown.canPlaceTwo(FIRST)) {
+    throw Error('Alice should be to move, unable to place two tiles')
+}
+write('last-turns', 'Last turns', last)

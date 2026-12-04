@@ -7,3 +7,6 @@ The dev harness lists these under **Scenarios**. Alice plays first, so white, an
     - Alice bridges B4 to D4 instead, joining her lone island to the pair: "+2" rises from the bridge's crown (6 points).
     - Bob then has the same three: F9 (+1), I3 (+3), or a bridge from I7 to G7 (+2).
     - Undo and history steps show no "+N".
+- **Last turns.** Near the end of a close game (13–13 points, islands 7–6 to Alice), played by a simple bot. Alice (white) can no longer place two tiles, so she may build a bridge or pass:
+    - Alice passes: her card says PASSED and Bob's LAST TURN, both fading in. Undo puts PLAYING back on Alice's card.
+    - Bob's last turn ends the game: the end panel shows the result and the cards say WINNER.

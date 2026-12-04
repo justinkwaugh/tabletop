@@ -1,5 +1,6 @@
 <script lang="ts">
-    import type { HydratedPontePlayerState } from '@tabletop/ponte-del-diavolo'
+    import { LIGHT, type HydratedPontePlayerState } from '@tabletop/ponte-del-diavolo'
+    import { fade } from 'svelte/transition'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import type { SwapAnimator } from '$lib/animators/swapAnimator.svelte.js'
@@ -24,6 +25,18 @@
         { color: swap.colorOf(playerState.playerId), active: swap.activeOf(playerState.playerId) },
         ...(trade === undefined ? [] : [{ color: trade.from, active: trade.wasActive }])
     ])
+    // White's pass leaves red one last turn; the cards say so until the game ends.
+    const lightPassed = $derived(
+        session.gameState.lightPassed && session.gameState.result === undefined
+    )
+    const labelOf = (shown: { color: string; active: boolean }) => {
+        if (isWinner) return 'Winner'
+        if (lightPassed && shown.color === LIGHT) return 'Passed'
+        if (shown.active) return lightPassed ? 'Last turn' : 'Playing'
+        return ''
+    }
+    // The pass's labels fade in as it lands; Playing and Winner change as they always have.
+    const fadeOf = (label: string) => (label === 'Passed' || label === 'Last turn' ? 180 : 0)
     const standing = $derived(session.gameState.standing(playerState.playerId))
 
     // A bridge drawn as a straight arch.
@@ -51,7 +64,9 @@
                     >{session.getPlayerName(playerState.playerId)}</span
                 >
                 <span class="ms-auto text-[13px] tracking-[0.12em] whitespace-nowrap uppercase">
-                    {#if isWinner}Winner{:else if shown.active}Playing{/if}
+                    {#key labelOf(shown)}<span in:fade={{ duration: fadeOf(labelOf(shown)) }}
+                            >{labelOf(shown)}</span
+                        >{/key}
                 </span>
             </div>
         {/each}
