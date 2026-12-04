@@ -1,6 +1,6 @@
 <script lang="ts">
     import { T, type Props } from '@threlte/core'
-    import { Text } from '@threlte/extras'
+    import BoardText from './BoardText.svelte'
     import RoofModel from '$lib/3d/Roof.svelte'
     import { Group, MeshBasicMaterial, Object3D } from 'three'
     import type { Roof } from '@tabletop/estates'
@@ -29,21 +29,20 @@
             onloaded?.(group)
         }}
     />
-    <Text
+    <BoardText
         name="roofText"
         color="#CCCCCC"
         rotation.x={-Math.PI / 2}
         position.y={0.305}
         depthOffset={-1}
         fontSize={0.8}
-        fontWeight="bold"
         anchorX="50%"
         anchorY="50%"
         {text}
         characters="123456?"
         {material}
     />
-    <Text
+    <BoardText
         name="roofBackText"
         color={roof.value ? '#CCCCCC' : '#666666'}
         rotation.x={Math.PI / 2}
@@ -51,7 +50,6 @@
         position.y={-0.305}
         depthOffset={-1}
         fontSize={0.8}
-        fontWeight="bold"
         anchorX="50%"
         anchorY="50%"
         {text}

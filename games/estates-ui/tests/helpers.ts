@@ -2,6 +2,17 @@ import type { Camera, Object3D, Scene } from 'three'
 import type { EstatesGameSession } from '../src/lib/model/EstatesGameSession.svelte'
 import { expect, type Page } from '@playwright/test'
 
+export async function countDraws(page: Page) {
+    await page.addInitScript(() => {
+        let draws = 0
+        const original = WebGL2RenderingContext.prototype.drawElements
+        WebGL2RenderingContext.prototype.drawElements = function (...args) {
+            document.documentElement.dataset.draws = String(++draws)
+            return original.apply(this, args)
+        }
+    })
+}
+
 export async function drawCount(page: Page) {
     return page.evaluate(() => Number(document.documentElement.dataset.draws ?? 0))
 }
@@ -34,6 +45,11 @@ export async function expectIdle(page: Page) {
 }
 
 export async function createGame(page: Page, name = 'Render check', hiddenMoney = false) {
+    await submitNewGame(page, name, hiddenMoney)
+    await expect(page.getByText('Choose a piece to auction', { exact: true })).toBeVisible()
+}
+
+export async function submitNewGame(page: Page, name = 'Render check', hiddenMoney = false) {
     await page.goto('/')
     await page.getByRole('button', { name: 'New game', exact: true }).click()
     await page.getByPlaceholder('choose a name for your game').fill(name)
@@ -52,7 +68,6 @@ export async function createGame(page: Page, name = 'Render check', hiddenMoney 
         await names.nth(i).fill(`Player ${i + 1}`)
     }
     await page.getByRole('button', { name: 'Create Game', exact: true }).click()
-    await expect(page.getByText('Choose a piece to auction', { exact: true })).toBeVisible()
 }
 
 declare global {

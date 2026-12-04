@@ -1,17 +1,10 @@
 import { expect, test } from '@playwright/test'
-import { createGame, drawCount, expectIdle, waitForFrames } from './helpers'
+import { countDraws, createGame, drawCount, expectIdle, waitForFrames } from './helpers'
 
 test('the board and HTML overlays render on demand', async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
-    await page.addInitScript(() => {
-        let draws = 0
-        const original = WebGL2RenderingContext.prototype.drawElements
-        WebGL2RenderingContext.prototype.drawElements = function (...args) {
-            document.documentElement.dataset.draws = String(++draws)
-            return original.apply(this, args)
-        }
-    })
+    await countDraws(page)
 
     await createGame(page)
     await expect(async () => {
