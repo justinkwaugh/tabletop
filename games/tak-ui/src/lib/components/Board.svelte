@@ -2,15 +2,7 @@
     import { Tween } from 'svelte/motion'
     import { cubicInOut } from 'svelte/easing'
     import type { OffsetCoordinates } from '@tabletop/common'
-    import {
-        EndedBy,
-        PieceKind,
-        PlacedAs,
-        spaceKey,
-        spaceName,
-        spacesOf,
-        type BoardSize
-    } from '@tabletop/tak'
+    import { EndedBy, PieceKind, PlacedAs, spaceKey, spaceName, spacesOf } from '@tabletop/tak'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { sameSpace } from '$lib/model/session.svelte.js'
     import {
@@ -46,8 +38,11 @@
         type ShownBoard
     } from '$lib/board/pieceLayout.js'
     import { BoardAnimator, boardOf } from '$lib/animators/boardAnimator.svelte.js'
-    import { TakAnimator } from '$lib/animators/takAnimator.js'
+    import { TakAnimator } from '$lib/animators/takAnimator.svelte.js'
     import { calloutEntry } from '$lib/animators/calloutEntry.js'
+    import { takSpaceOf } from '$lib/board/takCallout.js'
+    import { TAK_GLOW } from '$lib/board/takGlow.js'
+    import { labelGlyph, labelTransform } from '$lib/board/labelText.js'
     import { TAK_LETTERING } from '$lib/board/takLettering.js'
     import { boardImageOf } from '$lib/board/viewImages.js'
 
@@ -64,7 +59,7 @@
     const CALLOUT_GAP = 8
     const labelFont = $derived(labelFontSize(viewScale))
 
-    const size = $derived(session.gameState.board.size as BoardSize)
+    const size = $derived(session.gameState.board.size)
     const view: BoardView = $derived(
         viewFor(size, session.flatBoard, session.turns, session.diagonal, session.showCoordinates)
     )
@@ -106,11 +101,13 @@
     // controls below it, and shrinks only for what that leaves out.
     const topOf = (piece: PlacedPiece) =>
         pieceTop(view, view.center(piece.coords).y, piece.z, piece.stance)
-    // "Tak!" over the piece that brought it, while no move is chosen or played.
+    // "Tak!" over the piece that brought it, while no move is chosen or played: drawn, unseen, as
+    // the move bringing it starts, where that move will leave it.
     const takCallout = new TakAnimator<SVGGElement>(session, calloutEntry)
     const calloutAt = $derived.by(() => {
-        const coords = session.takSpace
-        if (coords === undefined || session.plan || animator.shown) return undefined
+        const coming = takCallout.coming
+        const coords = coming ? takSpaceOf(coming.to, coming.action) : session.takSpace
+        if (coords === undefined || session.plan || (animator.shown && !coming)) return undefined
         const stack = placed.filter((piece) => sameSpace(piece.coords, coords))
         if (stack.length === 0) return undefined
         return { x: view.center(coords).x, y: Math.min(...stack.map(topOf)) - CALLOUT_GAP }
@@ -408,9 +405,6 @@
                 <stop offset="0" stop-color="#fdf3da"></stop>
                 <stop offset="1" stop-color="#ecd5a4"></stop>
             </linearGradient>
-            <filter id="tak-lettering-glow" x="-30%" y="-50%" width="160%" height="200%">
-                <feGaussianBlur stdDeviation="3"></feGaussianBlur>
-            </filter>
             {#each looks as look (lookId(look))}
                 <symbol
                     id={lookId(look)}
@@ -478,13 +472,12 @@
 
         {#if view.labels.length > 0}
             {#each view.labels as label (label.key)}
-                <text
-                    x={label.at.x}
-                    y={label.at.y}
-                    dy={labelFont * 0.35}
-                    font-size={labelFont}
-                    class="coordinate-label">{label.text}</text
-                >
+                {@const glyph = labelGlyph(label.text)}
+                <path
+                    d={glyph.d}
+                    transform={labelTransform(glyph, label.at.x, label.at.y, labelFont)}
+                    class="coordinate-label"
+                ></path>
             {/each}
         {/if}
 
@@ -635,9 +628,15 @@
 
         {#if calloutAt}
             <g transform="translate({calloutAt.x} {calloutAt.y})" class="tak-callout">
-                <g {@attach takCallout.enter}>
-                    <path d={TAK_LETTERING} class="lettering-glow" filter="url(#tak-lettering-glow)"
-                    ></path>
+                <g {@attach takCallout.drawn}>
+                    <!-- The soft dark glow round it, pre-rendered (scripts/render-lettering.mjs). -->
+                    <image
+                        href={TAK_GLOW.url}
+                        x={TAK_GLOW.x}
+                        y={TAK_GLOW.y}
+                        width={TAK_GLOW.width}
+                        height={TAK_GLOW.height}
+                    ></image>
                     <path d={TAK_LETTERING} class="lettering"></path>
                 </g>
             </g>
@@ -721,19 +720,8 @@
         paint-order: stroke;
     }
 
-    .lettering-glow {
-        fill: #000000;
-        stroke: #000000;
-        stroke-width: 7;
-        stroke-linejoin: round;
-        opacity: 0.7;
-    }
-
     .coordinate-label {
         fill: var(--tak-label);
-        font-weight: 600;
-        letter-spacing: 0.6px;
-        text-anchor: middle;
         pointer-events: none;
     }
 

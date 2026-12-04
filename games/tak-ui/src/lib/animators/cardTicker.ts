@@ -34,6 +34,10 @@ export class CardTicker {
     // The flats, played once the move has landed on a timeline of their own, so the next move
     // need not wait for them.
     private landing: gsap.core.Timeline | undefined
+    // Whether a step has moved anything since the cards were last put right. Clearing GSAP's
+    // properties reads each node's computed style, a style pass every state change could do
+    // without.
+    private moved = false
 
     constructor(private readonly session: TakGameSession) {}
 
@@ -95,10 +99,12 @@ export class CardTicker {
         }
         if (timeline.getChildren().length > 0) {
             this.timeline = timeline
+            this.moved = true
             animationContext.actionTimeline.add(timeline, 0)
         }
         if (landing.getChildren().length > 0) {
             this.landing = landing
+            this.moved = true
             // Drawn at once, as the state the move leads to is shown, so the new count never shows
             // before it rolls in.
             const start = () => void landing.seek(0.001, false).play()
@@ -227,11 +233,13 @@ export class CardTicker {
             }
         }
         for (const next of this.nexts.values()) next.replaceChildren()
-        const moved: Element[] = [...this.counts.values(), ...this.nexts.values()]
+        if (!this.moved) return
+        this.moved = false
+        const nodes: Element[] = [...this.counts.values(), ...this.nexts.values()]
         for (const count of this.counts.values()) {
-            if (count.parentElement !== null) moved.push(count.parentElement)
+            if (count.parentElement !== null) nodes.push(count.parentElement)
         }
-        for (const { piece, outline } of this.slots.values()) moved.push(piece, outline)
-        if (moved.length > 0) gsap.set(moved, { clearProps: 'transform,opacity,visibility,color' })
+        for (const { piece, outline } of this.slots.values()) nodes.push(piece, outline)
+        if (nodes.length > 0) gsap.set(nodes, { clearProps: 'transform,opacity,visibility,color' })
     }
 }

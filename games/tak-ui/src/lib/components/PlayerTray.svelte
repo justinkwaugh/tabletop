@@ -1,11 +1,6 @@
 <script lang="ts">
     import { Color } from '@tabletop/common'
-    import {
-        PieceKind,
-        pieceIdsOf,
-        type BoardSize,
-        type HydratedTakPlayerState
-    } from '@tabletop/tak'
+    import { PieceKind, pieceIdsOf, type HydratedTakPlayerState } from '@tabletop/tak'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { lookOf } from '$lib/board/looks.js'
     import PieceIcon from './PieceIcon.svelte'
@@ -24,7 +19,7 @@
         session.gameState.result !== undefined &&
             session.gameState.winningPlayerIds.includes(playerState.playerId)
     )
-    const size = $derived(session.gameState.board.size as BoardSize)
+    const size = $derived(session.gameState.board.size)
     const color = $derived(session.color(playerState.playerId))
     const reserve = $derived(session.gameState.board.reserve(color))
     const flats = $derived(session.gameState.board.flatCount(color))
@@ -119,7 +114,8 @@
         box-shadow:
             0 0 0 1px var(--tak-brass-shade),
             inset 0 0 0 1px var(--tak-brass-shade),
-            0 1.5px 2px 1px rgb(20 8 0 / 0.35);
+            0 1.5px 0 1px rgb(20 8 0 / 0.22),
+            0 2px 0 1.5px rgb(20 8 0 / 0.1);
         pointer-events: none;
         opacity: 0;
         transition: opacity 0.2s;
@@ -139,15 +135,23 @@
         box-shadow: inset 0 -1px 0 rgb(40 20 8 / 0.3);
     }
 
-    /* The box's lettering: cream, outlined in oxblood, a dark glow behind. */
+    /* The box's lettering: cream, outlined in oxblood, a dark shade behind, in offset copies
+       rather than a blur. */
     .lettered {
         color: var(--tak-lettering);
         -webkit-text-stroke: 3px var(--tak-oxblood);
         paint-order: stroke fill;
-        text-shadow: 0 1px 3px rgb(0 0 0 / 0.55);
+        text-shadow:
+            0 2px 0 rgb(0 0 0 / 0.2),
+            1px 1px 0 rgb(0 0 0 / 0.15),
+            -1px 1px 0 rgb(0 0 0 / 0.15);
     }
 
+    /* Cut short with an ellipsis, which clips at the box: the room either side keeps the outline
+       round the first and last letters whole. */
     .name {
+        padding-inline: 4px;
+        margin-inline: -4px;
         font-size: 24px;
         letter-spacing: 0.02em;
         line-height: 1.3;

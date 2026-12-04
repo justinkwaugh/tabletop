@@ -1,7 +1,7 @@
 <script lang="ts">
     import { gsap } from 'gsap'
     import { Color } from '@tabletop/common'
-    import { PlacedAs, PieceKind, pieceIdsOf, type BoardSize } from '@tabletop/tak'
+    import { PlacedAs, PieceKind, pieceIdsOf } from '@tabletop/tak'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { historyEntries } from '$lib/history/historyEntries.js'
     import { lookOf } from '$lib/board/looks.js'
@@ -10,8 +10,9 @@
     import { holdTallest } from './holdTallest.js'
     import GameEndPanel from './GameEndPanel.svelte'
     import PieceIcon from './PieceIcon.svelte'
-    import { TakAnimator } from '$lib/animators/takAnimator.js'
+    import { TakAnimator } from '$lib/animators/takAnimator.svelte.js'
     import { TAK_LETTERING } from '$lib/board/takLettering.js'
+    import { TAK_PANEL_SHADOW } from '$lib/board/takGlow.js'
 
     const session = getGameSession()
     // "Tak!" pops up as the move that brings it lands.
@@ -26,7 +27,7 @@
     // The ending takes the panel's place, so the height it holds keeps the board still.
     const ended = $derived(session.gameState.result !== undefined && !session.isViewingHistory)
     const lastEntry = $derived(historyEntries(session.actions).at(-1))
-    const size = $derived(session.gameState.board.size as BoardSize)
+    const size = $derived(session.gameState.board.size)
 
     const COLOR_NAMES = { [Color.White]: 'White', [Color.Black]: 'Black' }
 
@@ -53,8 +54,11 @@
         )
     }
 
-    // "Tak!" stands at the panel's left, in the box's lettering, clear of the prompt beside it.
-    const showTak = $derived(!ended && session.takThreat && !session.isViewingHistory)
+    // "Tak!" stands at the panel's left, in the box's lettering, clear of the prompt beside it. It
+    // is drawn as the move bringing it starts, unseen till it lands; the prompt makes room for it
+    // with the state the move leads to.
+    const threat = $derived(!ended && session.takThreat && !session.isViewingHistory)
+    const showTak = $derived(threat || tak.coming !== undefined)
 
     const inHand = $derived(session.plan ? session.plan.carried - dropped(session.plan) : 0)
 
@@ -76,12 +80,20 @@
 </script>
 
 <!-- One row: the last move while you wait, the prompt on your turn. -->
-<div class="panel" class:threat={showTak} {@attach holdTallest} {@attach tak.attach}>
+<div class="panel" class:threat {@attach holdTallest} {@attach tak.attach}>
     {#if showTak}
         <span class="tak-slot">
-            <span class="tak" aria-label="Tak!" role="img" {@attach tak.enter}>
+            <span class="tak" aria-label="Tak!" role="img" {@attach tak.drawn}>
                 <svg viewBox="-55 -61 107 64" height="28" width="47" aria-hidden="true">
-                    <path d={TAK_LETTERING}></path>
+                    <!-- Its soft shadow, pre-rendered (scripts/render-lettering.mjs). -->
+                    <image
+                        href={TAK_PANEL_SHADOW.url}
+                        x={TAK_PANEL_SHADOW.x}
+                        y={TAK_PANEL_SHADOW.y}
+                        width={TAK_PANEL_SHADOW.width}
+                        height={TAK_PANEL_SHADOW.height}
+                    ></image>
+                    <path d={TAK_LETTERING} class="letters"></path>
                 </svg>
             </span>
         </span>
@@ -198,10 +210,9 @@
     /* The box's lettering, as the board's callout draws it. */
     .tak svg {
         overflow: visible;
-        filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5));
     }
 
-    .tak path {
+    .tak .letters {
         fill: var(--tak-lettering);
         stroke: var(--tak-oxblood);
         stroke-width: 5;

@@ -84,14 +84,27 @@
 /* A frame of the board's cherry (scripts/render-bands.mjs) round a card or the prompt, its edges
    bevelled as the board's are, the parchment set into it. */
 .tak-frame {
+    position: relative;
     padding: 7px;
     border-radius: 9px;
     background: url('./lib/images/bands/cherry.webp') center / cover;
     box-shadow:
         inset 0 0 0 1px rgb(60 25 8 / 0.55),
         inset 1.5px 1.5px 0 1px rgb(255 215 170 / 0.35),
-        inset -1.5px -1.5px 0 1px rgb(60 25 8 / 0.35),
-        0 2px 7px rgb(60 30 10 / 0.35);
+        inset -1.5px -1.5px 0 1px rgb(60 25 8 / 0.35);
+}
+
+/* Its drop shadow, 2px down and 7px soft, pre-rendered by scripts/render-bands.mjs and drawn in
+   nine slices: WebKit redrew a blurred box-shadow whenever the page round it changed, which held a
+   lift's first frame on a phone past 50 ms. */
+.tak-frame::before {
+    content: '';
+    position: absolute;
+    inset: -12px -14px -16px;
+    z-index: -1;
+    border: 30px solid transparent;
+    border-image: url('./lib/images/bands/frame-shadow.webp') 60 fill / 30px;
+    pointer-events: none;
 }
 
 @media (max-width: 639px) {
@@ -102,8 +115,32 @@
 
 .tak-frame > .tak-parchment {
     border-radius: 3px;
-    background: linear-gradient(180deg, var(--tak-parchment-top), var(--tak-parchment));
-    box-shadow:
-        0 0 0 1px rgb(60 25 8 / 0.5),
-        inset 0 1px 3px rgb(60 25 8 / 0.35);
+    /* Its edge, sunk into the frame: as an inset shadow 1px down and 3px soft would shade it, in
+       gradients, since WebKit redraws a blurred shadow whenever the page round it changes. */
+    background:
+        linear-gradient(
+            to bottom,
+            rgb(60 25 8 / 0.26),
+            rgb(60 25 8 / 0.175) 1px,
+            rgb(60 25 8 / 0.09) 2px,
+            rgb(60 25 8 / 0.03) 3px,
+            transparent 4.5px
+        ),
+        linear-gradient(
+            to right,
+            rgb(60 25 8 / 0.175),
+            rgb(60 25 8 / 0.09) 1px,
+            rgb(60 25 8 / 0.03) 2px,
+            transparent 3.5px
+        ),
+        linear-gradient(
+            to left,
+            rgb(60 25 8 / 0.175),
+            rgb(60 25 8 / 0.09) 1px,
+            rgb(60 25 8 / 0.03) 2px,
+            transparent 3.5px
+        ),
+        linear-gradient(to top, rgb(60 25 8 / 0.09), rgb(60 25 8 / 0.03) 1px, transparent 2.5px),
+        linear-gradient(180deg, var(--tak-parchment-top), var(--tak-parchment));
+    box-shadow: 0 0 0 1px rgb(60 25 8 / 0.5);
 }

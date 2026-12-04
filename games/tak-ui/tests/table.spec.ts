@@ -154,6 +154,18 @@ test('a wall clears the Tak warning, and a new threat calls Tak! on the board', 
     await settle(page)
     await expect(panel(page).getByRole('img', { name: 'Tak!' })).toBeVisible()
     await expect(page.locator('svg.tak-board .tak-callout')).toHaveCount(1)
+    // Its pop, played from the move's step, ends with the lettering whole and still.
+    const lettering = page.locator('svg.tak-board .tak-callout > g')
+    await expect(lettering).not.toHaveAttribute('transform')
+    await expect(lettering).toHaveCSS('opacity', '1')
+    await expect(panel(page).getByRole('img', { name: 'Tak!' })).toHaveCSS('opacity', '1')
+
+    // Undo, a step without an action, takes it away at once.
+    await undoButton(page).click()
+    await expect.poll(() => actionCount(page)).toBe(1)
+    await settle(page)
+    await expect(panel(page).getByRole('img', { name: 'Tak!' })).toHaveCount(0)
+    await expect(page.locator('svg.tak-board .tak-callout')).toHaveCount(0)
 })
 
 test('a spread that makes a road wins and traces it', async ({ page }) => {
