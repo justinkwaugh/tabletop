@@ -1,0 +1,103 @@
+{
+    "game": {
+        "id": "scenario-swap",
+        "isPublic": false,
+        "status": "started",
+        "typeId": "ponte-del-diavolo",
+        "deleted": false,
+        "name": "Swap",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "player-1",
+                "name": "Alice",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "player-2",
+                "name": "Bob",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {
+            "size": "Ten",
+            "pieRule": true,
+            "firstPlayer": "Random"
+        },
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 4271391638,
+        "activePlayerIds": ["player-2"],
+        "createdAt": "2026-12-04T00:42:22.034Z",
+        "storage": "remote",
+        "category": "standard",
+        "startedAt": "2026-12-04T00:42:22.035Z"
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "N8QWL20OLBNeyXPwGMzYq",
+        "gameId": "scenario-swap",
+        "seed": 4271391638,
+        "prng": {
+            "seed": 4271391638,
+            "invocations": 1
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "26ba964b077cc9cac2c00149951f912c2dc2cef4eedd313022b02cc44507af38",
+            "invocations": 0
+        },
+        "masterSeed": "11cd6e7d7e73a554f4afe352e7d4a4e2",
+        "activePlayerIds": ["player-2"],
+        "winningPlayerIds": [],
+        "actionCount": 0,
+        "actionChecksum": 0,
+        "players": [
+            {
+                "playerId": "player-1",
+                "color": "white"
+            },
+            {
+                "playerId": "player-2",
+                "color": "red"
+            }
+        ],
+        "machineState": "Building",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "player-2",
+                    "start": 0
+                }
+            ],
+            "turnOrder": ["player-1", "player-2"],
+            "turnCounts": {
+                "player-1": 1,
+                "player-2": 0
+            },
+            "seriesKeeps": "latest"
+        },
+        "board": {
+            "size": "Ten",
+            "tiles": [
+                {
+                    "id": 0,
+                    "square": "E5",
+                    "color": "white"
+                },
+                {
+                    "id": 1,
+                    "square": "F6",
+                    "color": "white"
+                }
+            ],
+            "bridges": []
+        },
+        "swapped": false,
+        "lightPassed": false
+    },
+    "actions": []
+}

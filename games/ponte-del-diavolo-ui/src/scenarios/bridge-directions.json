@@ -1,0 +1,234 @@
+{
+    "game": {
+        "id": "scenario-bridge-directions",
+        "isPublic": false,
+        "status": "started",
+        "typeId": "ponte-del-diavolo",
+        "deleted": false,
+        "name": "Bridge directions",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "player-1",
+                "name": "Alice",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "player-2",
+                "name": "Bob",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {
+            "size": "Ten",
+            "pieRule": true,
+            "firstPlayer": "Random"
+        },
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 4114666914,
+        "activePlayerIds": ["player-1"],
+        "createdAt": "2026-12-04T00:42:22.039Z",
+        "storage": "remote",
+        "category": "standard",
+        "startedAt": "2026-12-04T00:42:22.039Z"
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "Ox0Kc527rjYSDYN95luzd",
+        "gameId": "scenario-bridge-directions",
+        "seed": 4114666914,
+        "prng": {
+            "seed": 4114666914,
+            "invocations": 1
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "6600862438eec20aa309c81255fb114586fa0d77833fa529dfb0ef7499b6547c",
+            "invocations": 0
+        },
+        "masterSeed": "fb555e54b86f9b1e5389e142897a5db2",
+        "activePlayerIds": ["player-1"],
+        "winningPlayerIds": [],
+        "actionCount": 0,
+        "actionChecksum": 0,
+        "players": [
+            {
+                "playerId": "player-1",
+                "color": "white"
+            },
+            {
+                "playerId": "player-2",
+                "color": "red"
+            }
+        ],
+        "machineState": "Building",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "player-1",
+                    "start": 0
+                }
+            ],
+            "turnOrder": ["player-1", "player-2"],
+            "turnCounts": {
+                "player-1": 10,
+                "player-2": 10
+            },
+            "seriesKeeps": "latest"
+        },
+        "board": {
+            "size": "Ten",
+            "tiles": [
+                {
+                    "id": 0,
+                    "square": "B1",
+                    "color": "white"
+                },
+                {
+                    "id": 1,
+                    "square": "B3",
+                    "color": "white"
+                },
+                {
+                    "id": 2,
+                    "square": "B10",
+                    "color": "red"
+                },
+                {
+                    "id": 3,
+                    "square": "B8",
+                    "color": "red"
+                },
+                {
+                    "id": 4,
+                    "square": "D1",
+                    "color": "white"
+                },
+                {
+                    "id": 5,
+                    "square": "F1",
+                    "color": "white"
+                },
+                {
+                    "id": 6,
+                    "square": "D10",
+                    "color": "red"
+                },
+                {
+                    "id": 7,
+                    "square": "F10",
+                    "color": "red"
+                },
+                {
+                    "id": 8,
+                    "square": "H1",
+                    "color": "white"
+                },
+                {
+                    "id": 9,
+                    "square": "J3",
+                    "color": "white"
+                },
+                {
+                    "id": 10,
+                    "square": "H10",
+                    "color": "red"
+                },
+                {
+                    "id": 11,
+                    "square": "J8",
+                    "color": "red"
+                },
+                {
+                    "id": 12,
+                    "square": "D3",
+                    "color": "white"
+                },
+                {
+                    "id": 13,
+                    "square": "E5",
+                    "color": "white"
+                },
+                {
+                    "id": 14,
+                    "square": "D8",
+                    "color": "red"
+                },
+                {
+                    "id": 15,
+                    "square": "E6",
+                    "color": "red"
+                },
+                {
+                    "id": 16,
+                    "square": "F3",
+                    "color": "white"
+                },
+                {
+                    "id": 17,
+                    "square": "H4",
+                    "color": "white"
+                },
+                {
+                    "id": 18,
+                    "square": "F8",
+                    "color": "red"
+                },
+                {
+                    "id": 19,
+                    "square": "H7",
+                    "color": "red"
+                }
+            ],
+            "bridges": [
+                {
+                    "id": 0,
+                    "ends": ["B1", "B3"]
+                },
+                {
+                    "id": 1,
+                    "ends": ["B10", "B8"]
+                },
+                {
+                    "id": 2,
+                    "ends": ["D1", "F1"]
+                },
+                {
+                    "id": 3,
+                    "ends": ["D10", "F10"]
+                },
+                {
+                    "id": 4,
+                    "ends": ["H1", "J3"]
+                },
+                {
+                    "id": 5,
+                    "ends": ["H10", "J8"]
+                },
+                {
+                    "id": 6,
+                    "ends": ["D3", "E5"]
+                },
+                {
+                    "id": 7,
+                    "ends": ["D8", "E6"]
+                },
+                {
+                    "id": 8,
+                    "ends": ["F3", "H4"]
+                },
+                {
+                    "id": 9,
+                    "ends": ["F8", "H7"]
+                }
+            ]
+        },
+        "swapped": false,
+        "lightPassed": false
+    },
+    "actions": []
+}

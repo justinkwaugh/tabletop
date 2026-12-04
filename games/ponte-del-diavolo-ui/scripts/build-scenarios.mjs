@@ -11,6 +11,7 @@ import {
     BoardSize,
     Definition,
     HydratedPonteGameState,
+    LIGHT,
     MachineState,
     PonteInfo,
     PonteRuntime
@@ -160,3 +161,59 @@ if (lastShown.activePlayerIds[0] !== FIRST || lastShown.canPlaceTwo(FIRST)) {
     throw Error('Alice should be to move, unable to place two tiles')
 }
 write('last-turns', 'Last turns', last)
+
+// Alice has opened with two white tiles; Bob may place two red tiles or swap and take white.
+const swap = position([['E5', 'F6']])
+if (!new HydratedPonteGameState(swap.state).swapIsOpen()) throw Error('The swap should be open')
+write('swap', 'Swap', swap)
+
+// Alice has a white sandbank of three at C3, D3 and C4 and a lone tile at F2. E3 would finish an
+// island touching F2 at a corner, so it is closed; D4 finishes one that touches nothing, and the
+// squares round it then close for her second tile.
+const second = position([
+    ['C3', 'D3'],
+    ['H7', 'H8'],
+    ['C4', 'F2'],
+    ['G8', 'J9']
+])
+const secondBoard = new HydratedPonteGameState(second.state).board
+if (secondBoard.canPlace('E3', LIGHT) || !secondBoard.canPlace('D4', LIGHT)) {
+    throw Error('E3 should be closed to white and D4 open')
+}
+write('second-tile', 'Second tile', second)
+
+// Bridges in all eight directions: white's five in rows 1-5, red's five mirrored top to bottom,
+// so between them two straight, two diagonal and four knight's moves.
+const WHITE_ENDS = [
+    ['B1', 'B3'],
+    ['D1', 'F1'],
+    ['H1', 'J3'],
+    ['D3', 'E5'],
+    ['F3', 'H4']
+]
+const flipped = (square) => `${square[0]}${11 - Number(square.slice(1))}`
+const RED_ENDS = WHITE_ENDS.map((ends) => ends.map(flipped))
+const directions = position([
+    ...WHITE_ENDS.flatMap((ends, index) => [ends, RED_ENDS[index]]),
+    ...WHITE_ENDS.flatMap((ends, index) => [ends.join('-'), RED_ENDS[index].join('-')])
+])
+if (directions.state.board.bridges.length !== 10) throw Error('There should be ten bridges')
+write('bridge-directions', 'Bridge directions', directions)
+
+// Alice has bridged D3 to E5. E3 may bridge to F5 beside it, both spanning E4, but not to D5,
+// which would cross it.
+const parallel = position([
+    ['D3', 'E5'],
+    ['G8', 'G9'],
+    'D3-E5',
+    ['I7', 'J7'],
+    ['E3', 'F5'],
+    ['B8', 'B9'],
+    ['D5', 'H2'],
+    ['I9', 'I10']
+])
+const parallelBoard = new HydratedPonteGameState(parallel.state).board
+if (!parallelBoard.canBridge('E3', 'F5') || parallelBoard.canBridge('E3', 'D5')) {
+    throw Error('E3 should bridge to F5 and not to D5')
+}
+write('parallel-bridges', 'Parallel bridges', parallel)

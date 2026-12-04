@@ -195,13 +195,10 @@ Load the `game-ui-animation` skill and the new-game skill's animation lessons fi
 ## 7. Scenarios, specs and checks
 
 - Harness scenarios (`add-harness-scenario` skill). `scripts/build-scenarios.mjs` is rewritten for
-  Ponte (plays real turns), with **Scoring chances** (+1, +2, +3 for each side) and the
-  scenario-files spec; still to add:
-    - the pie-rule swap;
-    - second tile;
-    - a bridge in every direction;
-    - parallel knight's-move bridges;
-    - an island's touching rule;
+  Ponte (plays real turns), with **Scoring chances** (+1, +2, +3 for each side), **Last turns**,
+  **Swap**, **Second tile** (also shows an island's touching rule), **Bridge directions** and
+  **Parallel bridges**, and the scenario-files spec; sheet `tmp/ponte/screens/scenarios/sheet.png`.
+  Still to add:
     - one tile fits but not two (Pass);
     - light passes (dark's last turn);
     - a forced pass;
