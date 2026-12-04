@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { untrack } from 'svelte'
     import type { Attachment } from 'svelte/attachments'
     import { MediaQuery } from 'svelte/reactivity'
     import {
@@ -25,8 +26,10 @@
     let {
         gameSession
     }: { gameSession: GameSession<HomeworldsGameState, HydratedHomeworldsGameState> } = $props()
-    assert(gameSession instanceof HomeworldsGameSession, 'Homeworlds needs its own game session')
-    setGameSession(gameSession)
+    // The table keeps the session it is mounted with: another game mounts another table.
+    const mounted = untrack(() => gameSession)
+    assert(mounted instanceof HomeworldsGameSession, 'Homeworlds needs its own game session')
+    setGameSession(mounted)
 
     // On a phone held sideways the side column folds to a rail, so the board has the width; a
     // fold or unfold the player makes holds until the phone turns.
@@ -152,8 +155,8 @@
                         >
                             <OverlayToggle
                                 label="Top-down view"
-                                pressed={gameSession.flatBoard}
-                                onToggle={() => gameSession.toggleFlatBoard()}
+                                pressed={session.flatBoard}
+                                onToggle={() => session.toggleFlatBoard()}
                             >
                                 <!-- A pyramid seen from straight above: a square crossed corner to corner. -->
                                 <svg
@@ -172,14 +175,14 @@
                             <!-- The map's line laid an eighth of a turn flatter, named by its angle as PÜNCT's 90°. -->
                             <OverlayToggle
                                 label="Map turned 45°"
-                                pressed={gameSession.wideMap}
-                                onToggle={() => gameSession.toggleWideMap()}>45°</OverlayToggle
+                                pressed={session.wideMap}
+                                onToggle={() => session.toggleWideMap()}>45°</OverlayToggle
                             >
                             <!-- Half a turn round, to sit on the other player's side. -->
                             <OverlayToggle
                                 label="Far side"
-                                pressed={gameSession.turned}
-                                onToggle={() => gameSession.toggleTurned()}
+                                pressed={session.turned}
+                                onToggle={() => session.toggleTurned()}
                             >
                                 <svg
                                     viewBox="-8 -8 16 16"

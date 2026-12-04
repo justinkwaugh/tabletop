@@ -13,6 +13,9 @@
     import { FIGURE_SHIP, figureBounds } from '$lib/board/figure.js'
     import PieceFigure from './PieceFigure.svelte'
     import TurnToken from './TurnToken.svelte'
+    import { cardOutline, socketCentre, socketEdgeAt } from './cardOutline.js'
+    import starsNear from '$lib/images/stars-near.webp'
+    import starsFar from '$lib/images/stars-far.webp'
 
     let { playerState }: { playerState: HydratedHomeworldsPlayerState } = $props()
 
@@ -21,6 +24,14 @@
     const uid = $props.id()
     // The turn token, the size it is drawn in its socket on the card.
     const TOKEN_RADIUS = 40
+    // The socket the token sits in, a little wider than the token.
+    const SOCKET = TOKEN_RADIUS + 3
+    // The card's size as laid out, which its face is drawn to.
+    let width = $state(0)
+    let height = $state(0)
+    let nameHeight = $state(0)
+    const socket = $derived(socketCentre(width, SOCKET))
+    const playerColor = $derived(session.colors.getPlayerBgColorValue(playerId))
     // Screen pixels per table unit for the pieces on the card.
     const UNIT = 0.36
     const SHIP = FIGURE_SHIP
@@ -71,49 +82,89 @@
 
 <div
     class="card"
-    style:--player={session.colors.getPlayerBgColorValue(playerId)}
+    style:--player={playerColor}
     style:--token-radius="{TOKEN_RADIUS}px"
+    style:--socket-x="{socket.x}px"
+    style:--socket-y="{socket.y}px"
 >
-    <div class="shade">
-        <div class="tray">
-            <div class="name flex items-center gap-2 font-semibold">
-                <span class="truncate">{session.getPlayerName(playerId)}</span>
-                {#if isWinner}<span class="ms-auto whitespace-nowrap">Winner</span>{/if}
-            </div>
-            <div class="home">
-                <span class="caption">home</span>
-                <span class="pieces" class:ringed={home !== undefined}>
-                    {#if home}
-                        <PieceFigure pieces={homeStars} unit={UNIT} label="Home stars" />
-                        {#each homeShips as ship (ship)}
+    <div class="tray" bind:clientWidth={width} bind:clientHeight={height}>
+        <!-- The card's face, drawn as shapes rather than masked and filtered on a phone: the
+                 table's stars lit in the player's colour round the socket, and its rim
+                 in the player's colour; the token says whose turn it is. -->
+        {#if width > 0}
+            {@const outline = cardOutline(width, height, SOCKET)}
+            <svg class="face" {width} {height} aria-hidden="true">
+                <defs>
+                    <pattern id="{uid}-near" patternUnits="userSpaceOnUse" width="331" height="331">
+                        <image href={starsNear} width="331" height="331"></image>
+                    </pattern>
+                    <pattern id="{uid}-far" patternUnits="userSpaceOnUse" width="211" height="211">
+                        <image href={starsFar} width="211" height="211"></image>
+                    </pattern>
+                    <radialGradient
+                        id="{uid}-glow"
+                        gradientUnits="userSpaceOnUse"
+                        cx={socket.x}
+                        cy={socket.y}
+                        r="150"
+                    >
+                        <stop offset="0" stop-color={playerColor} stop-opacity="0.3"></stop>
+                        <stop offset="1" stop-color={playerColor} stop-opacity="0"></stop>
+                    </radialGradient>
+                </defs>
+                <path d={outline} fill="#100e1b"></path>
+                <path d={outline} fill="url(#{uid}-glow)"></path>
+                <path d={outline} fill="url(#{uid}-far)"></path>
+                <path d={outline} fill="url(#{uid}-near)"></path>
+                <path
+                    d={cardOutline(width, height, SOCKET, 1)}
+                    fill="none"
+                    stroke={playerColor}
+                    stroke-width="2"
+                ></path>
+            </svg>
+        {/if}
+        <div
+            class="name flex items-center gap-2 font-semibold"
+            bind:clientHeight={nameHeight}
+            style:margin-right="{width - socketEdgeAt(width, SOCKET, nameHeight - 1) - 12}px"
+        >
+            <span class="truncate">{session.getPlayerName(playerId)}</span>
+            {#if isWinner}<span class="ms-auto whitespace-nowrap">Winner</span>{/if}
+        </div>
+        <div class="home">
+            <span class="caption">home</span>
+            <span class="pieces" class:ringed={home !== undefined}>
+                {#if home}
+                    <PieceFigure pieces={homeStars} unit={UNIT} label="Home stars" />
+                    {#each homeShips as ship (ship)}
+                        <PieceFigure
+                            pieces={[{ piece: ship, pose: SHIP }]}
+                            unit={UNIT}
+                            label="Ship"
+                        />
+                    {/each}
+                {:else}
+                    <span class="none"
+                        >{session.gameState.result ? 'destroyed' : 'not yet built'}</span
+                    >
+                {/if}
+            </span>
+        </div>
+        <div class="fleet">
+            <span class="caption">fleet <b class="count">{fleet.length}</b></span>
+            <div class="fleet-rows" style:--row-height="{ROW_HEIGHT}px">
+                {#each fleetRows as row (row.color)}
+                    <span class="pieces">
+                        {#each row.ships as ship (ship)}
                             <PieceFigure
                                 pieces={[{ piece: ship, pose: SHIP }]}
                                 unit={UNIT}
                                 label="Ship"
                             />
                         {/each}
-                    {:else}
-                        <span class="none"
-                            >{session.gameState.result ? 'destroyed' : 'not yet built'}</span
-                        >
-                    {/if}
-                </span>
-            </div>
-            <div class="fleet">
-                <span class="caption">fleet <b class="count">{fleet.length}</b></span>
-                <div class="fleet-rows" style:--row-height="{ROW_HEIGHT}px">
-                    {#each fleetRows as row (row.color)}
-                        <span class="pieces">
-                            {#each row.ships as ship (ship)}
-                                <PieceFigure
-                                    pieces={[{ piece: ship, pose: SHIP }]}
-                                    unit={UNIT}
-                                    label="Ship"
-                                />
-                            {/each}
-                        </span>
-                    {/each}
-                </div>
+                    </span>
+                {/each}
             </div>
         </div>
     </div>
@@ -146,64 +197,32 @@
 <style>
     /* A window onto the table's stars, lit in the player's colour round the token's socket, so
        the pyramids glow on it as they do on the board. The socket is a round bite from the top
-       right corner (--socket its radius), centred so its edge meets the card's corner and no
-       sliver of the card is left there; the token overhangs the card into the room the players
-       panel leaves round it. */
+       right corner (cardOutline.ts), its edge meeting the corner; the token overhangs the card
+       into the room the players panel leaves round it. */
     .card {
-        --socket: calc(var(--token-radius) + 3px);
-        --corner: calc(var(--socket) * 0.7071);
-        --socket-x: calc(100% - var(--corner));
-        --socket-y: var(--corner);
         position: relative;
-    }
-
-    /* The card's shadow, on the card alone: the token is not under it as it scales in and out. */
-    .shade {
-        filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.5));
     }
 
     .tray {
         position: relative;
-        border-radius: 12px;
-        overflow: hidden;
+        isolation: isolate;
         padding: 0 12px 10px;
-        background:
-            url('../images/stars-near.webp') 0 0 / 331px 331px,
-            url('../images/stars-far.webp') 0 0 / 211px 211px,
-            radial-gradient(
-                circle at var(--socket-x) var(--socket-y),
-                color-mix(in srgb, var(--player) 30%, transparent),
-                transparent 150px
-            ),
-            #100e1b;
-        box-shadow: inset 0 0 0 2px var(--player);
         color: var(--hw-table-ink);
-        mask: radial-gradient(
-            circle at var(--socket-x) var(--socket-y),
-            transparent var(--socket),
-            #000 calc(var(--socket) + 0.5px)
-        );
     }
 
-    /* The card's rim in the player's colour, round the socket too; the token says whose turn it
-       is. */
-    .tray::after {
-        content: '';
+    .face {
         position: absolute;
-        left: calc(var(--socket-x) - var(--socket) - 2px);
-        top: calc(var(--socket-y) - var(--socket) - 2px);
-        width: calc(2 * var(--socket) + 4px);
-        height: calc(2 * var(--socket) + 4px);
-        border-radius: 50%;
-        border: 2px solid var(--player);
+        inset: 0;
+        z-index: -1;
+        overflow: visible;
         pointer-events: none;
     }
 
     /* The name in the player's colour, in the map's spaced capitals, over a glowing rule in it
-       that runs into the socket. */
+       that runs to the socket. */
     .name {
         margin: 0 -12px;
-        padding: 6px calc(var(--corner) + var(--socket) + 4px) 5px 12px;
+        padding: 6px 8px 5px 12px;
         border-bottom: 2px solid var(--player);
         box-shadow: 0 3px 10px -4px var(--player);
         color: color-mix(in srgb, var(--player) 55%, white);

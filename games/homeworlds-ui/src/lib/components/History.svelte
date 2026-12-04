@@ -2,7 +2,12 @@
     import { ms } from '$lib/animators/tempo.js'
     import { fade } from 'svelte/transition'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { historyEntries, turnEntries, type TurnOrCall } from '$lib/history/historyEntries.js'
+    import {
+        changesBoard,
+        historyEntries,
+        turnEntries,
+        type TurnOrCall
+    } from '$lib/history/historyEntries.js'
     import HistoryEntryLine from './HistoryEntryLine.svelte'
 
     const session = getGameSession()
@@ -31,7 +36,8 @@
         <div class="divider">Game over</div>
     {/if}
     {#each entries as entry (entry.id)}
-        {#if entry.kind === 'turn'}
+        <!-- A turn that changed the board replays on it; a pass has nothing to show. -->
+        {#if entry.kind === 'turn' && changesBoard(entry)}
             <button
                 type="button"
                 class="entry replayable"
@@ -47,7 +53,11 @@
             </button>
         {:else}
             <div class="entry" in:fade={{ duration: ms(200) }}>
-                <span class="seat none"></span>
+                {#if entry.kind === 'turn'}
+                    <span class="seat" style:background={seatColor(entry.playerId)}></span>
+                {:else}
+                    <span class="seat none"></span>
+                {/if}
                 <span class="text-left text-[15px] leading-snug">
                     <HistoryEntryLine {entry} />
                 </span>
