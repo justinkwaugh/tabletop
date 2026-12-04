@@ -101,7 +101,7 @@ export function hydrated(table: PlayedTable): HydratedPrairieGameState {
 // The first position, in games of random legal moves from fixed streams, where the state
 // holds before a move.
 export function tableWhere(
-    holds: (state: HydratedPrairieGameState) => boolean,
+    holds: (state: HydratedPrairieGameState, actions: readonly GameAction[]) => boolean,
     counts: readonly number[] = [3, 4, 5],
     prepare: Prepare = (state) => state
 ): PlayedTable {
@@ -111,7 +111,7 @@ export function tableWhere(
             let table = startTable(count, prepare)
             for (let step = 0; step < STEP_LIMIT && table.state.result === undefined; step++) {
                 const state = hydrated(table)
-                if (holds(state)) {
+                if (holds(state, table.actions)) {
                     return table
                 }
                 table = played(table, randomAction(state, random, step))
@@ -204,7 +204,8 @@ export function finishedTable(count = 4): PlayedTable {
 
 // Every Pay Dividends card but the last has been played, so the first one played ends the game.
 function lastDividendNext(state: PrairieProjectedState): PrairieProjectedState {
-    return { ...state, dividendsPlayed: CARD_TOTALS[CardKind.PayDividends] - 1 }
+    const used = { ...state.used, [CardKind.PayDividends]: CARD_TOTALS[CardKind.PayDividends] - 1 }
+    return { ...state, used }
 }
 
 // A finished game whose most money is held by more than one player.

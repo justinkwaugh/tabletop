@@ -11,17 +11,24 @@ import {
 
 failOnPageErrors()
 
-// A sideways finger swipe at the point, as the device's own scrolling takes it.
-async function swipe(page: Page, at: { x: number; y: number }, distance: number) {
+// A sideways finger drag across the screen at the height, rightwards for a positive distance, as
+// the layout's pager takes it: a finger down, moving in steps, then lifted.
+async function swipe(page: Page, y: number, distance: number) {
     const cdp = await page.context().newCDPSession(page)
-    await cdp.send('Input.synthesizeScrollGesture', {
-        x: at.x,
-        y: at.y,
-        xDistance: distance,
-        yDistance: 0,
-        gestureSourceType: 'touch',
-        speed: 1200
+    const width = page.viewportSize()?.width ?? 390
+    const from = distance > 0 ? 20 : width - 20
+    const steps = 20
+    await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x: from, y }]
     })
+    for (let step = 1; step <= steps; step++) {
+        await cdp.send('Input.dispatchTouchEvent', {
+            type: 'touchMove',
+            touchPoints: [{ x: from + (distance * step) / steps, y }]
+        })
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     await cdp.detach()
 }
 
@@ -78,11 +85,15 @@ test('17. Phone: opens on the game column, with the sidebar and the railroads a 
     // Only the pane's edge shows, a few pixels of its heading among it.
     await expect(railroads).not.toBeInViewport({ ratio: 0.2 })
 
+    // Each swipe turns one page: right to the sidebar, then left twice to the railroads.
     const header = await actionArea(page).boundingBox()
-    await swipe(page, { x: 200, y: (header?.y ?? 0) + 10 }, 380)
+    const y = (header?.y ?? 0) + 10
+    await swipe(page, y, 340)
     await expect(players).toBeInViewport()
     await expectFitsTheScreen(page)
-    await swipe(page, { x: 200, y: (header?.y ?? 0) + 10 }, -760)
+    await swipe(page, y, -340)
+    await expect(players).not.toBeInViewport()
+    await swipe(page, y, -340)
     await expect(railroads).toBeInViewport({ ratio: 1 })
     await expectFitsTheScreen(page)
 })

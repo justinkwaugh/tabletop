@@ -68,7 +68,7 @@ describe('paying dividends', () => {
         })
         expect(cashGained(table, before)).toEqual([4, 2, 1, 2])
         expect(table.hydrated.railroad(CRIP).treasury).toBe(10)
-        expect(table.state.dividendsPlayed).toBe(1)
+        expect(table.hydrated.dividendsPlayed()).toBe(1)
     })
 
     it('ends the turn', () => {
@@ -94,7 +94,7 @@ describe('paying dividends', () => {
 
     it('counts the seventh card as an ordinary dividend', () => {
         const table = shareholders((state) => {
-            state.dividendsPlayed = 6
+            state.used[CardKind.PayDividends] = 6
         })
         const actions = table.play(payDividends)
         expect(actions[1]).toMatchObject({
@@ -108,7 +108,7 @@ describe('paying dividends', () => {
 describe('the final payoff', () => {
     it('is paid by the eighth Pay Dividends card instead of a dividend', () => {
         const table = shareholders((state) => {
-            state.dividendsPlayed = 7
+            state.used[CardKind.PayDividends] = 7
         })
         const before = table.hydrated
         const actions = table.play(payDividends)
@@ -132,12 +132,12 @@ describe('the final payoff', () => {
             }
         })
         expect(cashGained(table, before)).toEqual([16, 8, 6, 15])
-        expect(table.state.dividendsPlayed).toBe(8)
+        expect(table.hydrated.dividendsPlayed()).toBe(8)
     })
 
     it('is paid by a drawn eighth card too', () => {
         const table = shareholders((state) => {
-            state.dividendsPlayed = 7
+            state.used[CardKind.PayDividends] = 7
             putOnTop(state, CardKind.PayDividends)
         })
         const actions = table.play({ type: ActionType.DrawCard })
@@ -150,7 +150,7 @@ describe('the final payoff', () => {
 
     it('ends the game at once, with no turn left to finish', () => {
         const table = shareholders((state) => {
-            state.dividendsPlayed = 7
+            state.used[CardKind.PayDividends] = 7
         })
         const seats = table.state.turnManager.turnOrder
         table.play(payDividends)
@@ -166,7 +166,7 @@ describe('the final payoff', () => {
 
     it('discards every treasury', () => {
         const table = shareholders((state) => {
-            state.dividendsPlayed = 7
+            state.used[CardKind.PayDividends] = 7
             state.railroad(KP).treasury = 25
         })
         table.play(payDividends)
@@ -192,7 +192,7 @@ describe('the final payoff', () => {
             source: ActionSource.System,
             metadata: { end: GameEnd.OutOfCards }
         })
-        expect(table.state.dividendsPlayed).toBe(1)
+        expect(table.hydrated.dividendsPlayed()).toBe(1)
         expect(cashGained(table, before)).toEqual([4 + 16, 2 + 8, 1 + 6, 2 + 15])
         const state = table.hydrated
         expect(state.machineState).toBe(MachineState.EndOfGame)
@@ -215,7 +215,7 @@ describe('the final payoff', () => {
 describe('the end of the game', () => {
     it('makes the player with the most money the winner', () => {
         const table = shareholders((state) => {
-            state.dividendsPlayed = 7
+            state.used[CardKind.PayDividends] = 7
         })
         const [first] = table.state.turnManager.turnOrder
         table.play(payDividends)
@@ -227,7 +227,7 @@ describe('the end of the game', () => {
 
     it('lets players tied on the most money share the win', () => {
         const table = shareholders((state) => {
-            state.dividendsPlayed = 7
+            state.used[CardKind.PayDividends] = 7
             const [first, second] = state.turnManager.turnOrder
             state.getPlayerState(second).cash = state.getPlayerState(first).cash + 8
         })
@@ -240,7 +240,7 @@ describe('the end of the game', () => {
 
     it('scores each player their cash', () => {
         const table = shareholders((state) => {
-            state.dividendsPlayed = 7
+            state.used[CardKind.PayDividends] = 7
         })
         table.play(payDividends)
         expect(PrairieRuntime.scoring.finalScores(table.state)).toEqual(

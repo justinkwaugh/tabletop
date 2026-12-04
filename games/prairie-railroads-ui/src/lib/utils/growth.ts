@@ -66,7 +66,7 @@ export type Counters = { dividendsPlayed: number; dividendsTotal: number; deck: 
 // The public counts every view shows: Pay Dividends played, and cards left in the Draw deck.
 export function counters(state: HydratedPrairieGameState): Counters {
     return {
-        dividendsPlayed: state.dividendsPlayed,
+        dividendsPlayed: state.dividendsPlayed(),
         dividendsTotal: CARD_TOTALS[CardKind.PayDividends],
         deck: state.drawDeck.count()
     }

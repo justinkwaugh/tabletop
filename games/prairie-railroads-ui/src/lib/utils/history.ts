@@ -5,6 +5,7 @@ import {
     type GameAction
 } from '@tabletop/common'
 import {
+    isAwardShare,
     isBuildTrack,
     isDrawCard,
     isPassBid,
@@ -54,19 +55,20 @@ export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
             entries.push(open)
             continue
         }
-        // A bid after an offering's sale opens the next offering, even when no free segment
-        // closed the last one.
+        // A bid or an award after an offering's sale opens the next offering, even when no free
+        // segment closed the last one.
         const nextAuction =
             open?.kind === 'offering' &&
             open.railroadId !== undefined &&
-            (isPlaceBid(action) || isPassBid(action))
+            (isPlaceBid(action) || isPassBid(action) || isAwardShare(action))
         if (!open || nextAuction) {
             open = { kind: 'offering', key: action.id, actions: [] }
             entries.push(open)
         }
         open.actions.push(action)
         if (open.kind === 'offering') {
-            // An offering settled with no bidder has no sale, so its free build names it.
+            // An offering is named by its sale, or by its free build when the history shown
+            // starts after the sale.
             open.railroadId ??=
                 actionSale(action)?.railroadId ??
                 (isBuildTrack(action) ? action.railroadId : undefined)

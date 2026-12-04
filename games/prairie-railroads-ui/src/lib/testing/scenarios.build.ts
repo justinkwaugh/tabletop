@@ -1,11 +1,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { createGameFork, scenarioJson } from '@tabletop/common'
+import { createGameFork, scenarioJson, type GameAction } from '@tabletop/common'
 import {
     AuctionKind,
     CardKind,
     HydratedDelegateBuild,
     INITIAL_OFFERING,
+    isRollGrowth,
     MachineState,
     PrairieRuntime,
     type HydratedPrairieGameState
@@ -82,12 +83,13 @@ function cardChoiceWhere(holds: (state: HydratedPrairieGameState) => boolean): P
 }
 
 // The roll grew the chart row's primary city, and some railroad's income rose with it.
-function grewWithGains(state: HydratedPrairieGameState): boolean {
-    const growth = state.growth
-    if (!growth) {
+function grewWithGains(state: HydratedPrairieGameState, actions: readonly GameAction[]): boolean {
+    const roll = actions.findLast((action) => isRollGrowth(action))
+    const dice = isRollGrowth(roll) ? roll.metadata?.dice : undefined
+    if (!state.growth || !dice) {
         return false
     }
-    const cityId = state.map.growthRow(growth.dice[0] * 10 + growth.dice[1]).primaryId
+    const cityId = state.map.growthRow(dice[0] * 10 + dice[1]).primaryId
     return state.grown.includes(cityId) && state.growthIncomeGains(cityId).length > 0
 }
 
@@ -95,11 +97,11 @@ function grewWithGains(state: HydratedPrairieGameState): boolean {
 // picks the railroad to build.
 function growthResultTable(): PlayedTable {
     return tableWhere(
-        (state) =>
+        (state, actions) =>
             state.machineState === MachineState.ConstructingTrack &&
             state.isReadyToBuild() &&
             state.growth?.choiceOwed === false &&
-            grewWithGains(state) &&
+            grewWithGains(state, actions) &&
             !HydratedDelegateBuild.canDelegate(state, state.turnPlayerId()) &&
             state.builderRailroads(state.turnPlayerId(), state.buildsSingleOnly()).length > 1,
         [4]

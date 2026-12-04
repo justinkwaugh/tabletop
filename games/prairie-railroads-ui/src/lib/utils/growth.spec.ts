@@ -108,7 +108,7 @@ describe('the counters', () => {
     it('count the Pay Dividends played of eight and the cards left in the deck', () => {
         const state = hydrated(cardChoiceTable())
         expect(counters(state)).toEqual({
-            dividendsPlayed: state.dividendsPlayed,
+            dividendsPlayed: state.dividendsPlayed(),
             dividendsTotal: CARD_TOTALS[CardKind.PayDividends],
             deck: state.drawDeck.count()
         })

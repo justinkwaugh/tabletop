@@ -21,6 +21,7 @@ Where the rulebook is silent or ambiguous, the implementation makes the choices 
 
 - **Raises are in whole dollars, at least $1 over the high bid.** The first bid is at least the minimum.
 - **Players who cannot afford the next bid drop out automatically**, so nobody waits on a forced pass.
+- **An initial share nobody can afford to bid on goes free to the auction's opener**, as when everyone passes. The game records the award as its own action, so history names the new owner.
 - **An offered share nobody bids on stays where it was.** A treasury share stays in the treasury; a player's own share stays with them.
 - **When a player offers their own share, bidding starts with the next player clockwise.**
 - **The smallest bid for an offered share is $1, even when the railroad has no value yet.** A share is never sold for nothing, as in the initial auctions.

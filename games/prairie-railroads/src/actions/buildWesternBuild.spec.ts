@@ -100,7 +100,7 @@ describe('a Western Build', () => {
     it('is not one of the Pay Dividends cards', () => {
         const { table } = constructing(30)
         table.play(westA)
-        expect(table.state.dividendsPlayed).toBe(0)
+        expect(table.hydrated.dividendsPlayed()).toBe(0)
     })
 
     it('refuses a drawn Construct Track', () => {

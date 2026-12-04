@@ -11,5 +11,6 @@ export enum ActionType {
     OfferShare = 'OfferShare',
     SkipAction = 'SkipAction',
     PayDividends = 'PayDividends',
-    FinalPayoff = 'FinalPayoff'
+    FinalPayoff = 'FinalPayoff',
+    AwardShare = 'AwardShare'
 }

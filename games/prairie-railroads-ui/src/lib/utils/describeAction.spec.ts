@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { GameAction } from '@tabletop/common'
 import {
     ActionType,
+    AuctionKind,
     CardKind,
     GameEnd,
     PRAIRIE_MAP,
@@ -12,6 +13,7 @@ import {
 import {
     disposeSessions,
     finishedTable,
+    finishedTableWhere,
     scriptedFinishedTable
 } from '$lib/testing/sessionHarness.js'
 import {
@@ -28,11 +30,13 @@ import {
 
 afterEach(() => disposeSessions())
 
-// Every action of three random games played to the end, one of each player count, and of a
-// scripted game, which reaches the west edge and runs out of cards.
+// Every action of three random games played to the end, one of each player count, of a
+// scripted game, which reaches the west edge and runs out of cards, and of a game whose players
+// spend all their cash in the opening auctions, which leaves later ones nobody can bid in.
 const actions: GameAction[] = [
     ...[3, 4, 5].flatMap((count) => finishedTable(count).actions),
-    ...scriptedFinishedTable(4, GameEnd.OutOfCards).actions
+    ...scriptedFinishedTable(4, GameEnd.OutOfCards).actions,
+    ...finishedTableWhere(() => true, { counts: [3], allIn: true }).actions
 ]
 
 const NAMES: Record<string, string> = {
@@ -156,7 +160,7 @@ describe('an action’s results', () => {
 })
 
 describe('a share sale', () => {
-    it('names the buyer and the price, or that nobody bought it', () => {
+    it('names the buyer and the price, that an initial share went free, or that nobody bought it', () => {
         const sales = actions.flatMap((action) => {
             const sale = actionSale(action)
             return sale ? [sale] : []
@@ -166,6 +170,8 @@ describe('a share sale', () => {
             const text = readAs(saleDescription(sale), undefined)
             if (sale.buyerId === undefined) {
                 expect(text).toMatch(/^nobody bought the /)
+            } else if (sale.price === 0 && sale.kind === AuctionKind.InitialOffering) {
+                expect(text).toBe(`${NAMES[sale.buyerId]} took the ${sale.railroadId} share free`)
             } else {
                 expect(text).toContain(NAMES[sale.buyerId])
                 expect(text).toContain(`$${sale.price}`)

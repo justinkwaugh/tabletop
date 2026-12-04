@@ -36,6 +36,7 @@ import {
     selectFirstLink,
     type BuildSelection
 } from './selection.js'
+import { growthResult, type GrowthResult } from '$lib/utils/growth.js'
 
 export type AuctionView = {
     railroadId: RailroadId
@@ -94,12 +95,6 @@ export class PrairieGameSession extends GameSession<
     // live and nothing is staged until the save lands.
     canAct = $derived(this.myStep && !this.busy)
 
-    // Undo, of a staged choice or of an action, waits for a save in flight like every control.
-    override async undo() {
-        if (this.busy) return
-        await super.undo()
-    }
-
     private actingIn(...states: MachineState[]): boolean {
         return this.myStep && states.includes(this.gameState.machineState)
     }
@@ -131,6 +126,9 @@ export class PrairieGameSession extends GameSession<
             await this.applyAction(this.createPlayerAction(DrawCard, {}))
         }
     }
+
+    // The growth the Construct Track in play discovered, from its actions' record.
+    growth: GrowthResult | undefined = $derived(growthResult(this.gameState, this.actions))
 
     // The cities the card's player may grow when the roll found both of its cities grown.
     growthTargets: string[] = $derived.by(() => {

@@ -2,6 +2,7 @@ import type { GameAction } from '@tabletop/common'
 import {
     AuctionKind,
     SkipReason,
+    isAwardShare,
     isBuildTrack,
     isBuildWesternBuild,
     isChooseGrowth,
@@ -156,6 +157,12 @@ export function describeAction(map: PrairieMap, action: GameAction): Description
     if (isSkipAction(action)) {
         return [SKIPPED[action.reason]]
     }
+    if (isAwardShare(action)) {
+        const railroadId = action.metadata?.sale.railroadId
+        return railroadId
+            ? ['opened ', { railroadId }, ' · nobody can afford to bid']
+            : ['opened an auction nobody can afford to bid in']
+    }
     if (isPayDividends(action)) {
         const metadata = action.metadata
         return metadata
@@ -172,7 +179,7 @@ export function describeAction(map: PrairieMap, action: GameAction): Description
 }
 
 export function actionSale(action: GameAction): ShareSale | undefined {
-    if (isPlaceBid(action) || isPassBid(action) || isOfferShare(action)) {
+    if (isPlaceBid(action) || isPassBid(action) || isOfferShare(action) || isAwardShare(action)) {
         return action.metadata?.sale
     }
     return undefined

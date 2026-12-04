@@ -36,7 +36,6 @@ describe.each([3, 4, 5])('setting up a %i player game', (count) => {
             HydratedDrawDeck.fromCounts(drawDeckCounts(count)).items
         )
         expect(cardCount(state.used)).toBe(0)
-        expect(state.dividendsPlayed).toBe(0)
     })
 
     it('starts every railroad with five unsold shares, an empty treasury and no track', () => {

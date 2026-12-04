@@ -72,7 +72,6 @@ export const PrairieGameState = Type.Object({
     grown: Type.Array(Type.String()),
     drawDeck: DrawDeck,
     used: CardCounts,
-    dividendsPlayed: Type.Number(),
     cardInPlay: Type.Optional(CardInPlay),
     growth: Type.Optional(Growth),
     auction: Type.Optional(ShareAuction),
@@ -111,7 +110,6 @@ export class HydratedPrairieGameState
     declare grown: string[]
     declare drawDeck: HydratedDrawDeck
     declare used: CardCounts
-    declare dividendsPlayed: number
     declare cardInPlay?: CardInPlay
     declare growth?: Growth
     declare auction?: ShareAuction
@@ -435,9 +433,15 @@ export class HydratedPrairieGameState
         )
     }
 
+    // The Pay Dividends cards already paid: every one played or drawn, less one still in play.
+    dividendsPlayed(): number {
+        const inPlay = this.cardInPlay?.kind === CardKind.PayDividends ? 1 : 0
+        return this.used[CardKind.PayDividends] - inPlay
+    }
+
     // The last Pay Dividends card pays the final payoff instead of a dividend.
     isFinalPayoffNext(): boolean {
-        return this.dividendsPlayed >= CARD_TOTALS[CardKind.PayDividends] - 1
+        return this.dividendsPlayed() >= CARD_TOTALS[CardKind.PayDividends] - 1
     }
 
     nextDividendPerShare(railroadId: RailroadId): number {

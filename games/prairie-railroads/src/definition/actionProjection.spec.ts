@@ -30,13 +30,19 @@ const GAMES = [
     }))
 )
 
-it('random games for three, four and five players on the invented board include every kind of action', () => {
+// An initial auction nobody can afford to bid in needs every seat to spend all its cash first,
+// which random games never do; the flow spec projects its AwardShare for every seat instead.
+it('random games for three, four and five players on the invented board include every other kind of action', () => {
     const kinds = new Set(
         GAMES.filter(({ map }) => map === fixtureMap).flatMap(({ games }) =>
             games.flatMap(({ history }) => history.map(({ action }) => action.type))
         )
     )
-    expect([...kinds].toSorted()).toEqual(Object.values(ActionType).toSorted())
+    expect([...kinds].toSorted()).toEqual(
+        Object.values(ActionType)
+            .filter((type) => type !== ActionType.AwardShare)
+            .toSorted()
+    )
 })
 
 describe.each(GAMES)('the actions of a random $count player game on $board', ({ map, games }) => {

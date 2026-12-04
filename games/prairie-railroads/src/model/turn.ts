@@ -9,10 +9,10 @@ export const CardInPlay = Type.Object({
     drawn: Type.Boolean()
 })
 
-// The two growth dice, tens then units, and whether the card's player must now choose the city.
+// Growth discovered for the Construct Track in play, and whether the card's player must now
+// choose the city. The dice are the roll's record, in its metadata.
 export type Growth = Type.Static<typeof Growth>
 export const Growth = Type.Object({
-    dice: Type.Tuple([Type.Number(), Type.Number()]),
     choiceOwed: Type.Boolean()
 })
 

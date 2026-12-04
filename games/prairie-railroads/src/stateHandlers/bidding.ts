@@ -6,14 +6,16 @@ import {
 } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
+import { AwardShare, HydratedAwardShare, isAwardShare } from '../actions/awardShare.js'
 import { HydratedPassBid, isPassBid } from '../actions/passBid.js'
 import { HydratedPlaceBid, isPlaceBid } from '../actions/placeBid.js'
 import type { HydratedPrairieGameState } from '../model/gameState.js'
 import { afterSale } from './flow.js'
 
-type BiddingAction = HydratedPlaceBid | HydratedPassBid
+type BiddingAction = HydratedPlaceBid | HydratedPassBid | HydratedAwardShare
 
-// A share auction, initial or offered, runs until one bidder is left or nobody bids.
+// A share auction, initial or offered, runs until one bidder is left or nobody bids. An initial
+// auction nobody can afford to bid in is over as it opens, and the game awards its share.
 export class BiddingStateHandler implements MachineStateHandler<
     BiddingAction,
     HydratedPrairieGameState
@@ -22,7 +24,7 @@ export class BiddingStateHandler implements MachineStateHandler<
         action: HydratedAction,
         _context: MachineContext<HydratedPrairieGameState>
     ): action is BiddingAction {
-        return isPlaceBid(action) || isPassBid(action)
+        return isPlaceBid(action) || isPassBid(action) || isAwardShare(action)
     }
 
     validActionsForPlayer(
@@ -38,10 +40,17 @@ export class BiddingStateHandler implements MachineStateHandler<
     }
 
     enter(context: MachineContext<HydratedPrairieGameState>) {
-        // An auction still running always has a bidder to act; a finished one is settled at once.
-        const bidderId = context.gameState.bidding().currentBidderId
+        const state = context.gameState
+        if (HydratedAwardShare.isDue(state)) {
+            const openerId = state.auction?.bidding.auctioneerId
+            assertExists(openerId, 'An initial auction has an opener')
+            state.activePlayerIds = [openerId]
+            context.addSystemAction(AwardShare, { playerId: openerId })
+            return
+        }
+        const bidderId = state.bidding().currentBidderId
         assertExists(bidderId, 'An auction in progress has a bidder to act')
-        context.gameState.activePlayerIds = [bidderId]
+        state.activePlayerIds = [bidderId]
     }
 
     onAction(

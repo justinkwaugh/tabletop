@@ -11,6 +11,7 @@ import {
     validateGameResult
 } from '@tabletop/common'
 import { GameEnd, isFinalPayoff } from '../actions/finalPayoff.js'
+import { CardKind } from '../model/cards.js'
 import type { PrairieGameState } from '../model/gameState.js'
 import { playCompleteGame, type CompleteGame } from '../testing/completeGame.js'
 import { MASTER_SEED } from '../testing/game.js'
@@ -77,9 +78,9 @@ describe.each(runs)('a $count player game played to $end (seed $seed)', (run) =>
         const payoff = processed(game).find((action) => isFinalPayoff(action))
         expect(isFinalPayoff(payoff) && payoff.metadata?.end).toBe(run.end)
         if (run.end === GameEnd.EighthPayDividends) {
-            expect(final.dividendsPlayed).toBe(8)
+            expect(final.used[CardKind.PayDividends]).toBe(8)
         } else {
-            expect(final.dividendsPlayed).toBeLessThan(8)
+            expect(final.used[CardKind.PayDividends]).toBeLessThan(8)
         }
 
         const scores = PrairieRuntime.scoring.finalScores(final)

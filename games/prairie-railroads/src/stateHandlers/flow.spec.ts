@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { ActionSource } from '@tabletop/common'
+import { isAwardShare } from '../actions/awardShare.js'
+import { PrairieRuntime } from '../definition/runtime.js'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { AuctionKind } from '../model/auction.js'
@@ -58,6 +61,38 @@ describe('an initial auction nobody can bid in', () => {
             expect(table.turnPlayerId).toBe(lastBuyer)
         }
     )
+
+    it('is a System Action that records each award', () => {
+        const table = new Table(3)
+        const seats = table.state.turnManager.turnOrder
+        const lastBuyer = seats[2]
+        buyAllIn(table, 3)
+        passInitialOffering(table)
+
+        const awards = table.history.filter((action) => isAwardShare(action))
+        expect(awards.map((action) => action.metadata)).toEqual(
+            INITIAL_OFFERING.slice(3).map((railroadId) => ({
+                sale: {
+                    railroadId,
+                    kind: AuctionKind.InitialOffering,
+                    buyerId: lastBuyer,
+                    price: 0
+                }
+            }))
+        )
+        for (const award of awards) {
+            expect(award).toMatchObject({ source: ActionSource.System, playerId: lastBuyer })
+            for (const perspective of [
+                { kind: 'spectator' as const },
+                ...seats.map((playerId) => ({ kind: 'player' as const, playerId }))
+            ]) {
+                const shown = PrairieRuntime.visibility.actions.project(award, perspective, {
+                    config: {}
+                })
+                expect(isAwardShare(shown) && shown.metadata).toEqual(award.metadata)
+            }
+        }
+    })
 
     it('still asks the opener when only the opener can bid, and a pass takes it free', () => {
         const table = new Table(3)

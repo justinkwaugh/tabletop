@@ -571,20 +571,19 @@ describe('a save in flight', () => {
     }
 
     // While a save is held: the panel keeps the seat's view, but nothing is offered as live, no
-    // press is sent or staged, and Undo takes nothing back.
+    // press is sent or staged, and Undo takes no action back.
     async function expectInert(session: PrairieGameSession) {
         expect(session.busy).toBe(true)
         expect(session.myStep).toBe(true)
         expect(session.canAct).toBe(false)
         const staged = session.hasLocalSelection
         expect(await pressEverything(session)).toEqual({ sent: 0, staged })
-        const actionUndo = spyOnActionUndo()
-        const staging = session.hasLocalSelection
-        const undoing = session.undo()
-        expect(session.hasLocalSelection).toBe(staging)
-        await undoing
-        expect(actionUndo).not.toHaveBeenCalled()
-        actionUndo.mockRestore()
+        if (staged) {
+            return
+        }
+        const count = session.gameState.actionCount
+        await session.undo()
+        expect(session.gameState.actionCount).toBe(count)
     }
 
     // Presses a control whose save is held, and checks the table is inert both before and once
@@ -655,7 +654,7 @@ describe('a save in flight', () => {
         expect((await pressEverything(session)).sent).toBeGreaterThan(0)
     })
 
-    it('stages no railroad or segment while busy, and keeps the staged ones through Undo', async () => {
+    it('stages no railroad or segment while busy, but Undo still drops a staged one', async () => {
         const session = await openSessionOn(railroadChoiceTable())
         const actionUndo = spyOnActionUndo()
         session.processingActions = true
@@ -669,12 +668,8 @@ describe('a save in flight', () => {
         await session.clickLink(first)
         expect(session.firstLink).toBe(first)
         await session.undo()
-        expect(session.firstLink).toBe(first)
+        expect(session.firstLink).toBeUndefined()
         expect(session.selectedRailroad).toBe(railroadId)
         expect(actionUndo).not.toHaveBeenCalled()
-
-        session.processingActions = false
-        await session.undo()
-        expect(session.firstLink).toBeUndefined()
     })
 })

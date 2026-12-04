@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { RailroadId } from '../maps/types.js'
+import { CardKind } from './cards.js'
 import { fixtureMap, fundRailroad, hydratedState } from '../testing/state.js'
 import { payShareholders } from './payouts.js'
 
@@ -126,7 +127,7 @@ describe('a player’s prospects', () => {
             links: ['ash-birch', 'birch-cedar', 'cedar-elm']
         })
         expect(state.nextDividend('dana')).toBe(2 * 2)
-        state.dividendsPlayed = 7
+        state.used[CardKind.PayDividends] = 7
         expect(state.isFinalPayoffNext()).toBe(true)
         expect(state.nextDividend('dana')).toBe(2 * 8)
     })

@@ -5,7 +5,7 @@
     import { RAILROAD_STYLE } from '$lib/utils/railroadStyle.js'
     import { shareOfferChoices, type ShareOfferChoice } from '$lib/utils/auction.js'
     import { CARD_LOOK } from '$lib/utils/cards.js'
-    import { growthChoiceButtons, growthResult } from '$lib/utils/growth.js'
+    import { growthChoiceButtons } from '$lib/utils/growth.js'
     import { buildPrices, linkName } from '$lib/utils/build.js'
     import ActionBand from './ActionBand.svelte'
     import AuctionPanel from './AuctionPanel.svelte'
@@ -25,7 +25,7 @@
     const hand = $derived(
         gameSession.myPlayerId ? state.getPlayerState(gameSession.myPlayerId).hand : undefined
     )
-    const growth = $derived(growthResult(state, gameSession.actions))
+    const growth = $derived(gameSession.growth)
     const growthChoices = $derived(growthChoiceButtons(state, gameSession.growthTargets))
     const offers = $derived(shareOfferChoices(state, gameSession.shareOffers))
     const building = $derived(

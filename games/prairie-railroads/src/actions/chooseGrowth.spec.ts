@@ -40,7 +40,7 @@ describe('choosing the city that grows', () => {
             incomeGains: [{ railroadId: CRIP, gain: 1 }]
         })
         expect(table.state.grown).toEqual(['elm', 'fir', 'cedar'])
-        expect(table.state.growth).toEqual({ dice: [1, 3], choiceOwed: false })
+        expect(table.state.growth).toEqual({ choiceOwed: false })
         expect(table.state.machineState).toBe(MachineState.ConstructingTrack)
     })
 

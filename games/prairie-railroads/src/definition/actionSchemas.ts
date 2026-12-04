@@ -1,4 +1,5 @@
 import type * as Type from 'typebox'
+import { AwardShare } from '../actions/awardShare.js'
 import { FinalPayoff } from '../actions/finalPayoff.js'
 import { PayDividends } from '../actions/payDividends.js'
 import { RollGrowth } from '../actions/rollGrowth.js'
@@ -12,5 +13,6 @@ export const PrairieActionSchemas = {
     [ActionType.RollGrowth]: RollGrowth,
     [ActionType.SkipAction]: SkipAction,
     [ActionType.PayDividends]: PayDividends,
-    [ActionType.FinalPayoff]: FinalPayoff
+    [ActionType.FinalPayoff]: FinalPayoff,
+    [ActionType.AwardShare]: AwardShare
 } satisfies Record<ActionType, Type.TSchema>

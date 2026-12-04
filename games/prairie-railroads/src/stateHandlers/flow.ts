@@ -2,11 +2,11 @@ import { assertExists } from '@tabletop/common'
 import { MachineState } from '../definition/states.js'
 import { AuctionKind } from '../model/auction.js'
 import type { HydratedPrairieGameState } from '../model/gameState.js'
-import { openShareAuction, settleShareAuction, type ShareSale } from '../model/shareAuctionRules.js'
+import { openShareAuction, type ShareSale } from '../model/shareAuctionRules.js'
 
 // Each initial auction is opened by the owner of the share sold before it; once the last is
-// sold, the turns begin. An auction nobody can afford to bid in is over as it opens, and goes
-// free to its opener just as when everyone passes.
+// sold, the turns begin. An auction nobody can afford to bid in is over as it opens: bidding
+// awards its share free to its opener, just as when everyone passes.
 export function openNextInitialOffering(
     state: HydratedPrairieGameState,
     openerId: string
@@ -16,8 +16,7 @@ export function openNextInitialOffering(
         return MachineState.ChoosingCard
     }
     openShareAuction(state, { kind: AuctionKind.InitialOffering, railroadId, openerId })
-    const sale = settleShareAuction(state)
-    return sale ? afterSale(state, sale) : MachineState.Bidding
+    return MachineState.Bidding
 }
 
 // Where play goes once a share has been sold, or found no buyer: an Offer Stock's turn ends;

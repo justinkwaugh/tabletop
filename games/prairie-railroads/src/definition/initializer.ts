@@ -66,8 +66,7 @@ export class PrairieGameInitializer
             westernBuilds: [],
             grown: [],
             drawDeck,
-            used: noCards(),
-            dividendsPlayed: 0
+            used: noCards()
         })
         const hydrated = new HydratedPrairieGameState(prairieState)
         const [startingPlayerId] = turnManager.turnOrder

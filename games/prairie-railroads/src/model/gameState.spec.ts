@@ -41,7 +41,6 @@ describe('the game state', () => {
                 'activePlayerIds',
                 'auction',
                 'drawDeck',
-                'dividendsPlayed',
                 'gameId',
                 'grown',
                 'id',

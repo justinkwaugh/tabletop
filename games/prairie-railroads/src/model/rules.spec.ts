@@ -485,7 +485,7 @@ describe('rules interpretations', () => {
             const gained = (playerId: string) =>
                 table.hydrated.getPlayerState(playerId).cash - before.getPlayerState(playerId).cash
             expect([gained(player), gained(other)]).toEqual([perShare, 0])
-            expect(table.state.dividendsPlayed).toBe(0)
+            expect(table.hydrated.dividendsPlayed()).toBe(0)
         })
 
         it('a player building another player’s card may use every build the card allows', () => {
@@ -623,7 +623,7 @@ describe('rules interpretations', () => {
         const eighthCard = (drawn: boolean) => {
             const table = atFirstTurn(4, fixtureMap)
             table.edit((state) => {
-                state.dividendsPlayed = 7
+                state.used[CardKind.PayDividends] = 7
                 putOnTop(state, CardKind.PayDividends)
             })
             const actions = table.play(
@@ -639,7 +639,7 @@ describe('rules interpretations', () => {
             for (const drawn of [false, true]) {
                 const { table, actions } = eighthCard(drawn)
                 expect(actions.at(-1)).toMatchObject({ type: ActionType.FinalPayoff })
-                expect(table.state.dividendsPlayed).toBe(8)
+                expect(table.hydrated.dividendsPlayed()).toBe(8)
                 expect(table.state.machineState).toBe(MachineState.EndOfGame)
             }
         })
@@ -688,7 +688,7 @@ describe('rules interpretations', () => {
             const table = atFirstTurn(4, fixtureMap)
             const [first, second] = table.state.turnManager.turnOrder
             table.edit((state) => {
-                state.dividendsPlayed = 7
+                state.used[CardKind.PayDividends] = 7
                 state.getPlayerState(first).cash = 120
                 state.getPlayerState(second).cash = 120
                 for (const railroad of state.railroads) {

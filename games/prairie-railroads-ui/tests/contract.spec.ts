@@ -504,7 +504,7 @@ test('3. Choose a card', async ({ page }) => {
     const choice = await session(page, (s) => ({
         hand: s.gameState.getPlayerState(s.gameState.turnPlayerId()).hand,
         deck: s.gameState.drawDeck.count(),
-        dividends: s.gameState.dividendsPlayed
+        dividends: s.gameState.dividendsPlayed()
     }))
     const panel = actionArea(page)
     const shorts: Record<string, string> = {
@@ -535,7 +535,7 @@ test('3. Choose a card', async ({ page }) => {
 test('4. Growth result', async ({ page }) => {
     await openScenario(page, 'Growth result')
     const growth = await session(page, (s) => {
-        const growth = s.gameState.growth
+        const growth = s.growth
         if (!growth) throw Error('No growth')
         const row = s.gameState.map.growthRow(growth.dice[0] * 10 + growth.dice[1])
         const cityId = s.gameState.grown.includes(row.primaryId) ? row.primaryId : row.secondaryId
@@ -588,7 +588,7 @@ test('4. Growth result: every grown town and city fills wheat, and no other', as
 test('5. Growth fallback', async ({ page }) => {
     await openScenario(page, 'Growth fallback')
     const fallback = await session(page, (s) => {
-        const growth = s.gameState.growth
+        const growth = s.growth
         if (!growth) throw Error('No growth')
         const row = s.gameState.map.growthRow(growth.dice[0] * 10 + growth.dice[1])
         return {

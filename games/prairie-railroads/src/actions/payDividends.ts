@@ -58,7 +58,6 @@ export class HydratedPayDividends
             perShare: state.dividendPerShare(railroadId)
         }))
         const payouts = payShareholders(state, rates)
-        state.dividendsPlayed += 1
-        this.metadata = { dividendNumber: state.dividendsPlayed, rates, payouts }
+        this.metadata = { dividendNumber: state.dividendsPlayed() + 1, rates, payouts }
     }
 }

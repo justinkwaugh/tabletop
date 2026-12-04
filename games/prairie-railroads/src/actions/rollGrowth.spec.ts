@@ -90,7 +90,7 @@ describe('discovering growth', () => {
         })
         expect(table.state.machineState).toBe(MachineState.ChoosingGrowth)
         expect(table.state.activePlayerIds).toEqual([player])
-        expect(table.state.growth).toEqual({ dice: [1, 3], choiceOwed: true })
+        expect(table.state.growth).toEqual({ choiceOwed: true })
     })
 
     it('grows nothing when every city on the chart has grown', () => {

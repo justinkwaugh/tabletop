@@ -56,9 +56,6 @@ export class HydratedFinalPayoff
 
     apply(state: HydratedPrairieGameState, _context?: MachineContext) {
         const end = this.validateEnd(state)
-        if (end === GameEnd.EighthPayDividends) {
-            state.dividendsPlayed += 1
-        }
         const rates = state.openRailroads().map((railroadId) => ({
             railroadId,
             perShare: state.finalPayoffPerShare(railroadId)

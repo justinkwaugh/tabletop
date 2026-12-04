@@ -32,7 +32,7 @@ describe('the history’s entries', () => {
         }
     })
 
-    it('open an offering settled with no bidder under the railroad its free build is for', () => {
+    it('open an offering whose sale is not shown under the railroad its free build is for', () => {
         const build = actions.find((action) => isBuildTrack(action))
         expect(build && isBuildTrack(build)).toBe(true)
         if (!build || !isBuildTrack(build)) return

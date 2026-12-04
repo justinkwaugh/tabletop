@@ -27,7 +27,7 @@
         <button
             type="button"
             class="undo"
-            disabled={gameSession.busy}
+            disabled={gameSession.busy && !gameSession.hasLocalSelection}
             onclick={() => gameSession.undo()}>Undo</button
         >
     {/if}

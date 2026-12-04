@@ -1,6 +1,5 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { growthResult } from '$lib/utils/growth.js'
     import { waitingFor } from '$lib/utils/waiting.js'
     import CardFace from './CardFace.svelte'
     import GrowthResult from './GrowthResult.svelte'
@@ -10,7 +9,7 @@
 
     const state = $derived(gameSession.gameState)
     const waiting = $derived(gameSession.isViewingHistory ? undefined : waitingFor(state))
-    const growth = $derived(growthResult(state, gameSession.actions))
+    const growth = $derived(gameSession.growth)
 </script>
 
 <div class="waiting">

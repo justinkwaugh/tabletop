@@ -1,4 +1,5 @@
 import type { GameAction, GameHydrator, HydratedAction } from '@tabletop/common'
+import { HydratedAwardShare, isAwardShare } from '../actions/awardShare.js'
 import { HydratedBuildTrack, isBuildTrack } from '../actions/buildTrack.js'
 import { HydratedBuildWesternBuild, isBuildWesternBuild } from '../actions/buildWesternBuild.js'
 import { HydratedDrawCard, isDrawCard } from '../actions/drawCard.js'
@@ -46,6 +47,8 @@ export class PrairieHydrator implements GameHydrator<
                 return new HydratedPayDividends(data)
             case isFinalPayoff(data):
                 return new HydratedFinalPayoff(data)
+            case isAwardShare(data):
+                return new HydratedAwardShare(data)
             default:
                 throw new Error(`Unknown action type ${data.type}`)
         }

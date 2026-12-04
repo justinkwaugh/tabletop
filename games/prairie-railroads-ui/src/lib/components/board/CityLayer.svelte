@@ -187,10 +187,14 @@
         text-anchor: middle;
     }
 
+    /* Unhinted, so a name keeps the width its placement was sized for at any zoom: hinting rounds
+       each glyph to whole device pixels, which at the board's small scales widens it. Only the
+       names: the whole board unhinted repaints slower on a phone. */
     .name {
         fill: var(--pr-ink);
         font-family: 'Prairie Baskerville', Georgia, serif;
         font-weight: 400;
+        text-rendering: geometricPrecision;
         paint-order: stroke;
         stroke-width: 3px;
         stroke-linejoin: round;

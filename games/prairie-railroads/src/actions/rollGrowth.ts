@@ -57,7 +57,7 @@ export class HydratedRollGrowth extends HydratableAction<typeof RollGrowth> impl
         const cityId = rolledCity(state, growthRoll(dice))
         const choiceOwed = cityId === undefined && state.growthChoices().length > 0
         const incomeGains = cityId === undefined ? [] : state.grow(cityId)
-        state.growth = { dice, choiceOwed }
+        state.growth = { choiceOwed }
         this.revealsInfo = true
         this.metadata = {
             dice,
