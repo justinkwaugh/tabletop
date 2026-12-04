@@ -36,6 +36,10 @@ export class ScoreTicker {
     private readonly listener = (step: Step) => this.present(step)
     // The counts playing, on a timeline of their own so the next move need not wait for them.
     private timeline: gsap.core.Timeline | undefined
+    // Counts a swell has scaled and coloured, to put back as the count ends. Only these are
+    // cleared: GSAP clearing a transform reads the node's computed style, a style pass of the
+    // whole page, which opening the table and every step without a swell need not pay.
+    private readonly swollen = new Set<HTMLElement>()
 
     constructor(private readonly session: PonteGameSession) {}
 
@@ -113,6 +117,7 @@ export class ScoreTicker {
                 0
             )
             if (quick || now < was) continue
+            this.swollen.add(node)
             timeline.to(
                 node,
                 {
@@ -136,12 +141,15 @@ export class ScoreTicker {
     private land() {
         this.timeline?.kill()
         this.timeline = undefined
+        if (this.swollen.size > 0) {
+            gsap.set([...this.swollen], { clearProps: 'transform,color' })
+            this.swollen.clear()
+        }
         for (const { playerId } of this.session.gameState.players) {
             const standing = this.session.gameState.standing(playerId)
             for (const tally of TALLIES) {
                 const node = this.counts.get(`${playerId} ${tally}`)
                 if (node === undefined) continue
-                if (tally === 'points') gsap.set(node, { clearProps: 'transform,color' })
                 const text = node.firstChild
                 if (text?.nodeType === Node.TEXT_NODE) text.nodeValue = String(standing[tally])
             }

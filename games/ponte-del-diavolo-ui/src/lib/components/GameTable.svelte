@@ -211,7 +211,7 @@
             min-width: calc(100vw - 20px);
         }
 
-        .ponte-table :global(div:has(+ .game-column)) {
+        .ponte-table :global(.side-column) {
             width: 260px;
             min-width: 260px;
         }

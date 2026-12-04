@@ -217,6 +217,19 @@ Load the `game-ui-animation` skill and the new-game skill's animation lessons fi
   0.46-0.47 s. A turn's two tiles (E2, B8): 60-63 fps everywhere, worst frame 17-33 ms in
   Chromium; in WebKit one 57-76 ms frame 0.68 s into the second tile, as the turn passes.
   `pnpm run bundle` + `bundle-check.mjs` pass (285 assets, runtime loads).
+- Done (2026-12-04): performance pass (`tmp/ponte/perf/`). The cards' count cleared its swell
+  with GSAP on every step, which reads the computed transform, a style pass of the whole page:
+  it now clears only counts a swell touched (opening Large board end's long task at 4x about
+  338 -> 312 ms, matched A/B; no forced pass on Undo or history steps). The phone side-column
+  rule targets `.side-column` instead of `div:has(+ .game-column)` (same layout). Measured and
+  left: `holdTallest` deferred to its observer changed nothing (the next reader pays); the
+  title's geometry at open is about 80 ms at 4x on the crowded board and each shape is worked
+  out once; the legal-move check's cost is the engine rehydrating the state (shared). The empty
+  board opens in about 0.58 s at 4x, the crowded 12 x 12 in about 0.75 s. WebKit's frame as a
+  state lands (place, bridge, Undo) is about 60 ms, spread over the page with no single cause
+  (`wkland.mjs` hides suspects one at a time). WebKit probe (3x phone, medians of 3): empty
+  harness +255 MB, Large board end +404 MB, peak +436 MB, board repaint 32 ms; no suspect
+  (board pictures, pieces, card water and coping) stands out of the +-25 MB noise.
 
 ## 8. Finish
 
