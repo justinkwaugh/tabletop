@@ -6,7 +6,7 @@
     import './playerTint.css'
     import type { GameAction } from '@tabletop/common'
     import type { Snippet } from 'svelte'
-    import { PlayerName } from '@tabletop/frontend-components'
+    import { getGameSession } from '@tabletop/frontend-components'
     import {
         isStartOperatingRound,
         isSellFundingShares,
@@ -82,6 +82,7 @@
         companyName: (id: string) => string
         companyLabels: readonly string[]
     } = $props()
+    const gameSession = getGameSession()
     const startingCash = $derived(
         group.kind === 'operation' && group.companyId
             ? cash.get(group.actions[0].id)?.before.get(group.companyId)
@@ -151,6 +152,15 @@
         >{:else}{@render summary()}{/if}
 {/snippet}
 
+{#snippet stockPlayer(playerId: string)}
+    <span class="stock-player-name"
+        ><span class="player-dot" style:background={playerColor(playerId)} aria-hidden="true"
+        ></span><strong
+            >{playerId === gameSession.myPlayer?.id ? 'You' : playerName(playerId)}</strong
+        ></span
+    >
+{/snippet}
+
 {#snippet leadToken(companyId: string | undefined)}
     {#if companyId && stations[companyId]}<span class="lead-token"
             ><CompanyToken appearance={stations[companyId]} size={23} /></span
@@ -172,11 +182,7 @@
             {#each newestFirst ? group.actions.toReversed() : group.actions as action (action.id)}<div
                     class="history-entry stock-action"
                 >
-                    {#if action.playerId}<PlayerName
-                            playerId={action.playerId}
-                            backgroundOpacity={0.45}
-                            additionalClasses="stock-player-name"
-                        />{' '}{/if}passed
+                    {#if action.playerId}{@render stockPlayer(action.playerId)}{' '}{/if}passed
                 </div>{/each}
         </div>
     {:else if group.kind === 'turn'}
@@ -194,11 +200,7 @@
                     class:routine={row.routine}
                 >
                     {@render leadToken(row.companyToken)}
-                    {#if row.stockPlayerId}<PlayerName
-                            playerId={row.stockPlayerId}
-                            backgroundOpacity={0.45}
-                            additionalClasses="stock-player-name"
-                        />{' '}{/if}
+                    {#if row.stockPlayerId}{@render stockPlayer(row.stockPlayerId)}{' '}{/if}
                     <span
                         >{#snippet stockSummary()}{row.stockPlayerId
                                 ? afterPlayerName(row.text, companyLabels)
@@ -206,6 +208,7 @@
                                     class="run-trains"
                                     ><TrainBadgeList
                                         definitionIds={row.trainDefinitionIds}
+                                        attachments={row.trainAttachments}
                                         name={trainName}
                                         colors={trainColors}
                                     /></span
@@ -307,6 +310,7 @@
                                     class="run-trains"
                                     ><TrainBadgeList
                                         definitionIds={row.trainDefinitionIds}
+                                        attachments={row.trainAttachments}
                                         name={trainName}
                                         colors={trainColors}
                                     /></span
@@ -358,14 +362,14 @@
         display: flex;
         align-items: start;
         position: relative;
-        margin: 0.167em 0;
+        margin: 0.083em 0;
     }
     .stock-action {
         display: block;
         min-width: 0;
         overflow-wrap: anywhere;
         width: 100%;
-        padding: 0.333em 0.5em;
+        padding: 0.167em 0.5em;
         line-height: 1.333em;
     }
     .stock-action.led {
@@ -373,6 +377,20 @@
         grid-template-columns: 1.917em minmax(0, 1fr);
         column-gap: 0.5em;
         align-items: center;
+    }
+    .stock-player-name {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 0.4em;
+    }
+    .stock-player-name strong {
+        font-weight: 650;
+    }
+    .player-dot {
+        flex: none;
+        width: 0.8em;
+        height: 0.8em;
+        border-radius: 50%;
     }
     .lead-token {
         grid-row: 1 / span 2;
@@ -409,7 +427,7 @@
 
     .passes {
         display: grid;
-        gap: 0.167em;
+        gap: 0.083em;
     }
     .passes .history-entry {
         display: block;

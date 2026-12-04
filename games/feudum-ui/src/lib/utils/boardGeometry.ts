@@ -1133,6 +1133,11 @@ export function barrelCentre(colour: Color): Point {
     return centre
 }
 
+/** R-4.10.2 A seat's barrel is the one printed in the colour it is shown in, else its own. */
+export function seatBarrelCentre(shown: Color, own: Color): Point {
+    return BarrelCentres[shown] ?? barrelCentre(own)
+}
+
 /** Contract, Supply: the supply has no place on the board; its pieces fly from this corner. */
 export const SupplyCorner: Point = { x: 60, y: BoardHeight - 60 }
 export const SupplyToken = 34

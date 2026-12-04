@@ -103,7 +103,7 @@
             </div>{/if}
         <div class="turn-action" bind:offsetWidth={turnActionWidth}>
             {#if !readOnly && session.validActionTypes.includes('FinishStockTurn')}
-                <button class="commit" {disabled} onclick={() => session.stock.finishTurn()}
+                <button class="commit" {disabled} onclick={() => session.finishStockTurn()}
                     >{session.gameState.stockRound.turn.acted ? 'End turn' : 'Pass'}</button
                 >
             {/if}

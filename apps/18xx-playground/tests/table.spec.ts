@@ -1,5 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { Point } from '@tabletop/common'
+import { chooseTabOption, swapSpreadsheet } from './tabOptions.js'
+import { startInEarlierPanes } from './earlierPanes.js'
+
+test.beforeEach(({ page }) => startInEarlierPanes(page))
 
 for (const title of ['TOP', '1889']) {
     test(`${title} table keeps the sidebar and actions above an unframed scaling map`, async ({
@@ -97,19 +101,13 @@ for (const title of ['TOP', '1889']) {
                     [...row.querySelectorAll('td')].map((cell) => cell.textContent?.trim())
                 )
             )
-        await page
-            .getByRole('group', { name: 'Spreadsheet view' })
-            .getByRole('button', { name: 'Swap rows and columns', exact: true })
-            .click()
+        await swapSpreadsheet(page)
         for (let index = 0; index < matrix[0].length; index++) {
             await expect(spreadsheet.locator('tbody tr').nth(index).getByRole('cell')).toHaveText(
                 matrix.map((row) => row[index] ?? '')
             )
         }
-        await page
-            .getByRole('group', { name: 'Spreadsheet view' })
-            .getByRole('button', { name: 'Swap rows and columns', exact: true })
-            .click()
+        await swapSpreadsheet(page)
         await boardPane.getByRole('tab', { name: 'Market', exact: true }).press('ArrowRight')
         await expect(boardPane.getByRole('tab', { name: 'Board', exact: true })).toBeFocused()
         await boardPane.getByRole('tab', { name: 'Board', exact: true }).press('ArrowRight')
@@ -579,7 +577,7 @@ test.describe('player cards below the pane layout', () => {
         await page.keyboard.press('Escape')
         await expect(card).toHaveCount(0)
 
-        await alex.getByRole('button', { name: 'Compact Alex card' }).tap()
+        await chooseTabOption(page, 'Players', 'Compact')
         await alex.locator('.compact-holding .holding-amount').first().tap()
         await expect(card).toBeVisible()
         await page.touchscreen.tap(8, 8)

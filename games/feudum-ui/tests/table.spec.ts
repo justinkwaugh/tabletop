@@ -154,7 +154,7 @@ for (const viewport of [
         await playToCards(page)
         await settled(page)
         await expect(page.locator('[data-board-surface] [data-score-space]')).toHaveCount(0)
-        await expect(page.getByRole('list', { name: 'Scores' })).toBeVisible()
+        await expect(page.getByRole('list', { name: 'Scores' })).toHaveCount(0)
         expect(await scoreSpacesCovered(page)).toEqual([])
         for (const [more, total] of [
             [1, 1],

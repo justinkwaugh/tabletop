@@ -8,12 +8,13 @@
     /** A right's name mid-sentence: "ferry marker", but "E token" keeps its letter. */
     const inSentence = (name: string) => (/^\p{Lu}\s/u.test(name) ? name : lowerFirst(name))
     const terms = $derived(session.presentation.loanTerms)
+    const interestPerLoan = $derived(session.loans.interestPerLoan)
     const summary = $derived.by(() => {
         if (!companyId) return undefined
         const interestDue = session.loans.interestDue
         return [
             `${terms?.name ?? 'Loans'} ${session.loans.held(companyId)}`,
-            terms?.fixedTerms ? undefined : `${session.loans.rate}%`,
+            interestPerLoan ? `${money(interestPerLoan.current)} each` : undefined,
             interestDue ? `${money(interestDue)} interest` : undefined
         ]
             .filter((part) => part !== undefined)

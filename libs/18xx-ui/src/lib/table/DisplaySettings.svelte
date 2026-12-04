@@ -32,12 +32,14 @@
         session,
         id,
         anchor,
+        layout,
         open = $bindable(false),
         modalOpen = $bindable(false)
     }: {
         session: EighteenXXSessionView
         id: string
         anchor: HTMLElement | undefined
+        layout?: Snippet
         open?: boolean
         modalOpen?: boolean
     } = $props()
@@ -45,7 +47,21 @@
     type Display = EighteenXXDisplayPreferences
     const DefaultPlayerTint = EighteenXXPreferenceDefinition.family.defaults.playerTint
     const width = 380
+    let popover: HTMLElement | undefined = $state()
     let bounds = $state({ right: 0, top: 0 })
+    const Tabs = [
+        ['layout', 'Layout'],
+        ['look', 'Look & feel']
+    ] as const
+    let tab = $state<(typeof Tabs)[number][0]>('layout')
+    const shownTab = $derived(layout ? tab : 'look')
+    function switchByKey(event: KeyboardEvent) {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+        event.preventDefault()
+        event.stopPropagation()
+        tab = tab === 'layout' ? 'look' : 'layout'
+        document.getElementById(`${id}-tab-${tab}`)?.focus()
+    }
     const display = $derived(session.display)
     const tablePalette = $derived(session.tablePresentation.palette)
     const previewCompanies = $derived(
@@ -81,8 +97,14 @@
     }
     function prepare(event: ToggleEvent) {
         open = event.newState === 'open'
+        if (open) tab = 'layout'
         if (open && anchor) bounds = popoverBelowEnd(anchor, width)
         if (!open) closed()
+    }
+    // Chrome stops closing a popover on Escape once the panes redraw beneath it, and the press goes to
+    // the page where the button that had focus is gone.
+    function closeOnEscape(event: KeyboardEvent) {
+        if (open && event.key === 'Escape' && !event.defaultPrevented) popover?.hidePopover()
     }
     function closed() {
         open = false
@@ -91,6 +113,8 @@
         session.endDisplayPreview()
     }
 </script>
+
+<svelte:window onkeydown={closeOnEscape} />
 
 {#snippet colorField(
     name: string,
@@ -309,11 +333,40 @@
     aria-label="Display"
     popover="auto"
     onbeforetoggle={prepare}
+    tabindex="-1"
+    bind:this={popover}
     style:right={`${bounds.right}px`}
     style:top={`${bounds.top}px`}
+    style:max-height={`calc(100dvh - ${bounds.top + 8}px)`}
     style:width={`min(${width}px, calc(100vw - 16px))`}
 >
-    {#if open}{@render content()}{/if}
+    {#if open}
+        {#if layout}
+            <div class="tabs" role="tablist" aria-label="Display">
+                {#each Tabs as [value, name] (value)}
+                    <button
+                        role="tab"
+                        id="{id}-tab-{value}"
+                        aria-selected={shownTab === value}
+                        aria-controls="{id}-panel"
+                        tabindex={shownTab === value ? 0 : -1}
+                        onkeydown={switchByKey}
+                        onclick={() => (tab = value)}>{name}</button
+                    >
+                {/each}
+            </div>
+        {/if}
+        {#key shownTab}
+            <div
+                class="panel"
+                id="{id}-panel"
+                role={layout ? 'tabpanel' : undefined}
+                aria-labelledby={layout ? `${id}-tab-${shownTab}` : undefined}
+            >
+                {#if shownTab === 'layout'}{@render layout?.()}{:else}{@render content()}{/if}
+            </div>
+        {/key}
+    {/if}
 </div>
 
 <style>
@@ -322,16 +375,48 @@
         inset: auto;
         margin: 0;
         box-sizing: border-box;
-        max-height: calc(100dvh - 64px);
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        padding: 12px 14px 14px;
+        padding: 0;
+        overflow: hidden;
         border: 1px solid var(--rail-border, #b8a995);
         border-radius: 8px;
         background: var(--rail-surface-raised, #fffaf3);
         color: var(--rail-text, #5e4937);
         box-shadow: 0 6px 18px var(--rail-shadow, #00000033);
         font-size: 12.5px;
+    }
+    .display-settings:popover-open {
+        display: flex;
+        flex-direction: column;
+    }
+    /* The tabs stay put above it. From a 0 flex basis, Safari 18 gives the panel no height. */
+    .panel {
+        flex: 0 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 12px 14px 14px;
+    }
+    .tabs {
+        display: flex;
+        flex: none;
+        gap: 18px;
+        padding: 0 14px;
+        border-bottom: 1px solid var(--rail-border, #b8a995);
+    }
+    .tabs button {
+        margin-bottom: -1px;
+        padding: 10px 0 8px;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: transparent;
+        color: var(--rail-muted, #786550);
+        font: inherit;
+        font-weight: 650;
+        cursor: pointer;
+    }
+    .tabs button[aria-selected='true'] {
+        border-bottom-color: var(--rail-text, #5e4937);
+        color: var(--rail-text, #5e4937);
     }
     .modal-content {
         font-size: 12.5px;

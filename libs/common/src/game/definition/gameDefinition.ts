@@ -6,7 +6,8 @@ import type { GameMetadata } from './gameMetadata.js'
 import type { GameExploration } from './gameExploration.js'
 import type { GameInitializer } from './gameInitializer.js'
 import type { MachineStateHandler } from '../engine/machineStateHandler.js'
-import type { HydratedAction } from '../engine/gameAction.js'
+import type { GameAction, HydratedAction } from '../engine/gameAction.js'
+import type { MachineContext } from '../engine/machineContext.js'
 import type { GameStateLogger } from './gameStateLogger.js'
 import type { GameConfigurator } from './gameConfigurator.js'
 import type { RuntimeConfiguration } from './defineGame.js'
@@ -36,6 +37,12 @@ export interface GameRuntime<
     playerColors: Color[]
     apiActions: Record<string, Type.TSchema>
     stateHandlers: Record<string, MachineStateHandler<HydratedAction, U>>
+    /**
+     * Adds the System Action stopping the declaration whose instructed turn Undo took back, which
+     * would otherwise play the restored turn again (ADR 0007). Required of a title recording
+     * Instructed Actions.
+     */
+    stopUndoneDeclaration?(instructed: GameAction, context: MachineContext<U>): void
     stateLogger?: GameStateLogger
     visibility?: GameVisibility<T, T>
     scoring?: GameScoring<T>

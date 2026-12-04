@@ -99,7 +99,8 @@ import {
 import * as Value from 'typebox/value'
 import {
     assertUndoActionStorageSupported,
-    scanUndoActionPrefix
+    scanUndoActionPrefix,
+    undoScansPrefix
 } from '../stores/undoActionWindow.js'
 
 import {
@@ -1988,7 +1989,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
 
         const loadedChunks = new Map<string, ActionChunk>([[targetChunk.id, targetChunk]])
         let startIndex = targetAction.index
-        if (targetAction.simultaneousGroupId !== undefined) {
+        if (undoScansPrefix(targetAction)) {
             let scanChunk = targetChunk
             let upperIndex = targetAction.index
             let foundBoundary = false

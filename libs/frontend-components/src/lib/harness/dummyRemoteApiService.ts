@@ -29,6 +29,7 @@ import type {
     TournamentTitles,
     TournamentSchedule,
     UndoVotePreview,
+    UndoVoteTarget,
     League,
     LeagueAllocationPreview,
     LeagueList,
@@ -448,7 +449,7 @@ export class DummyRemoteApiService implements RemoteApiService {
         return this.fail('undoAction')
     }
 
-    async previewUndoVote(_game: Game, _actionIndex: number): Promise<UndoVotePreview> {
+    async previewUndoVote(_game: Game, _target: UndoVoteTarget | number): Promise<UndoVotePreview> {
         return this.fail('previewUndoVote')
     }
 

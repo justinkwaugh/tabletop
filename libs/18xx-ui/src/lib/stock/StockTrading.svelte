@@ -39,7 +39,7 @@
         </h2>
         <div class="buttons">
             {#if gameState.machineState === 'StockRound'}<button
-                    onclick={() => session.stock.finishTurn()}
+                    onclick={() => session.finishStockTurn()}
                     disabled={session.busy ||
                         session.isViewingHistory ||
                         !!session.stock.hasSelection ||

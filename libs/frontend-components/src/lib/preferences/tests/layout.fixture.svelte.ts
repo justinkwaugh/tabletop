@@ -42,7 +42,7 @@ export function switchAccount() {
 }
 export function snapshot() {
     flushSync()
-    return { writes, status: controller?.status, value: controller?.value }
+    return { writes, waiting: controller?.waiting, value: controller?.value }
 }
 export function dispose() {
     cleanup?.()

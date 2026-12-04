@@ -20,7 +20,7 @@ Use the user-supplied base when present. Otherwise use the merge base with the P
 
 ## Check the code before running it
 
-Installing, bundling, and testing the change run its code: package scripts, build configs, tests, and the logic and UI they import. Judge gate 1 first, on evidence gathered without running any of it. Read this skill from the base, and list the change's paths with git alone (`git diff --name-only <merge-base> <change>` and its untracked files). A path outside the two roots, other than the two gate 7 exceptions, can alter the scripts, libraries, or workspace configuration this step and the install run, so it ends the review here: report **NOT READY** with that gate 7 violation and mark every other gate not run. Otherwise install the workspace on the base and then check out the change (`git checkout` keeps the base's `node_modules`); the change's first install comes after this step passes. Run the collector in static mode, which runs nothing the change can alter and parses sources with the compilers of `libs/frontend-components`:
+Installing, bundling, and testing the change run its code: package scripts, build configs, tests, and the logic and UI they import. Judge gate 1 first, on evidence gathered without running any of it. Read this skill from the base, and list the change's paths with git alone (`git diff --name-only <merge-base> <change>` and its untracked files). A path outside the two roots, other than the gate 7 exceptions, can alter the scripts, libraries, or workspace configuration this step and the install run, so it ends the review here: report **NOT READY** with that gate 7 violation and mark every other gate not run. Otherwise install the workspace on the base and then check out the change (`git checkout` keeps the base's `node_modules`); the change's first install comes after this step passes. Run the collector in static mode, which runs nothing the change can alter and parses sources with the compilers of `libs/frontend-components`:
 
 ```bash
 python3 .agents/skills/game-pr-readiness/scripts/collect_readiness_evidence.py <slug> \
@@ -127,12 +127,13 @@ Fail this gate for every actionless context-owned path that violates the canonic
 
 ### 7. Change boundary
 
-Compare the complete change set with the fixed point established above. Every changed, renamed, deleted, staged, unstaged, or untracked path must be beneath one of the two allowed game roots. Any path outside them is a violation, including repository configuration, shared libraries, docs, generated files, and other games, except these two:
+Compare the complete change set with the fixed point established above. Every changed, renamed, deleted, staged, unstaged, or untracked path must be beneath one of the two allowed game roots. Any path outside them is a violation, including repository configuration, shared libraries, docs, generated files, and other games, except these three:
 
 - a new title's `config/config-games/src/games.json` change whose only effect is adding that title's `{ gameId, packageId }` entry, which the release tools and local hosting require (`exempt_catalogue_addition`);
-- a `pnpm-lock.yaml` change confined to the title: it changes only the `games/<slug>` and `games/<slug>-ui` importer entries, otherwise only adds package entries, and `pnpm install --frozen-lockfile --lockfile-only` passes (`lockfile_change`).
+- a `pnpm-lock.yaml` change confined to the title: it changes only the `games/<slug>` and `games/<slug>-ui` importer entries, otherwise only adds package entries, and `pnpm install --frozen-lockfile --lockfile-only` passes (`lockfile_change`);
+- a `PERMISSIONS.md` change that only adds lines, recording the rights holder's permission for this title (`exempt_permissions_addition` lists the added lines). Read them: they must be a permission entry naming this title, and anything else in them fails.
 
-The collector leaves a qualifying file out of `outside_allowed_roots`. Any other change to either file is a violation; a lockfile change beyond the title, such as another package's version moving, belongs in its own PR. The lockfile must also match every manifest: fail when `lockfile_change.frozen_lockfile_check` has not passed, including when the change leaves the lockfile untouched while adding or changing a package manifest.
+The collector leaves a qualifying file out of `outside_allowed_roots`. Any other change to these files is a violation; a lockfile change beyond the title, such as another package's version moving, belongs in its own PR. The lockfile must also match every manifest: fail when `lockfile_change.frozen_lockfile_check` has not passed, including when the change leaves the lockfile untouched while adding or changing a package manifest.
 
 ### 8. Architecture and runtime integrity
 

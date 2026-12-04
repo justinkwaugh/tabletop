@@ -1,14 +1,13 @@
 <script lang="ts">
     import { assertExists } from '@tabletop/common'
     import { keepWheelIn } from '$lib/utils/wheelKeeper.js'
-    import type { Snippet } from 'svelte'
     import { seatOrder } from '$lib/model/seatPanel.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import SupplyCard from './SupplyCard.svelte'
     import SymbolKeyCard from './SymbolKeyCard.svelte'
 
     /** Contract, Symbol key, Supply, Desk layout: looking-only cards; one open at a time. */
-    let { row, end = false }: { row?: Snippet; end?: boolean } = $props()
+    let { end = false }: { end?: boolean } = $props()
 
     const gameSession = getGameSession()
 
@@ -93,7 +92,6 @@
         >
             Supply
         </button>
-        {@render row?.()}
     </div>
 </div>
 

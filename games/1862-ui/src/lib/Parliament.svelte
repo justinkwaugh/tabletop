@@ -1,16 +1,12 @@
 <script lang="ts">
-    import { BidStep, Map1862, company1862, permitsOf } from '@tabletop/1862'
-    import { AuctionBidControl, CompanyToken } from '@tabletop/18xx-ui'
+    import { BidStep, company1862, permitsOf } from '@tabletop/1862'
+    import { AuctionBidControl, CompanyToken, PlaceLink } from '@tabletop/18xx-ui'
     import type { Session1862 } from './session.svelte.js'
     import PermitBadges from './PermitBadges.svelte'
     let { session }: { session: Session1862 } = $props()
     const money = $derived(session.presentation.money)
     const decision = $derived(session.parliamentDecision)
     const name = (playerId: string) => session.getPlayerName(playerId)
-    const home = (companyId: string) => {
-        const locationId = company1862(companyId).home
-        return Map1862.location(locationId).name ?? locationId
-    }
 </script>
 
 {#snippet company(companyId: string, size: number)}
@@ -20,8 +16,8 @@
 {#snippet details(companyId: string)}
     <div class="details">
         <strong>{session.companyName(companyId)}</strong>
-        <span>Home {home(companyId)}</span>
-        <PermitBadges kinds={permitsOf(session.gameState, companyId)} />
+        <span>Home <PlaceLink locationId={company1862(companyId).home} /></span>
+        <PermitBadges kinds={permitsOf(session.gameState, companyId)} size={26} />
     </div>
 {/snippet}
 
@@ -33,6 +29,7 @@
                 {name(decision.playerId)} wins the charter for {money(decision.bid)}
             </span>
         </h3>
+        {@render details(decision.companyId)}
         {#if session.charterPars.length && session.canChooseAction}
             <p class="note">
                 Set par on the chartered spaces and buy the director’s certificate, three shares at
@@ -156,7 +153,7 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 2px;
+        gap: 4px;
         font-size: 12px;
     }
 </style>

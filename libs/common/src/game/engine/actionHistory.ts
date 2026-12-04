@@ -46,6 +46,10 @@ export function isSequencedActionType(
     )
 }
 
+export function isInstructedAction(action: Pick<GameAction, 'source' | 'instructedBy'>): boolean {
+    return action.source === ActionSource.System && action.instructedBy !== undefined
+}
+
 export function isOutOfTurnDeclaration(action: Pick<GameAction, 'outOfTurn' | 'sequenced'>) {
     return action.outOfTurn === true && action.sequenced !== true
 }

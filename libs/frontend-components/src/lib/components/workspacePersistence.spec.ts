@@ -1,5 +1,12 @@
-import { expect, it } from 'vitest'
-import { restoreWorkspace, saveWorkspace } from './workspacePersistence.js'
+import { describe, expect, it } from 'vitest'
+import {
+    isSavedSplit,
+    restoreWorkspaceTabs,
+    restoreWorkspace,
+    saveWorkspace,
+    type InitialWorkspace,
+    type SavedPane
+} from './workspacePersistence.js'
 import { workspaceLayout } from './tabWorkspace.js'
 const tabs = ['Map', 'Market', 'Tiles', 'Actions', 'Players', 'History', 'Chat']
 const sidebar = ['Players', 'History', 'Chat']
@@ -106,7 +113,7 @@ it('drops the retired pane lock from saved layouts', () => {
 })
 it('starts a sidebar that accepts more tabs with only its initial tabs, and returns missing tabs there', () => {
     const accepted = ['Market', 'Tiles', 'Players', 'History', 'Chat']
-    const initialLayout = { main: ['Map', 'Market', 'Tiles'], sidebar }
+    const initialLayout: InitialWorkspace = { main: ['Map', 'Market', 'Tiles'], sidebar }
     const fresh = restoreWorkspace(null, tabs, { sidebar: accepted, initialLayout })
     expect(fresh.fixed.tabs).toEqual(sidebar)
     expect(workspaceLayout(fresh.root).panes[0].pane.tabs).toEqual([
@@ -123,7 +130,7 @@ it('starts a sidebar that accepts more tabs with only its initial tabs, and retu
     expect(workspaceLayout(restored.root).panes[0].pane.tabs).toEqual(['Map', 'Market', 'Actions'])
 })
 it('round trips a deleted sidebar and keeps its missing tabs in the main pane', () => {
-    const initialLayout = { main: ['Map'], sidebar }
+    const initialLayout: InitialWorkspace = { main: ['Map'], sidebar }
     const restored = restoreWorkspace(
         { v: 1, sidebarDeleted: true, sidebar: ['Chat'], main: ['Map', 'Players'] },
         tabs,
@@ -176,4 +183,50 @@ it('keeps a tab saved in both side panes in the sidebar', () => {
     )
     expect(restored.fixed.tabs).toContain('Players')
     expect(restored.end?.tabs).toEqual(['Market'])
+})
+
+describe('strips', () => {
+    const strippable = tabs.map((id) => ({ id, label: id, strip: id === 'Players' }))
+    const saved = {
+        v: 1,
+        main: ['rows', 20, ['Players'], tabs.filter((id) => id !== 'Players')],
+        strips: ['Players', 'Map', 'Alien', 3]
+    }
+    const stripsOf = (value: unknown, initialLayout?: InitialWorkspace) =>
+        saveWorkspace(restoreWorkspaceTabs(value, strippable, { initialLayout }).root, undefined)
+            .strips
+
+    it('are restored for the tabs that can be strips', () => {
+        expect(stripsOf(saved)).toEqual(['Players'])
+        expect(stripsOf({ ...saved, strips: 'Players' })).toBeUndefined()
+    })
+    it('are not taken from the initial layout by panes that were saved', () => {
+        const initialLayout: InitialWorkspace = {
+            main: ['rows', 20, ['Players'], ['Map']],
+            strips: ['Players']
+        }
+        expect(stripsOf({ ...saved, strips: undefined }, initialLayout)).toBeUndefined()
+        expect(stripsOf(undefined, initialLayout)).toEqual(['Players'])
+    })
+    it('come from the initial layout with its panes where the saved panes cannot be read', () => {
+        const initialLayout: InitialWorkspace = {
+            main: ['rows', 20, ['Players'], ['Map']],
+            strips: ['Players']
+        }
+        for (const main of [null, ['rows', 20, ['Players'], 3]])
+            expect(stripsOf({ ...saved, main, strips: [] }, initialLayout)).toEqual(['Players'])
+    })
+    it('leave a tab added since to a pane with a tab row', () => {
+        const { root } = restoreWorkspaceTabs(
+            { ...saved, main: ['rows', 20, ['Players'], ['Map']] },
+            strippable
+        )
+        expect(workspaceLayout(root).panes[0].pane.tabs).toEqual(['Players'])
+    })
+})
+it('tells a saved split from a pane of four tabs', () => {
+    const split: SavedPane = ['rows', 50, ['Map'], ['Market']]
+    const pane: SavedPane = ['rows', 'Map', 'Market', 'Tiles']
+    expect(isSavedSplit(split)).toBe(true)
+    expect(isSavedSplit(pane)).toBe(false)
 })

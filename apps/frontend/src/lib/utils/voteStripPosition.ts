@@ -1,3 +1,4 @@
+import type { UndoVote, UndoVoteTarget } from '@tabletop/common'
 import type { ViewedHistoryPosition } from '@tabletop/frontend-components'
 
 // UI Artifacts published before viewedHistoryPosition report no position at all, so every
@@ -30,11 +31,38 @@ export function offersUndoRequest(position: ViewedHistoryPosition): boolean {
     return position.beyondUndoReach && position.startsWithUserAction && position.replaying !== true
 }
 
+export function undoRequestTarget({
+    targetActionId,
+    actionIndex
+}: ViewedHistoryPosition): UndoVoteTarget {
+    return targetActionId === undefined ? { actionIndex } : { targetActionId }
+}
+
 // A replay's frames are not a place to ask from; the proposal returns with the position.
-export function shownProposal<P extends { actionIndex: number }>(
+export function shownProposal<P extends { target: UndoVoteTarget }>(
     proposal: P | undefined,
     position: ViewedHistoryPosition | undefined
 ): P | undefined {
-    if (!position || position.replaying) return undefined
-    return proposal?.actionIndex === position.actionIndex ? proposal : undefined
+    if (!proposal || !position || position.replaying) return undefined
+    const { target } = proposal
+    const here =
+        'targetActionId' in target
+            ? target.targetActionId === position.targetActionId
+            : target.actionIndex === position.actionIndex
+    return here ? proposal : undefined
+}
+
+/**
+ * Whether the asker's vote closed by passing, so the live game no longer holds its target. A UI
+ * Artifact that reports no Action ids shows it only by how far the live game reaches.
+ */
+export function undoVotePassed(
+    target: Pick<UndoVote, 'targetActionId' | 'targetActionIndex'>,
+    askedFrom: ViewedHistoryPosition | undefined,
+    position: ViewedHistoryPosition
+): boolean {
+    if (position.liveActionCount <= target.targetActionIndex) return true
+    return (
+        askedFrom?.targetActionId === target.targetActionId && position.targetActionId === undefined
+    )
 }

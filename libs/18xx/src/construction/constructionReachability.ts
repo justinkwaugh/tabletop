@@ -37,7 +37,7 @@ export class ConstructionReachability {
             faces.set(id, rotateTileFace(tile.face, tile.rotation))
         }
         reachRoutes(
-            mapState.map,
+            mapState,
             (locationId) => {
                 const face = faces.get(locationId)
                 assertExists(face, `Unknown map location: ${locationId}`)

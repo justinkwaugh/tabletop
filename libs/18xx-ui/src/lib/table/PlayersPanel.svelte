@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { PlayerCardFormat } from './tabSettings.js'
     import CertificateCount from '../stock/CertificateCount.svelte'
     import './playerTint.css'
     import { flip } from 'svelte/animate'
@@ -26,6 +27,7 @@
 
     let {
         session,
+        format,
         auctionLotDescription,
         numberedShareNames = {},
         numberedShareLocation,
@@ -37,6 +39,7 @@
         playerIds
     }: {
         session: EighteenXXSessionView
+        format: PlayerCardFormat
         auctionLotDescription?: (id: string) => string
         numberedShareNames?: NumberedShareNames
         numberedShareLocation?: (companyId: string, number: number) => string | undefined
@@ -48,10 +51,9 @@
         playerIds?: readonly string[]
     } = $props()
     const money = $derived(session.presentation.money)
-    const compact = $derived(session.preferences.values.compactPlayerCards)
-    function toggleCompact() {
-        session.preferences.set({ compactPlayerCards: !compact }, 'family')
-    }
+    const columns = $derived(format === 'columns')
+    const compact = $derived(format === 'compact')
+    const shortHoldings = $derived(columns || compact)
     const stockRoundActive = $derived(session.gameState.machineState === 'StockRound')
     const passOrderPositions = $derived(session.passing === 'pass-order')
     const biddingPowerShown = $derived(
@@ -164,7 +166,11 @@
                 .filter(
                     (company) =>
                         !mapFocusExcludedCompanyIds.includes(company.id) &&
-                        companyFocusLocations(session.stations.displayState, company.id).length > 0
+                        companyFocusLocations(
+                            session.stations.displayState,
+                            company.id,
+                            session.map.homes
+                        ).length > 0
                 )
                 .map((company) => company.id)
         )
@@ -209,10 +215,11 @@
     {#if text}<small class="private-holdings">{text}</small>{/if}
 {/snippet}
 
-<div class="players" aria-label="Players">
+<div class="players" class:two-column-cards={columns} aria-label="Players">
     {#each players as player (player.id)}
         <article
             class:compact
+            class:columns
             animate:flip={{
                 duration: session.restoredSilently || prefersReducedMotion.current ? 0 : 180
             }}
@@ -257,35 +264,6 @@
                         >Controlled by {player.controller}</span
                     >{/if}
                 <div class="header-controls">
-                    {#if player.playerId}<button
-                            class="compact-toggle"
-                            aria-label={`${compact ? 'Expand' : 'Compact'} ${player.name} card`}
-                            aria-pressed={compact}
-                            title={compact ? 'Expand card' : 'Compact card'}
-                            onclick={() => toggleCompact()}
-                        >
-                            <svg
-                                width="22"
-                                height="22"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="1.5"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                aria-hidden="true"
-                            >
-                                {#if compact}
-                                    <path
-                                        d="M4 3h16M4 21h16M12 10V6m-3 3 3-3 3 3M12 14v4m-3-3 3 3 3-3"
-                                    ></path>
-                                {:else}
-                                    <path
-                                        d="M4 9h16M4 15h16M12 2v4m-3-3 3 3 3-3M12 22v-4m-3 3 3-3 3 3"
-                                    ></path>
-                                {/if}
-                            </svg>
-                        </button>{/if}
                     {#if player.playerId && passOrderPositions}
                         {@const position = stockRoundActive
                             ? session.playerPriorityOrder.indexOf(player.playerId) + 1
@@ -311,13 +289,17 @@
                 <dl>
                     <dt>Cash</dt>
                     <dd>{money(player.cash)}</dd>
-                    {#if player.reserved}<dd
+                    {#if player.reserved && !columns}<dd
                             class="reserved"
                             title="The cash the player’s bids hold back"
                         >
                             {money(player.reserved)} reserved
                         </dd>{/if}
                 </dl>
+                {#if player.reserved && columns}<dl title="The cash the player’s bids hold back">
+                        <dt>Reserved</dt>
+                        <dd>{money(player.reserved)}</dd>
+                    </dl>{/if}
                 {#if player.liquidity !== undefined}<span class="stat-divider" aria-hidden="true"
                     ></span>
                     <dl
@@ -428,12 +410,12 @@
                     </table>
                 </section>
             {/if}
-            {#if !auctionActive || player.ownership.length}
-                <section>
-                    {#if !compact}<h4>Ownership</h4>{/if}
-                    {#if player.ownership.length && compact}
+            {#if columns || !auctionActive || player.ownership.length}
+                <section class="holdings">
+                    {#if !shortHoldings}<h4>Ownership</h4>{/if}
+                    {#if player.ownership.length && shortHoldings}
                         <div
-                            class="compact-ownership"
+                            class="short-ownership"
                             aria-label={`${player.name} company ownership`}
                         >
                             {#each player.ownership.toSorted((a, b) => Number(!!numberedShareNames[a.company.id]) - Number(!!numberedShareNames[b.company.id])) as entry (entry.company.id)}
@@ -461,10 +443,10 @@
                                                 appearance={session.mapView.stations[
                                                     entry.company.id
                                                 ]}
-                                                size={22}
+                                                size={columns ? 18 : 22}
                                             /></button
                                         >
-                                        <span class="compact-company-label">
+                                        <span class="short-company-label">
                                             <button
                                                 class="company-focus"
                                                 title={session.companyName(entry.company.id)}
@@ -583,7 +565,7 @@
                                 </tbody>
                             {/each}
                         </table>
-                    {:else}<p class="empty">None</p>{/if}
+                    {:else}<p class="empty">{shortHoldings ? 'No shares' : 'None'}</p>{/if}
                 </section>
             {/if}
             {#if player.privates.length}<section class="privates">
@@ -677,36 +659,14 @@
         gap: 6px;
         margin-left: auto;
     }
-    .compact-toggle {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 28px;
-        padding: 2px;
-        border: 0;
-        border-radius: 4px;
-        background: transparent;
-        color: var(--rail-muted, #b5a794);
-        cursor: pointer;
-    }
-    .compact-toggle:hover {
-        color: var(--rail-text, #695543);
-        background: var(--rail-hover, #6955400d);
-    }
-    .compact-toggle:focus-visible {
-        outline: 2px solid var(--rail-focus, #796047);
-        outline-offset: 2px;
-        color: var(--rail-text, #695543);
-    }
-    .compact-ownership {
+    .short-ownership {
         position: relative;
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 4px 16px;
         font-size: 12px;
     }
-    .compact-ownership::after {
+    .short-ownership::after {
         content: '';
         position: absolute;
         top: 2px;
@@ -732,12 +692,12 @@
     .compact-holding.president .holding-line {
         font-weight: 700;
     }
-    .compact-company-label {
+    .short-company-label {
         display: inline-flex;
         align-items: flex-start;
         gap: 1px;
     }
-    .compact-company-label > button,
+    .short-company-label > button,
     .compact-mark {
         text-box: trim-both cap alphabetic;
     }
@@ -759,13 +719,13 @@
         white-space: nowrap;
     }
     .compact section {
-        padding-block: 6px;
+        padding-block: 5px;
     }
 
     .players {
         display: grid;
-        gap: 10px;
-        padding: 0 2px 8px;
+        gap: 6px;
+        padding: 0 0 6px;
     }
     @container player-pane (min-width: 660px) and (aspect-ratio > 1/1) {
         .players {
@@ -774,6 +734,72 @@
             align-items: start;
             justify-content: start;
         }
+        .players.two-column-cards {
+            grid-auto-columns: 260px;
+        }
+    }
+    /* Facts down the left and holdings down the right; anything else runs the card's width below. */
+    .columns {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-auto-rows: max-content;
+    }
+    .columns > :global(*) {
+        grid-column: 1 / -1;
+    }
+    .columns > header {
+        grid-row: 1;
+    }
+    .columns > .stats {
+        grid-row: 2;
+        grid-column: 1;
+        display: grid;
+        align-content: start;
+        padding: 5px 10px 6px;
+        border-bottom: 0;
+    }
+    .columns > .holdings {
+        grid-row: 2;
+        grid-column: 2;
+        padding: 5px 10px 6px;
+        border-left: 1px solid var(--rail-border, #e3d9cd);
+    }
+    .columns > .holdings:has(> .empty) {
+        display: grid;
+        place-items: center;
+    }
+    .columns .stat-divider {
+        display: none;
+    }
+    .columns .stats > dl {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+    }
+    .columns dt,
+    .columns dd {
+        line-height: 20px;
+        font-size: 12px;
+    }
+    .columns .short-ownership {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+    .columns .short-ownership::after {
+        content: none;
+    }
+    .columns .holding-line {
+        min-height: 20px;
+        gap: 5px;
+    }
+    .columns > .privates,
+    .columns > .bidding-power,
+    .columns > .auction-lot {
+        border-top: 1px solid var(--rail-border, #e3d9cd);
+    }
+    .columns > .bidding-power {
+        border-bottom: 0;
     }
     article {
         min-width: 0;
@@ -792,7 +818,9 @@
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        padding: 9px 10px 9px;
+        min-height: 37px;
+        box-sizing: border-box;
+        padding: 4px 10px;
         border-bottom: 1px solid var(--rail-border, #e3d9cd);
     }
     header.has-description {
@@ -875,7 +903,7 @@
     .stats {
         display: flex;
         margin: 0;
-        padding: 6px 10px 8px;
+        padding: 4px 10px 5px;
         border-bottom: 1px solid var(--rail-border, #e3d9cd);
         background: var(--rail-surface-inset, #1b232d);
     }
@@ -909,10 +937,10 @@
         font-variant-numeric: tabular-nums;
     }
     section {
-        padding: 8px 10px;
+        padding: 5px 10px;
     }
     h4 {
-        margin: 0 0 4px;
+        margin: 0 0 2px;
         font-size: 10px;
         font-weight: 650;
         text-transform: uppercase;
@@ -930,7 +958,7 @@
     }
     th,
     td {
-        padding: 3px 0;
+        padding: 1px 0;
         vertical-align: middle;
     }
     .company-focus {

@@ -1,7 +1,6 @@
 <script lang="ts">
     import { chainSidewaysScroll } from '@tabletop/frontend-components'
     import { NationalCompanyKind, privatePowerUsed, isObsoleteTrain } from '@tabletop/18xx'
-    import type { Snippet } from 'svelte'
     import {
         companyMarketSpace,
         DefaultCompanyPricePresentation,
@@ -12,39 +11,31 @@
     import {
         cashOwnedBy,
         certificatesOwnedBy,
-        controllingOwner,
         getCompany,
-        presides,
         privateOwner,
         sameOwner,
         sharesOwned,
-        type Company,
-        type Owner
+        type Company
     } from '@tabletop/18xx'
     import type {
         CompanyShareStatus,
         EighteenXXSessionView
     } from '../session/eighteenXXSession.svelte.js'
-    import {
-        type CompanyOwnership,
-        companyOwnership,
-        holdsReceiverPresidentCertificate
-    } from '../finance/companyOwnership.js'
+    import { companyOwnership } from '../finance/companyOwnership.js'
     import TrainBadge from '../trains/TrainBadge.svelte'
     import CompanyToken from '../tokens/CompanyToken.svelte'
     import PrivateDescription from '../privates/PrivateDescription.svelte'
     import PrivatePowerButton from '../privates/PrivatePowerButton.svelte'
     import { companyLastRun } from './companyLastRun.js'
-    import type { CompanyMark, PlaceConnection } from '../session/titlePresentation.js'
-    import PresidentName from '../finance/PresidentName.svelte'
-    import CertificateBadge from '../finance/CertificateBadge.svelte'
-    import { multiShareMark } from '../finance/multiShareCertificates.js'
+    import type { PlaceConnection } from '../session/titlePresentation.js'
+    import CompanyTradeContent from '../stock/CompanyTradeContent.svelte'
     import CompanyTradePopover from '../stock/CompanyTradePopover.svelte'
     import './cardOpener.css'
-    import { controlMiddleY, pressesCardItself } from './cardPress.js'
+    import { controlMiddleY, pressesCardItself, showWhole } from './cardPress.js'
+    import CompanyMarks from './CompanyMarks.svelte'
+    import CompanyOwnershipTable from './CompanyOwnershipTable.svelte'
     import RemainingStationTokens from './RemainingStationTokens.svelte'
     import { sessionStationTokens } from './stationTokens.js'
-    import { shareSourceName } from '../stock/purchaseSources.js'
     import { marketValueMark } from '../stock/marketColors.js'
     import '../stock/marketZoneTint.css'
     let {
@@ -55,18 +46,19 @@
         pricePresentation = DefaultCompanyPricePresentation,
         layout = 'wide',
         unavailable = false,
-        purchaseSources,
-        canPurchase,
         trainColors,
-        offersTrades = true
+        offersTrades = true,
+        openTrades,
+        onOpenTrades
     }: {
         offersTrades?: boolean
+        /** The card whose trades are open, of those that hold their own rather than a popover. */
+        openTrades?: string
+        onOpenTrades?: (card: string | undefined) => void
         pricePresentation?: CompanyPricePresentation
         unavailable?: boolean
         /** `wide-fill` is the wide card stretched to its container's width. */
         layout?: 'wide' | 'wide-fill' | 'vertical'
-        canPurchase?: (entry: CompanyOwnership) => boolean
-        purchaseSources?: Snippet<[CompanyOwnership]>
         onPreviewMap?: (action: GameAction) => void
         onFocusConnection?: (connection: PlaceConnection) => void
         session: EighteenXXSessionView
@@ -87,16 +79,6 @@
     )
     const owner = $derived({ kind: 'company', companyId: company.id } as const)
     const cash = $derived(cashOwnedBy(gameState, owner))
-    function investorTint(entry: { owner: Owner }) {
-        const investor = entry.owner
-        const playerId =
-            investor.kind === 'player'
-                ? investor.playerId
-                : investor.kind === 'company' && !sameOwner(investor, owner)
-                  ? controllingOwner(gameState, investor.companyId)?.playerId
-                  : undefined
-        return playerId ? session.playerColorValue(playerId) : undefined
-    }
     const sellers = $derived(
         gameState.machineState === 'StockRound' && !gameState.stockRound.completed
             ? gameState.stockRound.sales
@@ -105,10 +87,6 @@
             : []
     )
     const ownership = $derived(companyOwnership(gameState, company.id, sellers))
-    const sharePoolsStart = $derived(
-        ownership.findIndex((entry) => entry.owner.kind === 'bank' || sameOwner(entry.owner, owner))
-    )
-    const numberedShares = $derived(ownership.some((row) => row.certificateNumbers.length))
     const marketSpace = $derived(
         companyMarketSpace(session.stockMarketChart, gameState.stockMarket, company.id)
     )
@@ -164,7 +142,10 @@
         return undefined
     })
     const shownTradeOpening = $derived(tradeLabel ? tradeOpening : undefined)
+    const cardId = $props.id()
+    const tradesInCard = $derived(!!tradeLabel && !!onOpenTrades && openTrades === cardId)
     let card = $state<HTMLElement>()
+    let tradeOpener = $state<HTMLElement>()
     // The popover closes itself on the press, before the click, so the press records whether it
     // was open for the click to close it rather than open it again.
     let pressedWhileOpen = false
@@ -172,6 +153,10 @@
         pressedWhileOpen = !!shownTradeOpening
     }
     function toggleTrades(pointerY: number) {
+        if (onOpenTrades) {
+            onOpenTrades(tradesInCard ? undefined : cardId)
+            return
+        }
         const closing = pressedWhileOpen
         pressedWhileOpen = false
         if (closing) {
@@ -182,6 +167,12 @@
         openings += 1
         tradeOpening = { number: openings, anchor: card.getBoundingClientRect(), pointerY }
     }
+    function closeTradesOnEscape(event: KeyboardEvent) {
+        if (event.key !== 'Escape') return
+        event.stopPropagation()
+        onOpenTrades?.(undefined)
+        tradeOpener?.focus({ preventScroll: true })
+    }
     function toggleTradesFromCard(event: MouseEvent) {
         if (!tradeLabel || !pressesCardItself(event)) {
             pressedWhileOpen = false
@@ -190,17 +181,6 @@
         toggleTrades(event.clientY)
     }
 </script>
-
-{#snippet multiShareBadge(entry: CompanyOwnership)}
-    {@const mark = multiShareMark(
-        session.presentation,
-        gameState,
-        company.id,
-        entry.owner,
-        entry.poolId
-    )}
-    {#if mark}<CertificateBadge label={mark.label} title={mark.title} />{/if}
-{/snippet}
 
 <!-- The Buy · Sell button is the keyboard path; a click anywhere else on the card is a shortcut. -->
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
@@ -213,7 +193,7 @@
     class:wide-fill={layout === 'wide-fill'}
     class:unavailable
     class:tradable={!!tradeLabel}
-    class:trading={!!shownTradeOpening}
+    class:trading={!!shownTradeOpening || tradesInCard}
     aria-label={`${session.companyName(company.id)} details`}
     onpointerdown={notePress}
     onclick={toggleTradesFromCard}
@@ -222,17 +202,16 @@
         <div class="identity">
             {#if vertical && compactMarks.length}
                 <span class="token-column"
-                    >{@render token()}<span class="compact-marks"
-                        >{@render markList(compactMarks)}</span
-                    ></span
+                    >{@render token()}<CompanyMarks
+                        marks={compactMarks}
+                        placement="under-token"
+                    /></span
                 >
             {:else}{@render token()}{/if}
             <div>
                 {#if !vertical && compactMarks.length}
                     <div class="name-line">
-                        {@render name()}<span class="compact-marks"
-                            >{@render markList(compactMarks)}</span
-                        >
+                        {@render name()}<CompanyMarks marks={compactMarks} placement="after-name" />
                     </div>
                 {:else}{@render name()}{/if}
                 <div class="train-roster" aria-label="Trains">
@@ -254,7 +233,7 @@
                                 ? 'Must buy a train when operating'
                                 : undefined}>No trains</span
                         >{/each}
-                    {@render markList(rosterMarks)}
+                    <CompanyMarks marks={rosterMarks} placement="among-trains" />
                 </div>
                 {#if company.closed}<p class="subtitle">Closed</p>{/if}
             </div>
@@ -305,6 +284,8 @@
                     {#if tradeLabel}<button
                             type="button"
                             class="card-opener"
+                            bind:this={tradeOpener}
+                            aria-expanded={onOpenTrades ? tradesInCard : undefined}
                             aria-label={`Trade ${session.companyName(company.id)} shares`}
                             onclick={(event) => toggleTrades(controlMiddleY(event.currentTarget))}
                             >{tradeLabel}</button
@@ -312,61 +293,13 @@
                 </span>
             </div>
             {#if ownership.length}
-                <table aria-label={`${session.companyName(company.id)} share ownership`}>
-                    <tbody>
-                        {#each ownership as entry, index (index)}
-                            {@const presidency =
-                                entry.poolId &&
-                                holdsReceiverPresidentCertificate(
-                                    gameState,
-                                    company.id,
-                                    entry.poolId
-                                )
-                                    ? `Holds the ${session.terms.presidentWord}’s certificate`
-                                    : presides(gameState, company.id, entry.owner)
-                                      ? session.terms.president
-                                      : undefined}
-                            <tr
-                                class:pool-divider={index > 0 && index === sharePoolsStart}
-                                class:president={!!presidency}
-                                class:sold={sellers.some((seller) =>
-                                    sameOwner(seller, entry.owner)
-                                )}
-                                class:investor-owner={entry.owner.kind === 'player' ||
-                                    (entry.owner.kind === 'company' &&
-                                        !sameOwner(entry.owner, owner))}
-                                class:player-tinted-row={!!investorTint(entry)}
-                                style:--player-color={investorTint(entry)}
-                            >
-                                {#if purchaseSources && canPurchase?.(entry)}
-                                    <td class="purchase-cell" colspan={numberedShares ? 3 : 2}
-                                        >{@render purchaseSources(entry)}</td
-                                    >
-                                {:else}
-                                    <th scope="row" title={presidency}
-                                        ><PresidentName
-                                            name={shareSourceName(
-                                                { ...entry, companyId: company.id },
-                                                session
-                                            )}
-                                            president={!!presidency}
-                                            label={session.presidentMark(company.id)}
-                                            title={session.terms.president}
-                                        />{@render multiShareBadge(entry)}</th
-                                    >
-                                    {#if numberedShares}<td
-                                            class="certificate-numbers"
-                                            title="Certificate numbers"
-                                            >{#if entry.certificateNumbers.length}#{entry.certificateNumbers.join(
-                                                    ', '
-                                                )}{/if}</td
-                                        >{/if}
-                                    <td title="Shares">{entry.shares || '—'}</td>
-                                {/if}
-                            </tr>
-                        {/each}
-                    </tbody>
-                </table>
+                <CompanyOwnershipTable
+                    {session}
+                    companyId={company.id}
+                    {ownership}
+                    {sellers}
+                    {vertical}
+                />
             {:else}<p class="empty">
                     {company.kind === NationalCompanyKind
                         ? 'Owned by the state; no shares.'
@@ -397,6 +330,18 @@
             </section>
         {/if}
     </div>
+    {#if trades && tradesInCard}<div
+            class="card-trades"
+            data-card-controls
+            role="group"
+            tabindex="-1"
+            aria-label={`Trade ${session.companyName(company.id)} shares`}
+            {@attach showWhole}
+            {@attach (controls) => controls.focus({ preventScroll: true })}
+            onkeydown={closeTradesOnEscape}
+        >
+            <CompanyTradeContent {session} {trades} onTrade={() => onOpenTrades?.(undefined)} />
+        </div>{/if}
 </article>
 {#if trades && shownTradeOpening}
     <!-- One popover per opening: one hidden by Escape stays hidden until its close is reported. -->
@@ -436,19 +381,6 @@
     </h2>
 {/snippet}
 
-{#snippet markList(list: readonly CompanyMark[])}
-    {#each list as mark (mark.label)}{#if mark.imageUrl}<img
-                class="company-mark-image"
-                src={mark.imageUrl}
-                alt={mark.description}
-                title={mark.description}
-            />{:else}<span
-                class="company-mark"
-                title={mark.description}
-                aria-label={mark.description}>{mark.label}</span
-            >{/if}{/each}
-{/snippet}
-
 {#snippet prices()}
     <div class="prices">
         {@render cashValue()}
@@ -469,7 +401,7 @@
             <div>
                 <span>Last run</span>
                 {#if company.lastRunRevenue === undefined}<strong>—</strong>
-                {:else if lastRun && onPreviewMap}
+                {:else if lastRun && onPreviewMap && session.previewsHistoryMap(lastRun.run)}
                     <button
                         class="last-run"
                         class:withheld={lastRun.withheld}
@@ -734,23 +666,6 @@
         height: 12px;
         border-left: 1px solid var(--rail-border, #e3d9cd);
     }
-    .vertical tr > th,
-    .vertical tr > td {
-        padding-top: 0;
-        padding-bottom: 0;
-        line-height: 17px;
-    }
-    .vertical tr.investor-owner:has(+ .pool-divider) > th,
-    .vertical tr.investor-owner:has(+ .pool-divider) > td {
-        border-bottom: 6px solid transparent;
-    }
-    td.purchase-cell {
-        padding: 0;
-    }
-    .vertical tr.pool-divider > th,
-    .vertical tr.pool-divider > td {
-        padding-top: 6px;
-    }
     .company-detail {
         width: fit-content;
         max-width: 100%;
@@ -783,11 +698,6 @@
         line-height: 1.2;
         white-space: nowrap;
     }
-    .company-mark-image {
-        width: 24px;
-        height: 24px;
-        cursor: help;
-    }
     /* The marks follow the name's last word, also when the name wraps. */
     .name-line {
         font-size: 15px;
@@ -796,49 +706,12 @@
     .name-line h2 {
         display: inline;
     }
-    .name-line .compact-marks {
-        margin-left: 6px;
-        vertical-align: middle;
-    }
-    .compact-marks {
-        display: inline-flex;
-        flex-shrink: 0;
-        align-items: center;
-        gap: 2px;
-    }
-    .compact-marks .company-mark-image {
-        width: 13px;
-        height: 13px;
-    }
-    /* On the narrow card the marks sit under the company's token, no wider than it. */
     .token-column {
         display: flex;
         flex-direction: column;
         flex-shrink: 0;
         align-items: center;
         gap: 4px;
-    }
-    .token-column .compact-marks {
-        flex-wrap: wrap;
-        justify-content: center;
-        max-width: 34px;
-    }
-    .token-column .company-mark-image {
-        width: 16px;
-        height: 16px;
-    }
-    .company-mark {
-        padding: 0 5px;
-        border: 1px solid var(--rail-border, #c7b8a6);
-        border-radius: 3px;
-        background: #111418;
-        color: #e8edf2;
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 0.05em;
-        line-height: 15px;
-        text-transform: uppercase;
-        cursor: help;
     }
     .origin {
         display: flex;
@@ -1027,6 +900,42 @@
         align-items: baseline;
         gap: 8px;
     }
+    .card-trades {
+        padding: 8px 10px;
+        border-top: 1px solid var(--rail-border, #e3d9cd);
+        cursor: default;
+    }
+    /* Buying and selling side by side, where their prices fit on one line. */
+    .card-trades :global(.trade-content) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+    }
+    .card-trades :global(.trade-line) {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        max-width: 100%;
+        margin: 0;
+    }
+    .card-trades :global(.chips) {
+        gap: 3px;
+        max-width: none;
+    }
+    /* Five to a line in the wide card. */
+    .card-trades :global(.chip) {
+        min-width: 44px;
+        padding: 2px 3px;
+    }
+    .card-trades:focus {
+        outline: none;
+    }
+    .card-trades :global(.line-label) {
+        padding-top: 0;
+    }
+    .vertical .card-trades {
+        padding: 8px;
+    }
     .company-detail.tradable {
         cursor: pointer;
     }
@@ -1036,63 +945,6 @@
     }
     .ownership-heading h3 {
         margin-bottom: 0;
-    }
-    tr.sold {
-        color: var(--rail-negative, #b33a32);
-    }
-    tr.player-tinted-row > th,
-    tr.player-tinted-row > td {
-        background: color-mix(
-            in srgb,
-            var(--player-color) var(--player-tint, 15%),
-            var(--rail-surface, #222c37)
-        );
-    }
-    .president > th,
-    .president > td {
-        font-weight: 700;
-    }
-    .pool-divider > th,
-    .pool-divider > td {
-        border-top: 1px solid var(--rail-border, #e3d9cd);
-        padding-top: 6px;
-    }
-    tr:has(+ .pool-divider) > th,
-    tr:has(+ .pool-divider) > td {
-        border-bottom: 6px solid transparent;
-        background-clip: padding-box;
-    }
-    table {
-        width: calc(100% + 20px);
-        margin-inline: -10px;
-        border-collapse: separate;
-        border-spacing: 0;
-        font-size: 12px;
-    }
-    th,
-    td {
-        padding: 2px 0;
-        text-align: right;
-        font-variant-numeric: tabular-nums;
-    }
-    tr > :first-child {
-        padding-left: 10px;
-    }
-    tr > :last-child {
-        padding-right: 10px;
-    }
-    th:first-child {
-        text-align: left;
-    }
-    th {
-        font-weight: 500;
-    }
-    td {
-        padding-left: 12px;
-    }
-    /* Dimmed from the row's own colour so sold and tinted rows keep their tone. */
-    td.certificate-numbers {
-        color: color-mix(in srgb, currentColor 65%, transparent);
     }
     .empty {
         margin: 0;

@@ -5,7 +5,8 @@ export type TileDrawnPath = {
     id: string
     start: Point
     end: Point
-    controls: readonly [Point, Point]
+    controls: CurveControls
+    joined?: readonly [TileDrawnPath, TileDrawnPath]
     arc?: { center: Point; radius: number; sweep: number }
     d: string
     spike?: TrackSpike
@@ -15,6 +16,8 @@ export type TileDrawnPath = {
     hidden?: true
     gauge?: TrackGauge
 }
+export type CurveControls = readonly [Point, Point]
+export type TileJoinedCurve = { first: CurveControls; middle: Point; second: CurveControls }
 export type TrackSpike = { base: Point; tip: Point }
 
 export function spikePoints({ base, tip }: TrackSpike, width: number): string {
@@ -40,18 +43,40 @@ export function createStraightTilePath(id: string, start: Point, end: Point): Ti
     }
 }
 
+function curveCommand([leave, reach]: CurveControls, end: Point): string {
+    return `C ${leave.x} ${leave.y} ${reach.x} ${reach.y} ${end.x} ${end.y}`
+}
+
 export function createCubicTilePath(
     id: string,
     start: Point,
     end: Point,
-    controls: readonly [Point, Point]
+    controls: CurveControls
 ): TileDrawnPath {
     return {
         id,
         start,
         end,
         controls,
-        d: `M ${start.x} ${start.y} C ${controls[0].x} ${controls[0].y} ${controls[1].x} ${controls[1].y} ${end.x} ${end.y}`
+        d: `M ${start.x} ${start.y} ${curveCommand(controls, end)}`
+    }
+}
+
+export function createJoinedTilePath(
+    id: string,
+    start: Point,
+    end: Point,
+    { first, middle, second }: TileJoinedCurve
+): TileDrawnPath {
+    const toMiddle = createCubicTilePath(id, start, middle, first)
+    const fromMiddle = createCubicTilePath(id, middle, end, second)
+    return {
+        id,
+        start,
+        end,
+        controls: [first[0], second[1]],
+        joined: [toMiddle, fromMiddle],
+        d: `${toMiddle.d} ${curveCommand(second, end)}`
     }
 }
 
@@ -92,6 +117,10 @@ export function createArcTilePath(
 }
 
 export function tilePathPoint(path: TileDrawnPath, t: number): Point {
+    if (path.joined) {
+        const [first, second] = path.joined
+        return t < 0.5 ? tilePathPoint(first, t * 2) : tilePathPoint(second, t * 2 - 1)
+    }
     if (path.arc) {
         const { center, radius, sweep } = path.arc
         const angle = Math.atan2(path.start.y - center.y, path.start.x - center.x) + sweep * t

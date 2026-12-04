@@ -15,6 +15,11 @@ export interface StockRoundRules {
     poolDrop?(state: StockState, companyId: string): number
     /** What else happens as the round ends, such as 1880's interest on players' debts (§X). */
     afterRound?(state: StockState): void
+    /**
+     * Whether another stock round follows at once as this one ends, rather than operating, as
+     * 1880 Romania's when no company has started and none could operate (owner decision).
+     */
+    repeats?(state: StockState): boolean
 }
 
 export function playerOrderAfterLastTurn(state: StockState): string[] {

@@ -29,7 +29,7 @@ export function tileFacesStop(
     )
     const construction = new TrackConstruction(state, rules)
     return edges.some((edge) => {
-        const neighbor = rules.map.neighbor(request.locationId, edge)
+        const neighbor = map.neighbor(request.locationId, edge)
         if (!neighbor || excluded(neighbor.id)) return false
         const tile = map.tile(neighbor.id)
         const face = rotateTileFace(tile.face, tile.rotation)

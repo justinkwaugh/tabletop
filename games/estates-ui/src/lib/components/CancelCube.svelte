@@ -1,6 +1,7 @@
 <script lang="ts">
     import { T, type Props } from '@threlte/core'
-    import { Text, RoundedBoxGeometry } from '@threlte/extras'
+    import { RoundedBoxGeometry } from '@threlte/extras'
+    import BoardText from './BoardText.svelte'
     import { Group, MeshBasicMaterial } from 'three'
 
     let {
@@ -29,28 +30,20 @@
             clearcoatRoughness={0.33}
         />
     </T.Mesh>
-    <Text
+    <BoardText
         color="#CCCCCC"
         position.z={0.15}
-        depthOffset={-1}
         fontSize={1}
-        fontWeight="bold"
-        anchorX="50%"
-        anchorY="50%"
         text="X"
         characters="123456HELO"
         {material}
     />
 
-    <Text
+    <BoardText
         color="#CCCCCC"
         rotation.y={Math.PI}
         position.z={-0.15}
-        depthOffset={-1}
         fontSize={1}
-        fontWeight="bold"
-        anchorX="50%"
-        anchorY="50%"
         text="X"
         characters="123456HELO"
         {material}

@@ -177,15 +177,20 @@ export class TrainDepot {
         assert(train?.id === trainId, 'This depot train is no longer available')
         this.store(inventory, { ...train, definitionId, status: 'owned', owner: { ...owner } })
     }
-    /** Returns a finite supply's train to the depot, as the certificate it was sold from. */
-    restock(inventory: TrainInventory, trainId: string): void {
+    /**
+     * Returns a train to the depot: a finite supply's as the certificate it was sold from; an
+     * unlimited supply's leaves play, as a leased 8E-train in 1880 Romania (§XI.3), the supply
+     * as endless as before.
+     */
+    returnToDepot(inventory: TrainInventory, trainId: string): void {
         const train = inventory.trains.find((entry) => entry.id === trainId)
         assertExists(train, 'Only a train in play returns to the depot')
         const entry = this.supplyEntry(train.definitionId, this.supplyId(inventory))
-        assert(
-            entry && entry.count !== 'unlimited',
-            'Only a train of a finite supply returns to the depot'
-        )
+        assertExists(entry, 'Only a train of the depot’s supply returns to it')
+        if (entry.count === 'unlimited') {
+            inventory.trains = inventory.trains.filter((other) => other.id !== trainId)
+            return
+        }
         this.store(inventory, { id: train.id, definitionId: entry.definitionId, status: 'depot' })
     }
     export(inventory: TrainInventory, definitionId: string): Train {

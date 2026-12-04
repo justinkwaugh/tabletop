@@ -135,9 +135,17 @@ export function lastActionCredit(
     action: GameAction,
     description: HistoryDescription
 ): LastActionCredit | undefined {
+    return actionCredit(action, description, operatingTurnCompany(actions, action))
+}
+
+/** Whom an action is credited to, given the company whose operating turn it was taken in. */
+export function actionCredit(
+    action: GameAction,
+    description: HistoryDescription,
+    turnCompanyId: string | undefined
+): LastActionCredit | undefined {
     const companyId = companyActedFor(action)
-    if (companyId && companyId === operatingTurnCompany(actions, action))
-        return { kind: 'company', companyId }
+    if (companyId && companyId === turnCompanyId) return { kind: 'company', companyId }
     const decidedByPlayer = action.source === ActionSource.User || isAutomaticStockDecision(action)
     return action.playerId && decidedByPlayer && !description.omitActor
         ? { kind: 'player', playerId: action.playerId }

@@ -2,26 +2,42 @@ import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
 
 import { Hydratable } from '@tabletop/common'
-import { MasterType } from '../definition/masterType.js'
+import { Discipline } from '../definition/discipline.js'
 
 export type MasterAndStudents = Type.Static<typeof MasterAndStudents>
 export const MasterAndStudents = Type.Object({
-    masterType: Type.Enum(MasterType),
+    masterType: Type.Enum(Discipline),
     playerId: Type.String(),
     student: Type.Boolean()
 })
 
 export type Village = Type.Static<typeof Village>
 export const Village = Type.Object({
-    spaces: Type.Record(Type.Enum(MasterType), Type.Optional(MasterAndStudents)),
+    spaces: Type.Record(Type.Enum(Discipline), Type.Optional(MasterAndStudents)),
     neighbors: Type.Array(Type.Number()),
     stone: Type.Boolean()
 })
 
+export function createVillage(neighbors: number[], stone: boolean): Village {
+    return {
+        spaces: {
+            [Discipline.Book]: undefined,
+            [Discipline.Mask]: undefined,
+            [Discipline.Claw]: undefined,
+            [Discipline.Eye]: undefined,
+            [Discipline.Mushroom]: undefined,
+            [Discipline.Candle]: undefined,
+            [Discipline.Moon]: undefined
+        },
+        neighbors,
+        stone
+    }
+}
+
 export const VillageValidator = Compile(Village)
 
 export class HydratedVillage extends Hydratable<typeof Village> implements Village {
-    declare spaces: Record<MasterType, MasterAndStudents | undefined>
+    declare spaces: Record<Discipline, MasterAndStudents | undefined>
     declare neighbors: number[]
     declare stone: boolean
 
@@ -33,22 +49,22 @@ export class HydratedVillage extends Hydratable<typeof Village> implements Villa
         return this.stone
     }
 
-    hasMaster(masterType: MasterType) {
+    hasMaster(masterType: Discipline) {
         return this.spaces[masterType] !== undefined
     }
 
-    hasStudent(masterType: MasterType) {
+    hasStudent(masterType: Discipline) {
         return this.spaces[masterType]?.student === true
     }
 
-    addMaster(masterType: MasterType, playerId: string) {
+    addMaster(masterType: Discipline, playerId: string) {
         if (this.spaces[masterType] !== undefined) {
             throw Error(`Village already has a ${masterType}`)
         }
         this.spaces[masterType] = { masterType, playerId, student: false }
     }
 
-    getMasterAndStudents(masterType: MasterType): MasterAndStudents {
+    getMasterAndStudents(masterType: Discipline): MasterAndStudents {
         const space = this.spaces[masterType]
         if (space === undefined) {
             throw Error(`Village does not have a ${masterType}`)
@@ -56,7 +72,7 @@ export class HydratedVillage extends Hydratable<typeof Village> implements Villa
         return space
     }
 
-    addStudent(masterType: MasterType, playerId: string) {
+    addStudent(masterType: Discipline, playerId: string) {
         if (!this.hasMaster(masterType)) {
             throw Error(`Village does not have a ${masterType}`)
         }
@@ -72,7 +88,11 @@ export class HydratedVillage extends Hydratable<typeof Village> implements Villa
         this.spaces[masterType]!.student = true
     }
 
-    isMasterOwnedByPlayer(masterType: MasterType, playerId: string) {
+    removeScholars(masterType: Discipline) {
+        this.spaces[masterType] = undefined
+    }
+
+    isMasterOwnedByPlayer(masterType: Discipline, playerId: string) {
         return this.spaces[masterType]?.playerId === playerId
     }
 

@@ -22,10 +22,13 @@ import {
     createArcTilePath,
     createCubicTilePath,
     createEdgeTilePath,
+    createJoinedTilePath,
     createStraightTilePath,
     tilePathPoint,
     trackCrossings,
+    type CurveControls,
     type TileDrawnPath,
+    type TileJoinedCurve,
     type TrackCrossing,
     type TrackSpike
 } from './tileTrackGeometry.js'
@@ -47,7 +50,7 @@ export type TileLayout = {
     annotationExclusions?: readonly Point[]
     nodePositions?: Readonly<Record<string, Point>>
     townTrackPositions?: Readonly<Record<string, number>>
-    pathControls?: Readonly<Record<string, readonly [Point, Point]>>
+    pathControls?: Readonly<Record<string, CurveControls | TileJoinedCurve>>
     revenuePositions?: Readonly<Record<string, Point>>
     revenuePositionsByRotation?: Partial<Record<TileRotation, Readonly<Record<string, Point>>>>
     revenuePositionsByOrientation?: Partial<Record<HexOrientation, Readonly<Record<string, Point>>>>
@@ -346,8 +349,19 @@ export function createTileDrawing(
         }
     }
 
+    const orientControls = ([leave, reach]: CurveControls): CurveControls => [
+        orientPoint(leave, angle),
+        orientPoint(reach, angle)
+    ]
+
     function plainPath(path: TilePath, start: Point, end: Point): TileDrawnPath {
         const hint = layout.pathControls?.[path.id]
+        if (hint && 'middle' in hint)
+            return createJoinedTilePath(path.id, start, end, {
+                first: orientControls(hint.first),
+                middle: orientPoint(hint.middle, angle),
+                second: orientControls(hint.second)
+            })
         if (!hint && laned(path)) {
             const reach = Math.hypot(end.x - start.x, end.y - start.y) * 0.45
             return createCubicTilePath(path.id, start, end, [
@@ -358,8 +372,8 @@ export function createTileDrawing(
         if (!hint && path.endpoints.every((endpoint) => endpoint.kind === 'edge'))
             return createEdgeTilePath(path.id, start, end)
         const handleLength = Math.hypot(end.x - start.x, end.y - start.y) * 0.45
-        const controls: readonly [Point, Point] = hint
-            ? [orientPoint(hint[0], angle), orientPoint(hint[1], angle)]
+        const controls: CurveControls = hint
+            ? orientControls(hint)
             : [
                   path.endpoints[0].kind === 'edge' ? inwardControl(start, handleLength) : start,
                   path.endpoints[1].kind === 'edge' ? inwardControl(end, handleLength) : end

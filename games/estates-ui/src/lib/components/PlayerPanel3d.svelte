@@ -1,6 +1,7 @@
 <script lang="ts">
     import { T, type Props } from '@threlte/core'
-    import { Text, HTML } from '@threlte/extras'
+    import { HTML } from '@threlte/extras'
+    import BoardText from './BoardText.svelte'
     import { Group, MeshBasicMaterial } from 'three'
     import type { EstatesGameSession } from '$lib/model/EstatesGameSession.svelte'
 
@@ -54,15 +55,11 @@
 
 <T.Group bind:ref {...others}>
     {#each players as player, i (player.playerId)}
-        <Text
+        <BoardText
             position.x={i * (players.length === 5 ? 5.5 : 6)}
             color="#f9d057"
             position.y={-2}
-            depthOffset={-1}
             fontSize={0.8}
-            fontWeight="bold"
-            anchorX="50%"
-            anchorY="50%"
             text={getBidStringForPlayer(player.playerId)}
             characters="1234567890$?"
             {material}

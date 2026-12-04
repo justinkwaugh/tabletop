@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { MachineState } from '@tabletop/estates'
-import { createGame, inspectScene } from './helpers'
+import { collectPageErrors, createGame, inspectScene } from './helpers'
 
 async function selectActivePlayer(page: Page) {
     const playerId = await page.evaluate(() => window.estatesSession.gameState.activePlayerIds[0])
@@ -38,8 +38,7 @@ test('protected money and roofs survive perspective changes, auctions and draws'
     page
 }) => {
     test.setTimeout(120_000)
-    const errors: string[] = []
-    page.on('pageerror', (error) => errors.push(error.message))
+    const errors = collectPageErrors(page)
     await inspectScene(page)
     await createGame(page, 'Protected Estates', true)
     await expect(page.getByRole('button', { name: 'start exploring', exact: true })).toBeDisabled()
@@ -149,8 +148,7 @@ test('protected money and roofs survive perspective changes, auctions and draws'
 })
 
 test('a protected bidder with no money must pass manually', async ({ page }) => {
-    const errors: string[] = []
-    page.on('pageerror', (error) => errors.push(error.message))
+    const errors = collectPageErrors(page)
     await inspectScene(page)
     await createGame(page, 'Penniless bidder', true)
     await page.evaluate(async () => {
@@ -198,8 +196,7 @@ test('a protected bidder with no money must pass manually', async ({ page }) => 
 })
 
 test('public-money games can explore their projected roof bag', async ({ page }) => {
-    const errors: string[] = []
-    page.on('pageerror', (error) => errors.push(error.message))
+    const errors = collectPageErrors(page)
     await inspectScene(page)
     await createGame(page, 'Public money exploration')
     await enableProtectedMode(page)

@@ -28,18 +28,16 @@
     let {
         children,
         wrap,
-        onToggleWrap,
         wide,
-        onToggleWide,
-        unstartedSwitch
+        unstartedSwitch,
+        label = unstartedSwitch?.enabled ? 'Companies' : 'Started companies'
     }: {
         children: Snippet
         wrap: boolean
-        onToggleWrap: () => void
         wide: boolean
-        onToggleWide: () => void
         /** Whether companies no one has started are shown too, where there are any to show. */
         unstartedSwitch?: { enabled: boolean; toggle: () => void }
+        label?: string
     } = $props()
 
     function scrollRowOnWheel(row: HTMLElement) {
@@ -61,8 +59,9 @@
 </script>
 
 <div class="company-card-layout">
-    <div class="company-card-tools">
-        {#if unstartedSwitch}<ViewSwitch
+    {#if unstartedSwitch}
+        <div class="company-card-tools">
+            <ViewSwitch
                 small
                 enabled={unstartedSwitch.enabled}
                 onToggle={unstartedSwitch.toggle}
@@ -70,31 +69,14 @@
                 title={unstartedSwitch.enabled
                     ? 'Companies not yet started are shown, greyed. Click to hide them.'
                     : 'Only started companies are shown. Click to show the rest, greyed.'}
-            />{/if}
-        <ViewSwitch
-            small
-            enabled={wide}
-            onToggle={onToggleWide}
-            label="Wide"
-            title={wide
-                ? 'Cards show their details side by side. Click for narrow cards.'
-                : 'Cards are narrow. Click to show their details side by side.'}
-        />
-        <ViewSwitch
-            small
-            enabled={wrap}
-            onToggle={onToggleWrap}
-            label="Wrap"
-            title={wrap
-                ? 'Cards wrap onto new rows. Click to keep them in one row.'
-                : 'Cards stay in one row. Click to wrap them onto new rows.'}
-        />
-    </div>
+            />
+        </div>
+    {/if}
     <div
         class="company-cards"
         class:wrap
         class:wide
-        aria-label={unstartedSwitch?.enabled ? 'Companies' : 'Started companies'}
+        aria-label={label}
         {@attach scrollRowOnWheel}
         {@attach chainSidewaysScroll}
     >
@@ -104,19 +86,21 @@
 
 <style>
     .company-card-layout {
-        display: grid;
-        grid-template-rows: auto minmax(0, 1fr);
+        display: flex;
+        flex-direction: column;
         height: 100%;
         min-height: 0;
     }
     .company-card-tools {
         display: flex;
+        flex: none;
         justify-content: flex-end;
         gap: 12px;
         padding: 6px 10px 0;
     }
     .company-cards {
         display: flex;
+        flex: 1;
         align-items: flex-start;
         align-content: flex-start;
         gap: 10px;

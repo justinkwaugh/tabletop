@@ -96,6 +96,11 @@ export interface SelectionAuctionRules {
      * after P1 (§V); none for lots that discount or close instead.
      */
     allPassIncome?(state: SelectionAuctionState, lotId: string): CashPayment[] | undefined
+    /**
+     * When every player passes on the lot, it goes free to a player drawn at random, as 1880
+     * Romania's first private (§V.1); the lots it answers no to follow the other all-pass rules.
+     */
+    allPassDraw?(state: SelectionAuctionState, lotId: string): boolean
     /** The seat order once every lot is sold, its first player with priority (1880 §V). */
     firstStockOrder?(state: SelectionAuctionState): readonly string[]
 }
@@ -104,7 +109,9 @@ export const SelectionAuctionResolution = Type.Union([
         {
             kind: Type.Literal('award'),
             award: AuctionAward,
-            removedLotIds: Type.Optional(Type.Array(Type.String(), { minItems: 1 }))
+            removedLotIds: Type.Optional(Type.Array(Type.String(), { minItems: 1 })),
+            /** The lot went free to a player drawn at random after every player passed. */
+            drawn: Type.Optional(Type.Literal(true))
         },
         { additionalProperties: false }
     ),
@@ -133,6 +140,12 @@ export const SelectionAuctionResolution = Type.Union([
     Type.Object({ kind: Type.Literal('complete') }, { additionalProperties: false })
 ])
 export type SelectionAuctionResolution = Type.Static<typeof SelectionAuctionResolution>
+/**
+ * What the auction awaits: a recorded resolution, or the lot every player passed on, to be drawn
+ * for as it resolves and recorded as the award it becomes.
+ */
+export type PendingSelectionResolution =
+    SelectionAuctionResolution | { kind: 'draw'; lotId: string }
 
 export class SelectionAuctionModel {
     constructor(
@@ -246,7 +259,7 @@ export class SelectionAuctionModel {
         this.auction.passedPlayerIds.push(playerId)
         this.auction.nominatorId = this.nextNominator(playerId)
     }
-    resolution(): SelectionAuctionResolution | undefined {
+    resolution(): PendingSelectionResolution | undefined {
         if (this.auction.completed) return undefined
         const bidding = this.auction.bidding
         if (bidding) {
@@ -259,6 +272,7 @@ export class SelectionAuctionModel {
         if (!this.auction.remainingLotIds.length) return { kind: 'complete' }
         if (this.auction.passedPlayerIds.length === this.state.players.length) {
             const [lotId] = this.rules.nominationLotIds(this.state)
+            if (lotId && this.rules.allPassDraw?.(this.state, lotId)) return { kind: 'draw', lotId }
             const payments = lotId ? this.rules.allPassIncome?.(this.state, lotId) : undefined
             if (lotId && payments)
                 return {
@@ -284,9 +298,23 @@ export class SelectionAuctionModel {
             return { kind: 'discount', lotId, discount, nominatorId }
         return { kind: 'award', award: { lotId, playerId: nominatorId, price: 0 } }
     }
-    resolve(): SelectionAuctionResolution {
-        const resolution = this.resolution()
-        assertExists(resolution, 'No auction consequence is pending')
+    /** The pending consequence as it is recorded: a drawn lot becomes its award. */
+    private recorded(
+        pending: PendingSelectionResolution,
+        draw: ((count: number) => number) | undefined
+    ): SelectionAuctionResolution {
+        if (pending.kind !== 'draw') return pending
+        assertExists(draw, 'A drawn lot needs a random draw')
+        const players = this.state.turnManager.turnOrder
+        const playerId = players[draw(players.length)]
+        assertExists(playerId, 'A lot is drawn for among the players')
+        return { kind: 'award', award: { lotId: pending.lotId, playerId, price: 0 }, drawn: true }
+    }
+    /** Settles the pending consequence; `draw` picks an index among the players for a draw. */
+    resolve(draw?: (count: number) => number): SelectionAuctionResolution {
+        const pending = this.resolution()
+        assertExists(pending, 'No auction consequence is pending')
+        const resolution = this.recorded(pending, draw)
         switch (resolution.kind) {
             case 'award': {
                 const { award } = resolution
@@ -294,7 +322,8 @@ export class SelectionAuctionModel {
                 const nominatorId =
                     (this.rules.nominationFollowsOpener ? bidding?.openerId : undefined) ??
                     bidding?.nominatorId ??
-                    award.playerId
+                    // A drawn lot was started by the first to pass on it.
+                    (resolution.drawn ? this.auction.passedPlayerIds[0] : award.playerId)
                 const removed = resolution.removedLotIds ?? []
                 this.rules.award(this.state, award)
                 this.auction.awards.push(award)
@@ -417,4 +446,14 @@ export function validateSelectionAuction(state: {
         !auction.bidding || auction.remainingLotIds.includes(auction.bidding.lotId),
         'The lot being auctioned must remain'
     )
+}
+
+/**
+ * Once every lot is sold, the player with least money sits first and takes priority, the rest
+ * following by cash, ties in their old order, as 1880's (§V) and 1880 Romania's (§V.1).
+ */
+export function seatsByCash(state: SelectionAuctionState): readonly string[] {
+    const order = state.turnManager.turnOrder
+    const cash = (playerId: string) => finiteCashOwnedBy(state, { kind: 'player', playerId })
+    return [...order].sort((a, b) => cash(a) - cash(b) || order.indexOf(a) - order.indexOf(b))
 }

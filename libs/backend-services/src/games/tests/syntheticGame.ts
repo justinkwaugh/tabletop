@@ -157,6 +157,24 @@ class NoteAction extends HydratableAction<typeof Note> {
     }
 }
 
+/** A note that tells the machine to step for its Player whenever their turn arrives. */
+export const AUTO_STEP = 'auto step'
+
+const StopAutoStep = Type.Object({
+    ...PlayerAction.properties,
+    type: Type.Literal('stopAutoStep')
+})
+const StopAutoStepValidator = Compile(StopAutoStep)
+class StopAutoStepAction extends HydratableAction<typeof StopAutoStep> {
+    declare playerId: string
+    constructor(action: Type.Static<typeof StopAutoStep>) {
+        super(action, StopAutoStepValidator)
+    }
+    apply(state: SyntheticState) {
+        state.notes = { ...state.notes, [this.playerId]: 'stopped' }
+    }
+}
+
 export const Tally = Type.Object({
     ...PlayerAction.properties,
     type: Type.Literal('tally'),
@@ -220,14 +238,26 @@ export const SyntheticRuntime = {
             if (BidValidator.Check(action)) return new BidAction(action)
             if (NoteValidator.Check(action)) return new NoteAction(action)
             if (TallyValidator.Check(action)) return new TallyAction(action)
+            if (StopAutoStepValidator.Check(action)) return new StopAutoStepAction(action)
             throw Error('Unknown synthetic Action')
         }
     },
     playerColors: [Color.Red, Color.Blue, Color.Green],
     apiActions: { step: Step, draw: Draw, bid: PlaceBid, note: Note, tally: Tally },
+    stopUndoneDeclaration(instructed: GameAction, context: MachineContext<SyntheticState>) {
+        context.addSystemAction(StopAutoStep, { playerId: instructed.playerId })
+    },
     stateHandlers: {
         playing: {
-            enter() {},
+            enter(context: MachineContext<SyntheticState>) {
+                const state = context.gameState
+                const playerId = state.activePlayerIds[0]
+                if (playerId && state.notes?.[playerId] === AUTO_STEP)
+                    context.addSystemAction(Step, {
+                        playerId,
+                        instructedBy: `${AUTO_STEP}@${state.actionCount}`
+                    })
+            },
             validActionsForPlayer() {
                 return ['step', 'draw', 'bid', 'note', 'tally']
             },
@@ -240,7 +270,8 @@ export const SyntheticRuntime = {
                     (NoteValidator.Check(action) &&
                         action.text !== 'invalid' &&
                         (action.text !== 'needs board' || context.gameState.board.length > 0)) ||
-                    TallyValidator.Check(action)
+                    TallyValidator.Check(action) ||
+                    StopAutoStepValidator.Check(action)
                 )
             },
             onAction(action: GameAction, context: MachineContext<SyntheticState>) {
@@ -259,6 +290,7 @@ export const SyntheticRuntime = {
             step: Step,
             draw: Draw,
             openAuction: OpenAuction,
+            stopAutoStep: StopAutoStep,
             bid: PlaceBid,
             note: Note,
             tally: Tally

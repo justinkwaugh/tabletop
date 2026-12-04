@@ -31,7 +31,8 @@ import {
     type User,
     type GameChat,
     type GameChatMessage,
-    Visibility
+    Visibility,
+    startsInstructedTurn
 } from '@tabletop/common'
 import { watch } from 'runed'
 import { toast } from 'svelte-sonner'
@@ -255,6 +256,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         return viewedHistoryPosition({
             actionIndex: viewedActionCount,
             liveActionCount: this.gameContext.state.actionCount,
+            viewedActions: this.history.recordedActions,
             liveActions: this.gameContext.actions,
             playerId: this.myPlayer.id,
             replaying: this.history.replaying
@@ -389,6 +391,11 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
     })
 
     numPlayers: number = $derived.by(() => this.gameState.numPlayers)
+
+    /** The viewer's seat where an undo vote could be asked for: none in hotseat play or Exploration. */
+    protected undoVoteSeat: Player | undefined = $derived(
+        this.primaryGame.hotseat || this.isExploring ? undefined : this.myPrimaryPlayer
+    )
 
     myPlayer: Player | undefined = $derived.by(() => {
         if (this.isViewingAsNonActivePlayer) {
@@ -715,6 +722,8 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         this.history = new GameHistory(this.gameContext, {
             onHistoryAction: (action) => this.onHistoryAction(action),
             shouldAutoStepAction: (action, next) => this.shouldAutoStepAction(action, next),
+            stopsBefore: (actions, next) =>
+                this.undoVoteSeat && this.stopsHistoryBefore(actions, next, this.undoVoteSeat.id),
             onHistoryExit: () => {
                 this.isExitingHistory = true
                 this.onHistoryExit()
@@ -1459,6 +1468,19 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
 
     removeGameStateChangeListener(listener: GameStateChangeListener<U>) {
         this.presenter.removeListener(listener)
+    }
+
+    /**
+     * Whether stepping stops before the Action at `position` for the Player viewing, or undefined
+     * where `shouldAutoStepAction` decides. Never because of another Player's instructed turn,
+     * which the stop would give away.
+     */
+    protected stopsHistoryBefore(
+        actions: readonly GameAction[],
+        position: number,
+        playerId: string
+    ): boolean | undefined {
+        return startsInstructedTurn(actions, position, playerId) || undefined
     }
 
     public shouldAutoStepAction(action: GameAction, _next?: GameAction) {

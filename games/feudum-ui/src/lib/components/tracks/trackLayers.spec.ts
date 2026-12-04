@@ -12,7 +12,13 @@ import {
     ScoreTrack
 } from '@tabletop/feudum'
 import { everyAssetSupplied } from '$lib/testing/fakeArt.js'
-import { ScoreDiscSize, ScoreSpaces, barrelCentre, scoreDiscAt } from '$lib/utils/boardGeometry.js'
+import {
+    DieSize,
+    ScoreDiscSize,
+    ScoreSpaces,
+    barrelCentre,
+    scoreDiscAt
+} from '$lib/utils/boardGeometry.js'
 import TrackLayers from './TrackLayers.svelte'
 import { stateAtCards } from '$lib/testing/sessionSteps.js'
 import { count, pieceMarkup } from '$lib/testing/markupReads.js'
@@ -29,7 +35,13 @@ vi.mock('$lib/art/suppliedFiles.js', () => ({
 }))
 
 const tracks = (state: HydratedFeudumGameState) =>
-    render(TrackLayers, { props: { state, paintOf } }).body
+    render(TrackLayers, {
+        props: {
+            state,
+            paintOf,
+            colourOf: (playerId: string) => state.getPlayerState(playerId).color
+        }
+    }).body
 
 function emptyTheFolder() {
     for (const key of Object.keys(folder.files)) {
@@ -183,6 +195,20 @@ describe('what the print already holds (R-4.3, R-4.10, R-4.11)', () => {
         a.barrel = 1
         const { x, y } = barrelCentre(a.color)
         expect(tracks(state)).toContain(`x="${x - 27}" y="${y - 27}"`)
+    })
+
+    it('R-4.11.1 draws the progress die as a die: a wooden face of pips, no word, its name and size kept', async () => {
+        for (const files of [{}, everyAssetSupplied()]) {
+            emptyTheFolder()
+            Object.assign(folder.files, files)
+            const die = pieceMarkup(tracks(await stateAtCards()), 'progress-die')
+            expect(die).toContain('data-motion="progress-die"')
+            expect(die).toContain('role="img" aria-label="progress die" data-die')
+            expect(die).toContain('<title>Progress die</title>')
+            expect(die).toContain(`width="${DieSize}" height="${DieSize}"`)
+            expect(die).not.toMatch(/>\s*die\s*</)
+            expect(count(die, 'data-die-pip')).toBe(5)
+        }
     })
 
     it("R-4.3.1 shows each stack's top epoch and count, and the V only under an empty one", async () => {

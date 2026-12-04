@@ -1,49 +1,63 @@
+import { startInEarlierPanes } from './earlierPanes.js'
+import { chooseTabOption, expectTabOption } from './tabOptions.js'
 import { storedFamilyPreference } from './preferenceStorage.js'
 import { expect, test } from '@playwright/test'
 
-test('history order defaults to newest last and follows the player between titles', async ({
+test('history order defaults to newest last and follows the layout between titles', async ({
     page
 }) => {
     await page.goto('/table')
-    await page.getByRole('tab', { name: 'History', exact: true }).click()
-    const last = page.getByRole('button', { name: 'Newest last', exact: true })
-    const first = page.getByRole('button', { name: 'Newest first', exact: true })
-    await expect(last).toHaveAttribute('aria-pressed', 'true')
-    await first.click()
-    await expect(first).toHaveAttribute('aria-pressed', 'true')
-    await expect.poll(() => storedFamilyPreference(page, 'historyOrder')).toBe('newestFirst')
+    await expectTabOption(page, 'History', 'Newest last')
+    await chooseTabOption(page, 'History', 'Newest first')
+    await expect
+        .poll(() => storedFamilyPreference(page, 'paneLayout'))
+        .toMatchObject({ settings: { History: { order: 'newestFirst' } } })
     await page.reload()
-    await page.getByRole('tab', { name: 'History', exact: true }).click()
-    await expect(first).toHaveAttribute('aria-pressed', 'true')
+    await expectTabOption(page, 'History', 'Newest first')
     await page.getByLabel('Game', { exact: true }).selectOption('1889')
-    await page.getByRole('tab', { name: 'History', exact: true }).click()
-    await expect(first).toHaveAttribute('aria-pressed', 'true')
-    await last.click()
-    await expect(last).toHaveAttribute('aria-pressed', 'true')
+    await expectTabOption(page, 'History', 'Newest first')
 })
 
-test('compact player cards toggle together and persist across reloads and titles', async ({
+test('panes arranged before tabs had settings take the choices saved without them', async ({
     page
 }) => {
+    await startInEarlierPanes(page, {
+        historyOrder: 'newestFirst',
+        compactPlayerCards: true,
+        companyCardsWide: true,
+        spreadsheetView: 'company'
+    })
     await page.goto('/table')
-    const compact = page.getByRole('button', { name: /^Compact .* card$/ })
-    const expand = page.getByRole('button', { name: /^Expand .* card$/ })
-    await expect(compact.first()).toBeVisible()
-    await compact.first().click()
-    await expect.poll(() => storedFamilyPreference(page, 'compactPlayerCards')).toBe(true)
-    await expect(page.locator('.players > article:not(.compact)')).toHaveCount(0)
+    await expectTabOption(page, 'History', 'Newest first')
+    await expectTabOption(page, 'Players', 'Compact')
+    await expectTabOption(page, 'Companies', 'Wide')
+    await expectTabOption(page, 'Companies', 'Wrap')
+    await expectTabOption(page, 'Spreadsheet', 'Companies')
+})
+
+test('compact player cards change together and persist across reloads and titles', async ({
+    page
+}) => {
+    const full = page.locator('.players > article:not(.compact)')
+    const compact = page.locator('.players > article.compact')
+    await startInEarlierPanes(page)
+    await page.goto('/table')
+    await expect(full.first()).toBeVisible()
+    await chooseTabOption(page, 'Players', 'Compact')
+    await expect(full).toHaveCount(0)
+    await expect
+        .poll(() => storedFamilyPreference(page, 'paneLayout'))
+        .toMatchObject({ settings: { Players: { cards: 'compact' } } })
     await page.reload()
-    await expect(expand.first()).toBeVisible()
-    await expect(page.locator('.players > article:not(.compact)')).toHaveCount(0)
-    await page.getByLabel('Game', { exact: true }).selectOption('1889')
-    await expect(expand.first()).toBeVisible()
-    await expect(page.locator('.players > article:not(.compact)')).toHaveCount(0)
-    await expand.nth(1).click()
-    await expect.poll(() => storedFamilyPreference(page, 'compactPlayerCards')).toBe(false)
-    await expect(page.locator('.players > article.compact')).toHaveCount(0)
-    await page.getByLabel('Game', { exact: true }).selectOption('TOP')
     await expect(compact.first()).toBeVisible()
-    await expect(page.locator('.players > article.compact')).toHaveCount(0)
+    await expect(full).toHaveCount(0)
+    await page.getByLabel('Game', { exact: true }).selectOption('1889')
+    await expect(compact.first()).toBeVisible()
+    await chooseTabOption(page, 'Players', 'Full')
+    await expect(compact).toHaveCount(0)
+    await page.getByLabel('Game', { exact: true }).selectOption('TOP')
+    await expect(full.first()).toBeVisible()
+    await expect(compact).toHaveCount(0)
 })
 
 test('table always uses dark mode across reloads, titles and dialogs', async ({ page }) => {
@@ -92,29 +106,24 @@ test('dark mode has no bright loading canvas on reload', async ({ page }) => {
     await expect(page.locator('html')).not.toHaveAttribute('data-bright-startup-frame', 'true')
 })
 
-test('company card switches keep separate values in the paned and tabbed layouts', async ({
-    page
-}) => {
+test('company cards keep separate settings in the paned and tabbed layouts', async ({ page }) => {
+    await startInEarlierPanes(page)
     await page.goto('/table')
-    const companies = page.getByRole('tab', { name: 'Companies', exact: true })
-    const wrap = page.getByRole('switch', { name: 'Wrap', exact: true })
-    const wide = page.getByRole('switch', { name: 'Wide', exact: true })
-    await companies.click()
-    await wrap.click()
-    await wide.click()
-    await expect.poll(() => storedFamilyPreference(page, 'companyCardsWrap')).toBe(false)
-    await expect.poll(() => storedFamilyPreference(page, 'companyCardsWide')).toBe(true)
+    await chooseTabOption(page, 'Companies', 'One row')
+    await chooseTabOption(page, 'Companies', 'Wide')
+    await expect
+        .poll(() => storedFamilyPreference(page, 'paneLayout'))
+        .toMatchObject({ settings: { Companies: { cards: 'wide', rows: 'one' } } })
     await page.setViewportSize({ width: 390, height: 844 })
-    await companies.click()
-    await expect(wrap).toHaveAttribute('aria-checked', 'true')
-    await expect(wide).toHaveAttribute('aria-checked', 'false')
-    await wrap.click()
-    await expect.poll(() => storedFamilyPreference(page, 'companyCardsWrapTabbed')).toBe(false)
-    expect(await storedFamilyPreference(page, 'companyCardsWide')).toBe(true)
+    await expectTabOption(page, 'Companies', 'Wrap')
+    await expectTabOption(page, 'Companies', 'Narrow')
+    await chooseTabOption(page, 'Companies', 'One row')
+    await expect
+        .poll(() => storedFamilyPreference(page, 'tabbedSettings'))
+        .toMatchObject({ Companies: { cards: 'narrow', rows: 'one' } })
     await page.setViewportSize({ width: 1280, height: 960 })
-    await companies.click()
-    await expect(wrap).toHaveAttribute('aria-checked', 'false')
-    await expect(wide).toHaveAttribute('aria-checked', 'true')
+    await expectTabOption(page, 'Companies', 'One row')
+    await expectTabOption(page, 'Companies', 'Wide')
 })
 
 test('the tabbed layout adds and closes views in both panes and saves them apart from the panes', async ({
@@ -295,6 +304,9 @@ test('an emptied sidebar keeps its pane menu so it can still be deleted', async 
         'Player Aid',
         'Depot',
         'Stats',
+        'Privates',
+        'Log',
+        'Entities',
         'Game info'
     ]) {
         await views.click()
@@ -339,9 +351,10 @@ test('closing the pane menu mid-drag leaves its rows in place', async ({ page })
     ).toHaveText(['Board', /^Spreadsheet/, 'Companies', 'Tiles'])
 })
 
-test('operating order chips start shown in the tabbed layout and save that choice', async ({
+test('operating order chips start shown, and only the tabbed layout saves them folded', async ({
     page
 }) => {
+    await startInEarlierPanes(page)
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/table')
     const chips = page.getByRole('button', { name: 'Operating order chips', exact: true })
@@ -354,12 +367,10 @@ test('operating order chips start shown in the tabbed layout and save that choic
     await expect.poll(() => storedFamilyPreference(page, 'operatingOrderChipsTabbed')).toBe(false)
     await page.reload()
     await expect(chips).toHaveAttribute('aria-expanded', 'false')
-    await chips.click()
-    await expect.poll(() => storedFamilyPreference(page, 'operatingOrderChipsTabbed')).toBe(true)
     await page.setViewportSize({ width: 1280, height: 960 })
     await page
         .getByRole('button', { name: 'Pane options for Table views pane 4', exact: true })
         .click()
     await page.getByRole('button', { name: 'Operating Order', exact: true }).click()
-    await expect(chips).toHaveAttribute('aria-expanded', 'false')
+    await expect(chips).toHaveAttribute('aria-expanded', 'true')
 })

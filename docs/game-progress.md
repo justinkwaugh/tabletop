@@ -42,7 +42,7 @@ Tournament game links are cached per Tournament. A write that changes a Tourname
 - Estates: `n roofs left`, out of 12. `Last roof` is final. Two completed rows can end the game first.
 - Kaivai: `Round n of T`, where T is cult tiles left plus god moves made: 10 rounds in the 1st edition, 8 in the 2nd. `Last round` and `Final scoring` are final.
 - Löwenherz: `n action cards left`. `King may die` (only E cards left) is final. Whether the A cards were dealt is configuration, not state, so the fraction measures the B–E deck only.
-- Bridges of Shangri-La: `n stones left`. `Last stone` is final. Stones fall in late bursts, so the fraction is bridges broken out of the starting bridges for the player count.
+- Bridges of Shangri-La: `n Peace markers left`. `Last Peace marker` is final. Markers are placed in late bursts, so the fraction is bridges broken out of the starting bridges for the player count.
 - Indonesia: `Era X · n deeds left`, as the era's place plus its share of deeds used. Once the era-end check holds in Era C, `Era C · last operations` is final.
 - 18xx family (every title through `createEighteenXXRuntime`): the fraction is the current phase's place in the phase table. The label is `Phase X · Bank $N`, or just `Phase X` when the bank is unlimited (TOP, 1817). Once a game end is scheduled, the label is `Final OR set`, prefixed `Bank broken · ` when the broken bank is what scheduled it, and it is final. The hook checks and reads only `phaseId`, `cash` and `gameEnding` from the stored state. It does not hydrate, which takes milliseconds on every move. Titles declare `currencySymbol` in their rules as a printed fact of the game. `moneyFormat` in `@tabletop/18xx` turns it into text for both the progress label and the title's UI presentation.
 

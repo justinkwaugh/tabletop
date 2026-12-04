@@ -13,6 +13,7 @@ import {
     type InstructedRun,
     type StandingRunInstruction
 } from '@tabletop/18xx'
+import type { InstructionResumption } from '../table/instructionResumption.js'
 import type { ModuleSession } from './moduleSession.js'
 import { orderedAs } from '../table/spreadsheetSort.js'
 
@@ -163,17 +164,27 @@ export class RunInstructionModule {
         })
     }
 
+    resumption(companyId: string): InstructionResumption<IgnorableRunInstructionStop> | undefined {
+        const reason = declaredRunInstructionFor(this.state, companyId)?.stopReason
+        if (reason === 'undone') return {}
+        return reason && isIgnorableRunStop(reason) ? { ignoring: reason } : undefined
+    }
+
     async keepGoing(companyId: string) {
         const declared = declaredRunInstructionFor(this.state, companyId)
         assertExists(declared, 'There is no run instruction')
-        const reason = declared.stopReason
-        assertExists(reason, 'The run instruction has not stopped')
-        assert(isIgnorableRunStop(reason), 'The run instruction stopped for good reason')
+        const resumption = this.resumption(companyId)
+        assertExists(resumption, 'The run instruction stopped for good reason')
+        const { ignoring } = resumption
+        if (!ignoring) {
+            await this.declare(companyId)
+            return
+        }
         await this.change(companyId, true, async () =>
             this.session.createPlayerAction(SetRunInstructionStops, {
                 ...RunInstructionDeclaration,
                 companyId,
-                ignoredStops: [...(declared.ignoredStops ?? []), reason]
+                ignoredStops: [...(declared.ignoredStops ?? []), ignoring]
             })
         )
     }

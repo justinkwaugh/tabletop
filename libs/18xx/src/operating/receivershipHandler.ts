@@ -13,6 +13,7 @@ import { TrainPurchase, ownsRequiredTrain, type TrainRules } from '../trains/tra
 import type { TrainPurchaseState } from '../trains/train.js'
 import type { MapStateData } from '../map/mapState.js'
 import {
+    ReceivershipDecidedSteps,
     inReceivership,
     type ReceiverPurchase,
     type ReceivershipRules
@@ -58,10 +59,10 @@ export function cheapestAffordableTrain(
 }
 
 /**
- * A company in receivership runs its operating step without a president: it lays nothing,
- * its receivers run its trains, its earnings go where the title's receivership rules say,
- * and it buys the train those rules choose when it needs one. Every decision but the routes
- * is a system action.
+ * A company in receivership runs its operating step without a president: it lays nothing unless
+ * its title names players to decide its track and stations, its receivers run its trains, its
+ * earnings go where the title's receivership rules say, and it buys the train those rules choose
+ * when it needs one. Every other decision is a system action.
  */
 export class ReceivershipHandler<S extends State> implements MachineStateHandler<
     HydratedAction,
@@ -76,14 +77,27 @@ export class ReceivershipHandler<S extends State> implements MachineStateHandler
         const companyId = nextOperatingCompany(state)
         return companyId && inReceivership(state, companyId) ? companyId : undefined
     }
+    /** The players the title names to act for the receiver in this step, if any. */
+    private stepOperators(state: S, companyId: string): string[] | undefined {
+        const step = ReceivershipDecidedSteps.find((decided) => decided === this.step)
+        return step && this.rules.receivershipRules.stepOperators?.(state, companyId, step)
+    }
+    /** Whether players decide this step for the receiver rather than the receiver passing it. */
+    private decided(state: S, companyId: string): boolean {
+        return this.step === ReceiverDecision || !!this.stepOperators(state, companyId)?.length
+    }
     private automatic(state: S, companyId: string): Automatic | undefined {
         switch (this.step) {
             case 'LayingTrack':
-                return state.trackStep?.companyId === companyId && !state.trackStep.completed
+                return state.trackStep?.companyId === companyId &&
+                    !state.trackStep.completed &&
+                    !this.decided(state, companyId)
                     ? { schema: FinishTrack, fields: { companyId } }
                     : undefined
             case 'PlacingStation':
-                return state.stationStep?.companyId === companyId && !state.stationStep.completed
+                return state.stationStep?.companyId === companyId &&
+                    !state.stationStep.completed &&
+                    !this.decided(state, companyId)
                     ? { schema: FinishStations, fields: { companyId } }
                     : undefined
             case 'RunningTrains':
@@ -112,13 +126,16 @@ export class ReceivershipHandler<S extends State> implements MachineStateHandler
         return this.handler.isValidAction(action, context)
     }
     validActionsForPlayer(playerId: string, context: MachineContext<S>): string[] {
-        if (this.receiver(context.gameState) && this.step !== ReceiverDecision) return []
+        const companyId = this.receiver(context.gameState)
+        if (companyId && !this.decided(context.gameState, companyId)) return []
         return this.handler.validActionsForPlayer(playerId, context)
     }
     enter(context: MachineContext<S>): void {
+        const receiver = this.receiver(context.gameState)
+        const operators = receiver ? this.stepOperators(context.gameState, receiver) : undefined
+        if (operators?.length) context.gameState.activePlayerIds = [...operators]
         this.handler.enter(context)
-        const companyId = this.receiver(context.gameState)
-        const automatic = companyId ? this.automatic(context.gameState, companyId) : undefined
+        const automatic = receiver ? this.automatic(context.gameState, receiver) : undefined
         // A step that finishes itself, as a station step with nothing to place does, needs no
         // second finish from the receiver; a step whose own system action comes first, as an 1861
         // company's loans are settled, is entered again once it has applied.

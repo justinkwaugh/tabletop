@@ -52,7 +52,9 @@ const fonts = {
     OldStandardBold: 'ofl/oldstandardtt/OldStandard-Bold.ttf',
     Diplomata: 'ofl/diplomatasc/DiplomataSC-Regular.ttf',
     Holtwood: 'ofl/holtwoodonesc/HoltwoodOneSC-Regular.ttf',
-    Ultra: 'apache/ultra/Ultra-Regular.ttf'
+    Ultra: 'apache/ultra/Ultra-Regular.ttf',
+    Marcellus: 'ofl/marcellussc/MarcellusSC-Regular.ttf',
+    Cook: 'ofl/unifrakturcook/UnifrakturCook-Bold.ttf'
 }
 
 /** The cover's CSS size; it is drawn at twice this and saved at `outputWidth`. */
@@ -343,6 +345,77 @@ const covers = {
 <div class="abs rule r3"></div><div class="abs rule r4"></div><div class="abs byline">Jan Kłos</div>
 <div class="art"></div>
 <div class="abs caption">The derailment at the gare Montparnasse, 22 October 1895</div>`
+    },
+    '1880-romania': {
+        file: 'File:Törcsvár.jpg',
+        full: true,
+        crop: { left: 0.24, right: 0.79, top: 0.05, aspect: 513 / 520 },
+        tone: { dark: '#05060a', light: '#929c9f', level: '22%,96%' },
+        css: `
+.cover{background:#07080c;--bone:#e6dcc3;--blood:#b01f1f}
+.art{position:absolute;left:0;right:0;bottom:0;height:520px;background:var(--art) center/cover;
+  -webkit-mask-image:linear-gradient(#0000 0,#000c 20%,#000 36%,#000 74%,#0000 97%);mask-image:linear-gradient(#0000 0,#000c 20%,#000 36%,#000 74%,#0000 97%)}
+.halo{position:absolute;left:12px;top:156px;width:196px;height:196px;border-radius:50%;
+  background:radial-gradient(circle,#e6dcc338 0,#e6dcc314 38%,#0000 70%);mix-blend-mode:screen}
+.moon{position:absolute;left:66px;top:210px;width:88px;height:88px;border-radius:50%;
+  background:radial-gradient(circle at 34% 36%,#bdb49a55 0 9%,#0000 15%),radial-gradient(circle at 62% 58%,#b3aa9055 0 13%,#0000 20%),
+  radial-gradient(circle at 48% 72%,#bdb49a40 0 7%,#0000 12%),radial-gradient(circle at 70% 30%,#c6bda340 0 6%,#0000 10%),
+  radial-gradient(circle at 44% 42%,#f3ecd6 0,#e2d9bf 62%,#cbc1a3 100%);
+  box-shadow:0 0 14px 2px #e6dcc366;mix-blend-mode:screen;opacity:.94}
+.train{position:absolute;left:44px;top:427px;width:76px;height:34.2px;overflow:visible}
+.bats{position:absolute;left:40px;top:190px;width:200px;height:140px}
+.grain{position:absolute;inset:0;opacity:.16;mix-blend-mode:overlay;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.2'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>")}
+.shade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,#0000 40%,#05060acc 100%)}
+.num{top:30px;font:700 124px/1 Cook;color:var(--bone);letter-spacing:.02em;text-shadow:0 0 18px #000}
+.ro{top:160px;font:400 20px Marcellus;letter-spacing:.62em;padding-left:.62em;color:var(--blood);text-shadow:0 0 10px #000}
+.rule{position:absolute;left:200px;right:200px;height:1px;background:var(--blood)}
+.r1{top:192px}
+.frame{position:absolute;inset:10px;border:1px solid #e6dcc355}
+.credit{left:0;right:0;bottom:24px;text-align:center;font:400 10px Marcellus;letter-spacing:.32em;padding-left:.32em;color:var(--bone);text-shadow:0 0 6px #000}
+.artist{display:none}
+.caption{bottom:40px;font:italic 400 9.5px/1.3 CormorantItalic;letter-spacing:.04em;color:#e6dcc3a0}`,
+        html: `<div class="art"></div><div class="halo"></div><div class="moon"></div>
+<svg class="bats" viewBox="0 0 200 140"><g fill="#05060a">
+<path transform="translate(66 40) scale(1.7)" d="M0 4C2 2 4 1.6 5.4 3.2 6 1.6 7 .6 8 2.4c1-1.8 2-.8 2.6.8C12 1.6 14 2 16 4c-2.4-.6-3.6.8-4.4 2.4-.8-.8-1.8-.6-2.4.4-.4-.6-.8-1-1.2-1-.4 0-.8.4-1.2 1-.6-1-1.6-1.2-2.4-.4C3.6 4.8 2.4 3.4 0 4Z"/>
+<path transform="translate(112 70) scale(.8) rotate(-12)" d="M0 4C2 2 4 1.6 5.4 3.2 6 1.6 7 .6 8 2.4c1-1.8 2-.8 2.6.8C12 1.6 14 2 16 4c-2.4-.6-3.6.8-4.4 2.4-.8-.8-1.8-.6-2.4.4-.4-.6-.8-1-1.2-1-.4 0-.8.4-1.2 1-.6-1-1.6-1.2-2.4-.4C3.6 4.8 2.4 3.4 0 4Z"/>
+<path transform="translate(140 40) scale(.6) rotate(10)" d="M0 4C2 2 4 1.6 5.4 3.2 6 1.6 7 .6 8 2.4c1-1.8 2-.8 2.6.8C12 1.6 14 2 16 4c-2.4-.6-3.6.8-4.4 2.4-.8-.8-1.8-.6-2.4.4-.4-.6-.8-1-1.2-1-.4 0-.8.4-1.2 1-.6-1-1.6-1.2-2.4-.4C3.6 4.8 2.4 3.4 0 4Z"/>
+<path transform="translate(30 96) scale(.55) rotate(-6)" d="M0 4C2 2 4 1.6 5.4 3.2 6 1.6 7 .6 8 2.4c1-1.8 2-.8 2.6.8C12 1.6 14 2 16 4c-2.4-.6-3.6.8-4.4 2.4-.8-.8-1.8-.6-2.4.4-.4-.6-.8-1-1.2-1-.4 0-.8.4-1.2 1-.6-1-1.6-1.2-2.4-.4C3.6 4.8 2.4 3.4 0 4Z"/>
+</g></svg><svg class="train" viewBox="-6 -60 200 90" overflow="visible">
+<defs>
+<filter id="puff" x="-50%" y="-50%" width="200%" height="200%"><feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="4" seed="11"/><feDisplacementMap in="SourceGraphic" scale="9"/><feGaussianBlur stdDeviation="2.2"/></filter>
+<linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="6" y1="0" x2="190" y2="0"><stop offset="0" stop-color="#e4dfcf" stop-opacity=".8"/><stop offset=".35" stop-color="#cfd0c6" stop-opacity=".5"/><stop offset=".75" stop-color="#aeb3b0" stop-opacity=".2"/><stop offset="1" stop-color="#9aa0a0" stop-opacity="0"/></linearGradient>
+<filter id="ink" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation=".35"/></filter>
+<pattern id="hatch" width="3.6" height="3.6" patternUnits="userSpaceOnUse"><rect width="3.6" height="1.1" fill="#59605f"/></pattern>
+<clipPath id="body"><rect x="2" y="8.5" width="38" height="10"/><rect x="27" y="3" width="13" height="14"/><rect x="41" y="8" width="15" height="10"/><rect x="59" y="5" width="20" height="12.5"/><rect x="81" y="5" width="20" height="12.5"/><rect x="103" y="5" width="20" height="12.5"/></clipPath>
+<mask id="smokemask" maskUnits="userSpaceOnUse" x="-20" y="-80" width="240" height="110"><g filter="url(#puff)" fill="#fff"><ellipse cx="9.2" cy="-2.6" rx="3.3" ry="2.8"/><ellipse cx="9.0" cy="-7.5" rx="4.6" ry="3.8"/><ellipse cx="11.3" cy="-9.3" rx="6.6" ry="5.5"/><ellipse cx="10.2" cy="-15.1" rx="6.1" ry="5.1"/><ellipse cx="14.8" cy="-21.6" rx="6.7" ry="5.6"/><ellipse cx="22.5" cy="-20.8" rx="9.2" ry="7.6"/><ellipse cx="27.8" cy="-24.1" rx="8.5" ry="7.0"/><ellipse cx="33.4" cy="-22.8" rx="10.7" ry="8.9"/><ellipse cx="40.4" cy="-26.2" rx="10.7" ry="8.9"/><ellipse cx="46.2" cy="-25.3" rx="10.1" ry="8.5"/><ellipse cx="52.1" cy="-27.8" rx="13.0" ry="10.8"/><ellipse cx="60.0" cy="-26.8" rx="11.8" ry="9.8"/><ellipse cx="67.0" cy="-27.5" rx="14.1" ry="11.8"/><ellipse cx="73.8" cy="-28.6" rx="13.4" ry="11.2"/><ellipse cx="80.1" cy="-29.7" rx="13.3" ry="11.1"/><ellipse cx="86.3" cy="-29.0" rx="13.5" ry="11.3"/><ellipse cx="92.8" cy="-30.5" rx="14.8" ry="12.3"/><ellipse cx="101.6" cy="-32.0" rx="15.6" ry="13.0"/><ellipse cx="110.4" cy="-33.9" rx="16.4" ry="13.6"/><ellipse cx="115.4" cy="-33.0" rx="16.5" ry="13.8"/><ellipse cx="123.4" cy="-33.3" rx="17.2" ry="14.4"/><ellipse cx="131.7" cy="-33.5" rx="17.2" ry="14.3"/><ellipse cx="137.8" cy="-37.0" rx="19.6" ry="16.4"/><ellipse cx="147.2" cy="-37.8" rx="18.9" ry="15.8"/><ellipse cx="153.7" cy="-37.7" rx="18.7" ry="15.6"/><ellipse cx="163.1" cy="-36.8" rx="21.8" ry="18.2"/><ellipse cx="171.1" cy="-37.3" rx="19.7" ry="16.4"/><ellipse cx="177.7" cy="-38.1" rx="22.4" ry="18.7"/></g></mask>
+<pattern id="smokehatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-6)"><rect width="4" height="1.3" fill="#2d3236"/></pattern>
+<radialGradient id="lamp"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".9"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+</defs>
+<g filter="url(#puff)" fill="url(#fade)"><ellipse cx="9.2" cy="-2.6" rx="3.3" ry="2.8"/><ellipse cx="9.0" cy="-7.5" rx="4.6" ry="3.8"/><ellipse cx="11.3" cy="-9.3" rx="6.6" ry="5.5"/><ellipse cx="10.2" cy="-15.1" rx="6.1" ry="5.1"/><ellipse cx="14.8" cy="-21.6" rx="6.7" ry="5.6"/><ellipse cx="22.5" cy="-20.8" rx="9.2" ry="7.6"/><ellipse cx="27.8" cy="-24.1" rx="8.5" ry="7.0"/><ellipse cx="33.4" cy="-22.8" rx="10.7" ry="8.9"/><ellipse cx="40.4" cy="-26.2" rx="10.7" ry="8.9"/><ellipse cx="46.2" cy="-25.3" rx="10.1" ry="8.5"/><ellipse cx="52.1" cy="-27.8" rx="13.0" ry="10.8"/><ellipse cx="60.0" cy="-26.8" rx="11.8" ry="9.8"/><ellipse cx="67.0" cy="-27.5" rx="14.1" ry="11.8"/><ellipse cx="73.8" cy="-28.6" rx="13.4" ry="11.2"/><ellipse cx="80.1" cy="-29.7" rx="13.3" ry="11.1"/><ellipse cx="86.3" cy="-29.0" rx="13.5" ry="11.3"/><ellipse cx="92.8" cy="-30.5" rx="14.8" ry="12.3"/><ellipse cx="101.6" cy="-32.0" rx="15.6" ry="13.0"/><ellipse cx="110.4" cy="-33.9" rx="16.4" ry="13.6"/><ellipse cx="115.4" cy="-33.0" rx="16.5" ry="13.8"/><ellipse cx="123.4" cy="-33.3" rx="17.2" ry="14.4"/><ellipse cx="131.7" cy="-33.5" rx="17.2" ry="14.3"/><ellipse cx="137.8" cy="-37.0" rx="19.6" ry="16.4"/><ellipse cx="147.2" cy="-37.8" rx="18.9" ry="15.8"/><ellipse cx="153.7" cy="-37.7" rx="18.7" ry="15.6"/><ellipse cx="163.1" cy="-36.8" rx="21.8" ry="18.2"/><ellipse cx="171.1" cy="-37.3" rx="19.7" ry="16.4"/><ellipse cx="177.7" cy="-38.1" rx="22.4" ry="18.7"/></g>
+<rect x="-20" y="-80" width="240" height="110" fill="url(#smokehatch)" opacity=".42" mask="url(#smokemask)"/>
+<circle cx="2" cy="14" r="5" fill="url(#lamp)" opacity=".45"/>
+<g filter="url(#ink)"><g fill="#16191d">
+<path d="M7.5 10 8 5.5 5.6 1.5h7.6L10.8 5.5 11.2 10Z"/>
+<rect x="4" y="8.5" width="26" height="8" rx="3.5"/><rect x="17.5" y="5.8" width="4" height="4" rx="2"/>
+<path d="M27 3h13v1.6h-1.2V16H28.2V4.6H27Z"/>
+<rect x="2" y="16" width="38" height="2.4"/><rect x=".5" y="14.5" width="2" height="2.6"/>
+<circle cx="9" cy="20" r="2.2"/><circle cx="14.5" cy="20" r="2.2"/><circle cx="23" cy="19.2" r="3.3"/><circle cx="31.5" cy="19.2" r="3.3"/>
+<rect x="41" y="8" width="15" height="10" rx=".8"/><circle cx="45" cy="20" r="2.1"/><circle cx="52" cy="20" r="2.1"/>
+<g id="car"><path d="M59 6.5Q69 3.4 79 6.5V17.5H59Z"/><circle cx="62.5" cy="20" r="2"/><circle cx="75.5" cy="20" r="2"/></g>
+<use href="#car" x="22"/><use href="#car" x="44"/>
+<rect x="56" y="13" width="3" height="1.2"/><rect x="78" y="13" width="3" height="1.2"/><rect x="100" y="13" width="3" height="1.2"/>
+</g>
+<g fill="#c99a55"><rect x="31.4" y="7" width="2.4" height="2.2" opacity="0.53"/>
+<rect x="61.6" y="9.6" width="1.8" height="2.4" opacity="0.60"/><rect x="66.2" y="9.6" width="1.8" height="2.4" opacity="0.48"/><rect x="70.8" y="9.6" width="1.8" height="2.4" opacity="0.63"/><rect x="75.4" y="9.6" width="1.8" height="2.4" opacity="0.43"/>
+<rect x="83.6" y="9.6" width="1.8" height="2.4" opacity="0.56"/><rect x="88.2" y="9.6" width="1.8" height="2.4" opacity="0.40"/><rect x="92.8" y="9.6" width="1.8" height="2.4" opacity="0.58"/><rect x="97.4" y="9.6" width="1.8" height="2.4" opacity="0.48"/>
+<rect x="105.6" y="9.6" width="1.8" height="2.4" opacity="0.46"/><rect x="110.2" y="9.6" width="1.8" height="2.4" opacity="0.58"/><rect x="114.8" y="9.6" width="1.8" height="2.4" opacity="0.38"/><rect x="119.4" y="9.6" width="1.8" height="2.4" opacity="0.52"/></g>
+<rect x="0" y="0" width="124" height="24" fill="url(#hatch)" opacity=".45" clip-path="url(#body)"/>
+</g>
+
+</svg><div class="shade"></div><div class="grain"></div>
+<div class="abs num">1880</div><div class="abs ro">ROMANIA</div><div class="rule r1"></div>
+<div class="abs caption">after Ludwig Rohbock, Törzburg in the Törzburger Pass, 1864</div>
+<div class="credit">Leonhard Orgler</div><div class="frame"></div>`
     },
     '18chesapeake': {
         file: 'File:George Inness - The Lackawanna Valley - Google Art Project.jpg',

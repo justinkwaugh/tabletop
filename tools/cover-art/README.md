@@ -28,6 +28,7 @@ source, lettering and colours are in the script's `covers` table.
 | 1860         | Detroit Publishing Co. photochrom, _Ventnor from the East Cliff_, 1890s (Library of Congress)                                                                 |
 | 1862         | the rulebook's coloured engraving of an early station, after the _Illustrated London News_, 1845 (GMT Games rulebook)                                         |
 | 1870         | the St. Louis (Eads) Bridge under construction, September 1873, photograph, printed as a cyanotype (Missouri History Museum)                                  |
+| 1880-romania | Ludwig Rohbock, _Törzburg in the Törzburger Pass_ (Bran Castle), 1864, steel engraving, printed as a moonlit night, with a drawn train                        |
 | 1882         | American Bank Note Co., _The Prairie Section of the Canadian Pacific Railway_, 1880s (BnF)                                                                    |
 | 1894         | the rulebook's engraving of the Montparnasse derailment, 22 October 1895 (Jan Kłos's public rulebook)                                                         |
 | 18Chesapeake | George Inness, _The Lackawanna Valley_, c. 1856 (National Gallery of Art, Washington)                                                                         |
@@ -38,7 +39,7 @@ The paintings, prints and map are public domain, and the engravings are as the r
 the script names each source. The fonts are Bodoni Moda, Cinzel, Playfair Display, IM Fell English,
 IM Fell French Canon, Libre Caslon Text, Oswald, Abril Fatface, Alfa Slab One, Rye, Cormorant
 Garamond, Big Shoulders Display, Big Shoulders Stencil Display, Gravitas One, Pinyon Script, Old
-Standard TT, Diplomata SC and Holtwood One SC, all under the SIL Open Font License, and Ultra, under
+Standard TT, Diplomata SC, Holtwood One SC, Marcellus SC and UnifrakturCook, all under the SIL Open Font License, and Ultra, under
 the Apache License 2.0, all taken from [google/fonts](https://github.com/google/fonts) at a pinned
 commit. They are only drawn into the
 images; none is shipped.

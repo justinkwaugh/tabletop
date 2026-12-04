@@ -23,7 +23,7 @@ test('TOP buys a market share from the company card in one press', async ({ page
     )
 
     await card.getByRole('heading', { name: 'Charlottetown' }).click()
-    const trades = page.getByRole('dialog', { name: 'Trade Charlottetown shares' })
+    const trades = page.getByRole('group', { name: 'Trade Charlottetown shares' })
     await expect(trades).toBeVisible()
     await expect(trades.getByRole('button', { name: /^Buy from / })).toHaveText([
         /Market\s*\$92/,
@@ -47,7 +47,7 @@ test('TOP buys for the Union Bank, showing what its owner pays', async ({ page }
         .getByRole('article', { name: 'Charlottetown details' })
         .getByRole('heading', { name: 'Charlottetown' })
         .click()
-    const trades = page.getByRole('dialog', { name: 'Trade Charlottetown shares' })
+    const trades = page.getByRole('group', { name: 'Trade Charlottetown shares' })
     await trades.getByRole('group', { name: 'Buy as' }).getByRole('button', { name: 'UB' }).click()
     const market = trades.getByRole('button', { name: 'Buy from Market for $92' })
     await expect(market).toContainText('you + $52')
@@ -61,7 +61,7 @@ test('1830 sells from the company card through its keyboard opener', async ({ pa
     const opener = page.getByRole('button', { name: 'Trade Pennsylvania Railroad shares' })
     await opener.focus()
     await page.keyboard.press('Enter')
-    const trades = page.getByRole('dialog', { name: 'Trade Pennsylvania Railroad shares' })
+    const trades = page.getByRole('group', { name: 'Trade Pennsylvania Railroad shares' })
     await expect(trades).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(trades.getByRole('button', { name: 'Buy from IPO for $100' })).toBeFocused()
@@ -83,7 +83,7 @@ test('a card offers no trades for a company the player cannot trade', async ({ p
     await expect(card).toBeVisible()
     await expect(card.getByRole('button', { name: /^Trade / })).toHaveCount(0)
     await card.getByRole('heading', { name: 'PEIR' }).click()
-    await expect(page.getByRole('dialog', { name: /^Trade / })).toHaveCount(0)
+    await expect(page.getByRole('group', { name: /^Trade / })).toHaveCount(0)
 })
 
 test('a spreadsheet sale still reopens the Sell menu, unlike a card sale', async ({ page }) => {
@@ -102,7 +102,7 @@ test('clicking the card again closes its trades', async ({ page }) => {
     const heading = page
         .getByRole('article', { name: 'Charlottetown details' })
         .getByRole('heading', { name: 'Charlottetown' })
-    const trades = page.getByRole('dialog', { name: 'Trade Charlottetown shares' })
+    const trades = page.getByRole('group', { name: 'Trade Charlottetown shares' })
     const opener = page.getByRole('button', { name: 'Trade Charlottetown shares' })
 
     await heading.click()

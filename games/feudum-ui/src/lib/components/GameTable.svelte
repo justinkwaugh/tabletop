@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { assertExists, type RectangleDimensions } from '@tabletop/common'
     import { keepWheelIn } from '$lib/utils/wheelKeeper.js'
     import { untrack } from 'svelte'
     import type { Attachment } from 'svelte/attachments'
@@ -20,7 +21,6 @@
     import BoardCorner from '$lib/components/table/BoardCorner.svelte'
     import DeskColumn from '$lib/components/table/DeskColumn.svelte'
     import Header from '$lib/components/table/Header.svelte'
-    import ScoreLine from '$lib/components/table/ScoreLine.svelte'
     import SeatStrip from '$lib/components/table/SeatStrip.svelte'
     import StatusStrip from '$lib/components/table/StatusStrip.svelte'
     import { setTableLayers } from '$lib/components/table/tableLayersContext.js'
@@ -33,6 +33,7 @@
         deskColumnBox,
         deskColumnOf,
         deskColumnViewWidth,
+        deskLayoutRoom,
         deskMapAtRest,
         deskScaledHeight,
         deskViewHeight,
@@ -67,6 +68,8 @@
     let wrapper = $state<ScalingWrapper>()
     let viewSize = $state({ width: 0, height: 0 })
     let room = $state({ width: 0, height: 0 })
+    let gameColumn = $state({ width: 0, height: 0 })
+    let fullScreen = $state({ width: 0, height: 0 })
     let expanded = $state(false)
 
     /** Contract, Shared visual state: never read for an offer. */
@@ -87,13 +90,14 @@
 
     let seats = $derived(feudumSession.gameState.players.length)
 
-    /** Contract, Desk layout: the room alone decides the column, so each size has one layout. */
-    let pageColumn = $derived(
-        phone.phone || !(room.width > 0) ? undefined : deskColumnOf(room, seats)
-    )
-    let column = $derived(
-        phone.phone ? undefined : expanded ? deskColumnOf(viewSize, seats) : pageColumn
-    )
+    /** Contract, Desk layout: the window alone decides the column, never the action area. */
+    function windowColumn(frame: RectangleDimensions) {
+        return phone.phone || !(frame.width > 0)
+            ? undefined
+            : deskColumnOf(deskLayoutRoom(frame), seats)
+    }
+    let pageColumn = $derived(windowColumn(gameColumn))
+    let column = $derived(expanded ? windowColumn(fullScreen) : pageColumn)
 
     /** Contract, Supply: on a desk the zoom row stands under the standings' strip. */
     let deskView = $derived.by(() => {
@@ -125,19 +129,41 @@
         return () => observer.disconnect()
     }
 
-    const measureRoom: Attachment<HTMLElement> = (node) => {
+    function observeSize(
+        node: Element,
+        current: () => RectangleDimensions,
+        keep: (size: RectangleDimensions) => void
+    ) {
         const read = () => {
             const box = node.getBoundingClientRect()
             const width = Math.floor(box.width)
             const height = Math.floor(box.height)
-            if (width !== room.width || height !== room.height) {
-                room = { width, height }
+            if (width !== current().width || height !== current().height) {
+                keep({ width, height })
             }
         }
         const observer = new ResizeObserver(() => requestAnimationFrame(read))
         observer.observe(node)
         read()
         return () => observer.disconnect()
+    }
+
+    const measureRoom: Attachment<HTMLElement> = (node) =>
+        observeSize(
+            node,
+            () => room,
+            (size) => (room = size)
+        )
+
+    /** Contract, Desk layout: the game column, which only the window sizes. */
+    const measureGameColumn: Attachment<HTMLElement> = (node) => {
+        const frame = node.parentElement
+        assertExists(frame, 'The table lays its game content in a column')
+        return observeSize(
+            frame,
+            () => gameColumn,
+            (size) => (gameColumn = size)
+        )
     }
 
     const keepWheelInColumn = keepWheelIn('[data-desk-column]')
@@ -153,7 +179,15 @@
         const observer = new MutationObserver(read)
         observer.observe(dialog, { attributes: true, attributeFilter: ['role'] })
         read()
-        return () => observer.disconnect()
+        const unobserve = observeSize(
+            dialog,
+            () => fullScreen,
+            (size) => (fullScreen = size)
+        )
+        return () => {
+            observer.disconnect()
+            unobserve()
+        }
     }
 
     /** Contract, Desk layout */
@@ -173,11 +207,6 @@
 {/each}
 
 <svelte:window onkeydowncapture={onEscape} />
-
-{#snippet deskRow()}
-    <!-- Contract, Supply: the desk's zoom row ends with the scores. -->
-    <ScoreLine />
-{/snippet}
 
 {#snippet turnControls()}
     <div class="bg-feudum-surface" data-turn-controls>
@@ -215,7 +244,7 @@
             </DefaultSideContent>
         {/snippet}
         {#snippet gameContent()}
-            <div class="game-stack">
+            <div class="game-stack" {@attach measureGameColumn}>
                 <div class="shrink-0">
                     {#if !expanded}
                         {@render turnControls()}
@@ -288,10 +317,7 @@
                                         {/if}
                                     {/if}
                                 </div>
-                                <BoardCorner
-                                    row={phone.phone || column ? undefined : deskRow}
-                                    end={column !== undefined}
-                                />
+                                <BoardCorner end={column !== undefined} />
                             {/snippet}
                             {#snippet toolbar()}
                                 <div {@attach watchExpansion}>

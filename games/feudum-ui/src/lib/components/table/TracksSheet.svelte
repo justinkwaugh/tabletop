@@ -21,7 +21,7 @@
     let state = $derived(gameSession.gameState)
     let round = $derived(state.roundManager.currentRound?.number ?? 1)
 
-    const { paintOf } = gameSession
+    const { paintOf, colourOf } = gameSession
 
     let scores = $derived(
         seatOrder(state).map((playerId) => ({
@@ -49,7 +49,7 @@
     <RegionStacks {state} printed={false} />
 {/snippet}
 {#snippet barrels()}
-    <WineBarrels {state} printed={false} {paintOf} />
+    <WineBarrels {state} printed={false} {paintOf} {colourOf} />
 {/snippet}
 {#snippet voyageAndService()}
     <VoyageService {state} printed={false} {paintOf} />

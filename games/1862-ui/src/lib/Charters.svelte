@@ -1,11 +1,14 @@
 <script lang="ts">
     import { CompanyToken } from '@tabletop/18xx-ui'
+    import PermitBadges from './PermitBadges.svelte'
     import { charterRows } from './charters.js'
+    import { permitLabel } from './permits.js'
     import type { Session1862 } from './session.svelte.js'
     let { session, reveal }: { session: Session1862; reveal: (locationId: string) => void } =
         $props()
     const rows = $derived(charterRows(session.gameState))
     const TokenSize = 30
+    const PermitSize = 15
 </script>
 
 <section class="charters" aria-label="Charters">
@@ -16,8 +19,16 @@
                 >{row.label}{#if row.note}<small>{row.note}</small>{/if}</span
             >
             <span class="tokens">
-                {#each row.charters as { companyId, name, home, started } (companyId)}
-                    {@const description = `${name}, home ${session.placeName(home)}${row.out ? ', out of play' : started ? ', started' : ''}`}
+                {#each row.charters as { companyId, name, home, permits, started } (companyId)}
+                    {@const status = row.out ? 'out of play' : started ? 'started' : ''}
+                    {@const description = [
+                        name,
+                        `home ${session.placeName(home)}`,
+                        ...permits.map(permitLabel),
+                        status
+                    ]
+                        .filter(Boolean)
+                        .join(', ')}
                     <button
                         class="token"
                         class:taken={started}
@@ -28,7 +39,13 @@
                         ><CompanyToken
                             appearance={session.mapView.stations[companyId]}
                             size={TokenSize}
-                        /></button
+                        />{#if permits.length}<span class="permits"
+                                ><PermitBadges
+                                    kinds={permits}
+                                    size={PermitSize}
+                                    overlapping
+                                /></span
+                            >{/if}</button
                     >
                 {/each}
             </span>
@@ -68,7 +85,8 @@
     .tokens {
         display: grid;
         grid-template-columns: repeat(4, 30px);
-        gap: 5px;
+        gap: 7px 11px;
+        padding-right: 7px;
     }
     .token {
         position: relative;
@@ -82,6 +100,14 @@
     }
     .token :global(svg) {
         display: block;
+    }
+    .permits {
+        position: absolute;
+        right: -7px;
+        bottom: -5px;
+        width: max-content;
+        line-height: 0;
+        pointer-events: none;
     }
     .token:focus-visible {
         outline: 2px solid #bd865e;

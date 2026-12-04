@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { headerInView } from './headerInView.js'
+    import { historyPhaseBackground } from './historyPhaseColor.js'
     import { contrastingTextColor } from '../colors/contrastingTextColor.js'
     import HistoryHeaderJump from './HistoryHeaderJump.svelte'
     import type { Snippet } from 'svelte'
@@ -17,7 +19,6 @@
         onReturn,
         currentHeaderId,
         jumpDisabled = false,
-        onOrderChange,
         orderContent,
         setup
     }: {
@@ -31,7 +32,6 @@
         phaseLabel: (phaseIds: readonly string[]) => string
         newestFirst?: boolean
         historyComplete?: boolean
-        onOrderChange: (newestFirst: boolean) => void
         orderContent?: Snippet<[HistoryOperatingOrder]>
         /** The title's setup, the oldest entry, before the first round. */
         setup?: Snippet
@@ -67,20 +67,12 @@
         indexButton?.focus()
     }
     let scrollElement: HTMLDivElement | undefined = $state()
+    // With the latest round's header in view no older one sticks over its entries.
+    let latestShown = $state(false)
+    const latestRoundId = $derived(rounds[0]?.id)
+    const watchLatest = headerInView('.history-scroll', (inView) => (latestShown = inView))
     function phaseBackground(round: HistoryRound) {
-        const colors = round.phases
-            .map((phase) => {
-                const color = phaseColors[phase]
-                assertExists(color, `Unknown history phase color: ${phase}`)
-                return `color-mix(in srgb, ${color} var(--rail-phase-tint, 55%), var(--rail-surface, #f7f5f0))`
-            })
-            .filter((color, index, all) => index === 0 || color !== all[index - 1])
-        return `linear-gradient(45deg, ${colors
-            .map(
-                (color, index) =>
-                    `${color} ${(index * 100) / colors.length}% ${((index + 1) * 100) / colors.length}%`
-            )
-            .join(', ')})`
+        return historyPhaseBackground(round.phases, phaseColors)
     }
     function fitOperatingOrder(node: HTMLElement) {
         const order = node.querySelector<HTMLElement>('.round-order')
@@ -119,15 +111,6 @@
 
 <div class="round-history" class:newest-first={newestFirst}>
     <div class="history-toolbar">
-        <div class="history-order" role="group" aria-label="History order">
-            <button type="button" aria-pressed={!newestFirst} onclick={() => onOrderChange(false)}
-                >Newest last</button
-            >
-            <span aria-hidden="true">/</span>
-            <button type="button" aria-pressed={newestFirst} onclick={() => onOrderChange(true)}
-                >Newest first</button
-            >
-        </div>
         <button
             class="index-button"
             type="button"
@@ -178,6 +161,8 @@
                     {#snippet divider()}
                         <h3
                             class="round-divider"
+                            class:unstuck={latestShown && round.id !== latestRoundId}
+                            {@attach round.id === latestRoundId && watchLatest}
                             use:fitOperatingOrder
                             style:background={phaseBackground(round)}
                             style:--phase-ink={contrastingTextColor(phaseColors[round.phases[0]])}
@@ -246,13 +231,9 @@
         overscroll-behavior-y: contain;
     }
     .history-toolbar {
-        display: grid;
-        grid-template-columns: auto 1fr;
-        align-items: center;
+        display: flex;
+        justify-content: flex-end;
         padding-right: 0.5em;
-    }
-    .index-button {
-        justify-self: end;
     }
     .round-index {
         position: fixed;
@@ -293,33 +274,14 @@
     .round-index nav button span {
         font-size: 0.917em;
     }
-    .history-order {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        gap: 0.583em;
-        padding: 0 0.5em 0.167em;
-        color: var(--rail-muted, #9b8e7c);
-        font-size: 0.917em;
-    }
-    .history-order button,
     .index-button {
         border: 0;
         background: none;
         padding: 0.167em 0;
         color: var(--rail-muted, #817565);
         font: inherit;
-        cursor: pointer;
-    }
-    .index-button {
         font-size: 0.917em;
-    }
-    .history-order button[aria-pressed='true'] {
-        color: var(--rail-text, #463e35);
-        font-weight: 650;
-    }
-    .history-order button:hover {
-        color: var(--rail-text, #30271f);
+        cursor: pointer;
     }
     .history-content {
         flex-shrink: 0;
@@ -365,6 +327,10 @@
             750 1.083em/1.3 ui-sans-serif,
             system-ui,
             sans-serif;
+    }
+    /* Still positioned, as its jump button fills it. */
+    .round-divider.unstuck {
+        position: relative;
     }
     .newest-first .round-divider {
         top: auto;

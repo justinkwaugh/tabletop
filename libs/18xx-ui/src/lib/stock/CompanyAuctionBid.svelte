@@ -5,10 +5,13 @@
 
     let {
         session,
-        named = true
+        named = true,
+        inline = false
     }: {
         session: EighteenXXSessionView
         named?: boolean
+        /** The amount and Bid on one line. */
+        inline?: boolean
     } = $props()
     const money = $derived(session.presentation.money)
     const auction = $derived(session.companyAuction)
@@ -34,6 +37,7 @@
         {#if home && amount !== undefined}
             <AuctionBidControl
                 {money}
+                {inline}
                 {amount}
                 increment={terms.increment}
                 canBid={allowed(amount)}

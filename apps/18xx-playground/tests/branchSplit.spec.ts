@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test'
+import { startInEarlierPanes } from './earlierPanes.js'
+
+test.beforeEach(({ page }) => startInEarlierPanes(page))
 
 test('TOP Undo unwinds the split one stage at a time before game history', async ({ page }) => {
     await page.goto('/table')

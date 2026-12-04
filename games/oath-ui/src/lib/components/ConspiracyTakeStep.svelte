@@ -201,7 +201,11 @@
                                         : 'h-[38px] w-[76px] rounded-[3px]'}"
                                 />
                             </span>
-                            <span class="text-center text-[11.5px] leading-tight whitespace-nowrap"
+                            <!-- The name may use the tile's side padding (82 px, 1 px inside the
+                                 border); one still too wide wraps between words, its lines centred.
+                                 The row's tiles stretch to one height, the pictures level at the top. -->
+                            <span
+                                class="-mx-[2px] text-center text-[11.5px] leading-tight text-balance"
                                 >{option.label}</span
                             >
                         </button>

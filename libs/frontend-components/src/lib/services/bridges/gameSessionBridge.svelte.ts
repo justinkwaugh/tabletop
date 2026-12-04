@@ -64,7 +64,8 @@ export class GameSessionBridge<T extends GameState, U extends HydratedGameState<
     // Optional because the Site Frontend can host an older independently published UI Artifact.
     readonly privilegedGameView?: PrivilegedGameViewBridge<T, U>
     readonly viewedHistoryPosition?: RuneBackedStore<ViewedHistoryPosition | undefined>
-    readonly showHistoryBeforeAction?: (actionIndex: number) => Promise<void>
+    // A UI Artifact published before the id was passed goes by the index alone.
+    readonly showHistoryBeforeAction?: (actionIndex: number, actionId?: string) => Promise<void>
     readonly showLiveGame?: () => void
 
     constructor(private session: GameSession<T, U>) {
@@ -85,8 +86,8 @@ export class GameSessionBridge<T extends GameState, U extends HydratedGameState<
         this.colors = new RuneBackedStore(() => this.buildColorsSnapshot())
         this.privilegedGameView = new PrivilegedGameViewBridge(this.session)
         this.viewedHistoryPosition = new RuneBackedStore(() => this.session.viewedHistoryPosition)
-        this.showHistoryBeforeAction = (actionIndex) =>
-            this.session.history.goToActionIndex(actionIndex - 1, { exact: true })
+        this.showHistoryBeforeAction = (actionIndex, actionId) =>
+            this.session.history.goToBeforeAction(actionIndex, actionId)
         this.showLiveGame = () => this.session.history.goToEnd()
     }
 

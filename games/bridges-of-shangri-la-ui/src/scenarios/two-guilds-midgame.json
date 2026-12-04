@@ -1,0 +1,310 @@
+{
+    "game": {
+        "id": "scenario-two-guilds-midgame",
+        "isPublic": false,
+        "status": "started",
+        "typeId": "bridges",
+        "deleted": false,
+        "name": "Two guilds, midgame",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "player-1",
+                "name": "Alice",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "player-2",
+                "name": "Bob",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {
+            "standardDeployment": true
+        },
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 7,
+        "activePlayerIds": ["player-1"],
+        "createdAt": "2026-12-02T17:15:08.163Z",
+        "storage": "remote",
+        "category": "standard",
+        "startedAt": "2026-12-02T17:15:08.163Z",
+        "progress": {
+            "fraction": 0,
+            "label": "8 Peace markers left"
+        }
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "vy5SL8KunuEzvSRYHdjDp",
+        "gameId": "scenario-two-guilds-midgame",
+        "seed": 7,
+        "prng": {
+            "seed": 7,
+            "invocations": 4
+        },
+        "protectedPrng": {
+            "seed": 2536737086,
+            "invocations": 0
+        },
+        "activePlayerIds": ["player-1"],
+        "winningPlayerIds": [],
+        "actionCount": 0,
+        "actionChecksum": 0,
+        "players": [
+            {
+                "playerId": "player-1",
+                "color": "blue",
+                "pieces": {
+                    "R": 4,
+                    "A": 2,
+                    "D": 5,
+                    "P": 4,
+                    "Y": 5,
+                    "F": 4,
+                    "H": 3
+                },
+                "score": 13
+            },
+            {
+                "playerId": "player-2",
+                "color": "red",
+                "pieces": {
+                    "R": 3,
+                    "A": 4,
+                    "D": 4,
+                    "P": 2,
+                    "Y": 5,
+                    "F": 2,
+                    "H": 5
+                },
+                "score": 12
+            }
+        ],
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "player-1",
+                    "start": 0
+                }
+            ],
+            "turnOrder": ["player-1", "player-2"],
+            "turnCounts": {
+                "player-1": 9,
+                "player-2": 9
+            }
+        },
+        "machineState": "StartOfTurn",
+        "board": {
+            "villages": [
+                {
+                    "spaces": {},
+                    "neighbors": [],
+                    "stone": true
+                },
+                {
+                    "spaces": {},
+                    "neighbors": [],
+                    "stone": true
+                },
+                {
+                    "spaces": {},
+                    "neighbors": [],
+                    "stone": true
+                },
+                {
+                    "spaces": {
+                        "P": {
+                            "masterType": "P",
+                            "playerId": "player-2",
+                            "student": false
+                        },
+                        "Y": {
+                            "masterType": "Y",
+                            "playerId": "player-2",
+                            "student": false
+                        },
+                        "F": {
+                            "masterType": "F",
+                            "playerId": "player-1",
+                            "student": false
+                        },
+                        "H": {
+                            "masterType": "H",
+                            "playerId": "player-1",
+                            "student": false
+                        }
+                    },
+                    "neighbors": [10],
+                    "stone": false
+                },
+                {
+                    "spaces": {
+                        "R": {
+                            "masterType": "R",
+                            "playerId": "player-2",
+                            "student": false
+                        },
+                        "A": {
+                            "masterType": "A",
+                            "playerId": "player-1",
+                            "student": false
+                        },
+                        "P": {
+                            "masterType": "P",
+                            "playerId": "player-1",
+                            "student": true
+                        },
+                        "F": {
+                            "masterType": "F",
+                            "playerId": "player-1",
+                            "student": false
+                        }
+                    },
+                    "neighbors": [5],
+                    "stone": false
+                },
+                {
+                    "spaces": {
+                        "Y": {
+                            "masterType": "Y",
+                            "playerId": "player-1",
+                            "student": false
+                        }
+                    },
+                    "neighbors": [4, 8],
+                    "stone": false
+                },
+                {
+                    "spaces": {
+                        "A": {
+                            "masterType": "A",
+                            "playerId": "player-2",
+                            "student": true
+                        },
+                        "D": {
+                            "masterType": "D",
+                            "playerId": "player-2",
+                            "student": false
+                        },
+                        "H": {
+                            "masterType": "H",
+                            "playerId": "player-1",
+                            "student": true
+                        }
+                    },
+                    "neighbors": [],
+                    "stone": true
+                },
+                {
+                    "spaces": {
+                        "R": {
+                            "masterType": "R",
+                            "playerId": "player-2",
+                            "student": true
+                        },
+                        "A": {
+                            "masterType": "A",
+                            "playerId": "player-1",
+                            "student": false
+                        }
+                    },
+                    "neighbors": [8, 10],
+                    "stone": false
+                },
+                {
+                    "spaces": {
+                        "R": {
+                            "masterType": "R",
+                            "playerId": "player-1",
+                            "student": false
+                        },
+                        "F": {
+                            "masterType": "F",
+                            "playerId": "player-2",
+                            "student": true
+                        }
+                    },
+                    "neighbors": [5, 7, 12],
+                    "stone": false
+                },
+                {
+                    "spaces": {
+                        "R": {
+                            "masterType": "R",
+                            "playerId": "player-1",
+                            "student": false
+                        }
+                    },
+                    "neighbors": [12],
+                    "stone": false
+                },
+                {
+                    "spaces": {
+                        "D": {
+                            "masterType": "D",
+                            "playerId": "player-2",
+                            "student": false
+                        }
+                    },
+                    "neighbors": [3, 7, 11],
+                    "stone": false
+                },
+                {
+                    "spaces": {
+                        "A": {
+                            "masterType": "A",
+                            "playerId": "player-1",
+                            "student": false
+                        },
+                        "P": {
+                            "masterType": "P",
+                            "playerId": "player-2",
+                            "student": true
+                        },
+                        "H": {
+                            "masterType": "H",
+                            "playerId": "player-2",
+                            "student": false
+                        }
+                    },
+                    "neighbors": [10],
+                    "stone": false
+                },
+                {
+                    "spaces": {
+                        "A": {
+                            "masterType": "A",
+                            "playerId": "player-1",
+                            "student": false
+                        },
+                        "D": {
+                            "masterType": "D",
+                            "playerId": "player-1",
+                            "student": false
+                        },
+                        "P": {
+                            "masterType": "P",
+                            "playerId": "player-2",
+                            "student": false
+                        },
+                        "F": {
+                            "masterType": "F",
+                            "playerId": "player-2",
+                            "student": true
+                        }
+                    },
+                    "neighbors": [8, 9],
+                    "stone": false
+                }
+            ]
+        },
+        "stones": 7,
+        "standardDeployment": true
+    },
+    "actions": []
+}

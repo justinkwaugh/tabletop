@@ -172,6 +172,11 @@ replaying the host's patch.
 Explorations start without live run instructions and never restore them on
 Undo, as they already did for stock instructions.
 
+The turn an instruction plays is its president's to undo, back to the turn's start, which
+stops the instruction (ADR 0007). Resuming declares it again, so changing its stops never resumes it.
+A move the president makes partway through, such as a sale raising cash, is the target for the
+rest of that turn.
+
 ### Consuming runs inside one cascade
 
 A single action can carry several of a company's turns. Laying the last tile of

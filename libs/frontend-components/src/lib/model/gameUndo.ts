@@ -32,7 +32,13 @@ export class GameUndo<T extends GameState, U extends HydratedGameState<T> & T> {
         )
         if (perspective === undefined) result.engine.validateCanonicalState(state)
         result.updateGameState(state)
-        for (const action of redo) this.redo(result, action, perspective)
+        const afterUndo = result.engine.actionsAfterUndo({
+            undone: target,
+            state: result.state,
+            game: result.game,
+            reapplied: redo
+        })
+        for (const action of afterUndo) this.redo(result, action, perspective)
         result.runtime.hydrator.hydrateState(result.state)
         result.verifyFullChecksum()
         return result

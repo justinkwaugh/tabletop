@@ -1,5 +1,9 @@
 import { assertExists } from '../../util/assertions.js'
-import { isStandingDeclaration } from './actionHistory.js'
+import {
+    isInstructedAction,
+    isOutOfTurnDeclaration,
+    isStandingDeclaration
+} from './actionHistory.js'
 import { ActionSource, type GameAction } from './gameAction.js'
 import { CALL_GAME_ACTION_TYPE } from './callGame.js'
 
@@ -19,6 +23,7 @@ type UndoAction = Pick<
     | 'simultaneousGroupId'
     | 'outOfTurn'
     | 'sequenced'
+    | 'instructedBy'
 >
 
 export function isSameSimultaneousGroup(
@@ -54,17 +59,118 @@ export function latestPlayerUndoTarget<T extends UndoAction>(
     actions: readonly T[],
     playerId: string
 ): T | undefined {
-    const position = actions.findLastIndex(
+    const latest = actions.findLastIndex(
         (action, index) =>
-            action.source === ActionSource.User &&
-            action.playerId === playerId &&
-            !isStandingDeclaration(actions, index)
+            (action.playerId === playerId && isInstructedAction(action)) ||
+            isOwnUserAction(actions, index, playerId)
     )
+    const position =
+        latest >= 0 && isInstructedAction(actions[latest])
+            ? instructedTurnStart(actions, latest)
+            : latest
     const target = actions[position]
     if (!target || playerUndoRestriction(actions.slice(position), target, playerId)) {
         return undefined
     }
     return target
+}
+
+/**
+ * Whether Undo may target the Action at `position`: a User Action, or where a turn of Instructed
+ * Actions starts. `actions` must reach back past its Player's own latest User Actions.
+ */
+export function isUndoTargetAt(actions: readonly UndoAction[], position: number): boolean {
+    const action = actions[position]
+    if (action === undefined) return false
+    if (action.source === ActionSource.User) return true
+    return isInstructedAction(action) && instructedTurnStart(actions, position) === position
+}
+
+/**
+ * Where Undo of the instructed turn holding `position` starts: its first Instructed Action, or the
+ * Player's own Action when the turn played in the cascade of their declaration or of a move they
+ * made partway through the turn (ADR 0007).
+ */
+function instructedTurnStart(actions: readonly UndoAction[], position: number): number {
+    const latest = actions[position]
+    let start = position
+    for (let earlier = position - 1; earlier >= 0; earlier--) {
+        const action = actions[earlier]
+        if (action.source === ActionSource.User) {
+            const ownAction =
+                action.playerId === latest.playerId &&
+                (isOutOfTurnDeclaration(action) || interruptsTurn(actions, earlier, latest))
+            return ownAction ? earlier : start
+        }
+        if (!isInstructedAction(action)) continue
+        if (!isSameInstructedTurn(action, latest)) return start
+        start = earlier
+    }
+    return start
+}
+
+function isSameInstructedTurn(action: UndoAction, other: UndoAction): boolean {
+    return (
+        isInstructedAction(action) &&
+        action.playerId === other.playerId &&
+        action.instructedBy === other.instructedBy
+    )
+}
+
+/** Whether the turn of `instructed` was already under way at its Player's Action at `position`. */
+function interruptsTurn(
+    actions: readonly UndoAction[],
+    position: number,
+    instructed: UndoAction
+): boolean {
+    for (let earlier = position - 1; earlier >= 0; earlier--) {
+        const action = actions[earlier]
+        if (isSameInstructedTurn(action, instructed)) return true
+        if (action.source === ActionSource.User && action.playerId !== instructed.playerId)
+            return false
+    }
+    return false
+}
+
+/** Whether the next Instructed Action from `position` is of a turn of the Player's starting there. */
+export function startsInstructedTurn(
+    actions: readonly UndoAction[],
+    position: number,
+    playerId: string
+): boolean {
+    for (let current = position; current < actions.length; current++) {
+        const action = actions[current]
+        if (isInstructedAction(action))
+            return (
+                action.playerId === playerId && instructedTurnStart(actions, current) === position
+            )
+        if (current > position && action.source === ActionSource.User) return false
+    }
+    return false
+}
+
+export function startsUndoableMove(
+    actions: readonly UndoAction[],
+    position: number,
+    playerId: string
+): boolean {
+    return (
+        isOwnUserAction(actions, position, playerId) ||
+        startsInstructedTurn(actions, position, playerId)
+    )
+}
+
+function isOwnUserAction(
+    actions: readonly UndoAction[],
+    position: number,
+    playerId: string
+): boolean {
+    const action = actions[position]
+    return (
+        action?.source === ActionSource.User &&
+        action.playerId === playerId &&
+        !isStandingDeclaration(actions, position)
+    )
 }
 
 export function playerUndoReach(

@@ -165,6 +165,38 @@ describe('lobbyPostUpdate', () => {
         expect(description?.split('\n')[0]).toBe('**1830** · 2 of 4 seats open · Live')
     })
 
+    describe('a game with listed player counts', () => {
+        const players = openGame().players
+        const firstLine = (fields: Partial<Game>) =>
+            lobbyPostUpdate(openGame(fields), context).embeds?.[0].description?.split('\n')[0]
+
+        it('shows every count it is listed for and how many have joined', () => {
+            expect(firstLine({ playerCounts: [2, 3, 4] })).toBe(
+                '**1830** · 2–4 players · 1 joined · 2 seats open · Fast · moves within an hour'
+            )
+            expect(firstLine({ playerCounts: [2, 4] })).toBe(
+                '**1830** · 2 or 4 players · 1 joined · 2 seats open · Fast · moves within an hour'
+            )
+        })
+
+        it('says seat for one open seat', () => {
+            expect(firstLine({ playerCounts: [2, 3], players: players.slice(0, 3) })).toBe(
+                '**1830** · 2 or 3 players · 1 joined · 1 seat open · Fast · moves within an hour'
+            )
+        })
+
+        it('shows no seats open while invited players hold the rest', () => {
+            const invited = players.map((player) =>
+                player.status === PlayerStatus.Open
+                    ? { ...player, userId: `u-${player.id}`, status: PlayerStatus.Reserved }
+                    : player
+            )
+            expect(firstLine({ playerCounts: [2, 3, 4], players: invited })).toBe(
+                '**1830** · 2–4 players · 1 joined · 0 seats open · Fast · moves within an hour'
+            )
+        })
+    })
+
     it("shows the host's time last, when it is given", () => {
         const update = lobbyPostUpdate(openGame(), { ...context, hostUtcOffset: 9 })
         expect(update.embeds?.[0].description?.split('\n').at(-1)).toBe("Host's time: UTC+9")

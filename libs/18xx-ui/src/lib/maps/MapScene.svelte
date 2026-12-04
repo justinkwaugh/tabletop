@@ -11,6 +11,7 @@
     import CompanyToken from '../tokens/CompanyToken.svelte'
     import type { StationAppearance } from './stationPresentation.js'
     import type { StationReservation } from '@tabletop/18xx'
+    import type { ShownReservation } from './shownReservations.js'
     import type { BoundingBox, Point } from '@tabletop/common'
     import TileArtwork from '../tiles/TileArtwork.svelte'
     import TileSymbol from '../tiles/TileSymbol.svelte'
@@ -85,7 +86,7 @@
         translucentLocationId?: string
         selection?: MapSelection
         tokens?: readonly MapToken[]
-        reservations?: readonly StationReservation[]
+        reservations?: readonly ShownReservation[]
         /** Tokens showing where a placement will put them, in their colours as a home's are. */
         placementPreviews?: readonly StationReservation[]
         /** Reservations other than placement previews drawn as the company's initials in black. */
@@ -103,7 +104,7 @@
     } = $props()
     const viewport = $derived(mapViewport(scene, hexDiameter, artwork, extents))
     const sceneId = $props.id()
-    const currentReservations = $derived([
+    const currentReservations: readonly ShownReservation[] = $derived([
         ...(reservations ?? printedMapReservations(scene)),
         ...placementPreviews,
         // A printed space stays held until any token stands in its city.
@@ -200,7 +201,9 @@
               ? '#875e36'
               : kind === 'province'
                 ? '#8a6a3f'
-                : '#b02235'
+                : kind === 'political'
+                  ? '#e8c22e'
+                  : '#b02235'
     }
     const borderCosts = $derived(
         mapBorderCosts(scene).map((cost) => ({
@@ -346,6 +349,11 @@
                     {@const colouredCompanyIds = scene.greyNonHomeReservations
                         ? companyIdsAt(colouredReservations, id, node.node.id)
                         : []}
+                    {@const unreservedCompanyIds = companyIdsAt(
+                        currentReservations.filter((reservation) => reservation.unreserved),
+                        id,
+                        node.node.id
+                    )}
                     {@const previewedCompanyIds = reservationInitials
                         ? companyIdsAt(placementPreviews, id, node.node.id)
                         : []}
@@ -401,7 +409,9 @@
                                 filter={greyed ? `url(#${greyId})` : undefined}
                                 data-map-reservation={companyId}
                             >
-                                <title>{`Reserved for ${reservedAppearance.label}`}</title>
+                                <title
+                                    >{`${unreservedCompanyIds.includes(companyId) ? 'Home of' : 'Reserved for'} ${reservedAppearance.label}`}</title
+                                >
                                 {#if asInitials}
                                     <svg
                                         {x}
@@ -930,7 +940,9 @@
                     {#each entry.borders as { start, end, border } (border.edge)}
                         {@const width = scene.borderWidths[border.kind] ?? 3}
                         {@const dash =
-                            border.kind === 'province' ? borderDash(start, end) : undefined}
+                            border.kind === 'province' || border.kind === 'political'
+                                ? borderDash(start, end)
+                                : undefined}
                         {#if dash}
                             <line
                                 x1={start.x}
@@ -1152,7 +1164,8 @@
             pointer-events="none"
             aria-hidden="true"
         >
-            {#each entries.filter((entry) => !highlightedLocationIds.includes(entry.location.id)) as entry (entry.location.id)}
+            <!-- A hex the board does not have stays undrawn, its mask too. -->
+            {#each entries.filter((entry) => !entry.outOfPlay && !highlightedLocationIds.includes(entry.location.id)) as entry (entry.location.id)}
                 <polygon
                     data-map-masked={entry.location.id}
                     transform={`translate(${entry.center.x} ${entry.center.y})`}

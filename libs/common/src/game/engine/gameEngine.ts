@@ -12,9 +12,16 @@ import {
 } from './gameContinuation.js'
 import { deriveGameSeeds, generateMasterSeed, normalizeMasterSeed } from '../../util/gameSeeds.js'
 import jsonpatch from 'fast-json-patch'
-import { GameAction, type HydratedAction, Patch, withoutActionPatches } from './gameAction.js'
+import {
+    ActionSource,
+    GameAction,
+    type HydratedAction,
+    Patch,
+    withoutActionPatches
+} from './gameAction.js'
 import { createPatch } from './statePatch.js'
 import {
+    isInstructedAction,
     isOutOfTurnActionType,
     isOutOfTurnDeclaration,
     isSequencedActionType
@@ -389,6 +396,43 @@ export class GameEngine<
         return result.processedActions.length === 1 ? result : undefined
     }
 
+    /** `state` is the one Undo restored by reversing `undone` and every Action after it (ADR 0007). */
+    actionsAfterUndo({
+        undone,
+        state,
+        game,
+        reapplied
+    }: {
+        undone: GameAction
+        state: T
+        game: Game
+        reapplied: readonly GameAction[]
+    }): GameAction[] {
+        if (!isInstructedAction(undone)) return [...reapplied]
+        return [this.undoneDeclarationStop(undone, state, game), ...reapplied]
+    }
+
+    /** Its identity derives from the undone Action's, so every Game Runtime records the same stop. */
+    private undoneDeclarationStop(instructed: GameAction, state: T, game: Game): GameAction {
+        game = normalizeGame(game, this.runtime.configuration)
+        const hydratedState = this.runtime.hydrator.hydrateState(structuredClone(state))
+        const context = new MachineContext({
+            action: instructed,
+            gameConfig: game.config,
+            gameState: hydratedState
+        })
+        context.nextPendingAction()
+        this.runtime.stopUndoneDeclaration?.(structuredClone(instructed), context)
+        const [stop, ...others] = context.getPendingActions()
+        assert(
+            stop !== undefined && others.length === 0,
+            `${instructed.type} was instructed, but its title cannot stop its declaration`
+        )
+        const recorded = structuredClone(stop)
+        recorded.id = `${instructed.id}-undone`
+        return recorded
+    }
+
     undoProcessedAction({ action, state }: { action: GameAction; state: T }): T {
         return undoRecordedAction(state, action)
     }
@@ -546,6 +590,8 @@ export class GameEngine<
             return new Error(`Action of type ${action.type} is not an out-of-turn Action`)
         if (action.sequenced && !isSequencedActionType(this.runtime.apiActions, action.type))
             return new Error(`Action of type ${action.type} is not a sequenced out-of-turn Action`)
+        if (action.instructedBy !== undefined && action.source !== ActionSource.System)
+            return new Error('Only a System Action is an Instructed Action')
         return undefined
     }
 

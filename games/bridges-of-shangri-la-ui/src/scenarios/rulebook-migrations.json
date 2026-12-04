@@ -1,0 +1,311 @@
+{
+    "game": {
+        "id": "scenario-rulebook-migrations",
+        "isPublic": false,
+        "status": "started",
+        "typeId": "bridges",
+        "deleted": false,
+        "name": "Rulebook migrations",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "player-1",
+                "name": "Alice",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "player-2",
+                "name": "Bob",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "player-3",
+                "name": "Carol",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "player-4",
+                "name": "Dave",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {
+            "standardDeployment": false
+        },
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 7,
+        "activePlayerIds": ["player-1"],
+        "createdAt": "2026-12-02T17:15:08.681Z",
+        "storage": "remote",
+        "category": "standard",
+        "startedAt": "2026-12-02T17:15:08.681Z",
+        "progress": {
+            "fraction": 0,
+            "label": "11 Peace markers left"
+        }
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "KVlSVQ8_Xkpb9dr1rVHen",
+        "gameId": "scenario-rulebook-migrations",
+        "seed": 7,
+        "prng": {
+            "seed": 7,
+            "invocations": 6
+        },
+        "protectedPrng": {
+            "seed": 721861874,
+            "invocations": 0
+        },
+        "activePlayerIds": ["player-1"],
+        "winningPlayerIds": [],
+        "actionCount": 0,
+        "actionChecksum": 0,
+        "players": [
+            {
+                "playerId": "player-1",
+                "color": "blue",
+                "pieces": {
+                    "R": 6,
+                    "A": 6,
+                    "D": 3,
+                    "P": 6,
+                    "Y": 6,
+                    "F": 4,
+                    "H": 1
+                },
+                "score": 6
+            },
+            {
+                "playerId": "player-2",
+                "color": "red",
+                "pieces": {
+                    "R": 6,
+                    "A": 6,
+                    "D": 6,
+                    "P": 3,
+                    "Y": 6,
+                    "F": 4,
+                    "H": 4
+                },
+                "score": 4
+            },
+            {
+                "playerId": "player-3",
+                "color": "black",
+                "pieces": {
+                    "R": 2,
+                    "A": 4,
+                    "D": 6,
+                    "P": 6,
+                    "Y": 5,
+                    "F": 6,
+                    "H": 6
+                },
+                "score": 4
+            },
+            {
+                "playerId": "player-4",
+                "color": "white",
+                "pieces": {
+                    "R": 5,
+                    "A": 1,
+                    "D": 6,
+                    "P": 6,
+                    "Y": 6,
+                    "F": 6,
+                    "H": 6
+                },
+                "score": 4
+            }
+        ],
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "player-1",
+                    "start": 0
+                }
+            ],
+            "turnOrder": ["player-1", "player-2", "player-3", "player-4"],
+            "turnCounts": {
+                "player-1": 0,
+                "player-2": 0,
+                "player-3": 0,
+                "player-4": 0
+            }
+        },
+        "machineState": "StartOfTurn",
+        "board": {
+            "villages": [
+                {
+                    "spaces": {},
+                    "neighbors": [1, 3, 4, 6],
+                    "stone": false
+                },
+                {
+                    "spaces": {
+                        "R": {
+                            "masterType": "R",
+                            "playerId": "player-4",
+                            "student": false
+                        },
+                        "A": {
+                            "masterType": "A",
+                            "playerId": "player-4",
+                            "student": false
+                        },
+                        "P": {
+                            "masterType": "P",
+                            "playerId": "player-2",
+                            "student": false
+                        },
+                        "H": {
+                            "masterType": "H",
+                            "playerId": "player-2",
+                            "student": true
+                        }
+                    },
+                    "neighbors": [0, 2, 5],
+                    "stone": false
+                },
+                {
+                    "spaces": {
+                        "R": {
+                            "masterType": "R",
+                            "playerId": "player-3",
+                            "student": true
+                        },
+                        "A": {
+                            "masterType": "A",
+                            "playerId": "player-4",
+                            "student": true
+                        },
+                        "D": {
+                            "masterType": "D",
+                            "playerId": "player-1",
+                            "student": true
+                        },
+                        "Y": {
+                            "masterType": "Y",
+                            "playerId": "player-3",
+                            "student": false
+                        },
+                        "H": {
+                            "masterType": "H",
+                            "playerId": "player-1",
+                            "student": true
+                        }
+                    },
+                    "neighbors": [1, 5, 9],
+                    "stone": false
+                },
+                {
+                    "spaces": {},
+                    "neighbors": [0, 4, 6, 10],
+                    "stone": false
+                },
+                {
+                    "spaces": {},
+                    "neighbors": [0, 3, 5],
+                    "stone": false
+                },
+                {
+                    "spaces": {},
+                    "neighbors": [1, 2, 4, 8],
+                    "stone": false
+                },
+                {
+                    "spaces": {},
+                    "neighbors": [0, 3, 10],
+                    "stone": false
+                },
+                {
+                    "spaces": {
+                        "A": {
+                            "masterType": "A",
+                            "playerId": "player-4",
+                            "student": true
+                        },
+                        "P": {
+                            "masterType": "P",
+                            "playerId": "player-2",
+                            "student": true
+                        },
+                        "F": {
+                            "masterType": "F",
+                            "playerId": "player-2",
+                            "student": true
+                        },
+                        "H": {
+                            "masterType": "H",
+                            "playerId": "player-1",
+                            "student": true
+                        }
+                    },
+                    "neighbors": [8],
+                    "stone": false
+                },
+                {
+                    "spaces": {
+                        "R": {
+                            "masterType": "R",
+                            "playerId": "player-3",
+                            "student": true
+                        },
+                        "A": {
+                            "masterType": "A",
+                            "playerId": "player-3",
+                            "student": true
+                        },
+                        "D": {
+                            "masterType": "D",
+                            "playerId": "player-1",
+                            "student": false
+                        },
+                        "F": {
+                            "masterType": "F",
+                            "playerId": "player-1",
+                            "student": true
+                        },
+                        "H": {
+                            "masterType": "H",
+                            "playerId": "player-1",
+                            "student": false
+                        }
+                    },
+                    "neighbors": [5, 7, 9, 12],
+                    "stone": false
+                },
+                {
+                    "spaces": {},
+                    "neighbors": [2, 8, 12],
+                    "stone": false
+                },
+                {
+                    "spaces": {},
+                    "neighbors": [3, 6, 11],
+                    "stone": false
+                },
+                {
+                    "spaces": {},
+                    "neighbors": [10, 12],
+                    "stone": false
+                },
+                {
+                    "spaces": {},
+                    "neighbors": [8, 9, 11],
+                    "stone": false
+                }
+            ]
+        },
+        "stones": 11,
+        "standardDeployment": true
+    },
+    "actions": []
+}

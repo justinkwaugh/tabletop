@@ -1,0 +1,51 @@
+import { expect, test } from '@playwright/test'
+
+test('a company starts on its card, which takes the focus and gives it back', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await page.goto('/table')
+    await page.getByLabel('Game', { exact: true }).selectOption('1830')
+    await page.getByLabel('Position', { exact: true }).selectOption('starting')
+    await page.getByRole('tab', { name: 'Companies', exact: true }).click()
+    const card = page.getByRole('article', { name: /, not started$/ }).first()
+    const opener = card.getByRole('button', { name: /^Start / })
+    await opener.click()
+    const start = card.getByRole('group', { name: /^Start / })
+    await expect(start).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(start).toHaveCount(0)
+    await expect(opener).toBeFocused()
+    await opener.click()
+    await page.getByRole('button', { name: 'Pass', exact: true }).click()
+    await expect(start).toHaveCount(0)
+})
+
+test('a start left on a card is dropped by a click elsewhere, Undo, or the end of the turn', async ({
+    page
+}) => {
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await page.goto('/table')
+    await page.getByLabel('Game', { exact: true }).selectOption('1830')
+    await page.getByLabel('Position', { exact: true }).selectOption('starting')
+    await page.getByRole('tab', { name: 'Companies', exact: true }).click()
+    const opener = page.getByRole('button', { name: /^Start / }).first()
+    const start = page.getByRole('group', { name: /^Start / })
+    const turn = page.locator('.table-heading')
+    await opener.click()
+    await expect(start).toBeVisible()
+    await page.locator('.table-heading .phase').click()
+    await expect(start).toHaveCount(0)
+    await opener.click()
+    const before = await turn.innerText()
+    await page.getByRole('button', { name: 'Undo', exact: true }).click()
+    await expect(start).toHaveCount(0)
+    expect(await turn.innerText()).toBe(before)
+
+    await page
+        .getByRole('navigation', { name: 'Stock actions' })
+        .getByRole('button', { name: 'Sell', exact: true })
+        .click()
+    await opener.click()
+    await page.getByRole('button', { name: 'Pass', exact: true }).focus()
+    await page.keyboard.press('Enter')
+    await expect(turn).not.toContainText('Alex')
+})

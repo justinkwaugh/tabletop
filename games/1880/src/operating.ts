@@ -1,17 +1,7 @@
-import { assertExists } from '@tabletop/common'
 import {
     EighteenXXTransferTiming,
-    certificateWealthItem,
     controllingOwner,
-    dividendEntitlements,
     finiteCashOwnedBy,
-    getCompany,
-    marketShareValue,
-    playerLoan,
-    presidentTrainFundingRules,
-    sameOwner,
-    takePlayerLoan,
-    type EarningsRules,
     type EndingRules,
     type OperatingRules,
     type PhaseRules,
@@ -19,29 +9,18 @@ import {
     type TrainFundingRules,
     type TransferRules
 } from '@tabletop/18xx'
-import { ForeignInvestors1880, PrivateCatalog1880 } from './companies.js'
-import { Names1880 } from './names.js'
-import { ownerShareOfTreasury } from './investors.js'
+import { PrivateCatalog1880 } from './companies.js'
+import { Investors1880 } from './investors.js'
 import { ExchangingRocketState, requireState1880 } from './state.js'
-import {
-    Charters1880,
-    MajorIds1880,
-    PlayerLoanRules1880,
-    StockRules1880,
-    allSharesOnSale,
-    communist,
-    isInvestor,
-    saleTerms1880
-} from './stock.js'
-import { Market1880 } from './stockMarket.js'
+import { Charters1880, MajorIds1880, PermitCompanies1880, allSharesOnSale } from './stock.js'
+import { LastEightReason, TrainMarker1880 } from './trainRules.js'
 import { Phases1880, RestoredTwoId } from './trains.js'
+
+export { LastEightReason }
 
 /** Foreign investors still in play, in number order (§VII). */
 export function investorsInPlay(state: Parameters<OperatingRules['companyOrder']>[0]): string[] {
-    return ForeignInvestors1880.map((investor) => investor.id).filter((id) => {
-        const company = getCompany(state, id)
-        return company.floated && !company.closed
-    })
+    return Investors1880.investorsInPlay(state)
 }
 
 /**
@@ -49,16 +28,7 @@ export function investorsInPlay(state: Parameters<OperatingRules['companyOrder']
  * top to bottom: highest price first, each price's slots in order (§IX).
  */
 export function operatingOrder1880(state: Parameters<OperatingRules['companyOrder']>[0]): string[] {
-    const titleState = requireState1880(state)
-    const majors = MajorIds1880.filter((id) => {
-        const company = getCompany(state, id)
-        return company.floated && !company.closed
-    }).sort((a, b) => {
-        const priceA = getCompany(state, a).parPrice ?? 0
-        const priceB = getCompany(state, b).parPrice ?? 0
-        return priceB - priceA || (titleState.parSlots[a] ?? 0) - (titleState.parSlots[b] ?? 0)
-    })
-    return [...investorsInPlay(state), ...majors]
+    return PermitCompanies1880.operatingOrder(state, investorsInPlay(state))
 }
 
 export const OperatingRules1880: OperatingRules = {
@@ -71,34 +41,10 @@ export const OperatingRules1880: OperatingRules = {
 
 /**
  * Dividends go to the players' shares; shares in the bank and on a foreign investor pay nothing,
- * nor does the company receive their part (§X Calculating Income). A foreign investor always
- * withholds (§VII). Prices move right on a payout and left otherwise, never under communism
- * (§XIII, §XIV).
+ * nor does the company receive their part. A foreign investor always withholds (§VII). Prices
+ * move right on a payout and left otherwise, never under communism (§X, §XIII, §XIV).
  */
-export const EarningsRules1880: EarningsRules = {
-    choices: (_state, companyId) => (isInvestor(companyId) ? ['withhold'] : ['pay', 'withhold']),
-    // An investor's owner has nothing to decide, so its earnings go to its treasury unasked.
-    automaticChoice: (_state, companyId) => (isInvestor(companyId) ? 'withhold' : undefined),
-    shareCount: () => 10,
-    entitlements: (state, companyId) =>
-        dividendEntitlements(state, companyId, (certificate) =>
-            certificate.owner.kind === 'player' ? certificate.owner : undefined
-        ),
-    retainedRevenue: (_state, _companyId, choice, revenue) => (choice === 'withhold' ? revenue : 0),
-    roundDividend: (_state, _companyId, amount) => amount,
-    marketEffect(state, companyId, distribution) {
-        if (isInvestor(companyId) || communist(state) || !getCompany(state, companyId).floated)
-            return { bonusPerShare: 0 }
-        return {
-            move: Market1880.dividendMove(
-                state.stockMarket,
-                companyId,
-                distribution.baseDividendPerShare > 0
-            ),
-            bonusPerShare: 0
-        }
-    }
-}
+export const EarningsRules1880 = PermitCompanies1880.earningsRules
 
 export const PhaseRules1880: PhaseRules = {
     rustTiming: (state, train) => Phases1880.rustTiming(state.phaseId, train.definitionId),
@@ -163,81 +109,21 @@ export const TransferRules1880: TransferRules = {
 /**
  * A company that must buy a train and cannot pay for it has its director make up the difference,
  * selling shares if they choose but changing no directorship; what is still short becomes the
- * director's debt (§X Forced Train Purchase). Nobody goes bankrupt.
+ * director's debt (§X Forced Train Purchase). Nobody goes bankrupt. A forced purchase is the
+ * cheapest new train, never a restored 2-train (R46).
  */
-export const TrainFundingRules1880: TrainFundingRules = {
-    ...presidentTrainFundingRules({
-        companyOrder: OperatingRules1880.companyOrder,
-        saleTerms: saleTerms1880,
-        repeatSales: 'separate',
-        stockRules: StockRules1880,
-        protectsPresidency: () => true
-    }),
-    includeMarketTrains: false,
-    // A forced purchase is the cheapest new train, never a restored 2-train (§X; R46).
-    fundablePurchases(_state, _companyId, offers) {
-        const trains = offers.filter((offer) => offer.definitionId !== RestoredTwoId)
-        const price = Math.min(...trains.map((offer) => offer.price))
-        return trains.filter((offer) => offer.price === price)
-    },
-    salesOptional: true,
-    recordLoan(state, owner, amount) {
-        if (owner.kind === 'player')
-            takePlayerLoan(requireState1880(state), PlayerLoanRules1880, owner.playerId, amount)
-    }
-}
-
-export const LastEightReason = 'The last 8-train has left the bank'
+export const TrainFundingRules1880: TrainFundingRules = PermitCompanies1880.trainFundingRules(
+    OperatingRules1880,
+    RestoredTwoId
+)
 
 /**
  * Shares count at their current value; privates and company assets count for nothing; a foreign
- * investor still unmerged pays its owner a fifth of its treasury; debts are subtracted (§VII,
+ * investor still unmerged pays its owner a fifth of its treasury; debts are subtracted. After the
+ * last 8-train, every company operates three more times, the train-marker company last (§VII,
  * §XV).
  */
 export const EndingRules1880: EndingRules = {
-    // After the last 8-train, every company operates three more times, the train-marker company
-    // last (§XV).
-    trigger(stateObject) {
-        const state = requireState1880(stateObject)
-        if (state.lastEightRound === undefined) return undefined
-        const set = state.operatingSet
-        assertExists(set, 'The last 8-train leaves in an operating round')
-        assertExists(state.trainMarker, 'The last 8-train leaves the train marker in place')
-        return {
-            reason: LastEightReason,
-            finalOperatingSet: set.number,
-            finalOperatingRound: state.lastEightRound + 3,
-            finalCompanyId: state.trainMarker
-        }
-    },
-    certificateItems(state, certificate) {
-        const company = getCompany(state, certificate.companyId)
-        if (certificate.kind === 'private')
-            return [certificateWealthItem(Names1880, certificate, 0)]
-        if (isInvestor(company.id))
-            return [
-                certificateWealthItem(
-                    Names1880,
-                    certificate,
-                    company.closed
-                        ? 0
-                        : ownerShareOfTreasury(
-                              finiteCashOwnedBy(state, { kind: 'company', companyId: company.id })
-                          )
-                )
-            ]
-        return [
-            certificateWealthItem(
-                Names1880,
-                certificate,
-                company.closed || sameOwner(certificate.owner, { kind: 'bank' })
-                    ? 0
-                    : marketShareValue(Market1880, state, certificate)
-            )
-        ]
-    },
-    playerItems(state, playerId) {
-        const debt = playerLoan(requireState1880(state), playerId)
-        return debt ? [{ assetId: `debt:${playerId}`, label: 'Debt', value: -debt }] : []
-    }
+    trigger: (state) => TrainMarker1880.endingTrigger(state),
+    ...PermitCompanies1880.valuation
 }

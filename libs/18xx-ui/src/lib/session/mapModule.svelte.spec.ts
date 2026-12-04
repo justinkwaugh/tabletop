@@ -391,6 +391,22 @@ describe('MapModule', () => {
         })
     })
 
+    it('shows and focuses homes the title marks without reserving them', () => {
+        const home = { companyId: 'B', locationId: TestTrackHomeLocationId, nodeId: 'city' }
+        const { session, track, stations, routes } = table('StockRound', [])
+        const map = new MapModule(
+            session,
+            () => ({ ...view, unreservedHomes: () => [home] }),
+            track,
+            stations,
+            routes,
+            [noAuctionHomes],
+            noPlan
+        )
+        expect(map.displayedReservations).toContainEqual({ ...home, unreserved: true })
+        expect(map.homes).toContainEqual({ ...home, unreserved: true })
+    })
+
     it('holds a home city chosen for a company before its auction opens', () => {
         const chosenHome = { companyId: 'B', locationId: TestTrackHomeLocationId, nodeId: 'city' }
         const { map } = table('StockRound', [], {}, [homeOffer({ chosenHome })])

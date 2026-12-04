@@ -99,18 +99,29 @@ toggle across reload and TOP/1889 transitions.
 
 The experimental `tableTopPercent`, `spreadsheetSplitPercent`, and
 `spreadsheetHeightPercent` fields remain accepted for stored-value compatibility,
-but no longer control the current layout. Players/History/Chat use the sidebar at
-all widths. The tab workspace now saves `paneLayout` at family scope.
+but no longer control the current layout. The tab workspace saves `paneLayout` at family scope.
 
 `paneLayout` is an opaque versioned JSON value (default null), validated and
 normalized by the UI layout decoder rather than tying the Logic schema to one
 UI tree format. v1 stores sidebar tab IDs and a recursive rows/cols split tree
 with integer percentages and ordered leaf tabs. Unknown future versions remain
-untouched on load. Layout writes debounce for five seconds and await persistence
-before showing Saved. Existing clients ignore this additional key; updated UIs
+untouched on load. Layout writes debounce before persisting and show nothing unless
+they fail. Existing clients ignore this additional key; updated UIs
 need updated Logic schemas to write it. No Site Frontend API change is required.
 Local recovery copies are scoped to account/family and include the server baseline
 so stale drafts do not replace preferences changed elsewhere.
+
+`savedLayouts` holds the player's own named layouts and `tabbedSettings` how tabs show
+their content on narrow screens; both are opaque to the Logic schema as `paneLayout` is.
+`roundTabs` records the tab focused in each kind of round, as short string values, and `layoutHintSeen`
+that the player has been shown the layouts. All four are
+additive family keys with empty defaults. A UI that writes them needs a Logic schema that
+accepts them, and the family record is shared, so every 18xx title's Logic and UI are released
+together: a title still on an older schema keeps reading the record and ignores the keys.
+A layout and the named layouts around it are written in one `save`. It takes a function of the
+stored values, which is worked out again for each attempt, so a write refused because another
+device wrote first does not undo that device's change. The table saves no layout while
+`TitlePreferences.unavailable`.
 
 ### Firestore encoding
 

@@ -26,6 +26,7 @@ TEST_NAME = re.compile(r"\.(?:spec|test|fixture)\.[^/]+$")
 HARNESS_CAST = "UiDefinition as unknown as GameUiDefinition<GameState, HydratedGameState>"
 CATALOGUE_PATH = "config/config-games/src/games.json"
 LOCKFILE_PATH = "pnpm-lock.yaml"
+PERMISSIONS_PATH = "PERMISSIONS.md"
 PLATFORM_PACKAGES = {"@tabletop/common", "@tabletop/frontend-components"}
 ACTION_PATCH_READ = re.compile(r"\b(?:undoPatch|forwardPatch)\b")
 GAME_CONTEXT_READ = re.compile(
@@ -565,6 +566,22 @@ def catalogue_addition(merge_base: str, slug: str, repo: Path) -> dict[str, Any]
     return added[0] if remaining == before and set(added[0]) == {"gameId", "packageId"} else None
 
 
+def permissions_addition(merge_base: str, repo: Path) -> list[str] | None:
+    """The lines a change adds to PERMISSIONS.md, or None when it removes or alters any."""
+    try:
+        before = git("show", f"{merge_base}:{PERMISSIONS_PATH}", cwd=repo).splitlines()
+        after = (repo / PERMISSIONS_PATH).read_text(encoding="utf-8").splitlines()
+    except (subprocess.CalledProcessError, OSError):
+        return None
+    added: list[str] = []
+    for tag, _, _, start, end in difflib.SequenceMatcher(None, before, after, autojunk=False).get_opcodes():
+        if tag == "insert":
+            added.extend(after[start:end])
+        elif tag != "equal":
+            return None
+    return added or None
+
+
 def find_hits(files: list[Path], patterns: dict[str, re.Pattern[str]]) -> dict[str, list[dict[str, Any]]]:
     hits = {name: [] for name in patterns}
     for path in files:
@@ -1091,7 +1108,10 @@ def main() -> int:
     new_title = not releases["tags"]
     added_entry = catalogue_addition(merge_base, args.slug, repo) if new_title else None
     lockfile = lockfile_change(merge_base, args.slug, repo, args.static)
+    added_permissions = permissions_addition(merge_base, repo)
     exempt_paths = [CATALOGUE_PATH] if added_entry is not None else []
+    if added_permissions is not None:
+        exempt_paths.append(PERMISSIONS_PATH)
     if lockfile is not None and lockfile["exempt"]:
         exempt_paths.append(LOCKFILE_PATH)
     family_roots = family_library_roots([logic_root, ui_root], repo)
@@ -1171,6 +1191,7 @@ def main() -> int:
             path for path in changes if not path.startswith(allowed) and path not in exempt_paths
         ],
         "exempt_catalogue_addition": added_entry,
+        "exempt_permissions_addition": added_permissions,
         "lockfile_change": lockfile,
         "images": [image_info(path, repo, base_blobs) for path in images],
         "asset_references": asset_references(images, sources),

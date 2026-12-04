@@ -34,6 +34,15 @@
     const ChartColumns = ['farm', 'town', 'feudum'] as const
     const ChartHeads = { farm: 'Fm', town: 'Tn', feudum: 'Fd' } as const
     const Numerals = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V' } as const
+    /** Contract, Region stacks: the state keeps no roll, so the die rests on a face of five pips. */
+    const DiePipRadius = 4
+    const DiePips = [
+        { x: -11, y: -11 },
+        { x: 11, y: -11 },
+        { x: 0, y: 0 },
+        { x: -11, y: 11 },
+        { x: 11, y: 11 }
+    ] as const
 </script>
 
 {#if !printed}
@@ -175,13 +184,10 @@
                 stroke="var(--feudum-wood-dark)"
                 stroke-width="2"
             ></rect>
-            <text
-                y="6"
-                text-anchor="middle"
-                font-size="11"
-                fill="var(--feudum-ink)"
-                style:font-family="var(--feudum-font-text)">die</text
-            >
+            {#each DiePips as pip, index (index)}
+                <circle cx={pip.x} cy={pip.y} r={DiePipRadius} fill="var(--feudum-ink)" data-die-pip
+                ></circle>
+            {/each}
         </g>
     </BoardPiece>
 </g>

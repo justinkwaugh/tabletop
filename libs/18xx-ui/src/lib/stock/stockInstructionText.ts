@@ -61,6 +61,8 @@ export function stopReasonText(
     switch (reason.code) {
         case 'limits':
             return 'shares must be sold to meet the limits'
+        case 'undone':
+            return 'its turn was undone'
         case 'cannot-finish':
             return 'the turn cannot be finished'
         case 'company-started':

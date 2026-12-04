@@ -80,6 +80,8 @@ import { stationActions } from '../stations/stationActions.js'
 import { AutomaticStockTurnHandler } from '../stock/automaticStockTurnHandler.js'
 import { stockActions } from '../stock/stockActions.js'
 import { StockInstructionHandler } from '../stock/stockInstructionHandler.js'
+import { stockRoundRepeats } from '../stock/repeatStockRound.js'
+import { stopUndoneInstruction } from './undoneInstructions.js'
 import { recordsTurnPurchases } from '../stock/turnPurchases.js'
 import { StockRoundHandler } from '../stock/stockRoundHandler.js'
 import {
@@ -470,7 +472,10 @@ export function createEighteenXXRuntime<
                                                     companyRules
                                                 ),
                                                 (state) => {
-                                                    if (!state.stockRound.completed)
+                                                    if (
+                                                        !state.stockRound.completed ||
+                                                        stockRoundRepeats(state, rules.round)
+                                                    )
                                                         return 'StockRound'
                                                     state.activePlayerIds = []
                                                     return 'StartingOperatingSet'
@@ -864,6 +869,7 @@ export function createEighteenXXRuntime<
             (state) => stateDefinition.hydrate(state, components),
             options.canonicalState?.populate
         ),
+        stopUndoneDeclaration: stopUndoneInstruction,
         stateHandlers
     }
 }

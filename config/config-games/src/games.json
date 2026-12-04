@@ -140,6 +140,10 @@
         "packageId": "1880"
     },
     {
+        "gameId": "1880-romania",
+        "packageId": "1880-romania"
+    },
+    {
         "gameId": "1856",
         "packageId": "1856"
     },
@@ -238,6 +242,10 @@
     {
         "gameId": "1848",
         "packageId": "1848"
+    },
+    {
+        "gameId": "prairie-railroads",
+        "packageId": "prairie-railroads"
     },
     {
         "gameId": "wabash-cannonball",

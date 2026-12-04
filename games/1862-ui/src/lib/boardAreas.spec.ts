@@ -54,6 +54,15 @@ describe('1862 board', () => {
         expect(clear(depot.x, depot.y, depot.width, depot.height)).toBe(true)
     })
 
+    it('keeps the charter board clear of every hex and the depot', () => {
+        const panel = MapView1862.boardAreas?.panel
+        const depot = MapView1862.boardAreas?.depot
+        assertExists(panel, 'The board has a charter area')
+        assertExists(depot, 'The board has a depot area')
+        expect(clear(panel.x, panel.y, panel.width, panel.height)).toBe(true)
+        expect(panel.y).toBeGreaterThan(depot.y + depot.height)
+    })
+
     it('draws the market at least as large as 1833NE’s linear market', () => {
         const market = MapView1862.boardAreas?.market
         assertExists(market, 'The board has a market area')

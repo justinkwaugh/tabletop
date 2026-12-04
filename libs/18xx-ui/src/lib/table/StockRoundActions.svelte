@@ -380,6 +380,9 @@
             </div>
         {:else}
             <div class="heading available-shares idle-prompt">Choose an action above</div>
+            <p class="idle-hint">
+                You can also click a company card, or shares in the spreadsheet.
+            </p>
         {/if}
     </div>
     {#if session.stock.turnSales.length}
@@ -688,6 +691,13 @@
     }
     .heading.idle-prompt {
         margin-bottom: 0;
+    }
+    .idle-hint {
+        margin: 6px 0 0;
+        color: var(--rail-muted, #887969);
+        font-size: 12px;
+        text-align: center;
+        text-wrap: balance;
     }
     .owner-cash {
         margin-left: 5px;

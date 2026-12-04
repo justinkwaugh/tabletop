@@ -1,4 +1,4 @@
-import type { EighteenXXState, LayTile, PlaceStation } from '@tabletop/18xx'
+import type { EighteenXXState, LayTile, PlaceStation, RunTrains } from '@tabletop/18xx'
 import { minimalRailwayMap, minimalTileSet, TestNames } from '@tabletop/18xx/testing'
 import { ActionSource, type GameAction } from '@tabletop/common'
 import { expect, it } from 'vitest'
@@ -50,6 +50,12 @@ it('shows the selected historical company and reservations, with cache invalidat
     view = { ...view, stations: { R: { label: 'R', color: 'red' } } }
     expect(maps.preview(state, actions, lay)).not.toBe(preview)
     expect(maps.preview(state, [lay], lay).label).toBe('Railway')
+    const home = { companyId: 'R', locationId: '0', nodeId: 'city' }
+    view = { ...view, unreservedHomes: () => [home] }
+    expect(maps.preview(state, actions, lay).reservations).toEqual([
+        ...then.stationReservations,
+        { ...home, unreserved: true }
+    ])
     expect(state).toEqual(original)
     expect(actions).toEqual(records)
 })
@@ -86,6 +92,16 @@ it('previews where a station or a title’s own placements went, outlining every
                 ? { kind: 'Port token', companyId: 'R', locationIds: ['0', '1'] }
                 : undefined
     )
+    const run: RunTrains = {
+        id: 'run',
+        gameId: 'history',
+        type: 'RunTrains',
+        source: ActionSource.User,
+        playerId: 'alex',
+        companyId: 'R',
+        routes: []
+    }
+    expect(maps.previews(run)).toBe(false)
     expect([station, token, other].map((action) => maps.previews(action))).toEqual([
         true,
         true,

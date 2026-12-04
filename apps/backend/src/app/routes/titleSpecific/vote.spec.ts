@@ -52,8 +52,13 @@ describe('player vote routes', () => {
                 gameService.previewUndoVote
             ],
             [
+                '/vote/undo/preview',
+                { gameId: 'game-1', targetActionId: 'a1' },
+                gameService.previewUndoVote
+            ],
+            [
                 '/vote/undo/open',
-                { gameId: 'game-1', actionIndex: 3, targetActionId: 'a1' },
+                { gameId: 'game-1', targetActionId: 'a1' },
                 gameService.openUndoVote
             ],
             ['/vote/approve', { gameId: 'game-1', voteId: 'v1' }, gameService.approveVote],
@@ -68,6 +73,32 @@ describe('player vote routes', () => {
         expect(gameService.approveVote).toHaveBeenCalledWith(
             expect.objectContaining({ definition })
         )
+    })
+
+    it('opens a vote for a site that also names the index', async () => {
+        const { server, gameService } = await createServer()
+        servers.add(server)
+        const response = await server.inject({
+            method: 'POST',
+            url: '/vote/undo/open',
+            payload: { gameId: 'game-1', actionIndex: 3, targetActionId: 'a1' }
+        })
+        expect(response.statusCode).toBe(200)
+        expect(gameService.openUndoVote).toHaveBeenCalledWith(
+            expect.objectContaining({ gameId: 'game-1', targetActionId: 'a1' })
+        )
+    })
+
+    it('refuses a preview that names no target', async () => {
+        const { server, gameService } = await createServer()
+        servers.add(server)
+        const response = await server.inject({
+            method: 'POST',
+            url: '/vote/undo/preview',
+            payload: { gameId: 'game-1' }
+        })
+        expect(response.statusCode).toBe(400)
+        expect(gameService.previewUndoVote).not.toHaveBeenCalled()
     })
 
     it('tells the game service whether the published UI supports called games', async () => {

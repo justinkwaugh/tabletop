@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { chooseTabOption } from './tabOptions.js'
 
 test('consecutive stock passes follow the selected history order', async ({ page }) => {
     await page.goto('/table')
@@ -10,11 +11,11 @@ test('consecutive stock passes follow the selected history order', async ({ page
     const passes = page
         .getByRole('list', { name: 'SR 6 actions', exact: true })
         .locator('.passes .stock-action')
-    await page.getByRole('button', { name: 'Newest last', exact: true }).click()
+    await chooseTabOption(page, 'History', 'Newest last')
     const chronological = await passes.allTextContents()
     expect(new Set(chronological).size).toBeGreaterThan(1)
-    await page.getByRole('button', { name: 'Newest first', exact: true }).click()
+    await chooseTabOption(page, 'History', 'Newest first')
     await expect(passes).toHaveText(chronological.toReversed())
-    await page.getByRole('button', { name: 'Newest last', exact: true }).click()
+    await chooseTabOption(page, 'History', 'Newest last')
     await expect(passes).toHaveText(chronological)
 })

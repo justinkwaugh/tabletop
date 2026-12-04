@@ -24,4 +24,11 @@ it('lays the dealt charters out by when they arrive, with those out of play (§2
             .sort()
     ).toEqual([...started].sort())
     expect(rows[3].charters.every((charter) => !charter.started && charter.home)).toBe(true)
+    const permits = rows.flatMap((row) => row.charters.map((charter) => charter.permits))
+    expect(permits.slice(0, 16)).toEqual(
+        rows
+            .slice(0, 3)
+            .flatMap((row) => row.charters.map(({ companyId }) => state.permits[companyId]))
+    )
+    expect(permits.slice(16)).toEqual([[], [], [], []])
 })

@@ -223,7 +223,11 @@ export class GameColors<T extends GameState> {
             : (user.preferences?.preferredColors ?? [])
         let preferredColor: Color | undefined
         let bestRank = 999
-        for (const color of this.gameContext.runtime.playerColors) {
+        // A title may have dropped a color that a game already under way still uses.
+        const colors = assignedColor
+            ? [assignedColor, ...this.gameContext.runtime.playerColors]
+            : this.gameContext.runtime.playerColors
+        for (const color of colors) {
             const rank = preferredColors.indexOf(color)
             if (rank >= 0 && rank < bestRank) {
                 preferredColor = color

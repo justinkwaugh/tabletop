@@ -24,7 +24,10 @@
     })
     const lot = $derived(selectionLotDetail(session, bidding.lotId))
     const high = $derived(new PassableBidding(bidding.auction))
-    const amount = $derived(auction.selection?.amount ?? model.minimumBid(bidding.lotId))
+    const amount = $derived.by(() => {
+        assertExists(auction.bidAmount, 'Bidding requires a nominated lot')
+        return auction.bidAmount
+    })
     const passedIds = $derived(
         bidding.auction.participants
             .filter((participant) => participant.passed)
@@ -38,10 +41,6 @@
             ? [{ label: 'Passed', players: auctionSummaryPlayers(session, passedIds) }]
             : [])
     ])
-    function changeBid(value: number) {
-        if (!auction.selection) auction.select(bidding.lotId)
-        auction.setBid(value)
-    }
     const tieredLot = $derived(model.tiers ? pyramidLot(model, bidding.lotId) : undefined)
     let showingPyramid = $state(false)
     const bidTurn = $derived({
@@ -51,7 +50,7 @@
         ownTurn: auction.ownTurn,
         canBid: (value: number) => auction.canBid(value),
         canPass: auction.canPass,
-        onChange: changeBid,
+        onChange: (value: number) => auction.changeBid(value),
         onBid: () => auction.bid(amount),
         onPass: () => auction.pass()
     })

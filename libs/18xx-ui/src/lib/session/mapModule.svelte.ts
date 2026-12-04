@@ -24,6 +24,7 @@ import {
     withStateMarkers,
     type MapViewDefinition
 } from '../maps/stationPresentation.js'
+import { shownReservations } from '../maps/shownReservations.js'
 import type { ModuleSession } from './moduleSession.js'
 import {
     ClassicTileAppearance,
@@ -229,10 +230,19 @@ export class MapModule {
             ? stationMapTokens(this.stations.displayState, this.view())
             : this.tokens
     })
+    private displayedMap = $derived.by(() => ({
+        ...this.displayedStationState,
+        tileInventory: this.displayedTileInventory
+    }))
+    /** Where a company without a station on the map belongs. */
+    homes = $derived.by(() => {
+        const state = this.stations.displayState
+        return shownReservations(state.stationReservations, this.view(), state)
+    })
     displayedReservations = $derived.by(() => [
-        ...this.stations.openReservations({
-            ...this.displayedStationState,
-            tileInventory: this.displayedTileInventory
+        ...shownReservations(this.stations.openReservations(this.displayedMap), this.view(), {
+            ...this.displayState(),
+            ...this.displayedMap
         }),
         ...[
             companyAuctionHomeReservation(this.displayState()),

@@ -4,6 +4,7 @@ import { assertExists, type BoundingBox, type HexOrientation, type Point } from 
 import type {
     Company,
     NeutralStations,
+    StationReservation,
     StationState,
     RailwayMap,
     TileEdge,
@@ -56,7 +57,15 @@ export type BoardAreas = {
 }
 
 /** A tile that stands on the map from setup; see ``MapViewDefinition.boardTiles``. */
-export type BoardTile = { name?: string; outOfPlay?: true }
+export type BoardTile = {
+    name?: string
+    outOfPlay?: true
+    /**
+     * Baseline of the tile's name, in place of its hex's ``namePositions``, as a variant board
+     * prints its own tile where the full map names a city.
+     */
+    namePosition?: Point
+}
 
 export type MapViewDefinition = {
     boardArtwork?: BoardArtwork
@@ -64,6 +73,11 @@ export type MapViewDefinition = {
     bonusArrows?: readonly MapBonusArrow[]
     /** Empty map regions, in map units, where the board view draws table panels. */
     boardAreas?: BoardAreas
+    /**
+     * The regions on a tile set variant's board, by variant id, where its smaller board leaves
+     * other room, as 1880 Romania's two-player boards (§XI); others use ``boardAreas``.
+     */
+    variantBoardAreas?: Readonly<Record<string, BoardAreas>>
     /** Lines the board prints on untiled hexes, such as a river, by location id. */
     printedLines?: Readonly<Record<string, readonly PrintedLine[]>>
     map: RailwayMap
@@ -102,6 +116,11 @@ export type MapViewDefinition = {
      * source, shown until a token stands there, such as a joint token's city.
      */
     printedReservations?: readonly { locationId: string; nodeId: string; companyId: string }[]
+    /**
+     * Homes shown like reservations though the rules hold no space for them, in a title whose
+     * printed homes any company may build in, such as 1862's.
+     */
+    unreservedHomes?: (state: object) => readonly StationReservation[]
     /**
      * Reserved spaces other than a company's printed home draw their token in greyscale, such as
      * 1846's reservations in other cities; homes keep their faded colours. Only for titles whose
@@ -149,6 +168,7 @@ export type MapViewDefinition = {
     >
     /** Locations whose curved city name runs under the city, reading along its foot. */
     namesBelow?: readonly string[]
+    nameClearances?: Readonly<Record<string, number>>
     /**
      * Degrees clockwise to turn a hex's curved name from centred on its city, by location id, in
      * place of the least turn that clears its track.

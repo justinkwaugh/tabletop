@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { Snippet } from 'svelte'
     import { assert, assertExists } from '@tabletop/common'
     import { currentRoundHeading } from './roundHeading.js'
     import { turnCompanyId } from './turnCompany.js'
@@ -6,6 +7,7 @@
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     import CompanyToken from '../tokens/CompanyToken.svelte'
     import RestartTurnConfirm from './RestartTurnConfirm.svelte'
+    import LayoutHint from './LayoutHint.svelte'
     import DisplaySettings from './DisplaySettings.svelte'
     import { PhoneLayoutQuery } from './displayChoices.js'
     import { MediaQuery } from 'svelte/reactivity'
@@ -13,11 +15,13 @@
         session,
         bordered = true,
         centered = false,
-        attention = false
+        attention = false,
+        layoutSettings
     }: {
         bordered?: boolean
         centered?: boolean
         attention?: boolean
+        layoutSettings?: Snippet
         session: EighteenXXSessionView
     } = $props()
     let compact = $state(false)
@@ -69,8 +73,27 @@
     let displayOpen = $state(false)
     let displayModalOpen = $state(false)
     const phone = new MediaQuery(PhoneLayoutQuery)
+    // Shown only where having seen it can be kept.
+    const layoutHintShown = $derived(
+        !!layoutSettings &&
+            session.preferences.ready &&
+            !session.preferences.unavailable &&
+            !!session.preferences.storageKey('family') &&
+            !session.preferences.values.layoutHintSeen
+    )
+    function dismissLayoutHint() {
+        if (layoutHintShown) session.preferences.set({ layoutHintSeen: true }, 'family')
+    }
+    function leaveLayoutHint() {
+        displayButton?.focus({ preventScroll: true })
+        dismissLayoutHint()
+    }
+    function showLayouts() {
+        leaveLayoutHint()
+        displayButton?.click()
+    }
     const viewedAction = $derived(
-        session.isViewingHistory
+        session.isViewingHistory && !session.shownMoveIsOver
             ? session.actions
                   .slice(0, gameState.actionCount)
                   .findLast((action) => !isHistoryBookkeeping(action))
@@ -178,38 +201,45 @@
                 ><span class="restart-label">Restart turn</span></button
             >
         {/if}
-        <button
-            class="display-toggle"
-            bind:this={displayButton}
-            popovertarget={phone.current ? undefined : `${headerId}-display`}
-            onclick={phone.current ? () => (displayModalOpen = true) : undefined}
-            aria-haspopup="dialog"
-            aria-expanded={displayOpen || displayModalOpen}
-            aria-controls={phone.current ? undefined : `${headerId}-display`}
-            aria-label="Display"
-            title="Display"
-        >
-            <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.6"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-                ><path
-                    d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"
-                ></path><circle cx="12" cy="12" r="3"></circle></svg
+        <div class="display-control" class:pointed-at={layoutHintShown}>
+            <button
+                class="display-toggle"
+                bind:this={displayButton}
+                popovertarget={phone.current ? undefined : `${headerId}-display`}
+                onclick={phone.current ? () => (displayModalOpen = true) : dismissLayoutHint}
+                aria-haspopup="dialog"
+                aria-expanded={displayOpen || displayModalOpen}
+                aria-controls={phone.current ? undefined : `${headerId}-display`}
+                aria-label="Display"
+                title="Display"
             >
-        </button>
+                <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    ><path
+                        d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"
+                    ></path><circle cx="12" cy="12" r="3"></circle></svg
+                >
+            </button>
+            {#if layoutHintShown}<LayoutHint
+                    onShow={showLayouts}
+                    onDismiss={leaveLayoutHint}
+                />{/if}
+        </div>
     </div>
 </header>
 <DisplaySettings
     {session}
     id="{headerId}-display"
     anchor={displayButton}
+    layout={layoutSettings}
     bind:open={displayOpen}
     bind:modalOpen={displayModalOpen}
 />
@@ -385,8 +415,13 @@
             display: none;
         }
     }
-    .display-toggle {
+    .display-control {
+        position: relative;
+        display: flex;
+        flex-shrink: 0;
         margin-left: -8px;
+    }
+    .display-toggle {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -395,6 +430,10 @@
         height: 32px;
         padding: 6px;
         color: var(--rail-muted, #786550);
+    }
+    .pointed-at > .display-toggle {
+        outline: 2px solid var(--rail-focus, #9e7752);
+        outline-offset: -2px;
     }
     .display-toggle[aria-expanded='true'] {
         background: var(--rail-hover, #69554016);

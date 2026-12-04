@@ -11,9 +11,11 @@ import { BridgesGameState, HydratedBridgesGameState } from '../model/gameState.j
 import { BridgesPlayerState } from '../model/playerState.js'
 
 import { MachineState } from './states.js'
-import { BridgesGameBoard } from '../components/gameBoard.js'
-import { MasterType } from './masterType.js'
-import { Village } from '../components/village.js'
+import { Discipline, SCHOLARS_PER_DISCIPLINE } from './discipline.js'
+import { usesStandardDeployment } from './gameConfig.js'
+import { standardDeployments } from './standardDeployment.js'
+import { Tiebreak } from './tiebreak.js'
+import { startingBoard, startingPeaceMarkers } from './startingBoard.js'
 import { BridgesColors } from './colors.js'
 
 export class BridgesGameInitializer
@@ -39,10 +41,29 @@ export class BridgesGameInitializer
             turnManager: turnManager,
             machineState: MachineState.StartOfTurn,
             board,
-            stones: numPlayers === 3 ? 10 : 11
+            stones: startingPeaceMarkers(numPlayers),
+            tiebreak: Tiebreak.Students
         })
 
-        return new HydratedBridgesGameState(bridgesState)
+        const hydratedState = new HydratedBridgesGameState(bridgesState)
+        if (usesStandardDeployment(game.config)) {
+            this.deploy(hydratedState, prng.random)
+        }
+        return hydratedState
+    }
+
+    private deploy(state: HydratedBridgesGameState, random: RandomFunction) {
+        state.standardDeployment = true
+        const deployments = [...standardDeployments(state.players.length)]
+        shuffle(deployments, random)
+        for (const [index, player] of state.players.entries()) {
+            for (const discipline of Object.values(Discipline)) {
+                const village = state.board.villages[deployments[index][discipline]]
+                village.addMaster(discipline, player.playerId)
+                player.removePiece(discipline)
+            }
+        }
+        state.score()
     }
 
     private initializePlayers(game: Game, random: RandomFunction): BridgesPlayerState[] {
@@ -55,55 +76,18 @@ export class BridgesGameInitializer
                 playerId: player.id,
                 color: colors[index],
                 pieces: {
-                    [MasterType.Astrologer]: 6,
-                    [MasterType.DragonBreeder]: 6,
-                    [MasterType.Firekeeper]: 6,
-                    [MasterType.Healer]: 6,
-                    [MasterType.Priest]: 6,
-                    [MasterType.Rainmaker]: 6,
-                    [MasterType.YetiWhisperer]: 6
+                    [Discipline.Book]: SCHOLARS_PER_DISCIPLINE,
+                    [Discipline.Mask]: SCHOLARS_PER_DISCIPLINE,
+                    [Discipline.Claw]: SCHOLARS_PER_DISCIPLINE,
+                    [Discipline.Eye]: SCHOLARS_PER_DISCIPLINE,
+                    [Discipline.Mushroom]: SCHOLARS_PER_DISCIPLINE,
+                    [Discipline.Candle]: SCHOLARS_PER_DISCIPLINE,
+                    [Discipline.Moon]: SCHOLARS_PER_DISCIPLINE
                 },
                 score: 0
             }
         })
 
         return players
-    }
-}
-
-export function startingBoard(numPlayers: number): BridgesGameBoard {
-    const board: BridgesGameBoard = {
-        villages: [
-            createVillage([1, 3, 4, 6], false),
-            createVillage(numPlayers === 3 ? [0, 5] : [0, 2, 5], false),
-            createVillage(numPlayers === 3 ? [] : [1, 5, 9], numPlayers === 3),
-            createVillage([0, 4, 6, 10], false),
-            createVillage([0, 3, 5, 7], false),
-            createVillage(numPlayers === 3 ? [1, 4, 8] : [1, 2, 4, 8], false),
-            createVillage([0, 3, 10], false),
-            createVillage([4, 8, 10, 11], false),
-            createVillage([5, 7, 9, 12], false),
-            createVillage(numPlayers === 3 ? [8, 12] : [2, 8, 12], false),
-            createVillage([3, 6, 7, 11], false),
-            createVillage([7, 10, 12], false),
-            createVillage([8, 9, 11], false)
-        ]
-    }
-    return board
-}
-
-function createVillage(neighbors: number[], stone: boolean): Village {
-    return {
-        spaces: {
-            [MasterType.Astrologer]: undefined,
-            [MasterType.DragonBreeder]: undefined,
-            [MasterType.Firekeeper]: undefined,
-            [MasterType.Healer]: undefined,
-            [MasterType.Priest]: undefined,
-            [MasterType.Rainmaker]: undefined,
-            [MasterType.YetiWhisperer]: undefined
-        },
-        neighbors: neighbors,
-        stone: stone
     }
 }

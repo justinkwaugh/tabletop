@@ -24,7 +24,7 @@
         return gameSession.benchCovers && !(bench && takesTradePicker(bench))
     })
 
-    const { paintOf, colourPaintOf } = gameSession
+    const { paintOf, colourPaintOf, colourOf } = gameSession
 
     let standings = $derived(
         rails
@@ -63,7 +63,13 @@
             </g>
         {/if}
         <g data-layer="tracks"
-            ><TrackLayers state={gameSession.gameState} {paintOf} {chrome} ring={!desk} /></g
+            ><TrackLayers
+                state={gameSession.gameState}
+                {paintOf}
+                {colourOf}
+                {chrome}
+                ring={!desk}
+            /></g
         >
 
         <g data-layer="motion">

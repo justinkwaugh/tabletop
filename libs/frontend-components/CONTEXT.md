@@ -85,7 +85,7 @@ Advancing a Primary Game Context with a locally processed User Action before hos
 Aligning a Primary Game Context with a host’s canonical accepted Action history after optimistic application or realtime updates.
 
 **Undo Candidate**:
-The User Action currently offered by the Game Client for Undo under its local understanding of identity, Action origin, simultaneous grouping, and information barriers. Unsequenced Out-of-Turn Actions that still only stand are never candidates and never block another Player's candidate; a suffix reversal re-applies them, dropping any the restored position rejects or would act on at once. One the machine acted on in its own cascade counts like any other User Action. For a Hosted Game, the candidate remains subject to host authorization.
+The User Action, or turn of Instructed Actions, currently offered by the Game Client for Undo under its local understanding of identity, Action origin, simultaneous grouping, and information barriers. Unsequenced Out-of-Turn Actions that still only stand are never candidates and never block another Player's candidate; a suffix reversal re-applies them, dropping any the restored position rejects or would act on at once. One the machine acted on in its own cascade counts like any other User Action. Instructed Actions are their Player's candidates and never block another Player's. For a Hosted Game, the candidate remains subject to host authorization.
 
 ## Action drafting
 

@@ -118,7 +118,7 @@ class HydratedReturnBorrowedTrain
         assertExists(train, 'The borrowed train is known')
         if (TrainDepot1856.remaining(state.trainInventory, train.definitionId) === 'unlimited')
             releaseTrains(state.trainInventory, [this.trainId], 'removed')
-        else TrainDepot1856.restock(state.trainInventory, this.trainId)
+        else TrainDepot1856.returnToDepot(state.trainInventory, this.trainId)
         delete state.national?.borrowedTrainId
     }
 }

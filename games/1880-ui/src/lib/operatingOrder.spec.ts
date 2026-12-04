@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { nextOperatingCompany } from '@tabletop/18xx'
 import type { State1880 } from '@tabletop/1880'
-import { operatingOrderList } from './operatingOrder.js'
+import { operatingOrderList1880 } from './operatingOrder.js'
 
 // The harness's scenarios are regenerated from bot games, so each position is read for what it
 // holds rather than fixed here.
@@ -10,12 +10,12 @@ const scenario = (name: string): State1880 =>
     JSON.parse(readFileSync(new URL(`../scenarios/${name}.json`, import.meta.url), 'utf8')).state
 
 const slotsOf = (state: State1880) =>
-    operatingOrderList(state).rows.flatMap((row) =>
+    operatingOrderList1880(state).rows.flatMap((row) =>
         row.slots.map((slot) => ({ ...slot, price: row.price }))
     )
 
 it('lists four slots at each par price, ¥100 first, numbered down the list (§IX, §XII)', () => {
-    const view = operatingOrderList(scenario('first-share-round'))
+    const view = operatingOrderList1880(scenario('first-share-round'))
     expect(view.rows.map((row) => row.price)).toEqual([100, 90, 80, 70])
     expect(view.rows.flatMap((row) => row.slots.map((slot) => slot.place))).toEqual(
         Array.from({ length: 16 }, (_, index) => index + 1)
@@ -70,7 +70,7 @@ describe.each(['first-share-round', 'interrupting-share-round', 'phase-c-trains'
 
 it('gives the round the game ends in once the last 8-train has gone (§XV)', () => {
     const state = scenario('finished-game')
-    const view = operatingOrderList(state)
+    const view = operatingOrderList1880(state)
     expect(view.trainMarkerId).toBe(state.trainMarker)
     expect(view.finalRound).toBe((state.lastEightRound ?? 0) + 3)
 })

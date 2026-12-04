@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { ActionSource } from './gameAction.js'
 import { CALL_GAME_ACTION_TYPE } from './callGame.js'
 import {
+    isUndoTargetAt,
     latestPlayerUndoTarget,
     playerUndoReach,
     playerUndoRestriction,
-    PlayerUndoRestriction
+    PlayerUndoRestriction,
+    startsInstructedTurn,
+    startsUndoableMove
 } from './playerUndo.js'
 
 type TestAction = {
@@ -15,6 +18,7 @@ type TestAction = {
     revealsInfo?: boolean
     simultaneousGroupId?: string
     outOfTurn?: true
+    instructedBy?: string
 }
 
 function history(...actions: TestAction[]) {
@@ -28,6 +32,11 @@ function history(...actions: TestAction[]) {
 
 const system = { source: ActionSource.System }
 const call = { ...system, type: CALL_GAME_ACTION_TYPE }
+const instructed = (playerId: string, instructedBy = 'stock') => ({
+    ...system,
+    playerId,
+    instructedBy
+})
 
 describe('playerUndoReach', () => {
     it('reaches the earliest of the player’s own actions', () => {
@@ -123,6 +132,161 @@ describe('latestPlayerUndoTarget', () => {
     it('is nothing when another player acted after it', () => {
         expect(latestPlayerUndoTarget(history({ playerId: 'a' }, { playerId: 'b' }), 'a')).toBe(
             undefined
+        )
+    })
+})
+
+describe('Undo of Instructed Actions', () => {
+    it('targets the turn an instruction played for the player in another player’s cascade', () => {
+        const actions = history({ playerId: 'a' }, system, instructed('b'))
+        expect(latestPlayerUndoTarget(actions, 'b')).toBe(actions[2])
+    })
+
+    it('lets each player whose instruction played undo their own turn', () => {
+        const actions = history({ playerId: 'a' }, instructed('b'), instructed('c'))
+        expect(latestPlayerUndoTarget(actions, 'b')).toBe(actions[1])
+        expect(latestPlayerUndoTarget(actions, 'c')).toBe(actions[2])
+        expect(latestPlayerUndoTarget(actions, 'a')).toBe(actions[0])
+    })
+
+    it('is blocked by another player’s choice after it', () => {
+        const actions = history({ playerId: 'a' }, instructed('b'), { playerId: 'c' })
+        expect(latestPlayerUndoTarget(actions, 'b')).toBeUndefined()
+    })
+
+    it('starts at the first Instructed Action of the turn', () => {
+        const actions = history(
+            { playerId: 'a' },
+            instructed('b', 'run:x'),
+            system,
+            instructed('b', 'run:x')
+        )
+        expect(latestPlayerUndoTarget(actions, 'b')).toBe(actions[1])
+    })
+
+    it('separates turns played by the player’s different instructions', () => {
+        const actions = history(
+            { playerId: 'a' },
+            instructed('b', 'run:x'),
+            system,
+            instructed('b', 'run:y')
+        )
+        expect(latestPlayerUndoTarget(actions, 'b')).toBe(actions[3])
+    })
+
+    it('targets the player’s declaration whose cascade played the turn', () => {
+        const actions = history(
+            { playerId: 'a' },
+            { playerId: 'b', outOfTurn: true },
+            system,
+            instructed('b')
+        )
+        expect(latestPlayerUndoTarget(actions, 'b')).toBe(actions[1])
+    })
+
+    it('reaches past the instructed turn to the player’s earlier choices', () => {
+        const actions = history({ playerId: 'b' }, system, instructed('b'))
+        expect(playerUndoReach(actions, 'b')).toBe(0)
+    })
+
+    it('separates turns of one instruction that another player’s System Action came between', () => {
+        const actions = history(
+            { playerId: 'a' },
+            instructed('b', 'stock@1'),
+            { ...system, playerId: 'a' },
+            instructed('b', 'stock@3')
+        )
+        expect(latestPlayerUndoTarget(actions, 'b')).toBe(actions[3])
+    })
+
+    it('is a target only where an instructed turn starts', () => {
+        const actions = history(
+            { playerId: 'a' },
+            instructed('b', 'run:x'),
+            system,
+            instructed('b', 'run:x'),
+            { playerId: 'b', outOfTurn: true },
+            system,
+            instructed('b', 'run:y')
+        )
+        expect([0, 1, 2, 3, 4, 5, 6].map((position) => isUndoTargetAt(actions, position))).toEqual([
+            true,
+            true,
+            false,
+            false,
+            true,
+            false,
+            false
+        ])
+    })
+
+    it('targets the player’s own move that interrupted the turn, never the part after it', () => {
+        const actions = history(
+            { playerId: 'a' },
+            instructed('b', 'run:x'),
+            instructed('b', 'run:x'),
+            { playerId: 'b' },
+            instructed('b', 'run:x')
+        )
+        expect(latestPlayerUndoTarget(actions, 'b')).toBe(actions[3])
+        expect(actions.filter((_, position) => isUndoTargetAt(actions, position))).toEqual([
+            actions[0],
+            actions[1],
+            actions[3]
+        ])
+    })
+
+    it('keeps a turn apart from the player’s own move that brought it', () => {
+        const actions = history({ playerId: 'a' }, { playerId: 'b' }, instructed('b', 'run:x'))
+        expect(latestPlayerUndoTarget(actions, 'b')).toBe(actions[2])
+    })
+
+    it('starts an instructed turn at its first action or the declaration whose cascade played it', () => {
+        const actions = history(
+            { playerId: 'a' },
+            system,
+            instructed('b', 'run:x'),
+            system,
+            instructed('b', 'run:x'),
+            instructed('c'),
+            { playerId: 'd', outOfTurn: true },
+            system,
+            instructed('d'),
+            { playerId: 'a' }
+        )
+        const startsFor = (playerId: string) =>
+            actions.filter((_, position) => startsInstructedTurn(actions, position, playerId))
+        expect(startsFor('b')).toEqual([actions[2]])
+        expect(startsFor('c')).toEqual([actions[5]])
+        expect(startsFor('d')).toEqual([actions[6]])
+        expect(startsFor('a')).toEqual([])
+    })
+
+    it('finds where each of a player’s own moves starts, and nobody else’s', () => {
+        const actions = history(
+            { playerId: 'a' },
+            system,
+            { playerId: 'b' },
+            { playerId: 'b' },
+            instructed('c'),
+            { playerId: 'a' }
+        )
+        const startsFor = (playerId: string) =>
+            actions.filter((_, position) => startsUndoableMove(actions, position, playerId))
+        expect(startsFor('a')).toEqual([actions[0], actions[5]])
+        expect(startsFor('b')).toEqual([actions[2], actions[3]])
+        expect(startsFor('c')).toEqual([actions[4]])
+    })
+
+    it('never starts a move at a declaration that only stands', () => {
+        const actions = history(
+            { playerId: 'a' },
+            { playerId: 'b', outOfTurn: true },
+            { playerId: 'a' },
+            { playerId: 'b' }
+        )
+        expect(actions.filter((_, position) => startsUndoableMove(actions, position, 'b'))).toEqual(
+            [actions[3]]
         )
     })
 })

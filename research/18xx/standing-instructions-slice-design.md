@@ -157,3 +157,5 @@ title and a republished Site Frontend for the supersede and undo behavior.
   fake store: a waiting player's declaration is accepted, a repeated declaration
   supersedes the tail one, an intervening action prevents supersede, and another
   player's Undo succeeds past a declaration and re-applies it.
+- A player may undo the turn their instruction played, which stops it with the reason `undone`
+  (ADR 0007).

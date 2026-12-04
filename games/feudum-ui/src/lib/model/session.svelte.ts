@@ -174,6 +174,8 @@ export class FeudumGameSession extends GameSession<FeudumProjectedState, Hydrate
     /** R-1.4-H1 A dummy row's colour is one no seat is displayed in. */
     readonly colourPaintOf = (colour: Color): SeatPaint =>
         dummyPaint(this.colors, this.gameState, colour)
+    /** S71 The colour a seat is shown in, which a viewer's preferred colour may swap. */
+    readonly colourOf = (playerId: string): Color => this.colors.getPlayerColor(playerId)
 
     readonly boardAnimator: BoardAnimator = new BoardAnimator(undefined, (piece) =>
         this.flightAnimator.carrier(piece)
