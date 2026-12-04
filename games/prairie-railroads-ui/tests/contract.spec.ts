@@ -182,7 +182,7 @@ test('1. Initial auction', async ({ page }) => {
     // One band: the railroad, the terms, the high bid and the counters.
     const band = panel.locator('.auction .band')
     await expect(band.locator('.short')).toHaveText(auction.railroad)
-    // The band names its seats, as Wabash's does: the opener and the high bidder.
+    // The band names its seats: the opener and the high bidder.
     await expect(band.locator('.terms')).toHaveText(`one share · opened by ${auction.opener}`)
     await expect(band.locator('.high')).toHaveText(auction.high)
     await expect(band.locator('.counters')).toContainText(/PD \d+ of 8 · Deck \d+/)
@@ -243,9 +243,7 @@ async function expectNoNameIn(locator: ReturnType<Page['locator']>, names: reado
     expect(names.filter((name) => text.includes(name))).toEqual([])
 }
 
-test('No name spelled out on the auction tokens; the band names its seats, as Wabash’s does', async ({
-    page
-}) => {
+test('No name spelled out on the auction tokens; the band names its seats', async ({ page }) => {
     for (const scenario of ['Initial auction', 'Offer stock auction', 'Own share auction']) {
         await openScenario(page, scenario)
         const { names, named } = await session(page, (s) => {
@@ -902,7 +900,7 @@ test('10. Delegation', async ({ page }) => {
 
     await press(page, panel.locator('.railroad-button').filter({ hasText: delegation.tied }))
     await expect(panel).toContainText(`Who builds for ${delegation.tied}?`)
-    // A seat button names its seat, as Wabash's does, beside the seat's circle; the circle is
+    // A seat button names its seat beside the seat's circle; the circle is
     // hidden from assistive technology, so the button is named once.
     const seatButtons = panel.locator('.seat-button')
     await expect(seatButtons).toHaveCount(delegation.builders.length)
