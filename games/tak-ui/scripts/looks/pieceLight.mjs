@@ -74,25 +74,38 @@ function sdCutDisk(px, py, r, h) {
 }
 
 // ---------- piece specs ----------
+// The square stones are 58 across. The shaped stones keep their own proportions, scaled so their
+// widest is too (src/lib/board/footprint.ts scales its outlines the same).
+const SQUARE_WIDTH = 58
+export const SHAPED_SCALE = { trapezoid: SQUARE_WIDTH / 66, d: SQUARE_WIDTH / 62 }
+
+// A plan's signed distance with the shape scaled by `scale` about its centre.
+function scaled(plan, scale) {
+    return (x, y) => plan(x / scale, y / scale) * scale
+}
+
 // Each spec gives a 2D sdf (already shrunk by the corner rounding), thickness and edge rounding.
 export const SHAPES = {
-    // The maple stones: a trapezoid, long side 66, short 44, 50 deep.
+    // The maple stones: a trapezoid, long side 66, short 44, 50 deep, before scaling.
     trapezoid: {
         thickness: 18.6,
         edge: 2.2,
-        corner: 3.5,
-        plan: (x, y) => sdTrapezoid(x, y, 33 - 3.5, 22 - 3.5, 25 - 3.5) - 3.5,
+        corner: 3.5 * SHAPED_SCALE.trapezoid,
+        plan: scaled(
+            (x, y) => sdTrapezoid(x, y, 33 - 3.5, 22 - 3.5, 25 - 3.5) - 3.5,
+            SHAPED_SCALE.trapezoid
+        ),
         // standing: rests on the long side
-        halfDepth: 25
+        halfDepth: 25 * SHAPED_SCALE.trapezoid
     },
     // The walnut stones, from the published drawing: a 1.25" circle cut straight across, 1.0" deep,
     // so the flat side (1.0") is narrower than the round part and the piece has a slight waist.
-    // A board unit is 1/49.6", the piece 62 across.
+    // A board unit is 1/49.6", the piece 62 across before scaling.
     d: {
         thickness: 18.6,
         edge: 2.4,
-        corner: 3,
-        plan: (x, y) => {
+        corner: 3 * SHAPED_SCALE.d,
+        plan: scaled((x, y) => {
             const c = 3
             const r = 31
             // The circle's centre lies 0.6 of the radius above the flat side; the piece is centred
@@ -100,8 +113,8 @@ export const SHAPES = {
             const cut = 0.6 * r
             const centre = -(r + cut) / 2 + cut
             return sdCutDisk(x, y - centre, r - c, -(cut - c)) - c
-        },
-        halfDepth: 24.8
+        }, SHAPED_SCALE.d),
+        halfDepth: 24.8 * SHAPED_SCALE.d
     },
     square: {
         thickness: 18.6,

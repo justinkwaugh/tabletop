@@ -5,6 +5,17 @@ const points = (path: string) =>
     [...path.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => ({ x: Number(m[1]), y: Number(m[2]) }))
 
 describe('the cut of a squeezed top stone', () => {
+    it('reaches no wider on a shaped stone than on a square one', () => {
+        const width = (shape: 'square' | 'trapezoid' | 'd') => {
+            const xs = points(squeezeClip(shape, 0, 1, -100)).map((p) => p.x)
+            return Math.max(...xs) - Math.min(...xs)
+        }
+        // Within the outlines' sampling, one point every 5°.
+        for (const shape of ['trapezoid', 'd'] as const) {
+            expect(Math.abs(width(shape) - width('square'))).toBeLessThan(1)
+        }
+    })
+
     it("runs along a square stone's near bottom edge, raised by the squeeze", () => {
         const clip = points(squeezeClip('square', 0, 0.75, 10))
         expect(Math.max(...clip.map((p) => p.y))).toBeCloseTo(29 * 0.75 - 10, 1)
@@ -19,6 +30,6 @@ describe('the cut of a squeezed top stone', () => {
             const row = clip.filter((p) => Math.abs(p.y - y) < 0.5)
             return Math.max(...row.map((p) => p.x)) - Math.min(...row.map((p) => p.x))
         }
-        expect(widthAt(near, 25)).toBeGreaterThan(widthAt(turned, 25))
+        expect(widthAt(near, 22)).toBeGreaterThan(widthAt(turned, 22))
     })
 })

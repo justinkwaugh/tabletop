@@ -51,9 +51,9 @@ export const LOOK_SHEETS: Record<string, LookSheet> = {
     'tilted-shaped-white-wall': {
         url: tiltedShapedWhiteWall,
         width: 608,
-        height: 1095,
-        cell: { width: 304, height: 365 },
-        anchor: { x: 152.0, y: 248.29 },
+        height: 1047,
+        cell: { width: 304, height: 349 },
+        anchor: { x: 152.0, y: 232.25 },
         angles: 2,
         grains: 3
     },
@@ -69,9 +69,9 @@ export const LOOK_SHEETS: Record<string, LookSheet> = {
     'tilted-shaped-black-wall': {
         url: tiltedShapedBlackWall,
         width: 608,
-        height: 1092,
-        cell: { width: 304, height: 364 },
-        anchor: { x: 152.0, y: 247.23 },
+        height: 1065,
+        cell: { width: 304, height: 355 },
+        anchor: { x: 152.0, y: 238.76 },
         angles: 2,
         grains: 3
     },

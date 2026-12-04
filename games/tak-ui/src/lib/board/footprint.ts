@@ -34,15 +34,23 @@ function cutDisk(x: number, y: number, r: number, h: number): number {
     return Math.hypot(px - w, y - h)
 }
 
+// The shaped stones keep their own proportions, scaled so their widest is the square stones' 58,
+// as scripts/looks/pieceLight.mjs renders them.
+const SHAPED_SCALE = { trapezoid: 58 / 66, d: 58 / 62 }
+
+function scaled(plan: (x: number, y: number) => number, scale: number) {
+    return (x: number, y: number) => plan(x / scale, y / scale) * scale
+}
+
 const PLANS: Record<StoneShape, (x: number, y: number) => number> = {
     square: (x, y) => box(x, y, 25, 25) - 4,
-    trapezoid: (x, y) => trapezoid(x, y, 29.5, 18.5, 21.5) - 3.5,
-    d: (x, y) => {
+    trapezoid: scaled((x, y) => trapezoid(x, y, 29.5, 18.5, 21.5) - 3.5, SHAPED_SCALE.trapezoid),
+    d: scaled((x, y) => {
         const r = 31
         const cut = 0.6 * r
         const centre = -(r + cut) / 2 + cut
         return cutDisk(x, y - centre, r - 3, -(cut - 3)) - 3
-    }
+    }, SHAPED_SCALE.d)
 }
 
 const OUTLINES = new Map<StoneShape, Point[]>()
