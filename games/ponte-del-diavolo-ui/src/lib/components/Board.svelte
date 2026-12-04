@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Attachment } from 'svelte/attachments'
-    import type { Square, TileColor } from '@tabletop/ponte-del-diavolo'
+    import { fade } from 'svelte/transition'
+    import { LIGHT, type Square, type TileColor } from '@tabletop/ponte-del-diavolo'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { LABEL_SIZE, TILE_HEIGHT, WATER_LEVEL, pathOf, type Point } from '$lib/board/view.js'
     import { tileTopPath } from '$lib/board/pieces.js'
@@ -23,6 +24,7 @@
     import { topFilm } from '$lib/board/waterShapes.js'
     import { BoardAnimator } from '$lib/animators/boardAnimator.svelte.js'
     import { bridgeGlowName, glowBox, tileGlowName } from '$lib/board/glow.js'
+    import { scoringNetworks, type ScoringNetwork } from '$lib/board/scoringNetworks.js'
 
     const session = getGameSession()
     // The "+N" a move's points rise as, in board units.
@@ -54,6 +56,7 @@
         kind: 'bridge'
         id: number
         key: string
+        ends: [string, string]
         look: string
         box: Box
         shadow: string
@@ -111,6 +114,7 @@
             kind: 'bridge',
             id,
             key,
+            ends: [from, to],
             look: name,
             box,
             shadow,
@@ -224,15 +228,66 @@
             }
         ]
     }
-    const glowing: GlowItem[] = $derived.by(() => [
-        ...glowOf(
-            new Set(
-                [...lastSquares].filter((square) => !animator.leadGlow?.tiles.includes(square))
+    // At the end each scoring network shows its points; pointing at them lights the network and
+    // fades the rest.
+    const networks = $derived(session.gameState.result === undefined ? [] : scoringNetworks(board))
+    // The points wait for the last move's +N, which rises from the same island.
+    const showsNetworkPoints = $derived(networks.length > 0 && animator.gains.length === 0)
+    let hoveredNetwork: string | undefined = $state()
+    let focusedNetwork: string | undefined = $state()
+    // A tapped network stays lit until a tap off or the next position shown.
+    let pinnedNetwork: string | undefined = $derived.by(() => {
+        void session.gameState
+        return undefined
+    })
+    const litNetwork = $derived(
+        showsNetworkPoints
+            ? networks.find(
+                  (network) => network.key === (hoveredNetwork ?? focusedNetwork ?? pinnedNetwork)
+              )
+            : undefined
+    )
+
+    function unlit(item: TileItem | BridgeItem): boolean {
+        if (litNetwork === undefined || item.ghost) return false
+        const { squares } = litNetwork
+        if (item.kind === 'tile') return !squares.has(item.square)
+        return !item.ends.every((end) => squares.has(end))
+    }
+
+    function networkLabel(network: ScoringNetwork): string {
+        const side = network.color === LIGHT ? 'White' : 'Red'
+        const islands = network.islands === 1 ? '1 island' : `${network.islands} islands`
+        const points = network.points === 1 ? '1 point' : `${network.points} points`
+        return `${side} network of ${islands}, ${points}`
+    }
+
+    function pinNetwork(key: string) {
+        pinnedNetwork = pinnedNetwork === key ? undefined : key
+    }
+
+    function onNetworkKey(event: KeyboardEvent, key: string) {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            pinNetwork(key)
+        }
+    }
+
+    const glowing: GlowItem[] = $derived.by(() =>
+        litNetwork ? glowOf(litNetwork.squares, false) : lastTurnGlow()
+    )
+
+    function lastTurnGlow(): GlowItem[] {
+        return [
+            ...glowOf(
+                new Set(
+                    [...lastSquares].filter((square) => !animator.leadGlow?.tiles.includes(square))
+                ),
+                false
             ),
-            false
-        ),
-        ...glowOf(new Set(animator.leadGlow?.tiles ?? []), true)
-    ])
+            ...glowOf(new Set(animator.leadGlow?.tiles ?? []), true)
+        ]
+    }
 
     const items = $derived(
         [...tiles, ...bridges, ...(ghost ? [ghost] : []), ...glowing].sort(
@@ -316,6 +371,7 @@
     // The last turn's bridge glows once it stands, or a bridge built as it drops.
     function glows(item: BridgeItem): boolean {
         if (item.ghost) return false
+        if (litNetwork) return !unlit(item)
         if (leads(item)) return true
         return item.key === lastBridgeKey && !animator.building.has(item.id)
     }
@@ -437,7 +493,10 @@
     // A tap on anything that cannot be chosen lets go of the chosen tile; Undo does the same
     // from the keyboard.
     function tapOff(event: MouseEvent) {
-        if (event.target instanceof Element && event.target.closest('.target')) return
+        if (event.target instanceof Element && event.target.closest('.target, .network-label')) {
+            return
+        }
+        pinnedNetwork = undefined
         session.letGo()
     }
 </script>
@@ -588,7 +647,7 @@
                         <path class="lip" {@attach animator.part(item.id, 'lip')}></path>
                     </g>
                 {:else}
-                    <g class="tile" class:ghost={item.ghost}>
+                    <g class="tile" class:ghost={item.ghost} class:unlit={unlit(item)}>
                         <image
                             href={LOOK_URLS[look]}
                             data-look={look}
@@ -611,7 +670,7 @@
                     </g>
                 {/if}
             {:else}
-                <g class="bridge" class:ghost={item.ghost}>
+                <g class="bridge" class:ghost={item.ghost} class:unlit={unlit(item)}>
                     {#if glows(item)}
                         {@const box = glowBox(item.box)}
                         <image
@@ -664,6 +723,41 @@
                 </g>
             </g>
         {/each}
+
+        {#if showsNetworkPoints}
+            <g class="network-points" in:fade={{ duration: 180 }}>
+                {#each networks as network (network.key)}
+                    {@const at = view.at(
+                        network.labelAt.column + 0.5,
+                        network.labelAt.row + 0.5,
+                        TILE_HEIGHT
+                    )}
+                    <g
+                        class="network-label"
+                        transform="translate({at.x} {at.y})"
+                        role="button"
+                        tabindex="0"
+                        aria-label={networkLabel(network)}
+                        aria-pressed={pinnedNetwork === network.key}
+                        onclick={() => pinNetwork(network.key)}
+                        onkeydown={(event) => onNetworkKey(event, network.key)}
+                        onpointerenter={(event) => {
+                            if (event.pointerType !== 'touch') hoveredNetwork = network.key
+                        }}
+                        onpointerleave={() => (hoveredNetwork = undefined)}
+                        onfocus={(event) => {
+                            if (event.currentTarget.matches(':focus-visible')) {
+                                focusedNetwork = network.key
+                            }
+                        }}
+                        onblur={() => (focusedNetwork = undefined)}
+                    >
+                        <circle r={GAIN_SIZE} class="network-hit"></circle>
+                        <text dy={GAIN_SIZE * 0.35} font-size={GAIN_SIZE}>{network.points}</text>
+                    </g>
+                {/each}
+            </g>
+        {/if}
 
         <!-- Choice marks over everything, so no bridge beside a tile hides its mark. -->
         {#each markPaths as mark (mark.kind)}
@@ -768,6 +862,10 @@
         opacity: 0.55;
     }
 
+    .unlit {
+        opacity: 0.4;
+    }
+
     /* The water round a rising tile, after the lagoon's shallow and deep tones. */
     .crest {
         fill: none;
@@ -831,7 +929,17 @@
         pointer-events: none;
     }
 
-    .gain text {
+    .network-label {
+        outline: none;
+        cursor: pointer;
+    }
+
+    .network-hit {
+        fill: transparent;
+    }
+
+    .gain text,
+    .network-label text {
         fill: var(--ponte-gain);
         stroke: #fffdf6;
         stroke-width: 4;

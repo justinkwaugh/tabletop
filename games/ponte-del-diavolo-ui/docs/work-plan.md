@@ -183,7 +183,12 @@ Load the `game-ui-animation` skill and the new-game skill's animation lessons fi
   LAST TURN (in place of PLAYING) until the game ends, both fading in over 0.18 s; Undo puts
   PLAYING back. Chosen over PASSED alone and over also fading the passed card. Scenario **Last
   turns**; sheet `tmp/ponte/screens/pass/sheet.png`.
-- **The end:** network highlights.
+- Done (user pick E): **network points at the end.** Each scoring network's points stand in green
+  on the island nearest its middle, fading in once the last move's +N has risen. Hovering, focusing
+  or tapping a number lights that network in gold and fades every other piece to 0.4; a second tap
+  or a tap off lets go, and Undo or the next position shown clears it. Chosen over glowing every
+  network (A), fading what scores nothing (B), the numbers alone (C) and B with C (D). Sheet
+  `tmp/ponte/screens/networks/sheet.png`.
 - Never animate on refresh. Interrupts land when a view toggle changes, and history steps take
   the quick path.
 

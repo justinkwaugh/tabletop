@@ -10,3 +10,4 @@ The dev harness lists these under **Scenarios**. Alice plays first, so white, an
 - **Last turns.** Near the end of a close game (13–13 points, islands 7–6 to Alice), played by a simple bot. Alice (white) can no longer place two tiles, so she may build a bridge or pass:
     - Alice passes: her card says PASSED and Bob's LAST TURN, both fading in. Undo puts PLAYING back on Alice's card.
     - Bob's last turn ends the game: the end panel shows the result and the cards say WINNER.
+    - At the end each scoring network shows its points (10, 1, 1, 1 for Alice; 10, 3 for Bob). Hover or tap a number to light its network.
