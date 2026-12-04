@@ -170,27 +170,21 @@ test('1. Initial auction', async ({ page }) => {
             bidder: s.getPlayerName(bidderId),
             opener: s.getPlayerName(view.openerId ?? ''),
             otherId: view.seats.find((seat) => seat.playerId !== bidderId)?.playerId ?? '',
-            highBid: high?.bid,
-            highName: high ? s.getPlayerName(high.playerId) : '',
+            high: high ? `high $${high.bid} ${s.getPlayerName(high.playerId)}` : '',
             smallest: view.smallestBid,
             cash: s.gameState.getPlayerState(bidderId).cash
         }
     })
-    expect(auction.highName).not.toBe('')
+    expect(auction.high).not.toBe('')
     // The table as the bidder to act sees it, who cannot take back another player's bid.
     await viewAs(page, auction.bidderId)
     const panel = actionArea(page)
     // One band: the railroad, the terms, the high bid and the counters.
     const band = panel.locator('.auction .band')
     await expect(band.locator('.short')).toHaveText(auction.railroad)
-    // Seats in the band are their circles, each named for the seat in full.
-    const terms = band.locator('.terms')
-    await expect(terms).toHaveText(`one share · opened by ${auction.opener[0]}`)
-    await expect(terms.getByRole('img')).toHaveAccessibleName(auction.opener)
-    await expect(band.locator('.high')).toHaveText(
-        `high $${auction.highBid} ${auction.highName[0]}`
-    )
-    await expect(band.locator('.high').getByRole('img')).toHaveAccessibleName(auction.highName)
+    // The band names its seats, as Wabash's does: the opener and the high bidder.
+    await expect(band.locator('.terms')).toHaveText(`one share · opened by ${auction.opener}`)
+    await expect(band.locator('.high')).toHaveText(auction.high)
     await expect(band.locator('.counters')).toContainText(/PD \d+ of 8 · Deck \d+/)
     // Then one row: a round token per seat in bidding order, the seat's circle with its initial
     // and the seat's state, named for the seat in full.
@@ -234,63 +228,61 @@ test('1. Initial auction: the minimum bid is in the band until a bid is in, then
     }))
     const band = actionArea(page).locator('.auction .band')
     await expect(band.locator('.terms')).toHaveText(
-        `one share · opened by ${opener[0]} · minimum bid $1`
+        `one share · opened by ${opener} · minimum bid $1`
     )
-    await expect(band.locator('.terms').getByRole('img')).toHaveAccessibleName(opener)
     await expect(band.locator('.high')).toHaveCount(0)
     await press(page, actionArea(page).getByRole('button', { name: 'Bid $1' }))
-    await expect(band.locator('.terms')).toHaveText(`one share · opened by ${opener[0]}`)
-    await expect(band.locator('.high')).toHaveText(`high $1 ${bidder[0]}`)
-    await expect(band.locator('.high').getByRole('img')).toHaveAccessibleName(bidder)
+    await expect(band.locator('.terms')).toHaveText(`one share · opened by ${opener}`)
+    await expect(band.locator('.high')).toHaveText(`high $1 ${bidder}`)
 })
 
-// The seats' names as the players see them, sidebar tabs aside: the action area's text.
+// Asserts that none of the names appears in the text under the locator (text only; accessible
+// names may carry them).
 async function expectNoNameIn(locator: ReturnType<Page['locator']>, names: readonly string[]) {
     const text = (await locator.allTextContents()).join(' ')
     expect(names.filter((name) => text.includes(name))).toEqual([])
 }
 
-test('No name spelled out: the auction band and row show seat circles; the Players panel and History keep the names', async ({
+test('No name spelled out on the auction tokens; the band names its seats, as Wabash’s does', async ({
     page
 }) => {
     for (const scenario of ['Initial auction', 'Offer stock auction', 'Own share auction']) {
         await openScenario(page, scenario)
-        const names = await session(page, (s) =>
-            s.gameState.players.map((player) => s.getPlayerName(player.playerId))
-        )
-        await expectNoNameIn(actionArea(page).locator('.auction'), names)
-        // Every seat circle in the band is named for its seat: the opener of an initial offering,
-        // the seller of an own share, then the high bidder.
-        const { named, acted } = await session(page, (s) => {
+        const { names, named } = await session(page, (s) => {
             const view = s.auctionView
             const high = view?.seats
                 .filter((seat) => seat.bid !== undefined)
                 .toSorted((a, b) => (b.bid ?? 0) - (a.bid ?? 0))[0]
             const terms = view?.kind === 'InitialOffering' ? view.openerId : view?.sellerId
             return {
-                named: [terms, high?.playerId]
-                    .filter((playerId) => playerId !== undefined)
-                    .map((playerId) => s.getPlayerName(playerId)),
-                // History calls the viewer "You".
-                acted: (view?.seats ?? [])
-                    .filter((seat) => seat.passed || seat.bid !== undefined)
-                    .filter((seat) => seat.playerId !== s.myPlayerId)
-                    .map((seat) => s.getPlayerName(seat.playerId))
+                names: s.gameState.players.map((player) => s.getPlayerName(player.playerId)),
+                // The opener of an initial offering, or the seller of an own share, then the
+                // high bidder.
+                named: {
+                    terms: terms === undefined ? undefined : s.getPlayerName(terms),
+                    high: high ? s.getPlayerName(high.playerId) : undefined
+                }
             }
         })
-        const circles = actionArea(page).locator('.auction .band').getByRole('img')
-        await expect(circles).toHaveCount(named.length)
-        for (const [index, name] of named.entries()) {
-            await expect(circles.nth(index)).toHaveAccessibleName(name)
-        }
-        // The Players panel and History are where a circle is matched to a player.
-        await table(page).getByRole('tab', { name: 'Players' }).click({ force: true })
-        for (const name of names) {
-            await expect(table(page).locator('.ticket').filter({ hasText: name })).toHaveCount(1)
-        }
-        await table(page).getByRole('tab', { name: 'History' }).click({ force: true })
-        for (const name of acted) await expect(table(page).locator('.history')).toContainText(name)
+        // The tokens are circles and amounts.
+        await expectNoNameIn(actionArea(page).locator('.auction .seats'), names)
+        // The band spells out the seats it names.
+        const band = actionArea(page).locator('.auction .band')
+        if (named.terms) await expect(band.locator('.terms')).toContainText(named.terms)
+        if (named.high) await expect(band.locator('.high')).toContainText(named.high)
+        await expect(band.getByRole('img')).toHaveCount(0)
     }
+})
+
+test('The auction tokens are a list: the list keeps its role where the list style is none', async ({
+    page
+}) => {
+    await openScenario(page, 'Initial auction')
+    const seats = actionArea(page).locator('.auction ul.seats')
+    await expect(seats).toHaveAttribute('role', 'list')
+    await expect(seats.getByRole('listitem')).toHaveCount(
+        await session(page, (s) => s.auctionView?.seats.length ?? 0)
+    )
 })
 
 test('1. Initial auction: a gold ring marks the seat to bid, a grey outline and “passed” a passed seat', async ({
@@ -910,17 +902,15 @@ test('10. Delegation', async ({ page }) => {
 
     await press(page, panel.locator('.railroad-button').filter({ hasText: delegation.tied }))
     await expect(panel).toContainText(`Who builds for ${delegation.tied}?`)
-    // A seat button is the seat's circle, named for the seat in full; no name is spelled out.
+    // A seat button names its seat, as Wabash's does, beside the seat's circle; the circle is
+    // hidden from assistive technology, so the button is named once.
     const seatButtons = panel.locator('.seat-button')
     await expect(seatButtons).toHaveCount(delegation.builders.length)
+    await expect(panel.locator('.seat-button .name')).toHaveText(delegation.builders)
     for (const [index, name] of delegation.builders.entries()) {
         await expect(seatButtons.nth(index)).toHaveAccessibleName(name)
-        await expect(seatButtons.nth(index)).toHaveText(name[0])
+        await expect(seatButtons.nth(index).locator('.seat-circle')).toHaveText(name[0])
     }
-    await expect(
-        panel.getByRole('button', { name: delegation.builders[0], exact: true })
-    ).toHaveCount(1)
-    await expectNoNameIn(seatButtons, delegation.builders)
     await press(page, undo(page))
     await expect(panel.locator('.railroad-button')).toHaveCount(delegation.choices.length)
 
@@ -1761,7 +1751,7 @@ async function circleInks(page: Page, selector: string) {
         )
 }
 
-test('Seat circles: the initial meets AA on every seat colour, in the auction, the band and the cards', async ({
+test('Seat circles: the initial meets AA on every seat colour, in the auction, the seat buttons and the cards', async ({
     page
 }) => {
     const below: string[] = []
@@ -1772,13 +1762,11 @@ test('Seat circles: the initial meets AA on every seat colour, in the auction, t
             if (ratio < 4.5) below.push(`${circle.text} on ${circle.fill}: ${ratio.toFixed(2)}`)
         }
     }
-    // Five seats are the five seat colours; a bid puts the high bidder's circle in the band.
+    // Five seats are the five seat colours.
     await newGame(page, 5)
-    await press(page, actionArea(page).getByRole('button', { name: 'Bid $1' }))
     const row = await circleInks(page, '.action-area .auction .seats .seat-circle')
     expect(new Set(row.map((circle) => circle.fill)).size).toBe(5)
     check(row)
-    check(await circleInks(page, '.action-area .auction .band .seat-circle'))
     // The share circles on the cards, and the seat buttons.
     if (test.info().project.name !== 'phone') {
         await page.setViewportSize({ width: 1880, height: 900 })

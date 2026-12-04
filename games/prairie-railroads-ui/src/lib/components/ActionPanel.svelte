@@ -181,14 +181,15 @@
             </ActionBand>
             <div class="choices">
                 {#each gameSession.delegateBuilders as builderId (builderId)}
-                    <!-- The seat's circle; the circle names the button for the seat in full. -->
+                    <!-- The seat's circle is hidden from assistive technology: the name names the button. -->
                     <button
                         type="button"
                         class="seat-button"
                         disabled={!gameSession.canAct}
                         onclick={() => gameSession.delegateBuild(builderId)}
                     >
-                        <SeatCircle playerId={builderId} named />
+                        <SeatCircle playerId={builderId} />
+                        <span class="name">{gameSession.getPlayerName(builderId)}</span>
                     </button>
                 {/each}
             </div>
@@ -431,7 +432,7 @@
         font-size: 12.5px;
     }
 
-    /* A seat to choose: its circle, centred in a pill as large as the named buttons were. */
+    /* A seat to choose: its circle and its name, in a pill at least 100 px wide. */
     .seat-button {
         --circle-size: 28px;
         --circle-font: 16px;
@@ -439,11 +440,12 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        gap: 6px;
         min-width: 100px;
         min-height: 36px;
         border: 2px solid transparent;
         border-radius: 18px;
-        padding: 3px 14px;
+        padding: 3px 14px 3px 4px;
         background: var(--pr-lit);
         color: var(--pr-on-lit);
         font-weight: 700;
