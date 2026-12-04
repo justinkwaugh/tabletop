@@ -1,0 +1,265 @@
+{
+    "game": {
+        "id": "gOk2NEA1VpcFkPZZzYxjv",
+        "isPublic": false,
+        "status": "started",
+        "typeId": "wabash-cannonball",
+        "deleted": false,
+        "name": "Opening auction",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "dana",
+                "name": "Dana",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "rhys",
+                "name": "Rhys",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "ann",
+                "name": "Ann",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "tovah",
+                "name": "Tovah",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {},
+        "hotseat": true,
+        "winningPlayerIds": [],
+        "seed": 11,
+        "activePlayerIds": ["tovah"],
+        "createdAt": "2026-11-29T23:16:46.585Z",
+        "storage": "remote",
+        "parentId": "wabash-session",
+        "category": "standard",
+        "updatedAt": "2026-11-29T23:16:46.585Z",
+        "startedAt": "2026-11-29T23:16:46.585Z",
+        "progress": {
+            "fraction": 0,
+            "label": "Opening auctions"
+        },
+        "lastActionAt": "2026-11-29T23:16:46.584Z",
+        "lastActionPlayerId": "dana"
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "YAZniGsreAbGDVr_mDlo9",
+        "gameId": "gOk2NEA1VpcFkPZZzYxjv",
+        "seed": 3367980177,
+        "prng": {
+            "seed": 3367980177,
+            "invocations": 7
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+            "invocations": 0
+        },
+        "masterSeed": "0123456789abcdef0123456789abcdef",
+        "activePlayerIds": ["tovah"],
+        "winningPlayerIds": [],
+        "actionCount": 2,
+        "actionChecksum": 477337568,
+        "players": [
+            {
+                "playerId": "rhys",
+                "color": "white",
+                "cash": 30
+            },
+            {
+                "playerId": "dana",
+                "color": "pink",
+                "cash": 30
+            },
+            {
+                "playerId": "tovah",
+                "color": "brown",
+                "cash": 30
+            },
+            {
+                "playerId": "ann",
+                "color": "orange",
+                "cash": 30
+            }
+        ],
+        "machineState": "ShareBidding",
+        "turnManager": {
+            "series": [],
+            "turnOrder": ["rhys", "dana", "tovah", "ann"],
+            "turnCounts": {
+                "dana": 0,
+                "rhys": 0,
+                "ann": 0,
+                "tovah": 0
+            }
+        },
+        "railroads": [
+            {
+                "id": "PA",
+                "treasury": 0,
+                "owners": [],
+                "track": ["philadelphia"]
+            },
+            {
+                "id": "BO",
+                "treasury": 0,
+                "owners": [],
+                "track": ["baltimore"]
+            },
+            {
+                "id": "NYC",
+                "treasury": 0,
+                "owners": [],
+                "track": ["new-york"]
+            },
+            {
+                "id": "CO",
+                "treasury": 0,
+                "owners": [],
+                "track": ["washington"]
+            },
+            {
+                "id": "Wabash",
+                "treasury": 0,
+                "owners": [],
+                "track": []
+            }
+        ],
+        "decisions": {
+            "Capitalization": 0,
+            "Development": 0,
+            "Expansion": 0
+        },
+        "industry": {
+            "detroit": 0,
+            "wheeling": 0,
+            "pittsburgh": 0
+        },
+        "developed": [],
+        "generalDividends": 0,
+        "shareAuction": {
+            "kind": "Initial",
+            "railroadId": "PA",
+            "bidding": {
+                "id": "PA-0",
+                "type": "simple",
+                "auctioneerId": "rhys",
+                "participants": [
+                    {
+                        "playerId": "rhys",
+                        "passed": false,
+                        "bid": 7
+                    },
+                    {
+                        "playerId": "dana",
+                        "passed": true
+                    },
+                    {
+                        "playerId": "tovah",
+                        "passed": false
+                    },
+                    {
+                        "playerId": "ann",
+                        "passed": false
+                    }
+                ],
+                "highBid": 7
+            }
+        }
+    },
+    "actions": [
+        {
+            "id": "a-0",
+            "gameId": "gOk2NEA1VpcFkPZZzYxjv",
+            "source": "user",
+            "playerId": "rhys",
+            "type": "PlaceBid",
+            "amount": 7,
+            "createdAt": "2026-11-29T23:16:46.584Z",
+            "metadata": {
+                "railroadId": "PA",
+                "withdrawnPlayerIds": []
+            },
+            "index": 0,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "rhys"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/shareAuction/bidding/participants/0/bid"
+                },
+                {
+                    "op": "remove",
+                    "path": "/shareAuction/bidding/highBid"
+                },
+                {
+                    "op": "add",
+                    "path": "/gameId",
+                    "value": "gOk2NEA1VpcFkPZZzYxjv"
+                }
+            ]
+        },
+        {
+            "id": "a-1",
+            "gameId": "gOk2NEA1VpcFkPZZzYxjv",
+            "source": "user",
+            "playerId": "dana",
+            "type": "PassBid",
+            "createdAt": "2026-11-29T23:16:46.584Z",
+            "metadata": {
+                "railroadId": "PA"
+            },
+            "index": 1,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "dana"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1307156706
+                },
+                {
+                    "op": "replace",
+                    "path": "/shareAuction/bidding/participants/1/passed",
+                    "value": false
+                },
+                {
+                    "op": "add",
+                    "path": "/gameId",
+                    "value": "gOk2NEA1VpcFkPZZzYxjv"
+                }
+            ]
+        }
+    ]
+}

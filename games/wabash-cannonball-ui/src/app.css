@@ -1,0 +1,154 @@
+@import 'tailwindcss';
+@plugin 'flowbite/plugin';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --color-primary-50: #fff5f2;
+    --color-primary-100: #fff1ee;
+    --color-primary-200: #ffe4de;
+    --color-primary-300: #ffd5cc;
+    --color-primary-400: #ffbcad;
+    --color-primary-500: #fe795d;
+    --color-primary-600: #ef562f;
+    --color-primary-700: #eb4f27;
+    --color-primary-800: #cc4522;
+    --color-primary-900: #a5371b;
+
+    --color-secondary-50: #f0f9ff;
+    --color-secondary-100: #e0f2fe;
+    --color-secondary-200: #bae6fd;
+    --color-secondary-300: #7dd3fc;
+    --color-secondary-400: #38bdf8;
+    --color-secondary-500: #0ea5e9;
+    --color-secondary-600: #0284c7;
+    --color-secondary-700: #0369a1;
+    --color-secondary-800: #075985;
+    --color-secondary-900: #0c4a6e;
+}
+
+/* Wabash Cannonball's palette: a stock certificate, bank-note green and engraved cream, the
+   railroads in engraving inks. Components name these tokens, never a raw colour. The scope plugin
+   in postcss.config.js rewrites `:root` to the title root, `[data-game-ui="wabash-cannonball"]`.
+   Gold marks a selectable card; on the map, while there are picks, every land hex but the picks
+   lies under one flat translucent dim layer. The development cube's purple is kept apart from every
+   seat colour, and the purple seat is drawn lilac. Gold, the tan markers, the stamp red and the
+   industrial hatch are set where they keep ΔE 30 from the brown seat. */
+:root {
+    /* Type: Playfair Display for headings, names and figures; Old Standard TT for text; Roboto
+       Condensed bold for the map's figures and names. */
+    --wc-font-display: 'WC Playfair', Georgia, serif;
+    --wc-font-text: 'WC Old Standard', Georgia, serif;
+    --wc-font-figures: 'WC Roboto Condensed', Arial, sans-serif;
+    /* The table: bank-note green with a fine cross-hatch; cream turn line and Undo on it. */
+    --wc-table: #1f3b2e;
+    --wc-table-hatch: #274235;
+    --wc-on-table: #efe2b8;
+    /* Panels: cream paper in a certificate frame round the panel's green border: a double rule
+       (the border and a rule just outside it), a thin green rule and a gold hairline, as one
+       shadow list 5 px deep. Drawn outside the box, so a panel's content keeps its place. */
+    --wc-certificate:
+        0 0 0 1px var(--wc-panel), 0 0 0 2px var(--wc-rule), 0 0 0 3px var(--wc-panel),
+        0 0 0 4px var(--wc-rule), 0 0 0 5px var(--wc-gold);
+    --wc-ink: #1d2a22;
+    --wc-ink-soft: #2f3d33;
+    --wc-muted: #5d6b5f;
+    --wc-line: #b9b08f;
+    --wc-rule: #2f5d46;
+    --wc-panel: #f4ecd6;
+    --wc-pill: #ebe2c6;
+    /* A chat message under the pointer: a tint light enough that muted text keeps AA on it. */
+    --wc-hover-tint: #f0e8d1;
+    --wc-board-frame: #e9dfc2;
+    --wc-disabled: #9aa3ab;
+    --wc-disabled-fill: #f2f4f5;
+    --wc-hex-figure: #7c858d;
+    --wc-gold: #c09a3e;
+    --wc-gold-fill: #f3e6bf;
+    --wc-stamp: #8f2626;
+    --wc-tan: #c09a3e;
+    --wc-development: #7a1fa2;
+    --wc-on-development: #ffffff;
+    --wc-on-railroad: #ffffff;
+    --wc-on-co: #1f2a36;
+    --wc-railroad-pa: #9b2a24;
+    --wc-railroad-bo: #233f73;
+    --wc-railroad-nyc: #2d5a35;
+    --wc-railroad-co: #c9a227;
+    --wc-railroad-wabash: #1d1d1d;
+    /* Each railroad's engraving ink on its share certificate: its colour darkened towards the
+       ink, the PA's red and the C&O's olive dark enough to keep ΔE 30 from the brown seat. */
+    --wc-engrave-pa: #5a1818;
+    --wc-engrave-bo: #21395b;
+    --wc-engrave-nyc: #284c2f;
+    --wc-engrave-co: #36341a;
+    --wc-engrave-wabash: #1d211f;
+    /* The map. Each kind is a flat fill; farms are edged darker, every other hex in cream. The
+       terrain (kinds, farm edge, rims and hatch) is a little saturated: 1.35 times the HSL
+       saturation of the first palette, at the same lightness, but the city rim 1% and the hatch
+       2% lighter to keep ΔE 30 from the brown seat. */
+    --wc-cream: #f9eed1;
+    --wc-farm-edge: #c2b07f;
+    --wc-hex-edge: #efe5c8;
+    --wc-timber: #d3dcae;
+    --wc-mine: #ebd1a5;
+    /* Cities: a thin rim round a cream centre; Chicago blue-grey. Its rim is greyed to stay ΔE 30
+       from the teal seat. */
+    --wc-city: #dad2b9;
+    --wc-city-rim: #a49a75;
+    --wc-chicago: #b6ccc0;
+    --wc-chicago-rim: #8c9999;
+    /* Industrial cities: tan with a diagonal hatch, drawn solid and kept clear of the brown seat. */
+    --wc-industrial: #d7bc8b;
+    --wc-industrial-hatch: #c0a57a;
+    /* Start cities: a rim in the railroad's colour round a tint of it, edged darker. */
+    --wc-start-pa: #de978b;
+    --wc-start-bo: #98a7c0;
+    --wc-start-nyc: #9eba8f;
+    --wc-start-co: #f2df80;
+    --wc-start-edge-pa: #8b1c1c;
+    --wc-start-edge-bo: #163776;
+    --wc-start-edge-nyc: #205823;
+    --wc-start-edge-co: #b2940d;
+    /* The ground round the map: the land in terrain colours, Canada in parchment; a flat sea with
+       three water lines off the shore and a dark coast line; rivers; the mountains hachured; water
+       and river names in a blue-grey ink, land names in an olive-grey. The river, the hachure, the
+       water line and the land names' ink are set where they keep ΔE 30 from the teal and brown
+       seats. The map key is edged in the frame's green. */
+    --wc-terrain-tallgrass: #dfdfa6;
+    --wc-terrain-prairie-edge: #d5dba8;
+    --wc-terrain-deciduous: #cbd8aa;
+    --wc-terrain-mixed: #c4d2a9;
+    --wc-terrain-conifer: #bccba8;
+    --wc-terrain-pine: #d4dba9;
+    --wc-terrain-coast-edge: #d0daaa;
+    --wc-terrain-parchment: #e9dfc3;
+    --wc-sea: #d3dfda;
+    --wc-water-line: #abc3c3;
+    --wc-coast: #4d5a52;
+    --wc-river: #909aa3;
+    --wc-hachure: #7c8556;
+    --wc-water-name: #46636c;
+    --wc-land-name: #5f5f4d;
+    --wc-frame: #6f7f6a;
+    /* Marks: a gold coin per dollar, white value cubes edged dark, timber's payment. */
+    --wc-coin: #e2b33c;
+    --wc-value-edge: #3e4a3f;
+    --wc-timber-pay: #a68308;
+    /* The dim layer over every land hex that is not a pick: translucent, so one fill carries it. */
+    --wc-dim: #2a272240;
+    /* The drawn shadow under the share certificate in an auction. */
+    --wc-shadow: #00000059;
+}
+
+@source "../node_modules/flowbite-svelte/dist";
+@source "../node_modules/flowbite-svelte-icons/dist";
+@source "../../../libs/frontend-components/src/**/*.{html,js,svelte,ts}";
+@source "./**/*.{html,js,svelte,ts}";
+
+@layer base {
+    /* disable chrome cancel button */
+    input[type='search']::-webkit-search-cancel-button {
+        display: none;
+    }
+}

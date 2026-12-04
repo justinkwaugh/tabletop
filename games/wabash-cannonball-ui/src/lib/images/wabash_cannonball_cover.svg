@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+    <rect width="600" height="800" fill="#1d2a36"/>
+    <g fill="none" stroke="#c9b98f" stroke-width="10">
+        <path d="M40 620 C 200 560, 380 560, 560 470"/>
+        <path d="M40 660 C 200 600, 380 600, 560 510"/>
+    </g>
+    <g fill="#c9b98f">
+        <rect x="80" y="590" width="12" height="90" transform="rotate(-14 86 635)"/>
+        <rect x="160" y="574" width="12" height="90" transform="rotate(-10 166 619)"/>
+        <rect x="240" y="566" width="12" height="90" transform="rotate(-6 246 611)"/>
+        <rect x="320" y="562" width="12" height="90" transform="rotate(-8 326 607)"/>
+        <rect x="400" y="548" width="12" height="90" transform="rotate(-16 406 593)"/>
+        <rect x="480" y="522" width="12" height="90" transform="rotate(-24 486 567)"/>
+    </g>
+    <g>
+        <rect x="120" y="240" width="60" height="60" fill="#c0392b"/>
+        <rect x="200" y="240" width="60" height="60" fill="#2c5aa0"/>
+        <rect x="280" y="240" width="60" height="60" fill="#2e8b57"/>
+        <rect x="360" y="240" width="60" height="60" fill="#e0b52b"/>
+        <rect x="440" y="240" width="60" height="60" fill="#111111" stroke="#c9b98f" stroke-width="3"/>
+    </g>
+    <text x="300" y="400" text-anchor="middle" font-family="Georgia, serif" font-size="64" fill="#efe6cc">Wabash</text>
+    <text x="300" y="470" text-anchor="middle" font-family="Georgia, serif" font-size="64" fill="#efe6cc">Cannonball</text>
+</svg>
