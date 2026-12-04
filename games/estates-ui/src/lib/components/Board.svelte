@@ -8,11 +8,11 @@
 
     setContext('effects', new Effects())
 
-    const webGLAvailable = WebGL.isWebGL2Available()
+    const webGL2Available = WebGL.isWebGL2Available()
 </script>
 
 <div class="relative w-full h-full">
-    {#if webGLAvailable}
+    {#if webGL2Available}
         <Canvas renderMode="on-demand" autoRender={false}>
             <Renderer />
             <Scene />

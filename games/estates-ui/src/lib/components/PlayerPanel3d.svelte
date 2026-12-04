@@ -59,10 +59,7 @@
             position.x={i * (players.length === 5 ? 5.5 : 6)}
             color="#f9d057"
             position.y={-2}
-            depthOffset={-1}
             fontSize={0.8}
-            anchorX="50%"
-            anchorY="50%"
             text={getBidStringForPlayer(player.playerId)}
             characters="1234567890$?"
             {material}

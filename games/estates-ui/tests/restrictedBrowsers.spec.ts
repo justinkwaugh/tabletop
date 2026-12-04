@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test'
-import { countDraws, createGame, expectIdle, submitNewGame } from './helpers'
+import {
+    collectPageErrors,
+    createGame,
+    expectIdle,
+    installDrawCounter,
+    submitNewGame
+} from './helpers'
 
 test('the board loads nothing from other sites', async ({ page }) => {
     const foreignRequests: string[] = []
@@ -10,7 +16,7 @@ test('the board loads nothing from other sites', async ({ page }) => {
         }
     })
 
-    await countDraws(page)
+    await installDrawCounter(page)
     await createGame(page)
     await expectIdle(page)
 
@@ -18,8 +24,7 @@ test('the board loads nothing from other sites', async ({ page }) => {
 })
 
 test('a browser without WebGL is told why the board is missing', async ({ page }) => {
-    const errors: string[] = []
-    page.on('pageerror', (error) => errors.push(error.message))
+    const errors = collectPageErrors(page)
     await page.addInitScript(() => {
         HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
             apply(getContext, canvas, args) {

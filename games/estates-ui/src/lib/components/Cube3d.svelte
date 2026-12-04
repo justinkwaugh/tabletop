@@ -50,10 +50,7 @@
             color={numberColor}
             position.y={0.5}
             rotation.x={-Math.PI / 2}
-            depthOffset={-1}
             fontSize={0.8}
-            anchorX="50%"
-            anchorY="50%"
             text={cube.value.toString()}
             characters="123456HELO"
             {material}
@@ -64,10 +61,7 @@
         <BoardText
             color={numberColor}
             position.z={0.5}
-            depthOffset={-1}
             fontSize={0.8}
-            anchorX="50%"
-            anchorY="50%"
             text={cube.value.toString()}
             characters="123456HELO"
             {material}
@@ -76,10 +70,7 @@
             color={numberColor}
             rotation.y={Math.PI}
             position.z={-0.5}
-            depthOffset={-1}
             fontSize={0.8}
-            anchorX="50%"
-            anchorY="50%"
             text={cube.value.toString()}
             characters="123456HELO"
             {material}
@@ -88,10 +79,7 @@
             color={numberColor}
             rotation.y={-Math.PI / 2}
             position.x={-0.5}
-            depthOffset={-1}
             fontSize={0.8}
-            anchorX="50%"
-            anchorY="50%"
             text={cube.value.toString()}
             characters="123456HELO"
             {material}
@@ -100,10 +88,7 @@
             color={numberColor}
             rotation.y={Math.PI / 2}
             position.x={0.5}
-            depthOffset={-1}
             fontSize={0.8}
-            anchorX="50%"
-            anchorY="50%"
             text={cube.value.toString()}
             characters="123456HELO"
             {material}

@@ -2,7 +2,13 @@ import type { Camera, Object3D, Scene } from 'three'
 import type { EstatesGameSession } from '../src/lib/model/EstatesGameSession.svelte'
 import { expect, type Page } from '@playwright/test'
 
-export async function countDraws(page: Page) {
+export function collectPageErrors(page: Page) {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    return errors
+}
+
+export async function installDrawCounter(page: Page) {
     await page.addInitScript(() => {
         let draws = 0
         const original = WebGL2RenderingContext.prototype.drawElements
@@ -32,6 +38,9 @@ export async function waitForFrames(page: Page) {
 }
 
 export async function expectIdle(page: Page) {
+    await expect
+        .poll(() => drawCount(page), { message: 'The board must draw before it can settle' })
+        .toBeGreaterThan(0)
     await expect
         .poll(
             async () => {

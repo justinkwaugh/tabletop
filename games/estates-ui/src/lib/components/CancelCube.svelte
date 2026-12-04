@@ -33,10 +33,7 @@
     <BoardText
         color="#CCCCCC"
         position.z={0.15}
-        depthOffset={-1}
         fontSize={1}
-        anchorX="50%"
-        anchorY="50%"
         text="X"
         characters="123456HELO"
         {material}
@@ -46,10 +43,7 @@
         color="#CCCCCC"
         rotation.y={Math.PI}
         position.z={-0.15}
-        depthOffset={-1}
         fontSize={1}
-        anchorX="50%"
-        anchorY="50%"
         text="X"
         characters="123456HELO"
         {material}

@@ -34,10 +34,7 @@
         color="#CCCCCC"
         rotation.x={-Math.PI / 2}
         position.y={0.305}
-        depthOffset={-1}
         fontSize={0.8}
-        anchorX="50%"
-        anchorY="50%"
         {text}
         characters="123456?"
         {material}
@@ -48,10 +45,7 @@
         rotation.x={Math.PI / 2}
         rotation.z={Math.PI}
         position.y={-0.305}
-        depthOffset={-1}
         fontSize={0.8}
-        anchorX="50%"
-        anchorY="50%"
         {text}
         characters="123456?"
         {material}

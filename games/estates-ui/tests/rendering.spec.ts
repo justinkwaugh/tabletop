@@ -1,10 +1,16 @@
 import { expect, test } from '@playwright/test'
-import { countDraws, createGame, drawCount, expectIdle, waitForFrames } from './helpers'
+import {
+    collectPageErrors,
+    createGame,
+    drawCount,
+    expectIdle,
+    installDrawCounter,
+    waitForFrames
+} from './helpers'
 
 test('the board and HTML overlays render on demand', async ({ page }) => {
-    const errors: string[] = []
-    page.on('pageerror', (error) => errors.push(error.message))
-    await countDraws(page)
+    const errors = collectPageErrors(page)
+    await installDrawCounter(page)
 
     await createGame(page)
     await expect(async () => {

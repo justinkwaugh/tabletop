@@ -6,4 +6,4 @@
     let props: Omit<ComponentProps<typeof Text>, 'font' | 'fontWeight'> = $props()
 </script>
 
-<Text {...props} font={boardFont} />
+<Text depthOffset={-1} anchorX="50%" anchorY="50%" {...props} font={boardFont} />
