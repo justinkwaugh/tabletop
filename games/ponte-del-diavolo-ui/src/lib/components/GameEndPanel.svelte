@@ -77,8 +77,11 @@
         line-height: 1.2;
     }
 
+    /* 22px for the winner and 20px for the island drawing on the counts' line fill the 50px
+       with the panel's padding. */
     .winner {
         font-size: 20px;
+        line-height: 22px;
         font-weight: 600;
         letter-spacing: 0.04em;
         white-space: nowrap;

@@ -3,7 +3,7 @@ import type { PonteGameSession } from '../src/lib/model/session.svelte.js'
 
 declare global {
     interface Window {
-        hexSession: PonteGameSession
+        ponteSession: PonteGameSession
     }
 }
 
@@ -31,14 +31,14 @@ async function exposeSession(page: Page) {
         expect(body).toContain('return getContext();')
         await route.fulfill({
             response,
-            body: body.replace('return getContext();', 'return window.hexSession = getContext();')
+            body: body.replace('return getContext();', 'return window.ponteSession = getContext();')
         })
     })
 }
 
 async function ready(page: Page) {
-    await expect.poll(() => page.evaluate(() => !!window.hexSession)).toBe(true)
-    await expect(page.getByRole('group', { name: 'Hex board' })).toBeVisible()
+    await expect.poll(() => page.evaluate(() => !!window.ponteSession)).toBe(true)
+    await expect(page.getByRole('group', { name: 'Ponte del Diavolo board' })).toBeVisible()
     await settle(page)
 }
 
@@ -51,7 +51,7 @@ export async function openScenario(page: Page, name: string, { clock = false } =
     await ready(page)
 }
 
-// `board` names a choice of the form's Board option, 11 × 11 by default.
+// `board` names a choice of the form's Board option, 10 × 10 by default.
 export async function createGame(page: Page, { board }: { board?: string } = {}) {
     await exposeSession(page)
     await page.goto('/', { waitUntil: 'networkidle' })
@@ -76,11 +76,13 @@ export async function createGame(page: Page, { board }: { board?: string } = {})
 }
 
 export async function settle(page: Page) {
-    await expect.poll(() => page.evaluate(() => window.hexSession.updatingVisibleState)).toBe(false)
+    await expect
+        .poll(() => page.evaluate(() => window.ponteSession.updatingVisibleState))
+        .toBe(false)
 }
 
 export function actionCount(page: Page) {
-    return page.evaluate(() => window.hexSession.gameState.actionCount)
+    return page.evaluate(() => window.ponteSession.gameState.actionCount)
 }
 
 export function undoButton(page: Page) {

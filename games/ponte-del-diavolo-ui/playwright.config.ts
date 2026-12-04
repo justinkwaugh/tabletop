@@ -2,11 +2,11 @@ import type { PlaywrightTestConfig } from '@playwright/test'
 
 const config: PlaywrightTestConfig = {
     webServer: {
-        command: 'pnpm run dev --port 5211',
-        port: 5211,
+        command: 'pnpm run dev --port 5221',
+        port: 5221,
         reuseExistingServer: !process.env.CI
     },
-    use: { baseURL: 'http://localhost:5211', viewport: { width: 1280, height: 900 } },
+    use: { baseURL: 'http://localhost:5221', viewport: { width: 1280, height: 900 } },
     timeout: 60_000,
     testDir: 'tests',
     testMatch: /(.+\.)?(test|spec)\.[jt]s/
