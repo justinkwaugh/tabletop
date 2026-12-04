@@ -26,7 +26,8 @@ async function record(page: Page) {
     })
 }
 
-async function expectCounted(page: Page, direction: 1 | -1) {
+// `skip` leaves out the values written before the count, such as a replay's return to its start.
+async function expectCounted(page: Page, direction: 1 | -1, skip = 0) {
     await settle(page)
     const written = await page.evaluate(() => window.written)
     const published = await page.evaluate(() =>
@@ -36,7 +37,7 @@ async function expectCounted(page: Page, direction: 1 | -1) {
     )
     expect(written.some((values) => new Set(values).size > 1)).toBe(true)
     written.forEach((values, i) => {
-        const numbers = values.map(Number)
+        const numbers = values.slice(skip).map(Number)
         numbers.slice(1).forEach((value, k) => {
             expect(direction * (value - numbers[k]), values.join(' ')).toBeGreaterThanOrEqual(0)
         })
@@ -67,4 +68,20 @@ test("a scoring bridge counts up and its Undo counts back, each to the state's t
     await record(page)
     await page.evaluate(() => void window.ponteSession.undo())
     await expectCounted(page, -1)
+})
+
+test("a replayed turn counts its first tile's points and keeps them through the second", async ({
+    page
+}) => {
+    await openScenario(page, 'Scoring chances')
+    await press(page, 'place a tile on E2')
+    await settle(page)
+    await page.evaluate(() => window.ponteSession.placeTile([...window.ponteSession.placeable][0]))
+    await settle(page)
+    await record(page)
+    await page.evaluate(async () => {
+        const [first, last] = window.ponteSession.actions.slice(-2).map(({ index }) => index ?? -1)
+        await window.ponteSession.history.replayRange(first, last)
+    })
+    await expectCounted(page, 1, 1)
 })

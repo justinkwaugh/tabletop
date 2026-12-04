@@ -75,7 +75,9 @@ export class ScoreTicker {
     }
 
     private async present({ kind, from, to, action, animationContext }: Step) {
-        this.land()
+        // A count cut short ends on the totals this step starts from, which in a replay of
+        // several actions are the last action's, not the state still shown.
+        this.land(from)
         if (from === undefined || !ANIMATED_KINDS.has(kind)) return
         const changes = to.players.flatMap(({ playerId }) =>
             TALLIES.flatMap((tally) => {
@@ -162,14 +164,14 @@ export class ScoreTicker {
         }
     }
 
-    // Ends any count cut short: its cards show the published counts again.
-    private land() {
+    // Ends any count cut short on `state`'s counts, the published state's unless a step says.
+    private land(state: HydratedPonteGameState = this.session.gameState) {
         this.settle()
         if (this.driven.size === 0) return
         for (const key of this.driven.keys()) {
             const node = this.counts.get(key)
             const [playerId, tally] = key.split(' ') as [string, Tally]
-            if (node !== undefined) write(node, this.session.gameState.standing(playerId)[tally])
+            if (node !== undefined) write(node, state.standing(playerId)[tally])
         }
         this.driven.clear()
     }
