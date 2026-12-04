@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { gsap } from 'gsap'
     import { Color } from '@tabletop/common'
     import { PlacedAs, PieceKind, pieceIdsOf, type BoardSize } from '@tabletop/tak'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -9,8 +10,17 @@
     import { holdTallest } from './holdTallest.js'
     import GameEndPanel from './GameEndPanel.svelte'
     import PieceIcon from './PieceIcon.svelte'
+    import { TakAnimator } from '$lib/animators/takAnimator.js'
 
     const session = getGameSession()
+    // "Tak!" pops up as the move that brings it lands.
+    const tak = new TakAnimator<HTMLElement>(session, (node) =>
+        gsap.fromTo(
+            node,
+            { scale: 0.3, opacity: 0 },
+            { scale: 1, opacity: 1, duration: 0.35, ease: 'back.out(3)', clearProps: 'all' }
+        )
+    )
 
     // The ending takes the panel's place, so the height it holds keeps the board still.
     const ended = $derived(session.gameState.result !== undefined && !session.isViewingHistory)
@@ -61,18 +71,20 @@
 </script>
 
 <!-- One row: the last move while you wait, the prompt on your turn. -->
-<div class="panel" {@attach holdTallest}>
+<div class="panel" {@attach holdTallest} {@attach tak.attach}>
     {#if ended}
         <GameEndPanel />
     {:else if session.isViewingHistory || prompt === undefined}
-        {#if session.takThreat && !session.isViewingHistory}<span class="tak">Tak!</span>{/if}
+        {#if session.takThreat && !session.isViewingHistory}
+            <span class="tak" {@attach tak.enter}>Tak!</span>
+        {/if}
         {#if lastEntry}
             <HistoryEntryLine entry={lastEntry} brief />
         {:else}
             <span>{session.isViewingHistory ? 'The game begins' : 'Waiting for turn'}</span>
         {/if}
     {:else}
-        {#if session.takThreat}<span class="tak">Tak!</span>{/if}
+        {#if session.takThreat}<span class="tak" {@attach tak.enter}>Tak!</span>{/if}
         {#if session.canPlace && !session.plan && !session.isOpening}
             <span>Place</span>
             <span class="kinds" role="radiogroup" aria-label="Piece to place">
@@ -135,6 +147,7 @@
     }
 
     .tak {
+        display: inline-block;
         font-weight: 700;
         letter-spacing: 0.08em;
         color: #9a2a14;

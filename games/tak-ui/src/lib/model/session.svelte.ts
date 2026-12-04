@@ -31,6 +31,7 @@ import {
     type TakSelection
 } from './stagedSelection.js'
 import type { ShownBoard } from '$lib/board/pieceLayout.js'
+import { takSpaceOf } from '$lib/board/takCallout.js'
 import {
     current,
     foldTaps,
@@ -202,12 +203,24 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
     handAt: OffsetCoordinates | undefined = $derived(this.plan ? current(this.plan) : undefined)
 
     // "Tak": the opponent of the player to move has a road one move away.
-    takThreat: boolean = $derived.by(() => {
-        if (!this.takWarning || this.gameState.result !== undefined) return false
-        const mover = this.gameState.activePlayerIds[0]
-        if (mover === undefined) return false
-        return this.gameState.threatensRoad(otherColor(this.gameState.colorOf(mover)))
+    takThreat: boolean = $derived(this.takThreatIn(this.gameState))
+
+    // The space "Tak!" stands over: where the move that brought it left its piece on the road.
+    takSpace: OffsetCoordinates | undefined = $derived.by(() => {
+        if (!this.takThreat || this.isViewingHistory) return undefined
+        const action = this.actions.at(-1)
+        const mover = action?.playerId
+        if (action === undefined || mover === undefined) return undefined
+        if (this.gameState.activePlayerIds.includes(mover)) return undefined
+        return takSpaceOf(this.gameState, action)
     })
+
+    takThreatIn(state: HydratedTakGameState): boolean {
+        if (!this.takWarning || state.result !== undefined) return false
+        const mover = state.activePlayerIds[0]
+        if (mover === undefined) return false
+        return state.threatensRoad(otherColor(state.colorOf(mover)))
+    }
 
     komi: number = $derived(komiFromConfig(this.game.config))
 

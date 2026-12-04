@@ -168,28 +168,31 @@ export class HydratedTakGameState
 
     // "Tak": the colour has a placement or a move that would make its road.
     threatensRoad(color: PieceColor): boolean {
+        return this.threatenedRoads(color).next().done !== true
+    }
+
+    // The spaces of each road a placement or a move of the colour's would make, one at a time.
+    *threatenedRoads(color: PieceColor): Generator<OffsetCoordinates[]> {
         const player = this.playerWith(color)
-        if (this.isOpening()) return false
-        const canPlaceFlat = this.board.nextPieceId(color, PieceKind.Stone) !== undefined
-        const canPlaceCap = this.board.nextPieceId(color, PieceKind.Capstone) !== undefined
-        if (canPlaceFlat || canPlaceCap) {
-            const placed = canPlaceFlat
-                ? this.board.nextPieceId(color, PieceKind.Stone)
-                : this.board.nextPieceId(color, PieceKind.Capstone)
-            assertExists(placed, 'A piece to try')
+        if (this.isOpening()) return
+        const placed =
+            this.board.nextPieceId(color, PieceKind.Stone) ??
+            this.board.nextPieceId(color, PieceKind.Capstone)
+        if (placed !== undefined) {
             for (const coords of this.board.emptySpaces()) {
                 const trial = this.board.copy()
                 trial.place(coords, placed, false)
-                if (trial.hasRoad(color)) return true
+                const road = trial.roadOf(color)
+                if (road !== undefined) yield road
             }
         }
         for (const from of this.board.stacksOf(this.colorOf(player))) {
             for (const move of this.board.movesFrom(from)) {
                 const trial = this.board.copy()
                 trial.moveStack(from, move)
-                if (trial.hasRoad(color)) return true
+                const road = trial.roadOf(color)
+                if (road !== undefined) yield road
             }
         }
-        return false
     }
 }

@@ -47,6 +47,9 @@
         type ShownBoard
     } from '$lib/board/pieceLayout.js'
     import { BoardAnimator, boardOf } from '$lib/animators/boardAnimator.svelte.js'
+    import { TakAnimator } from '$lib/animators/takAnimator.js'
+    import { calloutEntry } from '$lib/animators/calloutEntry.js'
+    import { TAK_LETTERING } from '$lib/board/takLettering.js'
     import { boardImageOf } from '$lib/board/viewImages.js'
 
     // The scale the board is shown at, from its ScalingWrapper: labels are sized to stay readable.
@@ -57,6 +60,9 @@
     const RAISE_TIME = 300
     // How far, in board units, the board may slide down for pieces passing over the far rows.
     const SLIDE = 90
+
+    // "Tak!" in the box's lettering, standing a little over the stack's top.
+    const CALLOUT_GAP = 8
     const labelFont = $derived(labelFontSize(viewScale))
 
     const phone = new MediaQuery('width < 40rem')
@@ -108,6 +114,15 @@
     // controls below it, and shrinks only for what that leaves out.
     const topOf = (piece: PlacedPiece) =>
         pieceTop(view, view.center(piece.coords).y, piece.z, piece.stance)
+    // "Tak!" over the piece that brought it, while no move is chosen or played.
+    const takCallout = new TakAnimator<SVGGElement>(session, calloutEntry)
+    const calloutAt = $derived.by(() => {
+        const coords = session.takSpace
+        if (coords === undefined || session.plan || animator.shown) return undefined
+        const stack = placed.filter((piece) => sameSpace(piece.coords, coords))
+        if (stack.length === 0) return undefined
+        return { x: view.center(coords).x, y: Math.min(...stack.map(topOf)) - CALLOUT_GAP }
+    })
     const lastingRaise = $derived(view.raiseFor(placed.filter((piece) => !piece.held).map(topOf)))
     const raiseTarget = $derived(view.raiseFor([...placed.map(topOf), ...animator.reach]))
     const growTarget = $derived(lastingRaise + Math.max(0, raiseTarget - lastingRaise - SLIDE))
@@ -388,6 +403,7 @@
 <div class="tap-off" role="presentation" onclick={onBoardClick}>
     <svg
         {@attach animator.attach}
+        {@attach takCallout.attach}
         class="tak-board"
         viewBox="{frame.x} {frame.y} {frame.width} {frame.height}"
         width={frame.width}
@@ -396,6 +412,13 @@
         aria-label="Tak board"
     >
         <defs>
+            <linearGradient id="tak-lettering-cream" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#fdf3da"></stop>
+                <stop offset="1" stop-color="#ecd5a4"></stop>
+            </linearGradient>
+            <filter id="tak-lettering-glow" x="-30%" y="-50%" width="160%" height="200%">
+                <feGaussianBlur stdDeviation="3"></feGaussianBlur>
+            </filter>
             {#each looks as look (lookId(look))}
                 <symbol
                     id={lookId(look)}
@@ -618,6 +641,16 @@
             {/if}
         {/each}
 
+        {#if calloutAt}
+            <g transform="translate({calloutAt.x} {calloutAt.y})" class="tak-callout">
+                <g {@attach takCallout.enter}>
+                    <path d={TAK_LETTERING} class="lettering-glow" filter="url(#tak-lettering-glow)"
+                    ></path>
+                    <path d={TAK_LETTERING} class="lettering"></path>
+                </g>
+            </g>
+        {/if}
+
         <g class="targets">
             {#each clickable as coords (spaceKey(size, coords))}
                 {#if isMarked(coords)}
@@ -682,6 +715,26 @@
 
     .hand-shadow {
         pointer-events: none;
+    }
+
+    .tak-callout {
+        pointer-events: none;
+    }
+
+    .lettering {
+        fill: url(#tak-lettering-cream);
+        stroke: #8a2410;
+        stroke-width: 2.6;
+        stroke-linejoin: round;
+        paint-order: stroke;
+    }
+
+    .lettering-glow {
+        fill: #000000;
+        stroke: #000000;
+        stroke-width: 7;
+        stroke-linejoin: round;
+        opacity: 0.7;
     }
 
     .coordinate-label {
