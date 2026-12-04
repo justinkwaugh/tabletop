@@ -19,7 +19,8 @@ export type MovePlan = {
 }
 
 // `spread`: with the stack limit on, the stones keep the spacing of a stack this tall, so a stack
-// a move lifts from stays as low as it was drawn, and so does the hand.
+// a move lifts from stays as low as it was drawn, and so does the hand; a stack a move takes past
+// the limit stands at its full height till the pieces landing on it have bounced.
 export type ShownStack = {
     coords: OffsetCoordinates
     pieces: number[]

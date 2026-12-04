@@ -15,10 +15,11 @@ export const HAND_HOVER = 40
 export type Stones = { pieces: readonly number[]; wall: boolean; spread?: number }
 
 // How far each stone sits above the one below it. With a cap, a stack taller than the cap is drawn
-// as tall as the cap, its stones closer; a stack or hand a move lifts from such a stack keeps the
-// spacing it had (`spread`).
+// as tall as the cap, its stones closer. Stones can keep the spacing of a stack of another height
+// (`spread`): a stack or hand a move lifts from such a stack keeps the spacing it had, and a stack
+// a move takes past the cap keeps its own till the pieces landing on it have bounced.
 export function stoneStep(stones: Stones, cap?: number): number {
-    const count = Math.max(stones.pieces.length, stones.spread ?? 0)
+    const count = stones.spread ?? stones.pieces.length
     if (cap === undefined || count <= cap) return STACK_STEP
     return (STACK_STEP * (cap - 1)) / (count - 1)
 }
