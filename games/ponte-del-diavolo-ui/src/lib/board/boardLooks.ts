@@ -243,7 +243,7 @@ export function drawFace(length: number, height: number, wetFrom?: number): Pict
         }
         const occlusion = here.mortar ? 0.5 : Math.min(1, pitDepth(s, d, 1.3) / 0.006)
         const light = 0.62 * (1 + (lit - 1) * 0.9) * (1 - occlusion * 0.25)
-        color = color.map((c) => c * light) as Rgb
+        color = [color[0] * light, color[1] * light, color[2] * light]
         // Rain run off the coping: dark streaks fading down the face.
         const streak = smoothstep(0.5, 0.75, streaks(s * 14, d * 1.2))
         color = mix(color, GRIME, streak * (1 - smoothstep(0, 0.35, d)) * 0.35)

@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { assertExists, Color, GameResult } from '@tabletop/common'
+    import { assertExists, GameResult } from '@tabletop/common'
     import { CalledGameEnding } from '@tabletop/frontend-components'
-    import type { TileColor } from '@tabletop/ponte-del-diavolo'
+    import { LIGHT } from '@tabletop/ponte-del-diavolo'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import IslandIcon from './IslandIcon.svelte'
@@ -23,7 +23,7 @@
         if (state.result === GameResult.Draw) {
             return {
                 title: 'Draw',
-                color: Color.White as TileColor,
+                color: LIGHT,
                 tallies: endingTallies(a.standing, b.standing)
             }
         }

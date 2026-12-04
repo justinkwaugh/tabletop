@@ -432,8 +432,8 @@ export function bridgeLook(view: BoardView, from: Square, to: Square): BridgeLoo
                 world(s1, side, upper(s1)),
                 world(s0, side, upper(s0))
             ]
-            const uv = corners.map((c, k) => [k === 0 || k === 3 ? s0 : s1, c.z])
-            return { corners, uv: uv as [number, number][] }
+            const uv = corners.map((c, k): [number, number] => [k === 0 || k === 3 ? s0 : s1, c.z])
+            return { corners, uv }
         }
         for (const [side, out] of [
             [hw, left],
@@ -445,9 +445,9 @@ export function bridgeLook(view: BoardView, from: Square, to: Square): BridgeLoo
             add(
                 'ring',
                 ringFace.corners,
-                ringFace.corners.map((c, k) => {
+                ringFace.corners.map((c, k): [number, number] => {
                     const at = arcAt(k === 0 || k === 3 ? s0 : s1, c.z, side)
-                    return [at.along, at.out] as [number, number]
+                    return [at.along, at.out]
                 }),
                 out
             )
@@ -466,11 +466,16 @@ export function bridgeLook(view: BoardView, from: Square, to: Square): BridgeLoo
         ]
         const lift = deck(s1) - deck(s0)
         if (s1 - s0 < 3 * RISER_GAP && Math.abs(lift) > 1e-9) {
-            add('riser', walk, walk.map((c, k) => [k < 2 ? hw : -hw, c.z]) as [number, number][], {
-                x: -d.x * Math.sign(lift),
-                y: -d.y * Math.sign(lift),
-                z: 0
-            })
+            add(
+                'riser',
+                walk,
+                walk.map((c, k): [number, number] => [k < 2 ? hw : -hw, c.z]),
+                {
+                    x: -d.x * Math.sign(lift),
+                    y: -d.y * Math.sign(lift),
+                    z: 0
+                }
+            )
         } else {
             const uv: [number, number][] = [
                 [s0, hw],
@@ -495,7 +500,7 @@ export function bridgeLook(view: BoardView, from: Square, to: Square): BridgeLoo
         add(
             'riser',
             front,
-            front.map((c, k) => [k === 0 || k === 3 ? hw : -hw, c.z]) as [number, number][],
+            front.map((c, k): [number, number] => [k === 0 || k === 3 ? hw : -hw, c.z]),
             {
                 x: d.x * out,
                 y: d.y * out,
@@ -513,7 +518,7 @@ export function bridgeLook(view: BoardView, from: Square, to: Square): BridgeLoo
     // u along the bridge and v across.
     const upright = (points: [number, number, number][], across: boolean) => ({
         corners: points.map(([s, l, z]) => world(s, l, z)),
-        uv: points.map(([s, l, z]) => [across ? l : s, z]) as [number, number][]
+        uv: points.map(([s, l, z]): [number, number] => [across ? l : s, z])
     })
     const level = (s0: number, s1: number, l0: number, l1: number, z: number) => {
         const at: [number, number][] = [
@@ -590,7 +595,7 @@ export function bridgeLook(view: BoardView, from: Square, to: Square): BridgeLoo
             add(
                 'soffit',
                 corners,
-                at.map(([s, l], n) => [arcAt(s, corners[n].z, l).along, l] as [number, number]),
+                at.map(([s, l], n): [number, number] => [arcAt(s, corners[n].z, l).along, l]),
                 // Towards the opening under the arch.
                 { x: d.x * (middle - sm), y: d.y * (middle - sm), z: Math.min(-0.2, springZ - zm) }
             )

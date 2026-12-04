@@ -17,7 +17,7 @@ import {
     type PontePreferences,
     type TileColor
 } from '@tabletop/ponte-del-diavolo'
-import { boardView, type BoardView, type QuarterTurns } from '$lib/board/view.js'
+import { boardView, quarterTurnsOf, type BoardView, type QuarterTurns } from '$lib/board/view.js'
 import { PonteStageOrder, setPonteSelection, type PonteSelection } from './stagedSelection.js'
 import { historyEntries } from '$lib/history/historyEntries.js'
 
@@ -63,7 +63,7 @@ export class PonteGameSession extends GameSession<PonteGameState, HydratedPonteG
     showCoordinates: boolean = $derived(this.preferences.values.showCoordinates)
     flat: boolean = $derived(this.preferences.values.flat)
     // Quarter turns clockwise seen from above.
-    turns: QuarterTurns = $derived(this.preferences.values.turns as QuarterTurns)
+    turns: QuarterTurns = $derived(quarterTurnsOf(this.preferences.values.turns))
 
     view: BoardView = $derived(boardView(this.gameState.board.size, this.flat, this.turns))
 

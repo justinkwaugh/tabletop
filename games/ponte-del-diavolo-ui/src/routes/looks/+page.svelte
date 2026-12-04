@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte'
     import { Color } from '@tabletop/common'
-    import { BoardSize, type TileColor } from '@tabletop/ponte-del-diavolo'
+    import { BoardSize, DARK, LIGHT, type TileColor } from '@tabletop/ponte-del-diavolo'
     import {
         RIM_HEIGHT,
         RIM_WIDTH,
@@ -43,7 +43,7 @@
     // With ?only=glows it draws just the glows, from the pictures already saved.
 
     const RELIEF: Relief = { rough: 1, pits: 1, erosion: 1, wear: 1 }
-    const COLORS: TileColor[] = [Color.White, Color.Red] as TileColor[]
+    const COLORS: TileColor[] = [LIGHT, DARK]
     const TURNS: QuarterTurns[] = [0, 1, 2, 3]
     // Textures are drawn this many pixels across a square, the pictures at twice their size,
     // then halved.

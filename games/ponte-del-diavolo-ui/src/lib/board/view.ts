@@ -33,6 +33,12 @@ export type Box = { x: number; y: number; width: number; height: number }
 export type Label = { key: string; text: string; at: Point }
 
 export type QuarterTurns = 0 | 1 | 2 | 3
+const QUARTER_TURNS: readonly QuarterTurns[] = [0, 1, 2, 3]
+
+// The quarter turns a stored preference names; the preference's schema holds it to 0-3.
+export function quarterTurnsOf(turns: number): QuarterTurns {
+    return QUARTER_TURNS.find((turn) => turn === turns) ?? 0
+}
 
 const LETTERS = 'ABCDEFGHIJKL'
 
