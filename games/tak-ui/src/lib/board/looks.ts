@@ -2,7 +2,7 @@ import { Color } from '@tabletop/common'
 import { pieceColor, PieceKind, pieceKind, type BoardSize } from '@tabletop/tak'
 import { LOOK_SCALE, LOOK_SHEETS, type LookSheet } from './lookSheets.js'
 import type { StoneShape } from './footprint.js'
-import { SHADOW_ROWS, SHADOW_SCALE, SHADOW_SHEETS, type ShadowSheet } from './shadowSheets.js'
+import { SHADOW_SCALE, SHADOW_SHEETS, type ShadowRow, type ShadowSheet } from './shadowSheets.js'
 
 export type Stance = 'flat' | 'wall' | 'capstone'
 
@@ -122,8 +122,9 @@ export function shadowOf(
     if (sheet === undefined) throw Error(`No shadow sheet ${sheetName}`)
     const white = pieceColor(size, id) === Color.White
     const shape = options.square ? 'square' : white ? 'trapezoid' : 'd'
-    const rowName = stance === 'capstone' ? 'capstone' : `${shape}-${stance}`
-    const row = SHADOW_ROWS.indexOf(rowName as (typeof SHADOW_ROWS)[number])
+    const rowName: ShadowRow = stance === 'capstone' ? 'capstone' : `${shape}-${stance}`
+    const row = sheet.rows.indexOf(rowName)
+    if (row < 0) throw Error(`No ${rowName} shadow in sheet ${sheetName}`)
     const angles = stance === 'capstone' ? 1 : stance === 'wall' ? 2 : 4
     return {
         sheetName,
