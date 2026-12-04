@@ -35,6 +35,9 @@ type SessionOptions = ConstructorParameters<
 
 export class PonteGameSession extends GameSession<PonteGameState, HydratedPonteGameState> {
     moveInterrupter: MoveInterrupter | undefined
+    // Animators showing a presentation's steps ahead of the published state, told as each state
+    // is published, silent swaps included, which reach no step listener.
+    private readonly publishListeners = new Set<(transition: PresentedTransition) => void>()
 
     // The tile a bridge is being built from, chosen by the player who chose it: anyone else
     // sees none of it, and Undo passes it by.
@@ -151,8 +154,14 @@ export class PonteGameSession extends GameSession<PonteGameState, HydratedPonteG
         return this.incomingGameState
     }
 
-    override beforeNewState({ kind }: PresentedTransition): void {
-        if (kind === 'view-switch') this.moveInterrupter?.abandon()
+    override beforeNewState(transition: PresentedTransition): void {
+        if (transition.kind === 'view-switch') this.moveInterrupter?.abandon()
+        for (const listener of this.publishListeners) listener(transition)
+    }
+
+    onPublish(listener: (transition: PresentedTransition) => void): () => void {
+        this.publishListeners.add(listener)
+        return () => this.publishListeners.delete(listener)
     }
 
     private select(selection: PonteSelection) {

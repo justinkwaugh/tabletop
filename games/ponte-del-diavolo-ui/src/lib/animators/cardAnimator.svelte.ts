@@ -47,6 +47,9 @@ export class CardAnimator {
     // White's pass, and who plays on, as the cards show them while the move that passes plays,
     // ahead of the state.
     private passShown: { active: readonly string[] } | undefined = $state.raw(undefined)
+    // The state the last step reached, which the cards show until it is published: in a replay
+    // of several actions the published state stays as it was until the last has played.
+    private reached: HydratedPonteGameState | undefined = $state.raw(undefined)
 
     private readonly nodes = new Map<string, HTMLElement>()
     private readonly listener = (step: Step) => this.present(step)
@@ -56,12 +59,26 @@ export class CardAnimator {
 
     readonly attach: Attachment = () => {
         this.session.addGameStateChangeListener(this.listener)
+        const stopHearing = this.session.onPublish(() => this.published())
         return () => {
             this.session.removeGameStateChangeListener(this.listener)
-            this.timeline?.kill()
-            this.trading = new Map()
-            this.settleLabels()
+            stopHearing()
+            this.published()
         }
+    }
+
+    // A state is published, silently or as the last step's: the cards show it as it is.
+    private published() {
+        this.timeline?.kill()
+        this.timeline = undefined
+        if (this.trading.size > 0) this.trading = new Map()
+        this.settleLabels()
+        this.reached = undefined
+    }
+
+    // The state the cards show, outside a trade or a pass fading in.
+    private get shown(): HydratedPonteGameState {
+        return this.reached ?? this.session.gameState
     }
 
     part(playerId: string, part: CardPart): Attachment<HTMLElement> {
@@ -76,12 +93,12 @@ export class CardAnimator {
 
     // The colour a card shows: as it is, or as the trade leaves it.
     colorOf(playerId: string): TileColor {
-        return this.trading.get(playerId)?.to ?? this.session.colorOf(playerId)
+        return this.trading.get(playerId)?.to ?? this.shown.colorOf(playerId)
     }
 
     // Whether the cards show white's pass: as the state does, or as the move playing leaves it.
     passed(): boolean {
-        return this.passShown !== undefined || showsPass(this.session.gameState)
+        return this.passShown !== undefined || showsPass(this.shown)
     }
 
     // Whether a card shows its side playing: as it is, or as the trade leaves it, so the turn
@@ -89,7 +106,7 @@ export class CardAnimator {
     activeOf(playerId: string): boolean {
         return (
             this.trading.get(playerId)?.active ??
-            (this.passShown?.active ?? this.session.gameState.activePlayerIds).includes(playerId)
+            (this.passShown?.active ?? this.shown.activePlayerIds).includes(playerId)
         )
     }
 
@@ -101,7 +118,8 @@ export class CardAnimator {
         this.timeline?.kill()
         this.trading = new Map()
         this.settleLabels()
-        const { kind, from, to, action } = step
+        const { kind, from, to, action, animationContext } = step
+        animationContext.afterAnimations(() => (this.reached = to))
         if (from === undefined || !ANIMATED_KINDS.has(kind)) return
         if (action !== undefined && !showsPass(from) && showsPass(to)) {
             this.showPass(step, to.activePlayerIds, landingOf(action.type))
