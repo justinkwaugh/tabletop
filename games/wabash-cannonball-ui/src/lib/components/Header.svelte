@@ -31,12 +31,7 @@
         {/if}
     </div>
     {#if gameSession.hasLocalSelection || gameSession.undoableAction}
-        <button
-            type="button"
-            class="undo"
-            disabled={gameSession.busy}
-            onclick={() => gameSession.undo()}>Undo</button
-        >
+        <button type="button" class="undo" onclick={() => gameSession.undo()}>Undo</button>
     {/if}
 </div>
 

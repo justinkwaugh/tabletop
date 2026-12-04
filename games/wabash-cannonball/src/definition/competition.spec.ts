@@ -36,6 +36,50 @@ function openingBidders(game: ReturnType<typeof createGame>, initial: WabashGame
     return { bidders, state }
 }
 
+// Passes every opening auction: each share goes to its opener.
+function passOpenings(game: ReturnType<typeof createGame>, initial: WabashGameState) {
+    let state = initial
+    while (state.machineState === MachineState.ShareBidding) {
+        const [playerId] = state.activePlayerIds
+        assertExists(playerId, 'Someone bids in an opening auction')
+        const action = {
+            id: `pass-${state.actionCount}`,
+            gameId: state.gameId,
+            source: ActionSource.User,
+            playerId,
+            type: ActionType.PassBid
+        }
+        state = engine.executeCanonicalAction({ game, state, action }).updatedState
+    }
+    return state
+}
+
+// The players of the next `count` Decision turns, each doing nothing: Expansion while its marker
+// is short of End (four boxes), then Development, so no General Dividends fall due.
+function decisionTurns(
+    game: ReturnType<typeof createGame>,
+    initial: WabashGameState,
+    count: number
+): string[] {
+    let state = initial
+    const turns: string[] = []
+    for (let turn = 0; turn < count; turn++) {
+        assert(state.machineState === MachineState.ChoosingDecision, 'A Decision turn is next')
+        const [playerId] = state.activePlayerIds
+        assertExists(playerId, 'Someone chooses a Decision')
+        turns.push(playerId)
+        const action = {
+            id: `decision-${state.actionCount}`,
+            gameId: state.gameId,
+            source: ActionSource.User,
+            playerId,
+            type: turn < 4 ? ActionType.Expand : ActionType.Develop
+        }
+        state = engine.executeCanonicalAction({ game, state, action }).updatedState
+    }
+    return turns
+}
+
 describe.each([2, 3, 4, 5, 6])('Wabash Cannonball tournaments with %i players (Setup)', (count) => {
     it('opens the first auction with seat one and bids in seat order', () => {
         const game = createGame(count)
@@ -49,7 +93,21 @@ describe.each([2, 3, 4, 5, 6])('Wabash Cannonball tournaments with %i players (S
             expect(initialState.activePlayerIds).toEqual([order[0]])
             const { bidders, state } = openingBidders(game, initialState)
             expect(bidders).toEqual(order)
-            expect(state.railroads[0]?.owners).toEqual([order[0]])
+            expect(state.railroads[0]?.shares).toEqual({ [order[0] ?? '']: 1 })
+        }
+    })
+
+    it('gives the Decision turns to the seats in their assigned order, from seat one', () => {
+        const game = createGame(count)
+        for (const order of rotations(game.players.map((player) => player.id))) {
+            const { initialState } = engine.startGame(game, {
+                masterSeed,
+                startingPositions: { playerIds: order }
+            })
+            const state = passOpenings(game, initialState)
+            // Every opening auction passed out goes to its opener, seat one, who holds the PA.
+            expect(state.machineState).toBe(MachineState.ChoosingDecision)
+            expect(decisionTurns(game, state, count)).toEqual(order)
         }
     })
 

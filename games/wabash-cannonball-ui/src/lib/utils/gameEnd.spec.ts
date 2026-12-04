@@ -29,6 +29,7 @@ function finished(cash: Record<string, number>, winners: string[]) {
                 { playerId: seatId('Dana'), railroadId: RailroadId.BO, shares: 2, amount: 12 },
                 { playerId: seatId('Rhys'), railroadId: RailroadId.PA, shares: 1, amount: 10 }
             ],
+            cycle: 3,
             endConditions: [EndCondition.SharesSold]
         }
     }

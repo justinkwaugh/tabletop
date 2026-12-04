@@ -11,7 +11,7 @@ import { DECISIONS, industrialIncome } from '../components/rules.js'
 import { ShareAuctionKind } from '../model/gameState.js'
 import { railroadIncome } from '../model/network.js'
 import { minimumBid } from '../model/shareAuction.js'
-import { Table } from '../testing/table.js'
+import { Table, holdings } from '../testing/table.js'
 import { MachineState } from './states.js'
 
 const RAILROAD_COLORS: readonly Color[] = RAILROADS.map((railroad) => railroad.color)
@@ -59,7 +59,7 @@ describe.each([
 
     it('leaves every share in its railroad’s treasury and every treasury empty', () => {
         for (const railroad of state.railroads) {
-            expect(railroad.owners).toEqual([])
+            expect(railroad.shares).toEqual({})
             expect(railroad.treasury).toBe(0)
         }
     })
@@ -82,7 +82,7 @@ describe.each([
     })
 
     it('has paid no General Dividends and has no Expansion under way', () => {
-        expect(state.generalDividends).toBe(0)
+        expect(state.cycles.series).toEqual([])
         expect(state.expansion).toBeUndefined()
     })
 
@@ -121,7 +121,7 @@ describe('the minimum bid (Capitalization)', () => {
         const nyc = state.railroad(RailroadId.NYC)
         nyc.track.push('buffalo')
         state.developed.push('buffalo')
-        nyc.owners.push('dana', 'rhys', 'ann')
+        nyc.shares = holdings('dana', 'rhys', 'ann')
         expect(minimumBid(state, RailroadId.NYC)).toBe(4)
     })
 })

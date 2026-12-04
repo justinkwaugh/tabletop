@@ -5,8 +5,9 @@ import { Decision } from '../components/rules.js'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { EndCondition } from '../model/endCheck.js'
+import { dividendsPaid } from '../model/economy.js'
 import { railroadIncome } from '../model/network.js'
-import { openedTable, type Table } from '../testing/table.js'
+import { holdings, openedTable, type Table } from '../testing/table.js'
 import { isPayGeneralDividends } from './payGeneralDividends.js'
 
 // The turn player takes Development, its marker joining Capitalization's in End.
@@ -33,7 +34,7 @@ describe('General Dividends (General Dividends)', () => {
         const table = openedTable()
         const [dana, rhys, ann, tovah] = [0, 1, 2, 3].map((index) => table.seat(index))
         table.edit((state) => {
-            state.railroad(RailroadId.PA).owners = [dana, rhys]
+            state.railroad(RailroadId.PA).shares = holdings(dana, rhys)
         })
         const paid = cashChanges(table, () => takeSecondMarkerIntoEnd(table))
         expect(paid).toEqual([4, 4 + 6, 5, 8])
@@ -49,7 +50,7 @@ describe('General Dividends (General Dividends)', () => {
     it('pay nothing for a railroad with no share sold', () => {
         const table = openedTable()
         table.edit((state) => {
-            state.railroad(RailroadId.CO).owners = []
+            state.railroad(RailroadId.CO).shares = {}
         })
         const paid = cashChanges(table, () => takeSecondMarkerIntoEnd(table))
         expect(paid[2]).toBe(0)
@@ -89,7 +90,7 @@ describe('General Dividends (General Dividends)', () => {
             [Decision.Expansion]: 0
         })
         expect(table.state.industry[DETROIT]).toBe(1)
-        expect(table.state.generalDividends).toBe(1)
+        expect(dividendsPaid(table.state)).toBe(1)
         expect(table.state.machineState).toBe(MachineState.ChoosingDecision)
         expect(table.active).toBe(table.seat(1))
     })
@@ -132,11 +133,19 @@ describe('General Dividends (General Dividends)', () => {
         })
         takeSecondMarkerIntoEnd(table)
         expect(generalDividends(table)).toMatchObject([
-            { endConditions: [], detroitStep: { from: 7, to: 8 } }
+            { cycle: 1, endConditions: [], detroitStep: { from: 7, to: 8 } }
         ])
         expect(table.state.machineState).toBe(MachineState.ChoosingDecision)
         takeSecondMarkerIntoEnd(table)
         expect(generalDividends(table)[1]?.endConditions).toEqual([EndCondition.DetroitDeveloped])
+        expect(generalDividends(table)[1]?.cycle).toBe(2)
+        // The last General Dividends end the last cycle and start no other.
+        expect(
+            table.state.cycles.series.map((cycle) => [cycle.number, cycle.end !== undefined])
+        ).toEqual([
+            [1, true],
+            [2, true]
+        ])
         expect(table.state.machineState).toBe(MachineState.EndOfGame)
     })
 })

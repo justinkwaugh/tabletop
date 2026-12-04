@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { Point } from '@tabletop/common'
+    import { visualClientRect } from '@tabletop/frontend-components'
     import { BOARD_HEIGHT, BOARD_WIDTH } from '$lib/utils/boardGeometry.js'
     import { MapTags } from '$lib/utils/mapTags.svelte.js'
     import type { BoardRect } from '$lib/utils/pickFocus.js'
@@ -11,20 +12,30 @@
     import TrackLayer from './board/TrackLayer.svelte'
 
     // `tagsHidden` while the map is zoomed to a step's picks; `shown` reads the part of the board
-    // on screen, so a name tag is placed inside it.
+    // on screen, so a name tag is placed inside it; `reach` is as far as the frame can show, where
+    // the ground stops.
     let {
         tagsHidden = false,
-        shown = () => undefined
-    }: { tagsHidden?: boolean; shown?: () => BoardRect | undefined } = $props()
+        shown = () => undefined,
+        reach = undefined
+    }: {
+        tagsHidden?: boolean
+        shown?: () => BoardRect | undefined
+        reach?: BoardRect
+    } = $props()
 
     const tags = new MapTags(() => shown())
 
-    // Where a pointer is on the board, in map units.
+    // Where a pointer is on the board, in map units, from where the board is drawn: the board
+    // sits in the wrapper's CSS zoom, which older Safari leaves out of its measurements unless
+    // visualClientRect puts it back.
     function boardPoint(svg: SVGSVGElement, event: PointerEvent): Point | undefined {
-        const matrix = svg.getScreenCTM()
-        if (!matrix) return undefined
-        const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
-        return { x: point.x, y: point.y }
+        const rect = visualClientRect(svg)
+        if (rect.width <= 0 || rect.height <= 0) return undefined
+        return {
+            x: ((event.clientX - rect.left) * BOARD_WIDTH) / rect.width,
+            y: ((event.clientY - rect.top) * BOARD_HEIGHT) / rect.height
+        }
     }
 
     function onPointerDown(event: PointerEvent & { currentTarget: SVGSVGElement }) {
@@ -66,7 +77,7 @@
 </script>
 
 <!-- One surface: every layer is a group of this one SVG. The ground paints past its view box into
-     the frame's margins, which clip it. -->
+     the frame's margins, as far as the frame can reach. -->
 <svg
     class="board"
     width={BOARD_WIDTH}
@@ -82,7 +93,7 @@
     onfocusin={onFocusIn}
     onfocusout={() => tags.blur()}
 >
-    <GroundLayer />
+    <GroundLayer {reach} />
     <MapLayer />
     <MapKey />
     <TrackLayer />

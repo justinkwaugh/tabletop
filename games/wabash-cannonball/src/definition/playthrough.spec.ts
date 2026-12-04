@@ -3,6 +3,7 @@ import { Prng, assert, assertExists, validateGameResult, type GameAction } from 
 import { isPayGeneralDividends } from '../actions/payGeneralDividends.js'
 import type { WabashGameState } from '../model/gameState.js'
 import { botAction } from '../testing/bot.js'
+import { dividendsPaid } from '../model/economy.js'
 import { createGame, engine, masterSeed } from '../testing/table.js'
 import { ActionType } from './actions.js'
 import { WabashActionSchemas } from './actionSchemas.js'
@@ -39,7 +40,7 @@ describe.each([2, 3, 4, 5, 6])('Wabash Cannonball with %i players (End of the ga
         const ending = history.filter(isPayGeneralDividends).at(-1)?.metadata
         expect(ending?.endConditions.length).toBeGreaterThan(0)
         console.log(
-            `${count}p seed ${seed}: ${ending?.endConditions.join(', ')} after ${final.generalDividends} General Dividends, ${history.length} actions, ${history.filter((a) => a.type === ActionType.PayChicagoDividend).length} Chicago, cash ${final.players.map((player) => player.cash).join('/')}`
+            `${count}p seed ${seed}: ${ending?.endConditions.join(', ')} after ${dividendsPaid(final)} General Dividends, ${history.length} actions, ${history.filter((a) => a.type === ActionType.PayChicagoDividend).length} Chicago, cash ${final.players.map((player) => player.cash).join('/')}`
         )
     })
 

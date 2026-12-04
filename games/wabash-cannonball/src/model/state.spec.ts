@@ -3,6 +3,7 @@ import { FORT_WAYNE, PHILADELPHIA } from '../components/map.js'
 import { RAILROAD_IDS, RailroadId } from '../components/railroads.js'
 import { Decision } from '../components/rules.js'
 import { Table } from '../testing/table.js'
+import { addShare } from './network.js'
 import { HydratedWabashGameState, WabashGameStateValidator } from './gameState.js'
 
 function freshState() {
@@ -70,13 +71,13 @@ describe('the game state', () => {
         expect(hydrated.railroad(RailroadId.PA).track).toEqual([PHILADELPHIA])
     })
 
-    it('names share owners by playerId', () => {
+    it('keys share holdings by playerId', () => {
         const table = new Table(4)
         const hydrated = table.hydrated
         const [first] = hydrated.seatOrder
-        hydrated.railroad(RailroadId.PA).owners.push(first)
+        addShare(hydrated.railroad(RailroadId.PA), first)
         const reloaded = new HydratedWabashGameState(hydrated.dehydrate())
-        expect(reloaded.railroad(RailroadId.PA).owners).toEqual([first])
+        expect(reloaded.railroad(RailroadId.PA).shares).toEqual({ [first]: 1 })
         expect(table.game.players.map((player) => player.id)).toContain(first)
     })
 

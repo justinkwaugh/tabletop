@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { GameResult } from '@tabletop/common'
-import { RailroadId, generalDividendPerShare } from '@tabletop/wabash-cannonball'
+import { RailroadId, addShare, generalDividendPerShare } from '@tabletop/wabash-cannonball'
 import { edited, hydrated, openedTable, seatId, startTable } from '$lib/testing/sessionHarness.js'
 import { ticketView } from './tickets.js'
 
@@ -8,7 +8,8 @@ describe('a player’s ticket', () => {
     it('shows cash, a line per railroad held with what it pays next, and the total', () => {
         // Dana bought the PA share for $7 and holds a second railroad, B&O, twice.
         const table = edited(openedTable(), (state) => {
-            state.railroad(RailroadId.BO).owners.push(seatId('Dana'), seatId('Dana'))
+            addShare(state.railroad(RailroadId.BO), seatId('Dana'))
+            addShare(state.railroad(RailroadId.BO), seatId('Dana'))
         })
         const state = hydrated(table)
         const pa = generalDividendPerShare(state, RailroadId.PA)

@@ -291,7 +291,7 @@ export function decisionButton(page: Page, name: string) {
     return actionArea(page).getByRole('button', { name: new RegExp(`^${name}, `) })
 }
 
-// Chooses a Decision with its button and waits until the cube's slide has staged it.
+// Chooses a Decision with its button and waits until the session has staged it.
 export async function chooseDecision(page: Page, name: string) {
     await press(page, decisionButton(page, name))
     await expect
@@ -463,8 +463,7 @@ export async function expectChatReadable(page: Page) {
 const MOST_SHARES = 6
 
 // Each open railroad card's line of share circles against the state. A seat circle per share
-// held, in the order of the holders (each in the order they first bought one, a holder's shares
-// together), its initial on the seat's colour; then an open circle per unsold share, empty, a
+// held, in the order of the holders (in seat order, a holder's shares together), its initial on the seat's colour; then an open circle per unsold share, empty, a
 // ring of 1.5 px dots at 3:1 or more on the card; "All sold" after the circles exactly when none is
 // left. One accessible name for the line, the holdings once ("Shares: Rhys 2, 1 left"), and no
 // name on any circle. No Held by or Shares n left text. The circles about 17 px, on one line
@@ -473,13 +472,15 @@ const MOST_SHARES = 6
 export async function expectShareCircles(page: Page, cards: Locator) {
     const railroads = await session(page, (s) =>
         s.gameState.railroads.map((railroad) => {
-            const shares = new Map<string, number>()
-            for (const owner of railroad.owners) shares.set(owner, (shares.get(owner) ?? 0) + 1)
+            const shares = s.gameState.seatOrder.flatMap((playerId): [string, number][] => {
+                const held = railroad.shares[playerId] ?? 0
+                return held > 0 ? [[playerId, held]] : []
+            })
             return {
                 id: railroad.id,
                 open: s.gameState.isOpen(railroad.id),
-                sold: railroad.owners.length,
-                holders: [...shares].map(([playerId, count]) => ({
+                sold: shares.reduce((sold, [, held]) => sold + held, 0),
+                holders: shares.map(([playerId, count]) => ({
                     name: s.getPlayerName(playerId),
                     initial: s.playerInitial(playerId),
                     colour: s.colors.getPlayerBgColorValue(playerId),

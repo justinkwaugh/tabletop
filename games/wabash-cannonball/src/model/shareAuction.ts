@@ -2,7 +2,7 @@ import * as Type from 'typebox'
 import { PassableBidding, assertExists, turnOrderFrom } from '@tabletop/common'
 import { RAILROAD_IDS, RailroadId, railroadDefinition } from '../components/railroads.js'
 import { ShareAuctionKind, type HydratedWabashGameState } from './gameState.js'
-import { findRailroad, railroadIncome, sharesSold, type BoardState } from './network.js'
+import { addShare, findRailroad, railroadIncome, sharesSold, type BoardState } from './network.js'
 
 export type ShareSale = Type.Static<typeof ShareSale>
 export const ShareSale = Type.Object({
@@ -97,7 +97,7 @@ export function settleShareAuction(state: HydratedWabashGameState): ShareSale {
     state.getPlayerState(sale.buyerId).cash -= sale.price
     const railroad = state.railroad(sale.railroadId)
     railroad.treasury += sale.price
-    railroad.owners.push(sale.buyerId)
+    addShare(railroad, sale.buyerId)
     state.shareAuction = undefined
     return sale
 }

@@ -1,5 +1,6 @@
 import {
     BaseGameInitializer,
+    HydratedRoundManager,
     HydratedTurnManager,
     Prng,
     assertExists,
@@ -65,7 +66,7 @@ export class WabashGameInitializer
             },
             industry: { [DETROIT]: 0, [WHEELING]: 0, [PITTSBURGH]: 0 },
             developed: [],
-            generalDividends: 0
+            cycles: HydratedRoundManager.generate()
         })
         const hydrated = new HydratedWabashGameState(wabashState)
         this.openFirstAuction(hydrated)
@@ -88,7 +89,7 @@ export class WabashGameInitializer
         return {
             id: railroad.id,
             treasury: 0,
-            owners: [],
+            shares: {},
             track: opensLater ? [] : [railroad.startHexId]
         }
     }

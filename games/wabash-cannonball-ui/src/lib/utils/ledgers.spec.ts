@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ActionType, RailroadId } from '@tabletop/wabash-cannonball'
+import { ActionType, RailroadId, addShare } from '@tabletop/wabash-cannonball'
 import { act, edited, hydrated, openedTable, seatId } from '$lib/testing/sessionHarness.js'
 import { ledgerView } from './ledgers.js'
 
@@ -19,10 +19,10 @@ describe('railroad ledgers', () => {
 
     it('rounds the dividend per share up, and shows none with no share sold', () => {
         const table = edited(openedTable(), (state) => {
-            state
-                .railroad(RailroadId.BO)
-                .owners.push(seatId('Dana'), seatId('Ann'), seatId('Tovah'))
-            state.railroad(RailroadId.CO).owners = []
+            for (const name of ['Dana', 'Ann', 'Tovah'] as const) {
+                addShare(state.railroad(RailroadId.BO), seatId(name))
+            }
+            state.railroad(RailroadId.CO).shares = {}
         })
         const state = hydrated(table)
         expect(ledgerView(state, RailroadId.BO)).toMatchObject({ dividend: 2, unsold: 0 })
@@ -39,9 +39,11 @@ describe('railroad ledgers', () => {
         })
     })
 
-    it('lists who holds a railroad’s shares and how many, in the order each first bought one', () => {
+    it('lists who holds a railroad’s shares and how many, in seat order', () => {
         const table = edited(openedTable(), (state) => {
-            state.railroad(RailroadId.BO).owners.push(seatId('Ann'), seatId('Rhys'), seatId('Ann'))
+            for (const name of ['Ann', 'Rhys', 'Ann'] as const) {
+                addShare(state.railroad(RailroadId.BO), seatId(name))
+            }
         })
         expect(ledgerView(hydrated(table), RailroadId.BO).holders).toEqual([
             { playerId: seatId('Rhys'), shares: 2 },

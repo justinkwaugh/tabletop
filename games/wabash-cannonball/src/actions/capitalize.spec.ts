@@ -6,7 +6,7 @@ import { Decision } from '../components/rules.js'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { ShareAuctionKind } from '../model/gameState.js'
-import { openedTable, type Table } from '../testing/table.js'
+import { holdings, openedTable, type Table } from '../testing/table.js'
 
 function capitalize(table: Table, railroadId?: RailroadId) {
     return table.act(table.active, {
@@ -45,7 +45,7 @@ describe('Capitalization (Capitalization)', () => {
         table.pass()
         table.pass()
         const nyc = table.hydrated.railroad(RailroadId.NYC)
-        expect(nyc.owners).toEqual([table.seat(3), buyer])
+        expect(nyc.shares).toEqual(holdings(table.seat(3), buyer))
         expect(nyc.treasury).toBe(8 + 5)
         expect(table.cash(buyer)).toBe(30 - 6 - 5)
     })
@@ -64,7 +64,11 @@ describe('Capitalization (Capitalization)', () => {
     it('is refused for a sold-out railroad', () => {
         const table = openedTable()
         table.edit((state) => {
-            state.railroad(RailroadId.PA).owners = [table.seat(0), table.seat(1), table.seat(2)]
+            state.railroad(RailroadId.PA).shares = holdings(
+                table.seat(0),
+                table.seat(1),
+                table.seat(2)
+            )
         })
         expect(() => capitalize(table, RailroadId.PA)).toThrow('That railroad has no unsold share')
     })
@@ -75,7 +79,7 @@ describe('Capitalization (Capitalization)', () => {
         table.edit((state) => {
             const wabash = state.railroad(RailroadId.Wabash)
             wabash.track = [FORT_WAYNE]
-            wabash.owners = [table.seat(2)]
+            wabash.shares = holdings(table.seat(2))
         })
         capitalize(table, RailroadId.Wabash)
         expect(table.lastAction()).toMatchObject({ metadata: { minimum: 1 } })
@@ -109,7 +113,9 @@ describe('the Capitalization auction (rulings: Capitalization opener and no bid)
                 }
             }
         })
-        expect(table.hydrated.railroad(RailroadId.NYC).owners).toEqual([table.seat(3), chooser])
+        expect(table.hydrated.railroad(RailroadId.NYC).shares).toEqual(
+            holdings(table.seat(3), chooser)
+        )
         expect(table.state.machineState).toBe(MachineState.ChoosingDecision)
         expect(table.active).toBe(table.seat(1))
     })

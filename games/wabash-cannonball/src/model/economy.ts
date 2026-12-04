@@ -1,9 +1,14 @@
 import { DECISIONS, DECISION_STEPS_TO_END, Decision } from '../components/rules.js'
 import type { RailroadId } from '../components/railroads.js'
-import type { DecisionMarkers } from './gameState.js'
+import type { DecisionMarkers, WabashGameState } from './gameState.js'
 import { findRailroad, railroadIncome, sharesSold, type BoardState } from './network.js'
 
 export const DECISIONS_IN_END_FOR_DIVIDENDS = 2
+
+// How many General Dividends have been paid: one ends each dividend cycle.
+export function dividendsPaid(state: Pick<WabashGameState, 'cycles'>): number {
+    return state.cycles.series.filter((cycle) => cycle.end !== undefined).length
+}
 
 function dividendPerShare(
     board: BoardState,

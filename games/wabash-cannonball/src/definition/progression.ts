@@ -1,4 +1,5 @@
 import { assertExists, type GameProgress, type GameProgression } from '@tabletop/common'
+import { dividendsPaid } from '../model/economy.js'
 import { EndCondition, endConditions, endDistances } from '../model/endCheck.js'
 import type { WabashGameState } from '../model/gameState.js'
 
@@ -16,7 +17,7 @@ export class WabashProgression implements GameProgression<WabashGameState> {
         if (state.turnManager.series.length === 0) {
             return { fraction: 0, label: 'Opening auctions' }
         }
-        const paid = `Dividends paid ${state.generalDividends}`
+        const paid = `Dividends paid ${dividendsPaid(state)}`
         if (endConditions(state).length > 0) {
             return { fraction: 1, label: `${paid} · last cycle`, final: true }
         }

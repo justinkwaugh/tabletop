@@ -5,7 +5,7 @@ import { RailroadId, buildableCubes } from '../components/railroads.js'
 import { Decision } from '../components/rules.js'
 import { EndCondition } from '../model/endCheck.js'
 import type { HydratedWabashGameState } from '../model/gameState.js'
-import { Table, openedTable } from '../testing/table.js'
+import { Table, holdings, openedTable } from '../testing/table.js'
 import { ActionType } from './actions.js'
 import { WabashRuntime } from './runtime.js'
 import { MachineState } from './states.js'
@@ -28,7 +28,7 @@ function buildAllTrack(state: HydratedWabashGameState, railroadId: RailroadId) {
 }
 
 function sellOut(state: HydratedWabashGameState, railroadId: RailroadId, shares: number) {
-    state.railroad(railroadId).owners = state.seatOrder.slice(0, shares)
+    state.railroad(railroadId).shares = holdings(...state.seatOrder.slice(0, shares))
 }
 
 const CONDITIONS: [string, EndCondition, (state: HydratedWabashGameState) => void][] = [
@@ -103,7 +103,7 @@ function endWithCash(table: Table, cash: number[]) {
     table.edit((state) => {
         state.industry[DETROIT] = 7
         for (const railroad of state.railroads) {
-            railroad.owners = []
+            railroad.shares = {}
         }
         cash.forEach((amount, index) => {
             state.getPlayerState(table.seat(index)).cash = amount
@@ -151,7 +151,11 @@ describe('the progress (End of the game)', () => {
         })
         table.edit((state) => {
             state.industry[DETROIT] = 4
-            state.generalDividends = 2
+            state.cycles.series = [
+                { type: 'round', start: 10, end: 40, number: 1 },
+                { type: 'round', start: 40, end: 70, number: 2 },
+                { type: 'round', start: 70, number: 3 }
+            ]
         })
         expect(progress(table)).toEqual({
             fraction: 4 / 7,

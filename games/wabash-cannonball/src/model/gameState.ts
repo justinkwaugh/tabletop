@@ -4,9 +4,11 @@ import {
     GameResult,
     GameState,
     HydratableGameState,
+    HydratedRoundManager,
     HydratedTurnManager,
     PassableBidding,
     PrngState,
+    RoundManager,
     SimpleAuction,
     assertExists,
     type RandomState
@@ -80,7 +82,9 @@ export const WabashGameState = Type.Evaluate(
             shareAuction: Type.Optional(ShareAuction),
             expansion: Type.Optional(ExpansionInProgress),
             chicagoDividendRailroadId: Type.Optional(Type.Enum(RailroadId)),
-            generalDividends: Type.Integer({ minimum: 0 })
+            // The dividend cycles: each runs from a Decision turn to the General Dividends that
+            // end it; the first starts with the first Decision turn.
+            cycles: RoundManager
         })
     ])
 )
@@ -110,15 +114,17 @@ export class HydratedWabashGameState
     declare shareAuction?: ShareAuction
     declare expansion?: ExpansionInProgress
     declare chicagoDividendRailroadId?: RailroadId
-    declare generalDividends: number
+    declare cycles: HydratedRoundManager
 
     constructor(data: WabashGameState) {
         super(data, WabashGameStateValidator)
         this.players = data.players.map((player) => new HydratedWabashPlayerState(player))
+        this.cycles = new HydratedRoundManager(data.cycles)
     }
 
+    // The seats in turn order, as the turn manager holds it.
     get seatOrder(): string[] {
-        return this.players.map((player) => player.playerId)
+        return this.turnManager.turnOrder
     }
 
     railroad(id: RailroadId): RailroadState {

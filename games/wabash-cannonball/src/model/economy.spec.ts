@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { FORT_WAYNE, NEW_YORK } from '../components/map.js'
 import { EASTERN_RAILROAD_IDS, RailroadId, railroadDefinition } from '../components/railroads.js'
 import { DECISIONS, DECISION_STEPS_TO_END, Decision } from '../components/rules.js'
-import { Table } from '../testing/table.js'
+import { Table, holdings } from '../testing/table.js'
 import {
     availableDecisions,
     chicagoDividendPerShare,
@@ -19,7 +19,7 @@ function nycAt23(sold: number) {
     const nyc = state.railroad(RailroadId.NYC)
     nyc.track.push(...DEVELOPED_NEW_YORK_CITIES)
     state.developed.push(...DEVELOPED_NEW_YORK_CITIES)
-    nyc.owners.push(...['dana', 'rhys', 'ann', 'tovah', 'dana'].slice(0, sold))
+    nyc.shares = holdings(...['dana', 'rhys', 'ann', 'tovah', 'dana'].slice(0, sold))
     expect(nyc.track[0]).toBe(NEW_YORK)
     expect(railroadIncome(state, RailroadId.NYC)).toBe(23)
     return state

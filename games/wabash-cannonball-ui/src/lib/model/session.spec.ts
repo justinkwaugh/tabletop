@@ -7,6 +7,7 @@ import {
     MachineState,
     RailroadId,
     ShareAuctionKind,
+    addShare,
     buildChoices,
     buildCost,
     developableHexes,
@@ -17,6 +18,7 @@ import {
     act,
     disposeSessions,
     edited,
+    holdings,
     hydrated,
     onTheClock,
     openSessionHoldingSaves,
@@ -86,14 +88,14 @@ describe('the opening auctions', () => {
         expect(table.state.machineState).toBe(MachineState.ChoosingDecision)
         expect(
             Object.fromEntries(
-                table.state.railroads.map((railroad) => [railroad.id, railroad.owners])
+                table.state.railroads.map((railroad) => [railroad.id, railroad.shares])
             )
         ).toEqual({
-            [RailroadId.PA]: [seatId('Dana')],
-            [RailroadId.BO]: [seatId('Rhys')],
-            [RailroadId.NYC]: [seatId('Tovah')],
-            [RailroadId.CO]: [seatId('Ann')],
-            [RailroadId.Wabash]: []
+            [RailroadId.PA]: holdings(seatId('Dana')),
+            [RailroadId.BO]: holdings(seatId('Rhys')),
+            [RailroadId.NYC]: holdings(seatId('Tovah')),
+            [RailroadId.CO]: holdings(seatId('Ann')),
+            [RailroadId.Wabash]: {}
         })
     })
 
@@ -224,7 +226,7 @@ describe('offerable shares', () => {
 
     it('drops a sold-out railroad', async () => {
         const table = edited(openedTable(), (state) => {
-            state.railroad(RailroadId.PA).owners = ['dana', 'rhys', 'ann']
+            state.railroad(RailroadId.PA).shares = holdings('dana', 'rhys', 'ann')
         })
         const session = await decisionSession(table)
         session.chooseDecision(Decision.Capitalization)
@@ -301,7 +303,7 @@ describe('developable hexes', () => {
 describe('buildable hexes', () => {
     it('offers each railroad the player holds, with its treasury and cubes left', async () => {
         const table = edited(openedTable(), (state) => {
-            state.railroad(RailroadId.BO).owners.push(seatId('Dana'))
+            addShare(state.railroad(RailroadId.BO), seatId('Dana'))
         })
         const session = await decisionSession(table)
         session.chooseDecision(Decision.Expansion)
@@ -431,15 +433,13 @@ describe('a save in flight', () => {
         expect(sent(apply)).toMatchObject([{ type: ActionType.PassBid }])
     })
 
-    it('keeps a staged Decision through Undo while the session is busy, and pops it after', async () => {
+    it('pops a staged Decision with Undo even while the session is busy, as a local step', async () => {
         const session = await decisionSession()
         session.chooseDecision(Decision.Expansion)
         session.processingActions = true
         await session.undo()
-        expect(session.stagedDecision).toBe(Decision.Expansion)
-        session.processingActions = false
-        await session.undo()
         expect(session.stagedDecision).toBeUndefined()
+        session.processingActions = false
     })
 })
 

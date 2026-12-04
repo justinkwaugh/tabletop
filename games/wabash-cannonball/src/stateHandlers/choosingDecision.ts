@@ -1,5 +1,6 @@
 import {
     MachineContext,
+    assert,
     assertExists,
     type HydratedAction,
     type MachineStateHandler
@@ -11,6 +12,7 @@ import { HydratedCapitalize, isCapitalize } from '../actions/capitalize.js'
 import { HydratedDevelop, isDevelop } from '../actions/develop.js'
 import { HydratedExpand, isExpand } from '../actions/expand.js'
 import type { HydratedWabashGameState } from '../model/gameState.js'
+import { holdsShare } from '../model/network.js'
 import { afterDecision } from './flow.js'
 
 type DecisionAction = HydratedCapitalize | HydratedDevelop | HydratedExpand
@@ -74,8 +76,14 @@ export class ChoosingDecisionStateHandler implements MachineStateHandler<
             state.turnManager.startNextTurn(state.actionCount)
             return
         }
-        const [paBuyerId] = state.railroad(RailroadId.PA).owners
+        // The PA's one share is the opening auctions' first sale; its holder starts.
+        const pa = state.railroad(RailroadId.PA)
+        const [paBuyerId, ...others] = state.seatOrder.filter((playerId) =>
+            holdsShare(pa, playerId)
+        )
         assertExists(paBuyerId, 'The opening auctions sell the PA share first')
+        assert(others.length === 0, 'Only the PA buyer holds a PA share after the openings')
         state.turnManager.startTurn(paBuyerId, state.actionCount)
+        state.cycles.startRound(state.actionCount)
     }
 }

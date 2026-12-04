@@ -31,7 +31,8 @@ export type HistoryTurn = {
 export type HistoryDividends = {
     kind: 'dividends'
     key: string
-    round: number
+    // Which General Dividends these are, as the Action records it.
+    round: number | undefined
     action: GameAction
 }
 
@@ -58,7 +59,6 @@ function auctionedRailroad(action: GameAction): RailroadId | undefined {
 export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
     const entries: HistoryEntry[] = []
     let open: HistoryAuction | HistoryTurn | undefined
-    let round = 0
     for (const action of actions) {
         if (isCallGameAction(action)) {
             entries.push({ kind: 'call', key: action.id, action })
@@ -66,8 +66,12 @@ export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
             continue
         }
         if (isPayGeneralDividends(action)) {
-            round += 1
-            entries.push({ kind: 'dividends', key: action.id, round, action })
+            entries.push({
+                kind: 'dividends',
+                key: action.id,
+                round: action.metadata?.cycle,
+                action
+            })
             open = undefined
             continue
         }
@@ -100,16 +104,9 @@ export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
     return entries
 }
 
-// Which General Dividends an action is, counted in the actions that led to it.
-export function dividendRound(
-    actions: readonly GameAction[],
-    action: GameAction
-): number | undefined {
-    if (!isPayGeneralDividends(action)) {
-        return undefined
-    }
-    const index = actions.filter(isPayGeneralDividends).findIndex((paid) => paid.id === action.id)
-    return index < 0 ? undefined : index + 1
+// A General Dividends heading: numbered when the Action records which they are.
+export function dividendsTitle(round: number | undefined): string {
+    return round === undefined ? 'General Dividends' : `General Dividends ${round}`
 }
 
 export function entryActions(entry: HistoryEntry): GameAction[] {

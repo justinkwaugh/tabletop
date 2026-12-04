@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DETROIT, HexKind, MAP_HEXES, type HexId } from '../components/map.js'
 import { RailroadId, buildableCubes, railroadDefinition } from '../components/railroads.js'
 import { INDUSTRIAL_CITY_TRACKS } from '../components/rules.js'
-import { Table } from '../testing/table.js'
+import { Table, holdings } from '../testing/table.js'
 import { EndCondition, endConditions } from './endCheck.js'
 import type { HydratedWabashGameState } from './gameState.js'
 
@@ -22,7 +22,7 @@ function buildTrack(state: HydratedWabashGameState, id: RailroadId, count: numbe
 }
 
 function sellAllShares(state: HydratedWabashGameState, id: RailroadId) {
-    state.railroad(id).owners = Array(railroadDefinition(id).shares).fill('dana')
+    state.railroad(id).shares = { dana: railroadDefinition(id).shares }
 }
 
 describe('the end of the game (General Dividends)', () => {
@@ -44,7 +44,7 @@ describe('the end of the game (General Dividends)', () => {
         const state = board()
         sellAllShares(state, RailroadId.PA)
         sellAllShares(state, RailroadId.BO)
-        state.railroad(RailroadId.Wabash).owners = ['dana']
+        state.railroad(RailroadId.Wabash).shares = holdings('dana')
         expect(endConditions(state)).toEqual([])
         sellAllShares(state, RailroadId.Wabash)
         expect(endConditions(state)).toEqual([EndCondition.SharesSold])

@@ -3,6 +3,7 @@ import {
     generalDividendPerShare,
     railroadDefinition,
     railroadIncome,
+    sharesHeld,
     sharesSold,
     type HydratedWabashGameState,
     type RailroadId
@@ -21,13 +22,13 @@ export type LedgerView = {
 // A player holding shares of a railroad, and how many.
 export type Holder = { playerId: string; shares: number }
 
-// Who holds a railroad's shares, in the order each first bought one.
-function holdersOf(owners: readonly string[]): Holder[] {
-    const shares = new Map<string, number>()
-    for (const playerId of owners) {
-        shares.set(playerId, (shares.get(playerId) ?? 0) + 1)
-    }
-    return [...shares].map(([playerId, count]) => ({ playerId, shares: count }))
+// Who holds a railroad's shares and how many, in seat order.
+function holdersOf(state: HydratedWabashGameState, railroadId: RailroadId): Holder[] {
+    const railroad = state.railroad(railroadId)
+    return state.seatOrder.flatMap((playerId) => {
+        const shares = sharesHeld(railroad, playerId)
+        return shares > 0 ? [{ playerId, shares }] : []
+    })
 }
 
 // A railroad's ledger, as figures and holders: the dividend is what a share pays now, if any is
@@ -42,6 +43,6 @@ export function ledgerView(state: HydratedWabashGameState, railroadId: RailroadI
         dividend: sold > 0 ? generalDividendPerShare(state, railroadId) : undefined,
         unsold: railroadDefinition(railroadId).shares - sold,
         cubesLeft: cubesLeft(railroad),
-        holders: holdersOf(railroad.owners)
+        holders: holdersOf(state, railroadId)
     }
 }

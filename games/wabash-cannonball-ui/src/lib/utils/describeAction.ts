@@ -26,11 +26,6 @@ import { END_LABELS } from './gameEnd.js'
 export type DescriptionSegment = string | { playerId: string } | { railroadId: RailroadId }
 export type Description = DescriptionSegment[]
 
-export type DescriptionContext = {
-    // Which General Dividends this is, counted from the start of the game.
-    round?: number
-}
-
 const KIND_NAMES: Partial<Record<HexKind, string>> = {
     [HexKind.Farm]: 'farm',
     [HexKind.Timber]: 'timber',
@@ -68,7 +63,7 @@ function expansionEnd(result: ExpansionResult): Description {
 }
 
 // One line, built from the action's input and metadata only.
-export function describeAction(action: GameAction, context: DescriptionContext = {}): Description {
+export function describeAction(action: GameAction): Description {
     if (isPlaceBid(action)) {
         return [{ playerId: action.playerId }, ` bid $${action.amount}`]
     }
@@ -143,9 +138,9 @@ export function describeAction(action: GameAction, context: DescriptionContext =
         ]
     }
     if (isPayGeneralDividends(action)) {
-        return [
-            context.round === undefined ? 'General Dividends' : `General Dividends ${context.round}`
-        ]
+        // Which General Dividends these are, as the Action records it.
+        const cycle = action.metadata?.cycle
+        return [cycle === undefined ? 'General Dividends' : `General Dividends ${cycle}`]
     }
     return [action.type]
 }

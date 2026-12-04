@@ -30,6 +30,8 @@ export type PayGeneralDividendsMetadata = Type.Static<typeof PayGeneralDividends
 export const PayGeneralDividendsMetadata = Type.Object({
     rates: Type.Array(DividendRate),
     payouts: Type.Array(DividendPayout),
+    // Which General Dividends these are, counted from 1: the dividend cycle they end.
+    cycle: Type.Integer({ minimum: 1 }),
     endConditions: Type.Array(Type.Enum(EndCondition)),
     detroitStep: Type.Optional(DetroitStep)
 })
@@ -76,11 +78,17 @@ export class HydratedPayGeneralDividends
         const payouts = rates.flatMap((rate) =>
             payShareholders(state, rate.railroadId, rate.perShare)
         )
-        state.generalDividends += 1
+        const cycle = state.cycles.endRound(state.actionCount).number
         const ended = endConditions(state)
-        const metadata: PayGeneralDividendsMetadata = { rates, payouts, endConditions: ended }
+        const metadata: PayGeneralDividendsMetadata = {
+            rates,
+            payouts,
+            cycle,
+            endConditions: ended
+        }
         if (ended.length === 0) {
             metadata.detroitStep = this.continueGame(state)
+            state.cycles.startRound(state.actionCount + 1)
         } else {
             this.endGame(state)
         }

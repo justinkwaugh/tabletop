@@ -3,11 +3,11 @@ import type { PlaywrightTestConfig } from '@playwright/test'
 // Every spec runs at desktop width; the phone specs run on a 390 × 844 phone with touch.
 const config: PlaywrightTestConfig = {
     webServer: {
-        command: 'pnpm run dev --port 4263',
-        port: 4263,
+        command: 'pnpm run dev --port 4265',
+        port: 4265,
         reuseExistingServer: !process.env.CI
     },
-    use: { baseURL: 'http://localhost:4263', browserName: 'chromium' },
+    use: { baseURL: 'http://localhost:4265', browserName: 'chromium' },
     projects: [
         {
             name: 'desktop',

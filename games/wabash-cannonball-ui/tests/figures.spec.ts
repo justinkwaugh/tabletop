@@ -176,10 +176,16 @@ test('every name on the map sits inside its hex, at its own width or squeezed to
             await Promise.all(
                 [...new Set(texts.map(fontOf))].map((font) => document.fonts.load(font))
             )
+            // Measured at 100 px and scaled to the name's size: at the map's 9 px, hinting on
+            // some systems rounds every advance to a whole pixel, which is not how the board,
+            // drawn at view scale, sets the name.
+            const MEASURE_PX = 100
             return texts.map((text) => {
                 const style = getComputedStyle(text)
-                canvas.font = fontOf(text)
-                const natural = canvas.measureText(text.textContent ?? '').width
+                const size = parseFloat(style.fontSize)
+                canvas.font = `${style.fontWeight} ${MEASURE_PX}px ${style.fontFamily}`
+                const natural =
+                    (canvas.measureText(text.textContent ?? '').width * size) / MEASURE_PX
                 const set = text.getAttribute('textLength')
                 const line = text.getBBox()
                 const x = parseFloat(text.getAttribute('x') ?? '')

@@ -8,6 +8,7 @@
         GameChat,
         HistoryControls,
         ScalingWrapper,
+        visualClientRect,
         type GameSession
     } from '@tabletop/frontend-components'
     import { assert } from '@tabletop/common'
@@ -23,6 +24,7 @@
     import RailroadsPanel from './RailroadsPanel.svelte'
     import TracksStrip from './TracksStrip.svelte'
     import { FontFaces } from '$lib/fonts/fonts.js'
+    import tableHatch from '$lib/images/table-hatch.webp'
     import { railroadsPane, wideTable } from '$lib/utils/tableLayout.svelte.js'
     import { BOARD_WIDTH } from '$lib/utils/boardGeometry.js'
     import {
@@ -30,6 +32,7 @@
         PickZoom,
         pickFocus,
         picksInView,
+        groundReach,
         restingShown,
         type BoardRect,
         type ViewSize
@@ -43,10 +46,23 @@
     })
     setGameSession(session)
 
+    // The engraved cross-hatch's tile, in CSS pixels (scripts/generate-textures.mjs draws it).
+    const TABLE_HATCH_TILE = 10
+
     // The zoom and full-screen controls sit in a strip above the map, clear of its drawing.
     const CONTROLS_INSET = BOARD_VIEW.insetTop
 
     let wrapper = $state<ScalingWrapper>()
+
+    // The wrapper's whole view, the zoom strip included, as its overlay measures it; it follows a
+    // resize and full screen. The ground is drawn only as far as that view can reach.
+    let frameWidth = $state(0)
+    let frameHeight = $state(0)
+    const reach = $derived(
+        frameWidth > 0 && frameHeight > 0
+            ? groundReach({ width: frameWidth, height: frameHeight })
+            : undefined
+    )
 
     // The part of the frame the map shows, under the zoom strip.
     function viewOf(frame: HTMLElement): ViewSize {
@@ -55,7 +71,10 @@
 
     // The part of the board the frame shows now, in map units, read from where the map is drawn.
     function shownOf(frame: HTMLElement): BoardRect | undefined {
-        const board = frame.querySelector('svg.board')?.getBoundingClientRect()
+        // Measured as drawn: the board sits in the wrapper's CSS zoom, which older Safari leaves
+        // out of getBoundingClientRect.
+        const svg = frame.querySelector('svg.board')
+        const board = svg ? visualClientRect(svg) : undefined
         if (!board || board.width === 0) {
             return undefined
         }
@@ -155,7 +174,12 @@
     />
 {/each}
 
-<div class="wabash-table" data-testid="wabash-table">
+<div
+    class="wabash-table"
+    data-testid="wabash-table"
+    style:background-image="url({tableHatch})"
+    style:background-size="{TABLE_HATCH_TILE}px {TABLE_HATCH_TILE}px"
+>
     <!-- The railroads' own pane, where there is one, peeks in beside the game column like the
          sidebar; on a phone each peeks 5 vw, so the game column keeps 90 vw. -->
     <DefaultTableLayout showEndSidebar={railroadsPane.current} phoneColumns={{ sidePeekVw: 5 }}>
@@ -239,7 +263,16 @@
                             <Board
                                 tagsHidden={zoomedToPicks}
                                 shown={() => (boardFrame ? shownOf(boardFrame) : undefined)}
+                                {reach}
                             />
+                            {#snippet overlay()}
+                                <div
+                                    class="frame-measure"
+                                    aria-hidden="true"
+                                    bind:clientWidth={frameWidth}
+                                    bind:clientHeight={frameHeight}
+                                ></div>
+                            {/snippet}
                         </ScalingWrapper>
                         {#if wideTable.current}
                             <div class="map-panel" style:top="{CONTROLS_INSET + 6}px">
@@ -262,12 +295,16 @@
 </div>
 
 <style>
-    /* Bank-note green under a fine engraved cross-hatch, drawn in CSS. */
+    /* The wrapper's view, measured; it shows nothing and takes no pointer. */
+    .frame-measure {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+    }
+
+    /* Bank-note green under a fine engraved cross-hatch: a pre-rendered tile, set inline. */
     .wabash-table {
         background-color: var(--wc-table);
-        background-image:
-            repeating-linear-gradient(45deg, var(--wc-table-hatch) 0 1px, transparent 1px 7px),
-            repeating-linear-gradient(-45deg, var(--wc-table-hatch) 0 1px, transparent 1px 7px);
         color: var(--wc-ink);
         font-family: var(--wc-font-text);
     }

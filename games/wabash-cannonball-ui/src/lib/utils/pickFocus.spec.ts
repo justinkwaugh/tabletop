@@ -8,6 +8,8 @@ import {
     PICK_ZOOM,
     PickStep,
     PickZoom,
+    GROUND_SPARE,
+    groundReach,
     pickFocus,
     picksInView,
     restingScale,
@@ -225,5 +227,50 @@ describe('when the zoom follows the picks', () => {
         expect(zoom.follow({ step: PickStep.Develop, picks: CLUSTER })).toMatchObject({
             kind: 'fit'
         })
+    })
+})
+
+describe('the ground’s reach', () => {
+    // The view in map units at the smallest zoom: the board contained under the controls strip.
+    function containedView(frame: { width: number; height: number }) {
+        const scale = Math.min(
+            frame.width / BOARD_WIDTH,
+            (frame.height - BOARD_VIEW.insetTop) / BOARD_HEIGHT
+        )
+        return { width: frame.width / scale, height: frame.height / scale }
+    }
+
+    it('covers the board and everything a contained view can show, whichever way it is placed', () => {
+        for (const frame of [
+            { width: 920, height: 564 },
+            { width: 390, height: 437 },
+            { width: 390, height: 844 },
+            { width: 2560, height: 1440 },
+            { width: 5120, height: 1440 }
+        ]) {
+            const reach = groundReach(frame)
+            const view = containedView(frame)
+            const scale = frame.width / view.width
+            // Across: the view centred on the board.
+            expect(reach.x).toBeLessThanOrEqual(Math.min(0, BOARD_WIDTH / 2 - view.width / 2))
+            expect(reach.x + reach.width).toBeGreaterThanOrEqual(
+                Math.max(BOARD_WIDTH, BOARD_WIDTH / 2 + view.width / 2)
+            )
+            // Down: the board at the top under the strip, or centred (full screen).
+            expect(reach.y).toBeLessThanOrEqual(-BOARD_VIEW.insetTop / scale)
+            expect(reach.y).toBeLessThanOrEqual(BOARD_HEIGHT / 2 - view.height / 2)
+            expect(reach.y + reach.height).toBeGreaterThanOrEqual(
+                view.height - BOARD_VIEW.insetTop / scale
+            )
+            expect(reach.y + reach.height).toBeGreaterThanOrEqual(
+                BOARD_HEIGHT / 2 + view.height / 2
+            )
+        }
+    })
+
+    it('reaches only a little past the board beside a phone’s frame, which the board fills across', () => {
+        const reach = groundReach({ width: 390, height: 437 })
+        expect(reach.x).toBe(-GROUND_SPARE)
+        expect(reach.width).toBe(BOARD_WIDTH + 2 * GROUND_SPARE)
     })
 })

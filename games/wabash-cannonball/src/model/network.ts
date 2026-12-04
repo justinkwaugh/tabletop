@@ -30,11 +30,19 @@ export function occupants(board: BoardState, hexId: HexId): RailroadId[] {
 }
 
 export function sharesSold(railroad: RailroadState): number {
-    return railroad.owners.length
+    return Object.values(railroad.shares).reduce((sold, held) => sold + held, 0)
 }
 
 export function sharesHeld(railroad: RailroadState, playerId: string): number {
-    return railroad.owners.filter((ownerId) => ownerId === playerId).length
+    return railroad.shares[playerId] ?? 0
+}
+
+export function holdsShare(railroad: RailroadState, playerId: string): boolean {
+    return sharesHeld(railroad, playerId) > 0
+}
+
+export function addShare(railroad: RailroadState, playerId: string) {
+    railroad.shares[playerId] = sharesHeld(railroad, playerId) + 1
 }
 
 export function isDeveloped(board: BoardState, hexId: HexId): boolean {

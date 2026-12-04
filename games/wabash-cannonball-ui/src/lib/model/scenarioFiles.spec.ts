@@ -42,7 +42,7 @@ function shown(state: WabashGameState) {
         developed: state.developed,
         shareAuction: state.shareAuction,
         expansion: state.expansion,
-        generalDividends: state.generalDividends,
+        cycles: state.cycles,
         result: state.result,
         winningPlayerIds: state.winningPlayerIds,
         actionCount: state.actionCount
@@ -184,7 +184,9 @@ describe('the scenarios the harness offers', () => {
         )
         expect(build.activePlayerIds).toHaveLength(1)
         const [builder] = build.activePlayerIds
-        const held = build.railroads.filter((railroad) => railroad.owners.includes(builder))
+        const held = build.railroads.filter(
+            (railroad) => builder !== undefined && (railroad.shares[builder] ?? 0) > 0
+        )
         expect(held.map((railroad) => railroad.id)).toEqual([...RAILROAD_IDS])
         const ends: [string, EndCondition][] = [
             ['game-end-track-built', EndCondition.TrackBuilt],

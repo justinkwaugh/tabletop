@@ -20,6 +20,7 @@ import {
     buildChoices,
     buildCost,
     cubesLeft,
+    holdsShare,
     developableHexes,
     developmentEffects,
     minimumBid,
@@ -127,12 +128,6 @@ export class WabashGameSession extends GameSession<WabashGameState, HydratedWaba
     // and no choice is staged until it lands.
     canAct = $derived(this.myStep && !this.busy)
 
-    // Undo, of a staged choice or of an action, waits for a save in flight like every control.
-    override async undo() {
-        if (this.busy) return
-        await super.undo()
-    }
-
     private actingIn(state: MachineState): boolean {
         return this.myStep && this.gameState.machineState === state
     }
@@ -220,7 +215,7 @@ export class WabashGameSession extends GameSession<WabashGameState, HydratedWaba
             return []
         }
         return this.gameState.railroads
-            .filter((railroad) => railroad.owners.includes(playerId))
+            .filter((railroad) => holdsShare(railroad, playerId))
             .map((railroad) => ({
                 railroadId: railroad.id,
                 treasury: railroad.treasury,

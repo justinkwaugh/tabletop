@@ -224,6 +224,8 @@ test('the ground draws a path per terrain in its token, the hachure, the rivers,
                 ? { id, rule: attribute(path, 'clip-rule'), d: attribute(path, 'd') }
                 : undefined
         }
+        // The water-lining's group, whose one clip cuts every line to the water.
+        const lines = group.querySelector('g.water-lines')
         return {
             first: svg?.firstElementChild === group,
             opacity: getComputedStyle(group).opacity,
@@ -255,15 +257,14 @@ test('the ground draws a path per terrain in its token, the hachure, the rivers,
             island: layers
                 .filter((layer) => layer.classList.contains('island'))
                 .map((layer) => ({ fill: attribute(layer, 'fill'), d: attribute(layer, 'd') })),
-            lining: layers
-                .filter((layer) => /^water-(line|gap)$/.test(layer.getAttribute('class') ?? ''))
-                .map((layer) => ({
-                    kind: layer.getAttribute('class'),
-                    stroke: attribute(layer, 'stroke'),
-                    alpha: attribute(layer, 'stroke-opacity'),
-                    width: Number(attribute(layer, 'stroke-width')),
-                    clip: clipOf(layer)
-                })),
+            liningClip: lines ? clipOf(lines) : undefined,
+            lining: [...(lines?.children ?? [])].map((layer) => ({
+                kind: layer.getAttribute('class'),
+                stroke: attribute(layer, 'stroke'),
+                alpha: attribute(layer, 'stroke-opacity'),
+                width: Number(attribute(layer, 'stroke-width')),
+                clip: layer.getAttribute('clip-path')
+            })),
             coast: layers
                 .filter((layer) => layer.classList.contains('coast'))
                 .map((layer) => [attribute(layer, 'stroke'), attribute(layer, 'stroke-width')]),
@@ -298,12 +299,7 @@ test('the ground draws a path per terrain in its token, the hachure, the rivers,
         ...drawn.rivers.map(() => 'river'),
         'water',
         'island',
-        'water-line',
-        'water-gap',
-        'water-line',
-        'water-gap',
-        'water-line',
-        'water-gap',
+        'water-lines',
         'coast',
         ...PLACE_NAMES.map(() => 'place-name')
     ])
@@ -322,9 +318,21 @@ test('the ground draws a path per terrain in its token, the hachure, the rivers,
     expect(drawn.island[0].fill).toBe('var(--wc-terrain-pine)')
 
     // Three water lines, outermost first, each a wide stroke in the line's colour then a narrower
-    // one in the sea's, clipped to the water less the island.
+    // one in the sea's, in one group clipped to the water less the island.
     const bands = [3, 2, 1]
-    expect(drawn.lining).toHaveLength(6)
+    expect(drawn.lining.map((layer) => layer.kind)).toEqual([
+        'water-line',
+        'water-gap',
+        'water-line',
+        'water-gap',
+        'water-line',
+        'water-gap'
+    ])
+    expect(drawn.liningClip).toEqual({
+        id: expect.stringMatching(/^wc-water-clip-/),
+        rule: 'evenodd',
+        d: `${drawn.water[0].d} ${drawn.island[0].d}`
+    })
     for (const [index, band] of bands.entries()) {
         const gap = 2.2 + 4.4 * band
         const width = 1.05 - 0.18 * (band - 1)
@@ -335,13 +343,7 @@ test('the ground draws a path per terrain in its token, the hachure, the rivers,
         expect(line.width).toBeCloseTo(2 * (gap + width), 2)
         expect(sea.stroke).toBe('var(--wc-sea)')
         expect(sea.width).toBeCloseTo(2 * gap, 2)
-        for (const layer of [line, sea]) {
-            expect(layer.clip).toEqual({
-                id: drawn.lining[0].clip?.id,
-                rule: 'evenodd',
-                d: `${drawn.water[0].d} ${drawn.island[0].d}`
-            })
-        }
+        for (const layer of [line, sea]) expect(layer.clip).toBeNull()
     }
     expect(drawn.coast).toEqual([['var(--wc-coast)', '1.3']])
 
@@ -378,10 +380,12 @@ test('the ground draws a path per terrain in its token, the hachure, the rivers,
 function waterClips(page: Page) {
     return table(page).evaluate((root) =>
         [...root.querySelectorAll('svg.board g.ground')].map((group) => {
-            const named = [...group.querySelectorAll('.water-line, .water-gap')].map(
-                (path) => path.getAttribute('clip-path') ?? ''
+            const named = [...group.querySelectorAll('.water-lines')].map(
+                (lines) => lines.getAttribute('clip-path') ?? ''
             )
-            const own = [...group.querySelectorAll('clipPath')].map((clip) => clip.id)
+            const own = [...group.querySelectorAll('clipPath')]
+                .map((clip) => clip.id)
+                .filter((id) => id.startsWith('wc-water-clip-'))
             return { own, named: [...new Set(named)] }
         })
     )

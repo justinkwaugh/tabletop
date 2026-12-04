@@ -6,6 +6,7 @@ import { Decision } from '../components/rules.js'
 import { ActionType } from '../definition/actions.js'
 import { canTakeDecision, takeDecision } from '../model/decisions.js'
 import type { HydratedWabashGameState } from '../model/gameState.js'
+import { holdsShare } from '../model/network.js'
 
 export type ExpandMetadata = Type.Static<typeof ExpandMetadata>
 export const ExpandMetadata = Type.Object({
@@ -47,7 +48,7 @@ export class HydratedExpand extends HydratableAction<typeof Expand> implements E
         const marker = takeDecision(state, this.playerId, Decision.Expansion)
         if (this.railroadId !== undefined) {
             assert(
-                state.railroad(this.railroadId).owners.includes(this.playerId),
+                holdsShare(state.railroad(this.railroadId), this.playerId),
                 'You hold no share in that railroad'
             )
             state.expansion = { railroadId: this.railroadId, built: [] }

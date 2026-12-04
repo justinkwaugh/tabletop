@@ -1,9 +1,7 @@
 <script lang="ts">
     import { isCallGameAction, type GameAction } from '@tabletop/common'
     import { CalledGameDescription } from '@tabletop/frontend-components'
-    import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { actionResults, describeAction } from '$lib/utils/describeAction.js'
-    import { dividendRound } from '$lib/utils/history.js'
     import Description from './Description.svelte'
 
     // Each action as a line, with what it set off in softer lines under it; under a heading that
@@ -12,8 +10,6 @@
         actions,
         resultsOnly = false
     }: { actions: readonly GameAction[]; resultsOnly?: boolean } = $props()
-
-    const gameSession = getGameSession()
 </script>
 
 {#each actions as action (action.id)}
@@ -22,11 +18,7 @@
             {#if isCallGameAction(action)}
                 <CalledGameDescription {action} />
             {:else}
-                <Description
-                    description={describeAction(action, {
-                        round: dividendRound(gameSession.actions, action)
-                    })}
-                />
+                <Description description={describeAction(action)} />
             {/if}
         </p>
     {/if}

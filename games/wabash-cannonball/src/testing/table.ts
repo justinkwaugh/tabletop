@@ -132,3 +132,11 @@ export class Table {
         }
     }
 }
+
+// A railroad's shares sold, from the holder of each share: `holdings(dana, rhys, dana)` is two
+// for Dana and one for Rhys.
+export function holdings(...playerIds: string[]): Record<string, number> {
+    const shares: Record<string, number> = {}
+    for (const playerId of playerIds) shares[playerId] = (shares[playerId] ?? 0) + 1
+    return shares
+}

@@ -154,12 +154,11 @@ describe('action descriptions', () => {
                 { playerId: 'dana', railroadId: RailroadId.BO, shares: 2, amount: 14 },
                 { playerId: 'rhys', railroadId: RailroadId.PA, shares: 1, amount: 12 }
             ],
+            cycle: 4,
             endConditions: [],
             detroitStep: { from: 4, to: 5, gains: [] }
         })
-        expect(plainText(describeAction(dividends, { round: 4 }), names)).toBe(
-            'General Dividends 4'
-        )
+        expect(plainText(describeAction(dividends), names)).toBe('General Dividends 4')
         expect(results(dividends)).toEqual([
             'PA $12 a share',
             'Dana +$26 · Rhys +$12',

@@ -6,7 +6,7 @@ import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { ShareAuctionKind } from '../model/gameState.js'
 import { openShareAuction } from '../model/shareAuction.js'
-import { Table } from '../testing/table.js'
+import { Table, holdings } from '../testing/table.js'
 import { HydratedPlaceBid } from './placeBid.js'
 
 function openWabashAuction(table: Table) {
@@ -51,7 +51,7 @@ describe('the opening auctions (Initial auctions)', () => {
         const buyer = table.seat(1)
         table.playInitialAuctions({ [RailroadId.PA]: [buyer, 9] })
         const pa = table.hydrated.railroad(RailroadId.PA)
-        expect(pa.owners).toEqual([buyer])
+        expect(pa.shares).toEqual(holdings(buyer))
         expect(pa.treasury).toBe(9)
         expect(table.cash(buyer)).toBe(30 - 9)
     })
@@ -74,7 +74,7 @@ describe('the opening auctions (Initial auctions)', () => {
                 }
             }
         })
-        expect(table.hydrated.railroad(RailroadId.PA).owners).toEqual([opener])
+        expect(table.hydrated.railroad(RailroadId.PA).shares).toEqual(holdings(opener))
         expect(table.cash(opener)).toBe(30)
         expect(table.state.shareAuction?.railroadId).toBe(RailroadId.BO)
     })
@@ -108,7 +108,7 @@ describe('bidding (rulings: bidding)', () => {
         table.bid(9)
         expect(table.active).toBe(third)
         table.pass()
-        expect(table.hydrated.railroad(RailroadId.PA).owners).toEqual([second])
+        expect(table.hydrated.railroad(RailroadId.PA).shares).toEqual(holdings(second))
         expect(table.hydrated.railroad(RailroadId.PA).treasury).toBe(9)
     })
 
@@ -210,6 +210,6 @@ describe('the Wabash opening auction (The Wabash)', () => {
                 }
             }
         })
-        expect(table.hydrated.railroad(RailroadId.Wabash).owners).toEqual([opener])
+        expect(table.hydrated.railroad(RailroadId.Wabash).shares).toEqual(holdings(opener))
     })
 })

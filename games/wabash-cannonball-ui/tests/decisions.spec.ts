@@ -13,27 +13,6 @@ import {
 
 failOnPageErrors()
 
-// One frame of a Decision's slide, read in the page from the press until the next prompt shows.
-type SlideFrame = {
-    // Milliseconds since the press.
-    at: number
-    band: string
-    // The box the chosen cube is drawn on, or -1 once the row has gone.
-    cubeAt: number
-    // Decision buttons that could be pressed.
-    enabled: number
-    // The text colour of the first Decision not chosen.
-    otherText: string
-    // Elements in the action area drawn with a CSS filter, an opacity under 1 or a dashed edge.
-    faded: string[]
-}
-
-declare global {
-    interface Window {
-        slideFrames: SlideFrame[]
-    }
-}
-
 function band(page: Page) {
     return actionArea(page).locator('.band')
 }
@@ -93,56 +72,6 @@ function faded(page: Page): Promise<string[]> {
                 : []
         })
     )
-}
-
-// Records every frame from the next press in the action area until the band leaves Pick an
-// Action, or three seconds.
-async function recordSlide(page: Page, decision: string) {
-    await actionArea(page).evaluate((root, chosen) => {
-        const frames: SlideFrame[] = []
-        window.slideFrames = frames
-        let pressed = -1
-        root.addEventListener('click', () => (pressed = performance.now()), {
-            capture: true,
-            once: true
-        })
-        const tick = () => {
-            if (pressed >= 0) {
-                const row = root.querySelector(`[data-decision="${chosen}"]`)
-                const cube = row?.querySelector('.cube')?.getBoundingClientRect()
-                const centre = cube ? cube.x + cube.width / 2 : -1
-                const boxes = row ? [...row.querySelectorAll('.box')] : []
-                const other = root.querySelector(
-                    `[data-decision]:not([data-decision="${chosen}"]) button`
-                )
-                frames.push({
-                    at: performance.now() - pressed,
-                    band: root.querySelector('.band')?.textContent?.trim() ?? '',
-                    cubeAt: boxes.findIndex((box) => {
-                        const edges = box.getBoundingClientRect()
-                        return centre >= edges.left && centre <= edges.right
-                    }),
-                    enabled: [...root.querySelectorAll('[data-decision] button')].filter(
-                        (button) => button instanceof HTMLButtonElement && !button.disabled
-                    ).length,
-                    otherText: other ? getComputedStyle(other).color : '',
-                    faded: [root, ...root.querySelectorAll('*')].flatMap((element) => {
-                        const style = getComputedStyle(element)
-                        return style.filter !== 'none' ||
-                            style.opacity !== '1' ||
-                            style.borderTopStyle === 'dashed'
-                            ? [`${element.tagName}.${element.className}`]
-                            : []
-                    })
-                })
-                const last = frames[frames.length - 1]
-                if (last && last.band !== 'Pick an Action') return
-                if (last && last.at > 3000) return
-            }
-            requestAnimationFrame(tick)
-        }
-        requestAnimationFrame(tick)
-    }, decision)
 }
 
 for (const width of [1280, 1440]) {
@@ -216,42 +145,7 @@ test('pointing at a Decision, by hover or by keyboard focus, lights exactly its 
     expect(await litBoxes(page)).toEqual(['Expansion 3'])
 })
 
-test('choosing a Decision slides its cube one box right, every choice disabled, and stages it when the slide ends', async ({
-    page
-}) => {
-    await openChicagoTurn(page)
-    const marker = (await session(page, (s) => s.decisions))[1]?.marker ?? -1
-    expect(marker).toBe(1)
-    await recordSlide(page, 'Development')
-    await press(page, decisionButton(page, 'Development'))
-    await expect(band(page)).toContainText('Choose a hex to develop')
-    const frames = await page.evaluate(() => window.slideFrames)
-
-    const sliding = frames.filter((frame) => frame.band === 'Pick an Action')
-    const staged = frames.find((frame) => frame.band !== 'Pick an Action')
-    if (!staged || sliding.length === 0) throw Error('No slide was recorded')
-    // The cube starts on its box and ends one box right within a second of the press.
-    expect(sliding[0]?.cubeAt).toBe(marker)
-    const last = sliding[sliding.length - 1]
-    expect(last?.cubeAt).toBe(marker + 1)
-    expect(last?.at ?? Infinity).toBeLessThan(1000)
-    // Staged only when the slide ends: no sooner than its 650 ms.
-    expect(staged.at).toBeGreaterThanOrEqual(600)
-    expect(staged.at).toBeLessThan(1000)
-    // No choice could be pressed, and nothing faded by opacity or a filter, mid-slide.
-    expect(sliding.map((frame) => frame.enabled)).toEqual(sliding.map(() => 0))
-    expect(sliding.flatMap((frame) => frame.faded)).toEqual([])
-    // The other Decisions dim in an alpha colour.
-    const ink = await resolved(page, '--wc-ink')
-    const mid = sliding[Math.floor(sliding.length / 2)]
-    expect(mid?.otherText).not.toBe(ink)
-    expect(mid?.otherText).toMatch(/\/ 0\.\d+\)$|^rgba\(/)
-})
-
-test('under reduced motion a press stages the Decision within one frame, with no slide', async ({
-    page
-}) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
+test('a press stages the Decision within one frame, with nothing moving', async ({ page }) => {
     await openChicagoTurn(page)
     const nextFrame = actionArea(page).evaluate(
         (root) =>
@@ -272,7 +166,7 @@ test('under reduced motion a press stages the Decision within one frame, with no
     expect(await nextFrame).toBe('Development · Choose a hex to develop · 0')
 })
 
-test('Undo after the slide brings the row back with the cube on its own box', async ({ page }) => {
+test('Undo after a press brings the row back with the cube on its own box', async ({ page }) => {
     await openChicagoTurn(page)
     const views = await session(page, (s) => s.decisions)
     await chooseDecision(page, 'Development')

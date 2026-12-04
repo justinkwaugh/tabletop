@@ -226,3 +226,33 @@ export class PickZoom {
         }
     }
 }
+
+// How far past the board the frame can ever show, in map units: the view at the smallest zoom the
+// wrapper allows (the whole map contained), centred across and either at the top under the
+// controls strip or centred down (full screen), with a little to spare. `frame` is the wrapper's
+// whole view, the strip included. The ground paints only inside it: WebKit keeps a bitmap for all
+// of the board's SVG it paints, so ground no view can reach still costs memory on a phone.
+export const GROUND_SPARE = 8
+
+export function groundReach(frame: ViewSize, insetTop: number = BOARD_VIEW.insetTop): BoardRect {
+    const view = { width: frame.width, height: Math.max(1, frame.height - insetTop) }
+    const scale = containScale(BOARD, view)
+    if (!(scale > 0) || !Number.isFinite(scale)) {
+        return BOARD
+    }
+    const halfWidth = Math.max(BOARD.width, frame.width / scale) / 2
+    const top = Math.min(-insetTop / scale, BOARD.height / 2 - frame.height / scale / 2)
+    const bottom = Math.max(
+        (frame.height - insetTop) / scale,
+        BOARD.height / 2 + frame.height / scale / 2,
+        BOARD.height
+    )
+    const x = BOARD.width / 2 - halfWidth - GROUND_SPARE
+    const y = Math.min(0, top) - GROUND_SPARE
+    return {
+        x,
+        y,
+        width: 2 * (halfWidth + GROUND_SPARE),
+        height: bottom + GROUND_SPARE - y
+    }
+}

@@ -8,6 +8,7 @@ import {
     HexKind,
     MAP_HEXES,
     MachineState,
+    holdsShare,
     RAILROAD_IDS,
     RailroadId,
     ShareAuctionKind,
@@ -141,7 +142,7 @@ function fiveRailroadsToBuild(): PlayedTable {
         (_table, state) =>
             state.machineState === MachineState.ChoosingDecision &&
             state.decisions[Decision.Expansion] !== DECISION_STEPS_TO_END[Decision.Expansion] &&
-            state.railroads.every((railroad) => railroad.owners.includes(state.turnPlayerId())),
+            state.railroads.every((railroad) => holdsShare(railroad, state.turnPlayerId())),
         RACES_TO_CHICAGO
     )
 }

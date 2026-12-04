@@ -6,7 +6,7 @@ import { MachineState } from '../definition/states.js'
 import { buildCost } from '../model/expansion.js'
 import { ShareAuctionKind } from '../model/gameState.js'
 import { railroadIncome } from '../model/network.js'
-import { openedTable, type Table } from '../testing/table.js'
+import { holdings, openedTable, type Table } from '../testing/table.js'
 import { isOpenWabash } from './openWabash.js'
 import { isPayChicagoDividend } from './payChicagoDividend.js'
 
@@ -22,7 +22,7 @@ function expandPa(table: Table, hexIds: string[]) {
         const pa = state.railroad(RailroadId.PA)
         pa.track.push(FARM_EAST, FARM_WEST)
         pa.treasury = 20
-        pa.owners = [table.seat(0), table.seat(1), table.seat(0)]
+        pa.shares = holdings(table.seat(0), table.seat(1), table.seat(0))
     })
     table.act(table.active, { type: ActionType.Expand, railroadId: RailroadId.PA })
     for (const hexId of hexIds) {
@@ -152,7 +152,7 @@ describe('the Wabash opening (The Wabash)', () => {
         const table = openedTable()
         expandPa(table, [CHICAGO])
         passOutWabashAuction(table)
-        expect(table.hydrated.railroad(RailroadId.Wabash).owners).toEqual([table.seat(0)])
+        expect(table.hydrated.railroad(RailroadId.Wabash).shares).toEqual(holdings(table.seat(0)))
         expect(table.state.machineState).toBe(MachineState.ChoosingDecision)
         expect(table.active).toBe(table.seat(1))
     })
@@ -167,7 +167,7 @@ describe('the Wabash opening (The Wabash)', () => {
         table.bid(2)
         table.pass()
         const state = table.hydrated
-        expect(state.railroad(RailroadId.Wabash).owners).toEqual([ann])
+        expect(state.railroad(RailroadId.Wabash).shares).toEqual(holdings(ann))
         expect(state.railroad(RailroadId.Wabash).treasury).toBe(2)
         expect(table.cash(ann)).toBe(cash - 2)
         expect(table.state.machineState).toBe(MachineState.ChoosingDecision)

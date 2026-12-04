@@ -59,7 +59,8 @@ test('the table is bank-note green with a cross-hatch, the panels cream, band ti
 
     const tableStyle = await styleOf(table(page).locator('.wabash-table'))
     expect(tableStyle.background).toBe(green)
-    expect(tableStyle.backgroundImage).toContain('repeating-linear-gradient')
+    // The cross-hatch is a pre-rendered tile, repeated (scripts/generate-textures.mjs).
+    expect(tableStyle.backgroundImage).toMatch(/table-hatch[^/]*\.webp/)
     expect(tableStyle.font).toContain('WC Old Standard')
 
     for (const panel of [
@@ -235,7 +236,7 @@ test('the map’s frame is a plain clipped area with 8 px rounded corners: no wa
     }
 })
 
-test('the table draws no image, no CSS filter and no group or board-sized opacity', async ({
+test('the table draws no image but its pre-rendered cross-hatch tile, no CSS filter and no group or board-sized opacity', async ({
     page
 }) => {
     for (const open of [
@@ -250,7 +251,12 @@ test('the table draws no image, no CSS filter and no group or board-sized opacit
                 const box = element.getBoundingClientRect()
                 const problems: string[] = []
                 if (style.filter !== 'none') problems.push(`filter on ${name}`)
-                if (style.backgroundImage.includes('url(')) problems.push(`image on ${name}`)
+                const tile =
+                    element.classList.contains('wabash-table') &&
+                    /table-hatch[^/]*\.webp/.test(style.backgroundImage)
+                if (style.backgroundImage.includes('url(') && !tile) {
+                    problems.push(`image on ${name}`)
+                }
                 if (['IMG', 'image', 'PICTURE', 'CANVAS'].includes(element.tagName)) {
                     problems.push(name)
                 }

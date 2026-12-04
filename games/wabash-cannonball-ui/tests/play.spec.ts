@@ -50,7 +50,9 @@ test('plays the opening auctions, an Expansion, an Undo, a Development and a Cap
     await playOpeningsByHand(page)
     await expect.poll(() => machineState(page)).toBe('ChoosingDecision')
     await expect(header(page)).toHaveText(/Your turn/i)
-    const owners = await session(page, (s) => s.gameState.railroads.map((r) => r.owners.length))
+    const owners = await session(page, (s) =>
+        s.gameState.railroads.map((r) => Object.values(r.shares).reduce((a, b) => a + b, 0))
+    )
     expect(owners.slice(0, 4)).toEqual([1, 1, 1, 1])
 
     // An Expansion: the railroad chosen, a track built, then taken back with Undo.
@@ -121,7 +123,7 @@ function releaseSave(page: Page) {
     return page.evaluate(() => window.dispatchEvent(new Event('release-save')))
 }
 
-test('offers no pick, End expansion or Undo while a track’s save is in flight, and all three once it lands', async ({
+test('offers no pick or End expansion while a track’s save is in flight, keeps Undo without undoing the unsaved track, and offers all once it lands', async ({
     page
 }) => {
     test.setTimeout(90_000)
@@ -141,7 +143,9 @@ test('offers no pick, End expansion or Undo while a track’s save is in flight,
     await expect.poll(() => session(page, (s) => s.busy)).toBe(true)
     await expect(picks).toHaveCount(0)
     await expect(endExpansion).toBeDisabled()
-    await expect(undo).toBeDisabled()
+    // Undo stays, as popping a stage is local; with nothing staged, it waits on the save.
+    await expect(undo).toBeEnabled()
+    await undo.click()
 
     await releaseSave(page)
     await settle(page)

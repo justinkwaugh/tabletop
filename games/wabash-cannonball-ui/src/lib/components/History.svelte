@@ -1,7 +1,12 @@
 <script lang="ts">
     import type { Attachment } from 'svelte/attachments'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { entryActions, historyEntries, type HistoryEntry } from '$lib/utils/history.js'
+    import {
+        dividendsTitle,
+        entryActions,
+        historyEntries,
+        type HistoryEntry
+    } from '$lib/utils/history.js'
     import { waitingLine } from '$lib/utils/waiting.js'
     import ActionLines from './ActionLines.svelte'
     import RailroadBadge from './RailroadBadge.svelte'
@@ -43,7 +48,7 @@
             case 'auction':
                 return 'Show this initial auction'
             case 'dividends':
-                return `Show General Dividends ${entry.round}`
+                return `Show ${dividendsTitle(entry.round)}`
             case 'call':
                 return 'Show the end of the game'
         }
@@ -97,7 +102,7 @@
                 {:else if entry.kind === 'auction'}
                     <span>Initial auction</span><RailroadBadge railroadId={entry.railroadId} />
                 {:else if entry.kind === 'dividends'}
-                    <span>General Dividends {entry.round}</span>
+                    <span>{dividendsTitle(entry.round)}</span>
                 {:else}
                     <span>Game called</span>
                 {/if}

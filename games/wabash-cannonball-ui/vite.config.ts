@@ -12,7 +12,7 @@ export default defineProject(
             // devcontainer forwarding does - refuses the connection while the server is
             // running perfectly well.
             host: true,
-            port: 4262
+            port: 4264
         }
     })
 )
