@@ -17,7 +17,7 @@
 
 ## 2. Coexistence and Precedence
 
-The marks come from one derivation, `markOf` in `Board.svelte`, and the glows from `turnMarks` (session) or the lit network.
+The marks come from one derivation, `markOf` in `Board.svelte`, and the glows from `turnMarks` (session), the turn the presentation playing last finished (`reachedTurn`), or the lit network.
 
 | Intent A       | Intent B       | Can coexist?          | Winner / combination rule                                                                                                                |
 | -------------- | -------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -79,10 +79,10 @@ Draw order inside the board: table shadow, water and walls, grid, closed water, 
     - Meaning: the target a mouse, pen or the keyboard rests on.
     - Producer: pointer enter and leave (never a touch) and focus. Consumer: `Board.svelte` alone.
     - Lifetime: cleared on leave, blur and the tap that commits; drawn only while the target is offered and no move plays.
-- **Board as drawn** (`BoardAnimator.tiles`, `bridges`, `moving`, `building`, `settling`, `gains`, `leadGlow`):
+- **Board as drawn** (`BoardAnimator.tiles`, `bridges`, `moving`, `building`, `settling`, `gains`, `leadGlow`, `reachedTurn`):
     - Meaning: the pieces, water and gains the board draws, which lag the published state while a move plays.
     - Producer: `BoardAnimator`, from each listener step's `from` and `to`. Consumer: `Board.svelte`.
-    - Lifetime: a step shows both states' pieces at once so new ones can rise and old ones sink; as the move lands they become the arriving state's. A tile's foam and ripple and a first tile's "+N" run on after the move lands on timelines of their own, so the next tile need not wait; they go with their tile, with Undo or history, or with a change of view. Validity: the landing writes the board only while the state it began on is still shown.
+    - Lifetime: a step shows both states' pieces at once so new ones can rise and old ones sink; as the move lands they become the arriving state's. A tile's foam and ripple and a first tile's "+N" run on after the move lands on timelines of their own, so the next tile need not wait; they go with their tile, with Undo or history, or with a change of view. Validity: the landing writes the board only while the state it began on is still shown. A move that ends a turn leaves it as `reachedTurn`, which the board glows in place of `turnMarks` until a state is published (`session.onPublish`), so a replay of several turns glows each turn as it finishes (`board-replay.spec.ts`).
 - **Lit network** (`Board.svelte` `hoveredNetwork`, `focusedNetwork`, `pinnedNetwork`):
     - Meaning: the network whose pieces stay bright at the end.
     - Lifetime: hover and focus while they last; a pin until a second tap, a tap off, or the next position shown.

@@ -358,8 +358,13 @@
     }
 
     // The last turn's tiles, or its bridge, glowing gold so the move just made is easy to find.
-    const lastSquares = $derived(new Set(session.turnMarks.tiles))
+    // While a presentation plays, the last turn is the one its last step finished.
+    const lastSquares = $derived(new Set(animator.reachedTurn?.tiles ?? session.turnMarks.tiles))
     const lastBridgeKey = $derived.by(() => {
+        const reached = animator.reachedTurn
+        if (reached !== undefined) {
+            return reached.bridge === undefined ? undefined : `bridge-${reached.bridge}`
+        }
         const ends = session.turnMarks.bridge
         if (ends === undefined) return undefined
         const bridge = animator.bridges.find(

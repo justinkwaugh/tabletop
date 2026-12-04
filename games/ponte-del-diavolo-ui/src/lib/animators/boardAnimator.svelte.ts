@@ -253,6 +253,11 @@ export class BoardAnimator implements MoveInterrupter {
     // plays. Shown as the game opens, or by Undo or history, the glow is simply there.
     leadGlow: { tiles: readonly string[]; bridge: number | undefined } | undefined =
         $state.raw(undefined)
+    // The last finished turn as the last step left it, which the board glows until a state is
+    // published: in a replay of several actions the published state stays as it was until the
+    // last has played.
+    reachedTurn: { tiles: readonly string[]; bridge: number | undefined } | undefined =
+        $state.raw(undefined)
     // The board the game ended on, whose networks show their points while the ending move
     // plays, ahead of the state.
     endingBoard: HydratedPonteBoard | undefined = $state.raw(undefined)
@@ -285,8 +290,10 @@ export class BoardAnimator implements MoveInterrupter {
     readonly attach: Attachment = () => {
         this.session.addGameStateChangeListener(this.listener)
         this.session.moveInterrupter = this
+        const stopHearing = this.session.onPublish(() => (this.reachedTurn = undefined))
         return () => {
             this.session.removeGameStateChangeListener(this.listener)
+            stopHearing()
             if (this.session.moveInterrupter === this) this.session.moveInterrupter = undefined
             this.interrupt()
         }
@@ -685,6 +692,13 @@ export class BoardAnimator implements MoveInterrupter {
             }
             this.moving = new Map()
             this.building = new Map()
+            // A move that ends a turn makes it the last turn; a turn's first tile leaves the one
+            // before as it was.
+            if (!quick && ends) {
+                this.reachedTurn = rising
+                    ? this.turnOf(to, risen, built)
+                    : { tiles: [], bridge: undefined }
+            }
             // A turn's glow fades in on after the move lands, unless it was cut short before it
             // started.
             if (this.glowFade === undefined) this.leadGlow = undefined
