@@ -51,16 +51,18 @@
         <section>
             <h3>Your turn</h3>
             <p>
-                Place two tiles of your colour on any empty water, or build one bridge between two
-                of your tiles.
+                Place two tiles of your colour on open water, or build one bridge between two of
+                your tiles. Water is closed where a tile would break the island rules below or lie
+                under a bridge.
             </p>
         </section>
         <section>
             <h3>Islands</h3>
             <p>
-                Four tiles of one colour joined side to side make an island; one to three are a
-                sandbank. No group may grow past four. An island may not touch another group of its
-                colour, even at a corner; sandbanks may meet at corners. Colours touch freely.
+                Exactly four tiles of one colour joined side to side make an island, in any shape.
+                One to three tiles are a sandbank. No group may grow past four. An island may not
+                touch another group of its colour, even at a corner; sandbanks may meet at corners.
+                Colours touch freely.
             </p>
         </section>
         <section>
@@ -74,8 +76,9 @@
         <section>
             <h3>Scoring</h3>
             <p>
-                Each set of islands joined by your bridges, sandbanks included, scores 1, 3, 6, 10,
-                15, … for 1, 2, 3, 4, 5, … islands. Ties go to more islands, then more bridges.
+                Each set of islands joined by your bridges scores 1, 3, 6, 10, 15, … for 1, 2, 3, 4,
+                5, … islands. A sandbank can link islands through its bridges but scores nothing.
+                Ties go to more islands, then more bridges.
             </p>
         </section>
         <section>
