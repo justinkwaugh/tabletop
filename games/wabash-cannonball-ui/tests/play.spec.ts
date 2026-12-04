@@ -10,7 +10,8 @@ import {
     press,
     session,
     settle,
-    table
+    table,
+    tracks
 } from './table.js'
 
 failOnPageErrors()
@@ -88,7 +89,10 @@ test('plays the opening auctions, an Expansion, an Undo, a Development and a Cap
     // A Capitalization: a share offered, then its auction played out.
     await chooseDecision(page, 'Capitalization')
     await press(page, actionArea(page).locator('button.offer').first())
-    await expect(actionArea(page)).toContainText('Capitalization')
+    await expect(actionArea(page).locator('.band')).toContainText(/offered by/i)
+    await expect(tracks(page).locator('.tile.decision.staged')).toHaveAccessibleName(
+        /^Capitalization, /
+    )
     for (let step = 0; step < 10 && (await machineState(page)) === 'ShareBidding'; step++) {
         await press(page, actionArea(page).getByRole('button', { name: 'Pass', exact: true }))
     }

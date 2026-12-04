@@ -27,42 +27,63 @@
     --color-secondary-900: #0c4a6e;
 }
 
-/* Wabash Cannonball's palette: a stock certificate, bank-note green and engraved cream, the
-   railroads in engraving inks. Components name these tokens, never a raw colour. The scope plugin
-   in postcss.config.js rewrites `:root` to the title root, `[data-game-ui="wabash-cannonball"]`.
-   Gold marks a selectable card; on the map, while there are picks, every land hex but the picks
-   lies under one flat translucent dim layer. The development cube's purple is kept apart from every
-   seat colour, and the purple seat is drawn lilac. Gold, the tan markers, the stamp red and the
-   industrial hatch are set where they keep ΔE 30 from the brown seat. */
+/* Wabash Cannonball's palette: bank-note green under flat cream panels, the railroads in their
+   engraving inks. Components name these tokens, never a raw colour. The scope plugin in
+   postcss.config.js rewrites `:root` to the title root, `[data-game-ui="wabash-cannonball"]`.
+   Gold marks what the player may choose in the panels; on the map, a pick wears a white ring and
+   every other land hex lies under one flat translucent dim layer. The development cube's purple
+   is kept apart from every seat colour, and the purple seat is drawn lilac. Gold, the tan
+   markers, the stamp red, the pips and timber's payment keep ΔE 30 from the brown seat. */
 :root {
-    /* Type: Playfair Display for headings, names and figures; Old Standard TT for text; Roboto
-       Condensed bold for the map's figures and names. */
-    --wc-font-display: 'WC Playfair', Georgia, serif;
-    --wc-font-text: 'WC Old Standard', Georgia, serif;
+    /* Type: Inter for every word of the interface; Roboto Condensed bold for the map's figures
+       and names. */
+    --wc-font-ui: 'WC Inter', system-ui, sans-serif;
     --wc-font-figures: 'WC Roboto Condensed', Arial, sans-serif;
     /* The table: bank-note green with a fine cross-hatch; cream turn line and Undo on it. */
     --wc-table: #1f3b2e;
     --wc-table-hatch: #274235;
     --wc-on-table: #efe2b8;
-    /* Panels: cream paper in a certificate frame round the panel's green border: a double rule
-       (the border and a rule just outside it), a thin green rule and a gold hairline, as one
-       shadow list 5 px deep. Drawn outside the box, so a panel's content keeps its place. */
-    --wc-certificate:
-        0 0 0 1px var(--wc-panel), 0 0 0 2px var(--wc-rule), 0 0 0 3px var(--wc-panel),
-        0 0 0 4px var(--wc-rule), 0 0 0 5px var(--wc-gold);
+    /* What cannot be pressed on the table: the same cream, faint, never grey. */
+    --wc-on-table-quiet: #efe2b880;
+    /* Rules on the table's green: faint, and firmer on hover or round Undo. */
+    --wc-table-line: #ffffff33;
+    --wc-table-line-strong: #ffffff4d;
+    /* Panels: flat cream with rounded corners and no frame. */
+    --wc-radius: 6px;
+    --wc-edge: #d9cfb1;
     --wc-ink: #1d2a22;
     --wc-ink-soft: #2f3d33;
     --wc-muted: #5d6b5f;
     --wc-line: #b9b08f;
-    --wc-rule: #2f5d46;
     --wc-panel: #f4ecd6;
     --wc-pill: #ebe2c6;
+    /* A plain button's face, a shade lighter than the panel; the darkest ink, a primary button's
+       hover. */
+    --wc-button: #fffaf0;
+    --wc-ink-strong: #0b120e;
+    /* A railroad badge's fine edge, for when it sits on a band of its own colour. */
+    --wc-badge-edge: #00000026;
+    /* The tracks' meters: an empty segment and a Decision's End segment (red once reached, in
+       the stamp red), a city's passed values, and the same on the Development panel's darker
+       cream; on a dark (chosen) tile, an empty segment and the muted text. */
+    --wc-track-empty: #e3d9bc;
+    --wc-track-end: #ecc6c0;
+    --wc-track-past-figure: #9a9a86;
+    --wc-track-empty-light: #f7f0de;
+    --wc-track-past-light: #f1e9d2;
+    --wc-track-on-dark: #ffffff2e;
+    --wc-muted-on-dark: #c9c3ad;
+    /* The Decisions while the player chooses: a gold tray of raised keys, each edged in deep gold,
+       white under the pointer. */
+    --wc-pick-tray: #efdba2;
+    --wc-pick-key: #fffdf6;
+    --wc-pick-key-hover: #ffffff;
+    --wc-pick-key-edge: #c4a457;
     /* A chat message under the pointer: a tint light enough that muted text keeps AA on it. */
     --wc-hover-tint: #f0e8d1;
     --wc-board-frame: #e9dfc2;
     --wc-disabled: #9aa3ab;
     --wc-disabled-fill: #f2f4f5;
-    --wc-hex-figure: #7c858d;
     --wc-gold: #c09a3e;
     --wc-gold-fill: #f3e6bf;
     --wc-stamp: #8f2626;
@@ -92,15 +113,16 @@
     --wc-hex-edge: #efe5c8;
     --wc-timber: #d3dcae;
     --wc-mine: #ebd1a5;
-    /* Cities: a thin rim round a cream centre; Chicago blue-grey. Its rim is greyed to stay ΔE 30
-       from the teal seat. */
-    --wc-city: #dad2b9;
-    --wc-city-rim: #a49a75;
-    --wc-chicago: #b6ccc0;
-    --wc-chicago-rim: #8c9999;
-    /* Industrial cities: tan with a diagonal hatch, drawn solid and kept clear of the brown seat. */
-    --wc-industrial: #d7bc8b;
-    --wc-industrial-hatch: #c0a57a;
+    /* Cities: cream with a simple dark outline; Chicago, the goal, deep navy in a gold frame. */
+    --wc-city-outline: #4a5550;
+    /* The playing area's edge, ruled round its outer hexes. */
+    --wc-map-outline: #4a5550;
+    --wc-chicago: #22344f;
+    --wc-chicago-frame: #c9a227;
+    /* Industrial cities: solid slate, their name and pips in white: inverted, so they stand apart
+       from every other hex. */
+    --wc-industrial: #6d7580;
+    --wc-on-industrial: #ffffff;
     /* Start cities: a rim in the railroad's colour round a tint of it, edged darker. */
     --wc-start-pa: #de978b;
     --wc-start-bo: #98a7c0;
@@ -110,11 +132,14 @@
     --wc-start-edge-bo: #163776;
     --wc-start-edge-nyc: #205823;
     --wc-start-edge-co: #b2940d;
+    /* Fort Wayne, the Wabash's home: a black rim round a pale grey centre, edged black. */
+    --wc-start-wabash: #e3e1da;
+    --wc-start-edge-wabash: #1d1d1d;
     /* The ground round the map: the land in terrain colours, Canada in parchment; a flat sea with
        three water lines off the shore and a dark coast line; rivers; the mountains hachured; water
        and river names in a blue-grey ink, land names in an olive-grey. The river, the hachure, the
        water line and the land names' ink are set where they keep ΔE 30 from the teal and brown
-       seats. The map key is edged in the frame's green. */
+       seats. */
     --wc-terrain-tallgrass: #dfdfa6;
     --wc-terrain-prairie-edge: #d5dba8;
     --wc-terrain-deciduous: #cbd8aa;
@@ -130,13 +155,20 @@
     --wc-hachure: #7c8556;
     --wc-water-name: #46636c;
     --wc-land-name: #5f5f4d;
-    --wc-frame: #6f7f6a;
-    /* Marks: a gold coin per dollar, white value cubes edged dark, timber's payment. */
-    --wc-coin: #e2b33c;
+    /* The map key's edge: a soft grey-green, quieter than the map's outline. */
+    --wc-key-edge: #959e90;
+    /* Marks: a small dark pip per dollar of cost (light on an industrial city), white value cubes
+       edged dark, timber's payment. */
+    --wc-pip: #4a5550;
+    --wc-pip-on-industrial: #e9ecef;
     --wc-value-edge: #3e4a3f;
-    --wc-timber-pay: #a68308;
+    /* Timber's payment: a deep olive gold, 5.3:1 on the timber green and ΔE 30 from every seat. */
+    --wc-timber-pay: #4d5a12;
     /* The dim layer over every land hex that is not a pick: translucent, so one fill carries it. */
-    --wc-dim: #2a272240;
+    --wc-dim: #2a272266;
+    /* A pick's ring: white, edged with a fine dark rule. */
+    --wc-pick-ring: #ffffff;
+    --wc-pick-edge: #2b2a24;
     /* The drawn shadow under the share certificate in an auction. */
     --wc-shadow: #00000059;
 }

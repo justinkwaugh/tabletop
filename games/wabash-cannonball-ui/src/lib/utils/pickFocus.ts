@@ -5,10 +5,10 @@ export type BoardRect = { x: number; y: number; width: number; height: number }
 export type ViewSize = { width: number; height: number }
 type BoardPoint = { x: number; y: number }
 
-// How the map's wrapper shows the board: the strip kept clear at the top for the zoom controls,
-// its largest zoom, the largest scale it rests at with the whole map fitted, and the fit below
+// How the map's wrapper shows the board: no strip kept clear at the top (the zoom
+// controls sit at the lower left, over the ground), its largest zoom, the largest scale it rests at with the whole map fitted, and the fit below
 // which it rests at a cover fit instead (a phone).
-export const BOARD_VIEW = { insetTop: 44, maxScale: 3, maxFitScale: 1.5, coverBelowScale: 0.6 }
+export const BOARD_VIEW = { insetTop: 0, maxScale: 3, maxFitScale: 1.5, coverBelowScale: 0.6 }
 
 // A flat-top hex's width, corner to corner, and its height, flat to flat, in map units.
 export const HEX_WIDTH = 2 * HEX_RADIUS

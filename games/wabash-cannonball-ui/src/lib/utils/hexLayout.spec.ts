@@ -10,22 +10,20 @@ import {
 import { HEX_RADIUS } from './boardGeometry.js'
 import {
     START_LABELS,
-    WABASH_TAG,
     coinBand,
     cubeBand,
     hexLayout,
     nameBand,
-    pickTagBand,
     squeezed,
     valueRowBand,
     type Band
 } from './hexLayout.js'
 import { ValueMark, type ValueItem } from './mapLabels.js'
 
-// Every hex that holds railroad cubes, by layout: plain hexes (a farm, a timber, a mine), an
-// unnamed city, and the named ones (an industrial city, Chicago, Fort Wayne).
-const PLAIN: HexId[] = ['c00r03', 'c09r02', 'c10r06', 'cleveland']
-const NAMED: HexId[] = [PITTSBURGH, CHICAGO, FORT_WAYNE]
+// Every hex that holds railroad cubes, by layout: plain hexes (a farm, a timber, a mine), the
+// unnamed cities (Fort Wayne among them), and the named ones (an industrial city, Chicago).
+const PLAIN: HexId[] = ['c00r03', 'c09r02', 'c10r06', 'cleveland', FORT_WAYNE]
+const NAMED: HexId[] = [PITTSBURGH, CHICAGO]
 const HEXES = [...PLAIN, ...NAMED].map(mapHex)
 const MOST_RAILROADS = 5
 const MOST_COINS = 4
@@ -69,16 +67,15 @@ function cubeBands(hex: MapHex, count: number): Band[] {
     return hexLayout(hex, count).cubes.map(cubeBand)
 }
 
-// Every kind of hex that holds railroad cubes, by layout: plain (a farm, a plain city), named (an
-// industrial city, Fort Wayne with and without its Wabash tag) and Chicago. Timbers and mines
-// hold one railroad and lay out as farms; start cities hold none.
-const KINDS: { label: string; hex: MapHex; wabashTag: boolean }[] = [
-    { label: 'farm', hex: mapHex('c00r03'), wabashTag: false },
-    { label: 'plain city', hex: mapHex('cleveland'), wabashTag: false },
-    { label: 'industrial city', hex: mapHex(PITTSBURGH), wabashTag: false },
-    { label: 'Fort Wayne', hex: mapHex(FORT_WAYNE), wabashTag: false },
-    { label: 'Fort Wayne tagged', hex: mapHex(FORT_WAYNE), wabashTag: true },
-    { label: 'Chicago', hex: mapHex(CHICAGO), wabashTag: false }
+// Every kind of hex that holds railroad cubes, by layout: plain (a farm, a plain city, Fort Wayne),
+// named (an industrial city) and Chicago. Timbers and mines hold one railroad and lay out as
+// farms; start cities hold none.
+const KINDS: { label: string; hex: MapHex }[] = [
+    { label: 'farm', hex: mapHex('c00r03') },
+    { label: 'plain city', hex: mapHex('cleveland') },
+    { label: 'Fort Wayne', hex: mapHex(FORT_WAYNE) },
+    { label: 'industrial city', hex: mapHex(PITTSBURGH) },
+    { label: 'Chicago', hex: mapHex(CHICAGO) }
 ]
 
 // The cube sizes before cubes grew where they fit: three in a row at 10.5, four at 9.5, five
@@ -97,14 +94,10 @@ function grown(band: Band, by: number): Band {
 }
 
 // Everything printed on a hex that a railroad cube must stay clear of.
-function printedBands(hex: MapHex, count: number, wabashTag: boolean): Band[] {
-    const layout = hexLayout(hex, count, wabashTag)
-    const bands = [
-        coinBand(MOST_COINS),
-        ...ROWS.map((row) => valueRowBand(row, layout.valueY, layout.valueX))
-    ]
+function printedBands(hex: MapHex, count: number): Band[] {
+    const layout = hexLayout(hex, count)
+    const bands = [coinBand(MOST_COINS), ...ROWS.map((row) => valueRowBand(row, layout.valueY))]
     if (layout.name) bands.push(nameBand(hex.name ?? '', layout.name))
-    if (wabashTag) bands.push(WABASH_TAG)
     return bands
 }
 
@@ -132,9 +125,9 @@ describe('railroad cubes', () => {
     })
 
     it('never sets a cube smaller than before, nor more than 30% bigger, in any kind of hex, one to five', () => {
-        for (const { label, hex, wabashTag } of KINDS) {
+        for (const { label, hex } of KINDS) {
             for (const count of counts()) {
-                for (const cube of hexLayout(hex, count, wabashTag).cubes) {
+                for (const cube of hexLayout(hex, count).cubes) {
                     expect(cube.size, `${label} ${count}`).toBeGreaterThanOrEqual(
                         EARLIER_SIZE[count]
                     )
@@ -147,10 +140,10 @@ describe('railroad cubes', () => {
     })
 
     it('grows a cube only where, in every kind of hex, it clears the hex edge, the coins, the value row, a name and every other cube by a unit', () => {
-        for (const { label, hex, wabashTag } of KINDS) {
+        for (const { label, hex } of KINDS) {
             for (const count of counts()) {
-                const cubes = hexLayout(hex, count, wabashTag).cubes
-                const printed = printedBands(hex, count, wabashTag)
+                const cubes = hexLayout(hex, count).cubes
+                const printed = printedBands(hex, count)
                 for (const [index, cube] of cubes.entries()) {
                     const where = `${label} ${count} cube ${index + 1}`
                     const room = grown(cubeBand(cube), cube.size > EARLIER_SIZE[count] ? MARGIN : 0)
@@ -171,14 +164,14 @@ describe('railroad cubes', () => {
             const size = hexLayout(mapHex('cleveland'), count).cubes[0].size
             if (size >= EARLIER_SIZE[count] * MOST_GROWTH - 1e-9) continue
             const bigger = size + 0.1
-            const crosses = KINDS.some(({ hex, wabashTag }) => {
+            const crosses = KINDS.some(({ hex }) => {
                 const middle = (cubes: Band[]) => {
                     const top = Math.min(...cubes.map((cube) => cube.y))
                     const bottom = Math.max(...cubes.map((cube) => cube.y + cube.height))
                     return (top + bottom) / 2
                 }
                 // The same rows round the same middle, each cube 0.1 bigger.
-                const cubes = hexLayout(hex, count, wabashTag).cubes.map(cubeBand)
+                const cubes = hexLayout(hex, count).cubes.map(cubeBand)
                 const centre = middle(cubes)
                 const scale = (bigger + 1.6) / (size + 1.6)
                 const larger = cubes.map((cube) => ({
@@ -187,7 +180,7 @@ describe('railroad cubes', () => {
                     width: bigger,
                     height: bigger
                 }))
-                const printed = printedBands(hex, count, wabashTag)
+                const printed = printedBands(hex, count)
                 return larger.some(
                     (cube, index) =>
                         !inside(grown(cube, MARGIN)) ||
@@ -251,13 +244,13 @@ describe('railroad cubes', () => {
         }
     })
 
-    it('fits five railroads in Fort Wayne, the tightest hex: named, coins, value row and two rows', () => {
-        const hex = mapHex(FORT_WAYNE)
+    it('fits five railroads in Pittsburgh, the tightest hex: named, four coins, value row and two rows', () => {
+        const hex = mapHex(PITTSBURGH)
         const layout = hexLayout(hex, 5)
         const name = layout.name
-        if (!name) throw new Error('Fort Wayne has no name')
+        if (!name) throw new Error('Pittsburgh has no name')
         const bands = [
-            coinBand(1),
+            coinBand(MOST_COINS),
             nameBand(hex.name ?? '', name),
             valueRowBand(ROWS[0], layout.valueY),
             ...cubeBands(hex, 5)
@@ -308,13 +301,34 @@ describe('coins, names and values', () => {
         }
     })
 
-    it('prints a plain city’s name in its cube slot until its first railroad cube, and no other hex’s', () => {
-        expect(hexLayout(mapHex('cleveland'), 0).slotName).toBeDefined()
-        for (const count of counts()) {
-            expect(hexLayout(mapHex('cleveland'), count).slotName, `${count}`).toBeUndefined()
+    it('prints a plain city’s name in its cube slot until its first railroad cube, Fort Wayne’s too, and no other hex’s', () => {
+        for (const hexId of ['cleveland', FORT_WAYNE]) {
+            expect(hexLayout(mapHex(hexId), 0).slotName, hexId).toBeDefined()
+            for (const count of counts()) {
+                expect(
+                    hexLayout(mapHex(hexId), count).slotName,
+                    `${hexId} ${count}`
+                ).toBeUndefined()
+            }
         }
-        for (const hexId of [...PLAIN.filter((id) => id !== 'cleveland'), ...NAMED, 'new-york']) {
+        const cities = new Set<HexId>(['cleveland', FORT_WAYNE])
+        for (const hexId of [...PLAIN.filter((id) => !cities.has(id)), ...NAMED, 'new-york']) {
             expect(hexLayout(mapHex(hexId), 0).slotName, hexId).toBeUndefined()
+        }
+    })
+
+    it('keeps Fort Wayne’s slot name inside the Wabash’s rim with a unit to spare, smaller than a plain city’s', () => {
+        const hex = mapHex(FORT_WAYNE)
+        const layout = hexLayout(hex, 0)
+        const line = layout.slotName
+        if (!line) throw new Error('Fort Wayne has no slot name')
+        expect(line.size).toBeLessThan(9)
+        const band = nameBand(hex.name ?? '', line)
+        // The rim is 3.6 deep; a unit more keeps the name off it.
+        expect(inside(band, HEX_RADIUS - 3.6 - 1)).toBe(true)
+        expect(overlaps(band, coinBand(1))).toBe(false)
+        for (const row of ROWS) {
+            expect(overlaps(band, valueRowBand(row, layout.valueY))).toBe(false)
         }
     })
 
@@ -393,60 +407,5 @@ describe('coins, names and values', () => {
                 nameBand('Philadelphia', START_LABELS.name)
             )
         ).toBe(false)
-    })
-})
-
-describe('tags', () => {
-    it('fits Fort Wayne’s Wabash tag inside its hex, clear of its coin, name, value row and cubes', () => {
-        const hex = mapHex(FORT_WAYNE)
-        expect(inside(WABASH_TAG)).toBe(true)
-        expect(overlaps(WABASH_TAG, coinBand(1))).toBe(false)
-        for (const count of [0, ...counts()]) {
-            const layout = hexLayout(hex, count, true)
-            if (!layout.name) throw new Error('Fort Wayne has no name')
-            const rows = ROWS.map((row) => valueRowBand(row, layout.valueY, layout.valueX))
-            for (const row of rows) expect(inside(row), `${count}`).toBe(true)
-            const covered = [
-                nameBand(hex.name ?? '', layout.name),
-                ...rows,
-                ...layout.cubes.map(cubeBand)
-            ]
-            for (const other of covered) {
-                expect(overlaps(WABASH_TAG, other), `${count}`).toBe(false)
-            }
-        }
-    })
-
-    it('moves Fort Wayne’s value row left only while it carries the Wabash tag, which no other hex carries', () => {
-        const hex = mapHex(FORT_WAYNE)
-        expect(hexLayout(hex, 1).valueX).toBe(0)
-        expect(hexLayout(hex, 1, true).valueX).toBeLessThan(0)
-        expect(() => hexLayout(mapHex(PITTSBURGH), 1, true)).toThrow()
-    })
-
-    it('sets a pick’s tag over the coins, inside the hex, clear of every name, value, cube and Fort Wayne’s Wabash tag', () => {
-        // A build cost or a timber's payment ("$1", as at Fort Wayne), and an income.
-        for (const tag of ['$1', '+$2']) {
-            const band = pickTagBand(tag)
-            expect(inside(band), tag).toBe(true)
-            expect(overlaps(band, coinBand(1)), tag).toBe(true)
-            for (const hex of HEXES) {
-                for (const wabashTag of hex.id === FORT_WAYNE ? [false, true] : [false]) {
-                    for (const count of [0, ...counts()]) {
-                        const layout = hexLayout(hex, count, wabashTag)
-                        const covered = [
-                            ...ROWS.map((row) => valueRowBand(row, layout.valueY, layout.valueX)),
-                            ...layout.cubes.map(cubeBand)
-                        ]
-                        if (layout.name) covered.push(nameBand(hex.name ?? '', layout.name))
-                        if (wabashTag) covered.push(WABASH_TAG)
-                        for (const other of covered) {
-                            const where = `${tag} ${hex.id} ${count}${wabashTag ? ' tagged' : ''}`
-                            expect(overlaps(band, other), where).toBe(false)
-                        }
-                    }
-                }
-            }
-        }
     })
 })

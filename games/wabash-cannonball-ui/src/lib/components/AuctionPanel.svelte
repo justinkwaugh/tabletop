@@ -21,34 +21,40 @@
 
     const style = $derived(RAILROAD_STYLE[auction.railroadId])
 
-    // The auction's kind, then on a desktop frame "one share" and who opened it; a phone's band
-    // keeps the kind alone, so the band and the high bid share one line.
+    // The auction's kind and who offered the share. The Actions already mark a Capitalization, so
+    // its band names only who offered the share; a phone's band keeps at most the kind.
     const terms = $derived.by(() => {
         const kind = KIND_LABELS[auction.kind]
-        if (!wideTable.current) return kind
-        const opener = auction.openerId
-            ? ` · opened by ${gameSession.getPlayerName(auction.openerId)}`
-            : ''
-        return `${kind} · one share${opener}`
+        // A phone's band is one line: the kind only when nothing is up next.
+        if (!wideTable.current) {
+            return auction.kind === ShareAuctionKind.Capitalization || auction.upNext.length > 0
+                ? ''
+                : kind
+        }
+        const terms = auction.kind === ShareAuctionKind.Capitalization ? [] : [kind]
+        if (auction.openerId) {
+            terms.push(`offered by ${gameSession.getPlayerName(auction.openerId)}`)
+        }
+        return terms.join(' · ')
     })
     const range = $derived(gameSession.bidRange)
 
     type Seat = AuctionView['seats'][number]
 
-    // The bid state a chip shows: a short "pass" once passed, so six chips keep one row.
-    function bidText(seat: Seat): string {
-        if (seat.passed) return 'pass'
-        if (seat.bid !== undefined) return `$${seat.bid}`
-        return seat.playerId === auction.currentBidderId ? '?' : '—'
-    }
-
-    // A chip shows only the seat's circle and its bid state, so its name says whose it is and
-    // where they stand: "Rhys, to bid", "Dana, passed", "Tovah, $7" or "Ann, no bid".
+    // A chip's accessible name says whose it is and where they stand, which the chip shows by
+    // colour: "Rhys, to bid, no bid", "Dana, passed", "Tovah, high bid $7" or "Ann, $5".
     function chipName(seat: Seat): string {
         const name = gameSession.getPlayerName(seat.playerId)
         if (seat.passed) return `${name}, passed`
-        if (seat.playerId === auction.currentBidderId) return `${name}, to bid`
-        return `${name}, ${seat.bid === undefined ? 'no bid' : `$${seat.bid}`}`
+        const bid =
+            seat.bid === undefined
+                ? 'no bid'
+                : auction.high?.playerId === seat.playerId
+                  ? `high bid $${seat.bid}`
+                  : `$${seat.bid}`
+        return seat.playerId === auction.currentBidderId
+            ? `${name}, to bid, ${bid}`
+            : `${name}, ${bid}`
     }
 </script>
 
@@ -59,7 +65,9 @@
     </div>
     <div class="band" style:background={style.fill} style:color={style.text}>
         <b class="railroad">{style.short}</b>
-        <span class="kicker">{terms}</span>
+        {#if terms}
+            <span class="kicker terms" title={terms}>{terms}</span>
+        {/if}
         {#if auction.upNext.length > 0}
             <span class="up-next">
                 <span class="kicker">Up next</span>
@@ -68,33 +76,36 @@
                 {/each}
             </span>
         {/if}
-        {#if auction.high}
-            {@const high = auction.high}
-            {#if wideTable.current}
-                <span class="high">
-                    high <b>${high.amount}</b>
-                    {gameSession.getPlayerName(high.playerId)}
-                </span>
-            {:else}
-                <!-- A phone shows the high bidder's seat circle where a frame shows the name, so a
-                     long name never wraps the band; the name stays in the accessible name. -->
-                <span
-                    class="high"
-                    role="img"
-                    aria-label={`High bid $${high.amount}, ${gameSession.getPlayerName(high.playerId)}`}
-                >
-                    high <b>${high.amount}</b>
-                    <span
-                        class="token"
-                        style:background={gameSession.colors.getPlayerBgColorValue(high.playerId)}
-                        style:color={gameSession.colors.getPlayerTextColorValue(high.playerId)}
-                        >{gameSession.playerInitial(high.playerId)}</span
-                    >
-                </span>
-            {/if}
-        {/if}
     </div>
-    <div class="row">
+    <!-- The bidders, a compact named chip each, and the bid controls beside them
+             (under them on a phone). -->
+    <div class="desk">
+        <div class="bidders">
+            {#each auction.seats as seat (seat.playerId)}
+                {@const toAct = seat.playerId === auction.currentBidderId}
+                {@const high = auction.high?.playerId === seat.playerId}
+                <div
+                    class="bidder"
+                    class:to-act={toAct}
+                    class:passed={seat.passed}
+                    class:leading={high}
+                    style:--lead-fill={style.fill}
+                    style:--lead-text={style.text}
+                    role="img"
+                    aria-label={chipName(seat)}
+                    title={chipName(seat)}
+                >
+                    <span
+                        class="dot"
+                        style:background={gameSession.colors.getPlayerBgColorValue(seat.playerId)}
+                    ></span>
+                    <span class="who-name">{gameSession.getPlayerName(seat.playerId)}</span>
+                    {#if seat.bid !== undefined && !seat.passed}
+                        <span class="amount">${seat.bid}</span>
+                    {/if}
+                </div>
+            {/each}
+        </div>
         {#if gameSession.bidding && range}
             <div class="controls">
                 {#if affordable(range)}
@@ -112,29 +123,6 @@
                 >
             </div>
         {/if}
-        <div class="tokens">
-            {#each auction.seats as seat (seat.playerId)}
-                <div
-                    class="seat"
-                    class:to-act={seat.playerId === auction.currentBidderId}
-                    class:passed={seat.passed}
-                    role="img"
-                    aria-label={chipName(seat)}
-                >
-                    <span
-                        class="token"
-                        style:background={seat.passed
-                            ? undefined
-                            : gameSession.colors.getPlayerBgColorValue(seat.playerId)}
-                        style:color={seat.passed
-                            ? undefined
-                            : gameSession.colors.getPlayerTextColorValue(seat.playerId)}
-                        >{gameSession.playerInitial(seat.playerId)}</span
-                    >
-                    <span class="bid">{bidText(seat)}</span>
-                </div>
-            {/each}
-        </div>
     </div>
 </div>
 
@@ -158,14 +146,15 @@
     /* The band in the railroad's colour: the railroad, the auction's kind and terms, the high bid. */
     .band {
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         gap: 2px 10px;
         align-items: baseline;
         padding: 6px 14px;
+        border-bottom-left-radius: var(--wc-radius);
     }
 
     .railroad {
-        font-family: var(--wc-font-display);
+        font-family: var(--wc-font-ui);
         font-size: 17px;
         font-weight: 700;
         letter-spacing: 0.04em;
@@ -178,88 +167,110 @@
         text-transform: uppercase;
     }
 
+    /* The terms give way first, to "…", so a long name never wraps the band. */
+    .terms {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
     .up-next {
         display: inline-flex;
+        flex: none;
         gap: 5px;
         align-items: baseline;
     }
 
-    .high {
-        margin-left: auto;
-        font-size: 12.5px;
-    }
-
-    .high b {
-        font-family: var(--wc-font-display);
-        font-size: 14px;
-    }
-
-    /* One row: the bid controls first, Pass last among them, then the seats' tokens. */
-    .row {
+    /* The desktop body: the bidders' grid, then the controls at its right. */
+    .desk {
         display: flex;
-        gap: 8px 12px;
+        flex-wrap: wrap;
+        gap: 8px 14px;
         align-items: center;
         padding: 8px 12px;
     }
 
-    .tokens {
-        display: flex;
-        flex: 1 1 auto;
-        flex-wrap: wrap;
+    /* The bidders: one chip each in an even grid, so any number of seats and any length of
+       name keep a tidy block. A name runs to "…" where its chip is too narrow; the chip's
+       accessible name and tooltip keep it whole. */
+    .bidders {
+        display: grid;
+        flex: 1 1 360px;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
         gap: 6px;
         min-width: 0;
     }
 
-    /* A seat: a round token in the seat's colour with the initial, then the bid state. */
-    .seat {
-        display: inline-flex;
-        flex: none;
-        gap: 6px;
+    /* A bidder: their seat's dot, their name and their bid, or how they stand. */
+    /* A bidder: their seat's dot, their name and their bid. Whose turn it is to bid shows in
+       the chip's gold edge, and a seat that passed is faded and struck through. */
+    .bidder {
+        display: flex;
+        gap: 7px;
         align-items: center;
-        padding: 2px 10px 2px 2px;
-        border-radius: 999px;
-        background: var(--wc-pill);
-    }
-
-    .seat.to-act {
-        background: var(--wc-gold-fill);
-        box-shadow: inset 0 0 0 2px var(--wc-gold);
-    }
-
-    .seat.passed {
-        background: var(--wc-panel);
-        box-shadow: inset 0 0 0 1px var(--wc-line);
-        color: var(--wc-muted);
-    }
-
-    .token {
-        display: grid;
-        flex: none;
-        place-items: center;
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        font-family: var(--wc-font-display);
-        font-size: 12px;
-        font-weight: 700;
-    }
-
-    .passed .token {
-        background: var(--wc-muted);
-        color: var(--wc-panel);
-    }
-
-    .bid {
-        font-family: var(--wc-font-display);
+        min-width: 0;
+        height: 32px;
+        padding: 0 10px;
+        border: 1px solid var(--wc-edge);
+        border-radius: var(--wc-radius);
+        background: var(--wc-button);
         font-size: 14px;
-        font-weight: 700;
+        font-weight: 500;
         white-space: nowrap;
     }
 
-    .passed .bid {
-        font-family: var(--wc-font-text);
-        font-size: 12px;
-        font-weight: 400;
+    .dot {
+        flex: none;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+    }
+
+    .who-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .amount {
+        flex: none;
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+    }
+
+    /* The high bidder's chip in the colour of the railroad on the block, like its band; the
+       seat's dot keeps a ring in the chip's text colour. */
+    .bidder.leading {
+        border-color: var(--lead-fill);
+        background: var(--lead-fill);
+        color: var(--lead-text);
+    }
+
+    .bidder.leading .dot {
+        box-shadow: 0 0 0 1.5px var(--lead-text);
+    }
+
+    /* The seat to bid: the gold of what is being decided. */
+    .bidder.to-act {
+        border: 2px solid var(--wc-gold);
+        background: var(--wc-gold-fill);
+    }
+
+    .bidder.passed {
+        border-color: transparent;
+        background: transparent;
+        color: var(--wc-muted);
+    }
+
+    .bidder.passed .who-name {
+        text-decoration: line-through;
+    }
+
+    .bidder.passed .dot {
+        opacity: 0.45;
     }
 
     .controls {
@@ -270,13 +281,18 @@
     }
 
     .pass {
-        min-height: 38px;
-        padding: 0 16px;
-        border: 1.5px solid var(--wc-rule);
-        border-radius: 2px;
-        background: var(--wc-panel);
+        min-height: 40px;
+        padding: 0 18px;
+        border: 1px solid var(--wc-edge);
+        border-radius: var(--wc-radius);
+        background: var(--wc-button);
         color: var(--wc-ink);
-        font-weight: 700;
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    .pass:enabled:hover {
+        border-color: var(--wc-ink);
     }
 
     /* While a save is in flight. */
@@ -287,8 +303,7 @@
     }
 
     /* Phones: the band across the top; the certificate, drawn at 60 × 40, at the left of the
-       tokens, which run in rows as they fit; then the controls on one row under both. The
-       smaller certificate and the tighter padding give the map their room. */
+       chips, which run in rows as they fit; then the controls on one row under both. */
     @media (max-width: 639px) {
         .auction {
             display: grid;
@@ -298,23 +313,15 @@
 
         .band {
             grid-column: 1 / -1;
-            padding: 6px 10px;
-        }
-
-        /* The high bid, then the bidder's seat circle as the chips draw it, centred on the band's
-           line. At 22 px the circle is as tall as the Up next badges and shorter than the
-           railroad's line, so a bid never makes the band taller. */
-        .high {
-            display: inline-flex;
-            gap: 5px;
+            flex-wrap: nowrap;
             align-items: center;
-            align-self: center;
+            min-height: 36px;
+            padding: 4px 10px;
+            border-bottom-left-radius: 0;
         }
 
-        .high .token {
-            width: 22px;
-            height: 22px;
-            font-size: 11px;
+        .railroad {
+            font-size: 15px;
         }
 
         .certificate-holder {
@@ -328,32 +335,37 @@
             transform: rotate(-2deg);
         }
 
-        .row {
+        .desk {
             display: contents;
         }
 
-        .tokens {
+        .bidders {
             grid-row: 2;
             grid-column: 3;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 4px;
             align-content: center;
-            padding: 6px 8px 0;
+            padding: 6px 6px 0;
         }
 
-        .seat {
-            gap: 4px;
-            padding-right: 8px;
+        .bidder {
+            gap: 5px;
+            height: 28px;
+            padding: 0 8px;
+            font-size: 13px;
         }
 
         .controls {
             grid-row: 3;
             grid-column: 1 / -1;
+            justify-content: center;
             gap: 5px;
-            padding: 6px 8px 8px;
+            padding: 6px 6px 6px;
         }
 
         .pass {
-            padding: 0 10px;
+            min-height: 36px;
+            padding: 0 12px;
         }
     }
 </style>

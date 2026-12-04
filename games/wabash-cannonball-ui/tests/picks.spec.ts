@@ -5,6 +5,7 @@ import {
     expectMapAtRest,
     expectMapStill,
     failOnPageErrors,
+    header,
     hexWidth,
     map,
     openChicagoTurn,
@@ -61,8 +62,9 @@ async function dimLayer(page: Page) {
     })
 }
 
-// Every land hex but the picks is under the dim layer, the sea never, with no ring outline left.
-async function expectPicksLikeRideTheRails(page: Page) {
+// Every land hex but the picks is under the dim layer, the sea never; each pick is its whole hex
+// inside a white ring edged with a fine dark rule, with no tag, dash or gold fill on the map.
+async function expectPicksRingedUnderTheDim(page: Page) {
     const picks = await session(page, (s) => s.picks)
     expect(picks.length).toBeGreaterThan(0)
     const all = await map(page)
@@ -76,28 +78,44 @@ async function expectPicksLikeRideTheRails(page: Page) {
         effects: [],
         fill: 'var(--wc-dim)'
     })
-    // One button per pick, the whole hex with its tag; no dashes, outline or gold fill.
+    // One button per pick, named by the hex and what it costs or gives.
     const buttons = map(page).locator('g.pick[role="button"]')
     expect(
         await buttons.evaluateAll((all) => all.map((pick) => pick.getAttribute('data-hex')))
     ).toEqual(picks)
+    const [white, rule] = await table(page).evaluate((root) =>
+        ['--wc-pick-ring', '--wc-pick-edge'].map((name) => {
+            const probe = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+            probe.style.stroke = `var(${name})`
+            root.append(probe)
+            const colour = getComputedStyle(probe).stroke
+            probe.remove()
+            return colour
+        })
+    )
+    expect(white).toBe('rgb(255, 255, 255)')
     for (const pick of await buttons.all()) {
         await expect(pick).toHaveAttribute('aria-label', /\$\d+$/)
-        await expect(pick.locator('rect + text')).toHaveText(/^\+?\$\d+$/)
+        // No tag: nothing drawn in the pick but its hit area and its ring.
+        await expect(pick.locator('text, rect')).toHaveCount(0)
+        await expect(pick).toHaveText('')
+        const strokes = await pick.locator('polygon').evaluateAll((shapes) =>
+            shapes.map((shape) => {
+                const style = getComputedStyle(shape)
+                const role = ['hit', 'ring-edge', 'ring'].find((name) =>
+                    shape.classList.contains(name)
+                )
+                return `${role} ${style.stroke} ${style.strokeDasharray} ${style.fill}`
+            })
+        )
+        expect(strokes).toEqual([
+            'hit none none none',
+            `ring-edge ${rule} none none`,
+            `ring ${white} none none`
+        ])
     }
-    expect(
-        await map(page)
-            .locator('.target-layer polygon, .target-layer [stroke-dasharray]')
-            .evaluateAll((shapes) =>
-                shapes.flatMap((shape) => {
-                    const style = getComputedStyle(shape)
-                    return style.stroke === 'none' && style.strokeDasharray === 'none'
-                        ? []
-                        : [`${shape.tagName} ${style.stroke} ${style.strokeDasharray}`]
-                })
-            )
-    ).toEqual([])
     await expect(map(page).locator('[fill="var(--wc-gold-fill)"]')).toHaveCount(0)
+    await expect(map(page).locator('.target-layer [stroke-dasharray]')).toHaveCount(0)
 }
 
 async function expansionPicks(page: Page) {
@@ -106,20 +124,20 @@ async function expansionPicks(page: Page) {
     await expect.poll(() => session(page, (s) => s.picks.length)).toBeGreaterThan(0)
 }
 
-test('placing track dims every land hex but the picks, the sea never, with no ring left', async ({
+test('placing track dims every land hex but the picks, the sea never, and rings each pick in white with no tag', async ({
     page
 }) => {
     await openChicagoTurn(page)
     await expansionPicks(page)
-    await expectPicksLikeRideTheRails(page)
+    await expectPicksRingedUnderTheDim(page)
 })
 
-test('developing dims every land hex but the picks, the sea never, with no ring left', async ({
+test('developing dims every land hex but the picks, the sea never, and rings each pick in white with no tag', async ({
     page
 }) => {
     await openChicagoTurn(page)
     await chooseDecision(page, 'Development')
-    await expectPicksLikeRideTheRails(page)
+    await expectPicksRingedUnderTheDim(page)
 })
 
 test('the first track picks zoom the map to them, at most 64 px a hex; a placement keeps them in view; End expansion returns the view', async ({
@@ -131,10 +149,12 @@ test('the first track picks zoom the map to them, at most 64 px a hex; a placeme
     await expansionPicks(page)
     const picks = await session(page, (s) => s.picks)
     await expect.poll(() => picksInFrame(page)).toEqual(picks)
+    // The rest in the frame left under the action box, which now shows the build band.
     const zoomed = await hexWidth(page)
+    const banded = await restingHexWidth(page)
     expect(zoomed).toBeLessThanOrEqual(64.5)
     // Zoomed only where hexes grow 1.1 times; never below the resting fit.
-    expect(zoomed >= rest * 1.1 - 0.5 || Math.abs(zoomed - rest) < 0.5).toBe(true)
+    expect(zoomed >= banded * 1.1 - 0.5 || Math.abs(zoomed - banded) < 0.5).toBe(true)
     expect(zoomed).toBeGreaterThan(rest)
 
     await press(page, map(page).locator('g.pick').first())
@@ -143,7 +163,7 @@ test('the first track picks zoom the map to them, at most 64 px a hex; a placeme
         await expect.poll(() => picksInFrame(page)).toEqual(next)
         await press(page, actionArea(page).getByRole('button', { name: 'End expansion' }))
     }
-    await expect(actionArea(page)).toContainText('Pick an Action')
+    await expect(header(page)).toContainText('Pick an Action')
     await expect.poll(() => hexWidth(page)).toBeCloseTo(rest, 0)
     const frame = await table(page).locator('.board-frame').boundingBox()
     const board = await map(page).boundingBox()
@@ -157,11 +177,12 @@ test('development picks spread over the map leave every one in view, at the rest
     page
 }) => {
     await openChicagoTurn(page)
-    await expectMapStill(page)
-    const rest = await hexWidth(page)
     await chooseDecision(page, 'Development')
     const picks = await session(page, (s) => s.picks)
     await expect.poll(() => picksInFrame(page)).toEqual(picks)
+    await expectMapStill(page)
+    // At rest in the frame left under the action box, which now shows the prompt.
+    const rest = await restingHexWidth(page)
     expect(await hexWidth(page)).toBeGreaterThanOrEqual(rest - 0.5)
     expect(await hexWidth(page)).toBeLessThanOrEqual(64.5)
 })
@@ -177,6 +198,6 @@ test('a table opened mid-expansion zooms to the picks, and End expansion returns
     expect(await hexWidth(page)).toBeGreaterThan((await restingHexWidth(page)) + 0.5)
     expect(await hexWidth(page)).toBeLessThanOrEqual(64.5)
     await press(page, actionArea(page).getByRole('button', { name: 'End expansion' }))
-    await expect(actionArea(page)).not.toContainText('End expansion')
+    await expect(table(page).getByRole('button', { name: 'End expansion' })).toHaveCount(0)
     await expectMapAtRest(page)
 })

@@ -1,5 +1,9 @@
-import type { AuctionParticipant } from '@tabletop/common'
-import { GameSession, undoableStagedSelection } from '@tabletop/frontend-components'
+import type { AuctionParticipant, GameAction } from '@tabletop/common'
+import {
+    GameSession,
+    undoableStagedSelection,
+    type PresentedTransition
+} from '@tabletop/frontend-components'
 import {
     BuildTrack,
     Capitalize,
@@ -18,6 +22,7 @@ import {
     ShareAuctionKind,
     availableDecisions,
     buildChoices,
+    canExpand,
     buildCost,
     cubesLeft,
     holdsShare,
@@ -34,6 +39,8 @@ import {
 } from '@tabletop/wabash-cannonball'
 import type { BidRange } from '$lib/utils/bidding.js'
 import { PickStep } from '$lib/utils/pickFocus.js'
+import { isDividends } from '$lib/utils/dividendsView.js'
+import { turnDecision } from '$lib/utils/history.js'
 import { TurnStageOrder, stageDecision, type TurnSelection } from './selection.js'
 
 type SessionOptions = ConstructorParameters<
@@ -121,8 +128,14 @@ export class WabashGameSession extends GameSession<WabashGameState, HydratedWaba
 
     myPlayerId = $derived(this.myPlayer?.id)
 
-    // Whose step it is decides which panel shows, and it stays up while a save is in flight.
-    private myStep = $derived(this.isMyTurn && !this.isViewingHistory && !this.gameState.result)
+    // Whose step it is decides which panel shows, and it stays up while a save is in flight. A
+    // finished or called game has no step left, even in a hotseat game where every turn is yours.
+    private myStep = $derived(
+        this.isMyTurn &&
+            !this.isViewingHistory &&
+            !this.gameState.result &&
+            this.gameCall === undefined
+    )
 
     // The platform drops an action applied while a save is in flight, so no control is offered
     // and no choice is staged until it lands.
@@ -155,10 +168,92 @@ export class WabashGameSession extends GameSession<WabashGameState, HydratedWaba
     stagedDecision: Decision | undefined = $derived(
         this.choosingDecision ? this.turnSelection.decision?.value : undefined
     )
+    // The payout last continued from, by its action's id and place. An Undo back past it forgets
+    // it, so a payout undone and paid again shows again (a system action's id is drawn from the
+    // game's seed, so the payout paid again can carry the same id).
+    private dividendsSeen: { id: string; index: number } | undefined = $state()
+
+    // The latest payout, General Dividends or a Chicago Dividend, to show until the viewer
+    // continues: one paid since the viewer last acted, not yet continued from, outside History
+    // View. A table opened later shows it once too, so a payout is never missed.
+    pendingDividends: GameAction | undefined = $derived.by(() => {
+        if (this.isViewingHistory) return undefined
+        let latest: GameAction | undefined
+        for (const action of this.actions) {
+            if (!isDividends(action) || action.index === undefined) continue
+            if (latest?.index === undefined || action.index > latest.index) latest = action
+        }
+        const index = latest?.index
+        if (!latest || index === undefined || latest.id === this.dividendsSeen?.id) {
+            return undefined
+        }
+        const me = this.myPlayerId
+        const actedSince =
+            me !== undefined &&
+            this.actions.some((action) => action.playerId === me && (action.index ?? -1) > index)
+        return actedSince ? undefined : latest
+    })
+
+    continueFromDividends() {
+        const pending = this.pendingDividends
+        if (pending?.index !== undefined) {
+            this.dividendsSeen = { id: pending.id, index: pending.index }
+        }
+    }
+
+    // Choosing a Decision with none staged yet: the table asks for one.
+    pickingDecision = $derived(this.choosingDecision && this.stagedDecision === undefined)
+
+    // The Decision Action your own Undo takes back, and where it stood in the history, until a
+    // state other than an Undo's is presented: a hosted Undo presents twice (at once, then as the
+    // server returns it), and a local one after the Undo call returns. Every Undo replaces it.
+    private undoing: { decision: Decision; index: number } | undefined
+
+    override willUndo(action: GameAction): void {
+        const decision = turnDecision(action)
+        this.undoing =
+            decision !== undefined && action.index !== undefined
+                ? { decision, index: action.index }
+                : undefined
+    }
+
+    // Undoing a Decision's Action returns to that Decision's choices, staged again by hand: a
+    // second Undo pops it back to Pick an Action. Not when the view passes to another seat.
+    override beforeNewState({ kind }: PresentedTransition): void {
+        if (kind !== 'undo') {
+            this.undoing = undefined
+            return
+        }
+        const incoming = this.incomingGameState
+        const seen = this.dividendsSeen
+        if (incoming && seen && incoming.actionCount <= seen.index) this.dividendsSeen = undefined
+        const undoing = this.undoing
+        if (
+            incoming &&
+            undoing &&
+            undoing.index === incoming.actionCount &&
+            !this.isViewingAsNonActivePlayer
+        ) {
+            this.turnSelection = stageDecision({}, undoing.decision)
+        }
+    }
+
+    // The Decision in play for the whole table: the one staged, or the one whose Action is still
+    // running, an Expansion building track or a Capitalization's auction.
+    activeDecision: Decision | undefined = $derived(
+        this.stagedDecision ??
+            (this.gameState.expansion
+                ? Decision.Expansion
+                : this.gameState.shareAuction?.kind === ShareAuctionKind.Capitalization
+                  ? Decision.Capitalization
+                  : undefined)
+    )
 
     chooseDecision(decision: Decision) {
         const view = this.decisions.find((candidate) => candidate.decision === decision)
         if (this.canAct && this.choosingDecision && view?.available) {
+            // Choosing goes on from a payout still showing, so it never sits over the prompt.
+            this.continueFromDividends()
             this.turnSelection = stageDecision(this.turnSelection, decision)
         }
     }
@@ -214,8 +309,11 @@ export class WabashGameSession extends GameSession<WabashGameState, HydratedWaba
         if (this.stagedDecision !== Decision.Expansion || !playerId) {
             return []
         }
+        // A railroad the player holds that could lay a track now: one with no track left, or no
+        // hex it can reach and pay for, is not offered (Build nothing always is).
         return this.gameState.railroads
             .filter((railroad) => holdsShare(railroad, playerId))
+            .filter((railroad) => canExpand(this.gameState, railroad.id))
             .map((railroad) => ({
                 railroadId: railroad.id,
                 treasury: railroad.treasury,

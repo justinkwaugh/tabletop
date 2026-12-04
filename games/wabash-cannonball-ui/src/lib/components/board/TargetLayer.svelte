@@ -1,14 +1,14 @@
 <script lang="ts">
     import { mapHex, type HexId } from '@tabletop/wabash-cannonball'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { centredBaseline, hexCenter, hexPoints } from '$lib/utils/boardGeometry.js'
-    import { PICK_TAG, pickTagWidth } from '$lib/utils/hexLayout.js'
+    import { HEX_RADIUS, hexCenter, hexPoints } from '$lib/utils/boardGeometry.js'
     import { buildTag, developTag } from '$lib/utils/mapLabels.js'
 
-    // Whether a click may pick: the map says no to the click that ends a long press.
-    let { takesClick = () => true }: { takesClick?: () => boolean } = $props()
-
     const gameSession = getGameSession()
+
+    // A pick's ring, just inside its edge: a bright band with a fine dark rule outside it, crisp
+    // on a light hex and on the dimmed ones round it.
+    const PICK_RING = { edge: 1, width: 2.6 }
 
     type Pick = { hexId: HexId; tag: string; choose: () => void }
 
@@ -38,44 +38,42 @@
     }
 </script>
 
-<!-- The picks: each whole hex takes the tap and carries its cost tag. A pick has no outline of
-     its own; the dim layer beneath (the map layer's) covers every land hex that is not a pick. -->
+<!-- The picks: each whole hex takes the tap, inside a white ring edged with a fine dark rule; the
+     dim layer beneath (the map layer's) darkens every land hex that is not a pick. The
+     hex itself shows its cost and what developing it gives; the pick's accessible name says them
+     too. -->
 <g class="target-layer">
     {#each picks as pick (pick.hexId)}
         {@const center = hexCenter(mapHex(pick.hexId))}
-        {@const tagY = center.y + PICK_TAG.y}
-        {@const tagWidth = pickTagWidth(pick.tag)}
         <g
             class="pick"
             role="button"
             tabindex="0"
             aria-label={label(pick.hexId, pick.tag)}
             data-hex={pick.hexId}
-            onclick={() => {
-                if (takesClick()) pick.choose()
-            }}
+            onclick={() => pick.choose()}
             onkeydown={(event) => onKey(event, pick)}
         >
             <polygon class="hit" points={hexPoints(center)} fill="none" pointer-events="all"
             ></polygon>
-            <rect
-                x={center.x - tagWidth / 2}
-                y={tagY - PICK_TAG.height / 2}
-                width={tagWidth}
-                height={PICK_TAG.height}
-                rx="3"
-                fill="var(--wc-panel)"
-                stroke="var(--wc-ink)"
-                stroke-width="1.2"
-            ></rect>
-            <text
-                x={center.x}
-                y={centredBaseline(tagY, PICK_TAG.size)}
-                font-size={PICK_TAG.size}
-                font-weight="800"
-                text-anchor="middle"
-                fill="var(--wc-ink)">{pick.tag}</text
-            >
+            <polygon
+                class="ring-edge"
+                points={hexPoints(center, HEX_RADIUS - PICK_RING.edge / 2)}
+                fill="none"
+                stroke="var(--wc-pick-edge)"
+                stroke-width={PICK_RING.edge}
+                stroke-linejoin="round"
+                pointer-events="none"
+            ></polygon>
+            <polygon
+                class="ring"
+                points={hexPoints(center, HEX_RADIUS - PICK_RING.edge - PICK_RING.width / 2)}
+                fill="none"
+                stroke="var(--wc-pick-ring)"
+                stroke-width={PICK_RING.width}
+                stroke-linejoin="round"
+                pointer-events="none"
+            ></polygon>
         </g>
     {/each}
 </g>

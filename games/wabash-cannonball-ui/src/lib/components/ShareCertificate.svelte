@@ -255,16 +255,15 @@
     }
 
     text {
-        font-family: var(--wc-font-display);
+        font-family: var(--wc-font-ui);
     }
 
     .figure {
         font-weight: 700;
     }
 
-    /* The italic lines in Old Standard's own italic. */
+    /* The italic lines, slanted from Inter's upright face. */
     .italic {
-        font-family: var(--wc-font-text);
         font-style: italic;
     }
 </style>

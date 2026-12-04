@@ -183,6 +183,50 @@ describe('available Decisions', () => {
         expect(undoAction).toHaveBeenCalledOnce()
     })
 
+    it('asks for a Decision until one is staged, and switches the staged one with one press', async () => {
+        const session = await decisionSession()
+        const undoAction = vi
+            .spyOn(GameSession.prototype, 'undoCommittedAction')
+            .mockResolvedValue()
+        expect(session.pickingDecision).toBe(true)
+        session.chooseDecision(Decision.Expansion)
+        expect(session.pickingDecision).toBe(false)
+        session.chooseDecision(Decision.Development)
+        expect(session.stagedDecision).toBe(Decision.Development)
+        // The switch replaced the stage, so one Undo returns to asking.
+        await session.undo()
+        expect(session.stagedDecision).toBeUndefined()
+        expect(session.pickingDecision).toBe(true)
+        expect(undoAction).not.toHaveBeenCalled()
+    })
+
+    it('stages again the Decision whose Action Undo takes back, and the next Undo pops it', async () => {
+        // A local game, so the Undo runs here as on a hotseat table.
+        const { session, release } = await openSessionHoldingSaves(expandingTable())
+        release()
+        expect(session.undoableAction?.type).toBe(ActionType.Expand)
+        await session.undo()
+        await session.waitForVisibleTransitionSettled()
+        expect(session.choosingDecision).toBe(true)
+        expect(session.stagedDecision).toBe(Decision.Expansion)
+        await session.undo()
+        expect(session.stagedDecision).toBeUndefined()
+        expect(session.pickingDecision).toBe(true)
+    })
+
+    it('marks the Decision still running: Expansion while its track is laid, Capitalization through its auction', async () => {
+        expect((await openSessionOn(expandingTable())).activeDecision).toBe(Decision.Expansion)
+        const offering = await decisionSession()
+        offering.chooseDecision(Decision.Capitalization)
+        const [offer] = offering.shareOffers
+        assertExists(offer, 'A share is offered')
+        const auction = await openSessionOn(
+            act(openedTable(), { type: ActionType.Capitalize, railroadId: offer.railroadId })
+        )
+        expect(auction.gameState.shareAuction?.kind).toBe(ShareAuctionKind.Capitalization)
+        expect(auction.activeDecision).toBe(Decision.Capitalization)
+    })
+
     it('offers nothing to a player who is not acting', async () => {
         const table = startTable(4)
         const session = await openSessionOn(table)
@@ -319,6 +363,21 @@ describe('buildable hexes', () => {
         expect(sent(apply)).toHaveLength(2)
         expect(sent(apply)[0]).toMatchObject({ type: ActionType.Expand, railroadId: RailroadId.BO })
         expect(sent(apply)[1]).not.toHaveProperty('railroadId')
+    })
+
+    it('offers no railroad that could lay no track now: one with an empty treasury is left out, Build nothing stays', async () => {
+        const table = edited(openedTable(), (state) => {
+            addShare(state.railroad(RailroadId.BO), seatId('Dana'))
+            state.railroad(RailroadId.BO).treasury = 0
+        })
+        const session = await decisionSession(table)
+        session.chooseDecision(Decision.Expansion)
+        expect(session.expandChoices.map((choice) => choice.railroadId)).toEqual([RailroadId.PA])
+        const apply = spyOnApply()
+        await session.expand(RailroadId.BO)
+        await session.expand()
+        expect(sent(apply)).toHaveLength(1)
+        expect(sent(apply)[0]).not.toHaveProperty('railroadId')
     })
 
     it('offers each hex the building railroad may enter and pay for, with that track’s cost', async () => {

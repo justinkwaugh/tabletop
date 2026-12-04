@@ -49,7 +49,7 @@ function rawColours(source: string): string[] {
 
 const tokens = declaredTokens()
 
-// The palette's colours: every token but the three font stacks and the certificate frame.
+// The palette's colours: every token but the two font stacks and the corner radius.
 const colourTokens = [...tokens].filter(([, value]) => value.startsWith('#'))
 
 function token(name: string): string {
@@ -122,20 +122,13 @@ describe('palette', () => {
         expect(unknown).toEqual([])
     })
 
-    it('declares every token as a colour but the three font stacks and the certificate frame', () => {
+    it('declares every token as a colour but the two font stacks and the corner radius', () => {
         expect(
             [...tokens].filter(([, value]) => !value.startsWith('#')).map(([name]) => name)
-        ).toEqual(['wc-font-display', 'wc-font-text', 'wc-font-figures', 'wc-certificate'])
-        expect(token('wc-certificate').match(/var\(--wc-[a-z]+\)/g)).toEqual([
-            'var(--wc-panel)',
-            'var(--wc-rule)',
-            'var(--wc-panel)',
-            'var(--wc-rule)',
-            'var(--wc-gold)'
-        ])
+        ).toEqual(['wc-font-ui', 'wc-font-figures', 'wc-radius'])
     })
 
-    it('dresses the table as a stock certificate: bank-note green, cream panels, dark green ink, gold rules and an engraving ink per railroad', () => {
+    it('dresses the table in bank-note green with cream panels, dark green ink, gold and an engraving ink per railroad', () => {
         const names = [
             'wc-table',
             'wc-table-hatch',
@@ -146,7 +139,6 @@ describe('palette', () => {
             'wc-ink-soft',
             'wc-muted',
             'wc-line',
-            'wc-rule',
             'wc-gold',
             'wc-gold-fill',
             'wc-tan',
@@ -169,7 +161,6 @@ describe('palette', () => {
             '#2f3d33',
             '#5d6b5f',
             '#b9b08f',
-            '#2f5d46',
             '#c09a3e',
             '#f3e6bf',
             '#c09a3e',
@@ -201,26 +192,29 @@ describe('palette', () => {
         expect(closePairs(MinColourDifference, development, seatColours)).toEqual([])
     })
 
-    // The terrain (the kinds, the farm edge, the rims and the hatch) is 1.35 times as saturated as
-    // it was, at the same lightness; the hex edge, the marks and the ground round the map are not.
-    it('draws the map in its palette: kinds, rims, the industrial hatch, the key’s frame, coins and value cubes', () => {
+    it('draws the map in its palette: kinds, the cities and their outlines, Chicago, the pips, value cubes, the outline, the key and the picks', () => {
         const names = [
             'wc-cream',
             'wc-farm-edge',
             'wc-hex-edge',
             'wc-timber',
             'wc-mine',
-            'wc-city',
-            'wc-city-rim',
+            'wc-city-outline',
+            'wc-map-outline',
             'wc-chicago',
-            'wc-chicago-rim',
+            'wc-chicago-frame',
             'wc-industrial',
-            'wc-industrial-hatch',
-            'wc-frame',
-            'wc-coin',
+            'wc-start-wabash',
+            'wc-start-edge-wabash',
+            'wc-key-edge',
+            'wc-pip',
+            'wc-pip-on-industrial',
             'wc-value-edge',
             'wc-timber-pay',
-            'wc-development'
+            'wc-development',
+            'wc-dim',
+            'wc-pick-ring',
+            'wc-pick-edge'
         ]
         expect(names.map(token)).toEqual([
             '#f9eed1',
@@ -228,17 +222,22 @@ describe('palette', () => {
             '#efe5c8',
             '#d3dcae',
             '#ebd1a5',
-            '#dad2b9',
-            '#a49a75',
-            '#b6ccc0',
-            '#8c9999',
-            '#d7bc8b',
-            '#c0a57a',
-            '#6f7f6a',
-            '#e2b33c',
+            '#4a5550',
+            '#4a5550',
+            '#22344f',
+            '#c9a227',
+            '#6d7580',
+            '#e3e1da',
+            '#1d1d1d',
+            '#959e90',
+            '#4a5550',
+            '#e9ecef',
             '#3e4a3f',
-            '#a68308',
-            '#7a1fa2'
+            '#4d5a12',
+            '#7a1fa2',
+            '#2a272266',
+            '#ffffff',
+            '#2b2a24'
         ])
     })
 
@@ -281,8 +280,8 @@ describe('palette', () => {
         expect(closePairs(MinColourDifference, seatColours, ground)).toEqual([])
     })
 
-    it('keeps every seat colour apart from the coin gold, the timber green and the industrial tan', () => {
-        const map = ['wc-coin', 'wc-timber', 'wc-industrial'].map((name) => ({
+    it('keeps every seat colour apart from the pips, the timber green and the industrial slate', () => {
+        const map = ['wc-pip', 'wc-timber', 'wc-industrial'].map((name) => ({
             name,
             value: token(name)
         }))
@@ -291,19 +290,18 @@ describe('palette', () => {
 
     it('compares the seats with every declared token but the text inks', () => {
         const compared = nonPlayerMarks.map((mark) => mark.name)
-        // Seventy-three colour tokens, less six text inks: wc-ink, wc-ink-soft and the four wc-on-*
-        // (railroad, C&O, development, table). The certificates' engraving inks and the ground's
-        // name inks are marks, not text inks, so they are compared.
-        expect(colourTokens).toHaveLength(73)
-        expect(compared).toHaveLength(67)
+        // Ninety-four colour tokens, less eight text inks: wc-ink, wc-ink-soft and the six wc-on-*
+        // (table, table-quiet, railroad, C&O, development, industrial). The certificates'
+        // engraving inks and the ground's name inks are marks, not text inks, so they are compared.
+        expect(colourTokens).toHaveLength(94)
+        expect(compared).toHaveLength(86)
         expect(compared).toEqual(
             expect.arrayContaining([
-                'wc-city',
+                'wc-city-outline',
                 'wc-panel',
-                'wc-hex-figure',
                 'wc-muted',
                 'wc-gold',
-                'wc-coin',
+                'wc-pip',
                 'wc-sea',
                 'wc-terrain-parchment',
                 'wc-river',

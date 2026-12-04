@@ -37,7 +37,7 @@ export const RAILROADS: readonly RailroadDefinition[] = [
     {
         id: RailroadId.PA,
         name: 'Pennsylvania',
-        abbreviation: 'PA',
+        abbreviation: 'PRR',
         color: Color.Red,
         startHexId: PHILADELPHIA,
         startIncome: 7,

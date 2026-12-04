@@ -121,20 +121,43 @@ export async function openScenario(page: Page, name: string) {
     await settle(page)
 }
 
-// Opens the Chicago scenario and passes its Wabash auction out, so Dana is choosing a Decision.
+// The payout panel's Continue, shown while a payout waits for the viewer.
+export function continueButton(page: Page) {
+    return actionArea(page).locator('.dividends').getByRole('button', { name: 'Continue' })
+}
+
+// Continues from a payout if one is showing, so the action area asks what the step asks.
+export async function continuePayout(page: Page) {
+    if (await session(page, (s) => s.pendingDividends !== undefined)) {
+        await press(page, continueButton(page))
+    }
+}
+
+// Opens the Chicago scenario, continues from its Chicago Dividend and passes its Wabash auction
+// out, so Dana is choosing a Decision.
 export async function openChicagoTurn(page: Page) {
     await openScenario(page, 'Chicago and the wabash auction')
+    await continuePayout(page)
     for (let step = 0; step < 10; step++) {
         if (!(await session(page, (s) => s.gameState.machineState === 'ShareBidding'))) break
         await press(page, actionArea(page).getByRole('button', { name: 'Pass', exact: true }))
     }
-    await expect(actionArea(page)).toContainText('Pick an Action')
+    await expect(header(page)).toContainText('Pick an Action')
 }
 
-// The phone's tracks block at the top of its pane at the end of the row: the decision and
-// industrial city tracks and the cubes.
+// The tracks above the map on a desktop: the Actions and the Development panels.
 export function tracks(page: Page) {
     return table(page).getByRole('region', { name: 'Tracks', exact: true })
+}
+
+// A phone's Actions, at the top of its game column.
+export function phoneActions(page: Page) {
+    return table(page).locator('.strip.phone-actions')
+}
+
+// A phone's Development panel, at the top of its pane at the end of the row.
+export function phoneDevelopment(page: Page) {
+    return table(page).getByRole('region', { name: 'Development', exact: true })
 }
 
 // Waits until the map's place on screen is the same in two reads a quarter second apart.
@@ -151,8 +174,9 @@ export async function expectMapStill(page: Page) {
         .toBe(true)
 }
 
-// The zoom strip at the top of the map's frame, which the map keeps its drawing below.
-const ZOOM_STRIP = 44
+// The strip kept clear at the top of the map's frame: none, as the zoom controls sit over the
+// ground at the map's lower left (BOARD_VIEW.insetTop).
+const ZOOM_STRIP = 0
 
 // The width of a hex on screen: a flat-top hex's corner-to-corner width, 60 map units, at the
 // scale the map is drawn (a hex's own box would add its stroke's miter allowance).
@@ -164,8 +188,7 @@ export function hexWidth(page: Page): Promise<number> {
     )
 }
 
-// The width of a hex at the map's rest in its frame now: the whole map fitted under the zoom
-// strip, at most 1.5 times its size; where that is below 0.6 times (a phone), the frame covered.
+// The width of a hex at the map's rest in its frame now: the whole map fitted in the frame, at most 1.5 times its size; where that is below 0.6 times (a phone), the frame covered.
 // Given a frame height, the width a frame as wide as this one but that tall would rest at.
 export function restingHexWidth(page: Page, frameHeight?: number): Promise<number> {
     return map(page).evaluate(
@@ -182,8 +205,7 @@ export function restingHexWidth(page: Page, frameHeight?: number): Promise<numbe
     )
 }
 
-// Waits until the map rests in its frame: hexes at the resting width, the map centred under the
-// zoom strip, and either all of it inside the frame or, at a cover fit, the frame all map.
+// Waits until the map rests in its frame: hexes at the resting width, the map centred in it, and either all of it inside the frame or, at a cover fit, the frame all map.
 export async function expectMapAtRest(page: Page) {
     await expectMapStill(page)
     expect(await hexWidth(page)).toBeCloseTo(await restingHexWidth(page), 0)
@@ -207,14 +229,15 @@ export async function expectMapAtRest(page: Page) {
 }
 
 // The map's frame where it rests in the play area: its gaps to the play area's sides (inside any
-// scroll bar) and under the action box, its size, and the width of a hex at the map's rest.
+// scroll bar) and under what sits above it (the action box, or the tracks while none shows), its
+// size, and the width of a hex at the map's rest.
 export async function boardFrameFigures(page: Page) {
     await expectMapAtRest(page)
     const figures = await table(page)
         .locator('.board-frame')
         .evaluate((frame) => {
             const play = frame.closest('.play')
-            const action = play?.querySelector('.action-area')
+            const action = frame.previousElementSibling
             if (!play || !action) return undefined
             if (!(play instanceof HTMLElement)) return undefined
             const box = frame.getBoundingClientRect()
@@ -229,11 +252,11 @@ export async function boardFrameFigures(page: Page) {
                 height: box.height
             }
         })
-    if (!figures) throw Error('No play area or action box round the map')
+    if (!figures) throw Error('No play area or box above the map')
     return { ...figures, hex: await hexWidth(page) }
 }
 
-// The picks drawn whole inside the map's frame, under its zoom strip, by hex.
+// The picks drawn whole inside the map's frame, by hex.
 export function picksInFrame(page: Page): Promise<string[]> {
     return map(page).evaluate((svg, strip) => {
         const frame = svg.closest('.board-frame')?.getBoundingClientRect()
@@ -286,9 +309,11 @@ export async function press(page: Page, target: Locator) {
     await settle(page)
 }
 
-// A Decision's button on its track, by the Decision's name.
+// A Decision's tile in the Actions, pressable while the player chooses, by the Decision's name.
 export function decisionButton(page: Page, name: string) {
-    return actionArea(page).getByRole('button', { name: new RegExp(`^${name}, `) })
+    return table(page)
+        .locator('.strip')
+        .getByRole('button', { name: new RegExp(`^${name}, `) })
 }
 
 // Chooses a Decision with its button and waits until the session has staged it.
@@ -447,10 +472,17 @@ export async function expectChatReadable(page: Page) {
     await expect(composer).toBeEnabled()
     await composer.fill('All aboard at Fort Wayne')
     await composer.press('Enter')
-    const message = table(page).locator('.group', { hasText: 'All aboard at Fort Wayne' })
+    // The message's own block: the desktop's chat line, or a phone's message row (the innermost
+    // block holding the text and its time).
+    const panel = table(page).getByRole('tabpanel', { name: 'Chat' })
+    const message = panel
+        .locator('.chat-line, div.group')
+        .filter({ hasText: 'All aboard at Fort Wayne' })
+        .last()
     await expect(message).toBeVisible()
-    const lines = message.locator('p')
-    await expect(lines).toHaveCount(2)
+    // Its time: a desktop line's <time>, a phone row's small line over the text.
+    await expect(message.locator('time, p.text-xs').first()).toBeVisible()
+    await expect(message).toContainText('All aboard at Fort Wayne')
     await expectReadable(message)
     await message.hover()
     await expectReadable(message)
@@ -466,9 +498,9 @@ const MOST_SHARES = 6
 // held, in the order of the holders (in seat order, a holder's shares together), its initial on the seat's colour; then an open circle per unsold share, empty, a
 // ring of 1.5 px dots at 3:1 or more on the card; "All sold" after the circles exactly when none is
 // left. One accessible name for the line, the holdings once ("Shares: Rhys 2, 1 left"), and no
-// name on any circle. No Held by or Shares n left text. The circles about 17 px, on one line
-// inside the card, with room on that line for six seats each holding a share of the largest
-// railroad and "All sold".
+// name on any circle. No Held by or Shares n left text. The circles 22 px, on one line inside the
+// card, with room on that line for six seats each holding a share of the largest railroad and
+// "All sold".
 export async function expectShareCircles(page: Page, cards: Locator) {
     const railroads = await session(page, (s) =>
         s.gameState.railroads.map((railroad) => {
@@ -561,8 +593,9 @@ export async function expectShareCircles(page: Page, cards: Locator) {
         for (const ring of rings) {
             if (!ring) throw Error('An open circle has no ring')
             expect(ring).toMatchObject({ width: '1.5px', fill: 'none', cap: 'round', dot: 0 })
+            // Sixteen dots round the ring: about 4 px apart.
             expect(ring.space).toBeGreaterThan(1.5)
-            expect(ring.space).toBeLessThan(4)
+            expect(ring.space).toBeLessThan(4.5)
             expect(contrastOf(ring.ring, ring.panel)).toBeGreaterThanOrEqual(3)
         }
 
@@ -595,8 +628,7 @@ export async function expectShareCircles(page: Page, cards: Locator) {
             }
         })
         expect(fit).toMatchObject({ lines: 1, inside: true, inCard: true, round: true })
-        expect(fit.circle).toBeGreaterThanOrEqual(16)
-        expect(fit.circle).toBeLessThanOrEqual(18)
+        expect(fit.circle).toBeCloseTo(22, 0)
         fits.push({ ...fit, sold: fit.sold ? fit.sold + fit.soldGap : 0 })
     }
     // Six circles and "All sold" fit one line, in every card.

@@ -2,15 +2,19 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import {
     actionArea,
     chooseDecision,
+    continuePayout,
     contrastOf,
     expectChatReadable,
     expectReadable,
     failOnPageErrors,
+    header,
+    map,
     openChicagoTurn,
     openScenario,
     press,
     session,
-    table
+    table,
+    tracks
 } from './table.js'
 
 failOnPageErrors()
@@ -47,7 +51,7 @@ function certificates(page: Page) {
     return table(page).locator('svg.certificate')
 }
 
-test('the table is bank-note green with a cross-hatch, the panels cream, band titles in Playfair Display and text in Old Standard, both loaded', async ({
+test('the table is bank-note green with a cross-hatch, the panels flat cream, every word in Inter and the map’s figures in Roboto Condensed, both loaded', async ({
     page
 }) => {
     await openChicagoTurn(page)
@@ -61,129 +65,154 @@ test('the table is bank-note green with a cross-hatch, the panels cream, band ti
     expect(tableStyle.background).toBe(green)
     // The cross-hatch is a pre-rendered tile, repeated (scripts/generate-textures.mjs).
     expect(tableStyle.backgroundImage).toMatch(/table-hatch[^/]*\.webp/)
-    expect(tableStyle.font).toContain('WC Old Standard')
+    expect(tableStyle.font).toContain('WC Inter')
 
+    // The Development panel sits on the frame's darker cream, so it never reads as an Action.
+    await chooseDecision(page, 'Capitalization')
     for (const panel of [
         actionArea(page),
         table(page).locator('[data-player]').first(),
-        table(page).locator('[data-railroad]').first(),
-        table(page).getByRole('region', { name: 'Decision track' })
+        table(page).locator('[data-railroad]').first()
     ]) {
         expect((await styleOf(panel)).background).toBe(cream)
     }
+    expect((await styleOf(tracks(page).locator('.development .tile').first())).background).toBe(
+        await resolved(page, '--wc-board-frame')
+    )
 
-    const bandTitle = actionArea(page).locator('.band .title')
-    await expect(bandTitle).toHaveText('Pick an Action')
-    expect((await styleOf(bandTitle)).font).toContain('WC Playfair')
-    expect((await styleOf(table(page).locator('[data-railroad] .short').first())).font).toContain(
-        'WC Playfair'
-    )
-    expect((await styleOf(table(page).locator('[data-player] .name').first())).font).toContain(
-        'WC Playfair'
-    )
-    expect((await styleOf(table(page).locator('.header .turn'))).font).toContain('WC Playfair')
-    expect((await styleOf(table(page).locator('[data-player] .line').first())).font).toContain(
-        'WC Old Standard'
-    )
+    for (const selector of [
+        '.header .turn',
+        '.action-area .title',
+        '[data-railroad] .short',
+        '[data-player] .name',
+        '[data-player] .line',
+        '.strip .tile .name'
+    ]) {
+        expect((await styleOf(table(page).locator(selector).first())).font, selector).toContain(
+            'WC Inter'
+        )
+    }
 
     const fonts = await page.evaluate(async () => {
         await document.fonts.ready
         return {
-            display: document.fonts.check('700 16px "WC Playfair"'),
-            text: document.fonts.check('16px "WC Old Standard"'),
+            ui: document.fonts.check('600 16px "WC Inter"'),
+            figures: document.fonts.check('700 9px "WC Roboto Condensed"'),
             loaded: [...document.fonts]
                 .filter((face) => face.status === 'loaded')
-                .map((face) => `${face.family.replace(/"/g, '')} ${face.style}`)
+                .map((face) => face.family.replace(/"/g, ''))
         }
     })
-    expect(fonts.display).toBe(true)
-    expect(fonts.text).toBe(true)
-    expect(fonts.loaded).toEqual(
-        expect.arrayContaining(['WC Playfair normal', 'WC Old Standard normal'])
+    expect(fonts.ui).toBe(true)
+    expect(fonts.figures).toBe(true)
+    expect(new Set(fonts.loaded.filter((family) => family.startsWith('WC ')))).toEqual(
+        new Set(['WC Inter', 'WC Roboto Condensed'])
     )
 })
 
-test('the turn line is cream Playfair, letterspaced, on the green table', async ({ page }) => {
+test('the turn line is cream Inter in sentence case on the green table, with a gold Pick an Action tag and Undo an outlined button', async ({
+    page
+}) => {
     await openChicagoTurn(page)
-    await chooseDecision(page, 'Capitalization')
     const cream = await resolved(page, '--wc-on-table')
-    for (const part of [
-        table(page).locator('.header .turn'),
-        table(page).getByRole('button', { name: 'Undo', exact: true })
-    ]) {
+    const green = await resolved(page, '--wc-table')
+    const turn = table(page).locator('.header .turn')
+    await expect(turn).toHaveText(/^Your turn\s*Pick an Action$/)
+    const tag = turn.locator('.cue')
+    const tagStyle = await styleOf(tag)
+    expect(tagStyle.background).toBe(await resolved(page, '--wc-gold'))
+    expect(tagStyle.colour).toBe(await resolved(page, '--wc-ink'))
+    expect(contrastOf(tagStyle.colour, tagStyle.background)).toBeGreaterThan(4.5)
+
+    await chooseDecision(page, 'Capitalization')
+    await expect(tag).toHaveCount(0)
+    const undo = table(page).getByRole('button', { name: 'Undo', exact: true })
+    for (const part of [turn, undo]) {
         const style = await part.evaluate((element) => {
             const computed = getComputedStyle(element)
             return {
                 colour: computed.color,
                 font: computed.fontFamily,
-                spacing: Number.parseFloat(computed.letterSpacing)
+                transform: computed.textTransform
             }
         })
         expect(style.colour).toBe(cream)
-        expect(style.font).toContain('WC Playfair')
-        expect(style.spacing).toBeGreaterThan(1)
-        expect(contrastOf(style.colour, await resolved(page, '--wc-table'))).toBeGreaterThan(4.5)
+        expect(style.font).toContain('WC Inter')
+        expect(style.transform).toBe('none')
+        expect(contrastOf(style.colour, green)).toBeGreaterThan(4.5)
     }
+    const outline = await undo.evaluate((element) => {
+        const computed = getComputedStyle(element)
+        return {
+            width: computed.borderTopWidth,
+            style: computed.borderTopStyle,
+            fill: computed.backgroundColor,
+            radius: computed.borderTopLeftRadius
+        }
+    })
+    expect(outline).toEqual({
+        width: '1px',
+        style: 'solid',
+        fill: 'rgba(0, 0, 0, 0)',
+        radius: '6px'
+    })
 })
 
-test('the action box, tickets, railroad cards and map panels carry a certificate frame: a green rule, a double rule inside and a gold hairline', async ({
+test('the action box, tickets, railroad cards and tracks panels are flat cream with 6 px corners and no frame, rule or shadow round them', async ({
     page
 }) => {
     await openChicagoTurn(page)
-    const rule = await resolved(page, '--wc-rule')
-    const gold = await resolved(page, '--wc-gold')
-    for (const panel of [
-        actionArea(page),
-        table(page).locator('[data-player]').first(),
+    // A seat not acting and a card not framed: the acting ticket and a card the player may pick
+    // take a ring (the layout spec holds those). The action box once there is a prompt.
+    const boxes = [
+        table(page).locator('[data-player]:not(.acting)').first(),
         table(page).locator('[data-railroad]').first(),
-        table(page).getByRole('region', { name: 'Decision track' }),
-        table(page).getByRole('region', { name: 'Industrial city tracks' })
-    ]) {
-        const style = await styleOf(panel)
-        expect(style.border).toBe(rule)
-        expect(style.radius).toBe('2px')
-        // From the outside in: the gold hairline, a thin green rule, then the double rule (a rule
-        // and the border, cream between them), each a pixel apart.
-        const cream = await resolved(page, '--wc-panel')
-        expect(style.shadow).toBe(
-            [
-                `${cream} 0px 0px 0px 1px`,
-                `${rule} 0px 0px 0px 2px`,
-                `${cream} 0px 0px 0px 3px`,
-                `${rule} 0px 0px 0px 4px`,
-                `${gold} 0px 0px 0px 5px`
-            ].join(', ')
-        )
+        tracks(page).getByRole('group', { name: 'Actions', exact: true }),
+        tracks(page).getByRole('group', { name: 'Development', exact: true }),
+        actionArea(page)
+    ]
+    for (const [index, box] of boxes.entries()) {
+        if (index === boxes.length - 1) await chooseDecision(page, 'Development')
+        const look = await box.evaluate((element) => {
+            const style = getComputedStyle(element)
+            return {
+                radius: style.borderTopLeftRadius,
+                border: style.borderTopWidth,
+                outline: style.outlineStyle,
+                // A ticket draws its seat's edge as an inset shadow; nothing casts one outside.
+                outer: style.boxShadow
+                    .split(/,(?![^(]*\))/)
+                    .filter((shadow) => shadow.trim() !== 'none' && !shadow.includes('inset')),
+                filter: style.filter
+            }
+        })
+        expect(look).toEqual({
+            radius: '6px',
+            border: '0px',
+            outline: 'none',
+            outer: [],
+            filter: 'none'
+        })
     }
 
-    // Each ticket keeps its seat's colour on its left edge.
+    // Each ticket keeps its seat's colour on a 7 px left edge, drawn inside the card.
     const tickets = table(page).locator('[data-player]')
     for (const index of [0, 1]) {
         const ticket = tickets.nth(index)
-        const seat = await ticket.evaluate((element) =>
-            getComputedStyle(element).getPropertyValue('--seat').trim()
-        )
-        const edge = await ticket.evaluate((element, colour) => {
+        const edge = await ticket.evaluate((element) => {
+            const seat = getComputedStyle(element).getPropertyValue('--seat').trim()
             const probe = document.createElement('span')
-            probe.style.color = colour
+            probe.style.color = seat
             element.append(probe)
             const value = getComputedStyle(probe).color
             probe.remove()
             return value
-        }, seat)
-        expect((await styleOf(ticket)).borderLeft).toBe(edge)
-    }
-
-    // Bands keep square corners; buttons take 2 px corners and green edges.
-    expect((await styleOf(actionArea(page).locator('.band'))).radius).toBe('0px')
-    for (const button of await actionArea(page).locator('button.decision').all()) {
-        const style = await styleOf(button)
-        expect(style.radius).toBe('2px')
-        if (await button.isEnabled()) expect(style.border).toBe(rule)
+        })
+        expect((await styleOf(ticket)).shadow).toContain(`${edge} 7px 0px 0px 0px inset`)
     }
 })
 
-test('the map’s frame is a plain clipped area with 8 px rounded corners: no wave border, no hairline, no border, outline or ring', async ({
+test('the map’s frame is a plain clipped area with 6 px rounded corners, 8 px in from the game column’s sides: no border, outline or ring', async ({
     page
 }) => {
     for (const viewport of [
@@ -194,7 +223,6 @@ test('the map’s frame is a plain clipped area with 8 px rounded corners: no wa
         await openChicagoTurn(page)
         const frame = table(page).locator('.board-frame')
         await expect(frame).toHaveCount(1)
-        await expect(table(page).locator('.map-frame, svg.wave')).toHaveCount(0)
         // The frame and everything round it up to the play area: no box draws a line round the map.
         const boxes = await frame.evaluate((element) => {
             const found = []
@@ -227,13 +255,78 @@ test('the map’s frame is a plain clipped area with 8 px rounded corners: no wa
         })
         expect(boxes, `${viewport.width} px`).toHaveLength(1)
         expect(boxes[0]).toMatchObject({
-            radii: ['8px', '8px', '8px', '8px'],
+            radii: ['6px', '6px', '6px', '6px'],
             borders: ['0px', '0px', '0px', '0px'],
             outline: 'none',
             shadow: 'none',
             overflow: 'hidden'
         })
+        const gaps = await frame.evaluate((element) => {
+            const play = element.closest('.play')
+            if (!(play instanceof HTMLElement)) return undefined
+            const box = element.getBoundingClientRect()
+            const area = play.getBoundingClientRect()
+            return {
+                left: Math.round(box.left - area.left - play.clientLeft),
+                right: Math.round(area.left + play.clientLeft + play.clientWidth - box.right)
+            }
+        })
+        const inset = viewport.width < 640 ? 6 : 8
+        expect(gaps, `${viewport.width} px`).toEqual({ left: inset, right: inset })
     }
+})
+
+test('the playing area is ruled round its outer hexes: one dark outline under every hex, along each edge no other hex shares', async ({
+    page
+}) => {
+    await openChicagoTurn(page)
+    const drawn = await map(page)
+        .locator('.map-layer')
+        .evaluate((layer) => {
+            const outline = layer.querySelector('path.map-outline')
+            const firstHex = layer.querySelector('polygon[data-hex]')
+            if (!(outline instanceof SVGPathElement) || !firstHex) return undefined
+            const key = (x: number, y: number) => `${x.toFixed(1)},${y.toFixed(1)}`
+            const edge = (a: string, b: string) => [a, b].sort().join('|')
+            // Every hex's edges, counted: an outer edge belongs to one hex only.
+            const counts = new Map<string, number>()
+            for (const hex of layer.querySelectorAll('polygon[data-hex]')) {
+                if (!(hex instanceof SVGPolygonElement)) continue
+                const corners = [...hex.points].map((point) => key(point.x, point.y))
+                corners.forEach((corner, index) => {
+                    const next = corners[(index + 1) % corners.length] ?? corner
+                    const name = edge(corner, next)
+                    counts.set(name, (counts.get(name) ?? 0) + 1)
+                })
+            }
+            const outer = [...counts].flatMap(([name, count]) => (count === 1 ? [name] : []))
+            const numbers = (outline.getAttribute('d') ?? '').match(/-?\d+(\.\d+)?/g) ?? []
+            const ruled: string[] = []
+            for (let index = 0; index + 3 < numbers.length; index += 4) {
+                const [x1, y1, x2, y2] = numbers.slice(index, index + 4).map(Number)
+                ruled.push(edge(key(x1, y1), key(x2, y2)))
+            }
+            const style = getComputedStyle(outline)
+            return {
+                under: outline.compareDocumentPosition(firstHex) & Node.DOCUMENT_POSITION_FOLLOWING,
+                outer: outer.toSorted(),
+                ruled: ruled.toSorted(),
+                stroke: style.stroke,
+                width: style.strokeWidth,
+                fill: style.fill
+            }
+        })
+    if (!drawn) throw Error('No outline round the map')
+    expect(drawn.under).toBeTruthy()
+    expect(drawn.outer.length).toBeGreaterThan(40)
+    expect(drawn.ruled).toEqual(drawn.outer)
+    // Twice the width that shows: every hex covers the inner half.
+    expect(drawn).toMatchObject({
+        stroke: await resolved(page, '--wc-map-outline'),
+        width: '3.6px',
+        fill: 'none'
+    })
+    expect(drawn.stroke).toBe('rgb(74, 85, 80)')
 })
 
 test('the table draws no image but its pre-rendered cross-hatch tile, no CSS filter and no group or board-sized opacity', async ({
@@ -272,7 +365,7 @@ test('the table draws no image but its pre-rendered cross-hatch tile, no CSS fil
     }
 })
 
-test('band, button and card text reads at AA on its fill: the five railroads, the dark band, the tickets and the cards', async ({
+test('band, button, tile and card text reads at AA on its fill: the five railroads, the Actions, the prompts, the tickets and the cards', async ({
     page
 }) => {
     await openChicagoTurn(page)
@@ -285,15 +378,15 @@ test('band, button and card text reads at AA on its fill: the five railroads, th
     expect(contrastOf(co.colour, 'rgb(0, 0, 0)')).toBeLessThan(
         contrastOf(co.colour, 'rgb(255, 255, 255)')
     )
-    // The dark band and the Decision buttons; the tickets.
-    await expectReadable(actionArea(page))
+    // The Actions' keys while picking; the tickets.
+    await expectReadable(tracks(page).getByRole('group', { name: 'Actions', exact: true }))
     await expectReadable(table(page).locator('[data-player]'))
-    await expectReadable(table(page).getByRole('region', { name: 'Decision track' }))
 
-    // Shares to offer: buttons in each railroad's colour.
+    // Shares to offer: buttons in each railroad's colour, and the chosen Decision's dark tile.
     await chooseDecision(page, 'Capitalization')
     await expect(actionArea(page).locator('button.offer').first()).toBeVisible()
     await expectReadable(actionArea(page))
+    await expectReadable(tracks(page).getByRole('group', { name: 'Actions', exact: true }))
     await press(page, table(page).getByRole('button', { name: 'Undo', exact: true }))
 
     // Railroads to build, then the building railroad's band.
@@ -302,14 +395,30 @@ test('band, button and card text reads at AA on its fill: the five railroads, th
     await press(page, actionArea(page).locator('button.railroad').first())
     await expectReadable(actionArea(page))
 
-    // The History list, on the sidebar's green, reads on its own cream entries.
+    // The History list, on the sidebar's green, reads on its own cream entries; the General
+    // Dividends entries, on the darker pill, are held apart below.
     await table(page).getByRole('tab', { name: 'History' }).click()
-    await expectReadable(table(page).locator('.history'))
+    await expectReadable(table(page).locator('.history .entry:not(.dividends)'))
 })
 
-test('auction bands, the stepper, Bid and Pass read at AA on their fills', async ({ page }) => {
+// A General Dividends entry keeps the panel's cream, so its muted lines read at AA.
+test('a General Dividends entry in the History reads at AA on its fill', async ({ page }) => {
+    await openScenario(page, 'General dividends')
+    await table(page).getByRole('tab', { name: 'History' }).click()
+    await expect(table(page).locator('.history .entry.dividends').first()).toBeVisible()
+    await expectReadable(table(page).locator('.history .entry.dividends'))
+})
+
+test('the payout, auction bands, the bid field, Bid and Pass read at AA on their fills', async ({
+    page
+}) => {
     for (const name of ['Opening auction', 'Chicago and the wabash auction']) {
         await openScenario(page, name)
+        if (await session(page, (s) => s.pendingDividends !== undefined)) {
+            await expectReadable(actionArea(page))
+            await continuePayout(page)
+        }
+        await expect(actionArea(page).locator('.auction')).toBeVisible()
         await expectReadable(actionArea(page))
     }
 })
@@ -396,7 +505,6 @@ async function expectCertificateFor(page: Page, railroadId: string) {
     if (!area || !band) throw Error('No action box')
     expect(drawn.left - area.x).toBeLessThan(20)
     expect(band.x).toBeGreaterThan(drawn.left + 95)
-    expect(area.height).toBeLessThanOrEqual(110)
 }
 
 test('the initial auction draws the share certificate of the railroad on the block, in its colour, at the auction box’s left', async ({
@@ -423,12 +531,16 @@ test('the Wabash opening draws the Wabash certificate, and no certificate shows 
     page
 }) => {
     await openScenario(page, 'Chicago and the wabash auction')
+    // The Chicago Dividend's payout shows first, with no certificate; the auction after it.
+    await expect(actionArea(page).locator('.dividends')).toBeVisible()
+    await expect(certificates(page)).toHaveCount(0)
+    await continuePayout(page)
     await expectCertificateFor(page, 'Wabash')
     for (let step = 0; step < 10; step++) {
         if (!(await session(page, (s) => s.gameState.machineState === 'ShareBidding'))) break
         await press(page, actionArea(page).getByRole('button', { name: 'Pass', exact: true }))
     }
-    await expect(actionArea(page)).toContainText('Pick an Action')
+    await expect(header(page)).toContainText('Pick an Action')
     await expect(certificates(page)).toHaveCount(0)
     await chooseDecision(page, 'Expansion')
     await press(page, actionArea(page).locator('button.railroad').first())

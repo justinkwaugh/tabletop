@@ -33,5 +33,6 @@ test('the History tab lists each opening auction, jumps to one, and returns to t
 
     await press(page, table(page).getByRole('button', { name: 'go to current' }).first())
     await expect(header(page)).toHaveText(/Your turn/i)
-    await expect(actionArea(page)).toContainText('Pick an Action')
+    await expect(header(page)).toContainText('Pick an Action')
+    await expect(table(page).locator('.action-area')).toHaveCount(0)
 })

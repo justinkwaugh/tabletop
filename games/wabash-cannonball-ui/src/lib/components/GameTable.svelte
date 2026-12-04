@@ -26,7 +26,7 @@
     import { FontFaces } from '$lib/fonts/fonts.js'
     import tableHatch from '$lib/images/table-hatch.webp'
     import { railroadsPane, wideTable } from '$lib/utils/tableLayout.svelte.js'
-    import { BOARD_WIDTH } from '$lib/utils/boardGeometry.js'
+    import { BOARD_HEIGHT, BOARD_WIDTH } from '$lib/utils/boardGeometry.js'
     import {
         BOARD_VIEW,
         PickZoom,
@@ -49,10 +49,20 @@
     // The engraved cross-hatch's tile, in CSS pixels (scripts/generate-textures.mjs draws it).
     const TABLE_HATCH_TILE = 10
 
-    // The zoom and full-screen controls sit in a strip above the map, clear of its drawing.
+    // The zoom and full-screen controls sit at the map's lower left, over the ground, so
+    // no strip is kept clear above the map.
     const CONTROLS_INSET = BOARD_VIEW.insetTop
 
     let wrapper = $state<ScalingWrapper>()
+
+    // The Decisions are chosen on their tiles, so the action box shows only once there is
+    // something to ask or show: a payout, a staged Decision's prompt, an auction, a build, a
+    // wait, the game's end.
+    const actionBoxShown = $derived(
+        session.isViewingHistory ||
+            session.pendingDividends !== undefined ||
+            !session.pickingDecision
+    )
 
     // The wrapper's whole view, the zoom strip included, as its overlay measures it; it follows a
     // resize and full screen. The ground is drawn only as far as that view can reach.
@@ -96,15 +106,10 @@
     // pan or zoom by hand moves it off, and a return to the rest puts it back.
     let resting = true
 
-    // Whether the view is the zoom to a step's picks, until it returns or is moved by hand. City
-    // name tags stay hidden while it is.
-    let zoomedToPicks = $state(false)
-
     let boardFrame = $state<HTMLElement>()
 
     function movedByHand() {
         resting = false
-        zoomedToPicks = false
         pickZoom.moveByHand()
     }
 
@@ -138,7 +143,6 @@
             if (move.kind === 'restore') {
                 restoreView?.()
                 restoreView = undefined
-                zoomedToPicks = false
                 return
             }
             const size = viewOf(frame)
@@ -158,7 +162,6 @@
             if (focus) {
                 view.focusRect(focus.rect, { maxScale: focus.maxScale, padding: 0 })
                 resting = false
-                zoomedToPicks = true
             }
         })
     }
@@ -181,27 +184,31 @@
     style:background-size="{TABLE_HATCH_TILE}px {TABLE_HATCH_TILE}px"
 >
     <!-- The railroads' own pane, where there is one, peeks in beside the game column like the
-         sidebar; on a phone each peeks 5 vw, so the game column keeps 90 vw. -->
-    <DefaultTableLayout showEndSidebar={railroadsPane.current} phoneColumns={{ sidePeekVw: 5 }}>
+         sidebar; on a phone each peeks 5 vw, so the game column keeps 90 vw, and the three
+         columns are pages, 90 vw each as in the 18xx table: one swipe turns one page. -->
+    <DefaultTableLayout
+        showEndSidebar={railroadsPane.current}
+        phoneColumns={{ sidePeekVw: 5, paged: true, sideWidth: '90dvw' }}
+    >
         {#snippet mobileControlsContent()}
             <HistoryControls
                 enabledColor="text-[var(--wc-on-table)]"
-                disabledColor="text-[var(--wc-disabled)]"
-                borderClass="border-[var(--wc-gold)] border-b"
+                disabledColor="text-[var(--wc-on-table-quiet)]"
+                borderClass="border-[var(--wc-table-line)] border-b"
             />
         {/snippet}
         {#snippet sideContent()}
             <div class="max-sm:hidden">
                 <HistoryControls
                     enabledColor="text-[var(--wc-on-table)]"
-                    disabledColor="text-[var(--wc-disabled)]"
-                    borderClass="rounded-[2px] border border-[var(--wc-gold)]"
+                    disabledColor="text-[var(--wc-on-table-quiet)]"
+                    borderClass="rounded-[6px] border border-[var(--wc-table-line)]"
                 />
             </div>
             <DefaultTabs
                 playersTitle="Players"
-                activeTabClass="py-1 px-3 bg-[var(--wc-panel)] border border-[var(--wc-gold)] rounded-[2px] text-[var(--wc-ink)] font-semibold"
-                inactiveTabClass="text-[var(--wc-on-table)] py-1 px-3 rounded-[2px] border border-transparent hover:border-[var(--wc-gold)] font-semibold"
+                activeTabClass="py-1 px-3 bg-[var(--wc-panel)] border border-transparent rounded-[6px] text-[var(--wc-ink)] font-semibold"
+                inactiveTabClass="text-[var(--wc-on-table)] py-1 px-3 rounded-[6px] border border-transparent hover:border-[var(--wc-table-line-strong)] font-semibold"
             >
                 {#snippet playersPanel()}
                     <PlayersPanel />
@@ -230,9 +237,9 @@
                 <!-- A phone's pane: the tracks at the top under their own heading, then the
                      railroads, in one column that scrolls when it is taller than the screen. -->
                 <div class="phone-pane">
-                    <PaneHeading title="Tracks" />
+                    <PaneHeading title="Development" />
                     <div class="pane-tracks">
-                        <TracksStrip layout="phone" />
+                        <TracksStrip layout="development" />
                     </div>
                     <RailroadsPanel pane />
                 </div>
@@ -243,15 +250,25 @@
                 <div class="shrink-0">
                     <Header />
                 </div>
-                <div class="play">
-                    <div class="action-area">
-                        <ActionArea />
+                <div
+                    class="play"
+                    style:--map-aspect={BOARD_HEIGHT / BOARD_WIDTH}
+                    style:--map-fit-width="{BOARD_WIDTH * BOARD_VIEW.maxFitScale}px"
+                    style:--map-inset="{CONTROLS_INSET}px"
+                >
+                    <div class="map-strip">
+                        <TracksStrip layout={wideTable.current ? 'strip' : 'actions'} />
                     </div>
+                    {#if actionBoxShown}
+                        <div class="action-area">
+                            <ActionArea />
+                        </div>
+                    {/if}
                     <div class="board-frame" bind:this={boardFrame} {@attach followPicks}>
                         <ScalingWrapper
                             bind:this={wrapper}
                             justify="center"
-                            controls="top-left"
+                            controls="bottom-left"
                             insetTop={CONTROLS_INSET}
                             maxScale={BOARD_VIEW.maxScale}
                             maxFitScale={BOARD_VIEW.maxFitScale}
@@ -260,11 +277,7 @@
                             expandable
                             onManualViewChange={movedByHand}
                         >
-                            <Board
-                                tagsHidden={zoomedToPicks}
-                                shown={() => (boardFrame ? shownOf(boardFrame) : undefined)}
-                                {reach}
-                            />
+                            <Board {reach} />
                             {#snippet overlay()}
                                 <div
                                     class="frame-measure"
@@ -274,14 +287,6 @@
                                 ></div>
                             {/snippet}
                         </ScalingWrapper>
-                        {#if wideTable.current}
-                            <div class="map-panel" style:top="{CONTROLS_INSET + 6}px">
-                                <TracksStrip layout="decisions" />
-                            </div>
-                            <div class="map-panel industry">
-                                <TracksStrip layout="industry" />
-                            </div>
-                        {/if}
                     </div>
                     {#if !railroadsPane.current}
                         <div class="under">
@@ -306,18 +311,16 @@
     .wabash-table {
         background-color: var(--wc-table);
         color: var(--wc-ink);
-        font-family: var(--wc-font-text);
+        font-family: var(--wc-font-ui);
     }
 
     /* The column's full width, in line with the map's frame, in a certificate frame. */
     .action-area {
         flex-shrink: 0;
         overflow: hidden;
-        margin: 0 8px;
-        border: 1px solid var(--wc-rule);
-        border-radius: 2px;
+        margin: 8px 8px 0;
+        border-radius: var(--wc-radius);
         background: var(--wc-panel);
-        box-shadow: var(--wc-certificate);
     }
 
     .table-column {
@@ -328,6 +331,7 @@
     }
 
     .play {
+        container-type: inline-size;
         display: flex;
         flex: 1;
         flex-direction: column;
@@ -340,26 +344,27 @@
     /* The map's frame: a plain clipped area with rounded corners on the table, no line round it;
        the map's ground fills it to its edges. */
     .board-frame {
+        /* Never taller than the map fitted to the frame's width (the controls strip
+           included), so the railroad cards sit right under the map; a short window still
+           shrinks it. 100cqw is .play's width; the frame's side margins come off it. */
+        --map-height: calc(
+            min(100cqw - 16px, var(--map-fit-width)) * var(--map-aspect) + var(--map-inset)
+        );
+
         position: relative;
-        flex: 1;
-        min-height: calc(40dvh + 24px);
+        flex: 1 1 auto;
+        max-height: var(--map-height);
+        min-height: min(calc(40dvh + 24px), var(--map-height));
         margin: 8px 8px 0;
         overflow: hidden;
-        border-radius: 8px;
+        border-radius: var(--wc-radius);
         background: var(--wc-board-frame);
     }
 
-    /* The track panels over the frame's left margin: HTML over the frame, like the zoom strip,
-       never part of the map. They take no taps or gestures, so the map under them still does. */
-    .map-panel {
-        position: absolute;
-        left: 6px;
-        z-index: 1;
-        pointer-events: none;
-    }
-
-    .map-panel.industry {
-        bottom: 6px;
+    .map-strip {
+        container-type: inline-size;
+        flex-shrink: 0;
+        margin: 0 8px;
     }
 
     .under {
@@ -381,37 +386,20 @@
 
     @media (max-width: 639px) {
         .action-area {
+            margin: 6px 6px 0;
+        }
+
+        .map-strip {
             margin: 0 6px;
         }
 
-        /* A fixed height, so the map keeps its fit and any reveal when the panel above changes.
-           The map is the last thing in the column: at most 40% of the screen plus 25 px, the
-           74 px the tracks block and its gap took under it before they moved to the pane at the
-           end, and the 29 px the smaller certificate saves in the auction box. Below that, as far
-           as the screen's bottom allows under the tallest action box, never shorter than 40% of
-           the screen plus 25 px (a 667 px phone). That is the game column's height as the table
-           layout sets it on a phone (the screen less the site's bars, the 44 px history bar, the
-           table's top padding and its 8 px bottom padding), less what this column puts round the
-           frame: the 36 px turn line, the play area's 6 px padding above and below, the action
-           box at its tallest and the frame's 6 px top margin. The tallest box is an opening
-           auction of six seats: its band carries the Up next row and its chips take two rows,
-           181.5 px with a bid or without (the band shows the high bidder's circle, not the
-           name). A later auction's is 143.5, a Decision's 168, Capitalization's 180 with five
-           shares and Expansion's 180 with five railroads (each the most it shows, three to a
-           row), and the waiting view's 168 at its tallest, its lines scrolling inside it. The
-           game end panel is taller and exempt: there the play area may scroll. The figure is a
-           constant, so the frame never follows the box. */
+        /* On a phone the map fills the column under the action box, never shorter
+           than half the screen (the column scrolls when the box leaves less), and rests at a
+           cover fit: the map's height fills the frame and it pans sideways. */
         .board-frame {
-            flex: none;
-            height: clamp(
-                calc(40dvh + 25px),
-                calc(
-                    100dvh - var(--app-shell-height) - 44px - var(--table-top-padding) - 8px -
-                        36px - 12px - 181.5px - 6px
-                ),
-                calc(40dvh + 128px)
-            );
-            min-height: 0;
+            flex: 1 0 auto;
+            min-height: 50dvh;
+            max-height: none;
             margin: 6px 6px 0;
         }
     }

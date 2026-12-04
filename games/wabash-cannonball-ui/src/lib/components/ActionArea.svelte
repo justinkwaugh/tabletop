@@ -1,6 +1,7 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import ActionPanel from './ActionPanel.svelte'
+    import DividendsPanel from './DividendsPanel.svelte'
     import AuctionPanel from './AuctionPanel.svelte'
     import GameEndPanel from './GameEndPanel.svelte'
     import HistoryStep from './HistoryStep.svelte'
@@ -18,6 +19,8 @@
     <HistoryStep />
 {:else if ended}
     <GameEndPanel />
+{:else if gameSession.pendingDividends}
+    <DividendsPanel action={gameSession.pendingDividends} />
 {:else if gameSession.auction}
     <AuctionPanel auction={gameSession.auction} />
 {:else if acting}

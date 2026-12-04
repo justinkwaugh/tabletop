@@ -7,8 +7,9 @@
         historyEntries,
         type HistoryEntry
     } from '$lib/utils/history.js'
-    import { waitingLine } from '$lib/utils/waiting.js'
+    import { Decision } from '@tabletop/wabash-cannonball'
     import ActionLines from './ActionLines.svelte'
+    import ExpansionLines from './ExpansionLines.svelte'
     import RailroadBadge from './RailroadBadge.svelte'
     import SeatName from './SeatName.svelte'
 
@@ -22,11 +23,6 @@
     const shownActionId = $derived(
         gameSession.isViewingHistory ? gameSession.currentAction?.id : undefined
     )
-    const pending = $derived(
-        gameSession.isViewingHistory
-            ? undefined
-            : waitingLine(gameSession.gameState, (playerId) => gameSession.getPlayerName(playerId))
-    )
 
     function isShown(entry: HistoryEntry): boolean {
         return (
@@ -38,7 +34,9 @@
     function seatColour(entry: HistoryEntry): string {
         return entry.kind === 'turn'
             ? gameSession.colors.getPlayerUiColor(entry.playerId)
-            : 'var(--wc-line)'
+            : entry.kind === 'dividends'
+              ? 'var(--wc-gold)'
+              : 'var(--wc-line)'
     }
 
     function label(entry: HistoryEntry): string {
@@ -98,9 +96,11 @@
                 onkeydown={(event) => onKey(event, entry)}
             >
                 {#if entry.kind === 'turn'}
-                    <SeatName playerId={entry.playerId} /><span>· {entry.decision}</span>
+                    <SeatName playerId={entry.playerId} /><span class="what">{entry.decision}</span>
                 {:else if entry.kind === 'auction'}
-                    <span>Initial auction</span><RailroadBadge railroadId={entry.railroadId} />
+                    <span>Initial auction</span><span class="what"
+                        ><RailroadBadge railroadId={entry.railroadId} /></span
+                    >
                 {:else if entry.kind === 'dividends'}
                     <span>{dividendsTitle(entry.round)}</span>
                 {:else}
@@ -108,71 +108,74 @@
                 {/if}
             </div>
             <div class="lines">
-                <ActionLines
-                    actions={entryActions(entry)}
-                    resultsOnly={entry.kind === 'dividends'}
-                />
+                {#if entry.kind === 'turn' && entry.decision === Decision.Expansion}
+                    <ExpansionLines actions={entryActions(entry)} />
+                {:else}
+                    <ActionLines
+                        actions={entryActions(entry)}
+                        resultsOnly={entry.kind === 'dividends'}
+                        actor={entry.kind === 'turn' ? entry.playerId : undefined}
+                    />
+                {/if}
             </div>
         </section>
     {/each}
-    {#if pending}
-        <p class="pending">{pending}</p>
-    {/if}
 </div>
 
 <style>
+    /* Flat cards, the seat's colour down the left edge as on the player cards. */
     .history {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 8px;
         padding-bottom: 8px;
         color: var(--wc-ink);
-        font-size: 13px;
+        font-size: 13.5px;
     }
 
     .entry {
-        border: 1px solid var(--wc-rule);
-        border-left: 5px solid var(--seat);
-        border-radius: 2px;
-        padding: 5px 10px 7px;
+        padding: 8px 12px 9px 16px;
+        border-radius: var(--wc-radius);
         background: var(--wc-panel);
+        box-shadow: inset 4px 0 0 var(--seat);
     }
 
-    .entry.dividends {
-        background: var(--wc-pill);
-    }
+    /* A round's dividends keep the panel's cream, so their muted lines read at AA, and carry a
+       gold edge where a turn carries its seat's colour. */
 
+    /* The entry behind the state on the table, in History View. */
     .entry.shown {
-        border-color: var(--wc-ink);
-        border-left-color: var(--seat);
-        border-width: 2.5px 2.5px 2.5px 5px;
+        box-shadow:
+            inset 4px 0 0 var(--seat),
+            inset 0 0 0 2px var(--wc-ink);
     }
 
+    /* The entry's heading: the seat, or the round, and what it was, over a hairline. */
     .head {
         display: flex;
-        align-items: center;
-        gap: 6px;
-        min-height: 26px;
-        font-size: 14px;
-        font-weight: 700;
+        gap: 8px;
+        align-items: baseline;
+        justify-content: space-between;
+        min-height: 24px;
+        margin-bottom: 4px;
+        padding-bottom: 4px;
+        border-bottom: 1px solid var(--wc-line);
+        font-size: 14.5px;
+        font-weight: 650;
         cursor: pointer;
     }
 
-    /* On cream of its own, since it sits on the table's green. */
-    .pending {
-        margin: 0;
-        border: 1px solid var(--wc-rule);
-        border-radius: 2px;
-        padding: 6px 10px;
-        background: var(--wc-panel);
+    .what {
         color: var(--wc-muted);
-        font-weight: 600;
+        font-size: 13px;
+        font-weight: 500;
     }
 
     /* A heading is a tap target on a phone. */
     @media (max-width: 639px) {
         .head {
             min-height: 34px;
+            align-items: center;
         }
     }
 </style>

@@ -26,6 +26,26 @@ import { END_LABELS } from './gameEnd.js'
 export type DescriptionSegment = string | { playerId: string } | { railroadId: RailroadId }
 export type Description = DescriptionSegment[]
 
+export function capitalised(text: string): string {
+    return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+// A description under a heading that already names the seat acting: that seat dropped where it
+// opens the line, and the words after it capitalised ("Offered a B&O share").
+export function withoutActor(description: Description, actor: string): Description {
+    const [first, second, ...rest] = description
+    if (
+        !first ||
+        typeof first === 'string' ||
+        !('playerId' in first) ||
+        first.playerId !== actor ||
+        typeof second !== 'string'
+    ) {
+        return description
+    }
+    return [capitalised(second.trimStart()), ...rest]
+}
+
 const KIND_NAMES: Partial<Record<HexKind, string>> = {
     [HexKind.Farm]: 'farm',
     [HexKind.Timber]: 'timber',

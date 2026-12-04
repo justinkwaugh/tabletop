@@ -41,7 +41,8 @@ export type HistoryCall = { kind: 'call'; key: string; action: GameAction }
 
 export type HistoryEntry = HistoryAuction | HistoryTurn | HistoryDividends | HistoryCall
 
-function turnDecision(action: GameAction): Decision | undefined {
+// The Decision a turn's opening Action takes: a share offered, a hex developed, a railroad chosen.
+export function turnDecision(action: GameAction): Decision | undefined {
     if (isCapitalize(action)) return Decision.Capitalization
     if (isDevelop(action)) return Decision.Development
     if (isExpand(action)) return Decision.Expansion

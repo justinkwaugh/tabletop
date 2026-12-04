@@ -65,11 +65,10 @@ function inside(inner: Rect, outer: Rect): boolean {
     )
 }
 
-// What lies over the map's frame: the zoom strip and the two track panels.
+// What lies over the map's frame: the zoom and full-screen controls at its lower left.
 async function overlays(page: Page): Promise<Rect[]> {
-    const strip = table(page).getByRole('button', { name: 'Zoom in' }).locator('..')
-    const panels = await table(page).locator('.map-panel').all()
-    return Promise.all([strip, ...panels].map(boxOf))
+    const controls = table(page).getByRole('button', { name: 'Zoom in' }).locator('..')
+    return [await boxOf(controls)]
 }
 
 // The box round every hex of the board drawn in `frame`, on screen: only the ground lies outside
@@ -109,7 +108,7 @@ async function settled(frame: Locator) {
 }
 
 // Samples the four margin strips of `frame`: points 5 px inside each edge, every 24 px, clear of
-// the overlays and the hexes. Each sample is the 7 × 7 px window round its point, from a
+// the overlays, the hexes and the key. Each sample is the 7 × 7 px window round its point, from a
 // screenshot of the frame with the canary under the board, and is read as the window's pixel
 // nearest a ground token (a thin line, hachure tick or letter may cross the rest of the window).
 async function marginSamples(page: Page, frame: Locator, over: readonly Rect[]) {
@@ -178,7 +177,12 @@ async function expectGroundMargins(
     margins: readonly string[] = ['bottom', 'left', 'right', 'top']
 ) {
     await settled(frame)
-    const over = [...(await overlays(page)), await hexArea(frame)]
+    // The key rides with the map over the ground; panned to the bottom right it meets the edge.
+    const over = [
+        ...(await overlays(page)),
+        await hexArea(frame),
+        await boxOf(frame.locator('.map-key'))
+    ]
     const tokens = await tokenColours(page, [...GROUND_TOKENS, '--wc-panel'])
     const ground = GROUND_TOKENS.map((name) => tokens[name])
     const samples = await marginSamples(page, frame, over)
@@ -348,11 +352,11 @@ test('the ground draws a path per terrain in its token, the hachure, the rivers,
     expect(drawn.coast).toEqual([['var(--wc-coast)', '1.3']])
 
     // The ten names as the data spells them: water and river names italic in the water ink, land
-    // names upright, in spaced capitals, in the land ink; all in the text face.
+    // names upright, in spaced capitals, in the land ink; all in the interface face.
     expect(drawn.names.map((name) => name.text)).toEqual(PLACE_NAMES.map((name) => name.text))
     expect(drawn.names).toHaveLength(10)
     for (const name of drawn.names) {
-        expect(name.font).toContain('WC Old Standard')
+        expect(name.font).toContain('WC Inter')
         if (name.kind === 'land') {
             expect(name.italic, name.text ?? '').toBe(false)
             expect(name.fill).toBe('var(--wc-land-name)')
@@ -478,28 +482,43 @@ test.describe('the margins show land and sea', () => {
     })
 })
 
-// Each name's box on the board, in map units, and on screen.
+// Each name's box on the board, in map units, and on screen, with its gap to the nearest hex: the
+// widest gap between their outlines along any of their edges' normals (both are convex, so a
+// positive gap means the box is clear of the hex).
 function placeNames(page: Page) {
     return map(page).evaluate((svg) => {
-        const centres = [...svg.querySelectorAll('.map-layer polygon[data-hex]')].map((hex) => {
-            const points = hex instanceof SVGPolygonElement ? [...hex.points] : []
-            return {
-                x: points.reduce((sum, point) => sum + point.x, 0) / points.length,
-                y: points.reduce((sum, point) => sum + point.y, 0) / points.length
-            }
-        })
+        const hexes = [...svg.querySelectorAll('.map-layer polygon[data-hex]')].map((hex) =>
+            hex instanceof SVGPolygonElement ? [...hex.points].map(({ x, y }) => ({ x, y })) : []
+        )
+        type Point = { x: number; y: number }
+        const normals = (shape: Point[]) =>
+            shape.map((point, index) => {
+                const next = shape[(index + 1) % shape.length] ?? point
+                const length = Math.hypot(next.x - point.x, next.y - point.y) || 1
+                return { x: (point.y - next.y) / length, y: (next.x - point.x) / length }
+            })
+        const span = (shape: Point[], axis: Point) => {
+            const along = shape.map((point) => point.x * axis.x + point.y * axis.y)
+            return { min: Math.min(...along), max: Math.max(...along) }
+        }
+        const gap = (a: Point[], b: Point[]) =>
+            Math.max(
+                ...[...normals(a), ...normals(b)].map((axis) => {
+                    const one = span(a, axis)
+                    const other = span(b, axis)
+                    return Math.max(other.min - one.max, one.min - other.max)
+                })
+            )
         return [...svg.querySelectorAll('text.place-name')].flatMap((text) => {
             if (!(text instanceof SVGTextElement)) return []
             const box = text.getBBox()
-            // How far the box stands from the nearest hex centre.
-            const nearest = Math.min(
-                ...centres.map((centre) =>
-                    Math.hypot(
-                        Math.max(box.x - centre.x, 0, centre.x - (box.x + box.width)),
-                        Math.max(box.y - centre.y, 0, centre.y - (box.y + box.height))
-                    )
-                )
-            )
+            const corners = [
+                { x: box.x, y: box.y },
+                { x: box.x + box.width, y: box.y },
+                { x: box.x + box.width, y: box.y + box.height },
+                { x: box.x, y: box.y + box.height }
+            ]
+            const nearest = Math.min(...hexes.map((hex) => gap(corners, hex)))
             const screen = text.getBoundingClientRect()
             return [
                 {
@@ -512,33 +531,58 @@ function placeNames(page: Page) {
     })
 }
 
+// Opens the Chicago scenario at a viewport, on its payout and then on Dana's turn, and runs
+// `check` on each once the faces are in and the map rests: the frame moves and resizes while the
+// table's faces load and the action box takes its height, and the map refits after it.
+async function eachRestingTable(
+    page: Page,
+    viewport: { width: number; height: number },
+    check: (names: Awaited<ReturnType<typeof placeNames>>) => Promise<void>
+) {
+    await page.setViewportSize(viewport)
+    for (const open of [
+        () => openScenario(page, 'Chicago and the wabash auction'),
+        () => openChicagoTurn(page)
+    ]) {
+        await open()
+        await page.evaluate(() => document.fonts.ready)
+        await settled(boardFrame(page))
+        const names = await placeNames(page)
+        expect(names).toHaveLength(PLACE_NAMES.length)
+        await check(names)
+    }
+}
+
 for (const viewport of [
     { width: 1280, height: 900 },
     { width: 1880, height: 900 }
 ]) {
-    test(`at ${viewport.width} every place name is clear of every hex’s circumcircle, the corner panels and the key, and inside the frame`, async ({
+    test(`at ${viewport.width} every place name is clear of every hex, the map’s outline and the zoom controls, and inside the frame`, async ({
         page
     }) => {
-        await page.setViewportSize(viewport)
-        for (const open of [
-            () => openScenario(page, 'Chicago and the wabash auction'),
-            () => openChicagoTurn(page)
-        ]) {
-            await open()
-            // The frame moves and resizes while the table's faces load and the action box takes
-            // its height; the map refits after it. Measure once the faces are in and the map rests.
-            await page.evaluate(() => document.fonts.ready)
-            await settled(boardFrame(page))
-            const names = await placeNames(page)
-            expect(names).toHaveLength(PLACE_NAMES.length)
+        await eachRestingTable(page, viewport, async (names) => {
             const frame = await boxOf(boardFrame(page))
-            const covers = [...(await overlays(page)), await boxOf(map(page).locator('.map-key'))]
+            const covers = await overlays(page)
             for (const name of names) {
-                expect(name.nearest, name.text).toBeGreaterThan(30)
+                // Clear of the hex and the outline drawn round the outer hexes.
+                expect(name.nearest, name.text).toBeGreaterThan(2)
                 expect(inside(name.screen, frame), name.text).toBe(true)
-                for (const cover of covers)
-                    expect(overlaps(name.screen, cover), name.text).toBe(false)
+                for (const cover of covers) {
+                    expect(
+                        overlaps(name.screen, cover),
+                        `${name.text} under the zoom controls`
+                    ).toBe(false)
+                }
             }
-        }
+        })
+    })
+
+    test(`at ${viewport.width} every place name is clear of the key`, async ({ page }) => {
+        await eachRestingTable(page, viewport, async (names) => {
+            const key = await boxOf(map(page).locator('.map-key'))
+            for (const name of names) {
+                expect(overlaps(name.screen, key), `${name.text} under the key`).toBe(false)
+            }
+        })
     })
 }

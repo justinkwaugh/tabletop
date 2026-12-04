@@ -17,18 +17,18 @@ export type Band = { x: number; y: number; width: number; height: number }
 export type TextLine = { y: number; size: number; maxWidth: number }
 
 export type HexLayout = {
-    // Only start cities, industrial cities, Chicago and Fort Wayne print their names.
+    // Only start cities, industrial cities and Chicago print their names; every other city,
+    // Fort Wayne too, prints its name below its value, in its empty cube slot.
     name?: TextLine
     // Every other city prints its name in its empty cube slot, until a railroad cube arrives.
     slotName?: TextLine
-    // The value row's baseline, and its middle: left of the hex's when Fort Wayne carries the
-    // Wabash tag.
+    // The value row's baseline.
     valueY: number
-    valueX: number
     cubes: CubeBox[]
 }
 
-export const COIN = { y: -17.4, radius: 2.5, step: 6.2, edge: 1 }
+// A hex's cost: a small dark pip per dollar, in a tight row like a die's.
+export const COIN = { y: -17.4, radius: 1.45, step: 4.5, edge: 0 }
 
 // The value row's cubes with their value (a white cube, the development mark or the development
 // cube), timber's blank ones, and the development mark's dashed outline.
@@ -68,30 +68,19 @@ const NAME: Record<'roomy' | 'crowded', TextLine> = {
 // A plain city's name in its empty cube slot, centred on the slot's middle, inside the city's
 // cream centre.
 const SLOT_NAME = { size: 9, maxWidth: 38 }
+// Fort Wayne's name sits inside the Wabash's black rim, a narrower centre: smaller, and a margin
+// clear of the rim.
+const RIMMED_SLOT_NAME = { size: 8.5, maxWidth: 30 }
 
 // Where the value row and the middle of the cubes sit: a crowded hex (four or five railroads)
-// moves them up to make room for a second row of cubes.
+// moves them up to make room for a second row of cubes. An unnamed hex's row sits close under its
+// pips, clear of the cubes below.
 const ROWS = {
     named: { roomy: { value: 4.5, cubes: 15.5 }, crowded: { value: 0.5, cubes: 12.5 } },
-    plain: { roomy: { value: -1.5, cubes: 11 }, crowded: { value: -3.5, cubes: 10 } }
+    plain: { roomy: { value: -3.5, cubes: 11 }, crowded: { value: -5.5, cubes: 10 } }
 }
 const CROWDED = 4
 const MOST_RAILROADS = 5
-
-// The small Wabash tag Fort Wayne carries until the Wabash opens: in the hex's right corner,
-// at the end of its value row (moved left to make room), where a pick's tag at the top never
-// covers it.
-export const WABASH_TAG: Band & { size: number; rowShift: number } = {
-    x: 16.6,
-    y: -3.4,
-    width: 6,
-    height: 6.8,
-    size: 5.6,
-    rowShift: -2
-}
-
-// A pick's tag: over the coins at the top of the hex.
-export const PICK_TAG = { y: -19.5, height: 11, size: 9.5, padding: 8, glyph: 5.6 }
 
 // Text reach: its width from the figures face, ascenders 0.75 of its size up and descenders 0.2
 // down.
@@ -102,8 +91,7 @@ export function isNamedHex(hex: MapHex): boolean {
     return (
         hex.kind === HexKind.StartCity ||
         hex.kind === HexKind.IndustrialCity ||
-        hex.kind === HexKind.Chicago ||
-        hex.id === FORT_WAYNE
+        hex.kind === HexKind.Chicago
     )
 }
 
@@ -139,24 +127,27 @@ function cubeBoxes(count: number, middle: number): CubeBox[] {
     })
 }
 
-export function hexLayout(hex: MapHex, cubeCount: number, wabashTag = false): HexLayout {
-    assert(!wabashTag || hex.id === FORT_WAYNE, 'Only Fort Wayne carries the Wabash tag')
+function slotNameLine(hex: MapHex, middle: number): TextLine {
+    const line = hex.id === FORT_WAYNE ? RIMMED_SLOT_NAME : SLOT_NAME
+    return { ...line, y: centredBaseline(middle, line.size) }
+}
+
+export function hexLayout(hex: MapHex, cubeCount: number): HexLayout {
     if (hex.kind === HexKind.StartCity) {
         assert(cubeCount === 0, 'No railroad enters another railroad’s start city')
-        return { name: START_LABELS.name, valueY: 0, valueX: 0, cubes: [] }
+        return { name: START_LABELS.name, valueY: 0, cubes: [] }
     }
     const crowded = cubeCount >= CROWDED ? 'crowded' : 'roomy'
     const named = isNamedHex(hex)
     const rows = ROWS[named ? 'named' : 'plain'][crowded]
     const slotName =
         hex.kind === HexKind.City && !named && cubeCount === 0
-            ? { ...SLOT_NAME, y: centredBaseline(rows.cubes, SLOT_NAME.size) }
+            ? slotNameLine(hex, rows.cubes)
             : undefined
     return {
         name: named ? NAME[crowded] : undefined,
         slotName,
         valueY: rows.value,
-        valueX: wabashTag ? WABASH_TAG.rowShift : 0,
         cubes: cubeBoxes(cubeCount, rows.cubes)
     }
 }
@@ -279,13 +270,4 @@ export function valueRowBand(items: readonly ValueItem[], y: number, x = 0): Ban
         ...cubes.map(({ x, y, width, height }) => ({ x, y, width, height })),
         ...texts.map((text) => textBand(text.text, text.x, text))
     ])
-}
-
-export function pickTagWidth(tag: string): number {
-    return PICK_TAG.padding + PICK_TAG.glyph * tag.length
-}
-
-export function pickTagBand(tag: string): Band {
-    const width = pickTagWidth(tag)
-    return { x: -width / 2, y: PICK_TAG.y - PICK_TAG.height / 2, width, height: PICK_TAG.height }
 }

@@ -1,8 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
+import { isPayGeneralDividends } from '@tabletop/wabash-cannonball'
 import {
     SCENARIOS,
     actionArea,
     chooseDecision,
+    continueButton,
+    decisionButton,
     expectNoAnimation,
     expectNoRulesText,
     failOnPageErrors,
@@ -11,6 +14,7 @@ import {
     expectMapStill,
     openScenario,
     picksInFrame,
+    press,
     session,
     table
 } from './table.js'
@@ -29,10 +33,10 @@ for (const scenario of SCENARIOS) {
     })
 }
 
-test('the opening auction names PA in its band and offers a bidder Pass', async ({ page }) => {
+test('the opening auction names the PRR in its band and offers a bidder Pass', async ({ page }) => {
     await openScenario(page, 'Opening auction')
     await expect(actionArea(page)).toContainText('Initial auction')
-    await expect(actionArea(page).locator('.band')).toContainText('PA')
+    await expect(actionArea(page).locator('.band')).toContainText('PRR')
     await expect(actionArea(page).getByRole('button', { name: 'Pass', exact: true })).toBeVisible()
 })
 
@@ -46,14 +50,14 @@ test('the shared city draws four railroads’ cubes in one hex', async ({ page }
         return Math.max(...counts.values())
     })
     expect(most).toBeGreaterThanOrEqual(4)
-    await expect(actionArea(page)).toContainText('Pick an Action')
+    await expect(header(page)).toContainText('Pick an Action')
 })
 
 test('with five shares to offer, Capitalization offers a share of every railroad, the Wabash among them, and Offer no share', async ({
     page
 }) => {
     await openScenario(page, 'Five shares to offer')
-    await expect(actionArea(page)).toContainText('Pick an Action')
+    await expect(header(page)).toContainText('Pick an Action')
     await chooseDecision(page, 'Capitalization')
     const railroads = await session(page, (s) => s.gameState.railroads.map((r) => r.id))
     expect(railroads).toHaveLength(5)
@@ -69,7 +73,7 @@ test('with five railroads to build, Expansion offers every railroad, the Wabash 
     page
 }) => {
     await openScenario(page, 'Five railroads to build')
-    await expect(actionArea(page)).toContainText('Pick an Action')
+    await expect(header(page)).toContainText('Pick an Action')
     await chooseDecision(page, 'Expansion')
     const railroads = await session(page, (s) => s.gameState.railroads.map((r) => r.id))
     expect(railroads).toHaveLength(5)
@@ -82,7 +86,16 @@ test('with five railroads to build, Expansion offers every railroad, the Wabash 
 })
 
 // The colour most of a screenshot shows, as #rrggbb, read back through a canvas on the page.
-function commonestColour(page: Page, png: Buffer): Promise<string> {
+async function commonestColour(page: Page, png: Buffer): Promise<string> {
+    const counts = await colourCounts(page, png)
+    return Object.entries(counts).reduce(
+        (best, entry) => (entry[1] > best[1] ? entry : best),
+        ['', 0]
+    )[0]
+}
+
+// How many pixels of a screenshot show each colour, by #rrggbb, read back through a canvas.
+function colourCounts(page: Page, png: Buffer): Promise<Record<string, number>> {
     return page.evaluate(async (data) => {
         const image = new Image()
         image.src = `data:image/png;base64,${data}`
@@ -101,16 +114,12 @@ function commonestColour(page: Page, png: Buffer): Promise<string> {
                 .join('')}`
             counts.set(colour, (counts.get(colour) ?? 0) + 1)
         }
-        let commonest = ''
-        for (const [colour, count] of counts) {
-            if (count > (counts.get(commonest) ?? 0)) commonest = colour
-        }
-        return commonest
+        return Object.fromEntries(counts)
     }, png.toString('base64'))
 }
 
-// The colour drawn at a point of a hex's ground, clear of its coins, tag, value row and cubes:
-// between the coins and the value row, left of both, well inside a city's cream centre. Read from
+// The colour drawn at a point of a hex's ground, clear of its pips, value row and cubes:
+// between the pips and the value row, left of both, well inside a city's cream centre. Read from
 // a screenshot of that one pixel.
 async function groundColour(page: Page, hexId: string): Promise<string> {
     const point = await map(page).evaluate((svg, id) => {
@@ -121,9 +130,10 @@ async function groundColour(page: Page, hexId: string): Promise<string> {
             x: corners.reduce((sum, corner) => sum + corner.x, 0) / corners.length,
             y: corners.reduce((sum, corner) => sum + corner.y, 0) / corners.length
         }
-        const box = svg.getBoundingClientRect()
-        const scale = box.width / svg.viewBox.baseVal.width
-        return { x: box.x + (centre.x - 15) * scale, y: box.y + (centre.y - 12) * scale }
+        const matrix = hex.getScreenCTM()
+        if (!matrix) return null
+        const point = new DOMPoint(centre.x - 12, centre.y - 16).matrixTransform(matrix)
+        return { x: point.x, y: point.y }
     }, hexId)
     if (!point) throw Error(`No hex ${hexId}`)
     const shot = await page.screenshot({ clip: { x: point.x, y: point.y, width: 1, height: 1 } })
@@ -146,7 +156,7 @@ test('a development pick keeps its own colours, and a hex that is not a pick is 
     await expectMapStill(page)
     // Two unnamed cities, one a pick and one not, each with its development mark.
     const cities = await map(page)
-        .locator('.map-layer polygon[data-hex][fill="var(--wc-city)"]')
+        .locator('.map-layer polygon[data-hex][fill="var(--wc-cream)"][stroke="none"]')
         .evaluateAll((hexes) => hexes.map((hex) => hex.getAttribute('data-hex') ?? ''))
     const picked = cities.find((hexId) => picks.includes(hexId))
     const other = cities.find((hexId) => !picks.includes(hexId))
@@ -157,21 +167,134 @@ test('a development pick keeps its own colours, and a hex that is not a pick is 
     for (const [index, cream] of channels('#f9eed1').entries()) {
         expect(cream - (dimmed[index] ?? 255)).toBeGreaterThan(40)
     }
-    // Every development mark keeps its own panel fill: the layer lies beneath the marks.
+    // Every development mark keeps its own panel fill: the layer lies beneath the marks. Read
+    // on the first and last marks wholly inside the frame: a mark is a few pixels wide there, its
+    // dashes' gaps showing the dimmed ground, so its fill is read as panel pixels, which a mark
+    // under the layer would have none of.
     const marks = map(page).locator('.map-layer rect[data-mark="Development"]')
-    for (const index of [0, (await marks.count()) - 1]) {
-        expect(await commonestColour(page, await marks.nth(index).screenshot())).toBe('#f4ecd6')
+    const inFrame = await marks.evaluateAll((rects) => {
+        const frame = rects[0]?.closest('.board-frame')?.getBoundingClientRect()
+        return rects.flatMap((rect, index) => {
+            const box = rect.getBoundingClientRect()
+            const inside =
+                !!frame &&
+                box.left >= frame.left &&
+                box.right <= frame.right &&
+                box.top >= frame.top &&
+                box.bottom <= frame.bottom
+            return inside ? [index] : []
+        })
+    })
+    expect(inFrame.length).toBeGreaterThan(1)
+    for (const index of [inFrame[0] ?? 0, inFrame.at(-1) ?? 0]) {
+        const counts = await colourCounts(page, await marks.nth(index).screenshot())
+        expect(counts['#f4ecd6'] ?? 0).toBeGreaterThanOrEqual(4)
     }
 })
 
-test('General Dividends stay in History, numbered, not above the action box', async ({ page }) => {
+test('General Dividends show as a payout in the action box and stay in History, numbered', async ({
+    page
+}) => {
     await openScenario(page, 'General dividends')
-    await expect(actionArea(page).getByLabel('Events')).toHaveCount(0)
+    await expect(actionArea(page).locator('.dividends')).toHaveCount(1)
     await table(page).getByRole('tab', { name: 'History' }).click()
     await expect(table(page).locator('.history')).toContainText(/Detroit to \d+/)
     await expect(
         table(page).getByRole('button', { name: /^Show General Dividends \d+$/ })
     ).not.toHaveCount(0)
+})
+
+// The payout panel against the payout it shows: its title, each railroad's rate a share (those
+// that paid), a row per player paid with each railroad's part and the total, the markers' note.
+async function expectPayoutPanel(page: Page) {
+    const action = await session(page, (s) => s.pendingDividends)
+    if (!isPayGeneralDividends(action) || !action.metadata) {
+        throw Error('No General Dividends to show')
+    }
+    const { cycle, rates, payouts, detroitStep } = action.metadata
+    const totals = new Map<string, number>()
+    for (const payout of payouts) {
+        totals.set(payout.playerId, (totals.get(payout.playerId) ?? 0) + payout.amount)
+    }
+    const names = await session(page, (s) =>
+        Object.fromEntries(
+            s.gameState.players.map((player) => [player.playerId, s.getPlayerName(player.playerId)])
+        )
+    )
+    const paid = {
+        cycle,
+        rates: rates.filter((rate) => rate.perShare > 0).map((rate) => rate.perShare),
+        players: [...totals].map(([playerId, total]) => ({ name: names[playerId], total })),
+        detroit: detroitStep?.to
+    }
+    const panel = actionArea(page).getByRole('region', { name: `General Dividends ${paid.cycle}` })
+    await expect(panel).toBeVisible()
+    await expect(panel.locator('.title')).toHaveText(`General Dividends ${paid.cycle}`)
+    await expect(panel.getByRole('list', { name: 'Paid a share' }).locator('li')).toHaveText(
+        paid.rates.map((rate) => new RegExp(`\\$${rate}\\s*a share`))
+    )
+    await expect(panel.locator('.payouts > li')).toHaveText(
+        paid.players.map((player) => new RegExp(`^${player.name}.*\\+\\$${player.total}$`))
+    )
+    await expect(panel.locator('.notes')).toHaveText(
+        `Markers back to Start · Detroit to ${paid.detroit}`
+    )
+    await expect(continueButton(page)).toBeEnabled()
+}
+
+test('General Dividends show a payout panel with each rate a share, each player’s payout and total, and Continue, which sends nothing', async ({
+    page
+}) => {
+    await openScenario(page, 'General dividends')
+    await expect(header(page)).toContainText('Pick an Action')
+    await expectPayoutPanel(page)
+    const before = await session(page, (s) => s.actions.length)
+
+    await press(page, continueButton(page))
+    await expect(table(page).locator('.action-area')).toHaveCount(0)
+    await expect(header(page)).toContainText('Pick an Action')
+    expect(await session(page, (s) => s.actions.length)).toBe(before)
+    expect(await session(page, (s) => s.pendingDividends === undefined)).toBe(true)
+})
+
+// A system action's id comes from the game state's seeded generator, which Undo takes back with
+// the state, so the payout played again can carry the id of the one continued from; an Undo back
+// past it makes the session forget it.
+test('a payout continued from shows again when the action that paid it is undone and played again', async ({
+    page
+}) => {
+    await openScenario(page, 'General dividends')
+    const paidBy = await session(page, (s) => s.pendingDividends?.id)
+    await press(page, continueButton(page))
+    await expect(table(page).locator('.action-area')).toHaveCount(0)
+
+    // Undo takes back the last track, which ended the Expansion and paid the dividends.
+    await press(page, table(page).getByRole('button', { name: 'Undo', exact: true }))
+    await expect(actionArea(page)).toContainText('End expansion')
+    await expect(actionArea(page).locator('.dividends')).toHaveCount(0)
+    // Played again: the same track, the C&O's last, which ends the Expansion and pays again.
+    expect(await session(page, (s) => s.picks)).toContain('c11r09')
+    await press(page, map(page).locator('g.pick[data-hex="c11r09"]'))
+
+    // The payout shows again, whether or not the seeded generator gave it the same id.
+    await expect.poll(() => session(page, (s) => s.pendingDividends?.id ?? 'none')).not.toBe('none')
+    expect(paidBy).toBeDefined()
+    await expectPayoutPanel(page)
+})
+
+test('pressing a Decision while a payout shows continues from it and stages the Decision', async ({
+    page
+}) => {
+    await openScenario(page, 'General dividends')
+    await expect(actionArea(page).locator('.dividends')).toBeVisible()
+    await press(page, decisionButton(page, 'Development'))
+    expect(await session(page, (s) => s.stagedDecision)).toBe('Development')
+    await expect(actionArea(page).locator('.dividends')).toHaveCount(0)
+    await expect(actionArea(page)).toContainText('Choose a hex to develop')
+    // Undo pops the stage; the payout stays continued from.
+    await press(page, table(page).getByRole('button', { name: 'Undo', exact: true }))
+    await expect(header(page)).toContainText('Pick an Action')
+    await expect(table(page).locator('.action-area')).toHaveCount(0)
 })
 
 for (const scenario of SCENARIOS.filter((name) => name.startsWith('Game end'))) {

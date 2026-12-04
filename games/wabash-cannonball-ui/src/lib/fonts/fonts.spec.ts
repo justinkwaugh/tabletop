@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { appCss } from '$lib/testing/paletteSource.js'
 import gameTable from '$lib/components/GameTable.svelte?raw'
-import { DisplayFamily, FiguresFamily, FontFaces, TextFamily } from './fonts.js'
+import { FiguresFamily, FontFaces, UiFamily } from './fonts.js'
 
 // Every font file in this folder, by name, as the URL the table loads it from and as its bytes.
 const urls = import.meta.glob<string>('./*.{woff2,woff,ttf,otf}', {
@@ -21,8 +21,8 @@ const licences = import.meta.glob<string>('./*.txt', {
 
 const fonts = Object.keys(urls)
 
-// A face's licence is its family's OFL text: `OldStandard-Bold-Latin.woff2` is under
-// `OldStandard-OFL.txt`.
+// A face's licence is its family's OFL text: `RobotoCondensed-Bold-Latin.woff2` is under
+// `RobotoCondensed-OFL.txt`.
 function licenceOf(font: string): string {
     return `${font.replace(/-.*$|\.\w+$/, '')}-OFL.txt`
 }
@@ -49,39 +49,33 @@ describe('fonts', () => {
         )
     })
 
-    it('loads Playfair Display at 400 and 700, Old Standard TT at 400, 400 italic and 700, and Roboto Condensed at 700', () => {
+    it('loads Inter as one variable face for every weight, and Roboto Condensed at 700', () => {
         const covers = (weight: string, value: number) => {
             const [low, high = low] = weight.split(' ').map(Number)
             return low <= value && value <= high
         }
-        const has = (family: string, weight: number, style: string) =>
+        const has = (family: string, weight: number) =>
             FontFaces.some(
                 (face) =>
-                    face.family === family && face.style === style && covers(face.weight, weight)
+                    face.family === family && face.style === 'normal' && covers(face.weight, weight)
             )
-        expect(has(DisplayFamily, 400, 'normal')).toBe(true)
-        expect(has(DisplayFamily, 700, 'normal')).toBe(true)
-        expect(has(TextFamily, 400, 'normal')).toBe(true)
-        expect(has(TextFamily, 400, 'italic')).toBe(true)
-        expect(has(TextFamily, 700, 'normal')).toBe(true)
-        expect(has(FiguresFamily, 700, 'normal')).toBe(true)
+        for (const weight of [400, 500, 600, 650, 700, 800]) {
+            expect(has(UiFamily, weight), `${weight}`).toBe(true)
+        }
+        expect(has(FiguresFamily, 700)).toBe(true)
     })
 
-    it('the palette’s font stacks name the three families', () => {
-        expect(appCss).toContain(`--wc-font-display: '${DisplayFamily}', Georgia, serif;`)
-        expect(appCss).toContain(`--wc-font-text: '${TextFamily}', Georgia, serif;`)
+    it('the palette’s font stacks name the two families', () => {
+        expect(appCss).toContain(`--wc-font-ui: '${UiFamily}', system-ui, sans-serif;`)
         expect(appCss).toContain(`--wc-font-figures: '${FiguresFamily}', Arial, sans-serif;`)
     })
 
-    it('a family whose licence reserves its name ships whole, under that name', () => {
+    it('ships no family whose licence reserves its name, so each may ship as its Latin face', () => {
         // A reserved name is declared in the copyright notice, above the licence's own text.
         const reserved = Object.entries(licences).filter(([, text]) =>
             /Reserved Font Name/.test(text.split('This Font Software is licensed')[0])
         )
-        expect(reserved.map(([name]) => name)).toEqual(['./PlayfairDisplay-OFL.txt'])
-        expect(fonts.filter((name) => name.startsWith('./PlayfairDisplay'))).toEqual([
-            './PlayfairDisplay.woff2'
-        ])
+        expect(reserved.map(([name]) => name)).toEqual([])
     })
 
     it('every font ships as WOFF2, the web’s compressed form', () => {

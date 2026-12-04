@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { HexKind, MAP_HEXES } from '@tabletop/wabash-cannonball'
-import { HEX_RADIUS, hexCenter } from './boardGeometry.js'
-import { INDUSTRIAL_HATCH, dimPath, hatchPath, industrialHatchPath } from './mapGround.js'
+import { MAP_HEXES } from '@tabletop/wabash-cannonball'
+import { hexCenter, hexCorners } from './boardGeometry.js'
+import { dimPath, mapOutlinePath } from './mapGround.js'
 
 type Segment = { from: [number, number]; to: [number, number] }
 
@@ -12,48 +12,34 @@ function segments(path: string): Segment[] {
     }))
 }
 
-describe('hatch', () => {
-    it('draws one path of lines running down to the right, each cut to the shape', () => {
-        const square = [
-            { x: 0, y: 0 },
-            { x: 20, y: 0 },
-            { x: 20, y: 20 },
-            { x: 0, y: 20 }
-        ]
-        const path = hatchPath(square, 5)
-        const lines = segments(path)
-        expect(path).toMatch(/^(M[^M]+)+$/)
-        expect(lines.length).toBeGreaterThan(5)
-        for (const { from, to } of lines) {
-            expect(to[0] - from[0]).toBeCloseTo(to[1] - from[1], 0)
-            for (const [x, y] of [from, to]) {
-                expect(x).toBeGreaterThanOrEqual(-0.05)
-                expect(x).toBeLessThanOrEqual(20.05)
-                expect(y).toBeGreaterThanOrEqual(-0.05)
-                expect(y).toBeLessThanOrEqual(20.05)
-            }
-        }
-    })
+describe('the map’s outline', () => {
+    // Every hex edge, by its two ends, as the outline path writes them.
+    function edgeKey(from: [number, number], to: [number, number]): string {
+        return [from.join(' '), to.join(' ')].sort().join('|')
+    }
 
-    it('hatches every industrial city inside its hex, and nothing else', () => {
-        const industrial = MAP_HEXES.filter((hex) => hex.kind === HexKind.IndustrialCity)
-        const lines = segments(industrialHatchPath())
-        expect(lines.length).toBeGreaterThan(industrial.length * 8)
-        for (const { from, to } of lines) {
-            const mid = { x: (from[0] + to[0]) / 2, y: (from[1] + to[1]) / 2 }
-            const home = industrial.find((hex) => {
-                const centre = hexCenter(hex)
-                return Math.hypot(mid.x - centre.x, mid.y - centre.y) < HEX_RADIUS
+    it('rules every outer hex edge once and no edge two hexes share', () => {
+        const counts = new Map<string, number>()
+        for (const hex of MAP_HEXES) {
+            const corners = hexCorners(hexCenter(hex)).map(
+                (point) =>
+                    [Number(point.x.toFixed(1)), Number(point.y.toFixed(1))] as [number, number]
+            )
+            corners.forEach((from, index) => {
+                const key = edgeKey(from, corners[(index + 1) % corners.length])
+                counts.set(key, (counts.get(key) ?? 0) + 1)
             })
-            expect(home, `${mid.x},${mid.y}`).toBeDefined()
-            if (!home) continue
-            const centre = hexCenter(home)
-            for (const [x, y] of [from, to]) {
-                expect(Math.hypot(x - centre.x, y - centre.y)).toBeLessThanOrEqual(
-                    HEX_RADIUS - INDUSTRIAL_HATCH.inset + 0.1
-                )
-            }
         }
+        const outer = [...counts].filter(([, count]) => count === 1).map(([key]) => key)
+        const drawn = segments(mapOutlinePath()).map(({ from, to }) => edgeKey(from, to))
+        expect(drawn.toSorted()).toEqual(outer.toSorted())
+        // A closed ring round the map: every corner on it meets exactly two of its edges.
+        const ends = new Map<string, number>()
+        for (const { from, to } of segments(mapOutlinePath())) {
+            for (const end of [from.join(' '), to.join(' ')])
+                ends.set(end, (ends.get(end) ?? 0) + 1)
+        }
+        expect([...ends.values()].every((count) => count === 2)).toBe(true)
     })
 })
 

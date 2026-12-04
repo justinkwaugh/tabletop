@@ -14,11 +14,8 @@
         height: 40px;
         padding: 0 6px;
         color: var(--wc-on-table);
-        font-family: var(--wc-font-display);
         font-size: 17px;
-        font-weight: 700;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
+        font-weight: 650;
     }
 
     @media (max-width: 639px) {

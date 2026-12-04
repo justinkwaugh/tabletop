@@ -50,20 +50,26 @@
 </div>
 
 <style>
-    /* A certificate frame, its left edge in the seat's colour. */
+    /* A flat card, its left edge in the seat's colour, and an edge in that colour
+       all round while the seat acts. */
     .ticket {
-        border: 1px solid var(--wc-rule);
-        border-left: 7px solid var(--seat);
-        border-radius: 2px;
-        padding: 6px 10px;
+        padding: 10px 14px 10px 19px;
+        border-radius: var(--wc-radius);
         background: var(--wc-panel);
-        box-shadow: var(--wc-certificate);
+        box-shadow: inset 7px 0 0 var(--seat);
         color: var(--wc-ink);
+        font-size: 14px;
     }
 
+    /* Drawn as inset shadows, so the edges follow the rounded corners with no mitred joins; the
+       table's cream ring round it, as round a railroad in play, so a dark seat still stands out
+       on the dark table. */
     .ticket.acting {
-        border-color: var(--seat);
-        border-width: 2.5px 2.5px 2.5px 7px;
+        box-shadow:
+            inset 7px 0 0 var(--seat),
+            inset 0 0 0 3px var(--seat);
+        outline: 2px solid var(--wc-on-table);
+        outline-offset: 2px;
     }
 
     .band {
@@ -76,27 +82,28 @@
         border-bottom: 1px solid var(--wc-line);
     }
 
+    /* A long name gives way to the cash, ending in "…". */
     .name {
+        flex: 1 1 auto;
+        min-width: 0;
         overflow: hidden;
-        font-family: var(--wc-font-display);
-        font-weight: 700;
-        letter-spacing: 0.08em;
+        font-size: 15px;
+        font-weight: 650;
         text-overflow: ellipsis;
-        text-transform: uppercase;
         white-space: nowrap;
     }
 
     .cash {
-        font-family: var(--wc-font-display);
+        flex: none;
         font-size: 16px;
         font-weight: 700;
+        font-variant-numeric: tabular-nums;
         white-space: nowrap;
     }
 
     .cash small {
         color: var(--wc-muted);
-        font-family: var(--wc-font-text);
-        font-size: 12px;
+        font-size: 13px;
         font-weight: 500;
     }
 
@@ -108,8 +115,10 @@
         font-size: 13px;
     }
 
+    /* A railroad's shares side by side, a hair apart so two read as two. */
     .shares {
         display: inline-flex;
+        gap: 2px;
     }
 
     .share {
@@ -125,9 +134,15 @@
 
     .amount,
     .total span:last-child {
-        font-family: var(--wc-font-display);
         font-variant-numeric: tabular-nums;
         font-weight: 700;
+    }
+
+    /* With no shares held, the band's rule is the only one over the total. */
+    .band + .total {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 0;
     }
 
     .total {
@@ -137,6 +152,6 @@
         padding-top: 3px;
         border-top: 1px solid var(--wc-line);
         font-size: 14px;
-        font-weight: 700;
+        font-weight: 600;
     }
 </style>

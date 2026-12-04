@@ -49,7 +49,7 @@ describe('action descriptions', () => {
 
     it('describes a share won, and one taken for nothing', () => {
         const award = openings.find((action) => action.type === ActionType.AwardShare)
-        expect(award && line(award)).toBe('Dana bought a PA share for $7')
+        expect(award && line(award)).toBe('Dana bought a PRR share for $7')
         const free = system(ActionType.AwardShare, {
             sale: {
                 railroadId: RailroadId.BO,
@@ -91,20 +91,20 @@ describe('action descriptions', () => {
                 ]
             }
         }
-        expect(results(cleveland)).toEqual(['PA +$2 income · B&O +$2'])
+        expect(results(cleveland)).toEqual(['PRR +$2 income · B&O +$2'])
         const nothing = act(opened, { type: ActionType.Develop })
         expect(line(nothing.actions.at(-1) ?? openings[0])).toBe('Dana developed nothing')
     })
 
     it('describes an Expansion’s railroad, each track with its cost, and its end', () => {
         let table = act(opened, { type: ActionType.Expand, railroadId: RailroadId.PA })
-        expect(line(table.actions.at(-1) ?? openings[0])).toBe('Dana chose PA to build')
+        expect(line(table.actions.at(-1) ?? openings[0])).toBe('Dana chose PRR to build')
         const [hexId] = buildChoices(hydrated(table), RailroadId.PA, 0)
         table = act(table, { type: ActionType.BuildTrack, hexId })
-        expect(line(table.actions.at(-1) ?? openings[0])).toMatch(/^PA track in .+ \$\d+$/)
+        expect(line(table.actions.at(-1) ?? openings[0])).toMatch(/^PRR track in .+ \$\d+$/)
         table = act(table, { type: ActionType.EndExpansion })
         expect(line(table.actions.at(-1) ?? openings[0])).toBe(
-            'Dana ended the expansion · PA built 1'
+            'Dana ended the expansion · PRR built 1'
         )
         const none = act(opened, { type: ActionType.Expand })
         expect(line(none.actions.at(-1) ?? openings[0])).toBe('Dana built nothing')
@@ -160,7 +160,7 @@ describe('action descriptions', () => {
         })
         expect(plainText(describeAction(dividends), names)).toBe('General Dividends 4')
         expect(results(dividends)).toEqual([
-            'PA $12 a share',
+            'PRR $12 a share',
             'Dana +$26 · Rhys +$12',
             'Markers back to Start · Detroit to 5'
         ])

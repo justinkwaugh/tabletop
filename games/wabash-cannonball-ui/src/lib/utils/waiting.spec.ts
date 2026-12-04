@@ -13,12 +13,12 @@ describe('the waiting line', () => {
         expect(waitingLine(hydrated(table), nameOf)).toBe(`${nameOf(onTheClock(table))} is bidding`)
     })
 
-    it('names the player choosing a Decision', () => {
-        expect(waitingLine(hydrated(openedTable()), nameOf)).toBe('Dana is choosing a Decision')
+    it('names the player choosing an Action', () => {
+        expect(waitingLine(hydrated(openedTable()), nameOf)).toBe('Dana is choosing an Action')
     })
 
     it('names the player building and the railroad they build', () => {
         const table = act(openedTable(), { type: ActionType.Expand, railroadId: RailroadId.PA })
-        expect(waitingLine(hydrated(table), nameOf)).toBe('Dana is building PA track')
+        expect(waitingLine(hydrated(table), nameOf)).toBe('Dana is building PRR track')
     })
 })

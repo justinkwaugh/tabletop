@@ -45,6 +45,8 @@ constructor(options: SessionOptions) {
 
 `undo()` pops the first registered selection that has a manual stage, and only when none has does it call `undoCommittedAction()` to undo the Undo Candidate. Selections are tried in the order they were registered; register one with `'first'` to put it ahead of the rest. Popping a selection is local, so it does not wait for a pending submission or animation; only History View blocks it. A title with work to do before an action is undone, such as closing a menu, overrides `undoCommittedAction()`.
 
+Undoing an Action the player built through stages may put them back on the last stage before it, so one Undo takes back one step rather than the whole choice. The title records the Action in `willUndo(action)` and, when the undone state is presented (`beforeNewState` with kind `'undo'`, its incoming state at that Action's index, not viewed as another seat), sets the stage again as a manual one; the next Undo pops it. Keep the record until a state other than an Undo's is presented: a hosted Undo presents twice, and a local one presents after `undoCommittedAction()` returns. `games/dvonn-ui` re-stages a moved stack; `games/wabash-cannonball-ui` re-stages the Decision whose Action was undone, so Undo after choosing a railroad returns to Choose a railroad to build.
+
 Show the button whenever a press would do something: `hasLocalSelection` (a registered selection has a manual stage) or `undoableAction` is set.
 
 ### Restart turn

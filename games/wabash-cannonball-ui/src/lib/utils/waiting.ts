@@ -17,7 +17,7 @@ export function waitingLine(
             return `${nameOf(bidderId)} is bidding`
         }
         case MachineState.ChoosingDecision:
-            return `${nameOf(state.turnPlayerId())} is choosing a Decision`
+            return `${nameOf(state.turnPlayerId())} is choosing an Action`
         case MachineState.Expanding: {
             const expansion = state.expansion
             assertExists(expansion, 'An Expansion is under way')

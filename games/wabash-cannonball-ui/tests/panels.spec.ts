@@ -2,6 +2,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import {
     actionArea,
     chooseDecision,
+    continueButton,
+    continuePayout,
     createGame,
     failOnPageErrors,
     openChicagoTurn,
@@ -38,6 +40,10 @@ function band(page: Page) {
     return actionArea(page).locator('.band')
 }
 
+function chips(page: Page) {
+    return actionArea(page).locator('.bidder')
+}
+
 // Every element in the action area and the railroad cards drawn with a dashed border.
 function dashed(page: Page) {
     return table(page)
@@ -54,111 +60,188 @@ function dashed(page: Page) {
         )
 }
 
-// The seats as their chips read, in order: the chip's accessible name, the text it shows (the
-// circle's initial and the bid state), and its bid state alone.
-function tokens(page: Page) {
-    return actionArea(page)
-        .locator('.seat')
-        .evaluateAll((all) =>
-            all.map((chip) => ({
-                label: chip.getAttribute('aria-label') ?? '',
-                shown: chip.textContent?.replace(/\s+/g, ' ').trim() ?? '',
-                initial: chip.querySelector('.token')?.textContent?.trim() ?? '',
-                bid: chip.querySelector('.bid')?.textContent?.trim() ?? '',
-                toAct: chip.classList.contains('to-act'),
-                passed: chip.classList.contains('passed')
-            }))
-        )
+// The chips as the session has the auction: one per bidder in bidding order, each the seat's dot,
+// its name and its bid, named (and titled) by the seat and its state: "Rhys, to bid, no bid",
+// "Dana, passed", "Tovah, high bid $7", "Ann, $5".
+async function expectNamedChips(page: Page) {
+    const seats = await session(page, (s) => {
+        const auction = s.auction
+        return (auction?.seats ?? []).map((seat) => {
+            const name = s.getPlayerName(seat.playerId)
+            const high = auction?.high?.playerId === seat.playerId
+            const bid =
+                seat.bid === undefined ? 'no bid' : high ? `high bid $${seat.bid}` : `$${seat.bid}`
+            const toAct = seat.playerId === auction?.currentBidderId
+            return {
+                name,
+                label: seat.passed
+                    ? `${name}, passed`
+                    : toAct
+                      ? `${name}, to bid, ${bid}`
+                      : `${name}, ${bid}`,
+                shown: seat.bid !== undefined && !seat.passed ? `${name} $${seat.bid}` : name,
+                passed: seat.passed,
+                toAct,
+                high
+            }
+        })
+    })
+    expect(seats.length).toBeGreaterThan(1)
+    await expect(chips(page)).toHaveCount(seats.length)
+    for (const [index, seat] of seats.entries()) {
+        const chip = chips(page).nth(index)
+        await expect(chip).toHaveAccessibleName(seat.label)
+        await expect(chip).toHaveAttribute('title', seat.label)
+        await expect(chip).toHaveText(seat.shown)
+        await expect(chip.locator('.dot')).toHaveCount(1)
+        await expect(chip).toHaveClass(seat.passed ? /\bpassed\b/ : /^(?!.*\bpassed\b)/)
+        await expect(chip).toHaveClass(seat.toAct ? /\bto-act\b/ : /^(?!.*\bto-act\b)/)
+        await expect(chip).toHaveClass(seat.high ? /\bleading\b/ : /^(?!.*\bleading\b)/)
+    }
+    return seats
 }
 
-// Each chip shows only its circle's initial and its bid state, and is named for assistive
-// technology by its seat and that state ("Rhys, to bid", "Dana, passed", "Tovah, $7").
-async function expectNamelessChips(page: Page, seats: readonly string[]) {
-    const read = await tokens(page)
-    expect(read.map((chip) => chip.label.split(', ')[0])).toEqual(seats)
-    for (const [index, chip] of read.entries()) {
-        const state = chip.passed
-            ? 'passed'
-            : chip.toAct
-              ? 'to bid'
-              : chip.bid.startsWith('$')
-                ? chip.bid
-                : 'no bid'
-        expect(chip.label).toBe(`${seats[index]}, ${state}`)
-        expect(chip.shown).toBe(`${chip.initial} ${chip.bid}`)
-        expect(chip.initial).toBe(seats[index][0].toUpperCase())
-        if (seats[index].length > 1) expect(chip.shown).not.toContain(seats[index])
+// The chips in an even grid: every chip as wide as the others and at least 150 px, the chips in
+// rows and columns that line up, inside the action box.
+async function expectChipGrid(page: Page) {
+    const area = await boxOf(actionArea(page))
+    const boxes = await Promise.all((await chips(page).all()).map((chip) => boxOf(chip)))
+    const width = boxes[0]?.width ?? 0
+    expect(width).toBeGreaterThanOrEqual(150)
+    const columns = new Set(boxes.map((box) => Math.round(box.x)))
+    for (const box of boxes) {
+        expect(Math.abs(box.width - width)).toBeLessThan(1)
+        expect(box.right).toBeLessThanOrEqual(area.right)
+        expect(box.bottom).toBeLessThanOrEqual(area.bottom)
     }
-    await expect(actionArea(page).locator('.seat .name')).toHaveCount(0)
-    for (const chip of read) {
-        await expect(
-            actionArea(page).getByRole('img', { name: chip.label, exact: true })
-        ).toHaveCount(1)
+    // Every row starts in the first column and fills the columns from the left.
+    const rows = new Map<number, number[]>()
+    for (const box of boxes) {
+        const row = Math.round(box.y)
+        rows.set(row, [...(rows.get(row) ?? []), Math.round(box.x)])
     }
+    const ordered = [...columns].toSorted((a, b) => a - b)
+    for (const xs of rows.values()) expect(xs).toEqual(ordered.slice(0, xs.length))
+    return { columns: ordered.length, rows: rows.size }
 }
 
-test('the auction shows a band in the railroad’s colour, its share certificate and a token per seat in bidding order, at most 110 px tall', async ({
+test('the auction shows a band in the railroad’s colour with its kind and who offered the share, its share certificate, and a named chip per bidder in bidding order', async ({
     page
 }) => {
     await openScenario(page, 'Chicago and the wabash auction')
-    const auction = await session(page, (s) => ({
-        seats: s.auction?.seats.map((seat) => s.getPlayerName(seat.playerId)) ?? [],
-        opener: s.auction?.openerId ? s.getPlayerName(s.auction.openerId) : ''
-    }))
+    await continuePayout(page)
+    const opener = await session(page, (s) =>
+        s.auction?.openerId ? s.getPlayerName(s.auction.openerId) : ''
+    )
     await expect(band(page)).toContainText('Wabash')
-    await expect(band(page)).toContainText(/Wabash opens/i)
-    await expect(band(page)).toContainText(/one share/i)
-    await expect(band(page)).toContainText(new RegExp(`opened by ${auction.opener}`, 'i'))
+    await expect(band(page).locator('.terms')).toHaveText(`Wabash opens · offered by ${opener}`)
     await expect(band(page)).not.toContainText(/high/i)
     expect(await band(page).evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
         await resolved(page, '--wc-railroad-wabash')
     )
-    await expectNamelessChips(page, auction.seats)
+    // Its lower-left corner rounded where it meets the share.
+    expect(
+        await band(page).evaluate((element) => getComputedStyle(element).borderBottomLeftRadius)
+    ).toBe('6px')
     await expect(actionArea(page).locator('svg.certificate')).toHaveCount(1)
-    await expect(actionArea(page).getByLabel('Events')).toHaveCount(0)
+    await expectNamedChips(page)
+    await expectChipGrid(page)
 
-    // A bid, then a pass: the band names the high bid; the chips read "$n", "pass" and "?".
-    const bidder = await session(page, (s) => s.getPlayerName(s.auction?.currentBidderId ?? ''))
+    // A bid, then a pass: the bidder's chip filled with the railroad's colour and its bid, the
+    // passed seat faded and struck through, the next seat to bid edged gold.
     const bid = actionArea(page).getByRole('button', { name: /^Bid \$\d+$/ })
     const amount = Number(/\d+/.exec((await bid.textContent()) ?? '')?.[0])
     await press(page, bid)
     await press(page, actionArea(page).getByRole('button', { name: 'Pass', exact: true }))
-    await expect(band(page)).toContainText(new RegExp(`high \\$${amount} ${bidder}`, 'i'))
-    const read = await tokens(page)
-    expect(read.find((token) => token.label.startsWith(`${bidder}, `))?.bid).toBe(`$${amount}`)
-    expect(read.filter((token) => token.passed).map((token) => token.bid)).toEqual(['pass'])
-    expect(read.filter((token) => token.toAct).map((token) => token.bid)).toEqual(['?'])
-    await expect(
-        actionArea(page).getByRole('img', { name: `${bidder}, $${amount}`, exact: true })
-    ).toHaveCount(1)
-    await expectNamelessChips(page, auction.seats)
-
-    // The seat to act has a gold ring; a passed seat a grey outline.
-    const gold = await resolved(page, '--wc-gold')
-    expect(
-        await actionArea(page)
-            .locator('.seat.to-act')
-            .evaluate((token) => getComputedStyle(token).boxShadow)
-    ).toContain(gold)
-    expect(
-        await actionArea(page)
-            .locator('.seat.passed')
-            .evaluate((token) => getComputedStyle(token).boxShadow)
-    ).toContain(await resolved(page, '--wc-line'))
-
-    // One row: the stepper, Bid and Pass, then the tokens.
-    const first = await boxOf(actionArea(page).locator('.seat').first())
-    const pass = await boxOf(actionArea(page).getByRole('button', { name: 'Pass', exact: true }))
-    expect(first.x).toBeGreaterThan(pass.right)
-    expect(Math.abs(pass.y + pass.height / 2 - (first.y + first.height / 2))).toBeLessThan(12)
-    expect((await boxOf(actionArea(page))).height).toBeLessThanOrEqual(110)
+    const seats = await expectNamedChips(page)
+    expect(seats.filter((seat) => seat.high).map((seat) => seat.label)).toEqual([
+        expect.stringMatching(new RegExp(`high bid \\$${amount}$`))
+    ])
+    await expect(band(page)).not.toContainText(/high/i)
+    const look = (selector: string) =>
+        actionArea(page)
+            .locator(selector)
+            .first()
+            .evaluate((chip) => {
+                const style = getComputedStyle(chip)
+                return {
+                    fill: style.backgroundColor,
+                    edge: style.borderTopColor,
+                    colour: style.color,
+                    struck: getComputedStyle(chip.querySelector('.who-name') ?? chip)
+                        .textDecorationLine
+                }
+            })
+    const [wabash, gold, muted] = await Promise.all(
+        ['--wc-railroad-wabash', '--wc-gold', '--wc-muted'].map((token) => resolved(page, token))
+    )
+    expect((await look('.bidder.leading')).fill).toBe(wabash)
+    expect((await look('.bidder.to-act')).edge).toBe(gold)
+    expect(await look('.bidder.passed')).toMatchObject({
+        fill: 'rgba(0, 0, 0, 0)',
+        colour: muted,
+        struck: 'line-through'
+    })
     expect(await dashed(page)).toEqual([])
 })
 
-test('an initial auction’s band reads its kind and the railroads up next', async ({ page }) => {
+test('the bidder’s joined field starts at the smallest bid and stops at their cash, then Bid and Pass', async ({
+    page
+}) => {
     await openScenario(page, 'Opening auction')
-    await expect(band(page)).toContainText('PA')
-    await expect(band(page)).toContainText(/Initial auction/i)
+    const range = await session(page, (s) => s.bidRange)
+    if (!range) throw Error('The seat on the clock has no bid to make')
+    const field = actionArea(page).locator('.stepper .field')
+    const amount = field.getByRole('spinbutton', { name: 'Bid amount' })
+    const lower = field.getByRole('button', { name: 'Lower the bid' })
+    const raise = field.getByRole('button', { name: 'Raise the bid' })
+    await expect(amount).toHaveValue(String(range.lowest))
+    await expect(lower).toBeDisabled()
+    await expect(raise).toBeEnabled()
+    const bid = actionArea(page).getByRole('button', { name: `Bid $${range.lowest}` })
+    await expect(bid).toBeEnabled()
+
+    // One field: −, the amount and + touching, the amount centred between them.
+    const [minus, value, plus] = await Promise.all(
+        [lower, field.locator('.value'), raise].map((part) => boxOf(part))
+    )
+    expect(Math.abs(value.x - minus.right)).toBeLessThan(1.5)
+    expect(Math.abs(plus.x - value.right)).toBeLessThan(1.5)
+
+    await press(page, raise)
+    await expect(amount).toHaveValue(String(range.lowest + 1))
+    await expect(
+        actionArea(page).getByRole('button', { name: `Bid $${range.lowest + 1}` })
+    ).toBeVisible()
+    await amount.fill(String(range.highest))
+    await expect(raise).toBeDisabled()
+    await expect(
+        actionArea(page).getByRole('button', { name: `Bid $${range.highest}` })
+    ).toBeEnabled()
+    await amount.fill(String(range.highest + 1))
+    await expect(actionArea(page).getByRole('button', { name: 'Bid', exact: true })).toBeDisabled()
+
+    // Then Bid and Pass, Pass last.
+    const order = await actionArea(page)
+        .locator('.controls')
+        .getByRole('button')
+        .evaluateAll((buttons) =>
+            buttons
+                .toSorted((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
+                .map((button) => button.getAttribute('aria-label') ?? button.textContent?.trim())
+        )
+    expect(order).toEqual(['Lower the bid', 'Raise the bid', expect.stringMatching(/^Bid/), 'Pass'])
+})
+
+test('an initial auction’s band reads its kind, who offered the share and the railroads up next', async ({
+    page
+}) => {
+    await openScenario(page, 'Opening auction')
+    const opener = await session(page, (s) =>
+        s.auction?.openerId ? s.getPlayerName(s.auction.openerId) : ''
+    )
+    await expect(band(page)).toContainText('PRR')
+    await expect(band(page).locator('.terms')).toHaveText(`Initial auction · offered by ${opener}`)
     await expect(band(page).locator('.up-next')).toContainText(/Up next/i)
     expect(await band(page).locator('.up-next .badge').allTextContents()).toEqual([
         'B&O',
@@ -167,44 +250,45 @@ test('an initial auction’s band reads its kind and the railroads up next', asy
     ])
 })
 
-test('the Chicago events stay in History, not above the action box', async ({ page }) => {
+test('a Capitalization auction’s band names only who offered the share', async ({ page }) => {
+    await openChicagoTurn(page)
+    await chooseDecision(page, 'Capitalization')
+    await press(page, actionArea(page).locator('button.offer', { hasText: 'NYC' }))
+    const opener = await session(page, (s) =>
+        s.auction?.openerId ? s.getPlayerName(s.auction.openerId) : ''
+    )
+    await expect(band(page).locator('.railroad')).toHaveText('NYC')
+    await expect(band(page).locator('.terms')).toHaveText(`offered by ${opener}`)
+    await expect(band(page)).not.toContainText(/Capitalization/i)
+})
+
+test('a Chicago Dividend shows as a payout naming the railroad that reached Chicago, until Continue; the events are written in History', async ({
+    page
+}) => {
     await openScenario(page, 'Chicago and the wabash auction')
-    await expect(actionArea(page).getByLabel('Events')).toHaveCount(0)
-    await expect(actionArea(page)).not.toContainText('reached Chicago')
+    const payout = actionArea(page).getByRole('region', { name: 'Chicago Dividend' })
+    await expect(payout).toBeVisible()
+    await expect(payout.locator('.head')).toContainText(/reached Chicago/)
+    await expect(payout.locator('.head .badge')).toHaveCount(1)
+    await expect(payout.getByRole('list', { name: 'Paid a share' }).locator('li')).toHaveCount(1)
+    await expect(payout.locator('.payouts > li').first()).toContainText(/\+\$\d+$/)
+    await expect(actionArea(page).locator('.auction')).toHaveCount(0)
+    await press(page, continueButton(page))
+    await expect(payout).toHaveCount(0)
+    await expect(actionArea(page).locator('.auction')).toBeVisible()
+
     await table(page).getByRole('tab', { name: 'History' }).click()
     const history = table(page).locator('.history')
     await expect(history).toContainText(/reached Chicago · Chicago Dividend \$\d+ a share/)
     await expect(history).toContainText(/opens at Fort Wayne · income \$\d+/)
 })
 
-test('a Decision turn is a dark band and three solid Decision buttons, each named with its place on its track', async ({
-    page
-}) => {
-    await openChicagoTurn(page)
-    await expect(band(page)).toHaveText('Pick an Action')
-    expect(await band(page).evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
-        await resolved(page, '--wc-ink')
-    )
-    const views = await session(page, (s) => s.decisions)
-    const buttons = actionArea(page).locator('.decision')
-    await expect(buttons).toHaveCount(3)
-    for (const [index, view] of views.entries()) {
-        const place = view.available ? `${view.marker + 1} of ${view.end}` : 'at End'
-        await expect(buttons.nth(index)).toHaveAccessibleName(`${view.decision}, ${place}`)
-    }
-    await expect(actionArea(page).locator('.pip')).toHaveCount(0)
-    expect(await dashed(page)).toEqual([])
-    // One row of choices under the band.
-    const boxes = await Promise.all([0, 1, 2].map((index) => boxOf(buttons.nth(index))))
-    for (const box of boxes) expect(Math.abs(box.y - boxes[0].y)).toBeLessThan(1)
-})
-
-test('shares to offer and railroads to build are solid buttons in each railroad’s colour, the plain choice after them', async ({
+test('shares to offer and railroads to build are solid buttons in each railroad’s colour, under a plain prompt, the plain choice after them', async ({
     page
 }) => {
     await openChicagoTurn(page)
     await chooseDecision(page, 'Capitalization')
-    await expect(band(page)).toContainText('Choose a share to offer')
+    await expect(band(page).locator('.title')).toHaveText('Choose a share to offer')
     const offers = await session(page, (s) => s.shareOffers)
     const shares = actionArea(page).locator('button.offer')
     await expect(shares).toHaveCount(offers.length)
@@ -217,20 +301,28 @@ test('shares to offer and railroads to build are solid buttons in each railroad�
     const none = await boxOf(actionArea(page).getByRole('button', { name: 'Offer no share' }))
     const last = await boxOf(shares.last())
     expect(none.x).toBeGreaterThan(last.right)
+    await expect(actionArea(page)).not.toContainText('Capitalization')
     expect(await dashed(page)).toEqual([])
 
-    await press(page, table(page).getByRole('button', { name: 'Undo', exact: true }))
     await chooseDecision(page, 'Expansion')
-    await expect(band(page)).toContainText('Choose a railroad to build')
+    await expect(band(page).locator('.title')).toHaveText('Choose a railroad to build')
     const choices = await session(page, (s) => s.expandChoices)
     const railroads = actionArea(page).locator('button.railroad')
     await expect(railroads).toHaveCount(choices.length)
     for (const [index, choice] of choices.entries()) {
-        await expect(railroads.nth(index)).toContainText(
-            `Treasury $${choice.treasury} · ${choice.cubesLeft} track`
+        const button = railroads.nth(index)
+        await expect(button).toContainText(
+            new RegExp(`\\$${choice.treasury}\\s*/\\s*${choice.cubesLeft}`)
         )
+        await expect(
+            button.getByRole('img', {
+                name: `Treasury $${choice.treasury}, ${choice.cubesLeft} track left`
+            })
+        ).toBeVisible()
+        await expect(button.locator('svg')).toHaveCount(1)
     }
     await expect(actionArea(page).getByRole('button', { name: 'Build nothing' })).toBeVisible()
+    await expect(actionArea(page)).not.toContainText('Expansion')
     expect(await dashed(page)).toEqual([])
 })
 
@@ -243,8 +335,9 @@ test('placing track is one band in the railroad’s colour with the count, Treas
     const expansion = await session(page, (s) => s.expansion)
     if (!expansion) throw Error('No expansion')
     await expect(band(page)).toContainText(/Build track · 3 left/i)
-    await expect(band(page)).toContainText(`Treasury $${expansion.treasury}`)
-    await expect(band(page)).toContainText(`Income $${expansion.income}`)
+    await expect(band(page)).toContainText(
+        `Treasury $${expansion.treasury} · Income $${expansion.income}`
+    )
     await expect(band(page).getByRole('button', { name: 'End expansion' })).toBeVisible()
     const colour = `--wc-railroad-${expansion.railroadId.toLowerCase()}`
     expect(await band(page).evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
@@ -256,10 +349,12 @@ test('placing track is one band in the railroad’s colour with the count, Treas
     )
 })
 
-test('developing is one dark band with the prompt and Develop nothing', async ({ page }) => {
+test('developing is one plain heading line with the prompt and Develop nothing', async ({
+    page
+}) => {
     await openChicagoTurn(page)
     await chooseDecision(page, 'Development')
-    await expect(band(page)).toContainText('Choose a hex to develop')
+    await expect(band(page).locator('.title')).toHaveText('Choose a hex to develop')
     await expect(band(page).getByRole('button', { name: 'Develop nothing' })).toBeVisible()
     expect((await boxOf(actionArea(page))).height).toBeLessThanOrEqual(
         (await boxOf(band(page))).height + 4
@@ -311,41 +406,41 @@ for (const width of [1280, 1880]) {
     test.describe(`at ${width} × 900`, () => {
         test.use({ viewport: { width, height: 900 } })
 
-        test('the auction row sets the stepper, Bid and Pass first, Pass last, then the seat chips, one gap apart, nothing pinned to the right edge', async ({
+        test('the auction sets the chips in an even grid right of the certificate, and the field, Bid and Pass beside them, Pass last', async ({
             page
         }) => {
-            await openScenario(page, 'Chicago and the wabash auction')
-            const row = actionArea(page).locator('.auction .row')
-            await expectLeftAligned(row, 'Pass')
-            const pass = await boxOf(row.getByRole('button', { name: 'Pass', exact: true }))
+            await openScenario(page, 'Opening auction')
+            await expectChipGrid(page)
             const certificate = await boxOf(actionArea(page).locator('.certificate-holder'))
-            const lower = await boxOf(row.getByRole('button', { name: 'Lower the bid' }))
-            expect(lower.x).toBeGreaterThan(certificate.right)
-            for (const chip of await row.locator('.seat').all()) {
-                expect((await boxOf(chip)).x).toBeGreaterThan(pass.right)
-            }
+            const bidders = await boxOf(actionArea(page).locator('.bidders'))
+            const controls = actionArea(page).locator('.controls')
+            const laid = await boxOf(controls)
+            expect(bidders.x).toBeGreaterThan(certificate.right)
+            expect(laid.x).toBeGreaterThan(bidders.right)
+            // Beside the chips, level with them.
+            expect(laid.y).toBeLessThan(bidders.bottom)
+            expect(laid.bottom).toBeGreaterThan(bidders.y)
+            const order = await controls
+                .getByRole('button')
+                .evaluateAll((buttons) =>
+                    buttons
+                        .toSorted(
+                            (a, b) =>
+                                a.getBoundingClientRect().left - b.getBoundingClientRect().left
+                        )
+                        .map((button) => button.textContent?.trim())
+                )
+            expect(order.at(-1)).toBe('Pass')
         })
 
-        test('six seats’ auction chips keep one row, each its circle and bid state with no name, before and after a bid and four passes', async ({
+        test('six seats’ chips keep an even grid of named chips, each at least 150 px, before and after a bid and four passes', async ({
             page
         }) => {
             await createGame(page, SIX_SEATS)
-            const chips = actionArea(page).locator('.seat')
-            await expect(chips).toHaveCount(SIX_SEATS.length)
-            const seats = await session(page, (s) =>
-                (s.auction?.seats ?? []).map((seat) => s.getPlayerName(seat.playerId))
-            )
-            const expectOneRow = async () => {
-                await expectNamelessChips(page, seats)
-                const row = await boxOf(actionArea(page).locator('.auction .row'))
-                const boxes = await Promise.all((await chips.all()).map((chip) => boxOf(chip)))
-                const centre = (box: { y: number; height: number }) => box.y + box.height / 2
-                for (const box of boxes) {
-                    expect(Math.abs(centre(box) - centre(boxes[0]))).toBeLessThan(1)
-                    expect(box.right).toBeLessThanOrEqual(row.right)
-                }
-            }
-            await expectOneRow()
+            await expect(chips(page)).toHaveCount(SIX_SEATS.length)
+            await expectNamedChips(page)
+            const before = await expectChipGrid(page)
+            expect(before.columns).toBeGreaterThan(1)
             await press(page, actionArea(page).getByRole('button', { name: /^Bid \$\d+$/ }))
             for (let seat = 0; seat < 4; seat++) {
                 await press(
@@ -353,8 +448,9 @@ for (const width of [1280, 1880]) {
                     actionArea(page).getByRole('button', { name: 'Pass', exact: true })
                 )
             }
-            await expect(actionArea(page).locator('.seat.passed')).toHaveCount(4)
-            await expectOneRow()
+            await expect(actionArea(page).locator('.bidder.passed')).toHaveCount(4)
+            await expectNamedChips(page)
+            expect(await expectChipGrid(page)).toEqual(before)
         })
 
         test('a row of choices ends with its plain choice right after the others, one gap apart, nothing pinned to the right edge', async ({
@@ -363,7 +459,6 @@ for (const width of [1280, 1880]) {
             await openChicagoTurn(page)
             await chooseDecision(page, 'Capitalization')
             await expectLeftAligned(actionArea(page).locator('.row.choices'), 'Offer no share')
-            await press(page, table(page).getByRole('button', { name: 'Undo', exact: true }))
             await chooseDecision(page, 'Expansion')
             await expectLeftAligned(actionArea(page).locator('.row.choices'), 'Build nothing')
         })

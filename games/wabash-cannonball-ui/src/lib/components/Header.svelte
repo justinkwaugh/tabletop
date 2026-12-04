@@ -26,6 +26,9 @@
             End of game
         {:else if label.kind === 'yours'}
             Your turn
+            {#if gameSession.pickingDecision}
+                <span class="cue">Pick an Action</span>
+            {/if}
         {:else if label.kind === 'seat'}
             <SeatName playerId={label.playerId} possessive /> turn
         {/if}
@@ -43,11 +46,8 @@
         height: 40px;
         padding: 0 18px;
         color: var(--wc-on-table);
-        font-family: var(--wc-font-display);
         font-size: 17px;
-        font-weight: 700;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
+        font-weight: 650;
     }
 
     .turn {
@@ -56,20 +56,30 @@
         align-items: baseline;
     }
 
+    /* A plain outlined button on the table. */
+    /* The call to pick a Decision on the Actions below. */
+    .cue {
+        margin-left: 10px;
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: var(--wc-gold);
+        color: var(--wc-ink);
+        font-size: 14px;
+        font-weight: 650;
+    }
+
     .undo {
-        min-height: 34px;
-        padding: 0 8px;
-        border-radius: 2px;
+        min-height: 32px;
+        padding: 0 14px;
+        border: 1px solid var(--wc-table-line-strong);
+        border-radius: var(--wc-radius);
         color: var(--wc-on-table);
-        font-weight: 700;
-        letter-spacing: 0.12em;
-        text-decoration: underline;
-        text-underline-offset: 3px;
-        text-transform: uppercase;
+        font-size: 15px;
+        font-weight: 600;
     }
 
     .undo:hover:enabled {
-        text-decoration-color: var(--wc-gold);
+        border-color: var(--wc-on-table);
     }
 
     /* While a save is in flight. */
@@ -86,7 +96,15 @@
         }
 
         .undo {
+            min-height: 34px;
+            padding: 0 12px;
             font-size: 13px;
+        }
+
+        .cue {
+            margin-left: 6px;
+            padding: 1px 8px;
+            font-size: 12.5px;
         }
     }
 </style>

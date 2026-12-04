@@ -24,39 +24,43 @@
     }
 </script>
 
+<!-- The amount in one joined field, − and + at its ends, then Bid. -->
 <div class="stepper">
-    <button
-        type="button"
-        class="step"
-        aria-label="Lower the bid"
-        onclick={() => adjust(-1)}
-        disabled={disabled || (Number.isInteger(amount) && amount <= range.lowest)}>−</button
-    >
-    <label class="value" class:invalid={!valid}>
-        $<input
-            type="number"
-            inputmode="numeric"
-            aria-label="Bid amount"
-            min={range.lowest}
-            max={range.highest}
-            step="1"
-            {disabled}
-            value={amount}
-            oninput={(event) => (amount = event.currentTarget.valueAsNumber)}
-            onkeydown={(event) => {
-                if (event.key === 'Enter') {
-                    bid()
-                }
-            }}
-        />
-    </label>
-    <button
-        type="button"
-        class="step"
-        aria-label="Raise the bid"
-        onclick={() => adjust(1)}
-        disabled={disabled || (Number.isInteger(amount) && amount >= range.highest)}>+</button
-    >
+    <div class="field" class:invalid={!valid}>
+        <button
+            type="button"
+            class="step"
+            aria-label="Lower the bid"
+            onclick={() => adjust(-1)}
+            disabled={disabled || (Number.isInteger(amount) && amount <= range.lowest)}>−</button
+        >
+        <label class="value">
+            $<input
+                type="number"
+                inputmode="numeric"
+                aria-label="Bid amount"
+                min={range.lowest}
+                max={range.highest}
+                step="1"
+                {disabled}
+                style:width="{Math.max(1, Number.isFinite(amount) ? String(amount).length : 1)}ch"
+                value={amount}
+                oninput={(event) => (amount = event.currentTarget.valueAsNumber)}
+                onkeydown={(event) => {
+                    if (event.key === 'Enter') {
+                        bid()
+                    }
+                }}
+            />
+        </label>
+        <button
+            type="button"
+            class="step"
+            aria-label="Raise the bid"
+            onclick={() => adjust(1)}
+            disabled={disabled || (Number.isInteger(amount) && amount >= range.highest)}>+</button
+        >
+    </div>
     <button type="button" class="primary" disabled={disabled || !valid} onclick={bid}
         >{valid ? `Bid $${amount}` : 'Bid'}</button
     >
@@ -71,45 +75,68 @@
         align-items: center;
     }
 
-    button,
-    .value {
-        min-height: 38px;
-        border: 1.5px solid var(--wc-rule);
-        border-radius: 2px;
-        background: var(--wc-panel);
-        color: var(--wc-ink);
-        font-weight: 700;
+    .field {
+        display: inline-flex;
+        align-items: stretch;
+        height: 40px;
+        overflow: hidden;
+        border: 1px solid var(--wc-edge);
+        border-radius: var(--wc-radius);
+        background: var(--wc-button);
+    }
+
+    .field:focus-within {
+        border-color: var(--wc-ink);
+    }
+
+    .field.invalid {
+        border-color: var(--wc-stamp);
     }
 
     .step {
         width: 38px;
-        font-size: 18px;
+        color: var(--wc-ink);
+        font-size: 20px;
+        font-weight: 500;
+        line-height: 1;
+    }
+
+    .step:enabled:hover {
+        background: var(--wc-pill);
     }
 
     .step:disabled {
-        border-color: var(--wc-line);
         color: var(--wc-disabled);
+        cursor: default;
     }
 
+    /* The amount centred between − and +, its input as wide as its digits. */
     .value {
         display: inline-flex;
         align-items: center;
-        padding: 0 8px;
-        font-family: var(--wc-font-display);
-        font-size: 16px;
-    }
-
-    .value.invalid {
-        border-color: var(--wc-stamp);
+        justify-content: center;
+        width: 64px;
+        padding: 0 4px;
+        border-right: 1px solid var(--wc-edge);
+        border-left: 1px solid var(--wc-edge);
+        color: var(--wc-ink);
+        font-size: 17px;
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
     }
 
     input {
-        width: 3.2em;
-        padding: 0 0 0 2px;
+        padding: 0;
         border: 0;
         background: transparent;
         font: inherit;
+        text-align: left;
         appearance: textfield;
+    }
+
+    input:focus {
+        outline: none;
+        box-shadow: none;
     }
 
     input::-webkit-inner-spin-button,
@@ -119,16 +146,23 @@
     }
 
     .primary {
-        padding: 0 16px;
-        border-color: var(--wc-rule);
+        min-height: 40px;
+        padding: 0 18px;
+        border-radius: var(--wc-radius);
         background: var(--wc-ink);
         color: var(--wc-panel);
+        font-size: 15px;
+        font-weight: 650;
+    }
+
+    .primary:enabled:hover {
+        background: var(--wc-ink-strong);
     }
 
     .primary:disabled {
-        border-color: var(--wc-line);
         background: var(--wc-disabled-fill);
         color: var(--wc-disabled);
+        cursor: default;
     }
 
     /* Phones: narrower, so the stepper and Pass share one row at 375 px. */
@@ -137,16 +171,19 @@
             gap: 5px;
         }
 
+        /* 36 px with the field's edge, so − and + inside it are 34 px targets. */
+        .field,
+        .primary {
+            height: 36px;
+            min-height: 36px;
+        }
+
         .step {
             width: 34px;
         }
 
         .value {
-            padding: 0 6px;
-        }
-
-        input {
-            width: 2.2em;
+            width: 52px;
         }
 
         .primary {

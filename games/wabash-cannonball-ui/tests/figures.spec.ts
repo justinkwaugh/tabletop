@@ -31,7 +31,7 @@ function mapTexts(page: Page) {
         )
 }
 
-test('the map’s figures and names are set in Roboto Condensed through --wc-font-figures, loaded, and the panels keep their faces', async ({
+test('the map’s figures and names are set in Roboto Condensed through --wc-font-figures, loaded, and the panels and place names in Inter', async ({
     page
 }) => {
     await openChicagoTurn(page)
@@ -62,15 +62,15 @@ test('the map’s figures and names are set in Roboto Condensed through --wc-fon
     expect(fonts.figures).toBe(true)
     expect(fonts.loaded).toContain('WC Roboto Condensed 700')
 
-    // The panels and the ground's place names keep their faces.
+    // The panels and the ground's place names are in the interface face, Inter.
     const faceOf = (selector: string) =>
         table(page)
             .locator(selector)
             .first()
             .evaluate((element) => getComputedStyle(element).fontFamily)
-    expect(await faceOf('[data-player] .name')).toContain('WC Playfair')
-    expect(await faceOf('[data-player] .line')).toContain('WC Old Standard')
-    expect(await faceOf('.ground text')).toContain('WC Old Standard')
+    expect(await faceOf('[data-player] .name')).toContain('WC Inter')
+    expect(await faceOf('[data-player] .line')).toContain('WC Inter')
+    expect(await faceOf('.ground text')).toContain('WC Inter')
 })
 
 test('every value-row figure fits inside its cube, every arrow between its cubes, and every timber’s payment inside its hex, clear of its blank cube', async ({

@@ -2,11 +2,15 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { lastStep } from '$lib/utils/history.js'
     import { waitingLine } from '$lib/utils/waiting.js'
+    import { isExpansionStep, waitingItems } from '$lib/utils/waitingStep.js'
     import ActionLines from './ActionLines.svelte'
+    import Description from './Description.svelte'
+    import ExpansionLines from './ExpansionLines.svelte'
 
     const gameSession = getGameSession()
 
-    // The last step's actions (a turn in progress shows all of it), then who is being waited on.
+    // The last step (a turn in progress shows all of it) in short: an Expansion as the history
+    // writes it, and each run of bids as one line; then who is being waited on.
     const step = $derived(
         lastStep(gameSession.actions.toSorted((a, b) => (a.index ?? 0) - (b.index ?? 0)))
     )
@@ -17,7 +21,19 @@
 
 <div class="waiting-view">
     {#if step.length > 0}
-        <div class="last"><ActionLines actions={step} /></div>
+        <div class="last">
+            {#if isExpansionStep(step)}
+                <ExpansionLines actions={step} summariseBids />
+            {:else}
+                {#each waitingItems(step) as item (item.kind === 'bids' ? item.key : item.action.id)}
+                    {#if item.kind === 'bids'}
+                        <p class="bids"><Description description={item.description} /></p>
+                    {:else}
+                        <ActionLines actions={[item.action]} />
+                    {/if}
+                {/each}
+            {/if}
+        </div>
     {/if}
     {#if line}
         <p class="waiting">{line}</p>
@@ -25,16 +41,29 @@
 </div>
 
 <style>
+    /* Centred in the box: the last step, then a hairline, then who is being waited on. */
     .waiting-view {
         padding: 8px 14px 10px;
         font-size: 14px;
+        text-align: center;
     }
 
     .last {
-        max-height: 9.5em;
-        overflow-y: auto;
-        border-bottom: 1px dashed var(--wc-line);
+        border-bottom: 1px solid var(--wc-line);
         padding-bottom: 4px;
+    }
+
+    .bids {
+        margin: 0;
+        line-height: 1.6;
+    }
+
+    /* An Expansion's spaces and their costs as a narrow centred column, not across the box. */
+    .last :global(.builds) {
+        max-width: 280px;
+        margin-inline: auto;
+        padding-left: 0;
+        text-align: left;
     }
 
     .waiting {
