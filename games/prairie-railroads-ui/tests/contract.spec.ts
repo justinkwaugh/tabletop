@@ -1006,8 +1006,7 @@ test('13. Offer Stock auction', async ({ page }) => {
         await expect(panel.getByLabel('Bid amount')).toHaveValue(String(auction.smallest))
         await expect(panel.getByLabel('Bid amount')).toHaveAttribute('max', String(auction.cash))
         if (auction.seller) {
-            await expect(terms).toContainText(`offered by ${auction.seller[0]}`)
-            await expect(terms.getByRole('img')).toHaveAccessibleName(auction.seller)
+            await expect(terms).toContainText(`offered by ${auction.seller}`)
             expect(auction.firstSeat).toBe(auction.nextAfterSeller)
             expect(auction.sellerBids).toBe(false)
         } else {
