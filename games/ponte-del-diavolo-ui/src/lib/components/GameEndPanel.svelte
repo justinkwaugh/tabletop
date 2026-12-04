@@ -67,7 +67,7 @@
 </div>
 
 <style>
-    /* Two lines in the panel's 50px, so the board stays put when the game ends. */
+    /* Two lines in the panel's 42px, so the board stays put when the game ends. */
     .ending {
         display: flex;
         flex-direction: column;
@@ -77,8 +77,7 @@
         line-height: 1.2;
     }
 
-    /* 22px for the winner and 20px for the island drawing on the counts' line fill the 50px
-       with the panel's padding. */
+    /* 22px for the winner and 20px for the island drawing on the counts' line fill the 42px. */
     .winner {
         font-size: 20px;
         line-height: 22px;
@@ -89,7 +88,6 @@
         max-width: 100%;
         overflow: hidden;
         text-overflow: ellipsis;
-        color: var(--ponte-ink);
     }
 
     .tallies {
@@ -99,7 +97,6 @@
         letter-spacing: 0.02em;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
-        color: var(--ponte-ink-quiet);
     }
 
     .tally {
@@ -117,8 +114,7 @@
     }
 
     .decides {
-        font-weight: 700;
-        color: var(--ponte-ink);
+        font-weight: 800;
     }
 
     .bridge {

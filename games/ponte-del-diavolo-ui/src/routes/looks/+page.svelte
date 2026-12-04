@@ -39,8 +39,9 @@
     // Every tile's and bridge's picture, for scripts/render-looks.mjs to save: each colour's
     // looks and each way a bridge runs, in each of the eight ways the board is seen; and the
     // board's water, coping and wall faces for each size of board; and the glow behind a tile
-    // and each bridge. Drawn here, and nowhere else in the game; the page takes a few minutes.
-    // With ?only=glows it draws just the glows, from the pictures already saved.
+    // and each bridge; and the paving of the player cards' name bands. Drawn here, and nowhere
+    // else in the game; the page takes a few minutes. With ?only=glows it draws just the glows,
+    // from the pictures already saved, and with ?only=bands just the bands.
 
     const RELIEF: Relief = { rough: 1, pits: 1, erosion: 1, wear: 1 }
     const COLORS: TileColor[] = [LIGHT, DARK]
@@ -73,8 +74,10 @@
     onMount(async () => {
         const out: Record<string, string> = {}
         const frames: Record<string, Box> = {}
-        if (new URLSearchParams(location.search).get('only') === 'glows') {
-            await drawGlows(out, LOOK_URLS, BRIDGE_BOXES)
+        const only = new URLSearchParams(location.search).get('only')
+        if (only === 'glows' || only === 'bands') {
+            if (only === 'glows') await drawGlows(out, LOOK_URLS, BRIDGE_BOXES)
+            else drawBands(out)
             boxes = JSON.stringify({})
             looks = JSON.stringify(out)
             return
@@ -159,9 +162,51 @@
             }
         }
         await drawGlows(out, { ...out }, frames)
+        drawBands(out)
         boxes = JSON.stringify(frames)
         looks = JSON.stringify(out)
     })
+
+    // The player cards' name bands paved in each side's tiles, lit as the flat board is: a
+    // square of brick, which runs on into the next square, and a strip of stone a card wide
+    // (BAND.stone pixels across 320 on screen), cut from the middle of a square.
+    const BAND = { brick: 128, stone: 640, stoneRows: 96 }
+    function drawBands(out: Record<string, string>) {
+        const light = lightOf(boardView(BoardSize.Eight, true, 0))
+        const whole = { gap: -1, corner: 0, round: 0 }
+        out['band-brick'] = canvasOf(
+            renderBrick(3, BAND.brick, light, whole, RELIEF),
+            BAND.brick,
+            BAND.brick
+        ).toDataURL('image/webp', 0.9)
+        const stone = canvasOf(
+            renderStone(2, BAND.stone, light, whole, RELIEF),
+            BAND.stone,
+            BAND.stone
+        )
+        const strip = document.createElement('canvas')
+        strip.width = BAND.stone
+        strip.height = BAND.stoneRows
+        strip
+            .getContext('2d')!
+            .drawImage(
+                stone,
+                0,
+                (BAND.stone - BAND.stoneRows) / 2,
+                BAND.stone,
+                BAND.stoneRows,
+                0,
+                0,
+                BAND.stone,
+                BAND.stoneRows
+            )
+        out['band-stone'] = strip.toDataURL('image/webp', 0.9)
+        shown = [
+            ...shown,
+            { name: 'band-brick', url: out['band-brick'] },
+            { name: 'band-stone', url: out['band-stone'] }
+        ]
+    }
 
     // The glows behind a tile and each bridge, from their pictures.
     async function drawGlows(

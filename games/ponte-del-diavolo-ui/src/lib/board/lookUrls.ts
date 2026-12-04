@@ -1,4 +1,6 @@
 // Written by scripts/render-looks.mjs: the file of every look, by name.
+import bandBrick from '../images/looks/band-brick.webp'
+import bandStone from '../images/looks/band-stone.webp'
 import boardCoping10 from '../images/looks/board-coping-10.webp'
 import boardCoping12 from '../images/looks/board-coping-12.webp'
 import boardCoping8 from '../images/looks/board-coping-8.webp'
@@ -285,6 +287,8 @@ import tileWhite7Tilt2 from '../images/looks/tile-white-7-tilt2.webp'
 import tileWhite7Tilt3 from '../images/looks/tile-white-7-tilt3.webp'
 
 export const LOOK_URLS: Record<string, string> = {
+    'band-brick': bandBrick,
+    'band-stone': bandStone,
     'board-coping-10': boardCoping10,
     'board-coping-12': boardCoping12,
     'board-coping-8': boardCoping8,

@@ -5,7 +5,8 @@
 // board/bridgeBoxes.ts, the box each bridge picture fills, so the game need not build the
 // bridges to place them. Rerun after changing any look, with the harness running:
 //   pnpm run render-looks   (PORT defaults to 5221)
-// ONLY=glows redraws just the glows behind the pieces, from the pictures already saved.
+// ONLY=glows redraws just the glows behind the pieces, from the pictures already saved;
+// ONLY=bands just the paving of the player cards' name bands.
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,9 +16,13 @@ const LIB = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'lib')
 const OUT = join(LIB, 'images', 'looks')
 const browser = await chromium.launch()
 const page = await browser.newPage()
-const glowsOnly = process.env.ONLY === 'glows'
+// The files a partial run redraws, by the start of their names.
+const PARTS = { glows: 'glow-', bands: 'band-' }
+const only = process.env.ONLY
+const prefix = only === undefined ? undefined : PARTS[only]
+if (only !== undefined && prefix === undefined) throw new Error(`ONLY must be glows or bands`)
 await page.goto(
-    `http://localhost:${process.env.PORT ?? 5221}/looks${glowsOnly ? '?only=glows' : ''}`,
+    `http://localhost:${process.env.PORT ?? 5221}/looks${only === undefined ? '' : `?only=${only}`}`,
     { waitUntil: 'networkidle' }
 )
 const drawn = await page.locator('[data-looks]').getAttribute('data-looks', { timeout: 900_000 })
@@ -27,7 +32,7 @@ await browser.close()
 const looks = Object.entries(JSON.parse(drawn)).toSorted(([a], [b]) => a.localeCompare(b))
 mkdirSync(OUT, { recursive: true })
 for (const old of readdirSync(OUT)) {
-    if (!glowsOnly || old.startsWith('glow-')) rmSync(join(OUT, old))
+    if (prefix === undefined || old.startsWith(prefix)) rmSync(join(OUT, old))
 }
 let total = 0
 for (const [name, data] of looks) {
@@ -61,7 +66,7 @@ writeFileSync(
     ].join('\n')
 )
 
-if (glowsOnly) process.exit(0)
+if (only !== undefined) process.exit(0)
 writeFileSync(
     join(LIB, 'board', 'bridgeBoxes.ts'),
     [

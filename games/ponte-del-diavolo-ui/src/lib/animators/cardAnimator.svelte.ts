@@ -28,7 +28,8 @@ const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
 type Step = TransitionStep<HydratedPonteGameState, AnimationContext>
 // A side's colour and whether it plays, before and after the swap.
 export type Trade = { from: TileColor; to: TileColor; wasActive: boolean; active: boolean }
-// The parts of a card the trade moves: its name band, island and ring, each as it was (`old-`)
+// The parts of a card the trade moves: its name band, island and playing water line (`ring`),
+// each as it was (`old-`)
 // laid over itself as it is; and the label in its band.
 export type CardPart = 'band' | 'island' | 'ring' | 'old-band' | 'old-island' | 'old-ring' | 'label'
 
@@ -38,7 +39,7 @@ function showsPass(state: HydratedPonteGameState): boolean {
 }
 
 // The player cards' part in a move: after a swap each card's new colour sweeps across its old
-// one, the two cards from opposite ends, and the playing ring crosses over meanwhile; after
+// one, the two cards from opposite ends, and the playing water line crosses over meanwhile; after
 // white's pass the cards' PASSED and LAST TURN fade in.
 export class CardAnimator {
     // The players whose colours are trading, each with the colour it had and has.
@@ -198,7 +199,7 @@ export class CardAnimator {
         )
     }
 
-    // The ring round the playing side's card fades across while the colours sweep.
+    // The water line under the playing side's name fades across while the colours sweep.
     private passRing(playerId: string, timeline: gsap.core.Timeline, duration: number) {
         const old = this.node(playerId, 'old-ring')
         const now = this.node(playerId, 'ring')

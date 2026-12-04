@@ -85,9 +85,20 @@
     --ponte-mark: #5ef0ff;
     /* The last turn's tiles. */
     --ponte-last: #ffc93c;
+    /* Text on the lagoon the cards and the prompt are laid on: white, traced in dark water. */
+    --ponte-on-water: #ffffff;
+    --ponte-on-water-shadow:
+        1px 0 0 #082331, -1px 0 0 #082331, 0 1px 0 #082331, 0 -1px 0 #082331, 1px 1px 0 #082331,
+        -1px -1px 0 #082331, 1px -1px 0 #082331, -1px 1px 0 #082331, 0 2px 3px rgb(4 26 38 / 0.6);
+    /* The water line under the playing side's name. */
+    --ponte-playing: #5ef0ff;
 }
 
 /* A side's colour behind its player's name, on the cards and in the turn header. */
+.ponte-side {
+    text-shadow: none;
+}
+
 .ponte-side.white {
     background: var(--ponte-light-top);
     color: var(--ponte-light-ink);

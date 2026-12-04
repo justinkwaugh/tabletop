@@ -50,18 +50,19 @@
 </div>
 
 <style>
+    /* 42px holds the ending's two lines inside the card's coping. */
     .panel {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         justify-content: center;
         gap: 4px 8px;
-        min-height: 50px;
-        padding: 4px 16px;
+        min-height: 42px;
+        padding: 0 16px;
         text-align: center;
         font-size: 18px;
+        font-weight: 600;
         letter-spacing: 0.02em;
-        color: var(--ponte-ink);
     }
 
     .inline {
@@ -71,6 +72,7 @@
         font-size: inherit;
         font-weight: 600;
         color: var(--ponte-ink);
+        text-shadow: none;
         background: var(--ponte-panel-inset);
         box-shadow:
             inset 0 0 0 1.5px var(--ponte-toggle-on),
@@ -84,9 +86,12 @@
     }
 
     @media (max-width: 639px) {
+        /* Medium and unspaced, so the longest prompt keeps to one line 320 wide. */
         .panel {
             font-size: 16px;
-            padding: 4px 8px;
+            font-weight: 500;
+            letter-spacing: 0;
+            padding: 0 8px;
         }
     }
 </style>

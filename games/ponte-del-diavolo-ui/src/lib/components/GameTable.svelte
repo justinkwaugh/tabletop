@@ -18,6 +18,7 @@
     import OverlayToggle from '$lib/components/OverlayToggle.svelte'
     import { PonteGameSession } from '$lib/model/session.svelte.js'
     import { setGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { LOOK_URLS } from '$lib/board/lookUrls.js'
 
     let { gameSession }: { gameSession: GameSession<PonteGameState, HydratedPonteGameState> } =
         $props()
@@ -41,7 +42,11 @@
 
 {#snippet turnControls()}
     <Header />
-    <div class="action-card">
+    <div
+        class="action-card"
+        style:--coping="url({LOOK_URLS['board-coping-8']})"
+        style:--water="url({LOOK_URLS['board-water-12']})"
+    >
         <ActionPanel />
     </div>
 {/snippet}
@@ -212,13 +217,17 @@
         }
     }
 
+    /* The prompt on a stretch of the lagoon framed in the board's coping, as the cards are;
+       the water drawn no smaller than on the cards, and stretched across a wide screen rather
+       than repeated. */
     .action-card {
         margin: 0 8px;
-        border-radius: 12px;
-        background: var(--ponte-panel);
-        box-shadow:
-            inset 0 0 0 1px var(--ponte-panel-edge),
-            var(--ponte-panel-shadow);
+        border: 7px solid transparent;
+        border-image: var(--coping) 54 round;
+        background: var(--water) 0 0 / max(640px, 100%) auto;
+        box-shadow: var(--ponte-panel-shadow);
+        color: var(--ponte-on-water);
+        text-shadow: var(--ponte-on-water-shadow);
     }
 
     .fullscreen-backdrop {
