@@ -105,7 +105,14 @@
         if (!view.flat) return []
         const stacks = new Map<
             string,
-            { x: number; y: number; size: PyramidSize; color: PyramidColor; count: number }
+            {
+                x: number
+                y: number
+                size: PyramidSize
+                color: PyramidColor
+                count: number
+                lead: number
+            }
         >()
         for (const drawn of pieces) {
             if (
@@ -123,7 +130,8 @@
                     y: drawn.y,
                     size: drawn.size,
                     color: drawn.color,
-                    count: 1
+                    count: 1,
+                    lead: drawn.piece
                 })
         }
         return [...stacks.entries()]
@@ -211,7 +219,8 @@
             : `${session.getPlayerName(system.homeworldOf)}'s homeworld`
     }
 
-    // Hidden while a move plays, as the system it would blow up may be emptying.
+    // Hidden while an action plays, as the system it would blow up may be emptying; on a step
+    // without one, each rides with its system's ring (the animator's riders).
     const catastrophes = $derived(
         (animator.moving ? [] : session.overpopulations).flatMap((over) => {
             const system = layout.systems.find((candidate) => candidate.id === over.systemId)
@@ -490,15 +499,14 @@
                 {/each}
             </g>
 
-            <!-- How many stand in each stack of stars the top-down view hides. -->
+            <!-- How many stand in each stack of stars the top-down view hides: each moves with its
+                 stack's lead star, and steps aside while an action plays, on the step's timeline. -->
             {#each stackCounts as stack (stack.key)}
-                <g
-                    class="stack-count"
-                    class:away={animator.moving}
-                    transform="translate({stack.at.x} {stack.at.y})"
-                >
-                    <circle r="8.5" stroke={PLASTIC_INK[stack.color]}></circle>
-                    <text dy="3.85" text-anchor="middle" font-size="11">{stack.count}</text>
+                <g class="stack-rider" {@attach animator.stackCount(stack.lead)}>
+                    <g class="stack-count" transform="translate({stack.at.x} {stack.at.y})">
+                        <circle r="8.5" stroke={PLASTIC_INK[stack.color]}></circle>
+                        <text dy="3.85" text-anchor="middle" font-size="11">{stack.count}</text>
+                    </g>
                 </g>
             {/each}
 
@@ -529,7 +537,7 @@
             {/if}
             {#if animator.trade}
                 <!-- A trade's blue tether between the swapping ships. -->
-                <g class="tether" {@attach animator.tetherAt} opacity="0">
+                <g class="tether" {@attach animator.tetherAt} style:--shown="0">
                     <path class="glow"></path>
                     <path class="core"></path>
                     <path class="current" stroke-dasharray="6 8"></path>
@@ -563,7 +571,7 @@
             {/if}
             {#if animator.trail}
                 <!-- A travelling ship's yellow comet's tail. -->
-                <g class="trail" {@attach animator.trailAt}>
+                <g class="trail" {@attach animator.trailAt} style:--shown="0">
                     <polygon class="glow"></polygon>
                     <polygon class="core"></polygon>
                 </g>
@@ -576,7 +584,7 @@
 
             {#if animator.trade}
                 <!-- The orbs at the swapping ships' tips the tether is tied to, over the ships. -->
-                <g class="tether" {@attach animator.tetherFrontAt} opacity="0">
+                <g class="tether" {@attach animator.tetherFrontAt} style:--shown="0">
                     <path class="orb-glow"></path>
                     <path class="orb"></path>
                 </g>
@@ -656,22 +664,30 @@
                     over.system.x - starHalf(over.system) - 22,
                     over.system.y
                 )}
-                <g
-                    class="catastrophe"
-                    transform="translate({centre.x} {centre.y - 30 * view.rise - index * 32})"
-                    role="button"
-                    tabindex="0"
-                    aria-label="Blow up {over.color} in system {over.systemId}"
-                    onclick={() => session.declareCatastrophe(over.systemId, over.color)}
-                    onkeydown={(event) =>
-                        onKey(event, () => session.declareCatastrophe(over.systemId, over.color))}
-                >
-                    <circle r="14" fill="#101018" stroke={PLASTIC_INK[over.color]} stroke-width="3"
-                    ></circle>
-                    <path
-                        d="M0 -9 L2.6 -3 L9 -3.5 L4 1 L6.5 7.5 L0 4 L-6.5 7.5 L-4 1 L-9 -3.5 L-2.6 -3 Z"
-                        fill={PLASTIC_INK[over.color]}
-                    ></path>
+                <g {@attach animator.rider(over.systemId)}>
+                    <g
+                        class="catastrophe"
+                        transform="translate({centre.x} {centre.y - 30 * view.rise - index * 32})"
+                        role="button"
+                        tabindex="0"
+                        aria-label="Blow up {over.color} in system {over.systemId}"
+                        onclick={() => session.declareCatastrophe(over.systemId, over.color)}
+                        onkeydown={(event) =>
+                            onKey(event, () =>
+                                session.declareCatastrophe(over.systemId, over.color)
+                            )}
+                    >
+                        <circle
+                            r="14"
+                            fill="#101018"
+                            stroke={PLASTIC_INK[over.color]}
+                            stroke-width="3"
+                        ></circle>
+                        <path
+                            d="M0 -9 L2.6 -3 L9 -3.5 L4 1 L6.5 7.5 L0 4 L-6.5 7.5 L-4 1 L-9 -3.5 L-2.6 -3 Z"
+                            fill={PLASTIC_INK[over.color]}
+                        ></path>
+                    </g>
                 </g>
             {/each}
         </g>
@@ -718,11 +734,6 @@
 
     .stack-count {
         pointer-events: none;
-        transition: opacity var(--fade);
-    }
-
-    .stack-count.away {
-        opacity: 0;
     }
 
     .beam path {
@@ -841,42 +852,46 @@
         stroke-width: 1.8;
     }
 
+    /* The tether and trail fade by --shown on each path's own opacity (the animator writes it),
+       never as a group, which would be drawn offscreen at the size of the whole effect. */
     .tether .glow {
         stroke: #3d8bff;
         stroke-width: 12;
-        stroke-opacity: 0.22;
+        stroke-opacity: calc(0.22 * var(--shown));
     }
 
     .tether .core {
         stroke: #6aa8ff;
         stroke-width: 2.4;
-        stroke-opacity: 0.6;
+        stroke-opacity: calc(0.6 * var(--shown));
     }
 
     .tether .current {
         stroke: #e2eeff;
         stroke-width: 2.4;
+        stroke-opacity: var(--shown);
     }
 
     .tether .orb-glow {
         fill: #3d8bff;
-        fill-opacity: 0.35;
+        fill-opacity: calc(0.35 * var(--shown));
         stroke: none;
     }
 
     .tether .orb {
         fill: #eef5ff;
+        fill-opacity: var(--shown);
         stroke: none;
     }
 
     .trail .glow {
         fill: #ffd52a;
-        fill-opacity: 0.4;
+        fill-opacity: calc(0.4 * var(--shown));
     }
 
     .trail .core {
         fill: #fff1a8;
-        fill-opacity: 0.9;
+        fill-opacity: calc(0.9 * var(--shown));
     }
 
     .net circle,

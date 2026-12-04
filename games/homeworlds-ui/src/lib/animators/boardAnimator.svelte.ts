@@ -2,10 +2,11 @@ import { tick } from 'svelte'
 import type { Attachment } from 'svelte/attachments'
 import { prefersReducedMotion } from 'svelte/motion'
 import { gsap } from 'gsap'
-import type {
-    AnimationContext,
-    TransitionKind,
-    TransitionStep
+import {
+    visualClientRect,
+    type AnimationContext,
+    type TransitionKind,
+    type TransitionStep
 } from '@tabletop/frontend-components'
 import type { Point } from '@tabletop/common'
 import {
@@ -114,7 +115,8 @@ const LANDING_INK = '#d8deff'
 type Timeline = gsap.core.Timeline
 type Step = TransitionStep<HydratedHomeworldsGameState, AnimationContext>
 type Parts = { body?: SVGGElement; shadow?: SVGElement }
-type SystemParts = { ring?: SVGPolygonElement; label?: SVGTextElement }
+// A system's ring and name, and what rides with it as it moves: its catastrophe badges.
+type SystemParts = { ring?: SVGPolygonElement; label?: SVGTextElement; riders?: Set<SVGGElement> }
 // Where a piece stands as the move begins, once room is made, once it has moved, and at the end.
 type Spots = readonly [DrawnPiece, DrawnPiece, DrawnPiece, DrawnPiece]
 type Keys = { at: number; outline: readonly Point[]; shown: number }
@@ -122,14 +124,6 @@ type LaneKeys = { points: readonly Point[]; shown: number }
 // A value at the start of a move, once room is made, and at its end.
 type Three<T> = readonly [T, T, T]
 type Four<T> = readonly [T, T, T, T]
-
-function mapThree<T, U>(items: Three<T>, f: (item: T) => U): Three<U> {
-    return [f(items[0]), f(items[1]), f(items[2])]
-}
-
-function mapFour<T, U>(items: Four<T>, f: (item: T) => U): Four<U> {
-    return [f(items[0]), f(items[1]), f(items[2]), f(items[3])]
-}
 
 // The order kinds of piece move in: a new star first, so a ship has somewhere to go; then ships
 // between systems; then what goes back to the Bank, before what the Bank hands out, so a trade
@@ -280,6 +274,7 @@ export class BoardAnimator implements MoveInterrupter {
     private readonly rewrites = new Map<number, () => void>()
     private touched: SVGElement[] | undefined
     private readonly systemParts = new Map<number, SystemParts>()
+    private readonly countNodes = new Map<number, SVGGElement>()
     private readonly rippleNodes = new Map<number, SVGEllipseElement>()
     private readonly laneNodes = new Map<string, SVGGElement>()
     private beamNode: SVGGElement | undefined
@@ -349,9 +344,36 @@ export class BoardAnimator implements MoveInterrupter {
                 const current = this.systemParts.get(id)
                 if (current?.[kind] !== node) return
                 delete current[kind]
-                if (current.ring === undefined && current.label === undefined) {
+                if (!current.ring && !current.label && !current.riders) {
                     this.systemParts.delete(id)
                 }
+            }
+        }
+    }
+
+    // A catastrophe badge, which rides with its system's ring as a step moves it.
+    rider(id: number): Attachment<SVGGElement> {
+        return (node) => {
+            const own = this.systemParts.get(id) ?? {}
+            own.riders = (own.riders ?? new Set()).add(node)
+            this.systemParts.set(id, own)
+            return () => {
+                const current = this.systemParts.get(id)
+                current?.riders?.delete(node)
+                if (current?.riders?.size === 0) delete current.riders
+                if (current && !current.ring && !current.label && !current.riders) {
+                    this.systemParts.delete(id)
+                }
+            }
+        }
+    }
+
+    // A stack's count, seen from above, which moves with the star `lead` of its stack.
+    stackCount(lead: number): Attachment<SVGGElement> {
+        return (node) => {
+            this.countNodes.set(lead, node)
+            return () => {
+                if (this.countNodes.get(lead) === node) this.countNodes.delete(lead)
             }
         }
     }
@@ -474,6 +496,22 @@ export class BoardAnimator implements MoveInterrupter {
         }
     }
 
+    // How the board's drawing maps to the screen: its scale and where its origin lies. Older WebKit
+    // leaves the shared view's zoom out of getScreenCTM, as out of rects; visualClientRect puts it
+    // back in a rect, so the zoom left out is read from the HTML box round the board, cheaper to
+    // measure than the board's own drawing (docs/phone-rendering.md, Measuring under zoom).
+    private shownAt(
+        svg: SVGSVGElement | null | undefined
+    ): { a: number; d: number; e: number; f: number } | undefined {
+        const m = svg?.getScreenCTM()
+        if (!svg || !m) return undefined
+        let box = svg.parentElement
+        while (box && getComputedStyle(box).display === 'contents') box = box.parentElement
+        const drawn = box?.getBoundingClientRect().width ?? 0
+        const omitted = box && drawn > 0 ? visualClientRect(box).width / drawn : 1
+        return { a: m.a * omitted, d: m.d * omitted, e: m.e * omitted, f: m.f * omitted }
+    }
+
     private stop(): boolean {
         const land = this.landMove
         if (land === undefined) return false
@@ -486,7 +524,8 @@ export class BoardAnimator implements MoveInterrupter {
         try {
             await this.present(step)
         } catch (error) {
-            this.landMove?.()
+            // Stop the timeline too, so no tween already added moves a piece after it lands.
+            this.stop()
             throw error
         }
     }
@@ -579,23 +618,23 @@ export class BoardAnimator implements MoveInterrupter {
         )
         const stage: TableLayout = {
             ...startLayout,
-            frame: heldFrame(this.layout.frame, endLayout.frame, box),
+            frame: this.heldFrame(this.layout.frame, endLayout.frame, box),
             systems: [...startLayout.systems, ...opening]
         }
         const rings = stage.systems.map((system) => {
             const start = systemById(startLayout, system.id)
             const room = systemById(roomLayout, system.id)
             const end = systemById(endLayout, system.id)
-            const first = start?.outline ?? seed(room!.outline)
-            const middle = room?.outline ?? seed(first)
+            const first = start?.outline ?? this.seed(room!.outline)
+            const middle = room?.outline ?? this.seed(first)
             const keys: Three<Keys> = [
                 { at: 0, outline: first, shown: start ? 1 : 0 },
                 { at: 1, outline: middle, shown: room ? 1 : 0 },
-                { at: 2, outline: end?.outline ?? seed(middle), shown: end ? 1 : 0 }
+                { at: 2, outline: end?.outline ?? this.seed(middle), shown: end ? 1 : 0 }
             ]
             return { id: system.id, keys }
         })
-        const bankAt = mapThree([startLayout, roomLayout, endLayout], (layout) =>
+        const bankAt = this.mapThree([startLayout, roomLayout, endLayout], (layout) =>
             onTable(view, layout.bank.x, layout.bank.y)
         )
 
@@ -678,8 +717,8 @@ export class BoardAnimator implements MoveInterrupter {
             }
         }
         // Where the board stood on screen before the move frames it anew.
-        const reframes = !sameFrame(this.layout.frame, stage.frame)
-        const shownBefore = reframes ? this.cameraNode?.ownerSVGElement?.getScreenCTM() : null
+        const reframes = !this.sameFrame(this.layout.frame, stage.frame)
+        const shownBefore = reframes ? this.shownAt(this.cameraNode?.ownerSVGElement) : undefined
         this.layout = stage
         this.pieces = before
         this.leavingBank = new Set(
@@ -703,11 +742,11 @@ export class BoardAnimator implements MoveInterrupter {
         this.boom = !quick && blastAt !== undefined
         if (isCatastrophe(action)) {
             this.boomInk = PLASTIC_INK[action.color]
-            this.boomLight = lighter(PLASTIC_INK[action.color], 0.7)
+            this.boomLight = this.lighter(PLASTIC_INK[action.color], 0.7)
         }
         if (given) {
             this.sacrificeInk = PLASTIC_INK[given.spots[0].color]
-            this.sacrificeLight = lighter(PLASTIC_INK[given.spots[0].color], 0.65)
+            this.sacrificeLight = this.lighter(PLASTIC_INK[given.spots[0].color], 0.65)
         }
         // The turn token passes from card to card: both hold it while the step plays.
         const tokenFrom = tokenHolder(from)
@@ -726,7 +765,7 @@ export class BoardAnimator implements MoveInterrupter {
         const camera = this.cameraNode
         const reframe = { u: 0 }
         const writeCamera = () => {
-            const shown = camera?.ownerSVGElement?.getScreenCTM()
+            const shown = this.shownAt(camera?.ownerSVGElement)
             if (!camera || !shown || !shownBefore) return
             const toward = (from: number, to: number) => from + (to - from) * reframe.u
             setPose(camera, {
@@ -815,7 +854,7 @@ export class BoardAnimator implements MoveInterrupter {
         // When each phase starts and how long it takes.
         const roomFor = quick
             ? QUICK
-            : this.differs(tracks, 0, 1) || opening.length > 0 || moved(bankAt[0], bankAt[1])
+            : this.differs(tracks, 0, 1) || opening.length > 0 || this.moved(bankAt[0], bankAt[1])
               ? ROOM
               : 0
         // Where each wave starts: the systems pieces arrive in, then those they leave.
@@ -928,7 +967,7 @@ export class BoardAnimator implements MoveInterrupter {
             ? 0
             : this.differs(tracks, 2, 3) ||
                 rings.some(({ keys }) => keys[1].shown !== keys[2].shown) ||
-                moved(bankAt[1], bankAt[2])
+                this.moved(bankAt[1], bankAt[2])
               ? SETTLE
               : 0
         const settle = settleFor
@@ -999,13 +1038,22 @@ export class BoardAnimator implements MoveInterrupter {
             touchedPieces.push(parts.body)
             if (parts.shadow) touchedPieces.push(parts.shadow)
             const flight = flights.get(track.piece)
+            // A stack's count, seen from above, moves with its lead star.
+            const count = this.countNodes.get(track.piece)
+            if (count) touchedPieces.push(count)
+            const follow = follows.get(track.piece)
             const motion = this.pieceMotion(
                 view,
                 track.piece,
                 track.spots,
                 flight?.arc ?? 0,
                 quick,
-                follows.get(track.piece)
+                count
+                    ? (x, y, body, flown, settled) => {
+                          setPose(count, { x, y })
+                          follow?.(x, y, body, flown, settled)
+                      }
+                    : follow
             )
             const [first, , third] = track.spots.map((spot) => onTable(view, spot.x, spot.y))
             if (acked === track.piece) {
@@ -1152,6 +1200,7 @@ export class BoardAnimator implements MoveInterrupter {
             if (parts === undefined) continue
             if (parts.ring) touchedSystems.push(parts.ring)
             if (parts.label) touchedSystems.push(parts.label)
+            for (const rider of parts.riders ?? []) touchedPieces.push(rider)
             const motion = this.ringMotion(view, parts, keys)
             const middle = ringCentre(keys[1].outline)
             if (room > 0) {
@@ -1473,7 +1522,7 @@ export class BoardAnimator implements MoveInterrupter {
                 t: number
             ) => {
                 const f = Math.min(1, Math.max(0, (t - flight.start) / flight.duration))
-                const [, a, b] = mapFour(track.spots, (spot) => onTable(view, spot.x, spot.y))
+                const [, a, b] = this.mapFour(track.spots, (spot) => onTable(view, spot.x, spot.y))
                 const along = softly(f)
                 return {
                     x: a.x + (b.x - a.x) * along,
@@ -1516,9 +1565,11 @@ export class BoardAnimator implements MoveInterrupter {
                 }).join(' ')
                 for (const path of arms) path.setAttribute('d', spiral)
 
-                const opacity = String(state.shown * (1 - state.cut))
-                tetherNode?.setAttribute('opacity', opacity)
-                tetherFront?.setAttribute('opacity', opacity)
+                // Faded on each path's own stroke or fill (Board's --shown), not as a group, so
+                // nothing larger than a path is drawn offscreen.
+                const shown = String(state.shown * (1 - state.cut))
+                tetherNode?.style.setProperty('--shown', shown)
+                tetherFront?.style.setProperty('--shown', shown)
                 // A glowing orb at each ship's tip, the tether tied to it.
                 const [p, q] = [tipOf(ends[0]!), tipOf(ends[1]!)]
                 const radius = size * TRADE.orb * (1 - 0.5 * state.cut)
@@ -1722,7 +1773,7 @@ export class BoardAnimator implements MoveInterrupter {
                 return [...left, ...right.reverse()].join(' ')
             }
             const drawTrail = () => {
-                trailNode.setAttribute('opacity', String(shown.u))
+                trailNode.style.setProperty('--shown', String(shown.u))
                 ribbons[0]?.setAttribute('points', ribbon(TRAVEL.wide))
                 ribbons[1]?.setAttribute('points', ribbon(TRAVEL.core))
             }
@@ -1970,6 +2021,19 @@ export class BoardAnimator implements MoveInterrupter {
             this.pulse(timeline, boundRing, Math.max(ackFor, takeoff))
         }
 
+        // Stack counts seen from above step aside while an action plays, and come back as it ends.
+        if (!quick && this.countNodes.size > 0) {
+            const counts = [...this.countNodes.values()]
+            for (const node of counts) if (!touchedPieces.includes(node)) touchedPieces.push(node)
+            timeline.fromTo(counts, { opacity: 1 }, { opacity: 0, duration: QUICK }, 0)
+            timeline.fromTo(
+                counts,
+                { opacity: 0 },
+                { opacity: 1, duration: QUICK, immediateRender: false },
+                Math.max(QUICK, timeline.duration() - QUICK)
+            )
+        }
+
         // The token scales out of one card and into the other as the board's motion ends.
         if (tokenPasses) {
             const pass = quick ? QUICK : TOKEN.pass
@@ -2046,13 +2110,22 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     // The ring a ship is bound for lights up in the mark's colour while it grows, then settles back.
+    // The ring bright in the marks' cyan, easing into its own resting stroke, so nothing changes
+    // as the move lands and the ring's style is its own again.
     private pulse(timeline: Timeline, ring: SVGPolygonElement, grows: number) {
+        // Any fade the ring is in stops first, so its resting stroke is read, not a step of the fade.
+        ring.style.transition = 'none'
+        const rest = getComputedStyle(ring)
+        const restStroke = rest.stroke
+        const restOpacity = Number.parseFloat(rest.strokeOpacity) || 1
+        const restWidth = Number.parseFloat(rest.strokeWidth) || 1.2
         const state = { u: 0 }
         const write = () => {
+            const u = state.u
             ring.style.transition = 'none'
-            ring.style.stroke = 'var(--hw-mark)'
-            ring.style.strokeOpacity = String(1 - 0.68 * state.u)
-            ring.style.strokeWidth = String(3.4 - 2.2 * state.u)
+            ring.style.stroke = `color-mix(in srgb, var(--hw-mark) ${(1 - u) * 100}%, ${restStroke})`
+            ring.style.strokeOpacity = String(1 + (restOpacity - 1) * u)
+            ring.style.strokeWidth = String(3.4 + (restWidth - 3.4) * u)
         }
         write()
         timeline.to(
@@ -2100,8 +2173,8 @@ export class BoardAnimator implements MoveInterrupter {
         quick: boolean,
         follow?: (x: number, y: number, body: number, flown: number, settled: Point) => void
     ) {
-        const seen = mapFour(spots, (spot) => onTable(view, spot.x, spot.y))
-        const lifts = mapFour(spots, liftOf)
+        const seen = this.mapFour(spots, (spot) => onTable(view, spot.x, spot.y))
+        const lifts = this.mapFour(spots, liftOf)
         const state = { g1: 0, f: 0, g3: 0, hop: 0, hover: 0, shake: 0, drawnLift: lifts[0] }
         const write = () => {
             // The piece's nodes as drawn now: it is drawn anew as it comes down from flight.
@@ -2147,6 +2220,13 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     // A ring and its name between the three tables, opening from a seed or closing to one.
+    // The middle of a ring's outline, on screen.
+    private centreOf(view: BoardView, outline: readonly Point[]): Point {
+        const x = outline.reduce((sum, point) => sum + point.x, 0) / outline.length
+        const y = outline.reduce((sum, point) => sum + point.y, 0) / outline.length
+        return onTable(view, x, y)
+    }
+
     private ringMotion(view: BoardView, parts: SystemParts, keys: Three<Keys>) {
         const [a, b, c] = keys
         const same = a.outline.length === b.outline.length && b.outline.length === c.outline.length
@@ -2176,6 +2256,14 @@ export class BoardAnimator implements MoveInterrupter {
             parts.label?.setAttribute('x', String(spot.x))
             parts.label?.setAttribute('y', String(spot.y))
             parts.label?.setAttribute('opacity', String(shown))
+            // Its badges keep their place by its ring, as its centre moves.
+            if (parts.riders) {
+                const from = this.centreOf(view, a.outline)
+                const now = this.centreOf(view, outline)
+                for (const rider of parts.riders) {
+                    setPose(rider, { x: now.x - from.x, y: now.y - from.y })
+                }
+            }
         }
         write()
         return this.progress(state, write)
@@ -2250,47 +2338,55 @@ export class BoardAnimator implements MoveInterrupter {
             }
         })
     }
-}
 
-// A colour mixed `share` of the way to white.
-function lighter(hex: string, share: number): string {
-    const channels = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
-    return `rgb(${channels.map((value) => Math.round(value + (255 - value) * share)).join(' ')})`
-}
-
-function moved(a: Point, b: Point): boolean {
-    return a.x !== b.x || a.y !== b.y
-}
-
-// A ring shrunk towards its middle, where a new one opens from or a closing one goes.
-function seed(outline: readonly Point[]): Point[] {
-    const centre = {
-        x: outline.reduce((sum, point) => sum + point.x, 0) / outline.length,
-        y: outline.reduce((sum, point) => sum + point.y, 0) / outline.length
+    private mapThree<T, U>(items: Three<T>, f: (item: T) => U): Three<U> {
+        return [f(items[0]), f(items[1]), f(items[2])]
     }
-    return outline.map((point) => ({
-        x: centre.x + (point.x - centre.x) * RING_SEED,
-        y: centre.y + (point.y - centre.y) * RING_SEED
-    }))
-}
 
-// The frame a step draws in: the one it ends in, padded below to stand as tall on screen as the
-// one before it, so the board held where it stood while the step frames it anew overflows no box
-// that has already shrunk. Padded short of the board's box, so the board keeps its size and its
-// top, and the padding falls away as the step lands with nothing moving.
-function heldFrame(
-    before: TableLayout['frame'],
-    after: TableLayout['frame'],
-    box: number | undefined
-): TableLayout['frame'] {
-    if (box === undefined) return after
-    const fit = (frame: TableLayout['frame']) => Math.min(box / frame.width, 1 / frame.height)
-    const tall = (before.height * fit(before)) / fit(after)
-    // Short of the box, which is measured in 5% steps.
-    const room = 0.95 / fit(after)
-    return { ...after, height: Math.max(after.height, Math.min(tall, room)) }
-}
+    private mapFour<T, U>(items: Four<T>, f: (item: T) => U): Four<U> {
+        return [f(items[0]), f(items[1]), f(items[2]), f(items[3])]
+    }
 
-function sameFrame(a: TableLayout['frame'], b: TableLayout['frame']): boolean {
-    return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
+    // A colour mixed `share` of the way to white.
+    private lighter(hex: string, share: number): string {
+        const channels = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
+        return `rgb(${channels.map((value) => Math.round(value + (255 - value) * share)).join(' ')})`
+    }
+
+    private moved(a: Point, b: Point): boolean {
+        return a.x !== b.x || a.y !== b.y
+    }
+
+    // A ring shrunk towards its middle, where a new one opens from or a closing one goes.
+    private seed(outline: readonly Point[]): Point[] {
+        const centre = {
+            x: outline.reduce((sum, point) => sum + point.x, 0) / outline.length,
+            y: outline.reduce((sum, point) => sum + point.y, 0) / outline.length
+        }
+        return outline.map((point) => ({
+            x: centre.x + (point.x - centre.x) * RING_SEED,
+            y: centre.y + (point.y - centre.y) * RING_SEED
+        }))
+    }
+
+    // The frame a step draws in: the one it ends in, padded below to stand as tall on screen as the
+    // one before it, so the board held where it stood while the step frames it anew overflows no box
+    // that has already shrunk. Padded short of the board's box, so the board keeps its size and its
+    // top, and the padding falls away as the step lands with nothing moving.
+    private heldFrame(
+        before: TableLayout['frame'],
+        after: TableLayout['frame'],
+        box: number | undefined
+    ): TableLayout['frame'] {
+        if (box === undefined) return after
+        const fit = (frame: TableLayout['frame']) => Math.min(box / frame.width, 1 / frame.height)
+        const tall = (before.height * fit(before)) / fit(after)
+        // Short of the box, which is measured in 5% steps.
+        const room = 0.95 / fit(after)
+        return { ...after, height: Math.max(after.height, Math.min(tall, room)) }
+    }
+
+    private sameFrame(a: TableLayout['frame'], b: TableLayout['frame']): boolean {
+        return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
+    }
 }
