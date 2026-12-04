@@ -22,6 +22,7 @@ import {
     type StockInstructionStopReason
 } from './stockInstruction.js'
 import { stockPositionChange } from './stockInstructionSnapshot.js'
+import type { PrivateRules, PrivateState } from '../privates/privateRules.js'
 
 export type StockInstructionOutcome =
     | { kind: 'wait' }
@@ -37,13 +38,14 @@ function stop(
 }
 
 export function evaluateStockInstruction(
-    state: StockState,
+    state: PrivateState,
     standing: StandingStockInstruction,
     rules: StockRules,
+    privateRules: Pick<PrivateRules, 'exchangeTerms'>,
     availableActions: readonly string[]
 ): StockInstructionOutcome {
     if (availableActions.length === 0) return { kind: 'wait' }
-    const change = stockPositionChange(state, standing, rules)
+    const change = stockPositionChange(state, standing, rules, privateRules)
     if (change) return stop(change)
     const canPass = availableActions.includes('FinishStockTurn')
     const { instruction, playerId } = standing

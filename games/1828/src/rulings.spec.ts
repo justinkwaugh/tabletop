@@ -545,11 +545,17 @@ describe('mergers that cannot succeed (§7.5.2.2)', () => {
             (entry) => entry.companyId === 'BO' && entry.owner.kind === 'bank'
         )
         if (certificate?.kind !== 'share') throw new Error('The system has bank shares')
-        expect(furtherShareAllowed(game.hydrated, certificate, StockRules1828)).toBe(false)
+        const director = { kind: 'player' as const, playerId: game.state.activePlayerIds[0] }
+        expect(furtherShareAllowed(game.hydrated, certificate, StockRules1828, director)).toBe(
+            false
+        )
         expect(
-            StockRules1828.multipleBuys?.allowsAnother(game.hydrated, certificate, [
-                { kind: 'share', companyId: 'BO' }
-            ])
+            StockRules1828.multipleBuys?.allowsAnother(
+                game.hydrated,
+                certificate,
+                [{ kind: 'share', companyId: 'BO' }],
+                director
+            )
         ).toBe(true)
     })
     it('lets a holder who never agreed sink the merger, which ends the turn as a pass', () => {

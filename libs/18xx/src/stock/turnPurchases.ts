@@ -1,4 +1,5 @@
 import * as Type from 'typebox'
+import type { Owner } from '../finance/finance.js'
 import type { StockState } from './stockState.js'
 import type { StockRules } from './stockRules.js'
 import type { ShareCertificate } from './sharePurchase.js'
@@ -20,20 +21,22 @@ export type StockTurnPurchaseState = { stockTurnPurchases?: StockTurnPurchase[] 
 
 export interface MultipleBuyRules {
     /**
-     * Whether a further share of the company may follow the turn's earlier purchases, which the
-     * family has already limited to that company's shares and privates.
+     * Whether a further share of the company may follow the buyer's earlier purchases in the turn,
+     * which the family has already limited to that company's shares and privates.
      */
     allowsAnother(
         state: StockState,
         certificate: ShareCertificate,
-        earlier: readonly StockTurnPurchase[]
+        earlier: readonly StockTurnPurchase[],
+        buyer: Owner
     ): boolean
 }
 
 export function furtherShareAllowed(
     state: StockState & StockTurnPurchaseState,
     certificate: ShareCertificate,
-    rules: StockRules
+    rules: StockRules,
+    buyer: Owner
 ): boolean {
     const earlier = state.stockTurnPurchases ?? []
     return (
@@ -43,7 +46,7 @@ export function furtherShareAllowed(
                 purchase.kind === 'private' ||
                 (purchase.kind === 'share' && purchase.companyId === certificate.companyId)
         ) &&
-        rules.multipleBuys.allowsAnother(state, certificate, earlier)
+        rules.multipleBuys.allowsAnother(state, certificate, earlier, buyer)
     )
 }
 
