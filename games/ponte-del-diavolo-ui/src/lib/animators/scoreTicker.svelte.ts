@@ -75,17 +75,28 @@ export class ScoreTicker {
         )
         if (changes.length === 0) return
         const quick = action === undefined
-        // A live move counts with its "+N", on after the move lands if need be; a step without
-        // an action counts back within its time.
-        const timeline = gsap.timeline({ onComplete: () => this.land() })
+        // A step without an action counts back within its time. A live move counts with its
+        // "+N", started by the move's timeline where the "+N" starts, and runs on after the move
+        // lands so the next move need not wait for it.
+        const timeline = gsap.timeline({ paused: !quick, onComplete: () => this.land() })
         this.timeline = timeline
-        if (quick) animationContext.actionTimeline.add(timeline, 0)
-        const start = quick ? 0 : action.type === ActionType.BuildBridge ? GAIN.bridge : GAIN.tile
+        if (quick) {
+            animationContext.actionTimeline.add(timeline, 0)
+        } else {
+            const at = action.type === ActionType.BuildBridge ? GAIN.bridge : GAIN.tile
+            animationContext.actionTimeline.call(
+                () => {
+                    if (this.timeline === timeline) timeline.play()
+                },
+                undefined,
+                at
+            )
+        }
         const duration = quick ? QUICK : COUNT.duration
         for (const { tally, node, text, was, now } of changes) {
             text.nodeValue = String(was)
             if (tally !== 'points') {
-                timeline.call(() => void (text.nodeValue = String(now)), undefined, start)
+                timeline.call(() => void (text.nodeValue = String(now)), undefined, 0)
                 continue
             }
             const count = { value: was }
@@ -99,7 +110,7 @@ export class ScoreTicker {
                         text.nodeValue = String(Math.round(count.value))
                     }
                 },
-                start
+                0
             )
             if (quick || now < was) continue
             timeline.to(
@@ -110,12 +121,12 @@ export class ScoreTicker {
                     duration: SWELL.grow,
                     ease: 'power1.out'
                 },
-                start
+                0
             )
             timeline.to(
                 node,
                 { scale: 1, color: '', duration: SWELL.settle, ease: 'power1.inOut' },
-                start + duration
+                duration
             )
         }
     }

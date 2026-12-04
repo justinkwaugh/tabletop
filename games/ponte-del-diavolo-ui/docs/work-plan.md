@@ -223,5 +223,11 @@ Load the `game-ui-animation` skill and the new-game skill's animation lessons fi
 - Done (2026-12-03, user ask): the cover is Hans im Glück's box front (BoardGameGeek image
   202016, 2252 x 3212), lossy WebP 680 px high (477 x 680, 81 KB), source in `tmp/ponte/cover/`.
 - Done (2026-12-03): registered in `config/config-games/src/games.json`.
-- Readiness review (`game-pr-readiness` skill).
+- Readiness review (`game-pr-readiness` skill). r1 (2026-12-03, `tmp/ponte-readiness/r1/REPORT.md`):
+  NOT READY, 13 violations. Fixed (uncommitted): the 10 casts; the cards' count-up now started by
+  the move's timeline; PASSED and LAST TURN (with the turn ring) owned by `CardAnimator` (was
+  `SwapAnimator`), fading in on the move's timeline; the network points owned by `BoardAnimator`,
+  each label fading in as the last "+N" fades out. Waits measured (`tmp/ponte/timing/waits.spec.ts`):
+  unchanged but a pass, 0.02 -> 0.18 s. New scenario **Scoring end** (8 x 8, Bob's last turn
+  scores). Videos `tmp/ponte/anim-fix/anim-fixes.mp4`.
 - Ask the user about permission from Hans im Glück and Martin Ebel before any PR or deploy.

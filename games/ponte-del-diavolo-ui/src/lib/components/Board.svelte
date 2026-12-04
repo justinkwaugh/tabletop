@@ -1,6 +1,5 @@
 <script lang="ts">
     import type { Attachment } from 'svelte/attachments'
-    import { fade } from 'svelte/transition'
     import { LIGHT, type Square, type TileColor } from '@tabletop/ponte-del-diavolo'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { LABEL_SIZE, TILE_HEIGHT, WATER_LEVEL, pathOf, type Point } from '$lib/board/view.js'
@@ -230,9 +229,12 @@
     }
     // At the end each scoring network shows its points; pointing at them lights the network and
     // fades the rest.
-    const networks = $derived(session.gameState.result === undefined ? [] : scoringNetworks(board))
-    // The points wait for the last move's +N, which rises from the same island.
-    const showsNetworkPoints = $derived(networks.length > 0 && animator.gains.length === 0)
+    // The animator shows them as the ending move finishes, ahead of the state.
+    const networks = $derived.by(() => {
+        if (animator.endingBoard !== undefined) return scoringNetworks(animator.endingBoard)
+        return session.gameState.result === undefined ? [] : scoringNetworks(board)
+    })
+    const showsNetworkPoints = $derived(networks.length > 0)
     let hoveredNetwork: string | undefined = $state()
     let focusedNetwork: string | undefined = $state()
     // A tapped network stays lit until a tap off or the next position shown.
@@ -725,7 +727,7 @@
         {/each}
 
         {#if showsNetworkPoints}
-            <g class="network-points" in:fade={{ duration: 180 }}>
+            <g class="network-points">
                 {#each networks as network (network.key)}
                     {@const at = view.at(
                         network.labelAt.column + 0.5,
@@ -735,6 +737,7 @@
                     <g
                         class="network-label"
                         transform="translate({at.x} {at.y})"
+                        {@attach animator.networkPart}
                         role="button"
                         tabindex="0"
                         aria-label={networkLabel(network)}

@@ -7,8 +7,10 @@ import type {
     TransitionStep
 } from '@tabletop/frontend-components'
 import {
+    ActionType,
     MachineState,
     type Bridge,
+    type HydratedPonteBoard,
     type HydratedPonteGameState,
     type Square,
     type Tile
@@ -26,6 +28,13 @@ import { CROWN_HEIGHT } from '$lib/board/bridgeShape.js'
 // last `settle`; ripples run out from its tiles (chosen over laying it course by course).
 const DROP = { height: 0.5, fall: 0.34, appear: 0.08, settle: 0.08 }
 
+// When a live move's piece stands: its tile out of the water or its bridge landed, in seconds.
+export function landingOf(type: string): number {
+    if (type === ActionType.BuildBridge) return DROP.fall
+    if (type === ActionType.PlaceTile) return RISE.duration
+    return 0
+}
+
 // The points a move gains rise as "+N" from where it scored, an island's middle or just above a
 // bridge's crown, `rise` board units over `duration`: from `tile` into a tile's rise, as it stands clear
 // of the water, or `bridge` into a bridge's drop, just before it lands. A turn's first tile's
@@ -38,6 +47,9 @@ export const GAIN = { duration: 0.45, rise: 12, tile: 0.25, bridge: 0.2 }
 const GLOW = { duration: 0.18, tileAt: 0.5 }
 // A bridge's points rise from this far above its crown, in board units, clear of its stones.
 const ABOVE_CROWN = 14
+// At the end each scoring network's points fade in over `duration`: as the last "+N" fades out
+// (its last `overlap`), as the last tile stands or bridge lands, or at once after a pass.
+const NETWORKS = { duration: 0.18, overlap: 0.15 }
 
 // A page load, a sync with the server or a switch of view shows the board as it is, unmoved.
 const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
@@ -241,6 +253,9 @@ export class BoardAnimator implements MoveInterrupter {
     // plays. Shown as the game opens, or by Undo or history, the glow is simply there.
     leadGlow: { tiles: readonly string[]; bridge: number | undefined } | undefined =
         $state.raw(undefined)
+    // The board the game ended on, whose networks show their points while the ending move
+    // plays, ahead of the state.
+    endingBoard: HydratedPonteBoard | undefined = $state.raw(undefined)
 
     private readonly nodes = new Map<string, SVGElement>()
     private readonly bridgeNodes = new Map<string, SVGElement>()
@@ -258,6 +273,7 @@ export class BoardAnimator implements MoveInterrupter {
     private readonly gainNodes = new Map<number, SVGElement>()
     private readonly gainTails = new Map<number, Timeline>()
     private readonly glowNodes = new Set<SVGElement>()
+    private readonly networkNodes = new Set<SVGElement>()
     // The fade of a turn's glow, which runs on after its move has landed.
     private glowFade: Timeline | undefined
     private gainCount = 0
@@ -279,6 +295,7 @@ export class BoardAnimator implements MoveInterrupter {
     interrupt() {
         this.settle([...this.tails.keys()])
         this.finishGlow()
+        this.settleNetworks()
         this.dropGains([...this.gainTails.keys()])
         this.stop()
     }
@@ -324,6 +341,22 @@ export class BoardAnimator implements MoveInterrupter {
         return () => {
             this.glowNodes.delete(node)
         }
+    }
+
+    // A network's points, faded in as the game ends.
+    readonly networkPart: Attachment<SVGElement> = (node) => {
+        this.networkNodes.add(node)
+        return () => {
+            this.networkNodes.delete(node)
+        }
+    }
+
+    // Ends the networks' points fading in: they are then simply there, as the state shows them.
+    private settleNetworks() {
+        const nodes = [...this.networkNodes]
+        gsap.killTweensOf(nodes)
+        gsap.set(nodes, { clearProps: 'opacity' })
+        this.endingBoard = undefined
     }
 
     // Ends a turn's glow fading in: the glow is then simply there.
@@ -487,6 +520,7 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     private async present({ kind, to, from, action, animationContext }: Step) {
+        this.settleNetworks()
         // The water still settling round a tile goes with the tile, or with the view it is laid
         // out in; another player's view of the same board keeps it.
         const after = new Set(to.board.tiles.map((tile) => tile.id))
@@ -605,6 +639,36 @@ export class BoardAnimator implements MoveInterrupter {
             this.glowFade = fade
             const glowAt = built.length > 0 ? DROP.fall : GLOW.tileAt
             timeline.call(() => void fade.play(), undefined, glowAt)
+        }
+
+        if (!quick && from.result === undefined && to.result !== undefined) {
+            // The networks' points fade in as the ending move finishes.
+            const at =
+                gain !== undefined && ends
+                    ? gainAt + GAIN.duration - NETWORKS.overlap
+                    : Math.max(0, landingOf(action.type) - NETWORKS.duration)
+            if (at === 0) timeline.to({}, { duration: NETWORKS.duration }, 0)
+            timeline.call(
+                () => {
+                    if (this.timeline !== timeline) return
+                    this.endingBoard = to.board
+                    void tick().then(() => {
+                        timeline.fromTo(
+                            [...this.networkNodes],
+                            { opacity: 0 },
+                            {
+                                opacity: 1,
+                                duration: NETWORKS.duration,
+                                ease: 'power1.out',
+                                clearProps: 'opacity'
+                            },
+                            Math.max(0, timeline.time())
+                        )
+                    })
+                },
+                undefined,
+                at
+            )
         }
 
         const land = () => {

@@ -26,6 +26,9 @@ The dev harness lists these under **Scenarios**. Alice plays first, so white, an
     - Alice passes: Bob (red) has his last turn, with two tiles to place, and that ends the game.
 - **Large board end.** Near the end on the 12 × 12 board, crowded with 90 tiles, 13–22 to Bob. No tile fits for Alice; she has ten bridges to choose from, or Pass. Check that the board stays quick to tap and reads clearly at this size, on the phone too.
     - Alice passes: Bob cannot place two tiles either, but may build one of five bridges or pass, which ends the game.
+- **Scoring end.** Near the end on the small board, 2–2 (islands 2–2). Alice (white) cannot place two tiles:
+    - Alice passes: PASSED and LAST TURN fade in on the cards.
+    - Bob places C4 then A8, making an island: its "+1" rises, and as it fades each network's points fade in on the board (the cards count to Bob's total), ending the game.
 - **Forced pass.** Alice (white) leads 18–7 and has no move left at all, neither two tiles nor a bridge. It is Bob's turn:
     - Bob places two tiles (J2 and J3, say): Alice passes at once, the history notes her pass on its own quiet line, her card says PASSED and Bob's LAST TURN, and Bob plays again.
     - Bob's last turn ends the game.

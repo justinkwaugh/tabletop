@@ -1,17 +1,17 @@
 <script lang="ts">
     import { LIGHT, type HydratedPontePlayerState } from '@tabletop/ponte-del-diavolo'
-    import { fade } from 'svelte/transition'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
-    import type { SwapAnimator } from '$lib/animators/swapAnimator.svelte.js'
+    import type { CardAnimator } from '$lib/animators/cardAnimator.svelte.js'
     import type { ScoreTicker } from '$lib/animators/scoreTicker.svelte.js'
     import IslandIcon from './IslandIcon.svelte'
 
     let {
         playerState,
-        swap,
+        cards,
         ticker
-    }: { playerState: HydratedPontePlayerState; swap: SwapAnimator; ticker: ScoreTicker } = $props()
+    }: { playerState: HydratedPontePlayerState; cards: CardAnimator; ticker: ScoreTicker } =
+        $props()
 
     const session = getGameSession()
 
@@ -20,23 +20,22 @@
             session.gameState.winningPlayerIds.includes(playerState.playerId)
     )
     // The card as it is, and while a swap trades the colours, as it was laid over it.
-    const trade = $derived(swap.trading.get(playerState.playerId))
+    const trade = $derived(cards.trading.get(playerState.playerId))
     const layers = $derived([
-        { color: swap.colorOf(playerState.playerId), active: swap.activeOf(playerState.playerId) },
+        {
+            color: cards.colorOf(playerState.playerId),
+            active: cards.activeOf(playerState.playerId)
+        },
         ...(trade === undefined ? [] : [{ color: trade.from, active: trade.wasActive }])
     ])
     // White's pass leaves red one last turn; the cards say so until the game ends.
-    const lightPassed = $derived(
-        session.gameState.lightPassed && session.gameState.result === undefined
-    )
+    const lightPassed = $derived(cards.passed())
     const labelOf = (shown: { color: string; active: boolean }) => {
         if (isWinner) return 'Winner'
         if (lightPassed && shown.color === LIGHT) return 'Passed'
         if (shown.active) return lightPassed ? 'Last turn' : 'Playing'
         return ''
     }
-    // The pass's labels fade in as it lands; Playing and Winner change as they always have.
-    const fadeOf = (label: string) => (label === 'Passed' || label === 'Last turn' ? 180 : 0)
     const standing = $derived(session.gameState.standing(playerState.playerId))
 
     // A bridge drawn as a straight arch.
@@ -49,7 +48,7 @@
         {#if shown.active}
             <span
                 class="ring"
-                {@attach swap.part(playerState.playerId, index > 0 ? 'old-ring' : 'ring')}
+                {@attach cards.part(playerState.playerId, index > 0 ? 'old-ring' : 'ring')}
             ></span>
         {/if}
     {/each}
@@ -58,14 +57,16 @@
             <div
                 class="ponte-side {shown.color} flex items-center gap-2 rounded-t-[10px] px-3 py-1 font-semibold"
                 aria-hidden={index > 0}
-                {@attach swap.part(playerState.playerId, index > 0 ? 'old-band' : 'band')}
+                {@attach cards.part(playerState.playerId, index > 0 ? 'old-band' : 'band')}
             >
                 <span class="truncate text-[17px]"
                     >{session.getPlayerName(playerState.playerId)}</span
                 >
                 <span class="ms-auto text-[13px] tracking-[0.12em] whitespace-nowrap uppercase">
-                    {#key labelOf(shown)}<span in:fade={{ duration: fadeOf(labelOf(shown)) }}
-                            >{labelOf(shown)}</span
+                    {#key labelOf(shown)}<span
+                            {@attach index === 0
+                                ? cards.part(playerState.playerId, 'label')
+                                : undefined}>{labelOf(shown)}</span
                         >{/key}
                 </span>
             </div>
@@ -81,7 +82,7 @@
                 {#each layers as shown, index (index)}
                     <span
                         class="flex"
-                        {@attach swap.part(
+                        {@attach cards.part(
                             playerState.playerId,
                             index > 0 ? 'old-island' : 'island'
                         )}><IslandIcon color={shown.color} /></span

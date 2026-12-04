@@ -372,3 +372,43 @@ if (new HydratedPonteGameState(forced.state).activePlayerIds[0] !== SECOND) {
     throw Error('Bob should be to move')
 }
 write('forced-pass', 'Forced pass', forced)
+
+// Near the end of a random bot's game on the small board, Alice (white) to move and unable to
+// place two tiles. Once she passes, Bob's last turn C4 then A8 makes an island (+1) and ends the
+// game, so the last "+N" and the networks' points show together.
+const SCORING_END = [
+    ['G2', 'E4'],
+    ['A1', 'B7'],
+    ['C3', 'E3'],
+    ['A4', 'B1'],
+    ['H6', 'H7'],
+    ['H3', 'F7'],
+    ['C2', 'E7'],
+    ['D6', 'G1'],
+    ['D1', 'G6'],
+    ['F6', 'F1'],
+    ['E5', 'B2'],
+    ['G8', 'G5'],
+    ['E8', 'G4'],
+    ['F4', 'E1'],
+    ['D5', 'H1'],
+    ['H4', 'B8'],
+    ['G7', 'A5'],
+    ['B5', 'C1'],
+    'G2-E3',
+    'B5-B7',
+    'C3-E4',
+    ['A7', 'A2'],
+    ['A3', 'H2'],
+    ['E2', 'G3'],
+    ['B4', 'A6'],
+    'D6-B8',
+    ['D7', 'C8'],
+    'F4-F6'
+]
+const scoringEnd = position(SCORING_END, { size: BoardSize.Eight })
+const scoringEndShown = new HydratedPonteGameState(scoringEnd.state)
+if (scoringEndShown.activePlayerIds[0] !== FIRST || scoringEndShown.canPlaceTwo(FIRST)) {
+    throw Error('Scoring end: Alice should be to move, unable to place two tiles')
+}
+write('scoring-end', 'Scoring end', scoringEnd)
