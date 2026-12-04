@@ -215,8 +215,8 @@ test('pieces at rest are shown as their pre-rendered looks', async ({ page }) =>
 // The names on the cards holding the turn token.
 function tokenHolders(page: Page) {
     return page
-        .locator('.tray', { has: page.getByRole('img', { name: 'Turn token' }) })
-        .locator('.band > span:first-child')
+        .locator('.card', { has: page.getByRole('img', { name: 'Turn token' }) })
+        .locator('.name > span:first-child')
         .allTextContents()
 }
 
