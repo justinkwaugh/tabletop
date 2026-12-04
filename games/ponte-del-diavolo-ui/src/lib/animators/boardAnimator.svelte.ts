@@ -282,8 +282,6 @@ export class BoardAnimator implements MoveInterrupter {
     // The fade of a turn's glow, which runs on after its move has landed.
     private glowFade: Timeline | undefined
     private gainCount = 0
-    // The state of a presentation a switch of view left behind.
-    private abandoned: HydratedPonteGameState | undefined
 
     constructor(private readonly session: PonteGameSession) {}
 
@@ -314,18 +312,13 @@ export class BoardAnimator implements MoveInterrupter {
         this.stop()
     }
 
-    abandon() {
-        if (this.stop()) this.abandoned = this.session.presentingState
-    }
-
-    private stop(): boolean {
+    private stop() {
         const land = this.landMove
-        if (land === undefined) return false
+        if (land === undefined) return
         this.settle(this.moveTails)
         this.timeline?.kill()
         gsap.killTweensOf([...this.tweened])
         land()
-        return true
     }
 
     // What the board's view is made from, besides the board's size.
@@ -547,9 +540,7 @@ export class BoardAnimator implements MoveInterrupter {
             this.finishGlow()
         }
         if (from === undefined || !ANIMATED_KINDS.has(kind)) return
-        const presenting = this.session.presentingState
-        if (presenting !== undefined && presenting === this.abandoned) return
-        this.abandoned = undefined
+        if (this.session.presentationAbandoned) return
         const shown = this.session.gameState
         const quick = action === undefined
 

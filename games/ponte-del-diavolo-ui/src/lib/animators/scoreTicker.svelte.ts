@@ -47,8 +47,14 @@ export class ScoreTicker {
 
     readonly attach: Attachment = () => {
         this.session.addGameStateChangeListener(this.listener)
+        // A count runs on after its step's state is published, but not past a silent swap to
+        // another position or view, which reaches no step.
+        const stopHearing = this.session.onPublish(({ intent }) => {
+            if (intent === 'silent') this.land()
+        })
         return () => {
             this.session.removeGameStateChangeListener(this.listener)
+            stopHearing()
             this.land()
         }
     }
@@ -75,6 +81,7 @@ export class ScoreTicker {
     }
 
     private async present({ kind, from, to, action, animationContext }: Step) {
+        if (this.session.presentationAbandoned) return
         // A count cut short ends on the totals this step starts from, which in a replay of
         // several actions are the last action's, not the state still shown.
         this.land(from)

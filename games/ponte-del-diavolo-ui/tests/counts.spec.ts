@@ -85,3 +85,46 @@ test("a replayed turn counts its first tile's points and keeps them through the 
     })
     await expectCounted(page, 1, 1)
 })
+
+// A switch of view (an admin's privileged view, say) publishes at once mid-presentation; the
+// presenter still sends the rest of the presentation it left, which no animator may play. The
+// spec switches to the same view, so the state published is the live one.
+test('a switch of view mid-replay leaves the counts at the totals it publishes', async ({
+    page
+}) => {
+    await openScenario(page, 'Scoring chances')
+    await press(page, 'place a tile on E2')
+    await settle(page)
+    await page.evaluate(() => window.ponteSession.placeTile([...window.ponteSession.placeable][0]))
+    await settle(page)
+    const live = await page.evaluate(() =>
+        [...document.querySelectorAll('.points')].map((node) => node.textContent)
+    )
+    await page.evaluate(async () => {
+        const session = window.ponteSession
+        const [first, last] = session.actions.slice(-2).map(({ index }) => index ?? -1)
+        const replay = session.history.replayRange(first, last)
+        const start = performance.now()
+        while (session.presentingState === undefined && performance.now() - start < 3000) {
+            await new Promise((resolve) => setTimeout(resolve, 5))
+        }
+        await new Promise((resolve) => setTimeout(resolve, 100))
+        const counts = [...document.querySelectorAll('.points')]
+        window.written = counts.map(() => [])
+        counts.forEach((node, i) =>
+            new MutationObserver(() => window.written[i].push(node.textContent ?? '')).observe(
+                node,
+                { characterData: true, childList: true, subtree: true }
+            )
+        )
+        // The presenter is the session's own; the spec reaches in to switch the view.
+        Reflect.get(session, 'presenter').publishNow('view-switch', () => {})
+        await replay
+    })
+    await settle(page)
+    // The replay goes on after the switch, through states whose totals are the live ones.
+    const written = await page.evaluate(() => window.written)
+    written.forEach((values, i) => {
+        for (const value of values) expect(value, values.join(' ')).toBe(live[i])
+    })
+})

@@ -25,8 +25,6 @@ import { historyEntries } from '$lib/history/historyEntries.js'
 export type MoveInterrupter = {
     // Lands the move at once; the rest of its replay still plays.
     interrupt(): void
-    // Lands it and drops the rest of its replay: another state is being shown.
-    abandon(): void
 }
 
 type SessionOptions = ConstructorParameters<
@@ -38,6 +36,9 @@ export class PonteGameSession extends GameSession<PonteGameState, HydratedPonteG
     // Animators showing a presentation's steps ahead of the published state, told as each state
     // is published, silent swaps included, which reach no step listener.
     private readonly publishListeners = new Set<(transition: PresentedTransition) => void>()
+    // The presentation a switch of view left behind: the presenter still sends its remaining
+    // steps, which show a state no longer shown, so no animator plays them.
+    private abandonedState: HydratedPonteGameState | undefined
 
     // The tile a bridge is being built from, chosen by the player who chose it: anyone else
     // sees none of it, and Undo passes it by.
@@ -154,8 +155,15 @@ export class PonteGameSession extends GameSession<PonteGameState, HydratedPonteG
         return this.incomingGameState
     }
 
+    // Whether the step playing belongs to a presentation a switch of view left behind.
+    get presentationAbandoned(): boolean {
+        const presenting = this.presentingState
+        return presenting !== undefined && presenting === this.abandonedState
+    }
+
+    // The publish of a switch of view is silent, so the animators hearing it stop what they play.
     override beforeNewState(transition: PresentedTransition): void {
-        if (transition.kind === 'view-switch') this.moveInterrupter?.abandon()
+        if (transition.kind === 'view-switch') this.abandonedState = this.presentingState
         for (const listener of this.publishListeners) listener(transition)
     }
 

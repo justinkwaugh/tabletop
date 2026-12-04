@@ -118,6 +118,7 @@ export class CardAnimator {
         this.timeline?.kill()
         this.trading = new Map()
         this.settleLabels()
+        if (this.session.presentationAbandoned) return
         const { kind, from, to, action, animationContext } = step
         animationContext.afterAnimations(() => (this.reached = to))
         if (from === undefined || !ANIMATED_KINDS.has(kind)) return
