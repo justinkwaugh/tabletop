@@ -1,0 +1,117 @@
+{
+    "game": {
+        "id": "scenario-twin-stars",
+        "isPublic": false,
+        "status": "started",
+        "typeId": "homeworlds",
+        "deleted": false,
+        "name": "Twin stars",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "player-1",
+                "name": "Alice",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "player-2",
+                "name": "Bob",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {
+            "setup": "FirstGame",
+            "firstPlayer": "Random"
+        },
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 2798436015,
+        "activePlayerIds": ["player-1"],
+        "createdAt": "2026-12-04T16:04:32.107Z",
+        "storage": "remote",
+        "category": "standard",
+        "startedAt": "2026-12-04T16:04:32.107Z"
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "h3q72xaqRDXekS3aZvYYE",
+        "gameId": "scenario-twin-stars",
+        "seed": 2798436015,
+        "prng": {
+            "seed": 2798436015,
+            "invocations": 1
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "b73c1946409fe9c50745d8f2c264a7d19a850a3d03404809eb2fa58345ffc102",
+            "invocations": 0
+        },
+        "masterSeed": "1290b81f28d4f9ac27c5054dc3ac5916",
+        "activePlayerIds": ["player-1"],
+        "winningPlayerIds": [],
+        "actionCount": 0,
+        "actionChecksum": 0,
+        "players": [
+            {
+                "playerId": "player-1",
+                "color": "purple"
+            },
+            {
+                "playerId": "player-2",
+                "color": "orange"
+            }
+        ],
+        "machineState": "TakingTurn",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "player-1",
+                    "start": 0
+                }
+            ],
+            "turnOrder": ["player-1", "player-2"],
+            "turnCounts": {
+                "player-1": 0,
+                "player-2": 0
+            },
+            "seriesKeeps": "latest"
+        },
+        "starMap": {
+            "systems": [
+                {
+                    "id": 36,
+                    "stars": [21, 30],
+                    "ships": [
+                        {
+                            "piece": 12,
+                            "ownerId": "player-1"
+                        },
+                        {
+                            "piece": 24,
+                            "ownerId": "player-1"
+                        }
+                    ],
+                    "homeworldOf": "player-1"
+                },
+                {
+                    "id": 37,
+                    "stars": [15, 0],
+                    "ships": [
+                        {
+                            "piece": 25,
+                            "ownerId": "player-2"
+                        }
+                    ],
+                    "homeworldOf": "player-2"
+                }
+            ]
+        },
+        "positions": [
+            "player-1:blue2,green2:player-1/green3,player-1/yellow2 player-2:red1,yellow3:player-2/green3 | player-1"
+        ]
+    },
+    "actions": []
+}
