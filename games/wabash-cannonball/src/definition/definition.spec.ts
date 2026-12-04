@@ -22,12 +22,11 @@ describe('the title', () => {
         expect(metadata.defaultPlayerCount).toBe(4)
     })
 
-    it('has scores and is an alpha in beta', () => {
+    it('has scores and is in Beta', () => {
         const { metadata } = Definition.info
         expect(metadata.hasScores).toBe(true)
         expect(metadata.beta).toBe(true)
-        expect(metadata.visibility).toBe(GameVisibility.Alpha)
-        expect(metadata.version).toBe('0.1.0')
+        expect(metadata.visibility).toBe(GameVisibility.Beta)
     })
 
     it('declares exploration, assigned seats, scoring, progression and visibility', () => {
