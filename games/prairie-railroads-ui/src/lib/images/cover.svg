@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800">
+  <rect width="600" height="800" fill="#e7ebee"/>
+  <rect x="40" y="40" width="520" height="720" rx="12" fill="#fbfaf6" stroke="#1f2a36" stroke-width="3"/>
+  <g stroke-width="10" stroke-linecap="round" fill="none">
+    <polyline points="110,250 230,300 350,270 490,320" stroke="#1d1d1f"/>
+    <polyline points="110,420 230,380 350,450 490,420" stroke="#2563b0"/>
+    <polyline points="230,300 230,380 230,520" stroke="#7b4fb3"/>
+    <polyline points="350,270 350,450 350,600" stroke="#2f8a43"/>
+    <polyline points="110,560 230,520 350,600 490,560" stroke="#c23b2e"/>
+    <polyline points="490,320 490,420 490,560 490,660" stroke="#7a4b2a"/>
+  </g>
+  <g fill="#ffffff" stroke="#1f2a36" stroke-width="4">
+    <circle cx="230" cy="300" r="20"/>
+    <circle cx="350" cy="270" r="20"/>
+    <circle cx="230" cy="380" r="20"/>
+    <circle cx="350" cy="450" r="20"/>
+    <circle cx="230" cy="520" r="20"/>
+    <circle cx="350" cy="600" r="20"/>
+    <circle cx="490" cy="420" r="20"/>
+    <circle cx="490" cy="560" r="20"/>
+  </g>
+  <g fill="#2b3440">
+    <rect x="94" y="234" width="32" height="32"/>
+    <rect x="94" y="404" width="32" height="32"/>
+    <rect x="94" y="544" width="32" height="32"/>
+    <rect x="474" y="304" width="32" height="32"/>
+    <rect x="474" y="644" width="32" height="32"/>
+  </g>
+  <text x="300" y="140" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="54" font-weight="800" letter-spacing="2" fill="#1f2a36">PRAIRIE</text>
+  <text x="300" y="196" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="54" font-weight="800" letter-spacing="2" fill="#1f2a36">RAILROADS</text>
+</svg>
