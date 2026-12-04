@@ -487,7 +487,8 @@ export function createEighteenXXRuntime<
                             )
                         )
                     ),
-                    rules
+                    rules,
+                    options.privateRules
                 )
             )
         ),

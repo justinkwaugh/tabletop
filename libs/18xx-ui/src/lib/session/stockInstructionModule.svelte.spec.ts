@@ -4,6 +4,7 @@ import {
     TestCompanyId,
     TestPlayerId,
     minimalPlayState,
+    minimalPrivateRules,
     minimalStockRules
 } from '@tabletop/18xx/testing'
 import {
@@ -98,7 +99,8 @@ function harness(
     const session = testSession(
         instructionState(instructions, extraIpoShares, exemption, cash, extraMarketShares),
         {
-            stockRules: { ...minimalStockRules, purchaseTerms }
+            stockRules: { ...minimalStockRules, purchaseTerms },
+            privateRules: minimalPrivateRules
         },
         valid,
         availability
@@ -127,7 +129,10 @@ describe('StockInstructionModule', () => {
         expect(harness(['SetStockInstruction'], {}, [standingPass]).module.mine).toBeDefined()
         const called = testSession(
             { ...instructionState([standingPass]), result: GameResult.Abandoned },
-            { stockRules: { ...minimalStockRules, purchaseTerms } },
+            {
+                stockRules: { ...minimalStockRules, purchaseTerms },
+                privateRules: minimalPrivateRules
+            },
             ['SetStockInstruction']
         )
         const module = new StockInstructionModule(called.session)

@@ -16,7 +16,11 @@ import {
 } from '@tabletop/18xx'
 import { playExample } from '@tabletop/18xx/scenarios'
 import { EighteenSeventeenEndingRules } from './endingRules.js'
-import { EighteenSeventeenStockRoundRules, EighteenSeventeenStockRules } from './index.js'
+import {
+    EighteenSeventeenPrivateRules,
+    EighteenSeventeenStockRoundRules,
+    EighteenSeventeenStockRules
+} from './index.js'
 import { EighteenSeventeenScenarios } from './scenarios/index.js'
 import { passUntil } from '../test/passTurns.js'
 import { EighteenSeventeenCompanyMarket, EighteenSeventeenShortSelling } from './index.js'
@@ -47,8 +51,8 @@ function caseysTurn(prepare: (state: EighteenXXState) => void = () => {}) {
 describe('a standing instruction watching a presidency', () => {
     const blair = { kind: 'player' as const, playerId: 'blair' }
 
-    // Blair presides over a 10-share BA as casey, with two shares, passes alex's one.
-    function afterRivalGains(blairsShares: number) {
+    // Blair presides over a 10-share BA as casey gains shares, passing alex's one.
+    function afterRivalGains(blairsShares: number, caseysShares = blairsShares) {
         const { state } = caseysTurn()
         getCompany(state, 'BA').shareCount = 10
         const issued = blairsShares - sharesOwned(state, 'BA', blair)
@@ -59,8 +63,13 @@ describe('a standing instruction watching a presidency', () => {
             { kind: 'pass' },
             EighteenSeventeenStockRules
         )
-        issueShareCertificates(state, 'BA', 2, { owner: casey })
-        return stockPositionChange(state, standing, EighteenSeventeenStockRules)
+        issueShareCertificates(state, 'BA', caseysShares, { owner: casey })
+        return stockPositionChange(
+            state,
+            standing,
+            EighteenSeventeenStockRules,
+            EighteenSeventeenPrivateRules
+        )
     }
 
     it('stops at half of a company, as a short can issue a rival past it', () => {
@@ -69,6 +78,10 @@ describe('a standing instruction watching a presidency', () => {
 
     it('carries on with a majority, as the ownership limit holds a rival to a tie', () => {
         expect(afterRivalGains(6)).toBeUndefined()
+    })
+
+    it('carries on while casey could not pass blair on a single turn', () => {
+        expect(afterRivalGains(5, 4)).toBeUndefined()
     })
 })
 
