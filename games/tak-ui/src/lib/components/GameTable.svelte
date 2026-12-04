@@ -338,7 +338,10 @@
                                  or right into the room kept for them. -->
                             <div
                                 {@attach measureSurface}
-                                class="pointer-events-auto absolute z-10 grid gap-1.5"
+                                class={[
+                                    'pointer-events-auto absolute z-10 grid gap-1.5',
+                                    togglePlace.columns === 1 && 'single'
+                                ]}
                                 style:right="{12 - togglePlace.padRight}px"
                                 style:bottom="{8 - togglePlace.padBottom}px"
                                 style:grid-template-columns="repeat({togglePlace.columns}, auto)"
@@ -457,6 +460,11 @@
         display: flex;
         justify-content: center;
         gap: 0.375rem;
+    }
+
+    .single .turns {
+        grid-column: auto;
+        flex-direction: column;
     }
 
     @media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {

@@ -46,7 +46,7 @@ export function labelFontSize(viewScale: number): number {
 
 // Beyond the board's edge on screen, to the centre of a coordinate label, with room for the
 // largest label.
-const LABEL_GAP = 30
+const LABEL_GAP = 22
 const LABEL_HALF = { x: 16, y: 15 }
 const FRAME_MARGIN = 12
 // The board's shadow falls away from the lamp at the near left, onto the table at its right.

@@ -2,10 +2,11 @@ import type { Point } from '@tabletop/common'
 import type { Frame } from './geometry.js'
 
 // The view toggles stand in the bottom-right corner of the board's surface: four by two, one row
-// of eight, or two columns of four. Where none of them clears the board as it fits, the surface
-// keeps room below or to the right of the board for them, as little as clears it, and the board
-// shrinks to fit beside them.
-export type ToggleLayout = 'corner' | 'row' | 'column'
+// of eight, two columns of four, or failing those one column of eight. Where none of them clears
+// the board as it fits, the surface keeps room below or to the right of the board for them, as
+// little as clears it, and the board shrinks to fit beside them. Room is kept below the board
+// in the same way for the zoom controls in the bottom-left corner.
+export type ToggleLayout = 'corner' | 'row' | 'columns' | 'column'
 
 export type TogglePlace = {
     layout: ToggleLayout
@@ -23,16 +24,24 @@ const CHIP = { width: 36, height: 30 }
 const GAP = 6
 const INSET = { right: 12, bottom: 8 }
 // The zoom controls in the bottom-left corner.
-const ZOOM_WIDTH = 108
-// The least room between the toggles and the board or its labels.
+const ZOOM = { width: 108, height: 36 }
+// The least room between the toggles or the zoom controls and the board or its labels.
 const CLEAR = 4
 const STEP = 2
+const FALLBACK_GAIN = 1.02
 
-// In order of preference, where two let the board be as large.
-const SHAPES: { layout: ToggleLayout; columns: number; pad: 'bottom' | 'right' }[] = [
+// In order of preference, where two let the board be as large. One column is the fallback: chosen
+// only where it lets the board be larger than the others by more than `FALLBACK_GAIN`.
+const SHAPES: {
+    layout: ToggleLayout
+    columns: number
+    pad: 'bottom' | 'right'
+    fallback?: boolean
+}[] = [
     { layout: 'corner', columns: 4, pad: 'bottom' },
     { layout: 'row', columns: 8, pad: 'bottom' },
-    { layout: 'column', columns: 2, pad: 'right' }
+    { layout: 'columns', columns: 2, pad: 'right' },
+    { layout: 'column', columns: 1, pad: 'right', fallback: true }
 ]
 
 export type Rect = { x: number; y: number; width: number; height: number }
@@ -50,6 +59,26 @@ export function toggleBlock(surface: Surface, columns: number): Rect {
     }
 }
 
+// The zoom controls on the surface.
+export function zoomBlock(surface: Surface): Rect {
+    return { x: 0, y: surface.height - ZOOM.height, ...ZOOM }
+}
+
+function widened(rect: Rect): Rect {
+    return {
+        x: rect.x - CLEAR,
+        y: rect.y - CLEAR,
+        width: rect.width + 2 * CLEAR,
+        height: rect.height + 2 * CLEAR
+    }
+}
+
+// The least of 0, `STEP`, 2 `STEP`… up to `most` for which `clears` holds, or `most`.
+function least(most: number, clears: (pad: number) => boolean): number {
+    for (let pad = 0; pad < most; pad += STEP) if (clears(pad)) return pad
+    return most
+}
+
 export function placeToggles(
     surface: Surface,
     frame: Frame,
@@ -59,29 +88,30 @@ export function placeToggles(
     let best: { place: TogglePlace; scale: number } | undefined
     for (const shape of SHAPES) {
         const block = toggleBlock(surface, shape.columns)
-        if (block.x < ZOOM_WIDTH + GAP || block.y < 0) continue
-        const clear = {
-            x: block.x - CLEAR,
-            y: block.y - CLEAR,
-            width: block.width + 2 * CLEAR,
-            height: block.height + 2 * CLEAR
-        }
-        const most = shape.pad === 'bottom' ? surface.height - clear.y : surface.width - clear.x
-        for (let pad = 0; ; pad = Math.min(pad + STEP, most)) {
-            const padBottom = shape.pad === 'bottom' ? pad : 0
-            const padRight = shape.pad === 'right' ? pad : 0
-            const shown = fitted(surface, frame, outline, maxFit, padBottom, padRight)
-            if (pad >= most || !overlaps(shown.outline, clear)) {
-                if (best === undefined || shown.scale > best.scale + 1e-6) {
-                    const place = {
-                        layout: shape.layout,
-                        columns: shape.columns,
-                        padBottom,
-                        padRight
-                    }
-                    best = { place, scale: shown.scale }
-                }
-                break
+        if (block.x < ZOOM.width + GAP || block.y < 0) continue
+        const chips = widened(block)
+        const zoom = widened(zoomBlock(surface))
+        const shown = (padBottom: number, padRight: number) =>
+            fitted(surface, frame, outline, maxFit, padBottom, padRight)
+        const clear = (padBottom: number, padRight: number, of: Rect[]) =>
+            of.every((rect) => !overlaps(shown(padBottom, padRight).outline, rect))
+        // The room along the toggles' side that clears them, then below, the zoom controls too.
+        const padRight =
+            shape.pad === 'right'
+                ? least(surface.width - chips.x, (pad) => clear(0, pad, [chips]))
+                : 0
+        const padBottom = least(
+            surface.height - (shape.pad === 'bottom' ? Math.min(zoom.y, chips.y) : zoom.y),
+            (pad) => clear(pad, padRight, shape.pad === 'bottom' ? [chips, zoom] : [zoom])
+        )
+        const scale = shown(padBottom, padRight).scale
+        if (
+            best === undefined ||
+            scale > best.scale * (shape.fallback ? FALLBACK_GAIN : 1) + 1e-6
+        ) {
+            best = {
+                place: { layout: shape.layout, columns: shape.columns, padBottom, padRight },
+                scale
             }
         }
     }

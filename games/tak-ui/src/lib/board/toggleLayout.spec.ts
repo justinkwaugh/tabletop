@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { BOARD_SIZES } from '@tabletop/tak'
 import { viewFor } from './geometry.js'
-import { fitted, overlaps, placeToggles, toggleBlock, type Surface } from './toggleLayout.js'
+import {
+    fitted,
+    overlaps,
+    placeToggles,
+    toggleBlock,
+    zoomBlock,
+    type Surface
+} from './toggleLayout.js'
 
 const MAX_FIT = 1.6
 
@@ -34,11 +41,15 @@ describe('placeToggles', () => {
 
     it('stands two columns at the right of a board seen from above', () => {
         const toggles = place(desktop, viewFor(6, true, 0, false, true, true))
-        expect(toggles.layout).toBe('column')
-        expect(toggles.padBottom).toBe(0)
+        expect(toggles.layout).toBe('columns')
     })
 
-    it('keeps every board and its labels clear of the toggles', () => {
+    it('falls back to one column where the board would shrink much more for the others', () => {
+        const short = { width: 360, height: 300, centred: false }
+        expect(place(short, viewFor(6, false, 0, false, true, true)).layout).toBe('column')
+    })
+
+    it('keeps every board and its labels clear of the toggles and the zoom controls', () => {
         const views = BOARD_SIZES.flatMap((size) =>
             [false, true].flatMap((flat) =>
                 [false, true].flatMap((diagonal) =>
@@ -64,9 +75,12 @@ describe('placeToggles', () => {
                             toggles.padBottom,
                             toggles.padRight
                         )
-                        expect(overlaps(shown.outline, toggleBlock(surface, toggles.columns))).toBe(
-                            false
-                        )
+                        for (const block of [
+                            toggleBlock(surface, toggles.columns),
+                            zoomBlock(surface)
+                        ]) {
+                            expect(overlaps(shown.outline, block)).toBe(false)
+                        }
                     }
                 }
             }
