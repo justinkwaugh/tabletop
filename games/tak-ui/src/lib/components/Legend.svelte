@@ -2,7 +2,8 @@
     import type { Attachment } from 'svelte/attachments'
     import { Popover } from 'flowbite-svelte'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { komiFromConfig, sizeFromConfig } from '@tabletop/tak'
+    import { Color } from '@tabletop/common'
+    import { PieceKind, komiFromConfig, pieceIdsOf, sizeFromConfig } from '@tabletop/tak'
 
     // A (?) chip that opens a short rules reference.
     let { reference }: { reference: string } = $props()
@@ -14,6 +15,7 @@
 
     const size = $derived(sizeFromConfig(session.game.config))
     const komi = $derived(komiFromConfig(session.game.config))
+    const capstones = $derived(pieceIdsOf(size, Color.White, PieceKind.Capstone).length)
 
     // Holds the panel to the screen below the header, so it never runs off a short phone. The
     // popover mounts its contents only while open, so this runs each time it opens.
@@ -50,38 +52,52 @@
 >
     <div class="legend" {@attach fitBelowHeader}>
         <section>
+            <h3>Placing</h3>
+            <ul>
+                <li>Each turn, place one piece or move one stack.</li>
+                <li>
+                    Place a flat stone, a wall (a stone stood on edge) or {capstones === 1
+                        ? 'your capstone'
+                        : 'one of your capstones'} on any empty space.
+                </li>
+                <li>On your first turn only, place one of your opponent’s stones, flat.</li>
+            </ul>
+        </section>
+        <section>
             <h3>Moving</h3>
             <ul>
                 <li>
-                    Lift up to {size} pieces off a stack topped by your colour and move them in a straight
-                    line, dropping at least one from the bottom on each space.
+                    Lift up to {size} pieces off a stack with your piece on top and carry them along a
+                    row or column, dropping at least one from the bottom on each space in turn.
                 </li>
                 <li>
-                    Tap the stack to lift it, tap it again to carry one fewer, then tap along the
-                    line to drop one piece at a time.
+                    Nothing lands on or moves over a wall or a capstone, but a capstone dropped
+                    alone on a wall flattens it.
                 </li>
                 <li>
-                    Walls and capstones can’t be covered. A capstone moving alone onto a wall
-                    flattens it, even at the end of a longer move.
+                    Tap a stack to lift it, and again to carry one fewer. Tap a marked space to drop
+                    one piece on each space up to it; tap it again to drop another.
                 </li>
             </ul>
         </section>
         <section>
             <h3>Winning</h3>
-            <p>
-                A road of your flat stones and capstone joining opposite sides wins; walls don’t
-                count. If a move makes both roads, the mover wins. When the board fills or a player
-                places their last piece, the most flat stones on top win{komi > 0
-                    ? `, Black adding ${komi}`
-                    : ''}.
-            </p>
-        </section>
-        <section>
-            <h3>Placing</h3>
-            <p>
-                Place a flat stone, a wall or your capstone on any empty space. On your first turn
-                you place one of your opponent’s stones, flat.
-            </p>
+            <ul>
+                <li>
+                    A road wins: your flat stones and capstones joined side to side between opposite
+                    edges. Walls don’t count. If one move makes roads for both players, the player
+                    who moved wins.
+                </li>
+                <li>
+                    When the board fills or a player places their last piece, the player with more
+                    flats (flat stones on top) wins{komi > 0
+                        ? `, Black adding ${komi} (komi) for moving second`
+                        : ''}.{Number.isInteger(komi) ? ' Equal flats are a draw.' : ''}
+                </li>
+                {#if session.takWarning}
+                    <li>“Tak!” warns that the player who just moved can make a road next turn.</li>
+                {/if}
+            </ul>
         </section>
     </div>
 </Popover>
