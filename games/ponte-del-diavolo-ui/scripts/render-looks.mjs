@@ -6,7 +6,8 @@
 // bridges to place them. Rerun after changing any look, with the harness running:
 //   pnpm run render-looks   (PORT defaults to 5221)
 // ONLY=glows redraws just the glows behind the pieces, from the pictures already saved;
-// ONLY=bands just the paving of the player cards' name bands.
+// ONLY=bands just the paving of the player cards' name bands; ONLY=icons just the small traced
+// tiles of the cards and history, from the tile pictures already saved.
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -17,10 +18,11 @@ const OUT = join(LIB, 'images', 'looks')
 const browser = await chromium.launch()
 const page = await browser.newPage()
 // The files a partial run redraws, by the start of their names.
-const PARTS = { glows: 'glow-', bands: 'band-' }
+const PARTS = { glows: 'glow-', bands: 'band-', icons: 'icon-' }
 const only = process.env.ONLY
 const prefix = only === undefined ? undefined : PARTS[only]
-if (only !== undefined && prefix === undefined) throw new Error(`ONLY must be glows or bands`)
+if (only !== undefined && prefix === undefined)
+    throw new Error(`ONLY must be glows, bands or icons`)
 await page.goto(
     `http://localhost:${process.env.PORT ?? 5221}/looks${only === undefined ? '' : `?only=${only}`}`,
     { waitUntil: 'networkidle' }

@@ -3,21 +3,25 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { historyEntries, type HistoryEntry } from '$lib/history/historyEntries.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
+    import { tileIconName, tileIconSize } from '$lib/board/tileIcon.js'
+    import { LIGHT } from '@tabletop/ponte-del-diavolo'
     import HistoryEntryLine from './HistoryEntryLine.svelte'
 
     const session = getGameSession()
 
-    // The pieces as the cards draw them: a tile in the placer's colour, a stone arch for a bridge.
-    // A swap takes white, so it shows a white tile.
+    // The pieces as the cards draw them: a tile in the placer's colour, traced in a fine dark
+    // line so a white tile shows, and a stone arch for a bridge. A swap takes white, so it shows
+    // a white tile. A tile is 16px wide; its picture spills over by the line's margin.
     const BRIDGE_LOOK = LOOK_URLS['bridge-p2p0-tilt0']
+    const TILE_ICON = tileIconSize(16)
     function lookOf(entry: HistoryEntry): string | undefined {
         switch (entry.kind) {
             case 'tiles':
-                return LOOK_URLS[`tile-${entry.color}-0-tilt0`]
+                return LOOK_URLS[tileIconName(entry.color, 0)]
             case 'bridge':
                 return BRIDGE_LOOK
             case 'swap':
-                return LOOK_URLS['tile-white-0-tilt0']
+                return LOOK_URLS[tileIconName(LIGHT, 0)]
             default:
                 return undefined
         }
@@ -52,7 +56,12 @@
             onclick={() => replay(entry)}
             in:fade={{ duration: 200 }}
         >
-            <span class="icon" aria-hidden="true">
+            <span
+                class="icon"
+                style:--icon="{TILE_ICON.width}px"
+                style:--icon-margin="{TILE_ICON.margin}px"
+                aria-hidden="true"
+            >
                 {#if look}<img
                         class:bridge={entry.kind === 'bridge'}
                         class:tile={entry.kind !== 'bridge'}
@@ -94,12 +103,11 @@
         padding-top: 2px;
     }
 
-    /* Each tile traced in a fine dark line, as the islands are, so a white tile shows. */
     .icon .tile {
-        width: 16px;
-        height: 16px;
-        filter: drop-shadow(0 0 0.6px rgb(40 36 28 / 0.9))
-            drop-shadow(0 0 0.3px rgb(40 36 28 / 0.9));
+        width: var(--icon);
+        height: var(--icon);
+        max-width: none;
+        margin: var(--icon-margin);
     }
 
     .icon .bridge {

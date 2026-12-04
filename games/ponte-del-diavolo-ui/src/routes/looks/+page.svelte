@@ -35,13 +35,16 @@
     import { GLOW, bridgeGlowName, glowBox, tileGlowName } from '$lib/board/glow.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import { BRIDGE_BOXES } from '$lib/board/bridgeBoxes.js'
+    import { TILE_ICON, TILE_ICON_LOOKS, tileIconName } from '$lib/board/tileIcon.js'
 
     // Every tile's and bridge's picture, for scripts/render-looks.mjs to save: each colour's
     // looks and each way a bridge runs, in each of the eight ways the board is seen; and the
     // board's water, coping and wall faces for each size of board; and the glow behind a tile
-    // and each bridge; and the paving of the player cards' name bands. Drawn here, and nowhere
-    // else in the game; the page takes a few minutes. With ?only=glows it draws just the glows,
-    // from the pictures already saved, and with ?only=bands just the bands.
+    // and each bridge; the paving of the player cards' name bands; and the small traced tiles of
+    // the cards and history. Drawn here, and nowhere else in the game; the page takes a few
+    // minutes. With ?only=glows it draws just the glows, from the pictures already saved, with
+    // ?only=bands just the bands, and with ?only=icons just the small tiles, from the pictures
+    // already saved.
 
     const RELIEF: Relief = { rough: 1, pits: 1, erosion: 1, wear: 1 }
     const COLORS: TileColor[] = [LIGHT, DARK]
@@ -75,8 +78,9 @@
         const out: Record<string, string> = {}
         const frames: Record<string, Box> = {}
         const only = new URLSearchParams(location.search).get('only')
-        if (only === 'glows' || only === 'bands') {
+        if (only === 'glows' || only === 'bands' || only === 'icons') {
             if (only === 'glows') await drawGlows(out, LOOK_URLS, BRIDGE_BOXES)
+            else if (only === 'icons') await drawIcons(out, LOOK_URLS)
             else drawBands(out)
             boxes = JSON.stringify({})
             looks = JSON.stringify(out)
@@ -162,6 +166,7 @@
             }
         }
         await drawGlows(out, { ...out }, frames)
+        await drawIcons(out, { ...out })
         drawBands(out)
         boxes = JSON.stringify(frames)
         looks = JSON.stringify(out)
@@ -231,6 +236,49 @@
                 }
                 progress = `${Object.keys(out).length} drawn`
                 await pause()
+            }
+        }
+    }
+
+    // The small tiles, from the tilted board's tile pictures: each squeezed into a square, as
+    // they are shown, its outline grown by TILE_ICON.line, blurred and filled dark behind it.
+    async function drawIcons(out: Record<string, string>, pictures: Record<string, string>) {
+        const { pixels, pad, line, blur, ink } = TILE_ICON
+        const size = pixels + 2 * pad
+        for (const color of COLORS) {
+            for (const look of TILE_ICON_LOOKS) {
+                const image = new Image()
+                image.src = pictures[`tile-${color}-${look}-tilt0`]
+                await image.decode()
+                const grown = document.createElement('canvas')
+                grown.width = size
+                grown.height = size
+                const grow = grown.getContext('2d')!
+                const STEPS = 16
+                for (let k = 0; k < STEPS; k += 1) {
+                    const angle = (k / STEPS) * Math.PI * 2
+                    grow.drawImage(
+                        image,
+                        pad + line * Math.cos(angle),
+                        pad + line * Math.sin(angle),
+                        pixels,
+                        pixels
+                    )
+                }
+                grow.globalCompositeOperation = 'source-in'
+                grow.fillStyle = ink
+                grow.fillRect(0, 0, size, size)
+                const icon = document.createElement('canvas')
+                icon.width = size
+                icon.height = size
+                const context = icon.getContext('2d')!
+                context.filter = `blur(${blur}px)`
+                context.drawImage(grown, 0, 0)
+                context.filter = 'none'
+                context.drawImage(image, pad, pad, pixels, pixels)
+                const name = tileIconName(color, look)
+                out[name] = icon.toDataURL('image/webp', 0.9)
+                shown = [...shown, { name, url: out[name] }]
             }
         }
     }

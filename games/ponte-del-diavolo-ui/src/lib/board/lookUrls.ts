@@ -149,6 +149,14 @@ import glowTileTilt0 from '../images/looks/glow-tile-tilt0.webp'
 import glowTileTilt1 from '../images/looks/glow-tile-tilt1.webp'
 import glowTileTilt2 from '../images/looks/glow-tile-tilt2.webp'
 import glowTileTilt3 from '../images/looks/glow-tile-tilt3.webp'
+import iconRed0 from '../images/looks/icon-red-0.webp'
+import iconRed1 from '../images/looks/icon-red-1.webp'
+import iconRed2 from '../images/looks/icon-red-2.webp'
+import iconRed3 from '../images/looks/icon-red-3.webp'
+import iconWhite0 from '../images/looks/icon-white-0.webp'
+import iconWhite1 from '../images/looks/icon-white-1.webp'
+import iconWhite2 from '../images/looks/icon-white-2.webp'
+import iconWhite3 from '../images/looks/icon-white-3.webp'
 import meniscusFlat0 from '../images/looks/meniscus-flat0.webp'
 import meniscusFlat1 from '../images/looks/meniscus-flat1.webp'
 import meniscusFlat2 from '../images/looks/meniscus-flat2.webp'
@@ -437,6 +445,14 @@ export const LOOK_URLS: Record<string, string> = {
     'glow-tile-tilt1': glowTileTilt1,
     'glow-tile-tilt2': glowTileTilt2,
     'glow-tile-tilt3': glowTileTilt3,
+    'icon-red-0': iconRed0,
+    'icon-red-1': iconRed1,
+    'icon-red-2': iconRed2,
+    'icon-red-3': iconRed3,
+    'icon-white-0': iconWhite0,
+    'icon-white-1': iconWhite1,
+    'icon-white-2': iconWhite2,
+    'icon-white-3': iconWhite3,
     'meniscus-flat0': meniscusFlat0,
     'meniscus-flat1': meniscusFlat1,
     'meniscus-flat2': meniscusFlat2,
