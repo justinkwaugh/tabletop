@@ -210,13 +210,18 @@ Load the `game-ui-animation` skill and the new-game skill's animation lessons fi
   four pieces shown at once (`undo-timing.spec.ts`), and hover, keyboard, Flat board, Turn and
   Coordinates mid-move, a view switch mid-move and opening at rest (`coexistence.spec.ts`).
   `tests/harness.ts` exposes `window.ponteSession`.
-- Rewrite the UI interaction and visual contract doc (still Hex's).
-- Measure opening and move times on phone stand-ins; run the bundle check.
+- Done (2026-12-03): the UI interaction and visual contract doc rewritten for Ponte.
+- Done (2026-12-03): phone stand-ins (`perf.mjs`, 390 x 655 at DPR 3, two runs each). Opening
+  Scoring chances: Chromium at 4x 0.61-0.65 s (one long task 250-290 ms), WebKit 0.40-0.41 s;
+  Large board end (12 x 12, 90 tiles): Chromium 4x 0.69-0.71 s (long task ~320 ms), WebKit
+  0.46-0.47 s. A turn's two tiles (E2, B8): 60-63 fps everywhere, worst frame 17-33 ms in
+  Chromium; in WebKit one 57-76 ms frame 0.68 s into the second tile, as the turn passes.
+  `pnpm run bundle` + `bundle-check.mjs` pass (285 assets, runtime loads).
 
 ## 8. Finish
 
-- Cover: a real board render, with marks, labels and counts hidden, offering a few crops. Replace
-  Hex's cover image.
-- Register the title in `config/config-games/src/games.json`.
+- Done (2026-12-03, user ask): the cover is Hans im Glück's box front (BoardGameGeek image
+  202016, 2252 x 3212), lossy WebP 680 px high (477 x 680, 81 KB), source in `tmp/ponte/cover/`.
+- Done (2026-12-03): registered in `config/config-games/src/games.json`.
 - Readiness review (`game-pr-readiness` skill).
 - Ask the user about permission from Hans im Glück and Martin Ebel before any PR or deploy.
