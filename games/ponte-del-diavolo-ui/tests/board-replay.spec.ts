@@ -60,3 +60,24 @@ test("a replay of a turn and the next tile keeps the turn's glow through the til
     expect(back, glows.join('\n')).toBeGreaterThan(0)
     for (const line of glows.slice(back)) expect(line, glows.join('\n')).toBe(turn)
 })
+
+test('replaying the ending move from an earlier position goes back to it without the points', async ({
+    page
+}) => {
+    const points = page.getByRole('button', { name: /network of/ })
+    await openScenario(page, 'Scoring end')
+    await page.evaluate(() => window.ponteSession.pass())
+    await settle(page)
+    for (const square of ['C4', 'A8']) {
+        await press(page, `place a tile on ${square}`)
+        await settle(page)
+    }
+    await expect(points.first()).toBeVisible()
+    // Back to before A8, then replay A8, which ends the game.
+    await page.evaluate(() => window.ponteSession.history.goToPreviousAction())
+    await settle(page)
+    await expect(points).toHaveCount(0)
+    await page.evaluate(() => window.ponteSession.history.replayRange(2, 2))
+    await settle(page)
+    await expect(points).toHaveCount(0)
+})

@@ -290,7 +290,14 @@ export class BoardAnimator implements MoveInterrupter {
     readonly attach: Attachment = () => {
         this.session.addGameStateChangeListener(this.listener)
         this.session.moveInterrupter = this
-        const stopHearing = this.session.onPublish(() => (this.reachedTurn = undefined))
+        const stopHearing = this.session.onPublish(({ intent }) => {
+            this.reachedTurn = undefined
+            // The published state shows the networks the ending move showed ahead of it. A
+            // silent history swap reaches no step, so whatever runs on after a move, its "+N",
+            // water and glow, goes with the position it played on.
+            if (intent === 'silent') this.interrupt()
+            else this.settleNetworks()
+        })
         return () => {
             this.session.removeGameStateChangeListener(this.listener)
             stopHearing()
