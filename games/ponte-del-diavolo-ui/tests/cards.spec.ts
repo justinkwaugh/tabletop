@@ -111,3 +111,53 @@ test('replaying the pass from an earlier position goes back to that position wit
     ).toBe(true)
     expect(shown.at(-1), shown.join('\n')).toBe(shown[0])
 })
+
+// The cards are built afresh as the Players tab opens; a swap trading the colours then sweeps on
+// across the new cards from where it is. Its playing water lines cross over, so between them they
+// stand at one line's strength in every frame, and the old colour on top is always being wiped.
+test('the Players tab reopened mid-swap sweeps on across the new cards', async ({ page }) => {
+    await openScenario(page, 'Swap')
+    const seen = await page.evaluate(async () => {
+        const session = window.ponteSession
+        const tab = (name: string) =>
+            [...document.querySelectorAll<HTMLElement>('[role=tab]')]
+                .find((node) => node.textContent?.includes(name))
+                ?.click()
+        let ended = false
+        const hear = async ({
+            animationContext
+        }: {
+            animationContext: { afterAnimations(f: () => void): void }
+        }) => {
+            animationContext.afterAnimations(() => (ended = true))
+        }
+        session.addGameStateChangeListener(hear)
+        const start = performance.now()
+        void session.swapColors()
+        const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+        while (performance.now() - start < 80) await frame()
+        tab('History')
+        while (performance.now() - start < 145) await frame()
+        tab('Players')
+        const samples: { lines: number; unwiped: number }[] = []
+        while (!ended && performance.now() - start < 3000) {
+            await frame()
+            const lines = [...document.querySelectorAll<HTMLElement>('.tray .playing')]
+            const old = [...document.querySelectorAll<HTMLElement>('.tray .band[aria-hidden=true]')]
+            if (old.length === 0) continue
+            samples.push({
+                lines: lines.reduce((sum, line) => sum + Number(getComputedStyle(line).opacity), 0),
+                unwiped: old.filter((band) => getComputedStyle(band).clipPath === 'none').length
+            })
+        }
+        session.removeGameStateChangeListener(hear)
+        return { ended, samples }
+    })
+    expect(seen.ended).toBe(true)
+    expect(seen.samples.length).toBeGreaterThan(0)
+    for (const { lines, unwiped } of seen.samples) {
+        expect(unwiped).toBe(0)
+        expect(lines).toBeGreaterThan(0.9)
+        expect(lines).toBeLessThan(1.1)
+    }
+})

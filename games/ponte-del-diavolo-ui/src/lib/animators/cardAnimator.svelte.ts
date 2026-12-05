@@ -33,6 +33,13 @@ export type Trade = { from: TileColor; to: TileColor; wasActive: boolean; active
 // laid over itself as it is; and the label in its band.
 export type CardPart = 'band' | 'island' | 'ring' | 'old-band' | 'old-island' | 'old-ring' | 'label'
 
+// A trade playing: its timeline, how long it lasts, and whose card it wipes from the left.
+interface RunningTrade {
+    timeline: gsap.core.Timeline
+    duration: number
+    first: string
+}
+
 // Whether a state shows white's pass on the cards: from it until the game ends.
 function showsPass(state: HydratedPonteGameState): boolean {
     return state.lightPassed && state.result === undefined
@@ -53,7 +60,9 @@ export class CardAnimator {
 
     private readonly nodes = new Map<string, HTMLElement>()
     private readonly listener = (step: Step) => this.present(step)
-    private timeline: gsap.core.Timeline | undefined
+    // The trade playing, which a card built afresh while it plays (the Players tab opened, the
+    // side column unfolded) joins where it is.
+    private trade: RunningTrade | undefined
 
     constructor(private readonly session: PonteGameSession) {}
 
@@ -69,8 +78,8 @@ export class CardAnimator {
 
     // A state is published, silently or as the last step's: the cards show it as it is.
     private published() {
-        this.timeline?.kill()
-        this.timeline = undefined
+        this.trade?.timeline.kill()
+        this.trade = undefined
         if (this.trading.size > 0) this.trading = new Map()
         this.settleLabels()
         this.reached = undefined
@@ -85,6 +94,10 @@ export class CardAnimator {
         const key = `${playerId}-${part}`
         return (node) => {
             this.nodes.set(key, node)
+            const trade = this.trade
+            if (trade !== undefined && this.trading.has(playerId)) {
+                this.move(playerId, part, node, trade)
+            }
             return () => {
                 if (this.nodes.get(key) === node) this.nodes.delete(key)
             }
@@ -115,7 +128,8 @@ export class CardAnimator {
     }
 
     private async present(step: Step) {
-        this.timeline?.kill()
+        this.trade?.timeline.kill()
+        this.trade = undefined
         this.trading = new Map()
         this.settleLabels()
         if (this.session.presentationAbandoned) return
@@ -129,7 +143,7 @@ export class CardAnimator {
         if (action !== undefined && !showsPass(from) && showsPass(to)) {
             this.showPass(step, to.activePlayerIds, landingOf(action.type))
         }
-        if (from.swapped !== to.swapped) await this.trade(step)
+        if (from.swapped !== to.swapped) await this.startTrade(step)
     }
 
     // Ends any labels fading in, the cards then showing the state as it is.
@@ -171,7 +185,7 @@ export class CardAnimator {
         }
     }
 
-    private async trade({ from, to, action, animationContext }: Step) {
+    private async startTrade({ from, to, action, animationContext }: Step) {
         if (from === undefined) return
         this.trading = new Map(
             to.players.map((player) => [
@@ -185,58 +199,73 @@ export class CardAnimator {
             ])
         )
         await tick()
-        const timeline = gsap.timeline()
-        this.timeline = timeline
-        animationContext.actionTimeline.add(timeline, 0)
-        const duration = action === undefined ? QUICK : TRADE
-        to.players.forEach(({ playerId }, index) => {
-            for (const part of ['band', 'island'] as const) {
-                const old = this.node(playerId, `old-${part}`)
-                if (old !== undefined) this.sweep(old, timeline, duration, index === 0)
+        const trade = {
+            timeline: gsap.timeline(),
+            duration: action === undefined ? QUICK : TRADE,
+            first: to.players[0]?.playerId ?? ''
+        }
+        this.trade = trade
+        animationContext.actionTimeline.add(trade.timeline, 0)
+        for (const { playerId } of to.players) {
+            for (const part of MOVED) {
+                const node = this.node(playerId, part)
+                if (node !== undefined) this.move(playerId, part, node, trade)
             }
-            this.passRing(playerId, timeline, duration)
-        })
+        }
         animationContext.afterAnimations(() => {
-            if (this.timeline !== timeline) return
-            this.timeline = undefined
+            if (this.trade !== trade) return
+            this.trade = undefined
             this.trading = new Map()
         })
     }
 
-    // The old colour is wiped off the new, from the left on the first card and the right on the
-    // second.
-    private sweep(
-        old: HTMLElement,
-        timeline: gsap.core.Timeline,
-        duration: number,
-        fromLeft: boolean
+    // A card part's motion in the trade, set where the trade's playhead stands: from its start as
+    // the trade begins, part way through for a card built afresh while it plays.
+    private move(
+        playerId: string,
+        part: CardPart,
+        node: HTMLElement,
+        { timeline, duration, first }: RunningTrade
     ) {
-        timeline.fromTo(
-            old,
-            { clipPath: 'inset(0% 0% 0% 0%)' },
-            {
-                clipPath: fromLeft ? 'inset(0% 0% 0% 100%)' : 'inset(0% 100% 0% 0%)',
-                duration,
-                ease: 'power2.inOut'
-            },
-            0
-        )
+        const tween = motionOf(part, node, duration, playerId === first)
+        if (tween === undefined) return
+        timeline.add(tween, 0)
+        tween.totalTime(Math.min(timeline.time(), duration), true)
     }
+}
 
-    // The water line under the playing side's name fades across while the colours sweep.
-    private passRing(playerId: string, timeline: gsap.core.Timeline, duration: number) {
-        const old = this.node(playerId, 'old-ring')
-        const now = this.node(playerId, 'ring')
-        if (old !== undefined) {
-            timeline.fromTo(old, { opacity: 1 }, { opacity: 0, duration, ease: 'power1.inOut' }, 0)
-        }
-        if (now !== undefined) {
-            timeline.fromTo(
-                now,
-                { opacity: 0 },
-                { opacity: 1, duration, ease: 'power1.inOut', clearProps: 'opacity' },
-                0
+// The parts the trade moves.
+const MOVED: readonly CardPart[] = ['old-band', 'old-island', 'old-ring', 'ring']
+
+// The old colour is wiped off the new, from the left on the first card and the right on the
+// second; the water line under the playing side's name fades across meanwhile.
+function motionOf(
+    part: CardPart,
+    node: HTMLElement,
+    duration: number,
+    fromLeft: boolean
+): gsap.core.Tween | undefined {
+    switch (part) {
+        case 'old-band':
+        case 'old-island':
+            return gsap.fromTo(
+                node,
+                { clipPath: 'inset(0% 0% 0% 0%)' },
+                {
+                    clipPath: fromLeft ? 'inset(0% 0% 0% 100%)' : 'inset(0% 100% 0% 0%)',
+                    duration,
+                    ease: 'power2.inOut'
+                }
             )
-        }
+        case 'old-ring':
+            return gsap.fromTo(node, { opacity: 1 }, { opacity: 0, duration, ease: 'power1.inOut' })
+        case 'ring':
+            return gsap.fromTo(
+                node,
+                { opacity: 0 },
+                { opacity: 1, duration, ease: 'power1.inOut', clearProps: 'opacity' }
+            )
+        default:
+            return undefined
     }
 }
