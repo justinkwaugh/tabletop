@@ -130,6 +130,13 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
         this.boardStep = state
     }
 
+    // The reel each rolling die shows, by die id, while the dice roll animation plays.
+    reels: Record<string, number[]> = $state({})
+
+    setReels(reels: Record<string, number[]>) {
+        this.reels = reels
+    }
+
     buyAndShip: boolean = $derived(readLwSetup(this.game.config).buyAndShip)
 
     myPlayerId = $derived(this.myPlayer?.id)
@@ -230,6 +237,8 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
 
     async develop(locomotiveId: LocomotiveId) {
         if (this.developTargets.includes(locomotiveId)) {
+            // The picker closes at once, so it does not cover the Initial Orders die being rolled.
+            this.developSelection = {}
             await this.applyAction(this.createPlayerAction(Develop, { locomotiveId }))
         }
     }

@@ -2,7 +2,8 @@
     import paper from '$lib/images/paper.webp'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { ShipmentDiceAnimator } from '$lib/animators/shipmentDice.js'
-    import { BOARD_WIDTH, HEADER_HEIGHT, ROWS_HEIGHT } from '$lib/utils/boardLayout.js'
+    import { DiceRollAnimator } from '$lib/animators/diceRoll.js'
+    import { BOARD_WIDTH, DIE, HEADER_HEIGHT, ROWS_HEIGHT } from '$lib/utils/boardLayout.js'
     import BoardHeader from './board/BoardHeader.svelte'
     import LocomotiveRow from './board/LocomotiveRow.svelte'
 
@@ -11,9 +12,14 @@
     const PAPER_TILE = 160
 
     function animateShipments(board: SVGSVGElement) {
-        const animator = new ShipmentDiceAnimator(gameSession, board)
-        animator.register()
-        return () => animator.unregister()
+        const shipments = new ShipmentDiceAnimator(gameSession, board)
+        const rolls = new DiceRollAnimator(gameSession, board, DIE)
+        shipments.register()
+        rolls.register()
+        return () => {
+            shipments.unregister()
+            rolls.unregister()
+        }
     }
 </script>
 
