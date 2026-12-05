@@ -89,7 +89,7 @@ Draw order inside the board: table shadow, water and walls, grid, closed water, 
 - **Layout preferences** (`flat`, `turns`, `showCoordinates`, title preferences):
     - Producer: the toggles. Consumers: `Board.svelte`, the animator, `GameTable.svelte`.
     - Lifetime: kept per player. Flat board and Turn land a playing move at once first (`moveInterrupter.interrupt`), since its motion was laid out in the old view; Coordinates lets it play on.
-- **Stopping a move** (`PonteGameSession.moveInterrupter`, set by `BoardAnimator`; `onPublish`; `presentationAbandoned`): a change of view lands the move. Every publish reaches the animators through `onPublish`, and a silent one (a switch of view, a history swap) stops what they play: the board lands the move and its run-on effects, the counts end. On `view-switch`, `beforeNewState` records the presentation left behind (`presentingState`), and the board, cards and counts skip its later steps (`presentationAbandoned`).
+- **Stopping a move** (`PonteGameSession.moveInterrupter`, set by `BoardAnimator`; `onPublish`; `presentationAbandoned`): a change of view lands the move. Every publish reaches the animators through `onPublish`, and a silent one (a switch of view, a history swap) stops what they play: the board lands the move and its run-on effects, the counts end. On `view-switch`, `beforeNewState` records the presentation left behind (`presentingState`), and the board, cards and counts skip its later steps (`presentationAbandoned`); the step playing as the view switches writes nothing once it ends, neither the cards' reached state, nor their pass labels, nor the board's `reachedTurn`, so the switched state stays as published (`coexistence.spec.ts`).
 
 ### Motion
 

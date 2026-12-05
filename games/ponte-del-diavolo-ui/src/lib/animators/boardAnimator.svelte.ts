@@ -289,12 +289,13 @@ export class BoardAnimator implements MoveInterrupter {
         this.session.addGameStateChangeListener(this.listener)
         this.session.moveInterrupter = this
         const stopHearing = this.session.onPublish(({ intent }) => {
-            this.reachedTurn = undefined
             // The published state shows the networks the ending move showed ahead of it. A
             // silent history swap reaches no step, so whatever runs on after a move, its "+N",
             // water and glow, goes with the position it played on.
             if (intent === 'silent') this.interrupt()
             else this.settleNetworks()
+            // After the interrupt, whose landing marks the turn its move reached.
+            this.reachedTurn = undefined
         })
         return () => {
             this.session.removeGameStateChangeListener(this.listener)
@@ -692,7 +693,7 @@ export class BoardAnimator implements MoveInterrupter {
             this.building = new Map()
             // A move that ends a turn makes it the last turn; a turn's first tile leaves the one
             // before as it was.
-            if (!quick && ends) {
+            if (!quick && ends && !this.session.presentationAbandoned) {
                 this.reachedTurn = rising
                     ? this.turnOf(to, risen, built)
                     : { tiles: [], bridge: undefined }

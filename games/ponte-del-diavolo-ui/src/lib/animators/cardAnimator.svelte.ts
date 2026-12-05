@@ -120,7 +120,11 @@ export class CardAnimator {
         this.settleLabels()
         if (this.session.presentationAbandoned) return
         const { kind, from, to, action, animationContext } = step
-        animationContext.afterAnimations(() => (this.reached = to))
+        // A switch of view while the step plays has published another state, which the step
+        // must not cover once it ends.
+        animationContext.afterAnimations(() => {
+            if (!this.session.presentationAbandoned) this.reached = to
+        })
         if (from === undefined || !ANIMATED_KINDS.has(kind)) return
         if (action !== undefined && !showsPass(from) && showsPass(to)) {
             this.showPass(step, to.activePlayerIds, landingOf(action.type))
@@ -147,6 +151,7 @@ export class CardAnimator {
     private showPass({ animationContext }: Step, active: readonly string[], landing: number) {
         const timeline = animationContext.actionTimeline
         const fadeIn = () => {
+            if (this.session.presentationAbandoned) return
             this.passShown = { active }
             void tick().then(() => {
                 timeline.fromTo(
