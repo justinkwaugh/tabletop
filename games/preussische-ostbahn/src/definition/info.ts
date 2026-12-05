@@ -1,4 +1,4 @@
-import type { GameInfo } from '@tabletop/common'
+import { TitleTag, type GameInfo } from '@tabletop/common'
 import { GAME_VERSION } from './version.js'
 
 export const OstbahnInfo: GameInfo = {
@@ -15,6 +15,7 @@ export const OstbahnInfo: GameInfo = {
         maxPlayers: 5,
         defaultPlayerCount: 4,
         version: GAME_VERSION,
+        tags: [TitleTag.CubeRail, TitleTag.Winsome],
         beta: false
     }
 }

@@ -1,4 +1,4 @@
-import type { GameInfo } from '@tabletop/common'
+import { TitleTag, type GameInfo } from '@tabletop/common'
 import { GAME_VERSION } from './version.js'
 import { lowenherzConfigurator } from './configurator.js'
 
@@ -20,6 +20,7 @@ export const LowenherzInfo: GameInfo = {
         maxPlayers: 4,
         defaultPlayerCount: 4,
         version: GAME_VERSION,
+        tags: [TitleTag.General],
         beta: false
     },
     configurator: lowenherzConfigurator

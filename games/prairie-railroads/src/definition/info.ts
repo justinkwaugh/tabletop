@@ -1,4 +1,4 @@
-import { GameVisibility, type GameInfo } from '@tabletop/common'
+import { TitleTag, GameVisibility, type GameInfo } from '@tabletop/common'
 import { PrairiePreferenceDefinition } from './preferences.js'
 import { GAME_VERSION } from './version.js'
 
@@ -16,6 +16,7 @@ export const PrairieInfo: GameInfo = {
         maxPlayers: 5,
         defaultPlayerCount: 4,
         version: GAME_VERSION,
+        tags: [TitleTag.CubeRail, TitleTag.Winsome],
         beta: true,
         visibility: GameVisibility.Beta
     },

@@ -1,5 +1,5 @@
 import { EighteenXXPreferenceDefinition, EighteenXXSeries } from '@tabletop/18xx'
-import type { GameInfo } from '@tabletop/common'
+import { TitleTag, type GameInfo } from '@tabletop/common'
 import { EighteenThirtyTwoConfigurator } from './gameConfig.js'
 import { GAME_VERSION } from './version.js'
 
@@ -19,6 +19,7 @@ export const EighteenThirtyTwoInfo: GameInfo = {
         defaultPlayerCount: 4,
         version: GAME_VERSION,
         series: EighteenXXSeries,
+        tags: [TitleTag.EighteenXX],
         beta: false
     },
     configurator: new EighteenThirtyTwoConfigurator()

@@ -1023,11 +1023,6 @@ export class GameService {
         return { games, total, ...(next ? { next } : {}) }
     }
 
-    /** Every Title's open games in a Series lobby, whoever may discover the Title. */
-    async getOpenSeriesGames(seriesId: string): Promise<Game[]> {
-        return (await this.gameStore.findSeriesActivity(seriesId)).open
-    }
-
     async getCompletedGamesForUser(user: User): Promise<Game[]> {
         return await this.gameStore.findGamesForUser(user, GameStatusCategory.Completed)
     }

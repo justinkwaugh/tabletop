@@ -1,4 +1,4 @@
-import type { GameInfo } from '@tabletop/common'
+import { TitleTag, type GameInfo } from '@tabletop/common'
 import { GAME_VERSION } from './version.js'
 
 // Implemented with official permission from the designer, Jake Stanley, granted October 6, 2026.
@@ -16,6 +16,7 @@ export const HcgInfo: GameInfo = {
         maxPlayers: 5,
         defaultPlayerCount: 4,
         version: GAME_VERSION,
+        tags: [TitleTag.CubeRail],
         beta: false
     }
 }

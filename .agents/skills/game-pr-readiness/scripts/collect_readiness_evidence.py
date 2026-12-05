@@ -1160,7 +1160,7 @@ def main() -> int:
             r"Math\.random|Date\.now|new Date\(|randomUUID|performance\.now|crypto\.getRandomValues"
         ),
         "title_metadata": re.compile(
-            r"\b(?:minPlayers|maxPlayers|defaultPlayerCount|beta|version)\s*:|GameVisibility\.\w+"
+            r"\b(?:minPlayers|maxPlayers|defaultPlayerCount|beta|version|tags)\s*:|GameVisibility\.\w+|TitleTag\.\w+"
         ),
         "runtime_registration": re.compile(
             r"\b(?:canonicalStateValidator|randomnessVersion|supportsStartingPositions|scoring|visibility|"

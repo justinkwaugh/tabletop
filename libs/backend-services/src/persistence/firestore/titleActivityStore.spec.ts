@@ -403,12 +403,12 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
                 expect(reads).toEqual({ queries: 3, documents: 0 })
             })
 
-            it('queues a lobby post sync for each write to a game open in a posted lobby', async () => {
+            it('queues a lobby post sync for each write to a game open in a posted channel', async () => {
                 const createPushTask = vi.fn(async () => undefined)
                 const lobbyStore = new FirestoreGameStore(live.cache, db, {
                     gameChanges: new LobbyPostQueue(
                         { createPushTask },
-                        new PostedLobbies({ [seriesId]: { channelId: 'lobby-1' } }, () => ({
+                        new PostedLobbies([{ channelId: 'lobby-1' }], () => ({
                             name: titleId,
                             designer: 'Designer',
                             description: 'A title',

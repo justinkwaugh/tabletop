@@ -1,4 +1,4 @@
-import type { GameInfo } from '@tabletop/common'
+import { TitleTag, type GameInfo } from '@tabletop/common'
 import { NapoleonsTriumphConfigurator } from './config.js'
 import { NapoleonsTriumphPreferenceDefinition } from './preferences.js'
 import { GAME_VERSION } from './version.js'
@@ -17,6 +17,7 @@ export const NapoleonsTriumphInfo: GameInfo = {
         maxPlayers: 2,
         defaultPlayerCount: 2,
         version: GAME_VERSION,
+        tags: [TitleTag.Wargame],
         beta: false
     },
     configurator: new NapoleonsTriumphConfigurator(),

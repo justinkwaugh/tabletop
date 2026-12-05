@@ -154,7 +154,7 @@ const useSseRealtime = process.env['ENABLE_SSE_REALTIME'] === 'true'
 const BUG_REPORT_CHANNEL_ID = process.env['DISCORD_BUG_REPORT_CHANNEL_ID']
 const BUG_REPORT_DATA_CHANNEL_ID = process.env['DISCORD_BUG_REPORT_DATA_CHANNEL_ID']
 const LOBBY_CHANNELS = parseLobbyChannels(process.env['DISCORD_LOBBY_CHANNELS'])
-const useLobbyPosts = !!process.env['DISCORD_BOT_TOKEN'] && Object.keys(LOBBY_CHANNELS).length > 0
+const useLobbyPosts = !!process.env['DISCORD_BOT_TOKEN'] && LOBBY_CHANNELS.length > 0
 const MODERATION_EMAIL = process.env['MODERATION_EMAIL']
 const PLAYER_REPLY_TO_EMAIL = process.env['PLAYER_REPLY_TO_EMAIL']
 const useCharityTally = !!process.env['TILTIFY_CLIENT_ID']

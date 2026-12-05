@@ -1,4 +1,4 @@
-import type { GameInfo } from '@tabletop/common'
+import { TitleTag, type GameInfo } from '@tabletop/common'
 import { RideTheRailsConfigurator } from './config.js'
 import { GAME_VERSION } from './version.js'
 
@@ -18,6 +18,7 @@ export const RideTheRailsInfo: GameInfo = {
         maxPlayers: 5,
         defaultPlayerCount: 4,
         version: GAME_VERSION,
+        tags: [TitleTag.CubeRail, TitleTag.Winsome],
         beta: false
     },
     configurator: new RideTheRailsConfigurator()

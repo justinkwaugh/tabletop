@@ -1,4 +1,4 @@
-import type { GameInfo } from '@tabletop/common'
+import { TitleTag, type GameInfo } from '@tabletop/common'
 import { GAME_VERSION } from './version.js'
 import { HexConfigurator } from './config.js'
 import { HexPreferenceDefinition } from './preferences.js'
@@ -17,6 +17,7 @@ export const HexInfo: GameInfo = {
         defaultPlayerCount: 2,
         version: GAME_VERSION,
         hasScores: false,
+        tags: [TitleTag.Abstract],
         beta: false
     },
     configurator: new HexConfigurator(),

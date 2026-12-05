@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Value } from 'typebox/value'
-import { GameMetadata } from './gameMetadata.js'
+import { GameMetadata, TitleTag, tagsOfTitle } from './gameMetadata.js'
 
 const metadata: GameMetadata = {
     name: 'Example',
@@ -39,5 +39,22 @@ describe('GameMetadata publisher', () => {
         { name: '', url: 'https://example.com/game' }
     ])('rejects $url named "$name"', (publisher) => {
         expect(Value.Check(GameMetadata, { ...metadata, publisher })).toBe(false)
+    })
+})
+
+describe('GameMetadata tags', () => {
+    it('accepts tags a newer title may add', () => {
+        expect(Value.Check(GameMetadata, { ...metadata, tags: ['cube-rail', 'dexterity'] })).toBe(
+            true
+        )
+    })
+
+    it('rejects an empty list', () => {
+        expect(Value.Check(GameMetadata, { ...metadata, tags: [] })).toBe(false)
+    })
+
+    it('reads a title released before tags as General', () => {
+        expect(tagsOfTitle(metadata)).toEqual([TitleTag.General])
+        expect(tagsOfTitle({ tags: [TitleTag.Abstract] })).toEqual([TitleTag.Abstract])
     })
 })
