@@ -137,17 +137,21 @@ test('black and white recolours the stones, edges and cards, and names the colou
         page.evaluate(() => {
             const fill = (selector: string) =>
                 getComputedStyle(document.querySelector(selector) as Element).fill
+            const stroke = (selector: string) =>
+                getComputedStyle(document.querySelector(selector) as Element).stroke
             return {
                 red: fill('svg.hex-board .fill.red'),
                 blue: fill('svg.hex-board .fill.blue'),
-                band: fill('svg.hex-board .band.red')
+                band: fill('svg.hex-board .band.red'),
+                card: stroke('.tray .pipe.red')
             }
         })
     const prompt = page.getByText(/^Fill any empty cell with /)
     expect(await fills()).toEqual({
         red: 'rgb(208, 65, 58)',
         blue: 'rgb(47, 107, 191)',
-        band: 'rgb(208, 65, 58)'
+        band: 'rgb(208, 65, 58)',
+        card: 'rgb(208, 65, 58)'
     })
     await expect(prompt).toHaveText('Fill any empty cell with red')
 
@@ -155,10 +159,10 @@ test('black and white recolours the stones, edges and cards, and names the colou
     expect(await fills()).toEqual({
         red: 'rgb(31, 29, 27)',
         blue: 'rgb(251, 251, 249)',
-        band: 'rgb(31, 29, 27)'
+        band: 'rgb(31, 29, 27)',
+        card: 'rgb(31, 29, 27)'
     })
     await expect(prompt).toHaveText('Fill any empty cell with black')
-    await expect(page.locator('.tray .caption').first()).toHaveText(/black|white/i)
 
     await page.getByRole('button', { name: 'Black and white' }).click()
     await expect(prompt).toHaveText('Fill any empty cell with red')

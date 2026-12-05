@@ -1,7 +1,9 @@
 <script lang="ts">
-    import { Color } from '@tabletop/common'
-    import { EDGES_OF, Edge, type HydratedHexPlayerState } from '@tabletop/hex'
+    import type { HydratedHexPlayerState } from '@tabletop/hex'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { edgesFacing } from './edgesFacing.js'
+    import HexPattern from './HexPattern.svelte'
+    import { slantedCard } from './slantedCard.js'
 
     let { playerState }: { playerState: HydratedHexPlayerState } = $props()
 
@@ -13,116 +15,115 @@
             session.gameState.winningPlayerIds.includes(playerState.playerId)
     )
     const color = $derived(session.colorOf(playerState.playerId))
+    const ownEdges = $derived(edgesFacing(color, session.upright))
 
-    // A small board with the player's two edges in their colour, turned as the board is.
-    const SIDES: Record<Edge, string> = {
-        [Edge.Top]: 'M2 2 L22 2',
-        [Edge.Right]: 'M22 2 L32 18',
-        [Edge.Bottom]: 'M32 18 L12 18',
-        [Edge.Left]: 'M12 18 L2 2'
-    }
+    // The card is the board seen across, the player's two edges piped in their colour.
+    const HEIGHT = 54
+    const PIPE = 7
+    // Clear round the card, so its pipes stay inside its box.
+    const MARGIN = PIPE / 2 + 1
+    let width = $state(0)
+    const card = $derived(width > 0 ? slantedCard(width, HEIGHT, MARGIN) : undefined)
+    // The name stays clear of the slanted ends only where its line (17px at 1.2) reaches, half
+    // its height either side of the middle.
+    const NAME_REACH = 10.2
+    const clearance = $derived(
+        card ? MARGIN + card.slant * (0.5 + NAME_REACH / (HEIGHT - 2 * MARGIN)) + 4 : 0
+    )
+
+    // A hex pattern, stronger on the card whose turn it is and on the winner's: in the side's
+    // own colour, grey in black and white, where white lines would not show.
+    const PATTERN = { waiting: 0.1, marked: 0.5, spacing: 13 }
+    const marked = $derived(isActive || isWinner)
 </script>
 
-<div class="tray" class:active={isActive}>
-    <div class="hex-side {color} flex items-center gap-2 rounded-t-[10px] px-3 py-1 font-semibold">
-        <span class="truncate text-[17px]">{session.getPlayerName(playerState.playerId)}</span>
-        <span class="ms-auto text-[13px] tracking-[0.12em] whitespace-nowrap uppercase">
-            {#if isWinner}Winner{:else if isActive}Playing{/if}
-        </span>
-    </div>
-    <div class="body">
-        <svg
-            class="edges"
-            viewBox={session.upright ? '-1 -33 20 34' : '-1 -1 34 20'}
-            aria-hidden="true"
-        >
-            <g transform={session.upright ? 'rotate(-90)' : ''}>
-                <path d="M2 2 L22 2 L32 18 L12 18 Z" class="ground"></path>
-                {#each Object.values(Edge) as edge (edge)}
-                    {#if EDGES_OF[color].includes(edge)}
-                        <path d={SIDES[edge]} class="side-outline" class:blue={color === Color.Blue}
-                        ></path>
-                    {/if}
-                    <path
-                        d={SIDES[edge]}
-                        class="side"
-                        class:own={EDGES_OF[color].includes(edge)}
-                        class:blue={color === Color.Blue}
-                    ></path>
-                {/each}
-            </g>
+<div class="tray" bind:clientWidth={width} style:height="{HEIGHT}px">
+    {#if card}
+        <svg class="shape" {width} height={HEIGHT} aria-hidden="true">
+            <path d={card.outline} class="face"></path>
+            <HexPattern
+                clip={card.outline}
+                {width}
+                height={HEIGHT}
+                spacing={PATTERN.spacing}
+                tone={session.blackWhite ? 'grey' : color}
+                strength={marked ? PATTERN.marked : PATTERN.waiting}
+            />
+            <path d={card.outline} class="rim"></path>
+            {#each card.edges as edge (edge.edge)}
+                {#if ownEdges.includes(edge.edge)}
+                    <path d={edge.path} class="casing {color}" stroke-width={PIPE + 2.4}></path>
+                    <path d={edge.path} class="pipe {color}" stroke-width={PIPE}></path>
+                {/if}
+            {/each}
         </svg>
-        <span class="caption capitalize">{session.colorName(color)}</span>
-    </div>
+        <div class="content" style:padding-inline="{clearance}px">
+            <span class="name truncate">{session.getPlayerName(playerState.playerId)}</span>
+        </div>
+    {/if}
 </div>
 
 <style>
     .tray {
-        border-radius: 12px;
-        background: var(--hex-panel);
-        box-shadow:
-            inset 0 0 0 1px var(--hex-panel-edge),
-            var(--hex-panel-shadow);
+        position: relative;
         color: var(--hex-ink);
-        overflow: hidden;
     }
 
-    .tray.active {
-        box-shadow:
-            inset 0 0 0 2px var(--hex-target),
-            var(--hex-panel-shadow);
-    }
-
-    .body {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 6px 12px;
-    }
-
-    .edges {
-        height: 26px;
-        width: auto;
+    .shape {
+        position: absolute;
+        left: 0;
+        top: 0;
         overflow: visible;
+        filter: drop-shadow(0 2px 4px rgb(40 36 28 / 0.18));
     }
 
-    .ground {
-        fill: var(--hex-cell);
-        stroke: var(--hex-line);
-        stroke-width: 0.8;
+    .content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+        line-height: 1.2;
+    }
+
+    .name {
+        max-width: 100%;
+        font-size: 17px;
+        font-weight: 600;
+    }
+
+    .face {
+        fill: var(--hex-panel);
+    }
+
+    .rim {
+        fill: none;
+        stroke: var(--hex-groove);
+        stroke-width: 1.5;
         stroke-linejoin: round;
     }
 
-    .side {
+    .pipe,
+    .casing {
         fill: none;
-        stroke: none;
         stroke-linecap: round;
     }
 
-    .side.own {
+    .pipe.red {
         stroke: var(--hex-red);
-        stroke-width: 3.2;
     }
 
-    .side.own.blue {
+    .pipe.blue {
         stroke: var(--hex-blue);
     }
 
-    /* Under an edge that would vanish against the card, such as white in black and white. */
-    .side-outline {
-        fill: none;
-        stroke: none;
-        stroke-width: 5.4;
-        stroke-linecap: round;
+    .casing {
+        stroke: transparent;
     }
 
-    .side-outline.blue {
+    .casing.blue {
         stroke: var(--hex-blue-outline);
-    }
-
-    .caption {
-        font-size: 14px;
-        letter-spacing: 0.04em;
-        color: var(--hex-ink-quiet);
     }
 </style>
