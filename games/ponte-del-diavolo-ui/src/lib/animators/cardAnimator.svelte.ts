@@ -218,6 +218,10 @@ export class CardAnimator {
             parts: new Set<HTMLElement>()
         }
         this.trade = trade
+        // The trade lasts its full length even with no card to move as it starts (the History tab
+        // shown, the side column folded), so a card built while it plays joins a running trade
+        // rather than one already over.
+        trade.timeline.to({}, { duration: trade.duration }, 0)
         animationContext.actionTimeline.add(trade.timeline, 0)
         for (const { playerId } of to.players) {
             for (const part of MOVED) {

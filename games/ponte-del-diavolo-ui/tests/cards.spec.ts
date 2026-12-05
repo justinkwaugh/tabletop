@@ -185,3 +185,70 @@ test('a switch of view mid-swap leaves the playing water line whole', async ({ p
     expect(await leftOnCards(page)).toEqual([])
     await expect(page.locator('.tray .playing')).toHaveCSS('opacity', '1')
 })
+
+// A history jump back over the swap and a turn trades the colours in 0.18 s as the tiles sink.
+// Begun from the History tab, no card is there as it starts; the Players tab opened while it plays
+// builds the cards, which sweep on from where the trade stands to the old colours.
+test('the Players tab opened during a history jump over the swap sweeps the new cards', async ({
+    page
+}) => {
+    await openScenario(page, 'Swap')
+    await page.evaluate(() => window.ponteSession.swapColors())
+    await settle(page)
+    await press(page, 'place a tile on C3')
+    await settle(page)
+    await page.evaluate(() => window.ponteSession.placeTile([...window.ponteSession.placeable][0]))
+    await settle(page)
+    await page.getByRole('tab', { name: 'History' }).click()
+    const seen = await page.evaluate(async (): Promise<{ ended: boolean; wiped: number[] }> => {
+        const session = window.ponteSession
+        const swap = session.actions.find((action) => action.type === 'swapColors')
+        if (swap?.index === undefined) return { ended: false, wiped: [] }
+        let started = false
+        let ended = false
+        const hear = async ({
+            animationContext
+        }: {
+            animationContext: { afterAnimations(f: () => void): void }
+        }) => {
+            started = true
+            animationContext.afterAnimations(() => (ended = true))
+        }
+        session.addGameStateChangeListener(hear)
+        const jump = session.history.goToBeforeAction(swap.index, swap.id)
+        const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+        while (!started) await frame()
+        const start = performance.now()
+        while (performance.now() - start < 60) await frame()
+        ;[...document.querySelectorAll<HTMLElement>('[role=tab]')]
+            .find((node) => node.textContent?.includes('Players'))
+            ?.click()
+        // How far each frame has wiped the old colours off, at the least wiped card.
+        const wiped: number[] = []
+        while (!ended && performance.now() - start < 3000) {
+            await frame()
+            const old = [...document.querySelectorAll<HTMLElement>('.tray .band[aria-hidden=true]')]
+            if (old.length === 0) continue
+            wiped.push(
+                Math.min(
+                    ...old.map((band) =>
+                        Math.max(
+                            ...(getComputedStyle(band).clipPath.match(/[\d.]+/g) ?? ['0']).map(
+                                Number
+                            )
+                        )
+                    )
+                )
+            )
+        }
+        await jump
+        session.removeGameStateChangeListener(hear)
+        return { ended, wiped }
+    })
+    expect(seen.ended).toBe(true)
+    expect(seen.wiped.length, seen.wiped.join(' ')).toBeGreaterThan(1)
+    expect(seen.wiped.at(-1) ?? 0, seen.wiped.join(' ')).toBeGreaterThan(seen.wiped[0] ?? 0)
+    expect(seen.wiped.at(-1) ?? 0, seen.wiped.join(' ')).toBeGreaterThan(50)
+    await settle(page)
+    expect(await leftOnCards(page)).toEqual([])
+})
