@@ -25,6 +25,7 @@
     import OrderBox from './OrderBox.svelte'
     import WorksPlaque from './WorksPlaque.svelte'
     import { orderDieId } from '$lib/animators/shipmentDice.js'
+    import { initialDieId } from '$lib/animators/diceRoll.js'
 
     let { space, index }: { space: LocomotiveSpace; index: number } = $props()
 
@@ -191,7 +192,17 @@
 
     <OrderBox x={INITIAL_X} y={boxTop} dashed />
     {#if space.initialOrder !== undefined}
-        <Die x={INITIAL_X + BOX / 2} y={middle} size={DIE} face={space.initialOrder} />
+        {@const dieId = initialDieId(space.locomotiveId)}
+        <g id={dieId}>
+            <Die
+                x={INITIAL_X + BOX / 2}
+                y={middle}
+                size={DIE}
+                face={space.initialOrder}
+                id={dieId}
+                reel={gameSession.reels[dieId]}
+            />
+        </g>
     {/if}
 
     {#if developable}
@@ -235,8 +246,16 @@
     {/if}
     <!-- Last in the row, so a die sliding to the Customer Base passes over the rest. -->
     {#each space.existingOrders as face, slot (slot)}
-        <g id={orderDieId(space.locomotiveId, slot)}>
-            <Die x={existingOrderBox(slot) + BOX / 2} y={middle} size={DIE} {face} />
+        {@const dieId = orderDieId(space.locomotiveId, slot)}
+        <g id={dieId}>
+            <Die
+                x={existingOrderBox(slot) + BOX / 2}
+                y={middle}
+                size={DIE}
+                {face}
+                id={dieId}
+                reel={gameSession.reels[dieId]}
+            />
         </g>
     {/each}
 </g>
