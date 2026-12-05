@@ -128,3 +128,47 @@ test('a switch of view mid-replay leaves the counts at the totals it publishes',
         for (const value of values) expect(value, values.join(' ')).toBe(live[i])
     })
 })
+
+// The cards are built afresh as the Players tab opens; a replay playing then still shows the
+// counts it has reached, not the totals of the state it froze.
+test('the Players tab opened mid-replay shows the counts the replay has reached', async ({
+    page
+}) => {
+    await openScenario(page, 'Scoring chances')
+    await press(page, 'place a tile on E2')
+    await settle(page)
+    await page.evaluate(() => window.ponteSession.placeTile([...window.ponteSession.placeable][0]))
+    await settle(page)
+    const live = await page.evaluate(() =>
+        [...document.querySelectorAll('.points')].map((node) => node.textContent)
+    )
+    await page.getByRole('tab', { name: 'History' }).click()
+    const seen = await page.evaluate(async () => {
+        const session = window.ponteSession
+        const [first, last] = session.actions.slice(-2).map(({ index }) => index ?? -1)
+        let second = false
+        const hear = async ({ action }: { action?: { index?: number } }) => {
+            if (action?.index === last) second = true
+        }
+        session.addGameStateChangeListener(hear)
+        const replay = session.history.replayRange(first, last)
+        let done = false
+        void replay.then(() => (done = true))
+        while (!second && !done) await new Promise((resolve) => setTimeout(resolve, 5))
+        const players = [...document.querySelectorAll<HTMLElement>('[role=tab]')].find((tab) =>
+            tab.textContent?.includes('Players')
+        )
+        players?.click()
+        const samples: string[][] = []
+        while (!done) {
+            await new Promise((resolve) => setTimeout(resolve, 20))
+            const counts = [...document.querySelectorAll('.points')]
+            if (counts.length > 0) samples.push(counts.map((node) => node.textContent ?? ''))
+        }
+        session.removeGameStateChangeListener(hear)
+        return { second, samples }
+    })
+    expect(seen.second).toBe(true)
+    expect(seen.samples.length).toBeGreaterThan(0)
+    for (const sample of seen.samples) expect(sample).toEqual(live)
+})

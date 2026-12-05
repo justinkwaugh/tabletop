@@ -17,13 +17,22 @@
     import ActionPanel from '$lib/components/ActionPanel.svelte'
     import OverlayToggle from '$lib/components/OverlayToggle.svelte'
     import { PonteGameSession } from '$lib/model/session.svelte.js'
-    import { setGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { getGameSession, setGameSession } from '$lib/model/sessionContext.svelte.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
+    import { CardAnimator } from '$lib/animators/cardAnimator.svelte.js'
+    import { ScoreTicker } from '$lib/animators/scoreTicker.svelte.js'
 
     let { gameSession }: { gameSession: GameSession<PonteGameState, HydratedPonteGameState> } =
         $props()
     assert(gameSession instanceof PonteGameSession, 'Ponte del Diavolo needs its own game session')
     setGameSession(gameSession)
+
+    // The cards' animators live as long as the table: the Players tab is built afresh whenever
+    // it opens or the side column folds, and a presentation playing then must not lose what it
+    // has reached.
+    const session = getGameSession()
+    const cards = new CardAnimator(session)
+    const ticker = new ScoreTicker(session)
 
     // The shared wrapper exposes full screen only as its dialog becoming modal.
     let expanded = $state(false)
@@ -51,7 +60,7 @@
     </div>
 {/snippet}
 
-<div class="ponte-table">
+<div class="ponte-table" {@attach cards.attach} {@attach ticker.attach}>
     <DefaultTableLayout>
         {#snippet mobileControlsContent()}
             <!-- Faded controls in a colour that still shows on the panels. -->
@@ -76,7 +85,7 @@
                 inactiveTabClass="text-(--ponte-table-ink) py-1 px-3 max-sm:[&_svg]:hidden rounded-lg border-2 border-transparent hover:border-[rgb(60_40_20/0.25)]"
             >
                 {#snippet playersPanel()}
-                    <PlayersPanel />
+                    <PlayersPanel {cards} {ticker} />
                 {/snippet}
                 {#snippet history()}
                     <History />

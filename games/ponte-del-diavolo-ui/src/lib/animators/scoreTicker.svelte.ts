@@ -46,6 +46,9 @@ export class ScoreTicker {
     private readonly counts = new Map<string, HTMLElement>()
     // The counts a count is driving, with the value each shows. The rest show the published state.
     private readonly driven = new Map<string, Driven>()
+    // The state the last step reached, which counts mounted before it is published show: in a
+    // replay of several actions the published state stays as it was until the last has played.
+    private reached: HydratedPonteGameState | undefined
     private readonly listener = (step: Step) => this.present(step)
     // The counts playing, on a timeline of their own so the next move need not wait for them.
     private timeline: gsap.core.Timeline | undefined
@@ -61,6 +64,7 @@ export class ScoreTicker {
         // A count runs on after its step's state is published, but not past a silent swap to
         // another position or view, which reaches no step.
         const stopHearing = this.session.onPublish(({ intent }) => {
+            this.reached = undefined
             if (intent === 'silent') this.land()
         })
         return () => {
@@ -71,14 +75,15 @@ export class ScoreTicker {
     }
 
     // The node a player's count is written in. The ticker is its only writer: the published
-    // count as the state lands, unless a count is driving it, so Svelte never writes a total
-    // over a count still running on after its step (it re-runs as the state changes).
+    // count as the state lands, or the reached state's while a presentation plays, unless a
+    // count is driving it, so Svelte never writes a total over a count still running on after
+    // its step (it re-runs as the state changes).
     count(playerId: string, tally: Tally): Attachment<HTMLElement> {
         const key = keyOf(playerId, tally)
         return (node) => {
-            const published = this.session.gameState.standing(playerId)[tally]
+            const shown = (this.reached ?? this.session.gameState).standing(playerId)[tally]
             this.counts.set(key, node)
-            write(node, this.driven.get(key)?.value ?? published)
+            write(node, this.driven.get(key)?.value ?? shown)
             return () => {
                 if (this.counts.get(key) === node) this.counts.delete(key)
             }
@@ -97,6 +102,9 @@ export class ScoreTicker {
         // A count cut short ends on the totals this step starts from, which in a replay of
         // several actions are the last action's, not the state still shown.
         this.land(from)
+        animationContext.afterAnimations(() => {
+            if (!this.session.presentationAbandoned) this.reached = to
+        })
         if (from === undefined || !ANIMATED_KINDS.has(kind)) return
         const changes = to.players.flatMap(({ playerId }) =>
             TALLIES.flatMap((tally) => {
