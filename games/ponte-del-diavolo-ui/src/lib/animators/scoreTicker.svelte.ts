@@ -31,10 +31,21 @@ type Step = TransitionStep<HydratedPonteGameState, AnimationContext>
 export type Tally = 'points' | 'islands' | 'bridges'
 const TALLIES: readonly Tally[] = ['points', 'islands', 'bridges']
 
+// A count a count is driving: whose it is and the value it shows.
+interface Driven {
+    playerId: string
+    tally: Tally
+    value: number
+}
+
+function keyOf(playerId: string, tally: Tally): string {
+    return `${playerId} ${tally}`
+}
+
 export class ScoreTicker {
     private readonly counts = new Map<string, HTMLElement>()
     // The counts a count is driving, with the value each shows. The rest show the published state.
-    private readonly driven = new Map<string, number>()
+    private readonly driven = new Map<string, Driven>()
     private readonly listener = (step: Step) => this.present(step)
     // The counts playing, on a timeline of their own so the next move need not wait for them.
     private timeline: gsap.core.Timeline | undefined
@@ -63,19 +74,20 @@ export class ScoreTicker {
     // count as the state lands, unless a count is driving it, so Svelte never writes a total
     // over a count still running on after its step (it re-runs as the state changes).
     count(playerId: string, tally: Tally): Attachment<HTMLElement> {
-        const key = `${playerId} ${tally}`
+        const key = keyOf(playerId, tally)
         return (node) => {
             const published = this.session.gameState.standing(playerId)[tally]
             this.counts.set(key, node)
-            write(node, this.driven.get(key) ?? published)
+            write(node, this.driven.get(key)?.value ?? published)
             return () => {
                 if (this.counts.get(key) === node) this.counts.delete(key)
             }
         }
     }
 
-    private show(key: string, value: number) {
-        this.driven.set(key, value)
+    private show(playerId: string, tally: Tally, value: number) {
+        const key = keyOf(playerId, tally)
+        this.driven.set(key, { playerId, tally, value })
         const node = this.counts.get(key)
         if (node !== undefined) write(node, value)
     }
@@ -90,9 +102,10 @@ export class ScoreTicker {
             TALLIES.flatMap((tally) => {
                 const was = from.standing(playerId)[tally]
                 const now = to.standing(playerId)[tally]
-                const key = `${playerId} ${tally}`
-                const node = this.counts.get(key)
-                return was === now || node === undefined ? [] : [{ tally, key, node, was, now }]
+                const node = this.counts.get(keyOf(playerId, tally))
+                return was === now || node === undefined
+                    ? []
+                    : [{ playerId, tally, node, was, now }]
             })
         )
         if (changes.length === 0) return
@@ -103,7 +116,7 @@ export class ScoreTicker {
             paused: !quick,
             onComplete: () => {
                 this.settle()
-                for (const { key, now } of changes) this.show(key, now)
+                for (const { playerId, tally, now } of changes) this.show(playerId, tally, now)
                 this.driven.clear()
             }
         })
@@ -124,10 +137,10 @@ export class ScoreTicker {
             )
         }
         const duration = quick ? QUICK : COUNT.duration
-        for (const { tally, key, node, was, now } of changes) {
-            this.show(key, was)
+        for (const { playerId, tally, node, was, now } of changes) {
+            this.show(playerId, tally, was)
             if (tally !== 'points') {
-                timeline.call(() => this.show(key, now), undefined, 0)
+                timeline.call(() => this.show(playerId, tally, now), undefined, 0)
                 continue
             }
             const count = { value: was }
@@ -137,7 +150,7 @@ export class ScoreTicker {
                     value: now,
                     duration,
                     ease: COUNT.ease,
-                    onUpdate: () => this.show(key, Math.round(count.value))
+                    onUpdate: () => this.show(playerId, tally, Math.round(count.value))
                 },
                 0
             )
@@ -175,9 +188,8 @@ export class ScoreTicker {
     private land(state: HydratedPonteGameState = this.session.gameState) {
         this.settle()
         if (this.driven.size === 0) return
-        for (const key of this.driven.keys()) {
+        for (const [key, { playerId, tally }] of this.driven) {
             const node = this.counts.get(key)
-            const [playerId, tally] = key.split(' ') as [string, Tally]
             if (node !== undefined) write(node, state.standing(playerId)[tally])
         }
         this.driven.clear()
