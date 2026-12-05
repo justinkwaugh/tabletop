@@ -49,3 +49,33 @@ export function pagedScale(
         ...sideWidths.map((side) => room / ((width + beside) / 2 + SIDE_CARD_SCALE * side))
     )
 }
+
+// The four goal cards (R-2.10, R-3.3.1) stand in a grid like enlarged cards: 20 px apart, each over
+// its tag (6 px under the card, 26 px tall), the grid 16 px clear of the screen's edges.
+export const GOAL_CARD_ASPECT = 662 / 898
+export const GOAL_CARD_GAP = 20
+export const GOAL_CARD_TAG_ROOM = 32
+const GOAL_CARD_MARGIN = 16
+
+/**
+ * Four across or two by two, whichever draws the cards larger in the area, no larger than an
+ * upright enlarged card: four across on a desktop, two by two on a phone.
+ */
+export function goalCardsGrid(area: { width: number; height: number }): {
+    columns: 2 | 4
+    width: number
+} {
+    const widthIn = (columns: 2 | 4) => {
+        const rows = 4 / columns
+        const byWidth =
+            (area.width - 2 * GOAL_CARD_MARGIN - (columns - 1) * GOAL_CARD_GAP) / columns
+        const byHeight =
+            ((area.height - 2 * GOAL_CARD_MARGIN - (rows - 1) * GOAL_CARD_GAP) / rows -
+                GOAL_CARD_TAG_ROOM) *
+            GOAL_CARD_ASPECT
+        return Math.max(0, Math.floor(Math.min(byWidth, byHeight, UPRIGHT_PREVIEW_CAP)))
+    }
+    const four = widthIn(4)
+    const two = widthIn(2)
+    return four >= two ? { columns: 4, width: four } : { columns: 2, width: two }
+}
