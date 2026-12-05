@@ -46,8 +46,9 @@ export class ScoreTicker {
     private readonly counts = new Map<string, HTMLElement>()
     // The counts a count is driving, with the value each shows. The rest show the published state.
     private readonly driven = new Map<string, Driven>()
-    // The state the last step reached, which counts mounted before it is published show: in a
-    // replay of several actions the published state stays as it was until the last has played.
+    // The state the last step reached, which counts mounted before it is published show, and
+    // which each step writes in the counts it ends with: in a replay of several actions the
+    // published state stays as it was until the last has played.
     private reached: HydratedPonteGameState | undefined
     private readonly listener = (step: Step) => this.present(step)
     // The counts playing, on a timeline of their own so the next move need not wait for them.
@@ -103,7 +104,9 @@ export class ScoreTicker {
         // several actions are the last action's, not the state still shown.
         this.land(from)
         animationContext.afterAnimations(() => {
-            if (!this.session.presentationAbandoned) this.reached = to
+            if (this.session.presentationAbandoned) return
+            this.reached = to
+            this.reach(to)
         })
         if (from === undefined || !ANIMATED_KINDS.has(kind)) return
         const changes = to.players.flatMap(({ playerId }) =>
@@ -179,6 +182,19 @@ export class ScoreTicker {
                 { scale: 1, color: '', duration: SWELL.settle, ease: 'power1.inOut' },
                 duration
             )
+        }
+    }
+
+    // Writes `state`'s totals in every count no count is driving, as a step ends: a count
+    // mounted while the step played was left out of it, and shows the state the step came from.
+    private reach(state: HydratedPonteGameState) {
+        for (const { playerId } of state.players) {
+            const standing = state.standing(playerId)
+            for (const tally of TALLIES) {
+                const key = keyOf(playerId, tally)
+                const node = this.counts.get(key)
+                if (node !== undefined && !this.driven.has(key)) write(node, standing[tally])
+            }
         }
     }
 

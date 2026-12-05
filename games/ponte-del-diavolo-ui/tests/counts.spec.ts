@@ -130,45 +130,57 @@ test('a switch of view mid-replay leaves the counts at the totals it publishes',
 })
 
 // The cards are built afresh as the Players tab opens; a replay playing then still shows the
-// counts it has reached, not the totals of the state it froze.
-test('the Players tab opened mid-replay shows the counts the replay has reached', async ({
-    page
-}) => {
-    await openScenario(page, 'Scoring chances')
-    await press(page, 'place a tile on E2')
-    await settle(page)
-    await page.evaluate(() => window.ponteSession.placeTile([...window.ponteSession.placeable][0]))
-    await settle(page)
-    const live = await page.evaluate(() =>
-        [...document.querySelectorAll('.points')].map((node) => node.textContent)
-    )
-    await page.getByRole('tab', { name: 'History' }).click()
-    const seen = await page.evaluate(async () => {
-        const session = window.ponteSession
-        const [first, last] = session.actions.slice(-2).map(({ index }) => index ?? -1)
-        let second = false
-        const hear = async ({ action }: { action?: { index?: number } }) => {
-            if (action?.index === last) second = true
-        }
-        session.addGameStateChangeListener(hear)
-        const replay = session.history.replayRange(first, last)
-        let done = false
-        void replay.then(() => (done = true))
-        while (!second && !done) await new Promise((resolve) => setTimeout(resolve, 5))
-        const players = [...document.querySelectorAll<HTMLElement>('[role=tab]')].find((tab) =>
-            tab.textContent?.includes('Players')
+// counts it has reached, not the totals of the state it froze. The tab opens during the replay's
+// scoring step (its first tile) or its last; the counts are read through the last.
+for (const during of ['first', 'last'] as const) {
+    test(`the Players tab opened during a replay's ${during} step shows the counts it has reached`, async ({
+        page
+    }) => {
+        await openScenario(page, 'Scoring chances')
+        await press(page, 'place a tile on E2')
+        await settle(page)
+        await page.evaluate(() =>
+            window.ponteSession.placeTile([...window.ponteSession.placeable][0])
         )
-        players?.click()
-        const samples: string[][] = []
-        while (!done) {
-            await new Promise((resolve) => setTimeout(resolve, 20))
-            const counts = [...document.querySelectorAll('.points')]
-            if (counts.length > 0) samples.push(counts.map((node) => node.textContent ?? ''))
-        }
-        session.removeGameStateChangeListener(hear)
-        return { second, samples }
+        await settle(page)
+        const live = await page.evaluate(() =>
+            [...document.querySelectorAll('.points')].map((node) => node.textContent)
+        )
+        await page.getByRole('tab', { name: 'History' }).click()
+        const seen = await page.evaluate(async (during) => {
+            const session = window.ponteSession
+            const [first, last] = session.actions.slice(-2).map(({ index }) => index ?? -1)
+            const opening = during === 'first' ? first : last
+            const heard = new Set<number | undefined>()
+            const hear = async ({ action }: { action?: { index?: number } }) => {
+                heard.add(action?.index)
+            }
+            session.addGameStateChangeListener(hear)
+            const replay = session.history.replayRange(first, last)
+            let done = false
+            void replay.then(() => (done = true))
+            while (!heard.has(opening) && !done) {
+                await new Promise((resolve) => setTimeout(resolve, 5))
+            }
+            // Into the step, before it ends.
+            if (during === 'first') await new Promise((resolve) => setTimeout(resolve, 120))
+            const players = [...document.querySelectorAll<HTMLElement>('[role=tab]')].find((tab) =>
+                tab.textContent?.includes('Players')
+            )
+            players?.click()
+            const samples: string[][] = []
+            while (!done) {
+                await new Promise((resolve) => setTimeout(resolve, 20))
+                const counts = [...document.querySelectorAll('.points')]
+                if (heard.has(last) && counts.length > 0) {
+                    samples.push(counts.map((node) => node.textContent ?? ''))
+                }
+            }
+            session.removeGameStateChangeListener(hear)
+            return { reachedLast: heard.has(last), samples }
+        }, during)
+        expect(seen.reachedLast).toBe(true)
+        expect(seen.samples.length).toBeGreaterThan(0)
+        for (const sample of seen.samples) expect(sample).toEqual(live)
     })
-    expect(seen.second).toBe(true)
-    expect(seen.samples.length).toBeGreaterThan(0)
-    for (const sample of seen.samples) expect(sample).toEqual(live)
-})
+}
