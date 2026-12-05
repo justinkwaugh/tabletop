@@ -38,7 +38,11 @@ import {
     isYourTurnNotification,
     omitGameState,
     sameSeatAccounts,
-    type SeriesActivity,
+    type LobbyPage,
+    type LobbyPageOptions,
+    type LobbyScope,
+    type LobbySummary,
+    type PagedLobbyList,
     type UndoVotePreview,
     type UndoVoteTarget,
     type User,
@@ -310,15 +314,25 @@ export class GameService implements GameServiceInterface {
         this.openGamesByTitleId.set(titleId, this.latestOpenGames(games))
     }
 
-    async loadSeriesActivity(seriesId: string, titleIds: string[]): Promise<SeriesActivity> {
-        const { activity, timeOffsets } = await this.api.getSeriesActivityList(seriesId)
-        this.timeOffsets.record([...activity.open, ...activity.inProgress], timeOffsets)
+    async loadLobbySummary(scope: LobbyScope, titleIds: string[]): Promise<LobbySummary> {
+        const { summary, timeOffsets } = await this.api.getLobbySummary(scope)
+        this.timeOffsets.record(summary.open, timeOffsets)
         for (const titleId of titleIds)
             this.openGamesByTitleId.set(
                 titleId,
-                this.latestOpenGames(activity.open.filter((game) => game.typeId === titleId))
+                this.latestOpenGames(summary.open.filter((game) => game.typeId === titleId))
             )
-        return activity
+        return summary
+    }
+
+    async loadLobbyPage(
+        scope: LobbyScope,
+        list: PagedLobbyList,
+        options: LobbyPageOptions
+    ): Promise<LobbyPage> {
+        const { page, timeOffsets } = await this.api.getLobbyPage(scope, list, options)
+        this.timeOffsets.record(page.games, timeOffsets)
+        return page
     }
 
     async loadGame(id: string, options: GetGameOptions = {}): Promise<GameLoadResult> {

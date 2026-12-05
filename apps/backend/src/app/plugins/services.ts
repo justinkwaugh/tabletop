@@ -47,6 +47,7 @@ import {
     ProjectedHistoryCache,
     ActivityCache,
     SeriesActivityScope,
+    SiteActivityScope,
     TitleActivityScope,
     LibraryService,
     type LibraryServiceOptions,
@@ -75,6 +76,7 @@ import {
     AccountModeration,
     AbandonedSignUps,
     TimeDifferences,
+    TimeDifferenceVersion,
     TimeDifferenceNotice,
     ContentReports,
     STATIC_ROOT,
@@ -197,9 +199,11 @@ export default fp(async (fastify: FastifyInstance, options: ServicesOptions) => 
         ? new LocalTaskService(TASKS_HOST)
         : new CloudTasksTaskService(TASKS_HOST)
     const tokenService = new TokenService(new FirestoreTokenStore(fastify.firestore))
+    const timeDifferenceVersion = new TimeDifferenceVersion(redisService.client)
     const userStore = new FirestoreUserStore(
         redisCacheService,
         fastify.firestore,
+        timeDifferenceVersion,
         service === 'local'
     )
     const sessionService = new SessionService(
@@ -234,6 +238,7 @@ export default fp(async (fastify: FastifyInstance, options: ServicesOptions) => 
     const gameStore = new FirestoreGameStore(redisCacheService, fastify.firestore, {
         titleActivity: new ActivityCache(redisService.client, TitleActivityScope),
         seriesActivity: new ActivityCache(redisService.client, SeriesActivityScope),
+        siteActivity: new ActivityCache(redisService.client, SiteActivityScope),
         gameChanges: lobbyPostQueue
     })
     const gameFollowStore = new FirestoreGameFollowStore(redisCacheService, fastify.firestore)
@@ -412,7 +417,12 @@ export default fp(async (fastify: FastifyInstance, options: ServicesOptions) => 
         new AdministratorMessages(gameService, userService, emailService, FRONTEND_HOST)
     )
     const noticeStore = new FirestoreNoticeStore(fastify.firestore)
-    const timeDifferences = new TimeDifferences(userService, noticeStore, TIME_DIFFERENCE_STARTS_AT)
+    const timeDifferences = new TimeDifferences(
+        userService,
+        noticeStore,
+        TIME_DIFFERENCE_STARTS_AT,
+        timeDifferenceVersion
+    )
     fastify.decorate('timeDifferences', timeDifferences)
     fastify.decorate(
         'timeDifferenceNotice',

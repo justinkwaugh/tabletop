@@ -111,7 +111,7 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
             service = new SiteStatsService(
                 {
                     games,
-                    users: new FirestoreUserStore(live.cache, db),
+                    users: new FirestoreUserStore(live.cache, db, { bump: async () => undefined }),
                     subscriptions: new FirestoreNotificationStore(live.cache, db)
                 },
                 new FirestoreSiteStatsStore(db),

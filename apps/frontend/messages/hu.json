@@ -630,6 +630,7 @@
     "library_picker_has_open_tables": "Van nyitott asztal",
     "library_picker_with_games": "Most van játszma",
     "library_picker_no_games": "Most nincs játszma",
+    "library_picker_series": "Sorozatok",
     "library_picker_clear": "Szűrő törlése",
     "library_picker_show_games": "Játszmák megjelenítése",
     "library_picker_remove": "Eltávolítás: {name}",

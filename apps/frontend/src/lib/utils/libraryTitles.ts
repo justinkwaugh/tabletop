@@ -18,9 +18,10 @@ export type LibrarySeries = {
     hasLobby: boolean
 }
 
+export type SeriesGroup = { series: LibrarySeries; titles: GameCatalogEntry[] }
+
 export type LibraryShelfItem =
-    | { kind: 'title'; title: GameCatalogEntry }
-    | { kind: 'series'; series: LibrarySeries; titles: GameCatalogEntry[] }
+    { kind: 'title'; title: GameCatalogEntry } | ({ kind: 'series' } & SeriesGroup)
 
 const librarySeries = new Map<string, LibrarySeries>(
     [
@@ -137,11 +138,19 @@ function shelfItemName(item: LibraryShelfItem): string {
     return item.kind === 'series' ? item.series.name : item.title.metadata.name
 }
 
-export function libraryShelfItems(entries: GameCatalogEntry[]): LibraryShelfItem[] {
-    const seriesItems = [...librarySeries.values()].flatMap((series) => {
+/** The series shelved behind one tile: those with more than one of the given titles. */
+export function seriesGroups(entries: GameCatalogEntry[]): SeriesGroup[] {
+    return [...librarySeries.values()].flatMap((series) => {
         const titles = seriesCatalogEntries(entries, series)
-        return titles.length > 1 ? [{ kind: 'series' as const, series, titles }] : []
+        return titles.length > 1 ? [{ series, titles }] : []
     })
+}
+
+export function libraryShelfItems(entries: GameCatalogEntry[]): LibraryShelfItem[] {
+    const seriesItems = seriesGroups(entries).map((group) => ({
+        kind: 'series' as const,
+        ...group
+    }))
     const titlesInSeries = new Set(seriesItems.flatMap((item) => item.titles))
     const items = [
         ...seriesItems,

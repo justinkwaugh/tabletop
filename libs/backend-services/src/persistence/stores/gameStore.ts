@@ -9,9 +9,16 @@ import {
     GameHistoryCursor,
     UserGameStats,
     TitleActivity,
-    SeriesActivity
+    SeriesActivity,
+    LobbyList,
+    LobbyScope
 } from '@tabletop/common'
 import { UpdateValidationResult, UpdateValidator } from './validator.js'
+import type {
+    ActivityRevision,
+    LobbyListings,
+    LobbyListingsRequest
+} from '../../games/activityCache.js'
 import type { TournamentSeatHandover, TournamentTableRelease } from '../../games/tournamentGames.js'
 
 export type ActionUpdateValidator = (
@@ -78,6 +85,14 @@ export interface GameStore {
     findActiveGamesForTitle(titleId: string): Promise<Game[]>
     findTitleActivity(titleId: string): Promise<TitleActivity>
     findSeriesActivity(seriesId: string): Promise<SeriesActivity>
+    findLobbyRevision(scope: LobbyScope): Promise<ActivityRevision>
+    findLobbyListings(scope: LobbyScope, options: LobbyListingsRequest): Promise<LobbyListings>
+    findLobbyCards(
+        scope: LobbyScope,
+        list: LobbyList,
+        gameIds: string[],
+        build: string
+    ): Promise<Game[]>
     findTitleGames(titleId: string, afterGameId: string | undefined, limit: number): Promise<Game[]>
     recordGameSeries(gameId: string, series: string): Promise<boolean>
     findFinishedGames(afterGameId: string | undefined, limit: number): Promise<Game[]>

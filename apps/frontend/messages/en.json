@@ -844,6 +844,7 @@
     "library_picker_has_open_tables": "Has open tables",
     "library_picker_with_games": "With games now",
     "library_picker_no_games": "No games right now",
+    "library_picker_series": "Series",
     "library_picker_clear": "Clear",
     "library_picker_show_games": "Show games",
     "library_picker_remove": "Remove {name}",

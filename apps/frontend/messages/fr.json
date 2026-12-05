@@ -844,6 +844,7 @@
     "library_picker_has_open_tables": "Avec des tables ouvertes",
     "library_picker_with_games": "Avec des parties en ce moment",
     "library_picker_no_games": "Sans partie en ce moment",
+    "library_picker_series": "Séries",
     "library_picker_clear": "Effacer",
     "library_picker_show_games": "Afficher les parties",
     "library_picker_remove": "Retirer {name}",

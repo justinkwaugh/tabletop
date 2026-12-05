@@ -17,6 +17,7 @@
         "@fastify/ajv-compiler": "^4.0.5",
         "@fastify/auth": "^5.0.4",
         "@fastify/autoload": "^6.3.1",
+        "@fastify/compress": "^8.3.1",
         "@fastify/cookie": "^11.0.2",
         "@fastify/cors": "^11.2.0",
         "@fastify/formbody": "^9.0.1",

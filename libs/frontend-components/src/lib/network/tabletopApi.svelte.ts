@@ -32,6 +32,14 @@ import {
     GameHistoryPage,
     TitleActivity,
     SeriesActivity,
+    LOBBY_PAGE_PATHS,
+    LobbyPage,
+    lobbyPageQuery,
+    lobbyPath,
+    LobbySummary,
+    type LobbyPageOptions,
+    type LobbyScope,
+    type PagedLobbyList,
     ACTIVITY_UNAVAILABLE,
     UserGameStats,
     SiteStatsNow,
@@ -84,6 +92,8 @@ import type {
     GameResponse,
     GamesResponse,
     GameList,
+    LobbyPageList,
+    LobbySummaryList,
     SeriesActivityList,
     TitleActivityList,
     GameWithActionsResponse,
@@ -606,24 +616,53 @@ export class TabletopApi {
         return (await this.getTitleActivityList(titleId)).activity
     }
 
-    getTitleActivityList(titleId: string): Promise<TitleActivityList> {
-        return this.requestActivity(
+    async getTitleActivityList(titleId: string): Promise<TitleActivityList> {
+        const { value, timeOffsets } = await this.requestActivity(
             `/games/activity/${encodeURIComponent(titleId)}`,
+            'activity',
             TitleActivity,
             'Games of this title are temporarily unavailable'
         )
+        return { activity: value, timeOffsets }
     }
 
     async getSeriesActivity(seriesId: string): Promise<SeriesActivity> {
         return (await this.getSeriesActivityList(seriesId)).activity
     }
 
-    getSeriesActivityList(seriesId: string): Promise<SeriesActivityList> {
-        return this.requestActivity(
+    async getSeriesActivityList(seriesId: string): Promise<SeriesActivityList> {
+        const { value, timeOffsets } = await this.requestActivity(
             `/games/series-activity/${encodeURIComponent(seriesId)}`,
+            'activity',
             SeriesActivity,
             'Games of this series are temporarily unavailable'
         )
+        return { activity: value, timeOffsets }
+    }
+
+    async getLobbySummary(scope: LobbyScope): Promise<LobbySummaryList> {
+        const { value, timeOffsets } = await this.requestActivity(
+            `/games${lobbyPath(scope)}/summary`,
+            'summary',
+            LobbySummary,
+            'Games are temporarily unavailable'
+        )
+        return { summary: value, timeOffsets }
+    }
+
+    async getLobbyPage(
+        scope: LobbyScope,
+        list: PagedLobbyList,
+        options: LobbyPageOptions
+    ): Promise<LobbyPageList> {
+        const query = new URLSearchParams(lobbyPageQuery(options)).toString()
+        const { value, timeOffsets } = await this.requestActivity(
+            `/games${lobbyPath(scope)}/${LOBBY_PAGE_PATHS[list]}${query ? `?${query}` : ''}`,
+            'page',
+            LobbyPage,
+            'Games are temporarily unavailable'
+        )
+        return { page: value, timeOffsets }
     }
 
     private gameList(response: GamesResponse): GameList {
@@ -642,9 +681,10 @@ export class TabletopApi {
 
     private async requestActivity<T extends TSchema>(
         path: string,
+        key: 'activity' | 'summary' | 'page',
         schema: T,
         unavailableMessage: string
-    ): Promise<{ activity: Static<T>; timeOffsets: TimeOffsets }> {
+    ): Promise<{ value: Static<T>; timeOffsets: TimeOffsets }> {
         const request = new AbortController()
         const timeout = setTimeout(() => request.abort(), ACTIVITY_TIMEOUT_MS)
         try {
@@ -656,17 +696,12 @@ export class TabletopApi {
                 .error(503, this.handleError)
                 .json<unknown>()
             Value.Assert(
-                Type.Object({
-                    payload: Type.Object({
-                        activity: Type.Unknown(),
-                        timeOffsets: Type.Optional(Type.Unknown())
-                    })
-                }),
+                Type.Object({ payload: Type.Record(Type.String(), Type.Unknown()) }),
                 response
             )
-            const activity = Value.Default(schema, Value.Convert(schema, response.payload.activity))
-            Value.Assert(schema, activity)
-            return { activity, timeOffsets: this.timeOffsets(response.payload.timeOffsets) }
+            const value = Value.Default(schema, Value.Convert(schema, response.payload[key]))
+            Value.Assert(schema, value)
+            return { value, timeOffsets: this.timeOffsets(response.payload.timeOffsets) }
         } catch (error) {
             if (request.signal.aborted)
                 throw new APIError({

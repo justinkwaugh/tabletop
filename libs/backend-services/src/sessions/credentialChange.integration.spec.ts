@@ -32,7 +32,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST || !process.env.CACHE_TEST_
             socket: { host: process.env.CACHE_TEST_REDIS_HOST, reconnectStrategy: false }
         })
         const { cache } = cacheFixture(client)
-        const userStore = new FirestoreUserStore(cache, firestore)
+        const userStore = new FirestoreUserStore(cache, firestore, { bump: async () => undefined })
         const sessionStore = new UndeletableSessionStore(cache, firestore)
         const sessions = new SessionService(sessionStore)
         const tasks: TaskService = Object.create(null)

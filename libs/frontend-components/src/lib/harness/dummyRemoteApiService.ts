@@ -8,6 +8,9 @@ import type {
     GameHistoryPage,
     TitleActivity,
     SeriesActivity,
+    LobbyPageOptions,
+    LobbyScope,
+    PagedLobbyList,
     UserGameStats,
     CanonicalActionReplay,
     Game,
@@ -59,6 +62,8 @@ import type {
     DiscordAuthorizationStart,
     GameChatMessageResponsePayload,
     GameList,
+    LobbyPageList,
+    LobbySummaryList,
     SeriesActivityList,
     TitleActivityList
 } from '$lib/network/responseTypes.js'
@@ -380,6 +385,18 @@ export class DummyRemoteApiService implements RemoteApiService {
 
     async getSeriesActivityList(_seriesId: string): Promise<SeriesActivityList> {
         return this.fail('getSeriesActivityList')
+    }
+
+    async getLobbySummary(_scope: LobbyScope): Promise<LobbySummaryList> {
+        return this.fail('getLobbySummary')
+    }
+
+    async getLobbyPage(
+        _scope: LobbyScope,
+        _list: PagedLobbyList,
+        _options: LobbyPageOptions
+    ): Promise<LobbyPageList> {
+        return this.fail('getLobbyPage')
     }
 
     async getGame(

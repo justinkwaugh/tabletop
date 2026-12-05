@@ -4,8 +4,11 @@ import { createClient, TimeoutError, type RedisClientType } from 'redis'
 import { assertExists, GameResult, GameStatus, PlayerStatus, type Game } from '@tabletop/common'
 import {
     RECENTLY_FINISHED_LIMIT,
+    SITE_ACTIVITY_ID,
+    SITE_RECENTLY_FINISHED_LIMIT,
     ActivityCache,
     SeriesActivityScope,
+    SiteActivityScope,
     TitleActivityScope,
     ActivityUnavailableError,
     type ActivitySource
@@ -167,6 +170,14 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST)('title activity cache', () =
         expect(source.queries).toBe(2)
         expect(activity.inProgress[0].lastActionAt).toEqual(new Date(base + 5 * MINUTE))
         expect(activity.inProgress[0].state).toBeUndefined()
+    })
+
+    it('keeps no Lobby listings or revision counters for a title', async () => {
+        source.games = [game('playing'), finished('done', 1)]
+        await names()
+        await cache.applyChange(source.games[0], later(source.games[0], 1, {}))
+        const fields = Object.keys(await client.hGetAll(key))
+        expect(fields.filter((field) => /^(i|r):/.test(field))).toEqual([])
     })
 
     it('caches an empty title instead of reading it again', async () => {
@@ -501,13 +512,15 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST)('title activity cache', () =
             expect(await unavailableCause(reader.read(titleId, source))).toBeInstanceOf(
                 TimeoutError
             )
-            await reader.applyChange(undefined, game('while-stalled'))
+            const stalledChange = game('while-stalled')
+            await reader.applyChange(undefined, stalledChange)
             expect(Date.now() - started).toBeLessThan(4 * timeoutMs)
             expect(flaky.isReady).toBe(true)
 
+            source.games = [...source.games, stalledChange]
             proxy.resume()
             expect((await names(reader)).inProgress).toEqual(['g', 'while-stalled'])
-            expect(source.queries).toBe(2)
+            expect(source.queries).toBe(4)
         })
 
         it('reports a stalled rebuild without waiting for its cleanup', async () => {
@@ -662,5 +675,274 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST)('series activity cache', () 
         expect((await names()).inProgress).toEqual([])
         await cache.applyChange(unlabelled, { ...unlabelled, series: seriesId, updatedAt: at(1) })
         expect((await names()).inProgress).toEqual(['older'])
+    })
+})
+
+describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST)('site activity cache', () => {
+    let client: RedisClientType
+    let cache: ActivityCache
+    let key: string
+    let stored: Game[]
+    const base = Date.parse('2026-10-01T00:00:00Z')
+
+    const listed = () => structuredClone(stored.filter((game) => game.isPublic))
+    const source: ActivitySource = {
+        findOpenCandidates: async () =>
+            listed().filter((game) => game.status === GameStatus.WaitingForPlayers),
+        findInProgressCandidates: async () =>
+            listed().filter((game) => game.status === GameStatus.Started),
+        findFinishedCandidates: async (_id, after, limit) => {
+            const finished = listed()
+                .filter((game) => game.status === GameStatus.Finished)
+                .sort((a, b) => (b.finishedAt?.getTime() ?? 0) - (a.finishedAt?.getTime() ?? 0))
+            const start = after ? finished.findIndex((game) => game.id === after.id) + 1 : 0
+            return structuredClone(finished.slice(start, start + limit))
+        }
+    }
+
+    function game(id: string, typeId: string, fields: Partial<Game> = {}): Game {
+        return {
+            id: `${key}-${id}`,
+            typeId,
+            name: id,
+            status: GameStatus.Started,
+            isPublic: true,
+            deleted: false,
+            ownerId: 'owner',
+            hotseat: false,
+            config: {},
+            players: [
+                {
+                    id: 'p1',
+                    userId: 'owner',
+                    name: 'Owner',
+                    isHuman: true,
+                    status: PlayerStatus.Joined
+                }
+            ],
+            createdAt: new Date(base),
+            startedAt: new Date(base),
+            updatedAt: new Date(base),
+            winningPlayerIds: [],
+            ...fields
+        }
+    }
+
+    function at(minutes: number) {
+        return new Date(base + minutes * MINUTE)
+    }
+
+    async function names() {
+        const activity = await cache.read(SITE_ACTIVITY_ID, source)
+        return {
+            open: activity.open.map((entry) => entry.name),
+            inProgress: activity.inProgress.map((entry) => entry.name),
+            recentlyFinished: activity.recentlyFinished.map((entry) => entry.name)
+        }
+    }
+
+    beforeEach(async () => {
+        key = `site-activity-test-${randomUUID()}`
+        stored = []
+        client = createClient({
+            socket: { host: process.env.CACHE_TEST_REDIS_HOST, reconnectStrategy: false }
+        })
+        await client.connect()
+        cache = new ActivityCache(client, { ...SiteActivityScope, key: () => key })
+    })
+
+    afterEach(async () => {
+        await client.del(key)
+        await client.quit()
+    })
+
+    it('lists the games of every title, in a series or not', async () => {
+        stored = [
+            game('open-sol', 'sol', { status: GameStatus.WaitingForPlayers, createdAt: at(1) }),
+            game('open-1830', '1830', {
+                series: '18xx',
+                status: GameStatus.WaitingForPlayers,
+                createdAt: at(5)
+            }),
+            game('playing-sol', 'sol', { lastActionAt: at(3) }),
+            game('playing-1889', '1889', { series: '18xx', lastActionAt: at(9) }),
+            game('done-bus', 'bus', {
+                status: GameStatus.Finished,
+                result: GameResult.Win,
+                finishedAt: at(2)
+            }),
+            game('unlisted', 'sol', { unlisted: true }),
+            game('private', 'bus', { isPublic: false })
+        ]
+        expect(await names()).toEqual({
+            open: ['open-1830', 'open-sol'],
+            inProgress: ['playing-1889', 'playing-sol'],
+            recentlyFinished: ['done-bus']
+        })
+    })
+
+    it('adds any newly listed game, whatever its title', async () => {
+        await names()
+        const waiting = game('table', 'indonesia', { status: GameStatus.WaitingForPlayers })
+        await cache.applyChange(undefined, waiting)
+        expect((await names()).open).toEqual(['table'])
+        await cache.applyChange(waiting, {
+            ...waiting,
+            status: GameStatus.Started,
+            updatedAt: at(1)
+        })
+        expect(await names()).toEqual({ open: [], inProgress: ['table'], recentlyFinished: [] })
+    })
+
+    it(`keeps the ${SITE_RECENTLY_FINISHED_LIMIT} most recently finished games`, async () => {
+        stored = Array.from({ length: SITE_RECENTLY_FINISHED_LIMIT + 5 }, (_, index) =>
+            game(`done-${index}`, 'sol', {
+                status: GameStatus.Finished,
+                result: GameResult.Win,
+                finishedAt: at(index)
+            })
+        )
+        const { recentlyFinished } = await names()
+        expect(recentlyFinished).toHaveLength(SITE_RECENTLY_FINISHED_LIMIT)
+        expect(recentlyFinished[0]).toBe(`done-${SITE_RECENTLY_FINISHED_LIMIT + 4}`)
+    })
+
+    it('lists a listing for every game, and the open games when asked', async () => {
+        stored = [
+            game('open-sol', 'sol', { status: GameStatus.WaitingForPlayers, createdAt: at(1) }),
+            game('open-bus', 'bus', { status: GameStatus.WaitingForPlayers, createdAt: at(4) }),
+            game('playing-1889', '1889', { series: '18xx', lastActionAt: at(9) }),
+            game('done-bus', 'bus', {
+                status: GameStatus.Finished,
+                result: GameResult.Win,
+                finishedAt: at(2)
+            })
+        ]
+        const { build } = await cache.revision(SITE_ACTIVITY_ID, source)
+        const { listings, open } = await cache.listings(SITE_ACTIVITY_ID, source, {
+            withOpenGames: true,
+            build
+        })
+        expect(open.map((entry) => entry.name)).toEqual(['open-bus', 'open-sol'])
+        expect(
+            listings
+                .map(({ id, list, series, at }) => ({ id, list, series, at }))
+                .sort((a, b) => a.id.localeCompare(b.id))
+        ).toEqual([
+            { id: `${key}-done-bus`, list: 'finished', series: undefined, at: at(2).getTime() },
+            { id: `${key}-open-bus`, list: 'open', series: undefined, at: at(4).getTime() },
+            { id: `${key}-open-sol`, list: 'open', series: undefined, at: at(1).getTime() },
+            {
+                id: `${key}-playing-1889`,
+                list: 'inProgress',
+                series: '18xx',
+                at: at(9).getTime()
+            }
+        ])
+        expect(
+            (await cache.listings(SITE_ACTIVITY_ID, source, { withOpenGames: false, build })).open
+        ).toEqual([])
+    })
+
+    it('moves a listing with its game and drops it with the trimmed finished games', async () => {
+        stored = Array.from({ length: SITE_RECENTLY_FINISHED_LIMIT }, (_, index) =>
+            game(`done-${index}`, 'sol', {
+                status: GameStatus.Finished,
+                result: GameResult.Win,
+                finishedAt: at(index)
+            })
+        )
+        const playing = game('playing', 'sol', { lastActionAt: at(0) })
+        await names()
+        await cache.applyChange(undefined, playing)
+        await cache.applyChange(playing, {
+            ...playing,
+            status: GameStatus.Finished,
+            result: GameResult.Win,
+            finishedAt: at(500),
+            updatedAt: at(500)
+        })
+        const { build } = await cache.revision(SITE_ACTIVITY_ID, source)
+        const { listings } = await cache.listings(SITE_ACTIVITY_ID, source, {
+            withOpenGames: false,
+            build
+        })
+        expect(listings).toHaveLength(SITE_RECENTLY_FINISHED_LIMIT)
+        expect(listings.find((listing) => listing.id === playing.id)?.list).toBe('finished')
+        expect(listings.some((listing) => listing.id === `${key}-done-0`)).toBe(false)
+    })
+
+    it('counts changes per list, and in-progress membership apart from moves', async () => {
+        stored = [game('playing', 'sol', { lastActionAt: at(1) })]
+        const first = await cache.revision(SITE_ACTIVITY_ID, source)
+        const [playing] = stored
+        const moved = { ...playing, lastActionAt: at(2), updatedAt: at(2) }
+        await cache.applyChange(playing, moved)
+        const afterMove = await cache.revision(SITE_ACTIVITY_ID, source)
+        expect(afterMove.inProgress).toBeGreaterThan(first.inProgress)
+        expect(afterMove.inProgressSet).toBe(first.inProgressSet)
+        expect(afterMove.open).toBe(first.open)
+        expect(afterMove.finished).toBe(first.finished)
+
+        const done = {
+            ...moved,
+            status: GameStatus.Finished,
+            result: GameResult.Win,
+            finishedAt: at(3),
+            updatedAt: at(3)
+        }
+        await cache.applyChange(moved, done)
+        const afterFinish = await cache.revision(SITE_ACTIVITY_ID, source)
+        expect(afterFinish.inProgressSet).toBeGreaterThan(afterMove.inProgressSet)
+        expect(afterFinish.finished).toBeGreaterThan(afterMove.finished)
+        expect(afterFinish.open).toBe(first.open)
+
+        await client.del(key)
+        expect((await cache.revision(SITE_ACTIVITY_ID, source)).build).not.toBe(first.build)
+    })
+
+    it('reads the cards asked for in order, skipping games no longer on the list', async () => {
+        stored = [
+            game('a', 'sol', { lastActionAt: at(1) }),
+            game('b', 'bus', { lastActionAt: at(2) })
+        ]
+        const { build } = await cache.revision(SITE_ACTIVITY_ID, source)
+        const cards = await cache.cards(
+            SITE_ACTIVITY_ID,
+            source,
+            'inProgress',
+            [`${key}-b`, `${key}-gone`, `${key}-a`],
+            build
+        )
+        expect(cards.map((card) => card.name)).toEqual(['b', 'a'])
+        expect(
+            await cache.cards(SITE_ACTIVITY_ID, source, 'finished', [`${key}-a`], build)
+        ).toEqual([])
+    })
+
+    it('reads a hash rebuilt since the revision once it is ready', async () => {
+        stored = [game('a', 'sol', { lastActionAt: at(1) })]
+        const { build } = await cache.revision(SITE_ACTIVITY_ID, source)
+        await client.del(key)
+        stored = [...stored, game('b', 'bus', { lastActionAt: at(2) })]
+        const { listings } = await cache.listings(SITE_ACTIVITY_ID, source, {
+            withOpenGames: false,
+            build
+        })
+        expect(listings.map((listing) => listing.id).sort()).toEqual([`${key}-a`, `${key}-b`])
+        await client.del(key)
+        const cards = await cache.cards(SITE_ACTIVITY_ID, source, 'inProgress', [`${key}-b`], build)
+        expect(cards.map((card) => card.name)).toEqual(['b'])
+    })
+
+    it('drops the hash when a change may not have applied, so the next read rebuilds', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        stored = [game('a', 'sol', { lastActionAt: at(1) })]
+        await names()
+        await client.hSet(key, 'order', 'not json')
+        const [playing] = stored
+        await cache.applyChange(playing, { ...playing, lastActionAt: at(2), updatedAt: at(2) })
+        expect(await client.exists(key)).toBe(0)
+        vi.restoreAllMocks()
     })
 })

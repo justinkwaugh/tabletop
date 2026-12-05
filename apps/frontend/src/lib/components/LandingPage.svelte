@@ -1,7 +1,16 @@
 <script lang="ts">
+    import { page } from '$app/state'
     import { getAppContext } from '$lib/stores/appContext.svelte'
-    import { availableCatalogEntries, libraryShelfItems } from '$lib/utils/libraryTitles'
+    import {
+        availableCatalogEntries,
+        libraryShelfItems,
+        seriesGroups
+    } from '$lib/utils/libraryTitles'
+    import { parseSeriesFilter, type SeriesFilter } from '$lib/utils/seriesLobby'
+    import { showLobbyFilter } from '$lib/utils/lobbyNavigation'
     import LibraryShelf from '$lib/components/LibraryShelf.svelte'
+    import LobbyTabs from '$lib/components/series/LobbyTabs.svelte'
+    import SeriesGames from '$lib/components/series/SeriesGames.svelte'
     import RichMessage from '$lib/components/RichMessage.svelte'
     import { m } from '$lib/paraglide/messages'
     import { getLoginModal } from '$lib/stores/loginModal'
@@ -25,6 +34,23 @@
     let visibleShelfItems = $derived(
         signedIn || showAllGames ? shelfItems : shelfItems.slice(0, shelfSize)
     )
+    let shelvedSeries = $derived(seriesGroups(titles))
+    let filter = $derived(
+        parseSeriesFilter(
+            page.url.searchParams,
+            titles.map((title) => title.id),
+            shelvedSeries.map((group) => group.series.id)
+        )
+    )
+    let view = $derived(signedIn ? filter.view : 'titles')
+    let results: HTMLDivElement | undefined = $state()
+    const tabsId = $props.id()
+
+    function setFilter(next: SeriesFilter) {
+        if (next.view !== filter.view && results) results.scrollTop = 0
+        void showLobbyFilter(next, filter)
+    }
+
     const featuredIds = ['bus', 'indonesia', 'sol']
     let featuredTitles = $derived(
         featuredIds.flatMap((id) => titles.filter((title) => title.id === id))
@@ -100,15 +126,29 @@
                             : m.content_landing_heading()}
                     </svelte:element>
                 </div>
-                {#if !catalogService.loading && titles.length > 0}
+                {#if !catalogService.loading && titles.length > 0 && view === 'titles'}
                     <span class="library-note" aria-live="polite"
                         >{m.content_landing_library_count({ count: titles.length })}</span
                     >
                 {/if}
             </div>
 
+            {#if signedIn && titles.length > 0}
+                <LobbyTabs
+                    id={tabsId}
+                    label={m.content_landing_heading_signed_in()}
+                    {view}
+                    titleCount={titles.length}
+                    onselect={(view) => setFilter({ ...filter, view })}
+                />
+            {/if}
+
             <div
+                bind:this={results}
+                id={signedIn ? `${tabsId}-panel` : undefined}
                 class="library-results"
+                role={signedIn ? 'tabpanel' : undefined}
+                aria-labelledby={signedIn ? `${tabsId}-${view}` : undefined}
                 onscroll={(event) => (scrollTop = event.currentTarget.scrollTop)}
                 {@attach (element) => {
                     element.scrollTop = scrollTop
@@ -120,6 +160,14 @@
                     <p role="status" class="library-status">
                         {m.content_landing_load_failed()}
                     </p>
+                {:else if view !== 'titles'}
+                    <SeriesGames
+                        scope={{ kind: 'site' }}
+                        {titles}
+                        seriesGroups={shelvedSeries}
+                        {filter}
+                        onfilter={setFilter}
+                    />
                 {:else}
                     <LibraryShelf id="game-shelf" items={visibleShelfItems} {signedIn} />
                     {#if !signedIn && shelfItems.length > shelfSize}
