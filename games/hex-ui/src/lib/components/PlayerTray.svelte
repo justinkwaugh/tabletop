@@ -35,6 +35,9 @@
     // own colour, grey in black and white, where white lines would not show.
     const PATTERN = { waiting: 0.1, marked: 0.5, spacing: 13 }
     const marked = $derived(isActive || isWinner)
+    const spoken = $derived(
+        `${session.colorName(color)}${isWinner ? ', winner' : isActive ? ', playing' : ''}`
+    )
 </script>
 
 <div class="tray" bind:clientWidth={width} style:height="{HEIGHT}px">
@@ -59,6 +62,8 @@
         </svg>
         <div class="content" style:padding-inline="{clearance}px">
             <span class="name truncate">{session.getPlayerName(playerState.playerId)}</span>
+            <!-- The card shows its colour and turn only by its pipes and pattern; read them out. -->
+            <span class="spoken sr-only">{spoken}</span>
         </div>
     {/if}
 </div>

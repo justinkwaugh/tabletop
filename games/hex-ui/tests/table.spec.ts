@@ -163,6 +163,7 @@ test('black and white recolours the stones, edges and cards, and names the colou
         card: 'rgb(31, 29, 27)'
     })
     await expect(prompt).toHaveText('Fill any empty cell with black')
+    await expect(page.locator('.tray .spoken').first()).toHaveText(/^(black|white)/)
 
     await page.getByRole('button', { name: 'Black and white' }).click()
     await expect(prompt).toHaveText('Fill any empty cell with red')
