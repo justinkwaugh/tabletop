@@ -8,6 +8,8 @@
     "preferences_preferred_player_colors": "Kedvenc játékosszínek",
     "preferences_bg_stats": "Játszmák rögzítése a BG Stats alkalmazásban",
     "preferences_bg_stats_help": "A befejezett online játszmáidnál megjelenik egy link, amellyel a játék, a játékosok, a pontszámok és a győztesek importálhatók a BG Stats alkalmazásba. Minden importálást a BG Stats alkalmazásban hagysz jóvá.",
+    "preferences_overlay_scrollbars": "Görgetősávok elrejtése görgetésig",
+    "preferences_overlay_scrollbars_help": "Az oldalakon és a játszmákban a görgetősávok nem foglalnak helyet, és akkor jelennek meg, amikor görgetsz vagy rájuk mutatsz. Nincs hatása, ahol a böngésződ már magától elrejti őket.",
     "preferences_save_failed": "Nem sikerült menteni a beállításaidat. Próbáld újra.",
     "close": "Bezárás",
     "got_it": "Értem",

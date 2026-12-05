@@ -1,6 +1,8 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test as base, type Page } from '@playwright/test'
 import { Color, Role, UserStatus, type User } from '@tabletop/common'
 import { mockLibrary } from './fixtures/library'
+
+const test = base.extend<{ signedIn: boolean }>({ signedIn: [true, { option: true }] })
 
 // Headless Chromium hides scrollbars unless told not to, so nothing would need replacing.
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } })
@@ -8,12 +10,12 @@ test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } })
 const rows = '<div style="height:30px">row</div>'.repeat(40)
 const wide = '<div style="width:900px;height:60px">wide</div>'
 
-async function signIn(page: Page, roles: Role[], overlayScrollbars?: boolean) {
+async function signIn(page: Page, overlayScrollbars?: boolean) {
     let user: User = {
         id: 'player',
         username: 'Player',
         status: UserStatus.Active,
-        roles: [Role.User, ...roles],
+        roles: [Role.User],
         externalIds: [],
         preferences: {
             preventWebNotificationPrompt: true,
@@ -69,9 +71,9 @@ async function dragVertically(page: Page, distance: number) {
     await page.mouse.up()
 }
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, signedIn }) => {
     await mockLibrary(page)
-    await signIn(page, [Role.BetaTester], true)
+    if (signedIn) await signIn(page)
 })
 
 test('panes give up no space and the page keeps its own scrollbar', async ({ page }) => {
@@ -480,37 +482,37 @@ test.describe('with a touch screen', () => {
     })
 })
 
-for (const [who, roles, preference] of [
-    ['a beta tester who has not turned it on', [Role.BetaTester], undefined],
-    ['a player who is no longer a beta tester', [], true]
-] as const) {
-    test(`nothing changes for ${who}`, async ({ page }) => {
-        await signIn(page, [...roles], preference)
-        await page.goto('/')
-        await expect(page.locator('.game-shelf')).toBeVisible()
-        await expect(page.locator('html')).not.toHaveClass(/overlay-scrollbars/)
-        await expect(page.locator('.thumb')).toHaveCount(0)
-    })
-}
+test.describe('signed out', () => {
+    test.use({ signedIn: false })
 
-test('a beta tester turns it on and off in preferences', async ({ page }) => {
-    await signIn(page, [Role.BetaTester])
-    await openPreferences(page)
-    const toggle = page.getByText('Overlay scrollbars (beta test)')
-    await toggle.click()
-    await expect(page.locator('html')).toHaveClass(/overlay-scrollbars/)
-    await page.waitForResponse('**/updatePreferences')
-    await page.reload()
-    await expect(page.locator('html')).toHaveClass(/overlay-scrollbars/)
-    await openPreferences(page)
-    await toggle.click()
+    test('a visitor has it', async ({ page }) => {
+        await page.goto('/')
+        await expect(page.locator('html')).toHaveClass(/overlay-scrollbars/)
+    })
+})
+
+test('nothing changes for a player who turned it off', async ({ page }) => {
+    await signIn(page, false)
+    await page.goto('/')
+    await expect(page.locator('.game-shelf')).toBeVisible()
     await expect(page.locator('html')).not.toHaveClass(/overlay-scrollbars/)
     await expect(page.locator('.thumb')).toHaveCount(0)
 })
 
-test('other players are not offered it', async ({ page }) => {
-    await signIn(page, [])
+test('a player turns it off and on in preferences', async ({ page }) => {
     await openPreferences(page)
-    await expect(page.getByText('BG Stats').first()).toBeVisible()
-    await expect(page.getByText('Overlay scrollbars')).toHaveCount(0)
+    const toggle = page.getByText('Hide scrollbars until you scroll')
+    await expect(
+        page.getByRole('checkbox', { name: 'Hide scrollbars until you scroll' })
+    ).toBeChecked()
+    await toggle.click()
+    await expect(page.locator('html')).not.toHaveClass(/overlay-scrollbars/)
+    await expect(page.locator('.thumb')).toHaveCount(0)
+    await page.waitForResponse('**/updatePreferences')
+    await page.reload()
+    await expect(page.locator('.game-shelf')).toBeVisible()
+    await expect(page.locator('html')).not.toHaveClass(/overlay-scrollbars/)
+    await openPreferences(page)
+    await toggle.click()
+    await expect(page.locator('html')).toHaveClass(/overlay-scrollbars/)
 })

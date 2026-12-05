@@ -8,6 +8,8 @@
     "preferences_preferred_player_colors": "Föredragna spelarfärger",
     "preferences_bg_stats": "Logga partier i BG Stats",
     "preferences_bg_stats_help": "Visar en länk på dina avslutade onlinepartier så att du kan importera partiet, spelarna, poängen och vinnarna till appen BG Stats. Du bekräftar varje import i BG Stats.",
+    "preferences_overlay_scrollbars": "Dölj rullningslister tills du skrollar",
+    "preferences_overlay_scrollbars_help": "Rullningslister på sidor och i partier tar ingen plats och visas när du skrollar eller pekar på dem. Påverkar inget där din webbläsare redan döljer dem.",
     "preferences_save_failed": "Det gick inte att spara dina inställningar. Försök igen.",
     "close": "Stäng",
     "got_it": "Jag förstår",

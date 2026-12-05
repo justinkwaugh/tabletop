@@ -8,6 +8,8 @@
     "preferences_preferred_player_colors": "Couleurs de joueur préférées",
     "preferences_bg_stats": "Enregistrer les parties dans BG Stats",
     "preferences_bg_stats_help": "Affiche sur vos parties en ligne terminées un lien pour importer la partie, les joueurs, les scores et les vainqueurs dans l’application BG Stats. Vous confirmez chaque import dans BG Stats.",
+    "preferences_overlay_scrollbars": "Masquer les barres de défilement jusqu’à ce que vous fassiez défiler",
+    "preferences_overlay_scrollbars_help": "Les barres de défilement des pages et des parties ne prennent pas de place et apparaissent quand vous faites défiler le contenu ou pointez dessus. Sans effet si votre navigateur les masque déjà.",
     "preferences_save_failed": "Impossible d’enregistrer vos préférences. Veuillez réessayer.",
     "close": "Fermer",
     "got_it": "Compris",

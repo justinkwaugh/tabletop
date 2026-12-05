@@ -8,6 +8,8 @@
     "preferences_preferred_player_colors": "Colores de jugador preferidos",
     "preferences_bg_stats": "Registrar partidas en BG Stats",
     "preferences_bg_stats_help": "Muestra en tus partidas en línea terminadas un enlace para importar el juego, los jugadores, los puntos y los ganadores en la aplicación BG Stats. Confirmas cada importación en BG Stats.",
+    "preferences_overlay_scrollbars": "Ocultar las barras de desplazamiento hasta que te desplaces",
+    "preferences_overlay_scrollbars_help": "Las barras de desplazamiento de las páginas y las partidas no ocupan espacio y aparecen cuando te desplazas o las señalas. No tiene efecto si tu navegador ya las oculta.",
     "preferences_save_failed": "No se pudieron guardar tus preferencias. Inténtalo de nuevo.",
     "close": "Cerrar",
     "got_it": "Entendido",

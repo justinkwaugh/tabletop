@@ -8,6 +8,8 @@
     "preferences_preferred_player_colors": "Preferred Player Colors",
     "preferences_bg_stats": "Log plays to BG Stats",
     "preferences_bg_stats_help": "Show a link on your completed online games to import the game, players, scores, and winners into the BG Stats app. You confirm each import in BG Stats.",
+    "preferences_overlay_scrollbars": "Hide scrollbars until you scroll",
+    "preferences_overlay_scrollbars_help": "Scrollbars inside pages and games take no space and appear when you scroll or point at them. Has no effect where your browser already hides them.",
     "preferences_save_failed": "Could not save your preferences. Please try again.",
     "close": "Close",
     "got_it": "Got it",

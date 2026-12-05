@@ -8,6 +8,8 @@
     "preferences_preferred_player_colors": "Cores de jogador preferidas",
     "preferences_bg_stats": "Enviar partidas para o BG Stats",
     "preferences_bg_stats_help": "Mostra um link nas suas partidas online terminadas para importar a partida, os jogadores, as pontuações e os vencedores para o app BG Stats. Cada importação é confirmada no BG Stats.",
+    "preferences_overlay_scrollbars": "Ocultar barras de rolagem até rolar",
+    "preferences_overlay_scrollbars_help": "As barras de rolagem nas páginas e partidas não ocupam espaço e aparecem ao rolar ou apontar para elas. Não tem efeito onde o navegador já as oculta.",
     "preferences_save_failed": "Não foi possível salvar as suas preferências. Tente novamente.",
     "close": "Fechar",
     "got_it": "Entendido",

@@ -8,6 +8,8 @@
     "preferences_preferred_player_colors": "希望するプレイヤーカラー",
     "preferences_bg_stats": "BG Statsにプレイを記録",
     "preferences_bg_stats_help": "終了したオンラインゲームに、ゲーム・プレイヤー・スコア・勝者をBG Statsアプリへ取り込むためのリンクを表示します。取り込みは毎回、BG Stats側で確認してから行われます。",
+    "preferences_overlay_scrollbars": "スクロールするまでスクロールバーを隠す",
+    "preferences_overlay_scrollbars_help": "ページやゲーム内のスクロールバーが場所を取らなくなり、スクロールしたときやポインターを合わせたときに表示されます。ブラウザがすでにスクロールバーを隠している場合は変わりません。",
     "preferences_save_failed": "設定を保存できませんでした。もう一度お試しください。",
     "close": "閉じる",
     "got_it": "わかりました",

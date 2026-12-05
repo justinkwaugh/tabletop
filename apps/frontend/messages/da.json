@@ -8,6 +8,8 @@
     "preferences_preferred_player_colors": "Foretrukne spillerfarver",
     "preferences_bg_stats": "Registrer spil i BG Stats",
     "preferences_bg_stats_help": "Vis et link på dine afsluttede onlinespil, så du kan importere spillet, spillerne, pointene og vinderne i appen BG Stats. Du bekræfter hver import i BG Stats.",
+    "preferences_overlay_scrollbars": "Skjul rullebjælker, indtil du ruller",
+    "preferences_overlay_scrollbars_help": "Rullebjælker på sider og i spil fylder ingenting og vises, når du ruller eller peger på dem. Har ingen virkning, hvor din browser allerede skjuler dem.",
     "preferences_save_failed": "Dine indstillinger kunne ikke gemmes. Prøv igen.",
     "close": "Luk",
     "got_it": "Forstået",

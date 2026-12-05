@@ -8,6 +8,8 @@
     "preferences_preferred_player_colors": "Bevorzugte Spielerfarben",
     "preferences_bg_stats": "Partien in BG Stats eintragen",
     "preferences_bg_stats_help": "Zeigt bei deinen beendeten Online-Partien einen Link, über den du Spiel, Spieler, Punkte und Sieger in die App BG Stats importierst. Jeden Import bestätigst du in BG Stats.",
+    "preferences_overlay_scrollbars": "Scrollbalken ausblenden, bis du scrollst",
+    "preferences_overlay_scrollbars_help": "Scrollbalken auf Seiten und in Partien nehmen keinen Platz ein und erscheinen, wenn du scrollst oder auf sie zeigst. Wirkt nicht, wo dein Browser sie schon selbst ausblendet.",
     "preferences_save_failed": "Deine Einstellungen konnten nicht gespeichert werden. Bitte versuche es erneut.",
     "close": "Schließen",
     "got_it": "Verstanden",

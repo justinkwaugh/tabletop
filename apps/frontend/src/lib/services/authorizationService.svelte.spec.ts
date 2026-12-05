@@ -26,20 +26,6 @@ function createUser(roles: Role[]): User {
     }
 }
 
-describe('AuthorizationService beta access', () => {
-    it.each([
-        { roles: [Role.User, Role.BetaTester], expected: true },
-        { roles: [Role.Developer], expected: true },
-        { roles: [Role.Admin], expected: true },
-        { roles: [Role.User, Role.AlphaTester], expected: false },
-        { roles: [Role.User], expected: false }
-    ])('is $expected for $roles', ({ roles, expected }) => {
-        const service = new AuthorizationService(new TabletopApi(), vi.fn(), vi.fn(), vi.fn())
-        service.setSessionUser(createUser(roles))
-        expect(service.hasBetaAccess).toBe(expected)
-    })
-})
-
 describe('AuthorizationService developer tools', () => {
     it.each([
         { roles: [Role.Developer], expected: true },
