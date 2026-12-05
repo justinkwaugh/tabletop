@@ -33,11 +33,13 @@ export type Trade = { from: TileColor; to: TileColor; wasActive: boolean; active
 // laid over itself as it is; and the label in its band.
 export type CardPart = 'band' | 'island' | 'ring' | 'old-band' | 'old-island' | 'old-ring' | 'label'
 
-// A trade playing: its timeline, how long it lasts, and whose card it wipes from the left.
+// A trade playing: its timeline, how long it lasts, whose card it wipes from the left, and the
+// card parts it moves.
 interface RunningTrade {
     timeline: gsap.core.Timeline
     duration: number
     first: string
+    parts: Set<HTMLElement>
 }
 
 // Whether a state shows white's pass on the cards: from it until the game ends.
@@ -78,8 +80,7 @@ export class CardAnimator {
 
     // A state is published, silently or as the last step's: the cards show it as it is.
     private published() {
-        this.trade?.timeline.kill()
-        this.trade = undefined
+        this.endTrade()
         if (this.trading.size > 0) this.trading = new Map()
         this.settleLabels()
         this.reached = undefined
@@ -128,8 +129,7 @@ export class CardAnimator {
     }
 
     private async present(step: Step) {
-        this.trade?.timeline.kill()
-        this.trade = undefined
+        this.endTrade()
         this.trading = new Map()
         this.settleLabels()
         if (this.session.presentationAbandoned) return
@@ -144,6 +144,18 @@ export class CardAnimator {
             this.showPass(step, to.activePlayerIds, landingOf(action.type))
         }
         if (from.swapped !== to.swapped) await this.startTrade(step)
+    }
+
+    // Ends the trade playing, if any, and clears what it wrote on the cards it moved: stopped part
+    // way, by a switch of view or the next step, its water line would stay as faint as it was.
+    private endTrade() {
+        const trade = this.trade
+        if (trade === undefined) return
+        this.trade = undefined
+        trade.timeline.kill()
+        const parts = [...trade.parts]
+        gsap.killTweensOf(parts)
+        gsap.set(parts, { clearProps: 'opacity,clipPath' })
     }
 
     // Ends any labels fading in, the cards then showing the state as it is.
@@ -202,7 +214,8 @@ export class CardAnimator {
         const trade = {
             timeline: gsap.timeline(),
             duration: action === undefined ? QUICK : TRADE,
-            first: to.players[0]?.playerId ?? ''
+            first: to.players[0]?.playerId ?? '',
+            parts: new Set<HTMLElement>()
         }
         this.trade = trade
         animationContext.actionTimeline.add(trade.timeline, 0)
@@ -214,7 +227,7 @@ export class CardAnimator {
         }
         animationContext.afterAnimations(() => {
             if (this.trade !== trade) return
-            this.trade = undefined
+            this.endTrade()
             this.trading = new Map()
         })
     }
@@ -225,10 +238,11 @@ export class CardAnimator {
         playerId: string,
         part: CardPart,
         node: HTMLElement,
-        { timeline, duration, first }: RunningTrade
+        { timeline, duration, first, parts }: RunningTrade
     ) {
         const tween = motionOf(part, node, duration, playerId === first)
         if (tween === undefined) return
+        parts.add(node)
         timeline.add(tween, 0)
         tween.totalTime(Math.min(timeline.time(), duration), true)
     }

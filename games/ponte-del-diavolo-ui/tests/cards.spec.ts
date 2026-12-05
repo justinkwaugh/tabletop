@@ -161,3 +161,27 @@ test('the Players tab reopened mid-swap sweeps on across the new cards', async (
         expect(lines).toBeLessThan(1.1)
     }
 })
+
+// What the trade left written on the cards' bands, islands and water lines once it is over.
+function leftOnCards(page: Page) {
+    return page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('.tray .stack > *')]
+            .map((node) => node.style.opacity + node.style.clipPath)
+            .filter((written) => written !== '')
+    )
+}
+
+// A switch of view publishes the state as it is part way through a swap: the trade stops, and the
+// playing water line stands at full strength, not where the trade had left it.
+test('a switch of view mid-swap leaves the playing water line whole', async ({ page }) => {
+    await openScenario(page, 'Swap')
+    await page.evaluate(async () => {
+        const swap = window.ponteSession.swapColors()
+        await new Promise((resolve) => setTimeout(resolve, 200))
+        Reflect.get(window.ponteSession, 'presenter').publishNow('view-switch', () => {})
+        await swap
+    })
+    await settle(page)
+    expect(await leftOnCards(page)).toEqual([])
+    await expect(page.locator('.tray .playing')).toHaveCSS('opacity', '1')
+})
