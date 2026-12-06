@@ -1876,6 +1876,233 @@ test('the waiting box stacks on a phone, NOW on one line, with no sideways scrol
     await expect(you).toContainText('as it stands')
 })
 
+// A tablet held upright: the sidebar stays, so the action panel is about 400 px wide.
+const TABLET = { width: 768, height: 1024 }
+
+// How a box sits in the action panel: whether its columns stack, the columns that spill content
+// wider than they are and the parts that cut it off (a column narrower than its content), whether
+// the box stays inside the panel, and whether the page scrolls sideways. A name that ends in an
+// ellipsis is drawn so.
+function panelFit(box: Locator, columns: string) {
+    return box.evaluate((element, columns) => {
+        const parts = [...element.querySelectorAll(columns)]
+        const rects = parts.map((column) => column.getBoundingClientRect())
+        const area = element.closest('.action-area')?.getBoundingClientRect()
+        const frame = element.getBoundingClientRect()
+        return {
+            columns: rects.length,
+            stacked: rects.slice(1).every((rect, index) => rect.top >= rects[index].bottom - 1),
+            cramped: [...element.querySelectorAll('*')]
+                .filter((part) => {
+                    const style = getComputedStyle(part)
+                    return (
+                        part.scrollWidth > part.clientWidth + 1 &&
+                        (parts.includes(part) ||
+                            (style.overflowX !== 'visible' && style.textOverflow !== 'ellipsis'))
+                    )
+                })
+                .map(
+                    (part) =>
+                        `${part.className.toString().split(' ')[0]} “${part.textContent?.trim()}” ${part.scrollWidth} > ${part.clientWidth}`
+                ),
+            inside:
+                area !== undefined &&
+                frame.left >= area.left - 0.5 &&
+                frame.right <= area.right + 0.5,
+            page: document.documentElement.scrollWidth <= window.innerWidth
+        }
+    }, columns)
+}
+
+// Lays the page out at a width and checks the box there: stacked or side by side as expected,
+// nothing narrower than its content, inside its panel, and no sideways scroll. A phone opens on
+// the game column, as the table's sideways pages do when they mount.
+async function expectFit(
+    page: Page,
+    box: Locator,
+    columns: string,
+    size: { width: number; height: number },
+    stacked: boolean
+) {
+    await page.setViewportSize(size)
+    if (size.width < 640) {
+        await page
+            .locator('.game-column')
+            .evaluate((column) => column.scrollIntoView({ inline: 'end', block: 'start' }))
+    }
+    await expect
+        .poll(async () => {
+            const { columns: count, ...fit } = await panelFit(box, columns)
+            expect(count).toBeGreaterThan(1)
+            return fit
+        })
+        .toEqual({ stacked, cramped: [], inside: true, page: true })
+}
+
+// The confirm is whole on screen, clipped by nothing it sits in, and takes a press there.
+async function expectPressable(confirm: Locator) {
+    await confirm.scrollIntoViewIfNeeded()
+    await expect(confirm).toBeInViewport({ ratio: 1 })
+    const clippedBy = await confirm.evaluate((button) => {
+        const rect = button.getBoundingClientRect()
+        const clips: string[] = []
+        for (let parent = button.parentElement; parent; parent = parent.parentElement) {
+            const style = getComputedStyle(parent)
+            if (style.overflowX === 'visible' && style.overflowY === 'visible') continue
+            const clip = parent.getBoundingClientRect()
+            if (
+                rect.left < clip.left - 0.5 ||
+                rect.right > clip.right + 0.5 ||
+                rect.top < clip.top - 0.5 ||
+                rect.bottom > clip.bottom + 0.5
+            ) {
+                clips.push(parent.className.toString())
+            }
+        }
+        return clips
+    })
+    expect(clippedBy).toEqual([])
+    await confirm.click({ trial: true })
+}
+
+function stickiness(control: Locator) {
+    return control.evaluate(
+        (element) => getComputedStyle(element.parentElement ?? element).position
+    )
+}
+
+function activeSeat(page: Page) {
+    return page.evaluate(() => window.lwSession.gameState.activePlayerIds[0])
+}
+
+test.describe('the boxes stack by the action panel’s width, so a tablet sees each whole', () => {
+    test('Development stacks at 768 with its confirm whole and pressable, side by side at 1280, stacked at 390', async ({
+        page
+    }) => {
+        await createGame(page)
+        const box = page.getByRole('region', { name: 'Development' })
+        await box.getByRole('button', { name: /^Develop Fast I for/ }).click()
+        const confirm = box.getByRole('button', { name: DEVELOP_CONFIRM })
+        await expectFit(page, box, '.body > *', { width: 1280, height: 900 }, false)
+        await expectFit(page, box, '.body > *', { width: 390, height: 844 }, true)
+        await expectFit(page, box, '.body > *', TABLET, true)
+        expect(await stickiness(confirm.locator('xpath=..'))).toBe('sticky')
+        const nothing = await box.getByRole('button', { name: 'Develop nothing' }).boundingBox()
+        expect(nothing?.y ?? 0).toBeGreaterThan((await confirm.boundingBox())?.y ?? 0)
+        await expectPressable(confirm)
+        const seat = await activeSeat(page)
+        await confirm.click()
+        await settle(page)
+        expect(await activeSeat(page)).not.toBe(seat)
+    })
+
+    test('Production Capacity stacks at 768, its Invoice and Done buying whole, and the press finishes buying; side by side at 1280, stacked at 390', async ({
+        page
+    }) => {
+        await createGame(page)
+        await page.getByRole('button', { name: /^Develop Fast I for/ }).click()
+        await page.getByRole('button', { name: DEVELOP_CONFIRM }).click()
+        await settle(page)
+        while ((await machineState(page)) === 'Developing') {
+            await page.getByRole('button', { name: 'Develop nothing' }).click()
+            await settle(page)
+        }
+        const box = page.getByRole('region', { name: 'Production Capacity' })
+        await box.getByRole('button', { name: 'Buy 1 Passenger I · $2' }).click()
+        await box.getByRole('button', { name: 'Upgrade 1 Passenger I to Fast I · $2' }).click()
+        const confirm = box.getByRole('button', { name: 'Done buying · $4' })
+        await expectFit(page, box, '.columns > .column', { width: 1280, height: 900 }, false)
+        await expectFit(page, box, '.columns > .column', { width: 390, height: 844 }, true)
+        await expectFit(page, box, '.columns > .column', TABLET, true)
+        expect(await stickiness(confirm)).toBe('sticky')
+        await expect(box.getByRole('group', { name: 'Invoice' }).getByRole('listitem')).toHaveText([
+            /^1 ×\s*Buy Passenger\sI\s*\$2$/,
+            /^1 ×\s*Upgrade Passenger\sI → Fast\sI\s*\$2$/
+        ])
+        await expectPressable(confirm)
+        const seat = await activeSeat(page)
+        await confirm.click()
+        await settle(page)
+        expect(await activeSeat(page)).not.toBe(seat)
+    })
+
+    test('under Buy and Ship the first sale stacks at 768 with Sell whole and pressable, side by side at 1280, stacked at 390', async ({
+        page
+    }) => {
+        await createGame(page, ['Buy and Ship'])
+        while ((await machineState(page)) === 'Developing') {
+            await page.getByRole('button', { name: 'Develop nothing' }).click()
+            await settle(page)
+        }
+        const capacity = page.getByRole('region', { name: 'Production Capacity' })
+        await capacity.getByRole('button', { name: 'Buy 1 Passenger I · $2' }).click()
+        await capacity.getByRole('button', { name: 'Done, on to selling · $2' }).click()
+        const { box } = stage(page)
+        const confirm = box.getByRole('button', { name: /^Sell · / })
+        await expect(confirm).toBeVisible()
+        await expectFit(page, box, '.columns > .column', { width: 1280, height: 900 }, false)
+        await expectFit(page, box, '.columns > .column', { width: 390, height: 844 }, true)
+        await expectFit(page, box, '.columns > .column', TABLET, true)
+        expect(await stickiness(confirm)).toBe('sticky')
+        await expectPressable(confirm)
+        const seat = await activeSeat(page)
+        await confirm.click()
+        await settle(page)
+        expect(await activeSeat(page)).not.toBe(seat)
+    })
+
+    test('a selling turn stacks at 768 with Sell whole and pressable, side by side at 1280, stacked at 390', async ({
+        page
+    }) => {
+        await startSelling(page)
+        const { box } = stage(page)
+        const confirm = box.getByRole('button', { name: /^Sell · / })
+        await expectFit(page, box, '.columns > .column', { width: 1280, height: 900 }, false)
+        await expectFit(page, box, '.columns > .column', { width: 390, height: 844 }, true)
+        await expectFit(page, box, '.columns > .column', TABLET, true)
+        expect(await stickiness(confirm)).toBe('sticky')
+        await expectPressable(confirm)
+        const seat = await activeSeat(page)
+        await confirm.click()
+        await settle(page)
+        expect(await activeSeat(page)).not.toBe(seat)
+    })
+
+    test('the round-end summary stacks at 768 with no foot lines and its button whole and pressable, side by side at 1280, stacked at 390', async ({
+        page
+    }) => {
+        await createGame(page)
+        await playRound(page)
+        const summary = summaryOf(page, 1)
+        const button = summary.getByRole('button', { name: 'On to round 2' })
+        await expectFit(page, summary, '.panels > .panel', { width: 1280, height: 900 }, false)
+        await expect(summary.getByText('To the Bank')).toBeVisible()
+        await expectFit(page, summary, '.panels > .panel', { width: 390, height: 844 }, true)
+        await expectFit(page, summary, '.panels > .panel', TABLET, true)
+        await expect(summary.getByText('To the Bank')).toBeHidden()
+        await expect(summary.getByText(/^was /)).toBeHidden()
+        expect(await stickiness(button)).toBe('sticky')
+        await expectPressable(button)
+        await button.click()
+        await expect(summary).toBeHidden()
+    })
+
+    test('the waiting box stacks at 768, side by side at 1280, stacked at 390', async ({
+        page
+    }) => {
+        await createGame(page)
+        await setSeats(page, ['Rhys', 'Tovah', 'Ann', ''], { Rhys: 12, Tovah: 1, Ann: 9, '': 12 })
+        await page.getByRole('button', { name: /^Develop Fast I for/ }).click()
+        await page.getByRole('button', { name: DEVELOP_CONFIRM }).click()
+        await settle(page)
+        await viewAsWaitingSeat(page)
+        const { box } = waitingBox(page)
+        await expectFit(page, box, '.columns > .column', { width: 1280, height: 900 }, false)
+        await expectFit(page, box, '.columns > .column', { width: 390, height: 844 }, true)
+        await expectFit(page, box, '.columns > .column', TABLET, true)
+    })
+})
+
 function undoReason(page: Page) {
     return page.locator('.undo .why')
 }
@@ -2252,6 +2479,18 @@ test.describe('the game end, the near miss and the player cards', () => {
             .evaluateAll((panels) => panels.map((panel) => panel.getBoundingClientRect().top))
         expect(tops).toEqual([...tops].sort((a, b) => a - b))
         expect(new Set(tops).size).toBe(3)
+        await expect(box.getByRole('img', { name: /^Cash after taxes/ })).toBeVisible()
+    })
+
+    test('the game-over box stacks at 768 like a phone, side by side at 1280, stacked at 390', async ({
+        page
+    }) => {
+        await createGame(page)
+        await endInRoundTwo(page, [289, 352, 277, 295, 120])
+        const box = gameOverBox(page)
+        await expectFit(page, box, '.panels > .panel', { width: 1280, height: 900 }, false)
+        await expectFit(page, box, '.panels > .panel', { width: 390, height: 844 }, true)
+        await expectFit(page, box, '.panels > .panel', TABLET, true)
         await expect(box.getByRole('img', { name: /^Cash after taxes/ })).toBeVisible()
     })
 

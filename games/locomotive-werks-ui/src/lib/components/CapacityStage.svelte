@@ -464,9 +464,10 @@
         outline-offset: 2px;
     }
 
-    /* Phones: BUY (two across), UPGRADE (full width), then the Invoice with Total and Balance on
-       one line and its confirm kept in view, and the checkbox row last. */
-    @media (max-width: 639px) {
+    /* A narrow panel (phones and tablets): BUY (two across), UPGRADE (full width), then the
+       Invoice with Total and Balance on one line and its confirm kept in view, and the checkbox
+       row last. */
+    @container lw-action (width < 56rem) {
         .capacity-stage {
             height: auto;
             overflow: visible;

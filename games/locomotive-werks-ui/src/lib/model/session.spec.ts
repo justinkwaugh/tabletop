@@ -646,6 +646,51 @@ describe('the round-end summary', () => {
         expect(again.session.werksOrder).toEqual(['rhys', 'dana', 'ann', 'tovah'])
     })
 
+    it('keeps the live game’s summary when the viewer presses past it in an exploration, and the live press still hides it', async () => {
+        const stored = fakeStorage()
+        const { session } = await openSession(endRoundOne())
+        const liveId = session.game.id
+
+        await session.startExploring()
+        flushSync()
+        await session.waitForVisibleTransitionSettled()
+        expect(session.isExploring).toBe(true)
+        expect(session.busy).toBe(false)
+        expect(session.game.id).not.toBe(liveId)
+        expect(session.roundEnd?.round).toBe(1)
+        await session.acknowledgeRoundEnd()
+        expect(session.roundEnd).toBeUndefined()
+
+        session.explorations.endExploring()
+        flushSync()
+        await session.waitForVisibleTransitionSettled()
+        expect(session.isExploring).toBe(false)
+        expect(session.game.id).toBe(liveId)
+        expect(session.roundEnd?.round).toBe(1)
+        expect(Object.keys(stored)).not.toContain(`locomotive-werks:${liveId}:rhys:roundEndSeen`)
+
+        await session.acknowledgeRoundEnd()
+        expect(session.roundEnd).toBeUndefined()
+        expect(stored[`locomotive-werks:${liveId}:rhys:roundEndSeen`]).toBe('1')
+    })
+
+    it('carries the live press into an exploration started after it, writing nothing for the exploration', async () => {
+        const stored = fakeStorage()
+        const { session } = await openSession(endRoundOne())
+        const liveId = session.game.id
+        await session.acknowledgeRoundEnd()
+        expect(session.roundEnd).toBeUndefined()
+
+        await session.startExploring()
+        flushSync()
+        await session.waitForVisibleTransitionSettled()
+        expect(session.isExploring).toBe(true)
+        expect(session.game.id).not.toBe(liveId)
+        expect(session.roundEnd).toBeUndefined()
+        expect(session.myLiveTurn).toBe(true)
+        expect(Object.keys(stored)).toEqual([`locomotive-werks:${liveId}:rhys:roundEndSeen`])
+    })
+
     it('comes back on reopening when the viewer never pressed on, whatever else storage holds', async () => {
         fakeStorage({ 'locomotive-werks:lw-session:rhys:roundEndSeen': 'not a round' })
         const { session } = await openSession(endRoundOne())

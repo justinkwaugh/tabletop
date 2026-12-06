@@ -663,9 +663,9 @@
         font-style: italic;
     }
 
-    /* Phones: the columns stack, SELL, HOLD, then the Bill of Sale with its confirm kept in
-       view, and the checkbox row last. */
-    @media (max-width: 639px) {
+    /* A narrow panel (phones and tablets): the columns stack, SELL, HOLD, then the Bill of Sale
+       with its confirm kept in view, and the checkbox row last. */
+    @container lw-action (width < 56rem) {
         .sell-stage {
             height: auto;
             overflow: visible;

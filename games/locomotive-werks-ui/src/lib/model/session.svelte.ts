@@ -49,7 +49,7 @@ import { KindPalette } from '$lib/utils/locomotives.js'
 import { phaseOrder, sellingOrder, type OrderEntry } from '$lib/utils/sellingOrder.js'
 import { lastMoveUndo, type UndoBlock } from '$lib/utils/undoBlock.js'
 import { waitingTurn, type WaitingTurn } from '$lib/utils/waiting.js'
-import { loadRoundEndSeen, saveRoundEndSeen } from './roundEndSeen.js'
+import { loadRoundEndSeen, roundEndSeenKey, saveRoundEndSeen } from './roundEndSeen.js'
 
 // What the end of a round did, read from its Taxes and Market Demands records.
 export type RoundEnd = {
@@ -222,16 +222,27 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
         }
     })
 
-    // The last round each seat pressed past, kept in this browser. Storage is read once and
-    // mirrored here, since a storage write is not reactive.
-    private seenRounds: Record<string, number | undefined> = $state(
-        Object.fromEntries(
-            this.game.players.map((player) => [
-                player.id,
-                loadRoundEndSeen(this.game.id, player.id)
-            ])
+    // The last round each seat pressed past in this session, under the storage key of its game
+    // and seat: an exploration is a game of its own, so a press there leaves the live game's
+    // summary alone. A storage write is not reactive, so presses are mirrored here.
+    private seenRounds: Record<string, number> = $state({})
+
+    // A seat's last press in one game: this session's own, else what storage kept from before.
+    private pressedRound(gameId: string, playerId: string): number | undefined {
+        const key = roundEndSeenKey(gameId, playerId)
+        return key in this.seenRounds ? this.seenRounds[key] : loadRoundEndSeen(gameId, playerId)
+    }
+
+    // A seat's last press in the game on show. An exploration with no press of its own starts
+    // from the game it was opened from, so a press made there before exploring carries over.
+    private seenRound(playerId: string): number {
+        const parentId = this.isExploring ? this.game.parentId : undefined
+        return (
+            this.pressedRound(this.game.id, playerId) ??
+            (parentId === undefined ? undefined : this.pressedRound(parentId, playerId)) ??
+            0
         )
-    )
+    }
 
     // The summary shows a seat in the live game until it presses on. The game does not wait for
     // it; spectators and History View have no controls for it to stand in front of.
@@ -241,7 +252,7 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
         if (!end || !playerId || this.isViewingHistory || this.gameState.result) {
             return undefined
         }
-        return (this.seenRounds[playerId] ?? 0) >= end.round ? undefined : end
+        return this.seenRound(playerId) >= end.round ? undefined : end
     })
 
     // The end of the game, once the state on show is over: the last round's taxes, the final
@@ -293,7 +304,10 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
             return
         }
         const from = this.werksOrder
-        this.seenRounds = { ...this.seenRounds, [playerId]: end.round }
+        this.seenRounds = {
+            ...this.seenRounds,
+            [roundEndSeenKey(this.game.id, playerId)]: end.round
+        }
         saveRoundEndSeen(this.game.id, playerId, end.round)
         await tick()
         const move = { from, to: this.werksOrder }

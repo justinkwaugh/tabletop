@@ -382,8 +382,9 @@
         font-style: italic;
     }
 
-    /* Phones: the columns stack, NOW on one line beside its heading. */
-    @media (max-width: 639px) {
+    /* A narrow panel (phones and tablets): the columns stack, NOW on one line beside its
+       heading. */
+    @container lw-action (width < 56rem) {
         .waiting-box {
             height: auto;
         }

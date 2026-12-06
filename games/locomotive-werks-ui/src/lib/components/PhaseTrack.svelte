@@ -71,7 +71,7 @@
         white-space: nowrap;
     }
 
-    @media (max-width: 639px) {
+    @container lw-action (width < 56rem) {
         .round,
         li {
             padding: 0 6px;

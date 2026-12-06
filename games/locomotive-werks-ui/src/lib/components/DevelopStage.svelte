@@ -305,9 +305,10 @@
         color: #5f7180;
     }
 
-    /* Phones: the lines full width, then the no-undo line when the choice rolls, then the two
-       buttons stacked full width, 44 px or taller, the pair kept in view. */
-    @media (max-width: 639px) {
+    /* A narrow panel (phones and tablets): the lines full width, then the no-undo line when the
+       choice rolls, then the two buttons stacked full width, 44 px or taller, the pair kept in
+       view. */
+    @container lw-action (width < 56rem) {
         .body {
             display: flex;
             flex-direction: column;

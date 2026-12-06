@@ -39,7 +39,7 @@
         letter-spacing: 0.01em;
     }
 
-    @media (max-width: 639px) {
+    @container lw-action (width < 56rem) {
         .band {
             min-height: 40px;
             padding: 8px 10px;

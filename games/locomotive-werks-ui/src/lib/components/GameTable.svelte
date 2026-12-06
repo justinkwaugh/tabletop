@@ -113,7 +113,11 @@
 </div>
 
 <style>
+    /* The boxes in the action panel lay out by its width, not the window's: below 56rem (a phone,
+       or a tablet beside the sidebar) they stack their columns, where the widest box's columns
+       no longer fit as drawn. */
     .action-area {
+        container: lw-action / inline-size;
         margin: 0 8px;
         border: 2px solid #232d36;
         border-radius: 12px;
