@@ -26,6 +26,7 @@ import {
     MachineState,
     NoSaleReason,
     PhaseName,
+    isPayTaxes,
     type HydratedLwGameState,
     type LwGameState
 } from '@tabletop/locomotive-werks'
@@ -904,5 +905,121 @@ describe('UNDO', () => {
         expect(session.isMyTurn).toBe(false)
         expect(session.myPlayerId).not.toBe(table.state.activePlayerIds[0])
         expect(session.undoButton).toBeUndefined()
+    })
+})
+
+describe('the game-over summary', () => {
+    type Seat = (typeof SEATS)[number]
+
+    function setCash(table: Table, cash: Record<Seat, number>): Table {
+        return edit(table, (state) => {
+            for (const name of SEATS) state.getPlayerState(name.toLowerCase()).cash = cash[name]
+        })
+    }
+
+    // Plays the round on show to its end, every seat passing, so cash moves only by taxes.
+    function playRound(table: Table): Table {
+        const round = LwRuntime.hydrator.hydrateState(table.state).round()
+        while (
+            !table.state.result &&
+            LwRuntime.hydrator.hydrateState(table.state).round() === round
+        ) {
+            table = act(
+                table,
+                table.state.machineState === MachineState.Developing
+                    ? { type: ActionType.PassDevelopment }
+                    : table.state.machineState === MachineState.ExpandingCapacity
+                      ? { type: ActionType.ExpandCapacity, purchases: [] }
+                      : { type: ActionType.Ship, locomotiveIds: [] }
+            )
+        }
+        return table
+    }
+
+    // Round 1 from $40, $50, $60 and $70, then round 2 from the given cash.
+    function endInRoundTwo(last: Record<Seat, number>): Table {
+        const first = playRound(
+            setCash(startTable({}, ['Dana', 'Rhys', 'Tovah', 'Ann']), {
+                Dana: 40,
+                Rhys: 50,
+                Ann: 60,
+                Tovah: 70
+            })
+        )
+        return playRound(setCash(first, last))
+    }
+
+    const TOVAH_WINS = { Dana: 289, Rhys: 277, Tovah: 352, Ann: 295 }
+
+    it('reads the final taxes, the standings and each player’s cash after taxes, round by round', async () => {
+        const { session } = await openSession(endInRoundTwo(TOVAH_WINS))
+        const over = session.gameOver
+        expect(session.gameState.result).toBeDefined()
+        expect(session.roundEnd).toBeUndefined()
+        expect(over?.round).toBe(2)
+        expect(over?.taxes.lines.map((line) => [line.playerId, line.cash, line.after])).toEqual([
+            ['dana', 289, 261],
+            ['rhys', 277, 250],
+            ['ann', 295, 266],
+            ['tovah', 352, 317]
+        ])
+        expect(over?.standings.map((place) => [place.playerId, place.place, place.winner])).toEqual(
+            [
+                ['tovah', 1, true],
+                ['ann', 2, false],
+                ['dana', 3, false],
+                ['rhys', 4, false]
+            ]
+        )
+        expect(over?.cashByRound).toEqual([
+            { playerId: 'tovah', cash: [63, 317] },
+            { playerId: 'ann', cash: [54, 266] },
+            { playerId: 'dana', cash: [36, 261] },
+            { playerId: 'rhys', cash: [45, 250] }
+        ])
+    })
+
+    it('ends every line of cash by round on the player’s final cash after taxes', async () => {
+        const { session } = await openSession(endInRoundTwo(TOVAH_WINS))
+        const lines = session.gameOver?.cashByRound ?? []
+        expect(lines).toHaveLength(4)
+        for (const line of lines) {
+            expect(line.cash).toHaveLength(2)
+            expect(line.cash.at(-1)).toBe(session.gameState.getPlayerState(line.playerId).cash)
+        }
+    })
+
+    it('marks both tied winners, sharing first place', async () => {
+        const { session } = await openSession(
+            endInRoundTwo({ Dana: 53, Rhys: 359, Tovah: 231, Ann: 360 })
+        )
+        expect(
+            session.gameOver?.standings.map((place) => [place.playerId, place.place, place.winner])
+        ).toEqual([
+            ['rhys', 1, true],
+            ['ann', 1, true],
+            ['tovah', 3, false],
+            ['dana', 4, false]
+        ])
+    })
+
+    it('draws no chart when a round’s taxes cannot be read, and still sums up the end', async () => {
+        const table = endInRoundTwo(TOVAH_WINS)
+        const firstTaxes = table.actions.findIndex((action) => isPayTaxes(action))
+        const actions = table.actions.map((action, index) =>
+            index === firstTaxes && isPayTaxes(action) ? { ...action, metadata: undefined } : action
+        )
+        const { session } = await openSession({ ...table, actions })
+        expect(session.gameOver?.cashByRound).toBeUndefined()
+        expect(session.gameOver?.standings[0]?.playerId).toBe('tovah')
+        expect(session.gameOver?.taxes.toBank).toBe(28 + 27 + 35 + 29)
+    })
+
+    it('shows nothing while the game goes on', async () => {
+        const { session } = await openSession(
+            endInRoundTwo({ Dana: 308, Rhys: 12, Tovah: 12, Ann: 12 })
+        )
+        expect(session.gameState.result).toBeUndefined()
+        expect(session.gameOver).toBeUndefined()
     })
 })

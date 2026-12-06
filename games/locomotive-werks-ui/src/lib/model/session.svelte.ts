@@ -12,6 +12,7 @@ import {
     MachineState,
     PassDevelopment,
     Ship,
+    finalStandings,
     isAdjustMarket,
     isNewer,
     isPayTaxes,
@@ -24,8 +25,10 @@ import {
     type LwProjectedState,
     type MarketStep,
     type NoSale,
+    type PayTaxesMetadata,
     type Plant,
     type Shipment,
+    type Standing,
     type TaxSummary
 } from '@tabletop/locomotive-werks'
 import { tick } from 'svelte'
@@ -58,6 +61,48 @@ export type RoundEnd = {
     round: number
     taxes: TaxSummary
     market: MarketStep[]
+}
+
+// A player's cash after taxes, round 1 to the last.
+export type CashLine = { playerId: string; cash: number[] }
+
+// How the game ended, read from its last Taxes record and the final standings, with each player's
+// cash round by round when the game's Taxes records can tell it.
+export type GameOver = {
+    round: number
+    taxes: TaxSummary
+    standings: Standing[]
+    cashByRound: CashLine[] | undefined
+}
+
+// Each player's cash after taxes, round by round, in the standings' order, read from the game's
+// Taxes records: one a round, the last leaving everyone on their final cash. Undefined when the
+// records cannot tell it (a round's record unread, or a player missing from one), so that no line
+// is drawn from a guess.
+function cashByRound(
+    records: (PayTaxesMetadata | undefined)[],
+    standings: Standing[],
+    rounds: number
+): CashLine[] | undefined {
+    if (records.length !== rounds) {
+        return undefined
+    }
+    const lines: CashLine[] = []
+    for (const standing of standings) {
+        const cash: number[] = []
+        for (const record of records) {
+            const payment = record?.payments.find((paid) => paid.playerId === standing.playerId)
+            if (!payment) {
+                return undefined
+            }
+            cash.push(payment.cash)
+        }
+        if (cash.at(-1) !== standing.cash) {
+            return undefined
+        }
+        lines.push({ playerId: standing.playerId, cash })
+    }
+    return lines
 }
 
 // The werks columns' Player Order before and after the viewer pressed past a round's end.
@@ -199,6 +244,30 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
             return undefined
         }
         return (this.seenRounds[playerId] ?? 0) >= end.round ? undefined : end
+    })
+
+    // The end of the game, once the state on show is over: the last round's taxes, the final
+    // standings and, when the records tell it, each player's cash by round. The game ends only
+    // after taxes, so the last Taxes record of the actions that led to it says the game is over.
+    gameOver: GameOver | undefined = $derived.by(() => {
+        const state = this.gameState
+        if (!state.result) {
+            return undefined
+        }
+        const records = this.actions
+            .filter((action) => isPayTaxes(action))
+            .map((action) => action.metadata)
+        const last = records.at(-1)
+        if (!last?.gameOver) {
+            return undefined
+        }
+        const standings = finalStandings(state)
+        return {
+            round: state.round(),
+            taxes: taxSummary(last),
+            standings,
+            cashByRound: cashByRound(records, standings, state.round())
+        }
     })
 
     // The Player Order the werks columns and the sidebar cards follow: the state on show's, except

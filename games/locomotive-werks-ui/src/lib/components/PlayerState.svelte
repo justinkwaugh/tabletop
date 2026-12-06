@@ -5,9 +5,10 @@
     import { kindColor, kindOf, locomotiveName } from '$lib/utils/locomotives.js'
     import KindShape from './KindShape.svelte'
 
-    // Each panel is the seat's Player Order card on banknote paper: the engineer's cash, and a bar
-    // in each of their locomotives' colours with its generation, its units and any sold this
-    // phase. The panels run in Player Order, so the card needs no order numeral.
+    // Each panel is the seat's Player Order card on banknote paper: the engineer's cash, and a line
+    // per werk with its generation on a small square in the locomotive's colour, as on the board,
+    // its units and any sold this phase, then the tax at this cash at the foot. The panels run in
+    // Player Order, so the card needs no order numeral.
     let { playerState }: { playerState: HydratedLwPlayerState } = $props()
 
     const gameSession = getGameSession()
@@ -56,7 +57,7 @@
         class="footer"
         title="Taxes take {TAX_RATE_PERCENT}% of cash, rounded down, after Production"
     >
-        Tax at this cash <strong>${tax}</strong>
+        Tax Liability <strong>${tax}</strong>
     </div>
 </div>
 
@@ -115,19 +116,25 @@
     .werk {
         display: flex;
         align-items: center;
-        gap: 14px;
-        min-height: 34px;
-        border-radius: 4px;
-        background: var(--kind);
-        padding: 0 10px;
+        gap: 12px;
+        min-height: 30px;
+        padding: 0 2px;
         color: #16140f;
-        box-shadow: 0 1px 2px rgba(16, 28, 40, 0.35);
     }
 
+    /* The generation on a square in the locomotive's colour, like the board's numeral block. */
     .generation {
-        min-width: 22px;
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 4px;
+        background: var(--kind);
+        box-shadow: 0 1px 2px rgba(16, 28, 40, 0.35);
         font-family: 'LW Abril', Georgia, serif;
-        font-size: 28px;
+        font-size: 23px;
         line-height: 1;
     }
 
@@ -137,7 +144,7 @@
         align-items: baseline;
         gap: 4px;
         font-family: 'LW Baskerville', Georgia, serif;
-        font-size: 21px;
+        font-size: 19px;
         font-weight: 700;
         line-height: 1;
     }
@@ -177,8 +184,9 @@
     }
 
     .footer {
-        padding: 0 10px 5px;
+        padding: 0 10px 4px;
         font-size: 10.5px;
         color: #46596b;
+        text-align: right;
     }
 </style>

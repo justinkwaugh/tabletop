@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { LwGameSession } from '../src/lib/model/session.svelte.js'
+import { kindColor } from '../src/lib/utils/locomotives.js'
 
 declare global {
     interface Window {
@@ -14,6 +15,12 @@ const DEVELOP_CONFIRM = /^Develop .+ · \$\d+$/
 // The capacity confirm: "Done buying · $n" or "Buy nothing", and under Buy and Ship "Done, on to
 // selling · $n" or "Nothing to buy, on to selling".
 const FINISH_BUYING = /^(Done|Buy nothing|Nothing to buy)/
+
+// A #rrggbb colour as the browser computes it.
+function rgb(hex: string): string {
+    const [red, green, blue] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
+    return `rgb(${red}, ${green}, ${blue})`
+}
 
 const pageErrors = new WeakMap<Page, string[]>()
 
@@ -928,7 +935,7 @@ test('the colour-blind setting adds a shape to each kind', async ({ page }) => {
     await expect(shapes).toHaveCount(0)
     await page.getByRole('checkbox', { name: 'Colour-blind colours and shapes' }).check()
     await expect(shapes).toHaveCount(2)
-    await expect(page.getByText('Tax at this cash').first()).toBeVisible()
+    await expect(page.getByText(/^Tax Liability \$\d+$/).first()).toBeVisible()
 })
 
 test('takes no press while a turn saves, and the confirm reads Saving… without moving', async ({
@@ -1847,4 +1854,332 @@ test('UNDO greys with · others played for a seat whose move another seat has pl
     await expect(undo).toBeDisabled()
     await expect(undoReason(page)).toHaveText('· others played')
     expect(await underlined(undo)).toBe('none')
+})
+
+test.describe('the game end, the near miss and the player cards', () => {
+    // Sets each seat's cash, in seat order, through the harness.
+    async function setCash(page: Page, cash: number[]) {
+        await page.evaluate(async (cash) => {
+            const session = window.lwSession
+            const state = session.gameState.dehydrate()
+            state.players.forEach((player, index) => (player.cash = cash[index] ?? player.cash))
+            await session.setGameState(state)
+        }, cash)
+        await settle(page)
+    }
+
+    // The seats in seat order, as setCash counts them.
+    function seats(page: Page) {
+        return page.evaluate(() =>
+            window.lwSession.gameState.players.map((player) => player.playerId)
+        )
+    }
+
+    // Plays the round on show with every seat developing nothing, buying nothing and holding every
+    // sale, so cash moves only by taxes. Stops at the round's end or the game's.
+    async function passRound(page: Page) {
+        const start = await round(page)
+        for (let step = 0; step < 40; step++) {
+            const done = await page.evaluate(
+                (start) =>
+                    !!window.lwSession.gameState.result ||
+                    window.lwSession.gameState.roundManager.series.length !== start,
+                start
+            )
+            if (done) return
+            // In hotseat each seat sees the last round's summary once.
+            const onward = page.getByRole('button', { name: /^On to round \d+$/ })
+            if (await onward.isVisible()) await onward.click()
+            switch (await machineState(page)) {
+                case 'Developing':
+                    await page.getByRole('button', { name: 'Develop nothing' }).click()
+                    break
+                case 'ExpandingCapacity':
+                    await page.getByRole('button', { name: FINISH_BUYING }).click()
+                    break
+                case 'Shipping': {
+                    const sales = page.getByRole('button', { name: /^Hold back / })
+                    while ((await sales.count()) > 0) await sales.first().click()
+                    await page.getByRole('button', { name: /^Hold everything/ }).click()
+                    break
+                }
+            }
+            await settle(page)
+        }
+        throw new Error('The round did not end')
+    }
+
+    // Round 1 from $40 to $70, then round 2 from the given cash, which ends the game.
+    async function endInRoundTwo(page: Page, last: number[]) {
+        await setCash(page, [40, 50, 60, 70, 45])
+        await passRound(page)
+        await page.getByRole('button', { name: 'On to round 2' }).click()
+        await setCash(page, last)
+        await passRound(page)
+        expect(await page.evaluate(() => !!window.lwSession.gameState.result)).toBe(true)
+    }
+
+    function gameOverBox(page: Page) {
+        return page.getByRole('region', { name: /^Game over · Round \d+\s·\s/ })
+    }
+
+    function names(page: Page) {
+        return page.evaluate(() =>
+            Object.fromEntries(
+                window.lwSession.game.players.map((player) => [player.id, player.name])
+            )
+        )
+    }
+
+    test('the game-over box shows the final taxes, the standings with the winner tagged, and no button', async ({
+        page
+    }) => {
+        await createGame(page)
+        await endInRoundTwo(page, [289, 352, 277, 295, 120])
+        const over = await page.evaluate(() => window.lwSession.gameOver)
+        const [, winner] = await seats(page)
+        const name = await names(page)
+        expect(over?.round).toBe(2)
+        expect(over?.standings[0]).toMatchObject({ playerId: winner, cash: 317, winner: true })
+        const box = gameOverBox(page)
+        await expect(box).toBeVisible()
+        await expect(page.getByText('GAME OVER', { exact: true })).toBeVisible()
+        // The band names the winner, by name even to the winner viewing it.
+        await viewAsWaitingSeat(page)
+        expect(await page.evaluate(() => window.lwSession.myPlayerId)).toBe(winner)
+        await expect(box.getByRole('heading', { level: 2 })).toHaveText(
+            `Game over · Round 2 · winner: ${name[winner ?? '']}`
+        )
+        await expect(box.getByRole('button')).toHaveCount(0)
+
+        // Taxes is the phase on show and Market Demands is struck through; no next round is
+        // seated, so the strip has no "first".
+        await expect(box.locator('li[aria-current="step"]')).toHaveText(['Taxes'])
+        await expect(box.getByRole('list', { name: 'Sequence of play' }).locator('s')).toHaveText(
+            'Market Demands'
+        )
+        await expect(box.getByRole('list', { name: 'Player Order' })).not.toContainText('first')
+
+        const taxes = box.getByRole('group', { name: 'Taxes' })
+        const lines = over?.taxes.lines ?? []
+        expect(lines.length).toBeGreaterThan(2)
+        await expect(taxes.getByRole('listitem')).toHaveCount(lines.length)
+        for (const [index, line] of lines.entries()) {
+            const row = taxes.getByRole('listitem').nth(index)
+            await expect(row).toContainText(name[line.playerId] ?? '-')
+            if (line.playerId === winner) {
+                await expect(row).toContainText('$352 → $317 · $300+')
+            } else {
+                await expect(row).not.toContainText('→')
+            }
+        }
+
+        const standings = box.getByRole('group', { name: 'Final Standings' })
+        await expect(standings).toContainText('most cash')
+        const rows = standings.getByRole('listitem')
+        await expect(rows).toHaveCount(lines.length)
+        for (const [index, standing] of (over?.standings ?? []).entries()) {
+            await expect(rows.nth(index)).toContainText(
+                new RegExp(
+                    `^${standing.place}\\s*\\S\\s*${name[standing.playerId]}.*\\$${standing.cash}\\s*$`
+                )
+            )
+        }
+        const tag = rows.first().getByText('winner', { exact: true })
+        await expect(tag).toBeVisible()
+        await expect(standings.getByText('winner', { exact: true })).toHaveCount(1)
+        // An ink outline, neither gold nor filled.
+        expect(
+            await tag.evaluate((element) => {
+                const style = getComputedStyle(element)
+                return [style.borderTopColor, style.backgroundColor]
+            })
+        ).toEqual(['rgb(35, 45, 54)', 'rgba(0, 0, 0, 0)'])
+    })
+
+    test('cash by round ends every player’s line on their final cash after taxes', async ({
+        page
+    }) => {
+        await createGame(page)
+        await endInRoundTwo(page, [289, 277, 352, 295, 120])
+        const chart = gameOverBox(page).getByRole('group', { name: 'Cash by Round' })
+        await expect(chart).toContainText('after taxes')
+        await expect(
+            chart.getByRole('img', { name: 'Cash after taxes, rounds 1 to 2' })
+        ).toBeVisible()
+        const drawn = await chart.evaluate((panel) => ({
+            grid: [...panel.querySelectorAll('line.grid')].map((line) =>
+                Number(line.getAttribute('y1'))
+            ),
+            lines: [...panel.querySelectorAll('polyline')].map((line) => ({
+                playerId: line.getAttribute('data-player') ?? '',
+                last: Number((line.getAttribute('points') ?? '').split(/[ ,]/).at(-1))
+            }))
+        }))
+        const final = await page.evaluate(() =>
+            Object.fromEntries(
+                window.lwSession.gameState.players.map((player) => [player.playerId, player.cash])
+            )
+        )
+        // The gridlines stand at $0, $100 and $200, which gives each cash its height.
+        const [zero = 0, hundred = 0] = drawn.grid
+        const heightOf = (cash: number) => zero + ((hundred - zero) * cash) / 100
+        expect(drawn.lines).toHaveLength(Object.keys(final).length)
+        for (const line of drawn.lines) {
+            expect(Math.abs(line.last - heightOf(final[line.playerId] ?? -1))).toBeLessThan(0.2)
+        }
+        // The key: final cash in standings order.
+        const standings = await page.evaluate(
+            () => window.lwSession.gameOver?.standings.map((standing) => standing.cash) ?? []
+        )
+        await expect(
+            chart.getByRole('list', { name: 'Final cash' }).getByRole('listitem')
+        ).toHaveText(standings.map((cash) => new RegExp(`^\\S\\s*\\$${cash}$`)))
+    })
+
+    test('tied winners are both tagged, share first place, and the band names them both', async ({
+        page
+    }) => {
+        await createGame(page)
+        await endInRoundTwo(page, [53, 359, 231, 360, 40])
+        const [, second, , fourth] = await seats(page)
+        const name = await names(page)
+        const box = gameOverBox(page)
+        // Tied winners are named in the same pattern, the viewer among them by name.
+        await viewAsWaitingSeat(page)
+        expect([second, fourth]).toContain(await page.evaluate(() => window.lwSession.myPlayerId))
+        await expect(box.getByRole('heading', { level: 2 })).toHaveText(
+            `Game over · Round 2 · tied winners: ${name[second ?? '']} and ${name[fourth ?? '']}`
+        )
+        const rows = box.getByRole('group', { name: 'Final Standings' }).getByRole('listitem')
+        await expect(rows.nth(0)).toContainText(/^1\s*\S/)
+        await expect(rows.nth(1)).toContainText(/^1\s*\S/)
+        await expect(rows.nth(2)).toContainText(/^3\s*\S/)
+        await expect(rows.nth(0)).toContainText(/\$324\s*tie\s*$/)
+        await expect(rows.nth(1)).toContainText(/\$324\s*$/)
+        await expect(rows.getByText('winner', { exact: true })).toHaveCount(2)
+        await expect(rows.nth(0).getByText('winner', { exact: true })).toBeVisible()
+        await expect(rows.nth(1).getByText('winner', { exact: true })).toBeVisible()
+        await expect(rows.nth(0).getByText('tie', { exact: true })).toBeVisible()
+    })
+
+    test('a near miss tags the tax line under $300, and the game goes on', async ({ page }) => {
+        await createGame(page)
+        await setCash(page, [308, 40, 50, 60, 45])
+        await passRound(page)
+        expect(await page.evaluate(() => !!window.lwSession.gameState.result)).toBe(false)
+        const [first] = await seats(page)
+        const name = await names(page)
+        const summary = summaryOf(page, 1)
+        await expect(summary).toBeVisible()
+        const taxes = summary.getByRole('group', { name: 'Taxes' })
+        await expect(
+            taxes.getByRole('listitem').filter({ hasText: name[first ?? ''] ?? '-' })
+        ).toContainText('$308 → $278 · under $300')
+        await expect(taxes.getByText(/ → /)).toHaveCount(1)
+        await expect(summary.getByRole('button', { name: 'On to round 2' })).toBeVisible()
+    })
+
+    test('on a phone the game-over box stacks its panels and the chart fits its column with 12 px labels', async ({
+        page
+    }) => {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await createGame(page)
+        await endInRoundTwo(page, [289, 277, 352, 295, 120])
+        await page
+            .locator('.game-column')
+            .evaluate((column) => column.scrollIntoView({ inline: 'end', block: 'start' }))
+        const box = gameOverBox(page)
+        await expect(box).toBeVisible()
+        await expect
+            .poll(() =>
+                box.evaluate((element) => {
+                    const frame = element.getBoundingClientRect()
+                    const spilled = [...element.querySelectorAll('*')].some((child) => {
+                        const rect = child.getBoundingClientRect()
+                        return (
+                            rect.width > 0 &&
+                            (rect.right > frame.right + 0.5 || rect.left < frame.left - 0.5)
+                        )
+                    })
+                    const sizes = [...element.querySelectorAll('svg text, .rounds span')].map(
+                        (text) => parseFloat(getComputedStyle(text).fontSize)
+                    )
+                    return {
+                        spilled,
+                        page: document.documentElement.scrollWidth <= window.innerWidth,
+                        labels: sizes.length,
+                        smallest: Math.min(...sizes)
+                    }
+                })
+            )
+            .toEqual({ spilled: false, page: true, labels: 6, smallest: 12 })
+        const tops = await box
+            .getByRole('group')
+            .evaluateAll((panels) => panels.map((panel) => panel.getBoundingClientRect().top))
+        expect(tops).toEqual([...tops].sort((a, b) => a - b))
+        expect(new Set(tops).size).toBe(3)
+        await expect(box.getByRole('img', { name: /^Cash after taxes/ })).toBeVisible()
+    })
+
+    test('a player card shows each werk’s generation in a small square of its colour, with Tax Liability at the bottom right', async ({
+        page
+    }) => {
+        await createGame(page)
+        await playRound(page)
+        const card = page
+            .locator('.order-card')
+            .filter({ has: page.locator('.werk') })
+            .first()
+        await expect(card).toBeVisible()
+        // The card's werks in order, and the palette the viewer's kind colours come from.
+        const { plants, palette } = await card.evaluate((element) => {
+            const session = window.lwSession
+            const name = element.querySelector('.band .name')?.textContent
+            const seat = session.gameState.players.find(
+                (player) => session.getPlayerName(player.playerId) === name
+            )
+            return {
+                plants: seat?.plants.map((plant) => plant.locomotiveId) ?? [],
+                palette: session.kindPalette
+            }
+        })
+        const werks = await card.locator('.werk').evaluateAll((rows) =>
+            rows.map((row) => {
+                const square = row.querySelector('.generation')
+                const box = square?.getBoundingClientRect()
+                const style = square ? getComputedStyle(square) : undefined
+                return {
+                    strip: getComputedStyle(row).backgroundColor,
+                    width: box?.width,
+                    height: box?.height,
+                    radius: style?.borderTopLeftRadius,
+                    fill: style?.backgroundColor
+                }
+            })
+        )
+        expect(werks.length).toBeGreaterThan(0)
+        expect(werks).toEqual(
+            plants.map((plant) => ({
+                strip: 'rgba(0, 0, 0, 0)',
+                width: 28,
+                height: 28,
+                radius: '4px',
+                fill: rgb(kindColor(plant, palette))
+            }))
+        )
+        const cash = Number((await card.locator('.band .cash').textContent())?.slice(1))
+        const footer = card.getByText(/^Tax Liability/)
+        await expect(footer).toHaveText(`Tax Liability $${Math.floor(cash / 10)}`)
+        const placed = await card.evaluate((element) => {
+            const foot = [...element.children].at(-1)
+            const range = document.createRange()
+            if (foot) range.selectNodeContents(foot)
+            const text = range.getBoundingClientRect()
+            const frame = element.getBoundingClientRect()
+            return { right: frame.right - text.right, bottom: frame.bottom - text.bottom }
+        })
+        expect(placed.right).toBeLessThan(16)
+        expect(placed.bottom).toBeLessThan(10)
+    })
 })

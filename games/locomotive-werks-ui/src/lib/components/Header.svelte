@@ -20,7 +20,7 @@
         {#if gameSession.isViewingHistory}
             <div in:fade={{ duration: 200 }} out:fade={{ duration: 120 }}>HISTORY</div>
         {:else if gameSession.gameState.result}
-            <div in:fade={{ duration: 200 }} out:fade={{ duration: 120 }}>END OF GAME</div>
+            <div in:fade={{ duration: 200 }} out:fade={{ duration: 120 }}>GAME OVER</div>
         {:else if !gameSession.isMyTurn}
             <div
                 in:fade={{ duration: 200 }}

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
     ActionSource,
     GameEngine,
+    GameResult,
     assertExists,
     type GameAction,
     type GameConfig
@@ -9,7 +10,8 @@ import {
 import { createGame } from '../testing/bot.js'
 import { HydratedLwGameState, NoSaleReason, type LwGameState } from '../model/gameState.js'
 import { LocomotiveId } from '../model/locomotives.js'
-import { OrderTie, isPayTaxes, taxSummary } from '../actions/payTaxes.js'
+import { OrderTie, TaxGoal, isPayTaxes, taxGoal, taxSummary } from '../actions/payTaxes.js'
+import { finalStandings } from '../stateHandlers/endOfGame.js'
 import { HydratedDevelop, isDevelop } from '../actions/develop.js'
 import { planCapacity } from '../actions/expandCapacity.js'
 import { isShip } from '../actions/ship.js'
@@ -917,5 +919,66 @@ describe('what History is told', () => {
     it('adds nothing to an action that passed nobody over', () => {
         const table = run(start(3), { type: ActionType.PassDevelopment })
         expect(table.actions.at(-1)).not.toHaveProperty('metadata')
+    })
+})
+
+describe('what the game end tells the table', () => {
+    // Plays one round from the given cash, seat by seat, to its taxes.
+    function taxed(cash: number[]): Table {
+        const table = edit(start(cash.length), (state) => {
+            cash.forEach((amount, index) => (state.getPlayerState(`p${index}`).cash = amount))
+        })
+        return passWhile(table, (state) => state.roundManager.series.length < 2 && !state.result)
+    }
+
+    function lastTaxes(table: Table) {
+        const metadata = table.actions.findLast(isPayTaxes)?.metadata
+        assertExists(metadata, 'Taxes were paid')
+        return metadata
+    }
+
+    it('tags a line at $300 or more after taxes, and one that was at $300 before taxes and fell under', () => {
+        const metadata = lastTaxes(taxed([334, 320, 299, 333]))
+        expect(metadata.gameOver).toBe(true)
+        expect(
+            taxSummary(metadata).lines.map((line) => [line.cash, line.after, taxGoal(line)])
+        ).toEqual([
+            [334, 301, TaxGoal.Reached],
+            [320, 288, TaxGoal.Missed],
+            [299, 270, TaxGoal.None],
+            [333, 300, TaxGoal.Reached]
+        ])
+    })
+
+    it('tags a near miss in a round the game goes on from', () => {
+        const metadata = lastTaxes(taxed([300, 12, 12]))
+        expect(metadata.gameOver).toBe(false)
+        expect(taxSummary(metadata).lines.map((line) => taxGoal(line))).toEqual([
+            TaxGoal.Missed,
+            TaxGoal.None,
+            TaxGoal.None
+        ])
+    })
+
+    it('ranks the final standings by cash: the winner first, the others in their places', () => {
+        const state = hydrate(taxed([289, 277, 352, 295]))
+        expect(state.result).toBe(GameResult.Win)
+        expect(finalStandings(state)).toEqual([
+            { playerId: 'p2', cash: 317, place: 1, winner: true, tie: OrderTie.None },
+            { playerId: 'p3', cash: 266, place: 2, winner: false, tie: OrderTie.None },
+            { playerId: 'p0', cash: 261, place: 3, winner: false, tie: OrderTie.None },
+            { playerId: 'p1', cash: 250, place: 4, winner: false, tie: OrderTie.None }
+        ])
+    })
+
+    it('marks every tied winner, gives them one place, and counts them both for the next', () => {
+        const state = hydrate(taxed([53, 231, 359, 360]))
+        expect(state.result).toBe(GameResult.Draw)
+        expect(finalStandings(state)).toEqual([
+            { playerId: 'p2', cash: 324, place: 1, winner: true, tie: OrderTie.First },
+            { playerId: 'p3', cash: 324, place: 1, winner: true, tie: OrderTie.Last },
+            { playerId: 'p1', cash: 208, place: 3, winner: false, tie: OrderTie.None },
+            { playerId: 'p0', cash: 48, place: 4, winner: false, tie: OrderTie.None }
+        ])
     })
 })

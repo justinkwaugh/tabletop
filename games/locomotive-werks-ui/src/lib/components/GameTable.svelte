@@ -14,9 +14,9 @@
     import Board from '$lib/components/Board.svelte'
     import Header from '$lib/components/Header.svelte'
     import ActionPanel from '$lib/components/ActionPanel.svelte'
-    import GameEndPanel from '$lib/components/GameEndPanel.svelte'
+    import RoundEnd from '$lib/components/RoundEnd.svelte'
     import { LwGameSession } from '$lib/model/session.svelte'
-    import { setGameSession } from '$lib/model/sessionContext.svelte'
+    import { getGameSession, setGameSession } from '$lib/model/sessionContext.svelte'
     import LibreBaskervilleFont from '$lib/fonts/LibreBaskerville.woff2'
     import LibreBaskervilleItalicFont from '$lib/fonts/LibreBaskerville-Italic.woff2'
     import PlayfairFont from '$lib/fonts/PlayfairDisplay-BlackItalic.woff2'
@@ -26,12 +26,16 @@
         $props()
     assert(gameSession instanceof LwGameSession, 'Locomotive Werks needs its own session')
     setGameSession(gameSession)
+    const lwSession = getGameSession()
 </script>
 
 {#snippet actionControls()}
     <div class="action-area">
         {#if gameSession.gameState.result}
-            <GameEndPanel />
+            <!-- The game-over box: the round-end summary of the last round, with no button. -->
+            {#if lwSession.gameOver}
+                <RoundEnd end={lwSession.gameOver} />
+            {/if}
         {:else}
             <ActionPanel />
         {/if}

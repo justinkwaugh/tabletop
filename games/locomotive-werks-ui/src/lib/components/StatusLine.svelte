@@ -13,7 +13,9 @@
     // desktop line has room for it. At the end of a round (`ended`) the
     // line shows that round with Taxes and Market Demands both in progress, and the strip the Player
     // Order of the round about to start, "first" under its first place.
-    let { ended }: { ended?: { round: number; order: string[] } } = $props()
+    // At the end of the game (`over`) only Taxes is in progress, Market Demands is struck through,
+    // and the strip keeps the last round's order with only the "you" mark.
+    let { ended }: { ended?: { round: number; order: string[]; over?: boolean } } = $props()
 
     const gameSession = getGameSession()
 
@@ -27,18 +29,23 @@
         { name: PhaseName.Taxes, label: 'Taxes' },
         { name: PhaseName.MarketDemands, label: 'Market Demands' }
     ])
+    const over = $derived(ended?.over === true)
     const current: string[] = $derived(
-        ended
-            ? [PhaseName.Taxes, PhaseName.MarketDemands]
-            : [state.phaseManager.currentPhase?.name ?? '']
+        over
+            ? [PhaseName.Taxes]
+            : ended
+              ? [PhaseName.Taxes, PhaseName.MarketDemands]
+              : [state.phaseManager.currentPhase?.name ?? '']
     )
     const on = $derived(phases.map((phase) => current.includes(phase.name)))
     const at = $derived(on.indexOf(true))
     const pill = $derived(
-        phases
-            .filter((_, index) => on[index])
-            .map((phase) => ('lead' in phase ? `${phase.lead} ${phase.label}` : phase.label))
-            .join(' · ')
+        [
+            ...phases
+                .filter((_, index) => on[index])
+                .map((phase) => ('lead' in phase ? `${phase.lead} ${phase.label}` : phase.label)),
+            ...(over ? ['Game over'] : [])
+        ].join(' · ')
     )
 
     const WORDS: Record<OrderMark, string> = {
@@ -70,7 +77,7 @@
         ended
             ? ended.order.map((playerId, index) => ({
                   playerId,
-                  said: word(playerId, index === 0 ? 'first' : '')
+                  said: word(playerId, index === 0 && !over ? 'first' : '')
               }))
             : gameSession.orderStrip.map((entry) => ({
                   playerId: entry.playerId,
@@ -81,7 +88,7 @@
 </script>
 
 <div class="status">
-    <div class="flow" class:pair={current.length > 1}>
+    <div class="flow" class:pair={current.length > 1 || over}>
         <span class="round">Round {ended ? ended.round : state.round()}</span>
         <ol class="phases" aria-label="Sequence of play">
             {#each phases as phase, index (phase.name)}
@@ -91,8 +98,13 @@
                     class:on={on[index]}
                     aria-current={on[index] ? 'step' : undefined}
                 >
-                    {#if on[index] && 'lead' in phase}<span class="lead">{`${phase.lead} `}</span
-                        >{/if}{phase.label}
+                    {#if over && phase.name === PhaseName.MarketDemands}
+                        <s>{phase.label}</s>
+                    {:else}
+                        {#if on[index] && 'lead' in phase}<span class="lead"
+                                >{`${phase.lead} `}</span
+                            >{/if}{phase.label}
+                    {/if}
                 </li>
             {/each}
         </ol>

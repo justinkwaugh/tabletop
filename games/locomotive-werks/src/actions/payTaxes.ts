@@ -3,6 +3,7 @@ import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction, MachineContext, assertExists } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import type { HydratedLwGameState } from '../model/gameState.js'
+import { WINNING_CASH } from '../model/locomotives.js'
 
 export const TAX_RATE_PERCENT = 10
 
@@ -48,7 +49,9 @@ export type TaxSummary = {
     order: OrderPlace[]
 }
 
-function tieAt(order: { cash: number }[], index: number): OrderTie {
+// Where a player stands in a list ordered by cash: alone, or first, middle or last of a run of
+// players on the same cash.
+export function tieAt(order: { cash: number }[], index: number): OrderTie {
     const cash = order[index].cash
     const withPrevious = order[index - 1]?.cash === cash
     const withNext = order[index + 1]?.cash === cash
@@ -82,6 +85,21 @@ export function taxSummary(metadata: PayTaxesMetadata): TaxSummary {
         previousOrder,
         order: placed.map((place, index) => ({ ...place, tie: tieAt(placed, index) }))
     }
+}
+
+// Where a line of a round's taxes stands against the cash that ends the game: at or over it after
+// taxes, or at or over it before taxes and under it after.
+export enum TaxGoal {
+    None = 'None',
+    Reached = 'Reached',
+    Missed = 'Missed'
+}
+
+export function taxGoal(line: TaxLine): TaxGoal {
+    if (line.after >= WINNING_CASH) {
+        return TaxGoal.Reached
+    }
+    return line.cash >= WINNING_CASH ? TaxGoal.Missed : TaxGoal.None
 }
 
 export type PayTaxes = Type.Static<typeof PayTaxes>
