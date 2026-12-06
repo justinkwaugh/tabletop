@@ -115,6 +115,11 @@ export class HydratedVoloGameState
         return this.board.regionsOf(this.birdsOf(this.opponentOf(playerId)))
     }
 
+    // The same regions with every point each covers, for showing them.
+    opponentRegionAreas(playerId: string): { points: AxialCoordinates[]; birds: number[] }[] {
+        return this.board.regionAreasOf(this.birdsOf(this.opponentOf(playerId)))
+    }
+
     hasOneFlock(playerId: string): boolean {
         return this.board.isOneFlock(this.birdsOf(playerId))
     }

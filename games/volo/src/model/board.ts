@@ -124,17 +124,23 @@ export class HydratedVoloBoard extends Hydratable<typeof VoloBoard> implements V
     // The regions of a colour: groups of points joined through vacant points and that colour's
     // birds. Only regions holding at least one of its birds are returned, as those birds' numbers.
     regionsOf(color: BirdColor): number[][] {
+        return this.regionAreasOf(color).map((area) => area.birds)
+    }
+
+    // The same regions with every point each covers, vacant or not.
+    regionAreasOf(color: BirdColor): { points: AxialCoordinates[]; birds: number[] }[] {
         const occupancy = this.occupancy()
         return this.components(
             occupancy,
             (occ, index) => occ[index] === EMPTY || this.colorAt(occ, index) === color
         )
-            .map((points) =>
-                points
+            .map((points) => ({
+                points: points.map((index) => ({ ...POINTS[index] })),
+                birds: points
                     .filter((index) => this.colorAt(occupancy, index) === color)
                     .map((index) => occupancy[index])
-            )
-            .filter((birds) => birds.length > 0)
+            }))
+            .filter((area) => area.birds.length > 0)
     }
 
     private components(

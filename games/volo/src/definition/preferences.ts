@@ -1,9 +1,10 @@
 import * as Type from 'typebox'
 import type { TitlePreferenceDefinition } from '@tabletop/common'
 
+// A bird is drawn as a pebble pointing the way it last flew, or as the edition's plain disc.
 export enum VoloLook {
-    Discs = 'Discs',
-    Birds = 'Birds'
+    Pebbles = 'Pebbles',
+    Discs = 'Discs'
 }
 
 export const VoloPreferences = Type.Object(
@@ -23,7 +24,7 @@ export const VoloPreferenceDefinition = {
             showCoordinates: true,
             turned: false,
             flat: false,
-            look: VoloLook.Discs
+            look: VoloLook.Pebbles
         },
         version: 1
     }

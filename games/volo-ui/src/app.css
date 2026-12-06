@@ -1,0 +1,68 @@
+@import 'tailwindcss';
+@plugin 'flowbite/plugin';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --color-primary-50: #fff5f2;
+    --color-primary-100: #fff1ee;
+    --color-primary-200: #ffe4de;
+    --color-primary-300: #ffd5cc;
+    --color-primary-400: #ffbcad;
+    --color-primary-500: #fe795d;
+    --color-primary-600: #ef562f;
+    --color-primary-700: #eb4f27;
+    --color-primary-800: #cc4522;
+    --color-primary-900: #a5371b;
+
+    --color-secondary-50: #f0f9ff;
+    --color-secondary-100: #e0f2fe;
+    --color-secondary-200: #bae6fd;
+    --color-secondary-300: #7dd3fc;
+    --color-secondary-400: #38bdf8;
+    --color-secondary-500: #0ea5e9;
+    --color-secondary-600: #0284c7;
+    --color-secondary-700: #0369a1;
+    --color-secondary-800: #075985;
+    --color-secondary-900: #0c4a6e;
+}
+
+@source "../node_modules/flowbite-svelte/dist";
+@source "../node_modules/flowbite-svelte-icons/dist";
+@source "../../../libs/frontend-components/src/**/*.{html,js,svelte,ts}";
+@source "./**/*.{html,js,svelte,ts}";
+
+@layer base {
+    /* disable chrome cancel button */
+    input[type='search']::-webkit-search-cancel-button {
+        display: none;
+    }
+}
+
+:root {
+    /* The nestorgames edition: a white mat printed with grey-blue lines, a pale blue hexagon
+       inside the outermost ring of triangles. */
+    --volo-table: #f1f2f0;
+    --volo-table-deep: #dfe2e1;
+    --volo-play: #ffffff;
+    --volo-band: #d3e6f6;
+    --volo-line: #8d9ba6;
+    --volo-label: #263240;
+    --volo-panel: #ffffff;
+    --volo-panel-edge: #b9c3cb;
+    --volo-panel-shadow: 0 2px 6px rgb(30 45 60 / 0.1);
+    --volo-panel-hover: color-mix(in srgb, var(--volo-panel), #10283a 6%);
+    --volo-ink: #1d2733;
+    --volo-ink-quiet: #5b6875;
+    /* Text standing on the table itself rather than on a panel. */
+    --volo-table-ink: #1d2733;
+    --volo-card: #ffffff;
+    --volo-card-ink: #1d2733;
+    --volo-card-quiet: #5b6875;
+    --volo-card-rule: #c9d1d8;
+    /* The active player's card, and the region rings while one is chosen. */
+    --volo-target: #e08a00;
+    --volo-link: #0a8fb0;
+    /* Marks on the birds, drawn over a dark band so they read on either colour. */
+    --volo-mark: #5ef0ff;
+}

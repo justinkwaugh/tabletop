@@ -48,6 +48,11 @@ export const POINT_COUNT = POINTS.length
 
 const INDEX_BY_KEY = new Map(POINTS.map((coords, index) => [coordinatesToNumber(coords), index]))
 
+// A point's number, as the UI keys points and stages its choices.
+export function pointKey(coords: AxialCoordinates): number {
+    return coordinatesToNumber(coords)
+}
+
 // A point's place in POINTS, or undefined off the sky.
 export function pointIndex(coords: AxialCoordinates): number | undefined {
     return isPoint(coords) ? INDEX_BY_KEY.get(coordinatesToNumber(coords)) : undefined
