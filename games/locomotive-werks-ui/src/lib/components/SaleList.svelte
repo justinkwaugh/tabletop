@@ -27,6 +27,7 @@
                 type="button"
                 class="toggle"
                 aria-pressed={!held}
+                disabled={gameSession.busy}
                 onclick={() => gameSession.toggleHold(shipment.locomotiveId)}
                 aria-label={held
                     ? `Sell ${name}, now held back`

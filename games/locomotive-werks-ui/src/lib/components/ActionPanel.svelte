@@ -7,7 +7,9 @@
     import CapacityPlanner from './CapacityPlanner.svelte'
     import DevelopChoices from './DevelopChoices.svelte'
     import SaleList from './SaleList.svelte'
+    import ConfirmButton from './ConfirmButton.svelte'
     import { locomotiveData } from '@tabletop/locomotive-werks'
+    import { locomotiveName } from '$lib/utils/locomotives.js'
 
     const gameSession = getGameSession()
 
@@ -26,78 +28,98 @@
 
 <div class="panel">
     <PhaseTrack review={gameSession.roundReview} />
-    {#if gameSession.roundReview}
-        <RoundReview review={gameSession.roundReview} />
-    {:else if gameSession.isViewingHistory || !gameSession.canAct}
+    {#if !gameSession.roundReview && !gameSession.myLiveTurn}
         <WaitingView />
-    {:else if machineState === MachineState.Developing}
-        {@const chosen = gameSession.chosenLocomotive}
-        <p class="prompt">
-            {#if gameSession.developTargets.length > 0}
-                Choose a locomotive to develop. You have ${gameSession.myCash}.
-            {:else}
-                You can afford no locomotive to develop.
+    {:else}
+        <!-- While a press saves, everything here but the confirm sits under a light veil: the
+             round review's Next and Skip, or the turn's controls. -->
+        <div class="acting" class:busy={gameSession.busy} aria-busy={gameSession.busy}>
+            {#if gameSession.roundReview}
+                <RoundReview review={gameSession.roundReview} />
+            {:else if machineState === MachineState.Developing}
+                {@const chosen = gameSession.chosenLocomotive}
+                {@const rollsFor = gameSession.chosenRollsFor}
+                <p class="prompt">
+                    {#if gameSession.developTargets.length > 0}
+                        Choose a locomotive to develop. You have ${gameSession.myCash}.
+                    {:else}
+                        You can afford no locomotive to develop.
+                    {/if}
+                </p>
+                <DevelopChoices />
+                {#if chosen && rollsFor}
+                    <p class="note">
+                        Developing it opens a werk with one unit and rolls the die for {locomotiveName(
+                            rollsFor
+                        )}, so it cannot be undone.
+                    </p>
+                {/if}
+                <div class="row">
+                    {#if chosen}
+                        <ConfirmButton
+                            label="Develop · ${locomotiveData(chosen).developmentCost}"
+                            onclick={() => gameSession.develop(chosen)}
+                        />
+                    {/if}
+                    <button
+                        type="button"
+                        class="secondary"
+                        disabled={gameSession.busy}
+                        onclick={() => gameSession.passDevelopment()}>Develop nothing</button
+                    >
+                </div>
+            {:else if machineState === MachineState.ExpandingCapacity}
+                <p class="prompt">
+                    Buy or upgrade units in your werks, then press Done. You have ${gameSession.myCash}{#if gameSession.plannedSpend > 0}:
+                        ${gameSession.plannedSpend} planned, ${gameSession.plannedCash} left{/if}.
+                </p>
+                <CapacityPlanner />
+                <label class="auto-ship">
+                    <input
+                        type="checkbox"
+                        checked={gameSession.autoShip}
+                        disabled={gameSession.busy}
+                        onchange={(event) => gameSession.setAutoShip(event.currentTarget.checked)}
+                    />
+                    Sell everything automatically this round
+                </label>
+                <div class="row">
+                    <ConfirmButton
+                        label={doneLabel}
+                        onclick={() => gameSession.finishExpanding()}
+                    />
+                </div>
+            {:else if machineState === MachineState.Shipping}
+                <p class="prompt">
+                    Sell your locomotives{#if firstSale}&nbsp;(your first selling turn){/if}. Hold
+                    back any you would rather sell in a later selling round.
+                </p>
+                <SaleList />
+                <label class="auto-ship">
+                    <input
+                        type="checkbox"
+                        checked={gameSession.saleAutoShip}
+                        disabled={gameSession.busy}
+                        onchange={(event) =>
+                            gameSession.setSaleAutoShip(event.currentTarget.checked)}
+                    />
+                    Sell everything automatically for the rest of this Production
+                </label>
+                <div class="row">
+                    {#if gameSession.plannedShipments.length > 0}
+                        <ConfirmButton
+                            label="Sell · +${plannedIncome}"
+                            onclick={() => gameSession.ship(gameSession.plannedShipments)}
+                        />
+                    {/if}
+                    <button
+                        type="button"
+                        class="secondary"
+                        disabled={gameSession.busy}
+                        onclick={() => gameSession.ship([])}>Hold everything</button
+                    >
+                </div>
             {/if}
-        </p>
-        <DevelopChoices />
-        {#if chosen}
-            <p class="note">Developing it opens a werk with one unit and cannot be undone.</p>
-        {/if}
-        <div class="row">
-            {#if chosen}
-                <button type="button" class="primary" onclick={() => gameSession.develop(chosen)}
-                    >Develop · ${locomotiveData(chosen).developmentCost}</button
-                >
-            {/if}
-            <button type="button" class="secondary" onclick={() => gameSession.passDevelopment()}
-                >Develop nothing</button
-            >
-        </div>
-    {:else if machineState === MachineState.ExpandingCapacity}
-        <p class="prompt">
-            Buy or upgrade units in your werks, then press Done. You have ${gameSession.myCash}{#if gameSession.plannedSpend > 0}:
-                ${gameSession.plannedSpend} planned, ${gameSession.plannedCash} left{/if}.
-        </p>
-        <CapacityPlanner />
-        <label class="auto-ship">
-            <input
-                type="checkbox"
-                checked={gameSession.autoShip}
-                onchange={(event) => gameSession.setAutoShip(event.currentTarget.checked)}
-            />
-            Sell everything automatically this round
-        </label>
-        <div class="row">
-            <button type="button" class="primary" onclick={() => gameSession.finishExpanding()}
-                >{doneLabel}</button
-            >
-        </div>
-    {:else if machineState === MachineState.Shipping}
-        <p class="prompt">
-            Sell your locomotives{#if firstSale}&nbsp;(your first selling turn){/if}. Hold back any
-            you would rather sell in a later selling round.
-        </p>
-        <SaleList />
-        <label class="auto-ship">
-            <input
-                type="checkbox"
-                checked={gameSession.saleAutoShip}
-                onchange={(event) => gameSession.setSaleAutoShip(event.currentTarget.checked)}
-            />
-            Sell everything automatically for the rest of this Production
-        </label>
-        <div class="row">
-            {#if gameSession.plannedShipments.length > 0}
-                <button
-                    type="button"
-                    class="primary"
-                    onclick={() => gameSession.ship(gameSession.plannedShipments)}
-                    >Sell · +${plannedIncome}</button
-                >
-            {/if}
-            <button type="button" class="secondary" onclick={() => gameSession.ship([])}
-                >Hold everything</button
-            >
         </div>
     {/if}
 </div>
@@ -138,6 +160,24 @@
         width: 16px;
         height: 16px;
         accent-color: #25303a;
+    }
+
+    .acting {
+        display: contents;
+    }
+
+    /* The veil: a light layer over each control's own colours, with no hover or press. */
+    .busy :global(:is(button, label):not(.saving)) {
+        position: relative;
+        pointer-events: none;
+    }
+
+    .busy :global(:is(button, label):not(.saving))::after {
+        content: '';
+        position: absolute;
+        inset: -2px;
+        border-radius: inherit;
+        background: rgba(240, 244, 247, 0.62);
     }
 
     .row {

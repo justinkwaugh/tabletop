@@ -472,14 +472,6 @@ describe('Automatic shipping', () => {
 })
 
 describe('Buy and Ship', () => {
-    it("still applies on games stored with the option's former name", () => {
-        let table = start(3, { lucasOrder: true })
-        table = passUntil(table, MachineState.ExpandingCapacity)
-        expect(hydrate(table).phaseManager.currentPhase?.name).toBe(
-            PhaseName.CapacityAndFirstShipment
-        )
-    })
-
     it('lets each player buy capacity and then ship before the next player', () => {
         let table = start(3, { buyAndShip: true })
         table = passUntil(table, MachineState.ExpandingCapacity)

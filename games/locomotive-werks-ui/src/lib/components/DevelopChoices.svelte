@@ -5,7 +5,7 @@
     import LocomotiveBadge from './LocomotiveBadge.svelte'
 
     // The locomotives the player can afford to develop. A press chooses one, and Develop below
-    // confirms it, since a development rolls a die and cannot be undone.
+    // confirms it, since a development that rolls a die cannot be undone.
     const gameSession = getGameSession()
 </script>
 
@@ -16,6 +16,7 @@
             type="button"
             class="choice"
             aria-pressed={gameSession.chosenLocomotive === locomotiveId}
+            disabled={gameSession.busy}
             onclick={() => gameSession.chooseLocomotive(locomotiveId)}
             aria-label="Develop {locomotiveName(locomotiveId)} for ${cost}"
             ><LocomotiveBadge {locomotiveId} /> ${cost}</button
@@ -45,8 +46,10 @@
         white-space: nowrap;
     }
 
-    .choice:hover {
-        background: rgba(35, 45, 54, 0.1);
+    @media (hover: hover) {
+        .choice:hover:not(:disabled) {
+            background: rgba(35, 45, 54, 0.1);
+        }
     }
 
     .choice[aria-pressed='true'] {

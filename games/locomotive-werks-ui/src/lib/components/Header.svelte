@@ -40,8 +40,11 @@
 
     <div class="text-[18px] max-sm:text-[14px]">
         {#if gameSession.hasLocalSelection || gameSession.undoableAction}
-            <button type="button" onclick={() => gameSession.undo()} class="header-button"
-                >UNDO</button
+            <button
+                type="button"
+                onclick={() => gameSession.undo()}
+                class="header-button"
+                disabled={gameSession.busy}>UNDO</button
             >
         {/if}
     </div>
@@ -58,8 +61,16 @@
         color: #232d36;
     }
 
-    .header-button:hover {
-        background: rgba(35, 45, 54, 0.1);
+    @media (hover: hover) {
+        .header-button:hover:not(:disabled) {
+            background: rgba(35, 45, 54, 0.1);
+        }
+    }
+
+    /* Greyed, with no reason, while a press saves: the confirm says Saving…. */
+    .header-button:disabled {
+        color: #7f8f9b;
+        cursor: default;
     }
 
     @media (max-width: 639px) {

@@ -131,6 +131,6 @@
         overflow-y: auto;
         margin-top: 8px;
         padding: 0 8px;
-        overscroll-behavior: contain;
+        overscroll-behavior-y: contain;
     }
 </style>

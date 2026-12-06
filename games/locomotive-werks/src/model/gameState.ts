@@ -219,20 +219,29 @@ export class HydratedLwGameState
         )?.id
     }
 
+    // The locomotive whose Initial Orders die developing this one would roll: the next in the
+    // chain, when this one still holds its Initial Orders die and a die is left in the pool.
+    initialOrderRolledFor(locomotiveId: LocomotiveId): LocomotiveId | undefined {
+        if (this.space(locomotiveId).initialOrder === undefined) {
+            return undefined
+        }
+        const next = nextInChain(locomotiveId)
+        return next && this.dicePool().available() > 0 ? next.id : undefined
+    }
+
     // Slides the Initial Orders die into Existing Orders and rolls one for the next locomotive.
     releaseInitialOrder(locomotiveId: LocomotiveId): { next?: LocomotiveId; roll?: number } {
         const space = this.space(locomotiveId)
         assertExists(space.initialOrder, `${locomotiveId} has no Initial Orders die`)
+        const next = this.initialOrderRolledFor(locomotiveId)
         space.existingOrders.push(space.initialOrder)
         space.initialOrder = undefined
-        const next = nextInChain(locomotiveId)
-        const pool = this.dicePool()
-        if (!next || pool.available() === 0) {
+        if (!next) {
             return {}
         }
-        const roll = pool.roll()
-        this.space(next.id).initialOrder = roll
-        return { next: next.id, roll }
+        const roll = this.dicePool().roll()
+        this.space(next).initialOrder = roll
+        return { next, roll }
     }
 
     richest(): number {

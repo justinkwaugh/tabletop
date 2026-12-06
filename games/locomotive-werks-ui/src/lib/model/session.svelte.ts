@@ -141,10 +141,20 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
 
     myPlayerId = $derived(this.myPlayer?.id)
 
-    canAct = $derived(this.isMyTurn && !this.isViewingHistory && !this.gameState.result)
+    // The viewer's own turn in the live game: the action panel shows its choices, and keeps them
+    // on show while a press saves.
+    myLiveTurn = $derived(this.isMyTurn && !this.isViewingHistory && !this.gameState.result)
+
+    // Nothing may be pressed while a press is saving, or while the session is otherwise busy.
+    canAct = $derived(this.myLiveTurn && !this.busy)
 
     private actingIn(machineState: MachineState): boolean {
-        return this.canAct && this.gameState.machineState === machineState
+        return this.myLiveTurn && this.gameState.machineState === machineState
+    }
+
+    override async undo() {
+        if (this.busy) return
+        await super.undo()
     }
 
     // The last finished round, from the shipments of that round to its Market Demands. The game
@@ -226,8 +236,15 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
         return chosen !== undefined && this.developTargets.includes(chosen) ? chosen : undefined
     })
 
+    // The locomotive whose Initial Orders die developing the chosen one rolls, if it rolls one.
+    chosenRollsFor: LocomotiveId | undefined = $derived(
+        this.chosenLocomotive === undefined
+            ? undefined
+            : this.gameState.initialOrderRolledFor(this.chosenLocomotive)
+    )
+
     chooseLocomotive(locomotiveId: LocomotiveId) {
-        if (this.developTargets.includes(locomotiveId)) {
+        if (this.canAct && this.developTargets.includes(locomotiveId)) {
             this.developSelection =
                 this.chosenLocomotive === locomotiveId
                     ? {}
@@ -236,7 +253,7 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
     }
 
     async develop(locomotiveId: LocomotiveId) {
-        if (this.developTargets.includes(locomotiveId)) {
+        if (this.canAct && this.developTargets.includes(locomotiveId)) {
             // The picker closes at once, so it does not cover the Initial Orders die being rolled.
             this.developSelection = {}
             await this.applyAction(this.createPlayerAction(Develop, { locomotiveId }))
@@ -244,6 +261,7 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
     }
 
     async passDevelopment() {
+        if (!this.canAct) return
         await this.applyAction(this.createPlayerAction(PassDevelopment, {}))
     }
 
@@ -299,7 +317,7 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
     }
 
     planStep(step: CapacityStep) {
-        if (this.canPlan(step)) {
+        if (this.canAct && this.canPlan(step)) {
             this.capacitySelection = addCapacityStep(this.capacitySelection, step)
         }
     }
@@ -308,13 +326,14 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
     autoShip: boolean = $derived(this.plan?.autoShip ?? false)
 
     setAutoShip(autoShip: boolean) {
-        if (this.expanding && autoShip !== this.autoShip) {
+        if (this.canAct && this.expanding && autoShip !== this.autoShip) {
             this.capacitySelection = setAutoShip(this.capacitySelection, autoShip)
         }
     }
 
     // Submits the whole plan, in the order it was made, as the turn's one action.
     async finishExpanding() {
+        if (!this.canAct) return
         const purchases = mergeCapacitySteps(this.capacitySteps)
         await this.applyAction(
             this.createPlayerAction(ExpandCapacity, {
@@ -341,7 +360,7 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
     saleAutoShip: boolean = $derived(this.sale?.autoShip ?? false)
 
     setSaleAutoShip(autoShip: boolean) {
-        if (this.shipping && autoShip !== this.saleAutoShip) {
+        if (this.canAct && this.shipping && autoShip !== this.saleAutoShip) {
             this.shipSelection = setSaleAutoShip(this.shipSelection, autoShip)
         }
     }
@@ -355,12 +374,16 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
     }
 
     toggleHold(locomotiveId: LocomotiveId) {
-        if (this.shipments.some((shipment) => shipment.locomotiveId === locomotiveId)) {
+        if (
+            this.canAct &&
+            this.shipments.some((shipment) => shipment.locomotiveId === locomotiveId)
+        ) {
             this.shipSelection = toggleHeld(this.shipSelection, locomotiveId)
         }
     }
 
     async ship(shipments: Shipment[]) {
+        if (!this.canAct) return
         await this.applyAction(
             this.createPlayerAction(Ship, {
                 locomotiveIds: shipments.map((shipment) => shipment.locomotiveId),

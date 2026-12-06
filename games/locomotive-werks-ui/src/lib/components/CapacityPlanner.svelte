@@ -27,7 +27,8 @@
                 <button
                     type="button"
                     class="buy"
-                    disabled={!gameSession.canPlan({ locomotiveId: werk })}
+                    class:unaffordable={!gameSession.canPlan({ locomotiveId: werk })}
+                    disabled={gameSession.busy || !gameSession.canPlan({ locomotiveId: werk })}
                     onclick={() => gameSession.planStep({ locomotiveId: werk })}
                     aria-label="Add a unit to {locomotiveName(werk)} for ${unitCost}"
                     >+1 · ${unitCost}</button
@@ -37,7 +38,8 @@
                     <button
                         type="button"
                         class="buy"
-                        disabled={!gameSession.canPlan(step)}
+                        class:unaffordable={!gameSession.canPlan(step)}
+                        disabled={gameSession.busy || !gameSession.canPlan(step)}
                         onclick={() => gameSession.planStep(step)}
                         aria-label="Upgrade a unit of {locomotiveName(werk)} to {locomotiveName(
                             target.locomotiveId
@@ -120,11 +122,15 @@
         white-space: nowrap;
     }
 
-    .buy:hover:not(:disabled) {
-        background: rgba(35, 45, 54, 0.1);
+    @media (hover: hover) {
+        .buy:hover:not(:disabled) {
+            background: rgba(35, 45, 54, 0.1);
+        }
     }
 
-    .buy:disabled {
+    /* A unit the planned cash or units cannot cover stays the greyest, with its price readable,
+       also under the veil while a press saves. */
+    .unaffordable {
         opacity: 0.35;
     }
 </style>

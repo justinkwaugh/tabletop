@@ -49,12 +49,10 @@
     color: #e9eef2;
 }
 
-.primary:hover:not(:disabled) {
-    background: #3c4a57;
-}
-
-.primary:disabled {
-    opacity: 0.4;
+@media (hover: hover) {
+    .primary:hover:not(:disabled) {
+        background: #3c4a57;
+    }
 }
 
 .secondary {
@@ -67,10 +65,8 @@
     color: #25303a;
 }
 
-.secondary:hover:not(:disabled) {
-    background: rgba(37, 48, 58, 0.1);
-}
-
-.secondary:disabled {
-    opacity: 0.4;
+@media (hover: hover) {
+    .secondary:hover:not(:disabled) {
+        background: rgba(37, 48, 58, 0.1);
+    }
 }

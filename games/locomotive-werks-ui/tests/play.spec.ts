@@ -7,6 +7,8 @@ declare global {
     }
 }
 
+const SEATS = ['Dana', 'Rhys', 'Ann', 'Tovah', 'Imre']
+
 const pageErrors = new WeakMap<Page, string[]>()
 
 test.beforeEach(({ page }) => {
@@ -36,7 +38,8 @@ async function createGame(page: Page, options: string[] = []) {
         .getByPlaceholder('optional reproduction seed')
         .fill('0123456789abcdef0123456789abcdef')
     const names = page.getByPlaceholder('player name')
-    for (let i = 1; i < (await names.count()); i++) await names.nth(i).fill(`Player ${i + 1}`)
+    const seats = await names.count()
+    for (const [i, name] of SEATS.entries()) if (i > 0 && i < seats) await names.nth(i).fill(name)
     for (const option of options) {
         await page.locator('label', { hasText: option }).click()
     }
@@ -52,6 +55,32 @@ async function settle(page: Page) {
         .toBe(false)
 }
 
+// Holds the next save open until released, as a slow connection would: the harness's local store
+// keeps that save's transaction busy, so the save does not land.
+async function holdNextSave(page: Page) {
+    await page.evaluate(() => {
+        const put = IDBObjectStore.prototype.put
+        let held = true
+        window.addEventListener('release-save', () => (held = false), { once: true })
+        const keepOpen = (store: IDBObjectStore) => {
+            if (held) store.count().onsuccess = () => keepOpen(store)
+        }
+        IDBObjectStore.prototype.put = function (
+            this: IDBObjectStore,
+            ...args: Parameters<IDBObjectStore['put']>
+        ) {
+            IDBObjectStore.prototype.put = put
+            const request = put.apply(this, args)
+            keepOpen(this)
+            return request
+        }
+    })
+}
+
+function releaseSave(page: Page) {
+    return page.evaluate(() => window.dispatchEvent(new Event('release-save')))
+}
+
 function machineState(page: Page) {
     return page.evaluate(() => window.lwSession.gameState.machineState)
 }
@@ -60,8 +89,9 @@ function round(page: Page) {
     return page.evaluate(() => window.lwSession.gameState.roundManager.series.length)
 }
 
-// Hotseat play: every seat is local, so whoever is active acts through the table.
-async function playRound(page: Page) {
+// Hotseat play: every seat is local, so whoever is active acts through the table. With
+// holdLastSave, the press that ends the round is left saving, its save held open.
+async function playRound(page: Page, { holdLastSave = false } = {}) {
     const start = await round(page)
     for (let step = 0; step < 60 && (await round(page)) === start; step++) {
         const skipReview = page.getByRole('button', { name: /^Skip to Round/ })
@@ -89,7 +119,19 @@ async function playRound(page: Page) {
                 break
             }
             case 'Shipping':
+                if (holdLastSave) await holdNextSave(page)
                 await page.getByRole('button', { name: /^Sell ·/ }).click()
+                if (holdLastSave) {
+                    const ended = await expect
+                        .poll(() => round(page), { timeout: 4_000 })
+                        .not.toBe(start)
+                        .then(
+                            () => true,
+                            () => false
+                        )
+                    if (ended) return
+                    await releaseSave(page)
+                }
                 break
         }
         await settle(page)
@@ -303,4 +345,115 @@ test('the colour-blind setting adds a shape to each kind', async ({ page }) => {
     await page.getByRole('checkbox', { name: 'Colour-blind colours and shapes' }).check()
     await expect(shapes).toHaveCount(2)
     await expect(page.getByText('Tax at this cash').first()).toBeVisible()
+})
+
+test('takes no press while a turn saves, and the confirm reads Saving… without moving', async ({
+    page
+}) => {
+    await createGame(page, ['Buy and Ship'])
+    while ((await machineState(page)) === 'Developing') {
+        await page.getByRole('button', { name: 'Develop nothing' }).click()
+        await settle(page)
+    }
+    const panel = page.locator('.action-area')
+    const confirm = panel.locator('button.confirm')
+    const undo = page.getByRole('button', { name: 'UNDO' })
+    const autoSell = page.getByRole('checkbox', {
+        name: 'Sell everything automatically for the rest of this Production'
+    })
+    const choice = () =>
+        page.evaluate(() => ({
+            machineState: window.lwSession.gameState.machineState,
+            actionCount: window.lwSession.gameState.actionCount,
+            held: window.lwSession.held,
+            autoShip: window.lwSession.saleAutoShip
+        }))
+
+    await holdNextSave(page)
+    await page.getByRole('button', { name: 'Done, on to selling' }).click()
+    await expect.poll(() => machineState(page)).toBe('Shipping')
+    expect(await page.evaluate(() => window.lwSession.busy)).toBe(true)
+    await expect(panel.getByRole('button', { name: 'Saving…' })).toBeDisabled()
+    await expect(undo).toBeDisabled()
+    await expect(panel.getByRole('button', { name: /^Hold back / }).first()).toBeDisabled()
+    await expect(panel.getByRole('button', { name: 'Hold everything' })).toBeDisabled()
+    await expect(autoSell).toBeDisabled()
+    const saving = await confirm.boundingBox()
+    const before = await choice()
+
+    await panel
+        .getByRole('button', { name: /^Hold back / })
+        .first()
+        .click({ force: true })
+    await panel.getByRole('button', { name: 'Hold everything' }).click({ force: true })
+    await autoSell.click({ force: true })
+    await undo.click({ force: true })
+    await page.evaluate(async () => {
+        const session = window.lwSession
+        const [sale] = session.shipments
+        if (sale) session.toggleHold(sale.locomotiveId)
+        session.setSaleAutoShip(true)
+        await session.undo()
+    })
+    expect(await choice()).toEqual(before)
+    await expect(autoSell).not.toBeChecked()
+
+    await releaseSave(page)
+    await settle(page)
+    await expect(panel.getByRole('button', { name: /^Sell · \+\$\d+$/ })).toBeEnabled()
+    await expect(undo).toBeEnabled()
+    await expect(autoSell).toBeEnabled()
+    expect(await confirm.boundingBox()).toEqual(saving)
+})
+
+test('the round review takes no press under the veil while a turn saves, and is live again when the save lands', async ({
+    page
+}) => {
+    await createGame(page)
+    await playRound(page, { holdLastSave: true })
+    const review = page.getByRole('region', { name: 'Round review' })
+    const next = review.getByRole('button', { name: 'Next: Taxes' })
+    const skip = review.getByRole('button', { name: 'Skip to Round 2' })
+    const veiled = (button: typeof next) =>
+        button.evaluate((element) => getComputedStyle(element, '::after').content !== 'none')
+    await expect(review).toBeVisible()
+    expect(await page.evaluate(() => window.lwSession.busy)).toBe(true)
+    await expect(next).toBeDisabled()
+    await expect(skip).toBeDisabled()
+    expect(await veiled(next)).toBe(true)
+    expect(await veiled(skip)).toBe(true)
+
+    await next.click({ force: true })
+    await skip.click({ force: true })
+    await expect(page.locator('li[aria-current="step"]')).toHaveText('Production')
+    await expect(review.getByText('Sold this Production')).toBeVisible()
+
+    await releaseSave(page)
+    await settle(page)
+    await expect(next).toBeEnabled()
+    await expect(skip).toBeEnabled()
+    expect(await veiled(next)).toBe(false)
+    await next.click()
+    await expect(page.locator('li[aria-current="step"]')).toHaveText('Taxes')
+})
+
+test('says a development cannot be undone only when it rolls a die, naming the locomotive that gets it', async ({
+    page
+}) => {
+    await createGame(page)
+    const note = page.getByText(/cannot be undone/)
+    const confirm = page.getByRole('button', { name: /^Develop · / })
+    await page.getByRole('button', { name: /^Develop Fast I for/ }).click()
+    await expect(note).toHaveText(
+        'Developing it opens a werk with one unit and rolls the die for Freight I, so it cannot be undone.'
+    )
+    await confirm.click()
+    await settle(page)
+    await page.getByRole('button', { name: /^Develop Fast I for/ }).click()
+    await expect(confirm).toBeVisible()
+    await expect(note).toHaveCount(0)
+    await page.getByRole('button', { name: /^Develop Freight I for/ }).click()
+    await expect(note).toHaveText(
+        'Developing it opens a werk with one unit and rolls the die for Special I, so it cannot be undone.'
+    )
 })

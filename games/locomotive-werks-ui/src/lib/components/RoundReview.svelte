@@ -107,12 +107,18 @@
         </table>
     {/if}
     <div class="row">
-        <button type="button" class="primary" onclick={() => gameSession.advanceReview()}
-            >{nextLabel}</button
+        <button
+            type="button"
+            class="primary"
+            disabled={gameSession.busy}
+            onclick={() => gameSession.advanceReview()}>{nextLabel}</button
         >
         {#if stage !== ReviewStage.MarketDemands}
-            <button type="button" class="secondary" onclick={() => gameSession.finishReview()}
-                >Skip to Round {nextRound}</button
+            <button
+                type="button"
+                class="secondary"
+                disabled={gameSession.busy}
+                onclick={() => gameSession.finishReview()}>Skip to Round {nextRound}</button
             >
         {/if}
     </div>
