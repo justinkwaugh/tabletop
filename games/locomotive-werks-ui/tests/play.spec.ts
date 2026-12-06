@@ -1616,3 +1616,235 @@ test('pressing a History entry only moves the board there', async ({ page }) => 
     await expect.poll(() => page.evaluate(() => window.lwSession.isViewingHistory)).toBe(false)
     expect(await live()).toEqual(before)
 })
+
+// Sets the state on show: Player Order by seat name ('' is the first seat, the harness host) and
+// each named seat's cash.
+async function setSeats(page: Page, order: string[], cash: Record<string, number>) {
+    await page.evaluate(
+        async ({ order, cash }) => {
+            const session = window.lwSession
+            const idOf = (name: string) =>
+                (name === ''
+                    ? session.game.players[0]
+                    : session.game.players.find((player) => player.name === name)
+                )?.id ?? ''
+            const state = session.gameState.dehydrate()
+            state.turnManager.turnOrder = order.map(idOf)
+            for (const [name, amount] of Object.entries(cash)) {
+                const seat = state.players.find((player) => player.playerId === idOf(name))
+                if (!seat) throw new Error(`No seat ${name}`)
+                seat.cash = amount
+            }
+            await session.setGameState(state)
+        },
+        { order, cash }
+    )
+    await settle(page)
+}
+
+function waitingBox(page: Page) {
+    const box = page.getByRole('region', { name: 'Waiting for your turn' })
+    return {
+        box,
+        now: box.getByRole('group', { name: 'Now' }),
+        phase: box.getByRole('group', { name: 'This phase' }),
+        you: box.getByRole('group', { name: 'Your turn' }),
+        seats: box.getByRole('list', { name: 'Player Order' }).getByRole('listitem')
+    }
+}
+
+test('while others develop and buy, the waiting box names who acts, lists the phase’s confirmed moves in History’s words or Passed and previews your options, as it stands only in Development', async ({
+    page
+}) => {
+    await createGame(page)
+    const host = await firstSeatName(page)
+    // Rhys develops Fast I; Tovah, with $3, is passed over; Ann develops; the first seat is next.
+    await setSeats(page, ['Rhys', 'Tovah', 'Ann', ''], { Rhys: 12, Tovah: 3, Ann: 9, '': 12 })
+    await page.getByRole('button', { name: /^Develop Fast I for/ }).click()
+    await page.getByRole('button', { name: DEVELOP_CONFIRM }).click()
+    await settle(page)
+    await viewAsWaitingSeat(page)
+    const { box, now, phase, you, seats } = waitingBox(page)
+    await expect(page.getByText("ANN'S TURN")).toBeVisible()
+    await expect(box).toContainText('Waiting for your turn')
+    await expect(box).toContainText('You have $12')
+    await expect(now).toContainText('Ann is developing')
+    await expect(phase.getByRole('listitem')).toHaveText([
+        /Rhys\s*Developed\s*1\s*Fast I\s*·\s*\$8/,
+        /Tovah\s*Skipped: can't afford$/
+    ])
+    await expect(you).toContainText(/You're next\s*·\s*Development/)
+    await expect(you).toContainText(/Fast I\s*\$8\s*·\s*1\s*Freight I\s*\$12\s*as it stands/)
+    await expect(box.getByRole('button')).toHaveCount(0)
+    await expectSeats(seats, [
+        '1. Rhys, developed',
+        '2. Tovah, skipped',
+        '3. Ann, now',
+        `4. ${host}, you · next`
+    ])
+    expect((await page.locator('.action-area').boundingBox())?.height).toBe(369)
+
+    // Ann and the first seat develop nothing; in Capacity Rhys buys and Tovah, who could buy a
+    // Passenger I unit, buys nothing.
+    await page.evaluate(() => window.lwSession.setViewingAsNonActivePlayer(false))
+    while ((await machineState(page)) === 'Developing') {
+        await page.getByRole('button', { name: 'Develop nothing' }).click()
+        await settle(page)
+    }
+    await page.getByRole('button', { name: 'Buy 1 Passenger I · $2' }).click()
+    await page.getByRole('button', { name: 'Done buying · $2' }).click()
+    await settle(page)
+    await page.getByRole('button', { name: 'Buy nothing' }).click()
+    await settle(page)
+    await viewAsWaitingSeat(page)
+    await expect(now).toContainText('Ann is buying capacity')
+    await expect(phase.getByRole('listitem')).toHaveText([
+        /Rhys\s*Bought 1\s*1\s*Passenger I\s*·\s*\$2$/,
+        /Tovah\s*Passed$/
+    ])
+    await expect(you).toContainText(/You're next\s*·\s*Capacity/)
+    await expect(you).toContainText(/Buy\s*1\s*Passenger I\s*\$2/)
+    await expect(you).not.toContainText('as it stands')
+    await expectSeats(seats, [
+        '1. Rhys, bought',
+        '2. Tovah, passed',
+        '3. Ann, now',
+        `4. ${host}, you · next`
+    ])
+    expect((await page.locator('.action-area').boundingBox())?.height).toBe(369)
+})
+
+test('under Buy and Ship the waiting box shows the seller’s confirmed buying and sale, and your sales as they stand', async ({
+    page
+}) => {
+    await createGame(page, ['Buy and Ship'])
+    const host = await firstSeatName(page)
+    await setSeats(page, ['Rhys', 'Ann', '', 'Tovah'], { Rhys: 8, Ann: 8, '': 8, Tovah: 8 })
+    while ((await machineState(page)) === 'Developing') {
+        await page.getByRole('button', { name: 'Develop nothing' }).click()
+        await settle(page)
+    }
+    for (let seat = 0; seat < 2; seat++) {
+        await page.getByRole('button', { name: 'Buy 1 Passenger I · $2' }).click()
+        await page.getByRole('button', { name: 'Done, on to selling · $2' }).click()
+        await settle(page)
+        if (seat === 0) await sell(page)
+    }
+    expect((await actingSeat(page)).name).toBe('Ann')
+    expect(await machineState(page)).toBe('Shipping')
+    await viewAsWaitingSeat(page)
+    const { box, now, phase, you, seats } = waitingBox(page)
+    await expect(now).toContainText(/Ann\s+is selling\s+\(first sale\)/)
+    await expect(phase.getByRole('listitem')).toHaveText([
+        /Rhys\s*Bought 1\s*1\s*Passenger I\s*·\s*\$2\s*Sold \d\s*1\s*Passenger I/,
+        /Ann\s*Bought 1\s*1\s*Passenger I\s*·\s*\$2$/
+    ])
+    await expect(you).toContainText(/You're next\s*·\s*Capacity & First Sale/)
+    await expect(you).toContainText(/Buy\s*1\s*Passenger I\s*\$2/)
+    await expect(you).toContainText(/Then sell\s*1\s*Passenger I\s*\+\$\d+\s*as it stands/)
+    await expect(box.getByRole('button')).toHaveCount(0)
+    await expectSeats(seats, ['1. Rhys, sold', '2. Ann, now', `3. ${host}, you · next`, '4. Tovah'])
+    expect((await page.locator('.action-area').boundingBox())?.height).toBe(369)
+})
+
+test('the waiting box stacks on a phone, NOW on one line, with no sideways scroll', async ({
+    page
+}) => {
+    await createGame(page)
+    await setSeats(page, ['Rhys', 'Tovah', 'Ann', ''], { Rhys: 12, Tovah: 1, Ann: 9, '': 12 })
+    await page.getByRole('button', { name: /^Develop Fast I for/ }).click()
+    await page.getByRole('button', { name: DEVELOP_CONFIRM }).click()
+    await settle(page)
+    await viewAsWaitingSeat(page)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page
+        .locator('.game-column')
+        .evaluate((column) => column.scrollIntoView({ inline: 'end', block: 'start' }))
+    const { box, now, phase, you } = waitingBox(page)
+    await expect
+        .poll(() =>
+            box.evaluate((element) => ({
+                spills: element.scrollWidth > element.clientWidth,
+                fits: element.getBoundingClientRect().right <= window.innerWidth,
+                page: document.documentElement.scrollWidth <= window.innerWidth
+            }))
+        )
+        .toEqual({ spills: false, fits: true, page: true })
+    const top = (group: Locator) =>
+        group.evaluate((element) => Math.round(element.getBoundingClientRect().top))
+    expect(await top(now)).toBeLessThan(await top(phase))
+    expect(await top(phase)).toBeLessThan(await top(you))
+    const nowRow = await now.evaluate((element) =>
+        [...element.children].map((part) => Math.round(part.getBoundingClientRect().top))
+    )
+    expect(Math.max(...nowRow) - Math.min(...nowRow)).toBeLessThanOrEqual(12)
+    await expect(you).toContainText('as it stands')
+})
+
+function undoReason(page: Page) {
+    return page.locator('.undo .why')
+}
+
+async function underlined(button: Locator) {
+    return button.evaluate((element) => getComputedStyle(element).textDecorationLine)
+}
+
+test('UNDO greys with · die rolled once a Develop has rolled, and is live and underlined again after a press', async ({
+    page
+}) => {
+    await createGame(page)
+    // Rhys develops Fast I, rolling Freight I's die; nobody else can afford a development.
+    await setSeats(page, ['Rhys', '', 'Tovah', 'Ann'], { Rhys: 12, '': 1, Tovah: 1, Ann: 1 })
+    await page.getByRole('button', { name: /^Develop Fast I for/ }).click()
+    await page.getByRole('button', { name: DEVELOP_CONFIRM }).click()
+    await settle(page)
+    expect(await machineState(page)).toBe('ExpandingCapacity')
+    const undo = page.getByRole('button', { name: 'UNDO' })
+    await expect(undo).toBeDisabled()
+    await expect(undoReason(page)).toHaveText('· die rolled')
+    expect(await underlined(undo)).toBe('none')
+
+    await page.getByRole('button', { name: 'Buy 1 Passenger I · $2' }).click()
+    await expect(undo).toBeEnabled()
+    await expect(undoReason(page)).toHaveCount(0)
+    expect(await underlined(undo)).toBe('underline')
+    await undo.click()
+    await expect(undo).toBeDisabled()
+    await expect(undoReason(page)).toHaveText('· die rolled')
+})
+
+test('UNDO greys with · new round once Market Demands have rolled', async ({ page }) => {
+    await createGame(page)
+    await playRound(page)
+    expect(
+        await page.evaluate(
+            () => window.lwSession.actions.findLast((action) => action.revealsInfo)?.type ?? 'none'
+        )
+    ).toBe('AdjustMarket')
+    const undo = page.getByRole('button', { name: 'UNDO' })
+    await expect(undo).toBeDisabled()
+    await expect(undoReason(page)).toHaveText('· new round')
+    await page.getByRole('button', { name: /^On to round \d+$/ }).click()
+    await expect(undo).toBeDisabled()
+    await expect(undoReason(page)).toHaveText('· new round')
+})
+
+test('UNDO greys with · others played for a seat whose move another seat has played after', async ({
+    page
+}) => {
+    await createGame(page)
+    const undo = page.getByRole('button', { name: 'UNDO' })
+    await expect(undo).toHaveCount(0)
+    // Rhys, the first seat and Tovah develop nothing; Ann is developing.
+    while ((await actingSeat(page)).name !== 'Ann') {
+        await page.getByRole('button', { name: 'Develop nothing' }).click()
+        await settle(page)
+    }
+    expect((await actingSeat(page)).name).toBe('Ann')
+    await expect(undo).toBeEnabled()
+    await viewAsWaitingSeat(page)
+    await expect(waitingBox(page).box).toBeVisible()
+    await expect(undo).toBeDisabled()
+    await expect(undoReason(page)).toHaveText('· others played')
+    expect(await underlined(undo)).toBe('none')
+})

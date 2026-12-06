@@ -4,6 +4,7 @@ import {
     isAdjustMarket,
     isDevelop,
     isExpandCapacity,
+    isPassDevelopment,
     isShip,
     type HydratedLwGameState
 } from '@tabletop/locomotive-werks'
@@ -11,12 +12,14 @@ import {
 // Where each player stands in the turn in progress, as the Player Order strip shows it.
 export enum OrderMark {
     // Before the seller: sold in this selling round, held everything, or was passed over. Before
-    // the player developing or buying: took their turn in the phase (developed, or bought under
-    // Production Capacity), or passed (developed nothing, or was passed over).
+    // the player developing or buying: developed, bought, or under Buy and Ship sold; passed
+    // (developed or bought nothing, or held everything); or was passed over (skipped).
     Sold = 'sold',
-    Done = 'done',
+    Developed = 'developed',
+    Bought = 'bought',
     Held = 'held',
     Passed = 'passed',
+    Skipped = 'skipped',
     // The player acting now.
     Now = 'now',
     // After the seller: the first still to take a turn, the others still to take one, and those
@@ -71,6 +74,24 @@ export function sellingOrder(
     })
 }
 
+// What a seat before the player acting did in the phase, from its actions there: none means the
+// engine passed it over.
+function phaseMark(own: readonly GameAction[]): OrderMark {
+    if (own.length === 0) {
+        return OrderMark.Skipped
+    }
+    if (own.some((action) => isShip(action) && (action.metadata?.shipments.length ?? 0) > 0)) {
+        return OrderMark.Sold
+    }
+    if (own.some(isDevelop)) {
+        return OrderMark.Developed
+    }
+    if (own.some((action) => isExpandCapacity(action) && action.purchases.length > 0)) {
+        return OrderMark.Bought
+    }
+    return OrderMark.Passed
+}
+
 // The strip in Locomotive Development and Production Capacity, from the Game State and this round's
 // actions. Who still has a turn in the phase comes from the engine; empty in any other phase.
 export function phaseOrder(
@@ -91,14 +112,16 @@ export function phaseOrder(
     const turns = actions
         .slice(roundStart)
         .filter((action) =>
-            developing ? isDevelop(action) : isExpandCapacity(action) || isShip(action)
+            developing
+                ? isDevelop(action) || isPassDevelopment(action)
+                : isExpandCapacity(action) || isShip(action)
         )
     const actorAt = order.indexOf(actor)
     let nextGiven = false
     return order.map((playerId, index): OrderEntry => {
         if (index < actorAt) {
-            const took = turns.some((action) => action.playerId === playerId)
-            return { playerId, mark: took ? OrderMark.Done : OrderMark.Passed, auto: false }
+            const own = turns.filter((action) => action.playerId === playerId)
+            return { playerId, mark: phaseMark(own), auto: false }
         }
         if (index === actorAt) {
             return { playerId, mark: OrderMark.Now, auto: false }

@@ -2,6 +2,7 @@
     import { MachineState } from '@tabletop/locomotive-werks'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import PhaseTrack from './PhaseTrack.svelte'
+    import WaitingBox from './WaitingBox.svelte'
     import WaitingView from './WaitingView.svelte'
     import RoundEnd from './RoundEnd.svelte'
     import DevelopStage from './DevelopStage.svelte'
@@ -31,6 +32,8 @@
     <div class="acting" class:busy={gameSession.busy} aria-busy={gameSession.busy}>
         <CapacityStage />
     </div>
+{:else if gameSession.waiting}
+    <WaitingBox waiting={gameSession.waiting} />
 {:else}
     <div class="panel">
         <PhaseTrack />

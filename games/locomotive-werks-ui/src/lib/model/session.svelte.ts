@@ -49,6 +49,8 @@ import {
     type ShipSelection
 } from './selection.js'
 import { phaseOrder, sellingOrder, type OrderEntry } from '$lib/utils/sellingOrder.js'
+import { lastMoveUndo, type UndoBlock } from '$lib/utils/undoBlock.js'
+import { waitingTurn, type WaitingTurn } from '$lib/utils/waiting.js'
 import { loadRoundEndSeen, saveRoundEndSeen } from './roundEndSeen.js'
 
 // What the end of a round did, read from its Taxes and Market Demands records.
@@ -81,6 +83,10 @@ export enum SellView {
     Nothing = 'Nothing',
     Pass = 'Pass'
 }
+
+// The header's UNDO: live, or greyed with what stops it reaching the viewer's last move (no reason
+// while a press saves).
+export type UndoButton = { live: boolean; block?: UndoBlock }
 
 type SessionOptions = ConstructorParameters<
     typeof GameSession<LwProjectedState, HydratedLwGameState>
@@ -247,6 +253,36 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
         if (this.busy) return
         await super.undo()
     }
+
+    // UNDO is live whenever a press would do something. Otherwise it stays greyed, saying why,
+    // while it is the viewer's turn and they have a last move Undo cannot reach; a waiting seat sees
+    // it only for a move this round. Hidden for spectators, in History View, after the game, for a
+    // seat with no move, and in Admin or Exploration, where Undo reaches past a revealed die. In
+    // hotseat play every seat may undo any seat's move, so only a revealed die stops it.
+    undoButton: UndoButton | undefined = $derived.by(() => {
+        if (this.hasLocalSelection || this.undoableAction) {
+            return { live: !this.busy }
+        }
+        const playerId = this.myPlayerId
+        if (
+            !playerId ||
+            this.isViewingHistory ||
+            this.gameState.result ||
+            ((this.isActingAdmin || this.isExploring) && !this.isViewingAsNonActivePlayer)
+        ) {
+            return undefined
+        }
+        const anySeat = this.game.hotseat && !this.isViewingAsNonActivePlayer
+        const move = lastMoveUndo(this.actions, anySeat ? undefined : playerId)
+        if (!move?.block) {
+            return undefined
+        }
+        const roundStart = this.actions.findLastIndex((action) => isAdjustMarket(action)) + 1
+        if (!this.isMyTurn && move.index < roundStart) {
+            return undefined
+        }
+        return this.busy ? { live: false } : { live: false, block: move.block }
+    })
 
     displayName(playerId: string): string {
         return playerId === this.myPlayerId ? 'You' : this.getPlayerName(playerId)
@@ -515,6 +551,24 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
         return this.liveSelling
             ? sellingOrder(this.gameState, this.actions, this.buyAndShip)
             : phaseOrder(this.gameState, this.actions, this.buyAndShip)
+    })
+
+    // Someone else's turn in Development, Production Capacity or Capacity & First Sale, for a
+    // seated viewer with no other view on show: the waiting box. Selling in Production keeps the
+    // waiting view.
+    waiting: WaitingTurn | undefined = $derived.by(() => {
+        const playerId = this.myPlayerId
+        if (
+            !playerId ||
+            this.myLiveTurn ||
+            this.isViewingHistory ||
+            this.gameState.result ||
+            this.roundEnd ||
+            this.sellView
+        ) {
+            return undefined
+        }
+        return waitingTurn(this.gameState, this.actions, playerId, this.buyAndShip, this.orderStrip)
     })
 
     myAutoShip: boolean = $derived(

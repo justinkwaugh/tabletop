@@ -7,7 +7,8 @@
     // A box's status line: the round's sequence of play with the phases in progress filled in (a
     // pill and dots on phones), and the Player Order strip. In the selling box the strip marks who
     // has sold, who is selling now and who is next; no selling-round number is shown. In
-    // Development and Capacity it ticks who has taken their turn and marks who acts now and next.
+    // Development and Capacity it ticks who developed or bought and says so, says who passed or
+    // was skipped, and marks who acts now and next.
     // Production Capacity is named in full while in progress, in the phone's pill and where the
     // desktop line has room for it. At the end of a round (`ended`) the
     // line shows that round with Taxes and Market Demands both in progress, and the strip the Player
@@ -42,14 +43,19 @@
 
     const WORDS: Record<OrderMark, string> = {
         [OrderMark.Sold]: 'sold',
-        [OrderMark.Done]: '',
+        [OrderMark.Developed]: 'developed',
+        [OrderMark.Bought]: 'bought',
         [OrderMark.Held]: 'held',
         [OrderMark.Passed]: 'passed',
+        [OrderMark.Skipped]: 'skipped',
         [OrderMark.Now]: 'now',
         [OrderMark.Next]: 'next',
         [OrderMark.Waiting]: '',
         [OrderMark.Passes]: 'passes'
     }
+
+    // A tick on the chip of a seat that took its turn: sold, developed or bought.
+    const TICKED = [OrderMark.Sold, OrderMark.Developed, OrderMark.Bought]
 
     type Seat = { playerId: string; mark?: OrderMark; said: string }
 
@@ -112,7 +118,7 @@
                             <i>{index + 1}</i>
                             <span class="chip">
                                 <PlayerChip playerId={seat.playerId} />
-                                {#if seat.mark === OrderMark.Sold || seat.mark === OrderMark.Done}<span
+                                {#if seat.mark !== undefined && TICKED.includes(seat.mark)}<span
                                         class="tick">✓</span
                                     >{/if}
                             </span>
@@ -299,6 +305,7 @@
 
     .held .word,
     .passed .word,
+    .skipped .word,
     .passes .word {
         font-style: italic;
         color: #5d6f7f;
@@ -306,6 +313,7 @@
 
     .held .chip,
     .passed .chip,
+    .skipped .chip,
     .passes .chip {
         opacity: 0.55;
     }

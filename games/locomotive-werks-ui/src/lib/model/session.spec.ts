@@ -25,13 +25,17 @@ import {
     LwRuntime,
     MachineState,
     NoSaleReason,
+    PhaseName,
     type HydratedLwGameState,
     type LwGameState
 } from '@tabletop/locomotive-werks'
 import { UiDefinition } from '$lib/definitions/definition.js'
 import { LwUiRuntime } from '$lib/definitions/runtime.js'
 import { LwGameSession, SellView } from './session.svelte.js'
+import { turnLines, type HistoryLine } from '$lib/utils/describeAction.js'
 import { OrderMark } from '$lib/utils/sellingOrder.js'
+import { UndoBlock } from '$lib/utils/undoBlock.js'
+import { WaitingFor, waitingLines } from '$lib/utils/waiting.js'
 
 const SEATS = ['Dana', 'Rhys', 'Ann', 'Tovah'] as const
 
@@ -381,7 +385,7 @@ describe('the capacity box', () => {
 })
 
 describe('the Player Order strip in Development and Capacity', () => {
-    it('marks a seat that developed nothing and one passed over, the seat acting now, and one who passes', async () => {
+    it('marks a seat that developed nothing passed and one passed over skipped, the seat acting now, and one who passes', async () => {
         let table = edit(startTable({}, ['Rhys', 'Ann', 'Dana', 'Tovah']), (state) => {
             state.getPlayerState('ann').cash = 7
             state.getPlayerState('tovah').cash = 1
@@ -391,13 +395,13 @@ describe('the Player Order strip in Development and Capacity', () => {
         expect(session.myPlayerId).toBe('dana')
         expect(session.orderStrip.map((entry) => [entry.playerId, entry.mark])).toEqual([
             ['rhys', OrderMark.Passed],
-            ['ann', OrderMark.Passed],
+            ['ann', OrderMark.Skipped],
             ['dana', OrderMark.Now],
             ['tovah', OrderMark.Passes]
         ])
     })
 
-    it('ticks a seat that took its turn in the phase, and marks the next seat with a turn ahead', async () => {
+    it('ticks a seat that developed or bought, says which, and marks the next seat with a turn ahead', async () => {
         let table = startTable({}, ['Rhys', 'Dana', 'Ann', 'Tovah'])
         table = act(table, { type: ActionType.Develop, locomotiveId: LocomotiveId.Fast1 })
         table = act(table, { type: ActionType.PassDevelopment })
@@ -406,16 +410,24 @@ describe('the Player Order strip in Development and Capacity', () => {
             Object.fromEntries(session.orderStrip.map((entry) => [entry.playerId, entry.mark]))
         expect(session.myPlayerId).toBe('ann')
         expect(marks()).toEqual({
-            rhys: OrderMark.Done,
+            rhys: OrderMark.Developed,
             dana: OrderMark.Passed,
             ann: OrderMark.Now,
             tovah: OrderMark.Next
         })
         table = passDevelopment(table)
+        table = act(table, {
+            type: ActionType.ExpandCapacity,
+            purchases: [{ locomotiveId: LocomotiveId.Passenger1, units: 1 }]
+        })
         table = act(table, { type: ActionType.ExpandCapacity, purchases: [] })
         ;({ session } = await openSession(table))
         expect(session.expanding).toBe(true)
-        expect(marks()).toMatchObject({ rhys: OrderMark.Done, dana: OrderMark.Now })
+        expect(marks()).toMatchObject({
+            rhys: OrderMark.Bought,
+            dana: OrderMark.Passed,
+            ann: OrderMark.Now
+        })
     })
 })
 
@@ -592,5 +604,305 @@ describe('the round-end summary', () => {
         expect(session.isViewingHistory).toBe(true)
         expect(session.roundEnd).toBeUndefined()
         expect(session.werksOrder).toEqual(['rhys', 'ann', 'tovah', 'dana'])
+    })
+})
+
+describe('the waiting box', () => {
+    // Viewed as the seats not on the clock, Dana is the viewer.
+    async function watch(table: Table) {
+        const { session } = await openSession(table)
+        session.setViewingAsNonActivePlayer(true)
+        flushSync()
+        expect(session.myPlayerId).toBe('dana')
+        expect(session.myLiveTurn).toBe(false)
+        return session
+    }
+
+    const text = (line: HistoryLine) =>
+        line.text.map((part) => (typeof part === 'string' ? part : '■')).join(' ')
+    const lines = (session: LwGameSession) =>
+        (session.waiting?.moves ?? []).map((move) => [move.playerId, waitingLines(move).map(text)])
+
+    // Ann develops Fast I; Tovah can afford nothing and is passed over; Rhys is developing.
+    function rhysDevelops(): Table {
+        const table = edit(startTable({}, ['Ann', 'Tovah', 'Rhys', 'Dana']), (state) => {
+            state.getPlayerState('ann').cash = 10
+            state.getPlayerState('tovah').cash = 1
+            state.getPlayerState('rhys').cash = 9
+            state.getPlayerState('dana').cash = 12
+        })
+        return act(table, { type: ActionType.Develop, locomotiveId: LocomotiveId.Fast1 })
+    }
+
+    it('in Development names the seat developing, lists each earlier seat’s confirmed move in History’s words, and previews the viewer’s options as they stand', async () => {
+        const session = await watch(rhysDevelops())
+        expect(session.waiting).toMatchObject({
+            actorId: 'rhys',
+            phase: PhaseName.Development,
+            doing: WaitingFor.Developing,
+            place: { next: true, seat: 4 },
+            passes: false,
+            asItStands: { options: true, sales: false },
+            preview: {
+                develop: [
+                    { locomotiveId: LocomotiveId.Fast1, cost: 8 },
+                    { locomotiveId: LocomotiveId.Freight1, cost: 12 }
+                ],
+                buys: [],
+                sales: []
+            }
+        })
+        expect(lines(session)).toEqual([
+            ['ann', ['Developed ■', 'New Initial Orders ■ ■']],
+            ['tovah', ["Skipped: can't afford"]]
+        ])
+        expect(session.orderStrip.map((entry) => entry.mark)).toEqual([
+            OrderMark.Developed,
+            OrderMark.Skipped,
+            OrderMark.Now,
+            OrderMark.Next
+        ])
+    })
+
+    it('in Capacity previews what the viewer can buy and the cheapest upgrade, with nothing as it stands', async () => {
+        let table = passDevelopment(
+            edit(startTable({}, ['Ann', 'Tovah', 'Rhys', 'Dana']), (state) => {
+                for (const seat of ['ann', 'tovah', 'rhys']) state.getPlayerState(seat).cash = 7
+                const dana = state.getPlayerState('dana')
+                dana.cash = 5
+                dana.addPlant(LocomotiveId.Fast1, 2)
+                dana.addPlant(LocomotiveId.Freight1, 1)
+            })
+        )
+        table = act(table, {
+            type: ActionType.ExpandCapacity,
+            purchases: [{ locomotiveId: LocomotiveId.Passenger1, units: 1 }]
+        })
+        table = act(table, { type: ActionType.ExpandCapacity, purchases: [] })
+        const session = await watch(table)
+        expect(session.waiting).toMatchObject({
+            actorId: 'rhys',
+            phase: PhaseName.ProductionCapacity,
+            doing: WaitingFor.BuyingCapacity,
+            place: { next: true, seat: 4 },
+            asItStands: { options: false, sales: false },
+            preview: {
+                develop: [],
+                buys: [
+                    { locomotiveId: LocomotiveId.Passenger1, cost: 2 },
+                    { locomotiveId: LocomotiveId.Fast1, cost: 4 }
+                ],
+                upgradeFrom: 2,
+                sales: []
+            }
+        })
+        expect(lines(session)).toEqual([
+            ['ann', ['Bought 1 ■']],
+            ['tovah', ['Passed']]
+        ])
+        expect(session.orderStrip.map((entry) => entry.mark)).toEqual([
+            OrderMark.Bought,
+            OrderMark.Passed,
+            OrderMark.Now,
+            OrderMark.Next
+        ])
+    })
+
+    it('under Buy and Ship lists the seller’s buying once it is confirmed and previews the viewer’s sales as they stand', async () => {
+        let table = passDevelopment(
+            edit(startTable({ buyAndShip: true }, ['Rhys', 'Ann', 'Dana', 'Tovah']), (state) => {
+                state.space(LocomotiveId.Passenger1).existingOrders = [6, 5, 4, 2]
+                for (const seat of ['rhys', 'ann', 'dana', 'tovah']) {
+                    state.getPlayerState(seat).cash = 8
+                }
+            })
+        )
+        table = act(table, {
+            type: ActionType.ExpandCapacity,
+            purchases: [{ locomotiveId: LocomotiveId.Passenger1, units: 2 }]
+        })
+        table = act(table, { type: ActionType.Ship, locomotiveIds: [LocomotiveId.Passenger1] })
+        table = act(table, {
+            type: ActionType.ExpandCapacity,
+            purchases: [{ locomotiveId: LocomotiveId.Passenger1, units: 1 }]
+        })
+        expect(table.state.machineState).toBe(MachineState.Shipping)
+        const session = await watch(table)
+        expect(session.waiting).toMatchObject({
+            actorId: 'ann',
+            phase: PhaseName.CapacityAndFirstShipment,
+            doing: WaitingFor.FirstSale,
+            place: { next: true, seat: 3 },
+            asItStands: { options: false, sales: true },
+            preview: {
+                buys: [{ locomotiveId: LocomotiveId.Passenger1, cost: 2 }],
+                sales: [{ locomotiveId: LocomotiveId.Passenger1 }]
+            }
+        })
+        expect(session.waiting?.moves.map((move) => move.playerId)).toEqual(['rhys', 'ann'])
+        expect(lines(session)[1]).toEqual(['ann', ['Bought 1 ■']])
+    })
+
+    // Under Buy and Ship Rhys buys nothing and, with no orders out, has nothing to sell.
+    it('says Passed for a seat that chose nothing, where History says what it did not do', async () => {
+        const session = await watch(
+            act(
+                passDevelopment(
+                    edit(
+                        startTable({ buyAndShip: true }, ['Rhys', 'Ann', 'Dana', 'Tovah']),
+                        (state) => {
+                            state.space(LocomotiveId.Passenger1).existingOrders = []
+                            for (const seat of ['rhys', 'ann', 'dana', 'tovah']) {
+                                state.getPlayerState(seat).cash = 8
+                            }
+                        }
+                    )
+                ),
+                { type: ActionType.ExpandCapacity, purchases: [] }
+            )
+        )
+        expect(session.waiting).toMatchObject({ actorId: 'ann', doing: WaitingFor.BuyingCapacity })
+        const [move] = session.waiting?.moves ?? []
+        expect(turnLines(move).map(text)).toEqual(['Bought nothing ■ Nothing to sell'])
+        expect(lines(session)).toEqual([['rhys', ['Passed']]])
+        expect(waitingLines(move)).toEqual([{ text: ['Passed'], quiet: true }])
+    })
+
+    it('gives the viewer’s place in Player Order, and no turn left once they have played or while the engine would pass them over', async () => {
+        const allOn12 = (state: HydratedLwGameState) => {
+            for (const seat of ['rhys', 'ann', 'tovah', 'dana']) {
+                state.getPlayerState(seat).cash = 12
+            }
+        }
+        let session = await watch(edit(startTable({}, ['Rhys', 'Ann', 'Tovah', 'Dana']), allOn12))
+        expect(session.waiting).toMatchObject({
+            actorId: 'rhys',
+            place: { next: false, seat: 4 },
+            passes: false
+        })
+        expect(session.waiting?.moves).toEqual([])
+
+        session = await watch(
+            act(edit(startTable({}, ['Dana', 'Rhys', 'Ann', 'Tovah']), allOn12), {
+                type: ActionType.PassDevelopment
+            })
+        )
+        expect(session.waiting).toMatchObject({ actorId: 'rhys', passes: false })
+        expect(session.waiting?.place).toBeUndefined()
+        expect(lines(session)).toEqual([['dana', ['Passed']]])
+
+        session = await watch(
+            edit(startTable({}, ['Rhys', 'Dana', 'Ann', 'Tovah']), (state) => {
+                allOn12(state)
+                state.getPlayerState('dana').cash = 1
+            })
+        )
+        expect(session.waiting).toMatchObject({
+            actorId: 'rhys',
+            passes: true,
+            asItStands: { options: false }
+        })
+        expect(session.waiting?.place).toBeUndefined()
+    })
+
+    it('is not shown while someone sells in Production, nor in History View', async () => {
+        const selling = toShipping(
+            edit(startTable({}, ['Rhys', 'Dana', 'Ann', 'Tovah']), (state) => {
+                state.space(LocomotiveId.Passenger1).existingOrders = [6, 5, 4]
+            })
+        )
+        const session = await watch(selling)
+        expect(session.sellView).toBeUndefined()
+        expect(session.waiting).toBeUndefined()
+
+        const developing = await watch(rhysDevelops())
+        expect(developing.waiting).toBeDefined()
+        await developing.history.goToPreviousAction()
+        await developing.waitForVisibleTransitionSettled()
+        expect(developing.waiting).toBeUndefined()
+    })
+})
+
+describe('UNDO', () => {
+    it('stays live while it reaches a move, and greys with no reason while a press saves', async () => {
+        let table = passDevelopment(startTable({}, ['Rhys', 'Ann', 'Tovah', 'Dana']))
+        table = act(table, { type: ActionType.ExpandCapacity, purchases: [] })
+        const { session, release } = await openSession(table)
+        expect(session.undoButton).toEqual({ live: true })
+        const saving = session.finishExpanding()
+        expect(session.busy).toBe(true)
+        expect(session.undoButton).toEqual({ live: false })
+        release()
+        await saving
+    })
+
+    it('greys with die rolled once a Develop has rolled a die and nothing since can be undone', async () => {
+        let table = edit(startTable({}, ['Rhys', 'Ann', 'Tovah', 'Dana']), (state) => {
+            state.getPlayerState('rhys').cash = 12
+            for (const seat of ['ann', 'tovah', 'dana']) state.getPlayerState(seat).cash = 1
+        })
+        table = act(table, { type: ActionType.Develop, locomotiveId: LocomotiveId.Fast1 })
+        expect(table.actions.at(-1)?.revealsInfo).toBe(true)
+        expect(table.state.machineState).toBe(MachineState.ExpandingCapacity)
+        const { session } = await openSession(table)
+        expect(session.undoableAction).toBeUndefined()
+        expect(session.undoButton).toEqual({ live: false, block: UndoBlock.DieRolled })
+        session.planStep({ locomotiveId: LocomotiveId.Passenger1 })
+        expect(session.undoButton).toEqual({ live: true })
+    })
+
+    it('greys with new round once Market Demands have rolled', async () => {
+        let table = edit(startTable({}, ['Rhys', 'Ann', 'Tovah', 'Dana']), (state) => {
+            state.space(LocomotiveId.Passenger1).existingOrders = [1]
+        })
+        while (LwRuntime.hydrator.hydrateState(table.state).round() < 2) {
+            table = act(
+                table,
+                table.state.machineState === MachineState.Developing
+                    ? { type: ActionType.PassDevelopment }
+                    : table.state.machineState === MachineState.ExpandingCapacity
+                      ? { type: ActionType.ExpandCapacity, purchases: [] }
+                      : { type: ActionType.Ship, locomotiveIds: [LocomotiveId.Passenger1] }
+            )
+        }
+        expect(table.actions.findLast((action) => action.revealsInfo)?.type).toBe(
+            ActionType.AdjustMarket
+        )
+        const { session } = await openSession(table)
+        expect(session.undoableAction).toBeUndefined()
+        expect(session.undoButton).toEqual({ live: false, block: UndoBlock.NewRound })
+    })
+
+    it('greys with others played for a seat whose move this round another seat has played after', async () => {
+        let table = passDevelopment(startTable({}, ['Dana', 'Rhys', 'Ann', 'Tovah']))
+        table = act(table, { type: ActionType.ExpandCapacity, purchases: [] })
+        table = act(table, { type: ActionType.ExpandCapacity, purchases: [] })
+        const { session } = await openSession(table)
+        expect(session.undoButton).toEqual({ live: true })
+        session.setViewingAsNonActivePlayer(true)
+        flushSync()
+        expect(session.myPlayerId).toBe('dana')
+        expect(session.undoableAction).toBeUndefined()
+        expect(session.undoButton).toEqual({ live: false, block: UndoBlock.OthersPlayed })
+    })
+
+    it('is not shown to a waiting seat whose last move was in an earlier round', async () => {
+        let table = startTable({}, ['Dana', 'Rhys', 'Ann', 'Tovah'])
+        while (LwRuntime.hydrator.hydrateState(table.state).round() < 2) {
+            table = act(
+                table,
+                table.state.machineState === MachineState.Developing
+                    ? { type: ActionType.PassDevelopment }
+                    : table.state.machineState === MachineState.ExpandingCapacity
+                      ? { type: ActionType.ExpandCapacity, purchases: [] }
+                      : { type: ActionType.Ship, locomotiveIds: [] }
+            )
+        }
+        const { session } = await openSession(table)
+        session.setViewingAsNonActivePlayer(true)
+        flushSync()
+        expect(session.isMyTurn).toBe(false)
+        expect(session.myPlayerId).not.toBe(table.state.activePlayerIds[0])
+        expect(session.undoButton).toBeUndefined()
     })
 })

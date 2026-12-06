@@ -6,15 +6,12 @@
         sellingEndsText,
         turnLines,
         winVerb,
-        type HistoryLine,
-        type LineSegment
+        type HistoryLine
     } from '$lib/utils/describeAction.js'
     import { historyRounds } from '$lib/utils/history.js'
-    import DieChange from './DieChange.svelte'
     import HistoryRoundEnd from './HistoryRoundEnd.svelte'
-    import LocoName from './LocoName.svelte'
+    import LineText from './LineText.svelte'
     import PlayerChip from './PlayerChip.svelte'
-    import SaleDie from './SaleDie.svelte'
 
     // One entry per player turn, newest first, each round under its heading: the player, the
     // phase, and a line for every outcome, including the turns the engine passed over. Pressing an
@@ -47,26 +44,9 @@
     }
 </script>
 
-{#snippet segment(part: LineSegment, quiet: boolean)}
-    {#if typeof part === 'string'}<span>{part}</span>{:else if 'locomotiveId' in part}<LocoName
-            locomotiveId={part.locomotiveId}
-            {quiet}
-        />{:else if 'sale' in part}<DieChange
-            plan={part.sale}
-            size={DIE_SIZE}
-        />{:else if 'die' in part}<SaleDie face={part.die} size={DIE_SIZE} />{:else}<span
-            class="dot">·</span
-        >{/if}
-{/snippet}
-
 {#snippet line(item: HistoryLine)}
     <div class="line" class:quiet={item.quiet} class:sub={item.sub}>
-        <span class="text">
-            {#each item.text as part, index (index)}{@render segment(
-                    part,
-                    item.quiet === true
-                )}{/each}
-        </span>
+        <span class="text"><LineText line={item} dieSize={DIE_SIZE} /></span>
         {#if item.amount}<span class="amount px">{item.amount}</span>{/if}
     </div>
 {/snippet}
@@ -254,11 +234,6 @@
         padding-left: 42px;
         color: #46596b;
         font-size: 12.5px;
-    }
-
-    .dot {
-        color: #7d8d99;
-        font-style: normal;
     }
 
     .ends {
