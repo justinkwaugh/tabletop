@@ -21,7 +21,7 @@ test.afterEach(({ page }) => {
     expect(pageErrors.get(page)).toEqual([])
 })
 
-async function createGame(page: Page, options: string[] = []) {
+async function createGame(page: Page, options: string[] = [], seatNames: string[] = SEATS) {
     await page.route('**/model/sessionContext.svelte.ts*', async (route) => {
         const response = await route.fetch()
         const body = await response.text()
@@ -39,7 +39,9 @@ async function createGame(page: Page, options: string[] = []) {
         .fill('0123456789abcdef0123456789abcdef')
     const names = page.getByPlaceholder('player name')
     const seats = await names.count()
-    for (const [i, name] of SEATS.entries()) if (i > 0 && i < seats) await names.nth(i).fill(name)
+    // The first seat is the harness host, whose name is fixed.
+    for (const [i, name] of seatNames.entries())
+        if (i > 0 && i < seats) await names.nth(i).fill(name)
     for (const option of options) {
         await page.locator('label', { hasText: option }).click()
     }
@@ -148,8 +150,9 @@ test('plays two rounds of the Queen rules through the table', async ({ page }) =
     await page.getByRole('button', { name: 'On to round 3' }).click()
     await expect(page.getByText('Round 3', { exact: true })).toBeVisible()
     await page.getByText('History', { exact: true }).click()
-    await expect(page.getByText('Market Demands').first()).toBeVisible()
-    await expect(page.getByText(/^Player Order:/).first()).toBeVisible()
+    const history = page.locator('.history')
+    await expect(history.getByText('Market Demands').first()).toBeVisible()
+    await expect(history.getByText('Taxes · Player Order').first()).toBeVisible()
 })
 
 test('Buy and Ship sells straight after buying capacity', async ({ page }) => {
@@ -193,7 +196,10 @@ test('a player who ticks automatic selling sells without being asked', async ({ 
     await expect(page.getByText('Selling everything automatically')).toHaveCount(1)
     await expect(autoShip).not.toBeChecked()
     await page.getByText('History', { exact: true }).click()
-    await expect(page.getByText(/auto-sold for \$\d+/)).toBeVisible()
+    const entry = page.locator('.history section.entry').filter({ hasText: 'Sold automatically' })
+    await expect(entry).toHaveCount(1)
+    await expect(entry).toContainText('Capacity & First Sale')
+    await expect(entry).toContainText('Sells automatically from now on')
 })
 
 test('a player can ask to sell automatically in a selling turn', async ({ page }) => {
@@ -997,4 +1003,293 @@ test('the selling box keeps its height on desktop and fits a phone with 44 px co
             .getByRole('button', { name: 'Sell · +$5' })
             .evaluate((button) => getComputedStyle(button.parentElement ?? button).position)
     ).toBe('sticky')
+})
+
+// The History tab: one entry per player turn, newest first, each round under its heading.
+const historyPanel = (page: Page) => page.locator('.history')
+const historyEntries = (page: Page) => historyPanel(page).locator('section.entry')
+
+// The name of the player at a place in the Player Order (negative places count from the end).
+function nameAt(page: Page, place: number) {
+    return page.evaluate((at) => {
+        const session = window.lwSession
+        return session.getPlayerName(session.gameState.turnManager.turnOrder.at(at) ?? '')
+    }, place)
+}
+
+// Leaves the player at a place in the Player Order with no cash and, unless they keep their
+// werks, only a werk nothing can be sold to, so the engine passes over their turns.
+async function leaveWithNothing(page: Page, place: number, { keepWerks = false } = {}) {
+    await page.evaluate(
+        async ({ at, keep }) => {
+            const session = window.lwSession
+            const state = session.gameState.dehydrate()
+            const playerId = state.turnManager.turnOrder.at(at)
+            const player = state.players.find((candidate) => candidate.playerId === playerId)
+            if (!player) throw new Error(`Nobody at place ${at}`)
+            player.cash = 0
+            const unsold = state.spaces.find(
+                (space) => space.existingOrders.length === 0 && space.initialOrder === undefined
+            )
+            if (!unsold) throw new Error('Every locomotive has orders')
+            if (!keep) player.plants = [{ locomotiveId: unsold.locomotiveId, units: 1, shipped: 0 }]
+            await session.setGameState(state)
+        },
+        { at: place, keep: keepWerks }
+    )
+    await settle(page)
+}
+
+function tags(entries: Locator) {
+    return entries.locator('.tag').allInnerTexts()
+}
+
+function sellerName(page: Page) {
+    return page.evaluate(() => window.lwSession.getPlayerName(window.lwSession.myPlayerId ?? ''))
+}
+
+test('History gives every turn an entry, newest first, tagged with its phase, the turns the engine passed over included', async ({
+    page
+}) => {
+    await createGame(page)
+    await leaveWithNothing(page, -1)
+    const passed = await nameAt(page, -1)
+    while ((await machineState(page)) === 'Developing') {
+        await page.getByRole('button', { name: 'Develop nothing' }).click()
+        await settle(page)
+    }
+    await page.getByRole('button', { name: 'Add a unit to Passenger I for $2' }).click()
+    while ((await machineState(page)) === 'ExpandingCapacity') {
+        await page.getByRole('button', { name: /^Done/ }).click()
+        await settle(page)
+    }
+    // The second in Player Order holds in the first selling round; every other sale goes through.
+    const holder = await nameAt(page, 1)
+    for (let step = 0; step < 12 && (await round(page)) === 1; step++) {
+        const selling = await page.evaluate(() => window.lwSession.gameState.sellingRound?.number)
+        if ((await sellerName(page)) === holder && selling === 1) {
+            await page.getByRole('button', { name: /^Hold back Passenger I, now selling/ }).click()
+            await page.getByRole('button', { name: 'Hold everything · pass' }).click()
+        } else {
+            await page.getByRole('button', { name: /^Sell ·/ }).click()
+        }
+        await settle(page)
+    }
+    expect(await round(page)).toBe(2)
+    await page.getByText('History', { exact: true }).click()
+
+    const passedOver = historyEntries(page).filter({ hasText: passed })
+    expect(await tags(passedOver.filter({ hasText: "Skipped: can't afford" }))).toEqual(
+        expect.arrayContaining(['Development', 'Capacity'])
+    )
+    expect(await tags(passedOver.filter({ hasText: 'Nothing to sell: passed' }))).toContain(
+        'Selling'
+    )
+    expect(await tags(historyEntries(page).filter({ hasText: 'Developed nothing' }))).toContain(
+        'Development'
+    )
+    const bought = historyEntries(page).filter({ hasText: /Bought 1\s*1\s*Passenger I/ })
+    await expect(bought).toHaveCount(1)
+    await expect(bought).toContainText('$2')
+    expect(await tags(bought)).toEqual(['Capacity'])
+    expect(await tags(historyEntries(page).filter({ hasText: 'Bought nothing' }))).toContain(
+        'Capacity'
+    )
+    const held = historyEntries(page).filter({ hasText: holder }).filter({ hasText: 'Held' })
+    await expect(held).toHaveCount(1)
+    await expect(held).toContainText(/Held\s*1\s*Passenger I\s*·\s*1 unit/)
+    const sold = historyEntries(page).filter({ hasText: /Sold 1\s*1\s*Passenger I/ })
+    const sales = await sold.count()
+    expect(sales).toBeGreaterThan(0)
+    await expect(sold.first()).toContainText(/\+\$\d+/)
+    expect(await tags(sold)).toEqual(Array.from({ length: sales }, () => 'Selling'))
+    await expect(historyPanel(page).getByText(/^Selling ends/)).toHaveCount(1)
+    await expect(historyPanel(page)).not.toContainText(/selling round/i)
+
+    const end = historyPanel(page).locator('.history-end')
+    await expect(end).toHaveCount(1)
+    await expect(end).toContainText('Round 1 ended')
+    await expect(end).toContainText('Taxes · Player Order')
+    await expect(end).toContainText('To the Bank')
+    await expect(end).toContainText('Market Demands')
+
+    // Newest first, each round under its heading: round 2, then round 1's end, its selling,
+    // capacity and development.
+    const order = await historyPanel(page)
+        .locator(':scope > *')
+        .evaluateAll((items) => items.map((item) => item.textContent ?? ''))
+    const at = (text: string) => order.findIndex((item) => item.includes(text))
+    expect(at('Round 2')).toBeLessThan(at('Round 1 ended'))
+    expect(at('Round 1 ended')).toBeLessThan(at('Selling ends'))
+    expect(at('Selling ends')).toBeLessThan(at('Nothing to sell: passed'))
+    expect(at('Nothing to sell: passed')).toBeLessThan(at('Bought nothing'))
+    expect(at('Bought nothing')).toBeLessThan(at('Developed nothing'))
+    expect(order.findIndex((item) => item.trim() === 'Round 1')).toBeLessThan(
+        at('Developed nothing')
+    )
+})
+
+test('History puts a Buy and Ship turn’s buying and first sale in one entry, automatic sales included', async ({
+    page
+}) => {
+    await createGame(page, ['Buy and Ship'])
+    await leaveWithNothing(page, 1, { keepWerks: true })
+    const skippedBuying = await nameAt(page, 1)
+    while ((await machineState(page)) === 'Developing') {
+        await page.getByRole('button', { name: 'Develop nothing' }).click()
+        await settle(page)
+    }
+    await page.getByRole('checkbox', { name: 'Sell everything automatically this round' }).check()
+    await page.getByRole('button', { name: 'Done, on to selling' }).click()
+    await settle(page)
+    await expect.poll(() => sellerName(page)).toBe(skippedBuying)
+    expect(await machineState(page)).toBe('Shipping')
+    await page.getByRole('button', { name: /^Sell ·/ }).click()
+    await settle(page)
+    await page.getByText('History', { exact: true }).click()
+
+    const automatic = historyEntries(page).filter({ hasText: 'Sold automatically' })
+    await expect(automatic).toHaveCount(1)
+    expect(await tags(automatic)).toEqual(['Capacity & First Sale'])
+    await expect(automatic.locator('.line')).toHaveText([
+        'Bought nothing',
+        'Sells automatically from now on',
+        'Sold automatically',
+        /^Sold 1\s*1\s*Passenger I\s*·.*\+\$\d+$/
+    ])
+    const skipped = historyEntries(page).filter({ hasText: "Skipped buying: can't afford" })
+    await expect(skipped).toHaveCount(1)
+    await expect(skipped).toContainText(skippedBuying)
+    expect(await tags(skipped)).toEqual(['Capacity & First Sale'])
+    await expect(skipped.locator('.line')).toHaveText([
+        "Skipped buying: can't afford",
+        /^Sold 1\s*1\s*Passenger I/
+    ])
+})
+
+test('on a phone the History panel fits its column with no sideways scroll, names on one line', async ({
+    page
+}) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await createGame(page)
+    await leaveWithNothing(page, -1)
+    await playRound(page)
+    await page.getByText('History', { exact: true }).click()
+    const panel = historyPanel(page)
+    await expect(panel.locator('.history-end')).toBeVisible()
+    await expect
+        .poll(() =>
+            panel.evaluate((element) => {
+                const box = element.getBoundingClientRect()
+                const spilled = [...element.querySelectorAll('*')].filter((child) => {
+                    const rect = child.getBoundingClientRect()
+                    return (
+                        rect.width > 0 &&
+                        (rect.right > box.right + 0.5 || rect.left < box.left - 0.5)
+                    )
+                }).length
+                const wrapped = [...element.querySelectorAll('.name, .tag')].filter(
+                    (label) => label.getClientRects().length > 1 || label.clientHeight > 24
+                ).length
+                return {
+                    spilled,
+                    wrapped,
+                    fits: box.left >= 0 && box.right <= window.innerWidth,
+                    page: document.documentElement.scrollWidth <= window.innerWidth
+                }
+            })
+        )
+        .toEqual({ spilled: 0, wrapped: 0, fits: true, page: true })
+})
+
+test('on a phone a long name stays on one line with an ellipsis, its you and phase tag whole', async ({
+    page
+}) => {
+    // Sixteen letters, with spaces it could wrap at.
+    const longName = 'Dana Dana Dana Dana'
+    await page.setViewportSize({ width: 390, height: 844 })
+    await createGame(page, [], ['Dana', longName, ...SEATS.slice(2)])
+    const longSeat = await page.evaluate(
+        (name) =>
+            window.lwSession.gameState.players.find(
+                (player) => window.lwSession.getPlayerName(player.playerId) === name
+            )?.playerId,
+        longName
+    )
+    await playRound(page)
+    // Hotseat: the viewer is whoever is active, so pass round 2's turns up to the long name's.
+    const active = () => page.evaluate(() => window.lwSession.gameState.activePlayerIds[0])
+    await page.getByRole('button', { name: 'On to round 2' }).click()
+    for (let step = 0; step < 10 && (await active()) !== longSeat; step++) {
+        const developing = (await machineState(page)) === 'Developing'
+        await page.getByRole('button', { name: developing ? 'Develop nothing' : /^Done/ }).click()
+        await settle(page)
+    }
+    expect(await active()).toBe(longSeat)
+    await page.getByText('History', { exact: true }).click()
+    const panel = historyPanel(page)
+    await expect(panel.locator('.history-end')).toBeVisible()
+    const heads = await panel.evaluate((element, name) => {
+        const measure = (label: Element | null) => {
+            if (!(label instanceof HTMLElement)) return null
+            const style = getComputedStyle(label)
+            return {
+                text: label.textContent,
+                lines: label.getClientRects().length,
+                tall: label.clientHeight > 24,
+                clipped: label.scrollWidth > label.clientWidth,
+                nowrap: style.whiteSpace === 'nowrap',
+                ellipsis: style.textOverflow === 'ellipsis'
+            }
+        }
+        return [...element.querySelectorAll('.head')]
+            .filter((head) => head.querySelector('.name')?.textContent === name)
+            .map((head) => ({
+                name: measure(head.querySelector('.name')),
+                you: measure(head.querySelector('.you')),
+                tag: measure(head.querySelector('.tag'))
+            }))
+    }, longName)
+    expect(heads.map((head) => head.tag?.text)).toEqual([
+        'Development',
+        'Selling',
+        'Capacity',
+        'Development'
+    ])
+    for (const head of heads) {
+        expect(head.name).toMatchObject({
+            text: longName,
+            lines: 1,
+            tall: false,
+            nowrap: true,
+            ellipsis: true
+        })
+        expect(head.you).toMatchObject({ text: 'you', lines: 1, tall: false, clipped: false })
+        expect(head.tag).toMatchObject({ lines: 1, tall: false, clipped: false })
+    }
+    // Beside the widest tag the name no longer fits, so the ellipsis shows.
+    expect(heads.at(-1)?.name?.clipped).toBe(true)
+})
+
+test('pressing a History entry only moves the board there', async ({ page }) => {
+    await createGame(page)
+    await playRound(page)
+    await page.getByText('History', { exact: true }).click()
+    const live = () =>
+        page.evaluate(() => ({
+            count: window.lwSession.gameState.actionCount,
+            machineState: window.lwSession.gameState.machineState
+        }))
+    const before = await live()
+    await historyPanel(page)
+        .getByRole('button', { name: /^Selling ends/ })
+        .click()
+    await expect.poll(() => page.evaluate(() => window.lwSession.isViewingHistory)).toBe(true)
+    const jumped = (await live()).count
+    expect(jumped).toBeLessThan(before.count)
+    await historyEntries(page).filter({ hasText: 'Development' }).last().getByRole('button').click()
+    await expect.poll(async () => (await live()).count).toBeLessThan(jumped)
+    await page.evaluate(() => window.lwSession.history.goToEnd())
+    await expect.poll(() => page.evaluate(() => window.lwSession.isViewingHistory)).toBe(false)
+    expect(await live()).toEqual(before)
 })

@@ -16,6 +16,7 @@ import { LOCOMOTIVES, LocomotiveId } from '../model/locomotives.js'
 import type { LocomotiveSpace } from '../model/market.js'
 import { HydratedLwPlayerState } from '../model/playerState.js'
 import { startRound } from '../stateHandlers/flow.js'
+import { FlowLog } from '../actions/flowNotes.js'
 import { LwColors } from './colors.js'
 import { readLwSetup, startingCash, startsWithWorks } from './setup.js'
 import { MachineState } from './states.js'
@@ -84,7 +85,7 @@ export class LwGameInitializer
             spaces
         })
         const hydrated = new HydratedLwGameState(lwState)
-        hydrated.machineState = startRound(hydrated, 0, setup.buyAndShip)
+        hydrated.machineState = startRound(hydrated, 0, setup.buyAndShip, new FlowLog())
         return hydrated
     }
 }

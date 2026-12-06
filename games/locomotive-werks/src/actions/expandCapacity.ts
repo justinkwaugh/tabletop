@@ -4,6 +4,7 @@ import { GameAction, HydratableAction, MachineContext, assert } from '@tabletop/
 import { ActionType } from '../definition/actions.js'
 import type { HydratedLwGameState } from '../model/gameState.js'
 import { LocomotiveId, locomotiveData } from '../model/locomotives.js'
+import { FlowNotes } from './flowNotes.js'
 
 // New units for a works, or, with `from`, units upgraded from an older works.
 export type CapacityPurchase = Type.Static<typeof CapacityPurchase>
@@ -23,7 +24,8 @@ export const CapacityRecord = Type.Object({
 export type ExpandCapacityMetadata = Type.Static<typeof ExpandCapacityMetadata>
 export const ExpandCapacityMetadata = Type.Object({
     purchases: Type.Array(CapacityRecord),
-    cost: Type.Number()
+    cost: Type.Number(),
+    ...FlowNotes.properties
 })
 
 // A whole Production Capacity turn: every purchase and upgrade, in order, which may be none.
