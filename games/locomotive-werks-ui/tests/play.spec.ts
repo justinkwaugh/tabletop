@@ -94,9 +94,9 @@ function round(page: Page) {
 async function playRound(page: Page, { holdLastSave = false } = {}) {
     const start = await round(page)
     for (let step = 0; step < 60 && (await round(page)) === start; step++) {
-        const skipReview = page.getByRole('button', { name: /^Skip to Round/ })
-        if (await skipReview.isVisible()) {
-            await skipReview.click()
+        const onward = page.getByRole('button', { name: /^On to round \d+$/ })
+        if (await onward.isVisible()) {
+            await onward.click()
         }
         switch (await machineState(page)) {
             case 'Developing': {
@@ -145,7 +145,7 @@ test('plays two rounds of the Queen rules through the table', async ({ page }) =
     await playRound(page)
     await playRound(page)
     await expect(page.getByText('Round 2', { exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Skip to Round 3' }).click()
+    await page.getByRole('button', { name: 'On to round 3' }).click()
     await expect(page.getByText('Round 3', { exact: true })).toBeVisible()
     await page.getByText('History', { exact: true }).click()
     await expect(page.getByText('Market Demands').first()).toBeVisible()
@@ -300,32 +300,285 @@ test('the action panel plans units until Done buying, and Undo takes back a pres
     ).toBe(cash - 4)
 })
 
-test('the round review steps through Production, Taxes and Market Demands', async ({ page }) => {
+function summaryOf(page: Page, ended: number) {
+    return page.getByRole('region', { name: `Round ${ended} ended` })
+}
+
+// Opens the game again after a reload, as a player coming back to it would.
+async function reopen(page: Page) {
+    await page.reload()
+    await page.getByRole('button', { name: 'Games' }).click()
+    await page.getByText('Locomotive Werks', { exact: true }).click()
+    await expect.poll(() => page.evaluate(() => !!window.lwSession), { timeout: 20_000 }).toBe(true)
+    await settle(page)
+}
+
+// The board's werks columns (WORKS in boardLayout.ts: x 734, a column every 64): each player's
+// column on a locomotive row, read from where its plaque is drawn.
+function werkColumns(page: Page, locomotiveId: string) {
+    return page.evaluate((locomotiveId) => {
+        const columns: Record<string, number> = {}
+        for (const plaque of document.querySelectorAll('g[id^="lw-works-"]')) {
+            if (!plaque.id.endsWith(`-${locomotiveId}`)) continue
+            const playerId = plaque.id.slice('lw-works-'.length, -locomotiveId.length - 1)
+            const x = Number(
+                /translate\(([\d.]+)/.exec(plaque.getAttribute('transform') ?? '')?.[1]
+            )
+            columns[playerId] = Math.round((x - 734) / 64)
+        }
+        return columns
+    }, locomotiveId)
+}
+
+// What the columns should be: each player with a werk on the row in the column of their place.
+function placesOf(order: string[], columns: Record<string, number>) {
+    return Object.fromEntries(
+        order.flatMap((playerId, place) => (playerId in columns ? [[playerId, place]] : []))
+    )
+}
+
+function sidebarNames(page: Page) {
+    return page.locator('.order-card .band .name').allTextContents()
+}
+
+test('the round-end summary shows Taxes, Player Order and Market Demands at once, and one press moves on', async ({
+    page
+}) => {
     await createGame(page)
     await playRound(page)
-    const review = page.getByRole('region', { name: 'Round review' })
-    const phase = page.locator('li[aria-current="step"]')
-    await expect(page.getByText('Round 1', { exact: true })).toBeVisible()
-    await expect(phase).toHaveText('Production')
-    await expect(review.getByText('Sold this Production')).toBeVisible()
-    await review.getByRole('button', { name: 'Next: Taxes' }).click()
-    await expect(phase).toHaveText('Taxes')
-    await expect(review.getByText('Taxes and Player Order for Round 2')).toBeVisible()
-    await review.getByRole('button', { name: 'Next: Market Demands' }).click()
-    await expect(phase).toHaveText('Market Demands')
-    await expect(review.getByText('Market Demands', { exact: true })).toBeVisible()
-    await review.getByRole('button', { name: 'On to Round 2' }).click()
-    await expect(review).toHaveCount(0)
+    const summary = summaryOf(page, 1)
+    const end = await page.evaluate(() => {
+        const session = window.lwSession
+        const taxes = session.roundEnd?.taxes
+        return {
+            lines: (taxes?.lines ?? []).map((line) => ({
+                ...line,
+                name: session.getPlayerName(line.playerId)
+            })),
+            order: (taxes?.order ?? []).map((place) => session.getPlayerName(place.playerId)),
+            toBank: taxes?.toBank,
+            market: session.roundEnd?.market.length
+        }
+    })
+    await expect(summary).toBeVisible()
+    await expect(page.locator('li[aria-current="step"]')).toHaveText(['Taxes', 'Market Demands'])
+    await expect(summary.getByText('Round 1', { exact: true })).toBeVisible()
+
+    const taxes = summary.getByRole('group', { name: 'Taxes' })
+    const rows = taxes.getByRole('listitem')
+    expect(end.lines.length).toBeGreaterThan(2)
+    await expect(rows).toHaveCount(end.lines.length)
+    for (const [index, line] of end.lines.entries()) {
+        await expect(rows.nth(index)).toContainText(line.name)
+        await expect(rows.nth(index)).toContainText(
+            new RegExp(`\\$${line.cash}\\s*−\\$${line.tax}\\s*\\$${line.after}\\s*$`)
+        )
+    }
+    await expect(taxes).toContainText(new RegExp(`To the Bank\\s*\\$${end.toBank}\\s*$`))
+
+    const order = summary.getByRole('group', { name: 'Player Order' })
+    await expect(order).toContainText('least cash first')
+    await expect(order.getByRole('listitem')).toHaveCount(end.order.length)
+    for (const [index, name] of end.order.entries()) {
+        await expect(order.getByRole('listitem').nth(index)).toContainText(
+            new RegExp(`^${index + 1}\\s*\\S\\s*${name}`)
+        )
+    }
+    const strip = summary.getByRole('list', { name: 'Player Order' })
+    await expect(strip.getByRole('listitem').first()).toHaveAccessibleName(
+        new RegExp(`^1\\. ${end.order[0]}, (you · )?first$`)
+    )
+
+    const market = summary.getByRole('group', { name: 'Market Demands' })
+    await expect(market.getByRole('listitem')).toHaveCount(end.market ?? -1)
+    await expect(summary.getByRole('button')).toHaveText(['On to round 2'])
+
+    await summary.getByRole('button', { name: 'On to round 2' }).click()
+    await expect(summary).toHaveCount(0)
     await expect(page.getByText('Round 2', { exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: /^(Develop nothing|Done buying)/ })).toBeVisible()
 })
 
-test('the game does not wait for the round review', async ({ page }) => {
+test('the round-end summary stays gone after a reload once pressed, and comes back if not pressed', async ({
+    page
+}) => {
     await createGame(page)
     await playRound(page)
-    await expect(page.getByRole('region', { name: 'Round review' })).toBeVisible()
+    await expect(summaryOf(page, 1)).toBeVisible()
+
+    await reopen(page)
+    await expect(summaryOf(page, 1)).toBeVisible()
+    await summaryOf(page, 1).getByRole('button', { name: 'On to round 2' }).click()
+    await expect(summaryOf(page, 1)).toHaveCount(0)
+
+    await reopen(page)
+    await expect(page.getByText('Round 2', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^(Develop nothing|Done buying)/ })).toBeVisible()
+    await expect(summaryOf(page, 1)).toHaveCount(0)
+})
+
+test('the game does not wait for the round-end summary', async ({ page }) => {
+    await createGame(page)
+    await playRound(page)
+    await expect(summaryOf(page, 1)).toBeVisible()
     expect(await page.evaluate(() => window.lwSession.gameState.round())).toBe(2)
     expect(await page.evaluate(() => window.lwSession.gameState.activePlayerIds.length)).toBe(1)
+})
+
+test('the werks columns and sidebar cards keep the ended round’s Player Order under the summary and take the new one after the press', async ({
+    page
+}) => {
+    await createGame(page)
+    await playRound(page)
+    const { previous, current, names } = await page.evaluate(() => ({
+        previous: window.lwSession.roundEnd?.taxes.previousOrder ?? [],
+        current: [...window.lwSession.gameState.turnManager.turnOrder],
+        names: Object.fromEntries(
+            window.lwSession.game.players.map((player) => [player.id, player.name])
+        )
+    }))
+    expect(previous).not.toEqual(current)
+
+    const before = await werkColumns(page, 'passenger-1')
+    expect(Object.keys(before).length).toBeGreaterThan(1)
+    expect(before).toEqual(placesOf(previous, before))
+    expect(await sidebarNames(page)).toEqual(previous.map((playerId) => names[playerId]))
+
+    await summaryOf(page, 1).getByRole('button', { name: 'On to round 2' }).click()
+    await expect(summaryOf(page, 1)).toHaveCount(0)
+    const after = await werkColumns(page, 'passenger-1')
+    expect(after).toEqual(placesOf(current, after))
+    expect(after).not.toEqual(before)
+    expect(await sidebarNames(page)).toEqual(current.map((playerId) => names[playerId]))
+})
+
+test('History View shows no summary and draws the werks in the Player Order of the state shown', async ({
+    page
+}) => {
+    await createGame(page)
+    await playRound(page)
+    const before = await page.evaluate(() => window.lwSession.roundEnd?.taxes.previousOrder ?? [])
+    expect(before.length).toBeGreaterThan(2)
+    await summaryOf(page, 1).getByRole('button', { name: 'On to round 2' }).click()
+    for (let step = 0; step < 6; step++) {
+        if ((await page.evaluate(() => window.lwSession.gameState.machineState)) === 'Shipping') {
+            break
+        }
+        await page.evaluate(() => window.lwSession.history.goToPreviousAction())
+        await settle(page)
+    }
+    expect(await page.evaluate(() => window.lwSession.isViewingHistory)).toBe(true)
+    expect(await page.evaluate(() => window.lwSession.gameState.machineState)).toBe('Shipping')
+    await expect(summaryOf(page, 1)).toHaveCount(0)
+    const columns = await werkColumns(page, 'passenger-1')
+    expect(columns).toEqual(placesOf(before, columns))
+})
+
+test('the werks slide to their new columns on the press, and jump with reduced motion', async ({
+    page
+}) => {
+    const slides = () =>
+        page.evaluate(() =>
+            [...document.querySelectorAll('.werk-slide')].flatMap((werk) =>
+                werk.getAnimations().map((animation) => ({
+                    player: werk.getAttribute('data-player') ?? '',
+                    duration: animation.effect?.getTiming().duration
+                }))
+            )
+        )
+    await createGame(page)
+    await playRound(page)
+    const moved = await page.evaluate(() =>
+        (window.lwSession.roundEnd?.taxes.order ?? [])
+            .filter((place) => place.moved !== 0)
+            .map((place) => place.playerId)
+    )
+    expect(moved.length).toBeGreaterThan(0)
+    await summaryOf(page, 1).getByRole('button', { name: 'On to round 2' }).click()
+    const sliding = await slides()
+    expect(sliding.length).toBeGreaterThan(0)
+    expect(sliding.every((slide) => slide.duration === 500)).toBe(true)
+    expect(sliding.every((slide) => moved.includes(slide.player))).toBe(true)
+
+    // Another seat sees the same summary; with reduced motion its press jumps.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.evaluate(() => window.lwSession.setViewingAsNonActivePlayer(true))
+    await expect(summaryOf(page, 1)).toBeVisible()
+    await summaryOf(page, 1).getByRole('button', { name: 'On to round 2' }).click()
+    await expect(summaryOf(page, 1)).toHaveCount(0)
+    expect(await slides()).toEqual([])
+})
+
+test('on a phone the round-end summary stacks its panels in the game column, with a sticky 48 px button and no foot lines', async ({
+    page
+}) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await createGame(page)
+    await playRound(page)
+    await page
+        .locator('.game-column')
+        .evaluate((column) => column.scrollIntoView({ inline: 'end', block: 'start' }))
+    const summary = summaryOf(page, 1)
+    await expect(summary).toBeVisible()
+    await expect
+        .poll(() =>
+            summary.evaluate((element) => {
+                const box = element.getBoundingClientRect()
+                const spilled = [...element.querySelectorAll('*')].some((child) => {
+                    const rect = child.getBoundingClientRect()
+                    return (
+                        rect.width > 0 &&
+                        (rect.right > box.right + 0.5 || rect.left < box.left - 0.5)
+                    )
+                })
+                return {
+                    spilled,
+                    fits: box.right <= window.innerWidth,
+                    page: document.documentElement.scrollWidth <= window.innerWidth
+                }
+            })
+        )
+        .toEqual({ spilled: false, fits: true, page: true })
+    const tops = await summary
+        .getByRole('group')
+        .evaluateAll((panels) => panels.map((panel) => panel.getBoundingClientRect().top))
+    expect(tops).toEqual([...tops].sort((a, b) => a - b))
+    expect(new Set(tops).size).toBe(3)
+    await expect(summary.getByText('To the Bank')).toBeHidden()
+    await expect(summary.getByText(/^was /)).toBeHidden()
+    const button = summary.getByRole('button', { name: 'On to round 2' })
+    expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(48)
+    expect(
+        await button.evaluate(
+            (element) => getComputedStyle(element.parentElement ?? element).position
+        )
+    ).toBe('sticky')
+})
+
+test('the round-end summary takes no press under the veil while a turn saves, and is live again when the save lands', async ({
+    page
+}) => {
+    await createGame(page)
+    await playRound(page, { holdLastSave: true })
+    const summary = summaryOf(page, 1)
+    const onward = summary.getByRole('button', { name: 'On to round 2' })
+    const veiled = () =>
+        onward.evaluate((element) => getComputedStyle(element, '::after').content !== 'none')
+    await expect(summary).toBeVisible()
+    expect(await page.evaluate(() => window.lwSession.busy)).toBe(true)
+    await expect(onward).toBeDisabled()
+    expect(await veiled()).toBe(true)
+
+    await onward.click({ force: true })
+    await page.evaluate(() => window.lwSession.acknowledgeRoundEnd())
+    await expect(summary).toBeVisible()
+
+    await releaseSave(page)
+    await settle(page)
+    await expect(onward).toBeEnabled()
+    expect(await veiled()).toBe(false)
+    await onward.click()
+    await expect(summary).toHaveCount(0)
 })
 
 test('the phase track marks the phase in progress', async ({ page }) => {
@@ -402,37 +655,6 @@ test('takes no press while a turn saves, and the confirm reads Saving… without
     await expect(undo).toBeEnabled()
     await expect(autoSell).toBeEnabled()
     expect(await confirm.boundingBox()).toEqual(saving)
-})
-
-test('the round review takes no press under the veil while a turn saves, and is live again when the save lands', async ({
-    page
-}) => {
-    await createGame(page)
-    await playRound(page, { holdLastSave: true })
-    const review = page.getByRole('region', { name: 'Round review' })
-    const next = review.getByRole('button', { name: 'Next: Taxes' })
-    const skip = review.getByRole('button', { name: 'Skip to Round 2' })
-    const veiled = (button: typeof next) =>
-        button.evaluate((element) => getComputedStyle(element, '::after').content !== 'none')
-    await expect(review).toBeVisible()
-    expect(await page.evaluate(() => window.lwSession.busy)).toBe(true)
-    await expect(next).toBeDisabled()
-    await expect(skip).toBeDisabled()
-    expect(await veiled(next)).toBe(true)
-    expect(await veiled(skip)).toBe(true)
-
-    await next.click({ force: true })
-    await skip.click({ force: true })
-    await expect(page.locator('li[aria-current="step"]')).toHaveText('Production')
-    await expect(review.getByText('Sold this Production')).toBeVisible()
-
-    await releaseSave(page)
-    await settle(page)
-    await expect(next).toBeEnabled()
-    await expect(skip).toBeEnabled()
-    expect(await veiled(next)).toBe(false)
-    await next.click()
-    await expect(page.locator('li[aria-current="step"]')).toHaveText('Taxes')
 })
 
 test('says a development cannot be undone only when it rolls a die, naming the locomotive that gets it', async ({

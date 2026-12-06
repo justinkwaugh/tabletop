@@ -295,3 +295,130 @@ describe('the selling box', () => {
         expect(session.autoSales).toEqual([])
     })
 })
+
+describe('the round-end summary', () => {
+    // Round 1 in the order Rhys, Ann, Tovah, Dana with $23, $25, $27 and $23: each pays $2, and
+    // round 2 is Rhys, Dana (tied with Rhys on $21, kept behind him), Ann, Tovah.
+    function endRoundOne(): Table {
+        let table = edit(startTable({}, ['Rhys', 'Ann', 'Tovah', 'Dana']), (state) => {
+            state.getPlayerState('rhys').cash = 23
+            state.getPlayerState('ann').cash = 25
+            state.getPlayerState('tovah').cash = 27
+            state.getPlayerState('dana').cash = 23
+        })
+        while (LwRuntime.hydrator.hydrateState(table.state).round() < 2) {
+            table = act(
+                table,
+                table.state.machineState === MachineState.Developing
+                    ? { type: ActionType.PassDevelopment }
+                    : table.state.machineState === MachineState.ExpandingCapacity
+                      ? { type: ActionType.ExpandCapacity, purchases: [] }
+                      : { type: ActionType.Ship, locomotiveIds: [] }
+            )
+        }
+        return table
+    }
+
+    function fakeStorage(stored: Record<string, string> = {}) {
+        vi.stubGlobal('localStorage', {
+            getItem: (key: string) => stored[key] ?? null,
+            setItem: (key: string, value: string) => {
+                stored[key] = value
+            }
+        })
+        return stored
+    }
+
+    afterEach(() => {
+        vi.unstubAllGlobals()
+    })
+
+    it('shows the round that ended to a seated viewer, the werks keeping its order until the press', async () => {
+        fakeStorage()
+        const { session } = await openSession(endRoundOne())
+        expect(session.myPlayerId).toBe('rhys')
+        expect(session.roundEnd?.round).toBe(1)
+        expect(session.roundEnd?.taxes.toBank).toBe(8)
+        expect(session.roundEnd?.taxes.order.map((place) => place.playerId)).toEqual([
+            'rhys',
+            'dana',
+            'ann',
+            'tovah'
+        ])
+        expect(session.roundEnd?.market.length).toBeGreaterThan(0)
+        expect(session.werksOrder).toEqual(['rhys', 'ann', 'tovah', 'dana'])
+
+        await session.acknowledgeRoundEnd()
+        expect(session.roundEnd).toBeUndefined()
+        expect(session.werksOrder).toEqual(['rhys', 'dana', 'ann', 'tovah'])
+    })
+
+    it('stands in front of the first player’s turn: nothing is offered on the board until the press', async () => {
+        fakeStorage()
+        const { session } = await openSession(endRoundOne())
+        expect(session.isMyTurn).toBe(true)
+        expect(session.gameState.machineState).toBe(MachineState.Developing)
+        expect(session.myLiveTurn).toBe(false)
+        expect(session.developTargets).toEqual([])
+
+        await session.acknowledgeRoundEnd()
+        expect(session.myLiveTurn).toBe(true)
+        expect(session.developTargets.length).toBeGreaterThan(0)
+    })
+
+    it('tells the board how the werks move when the viewer presses on', async () => {
+        fakeStorage()
+        const { session } = await openSession(endRoundOne())
+        const moves: { from: string[]; to: string[] }[] = []
+        session.addWerksMoveListener((move) => moves.push(move))
+        await session.acknowledgeRoundEnd()
+        expect(moves).toEqual([
+            { from: ['rhys', 'ann', 'tovah', 'dana'], to: ['rhys', 'dana', 'ann', 'tovah'] }
+        ])
+    })
+
+    it('remembers the press per game and round, so reopening the game does not bring it back', async () => {
+        const stored = fakeStorage()
+        const table = endRoundOne()
+        const first = await openSession(table)
+        await first.session.acknowledgeRoundEnd()
+        expect(Object.values(stored)).toEqual(['1'])
+        first.session.dispose()
+
+        const again = await openSession(table)
+        expect(again.session.roundEnd).toBeUndefined()
+        expect(again.session.werksOrder).toEqual(['rhys', 'dana', 'ann', 'tovah'])
+    })
+
+    it('comes back on reopening when the viewer never pressed on, whatever else storage holds', async () => {
+        fakeStorage({ 'locomotive-werks:lw-session:rhys:roundEndSeen': 'not a round' })
+        const { session } = await openSession(endRoundOne())
+        expect(session.roundEnd?.round).toBe(1)
+    })
+
+    it('still shows and takes the press when browser storage throws', async () => {
+        vi.stubGlobal('localStorage', {
+            getItem: () => {
+                throw new Error('blocked')
+            },
+            setItem: () => {
+                throw new Error('blocked')
+            }
+        })
+        const { session } = await openSession(endRoundOne())
+        expect(session.roundEnd?.round).toBe(1)
+        await session.acknowledgeRoundEnd()
+        expect(session.roundEnd).toBeUndefined()
+    })
+
+    it('shows no summary in History View, where the werks follow the state shown', async () => {
+        fakeStorage()
+        const { session } = await openSession(endRoundOne())
+        await session.history.goToPreviousAction()
+        await session.history.goToPreviousAction()
+        await session.waitForVisibleTransitionSettled()
+        expect(session.isViewingHistory).toBe(true)
+        expect(session.roundEnd).toBeUndefined()
+        expect(session.werksOrder).toEqual(['rhys', 'ann', 'tovah', 'dana'])
+    })
+})

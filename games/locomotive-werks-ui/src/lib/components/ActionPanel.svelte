@@ -3,7 +3,7 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import PhaseTrack from './PhaseTrack.svelte'
     import WaitingView from './WaitingView.svelte'
-    import RoundReview from './RoundReview.svelte'
+    import RoundEnd from './RoundEnd.svelte'
     import CapacityPlanner from './CapacityPlanner.svelte'
     import DevelopChoices from './DevelopChoices.svelte'
     import SellStage from './SellStage.svelte'
@@ -23,22 +23,24 @@
     )
 </script>
 
-<!-- While a press saves, everything here but the confirm sits under a light veil: the round
-     review's Next and Skip, or the turn's controls. -->
-{#if !gameSession.roundReview && gameSession.sellView}
+<!-- While a press saves, everything here but the confirm sits under a light veil: the round-end
+     summary's button, or the turn's controls. -->
+{#if gameSession.roundEnd}
+    <div class="acting" class:busy={gameSession.busy} aria-busy={gameSession.busy}>
+        <RoundEnd end={gameSession.roundEnd} />
+    </div>
+{:else if gameSession.sellView}
     <div class="acting" class:busy={gameSession.busy} aria-busy={gameSession.busy}>
         <SellStage />
     </div>
 {:else}
     <div class="panel">
-        <PhaseTrack review={gameSession.roundReview} />
-        {#if !gameSession.roundReview && !gameSession.myLiveTurn}
+        <PhaseTrack />
+        {#if !gameSession.myLiveTurn}
             <WaitingView />
         {:else}
             <div class="acting" class:busy={gameSession.busy} aria-busy={gameSession.busy}>
-                {#if gameSession.roundReview}
-                    <RoundReview review={gameSession.roundReview} />
-                {:else if machineState === MachineState.Developing}
+                {#if machineState === MachineState.Developing}
                     {@const chosen = gameSession.chosenLocomotive}
                     {@const rollsFor = gameSession.chosenRollsFor}
                     <p class="prompt">

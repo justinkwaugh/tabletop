@@ -9,7 +9,7 @@ import {
 import { createGame } from '../testing/bot.js'
 import { HydratedLwGameState, NoSaleReason, type LwGameState } from '../model/gameState.js'
 import { LocomotiveId } from '../model/locomotives.js'
-import { isPayTaxes } from '../actions/payTaxes.js'
+import { OrderTie, isPayTaxes, taxSummary } from '../actions/payTaxes.js'
 import { HydratedDevelop, isDevelop } from '../actions/develop.js'
 import { isShip } from '../actions/ship.js'
 import { ActionType } from './actions.js'
@@ -351,6 +351,56 @@ describe('Pay Taxes', () => {
         expect(taxes?.metadata?.payments.map((payment) => payment.tax)).toEqual([4, 1, 4, 0])
         expect(hydrate(table).turnManager.turnOrder).toEqual(['p3', 'p1', 'p0', 'p2'])
         expect(hydrate(table).round()).toBe(2)
+    })
+
+    it('sums up the taxes and the next Player Order: cash before and after, each move and the tied runs', () => {
+        let table = edit(start(4), (state) => {
+            state.getPlayerState('p0').cash = 23
+            state.getPlayerState('p1').cash = 25
+            state.getPlayerState('p2').cash = 27
+            state.getPlayerState('p3').cash = 23
+        })
+        table = passWhile(table, (state) => state.roundManager.series.length < 2)
+        const metadata = table.actions.find(isPayTaxes)?.metadata
+        assertExists(metadata, 'Taxes were paid')
+        const summary = taxSummary(metadata)
+        expect(summary.lines).toEqual([
+            { playerId: 'p0', cash: 23, tax: 2, after: 21 },
+            { playerId: 'p1', cash: 25, tax: 2, after: 23 },
+            { playerId: 'p2', cash: 27, tax: 2, after: 25 },
+            { playerId: 'p3', cash: 23, tax: 2, after: 21 }
+        ])
+        expect(summary.toBank).toBe(8)
+        expect(summary.previousOrder).toEqual(['p0', 'p1', 'p2', 'p3'])
+        expect(summary.order).toEqual([
+            { playerId: 'p0', cash: 21, moved: 0, tie: OrderTie.First },
+            { playerId: 'p3', cash: 21, moved: 2, tie: OrderTie.Last },
+            { playerId: 'p1', cash: 23, moved: -1, tie: OrderTie.None },
+            { playerId: 'p2', cash: 25, moved: -1, tie: OrderTie.None }
+        ])
+        expect(summary.order.map((place) => place.playerId)).toEqual(
+            hydrate(table).turnManager.turnOrder
+        )
+    })
+
+    it('joins every player of a tied run, however long, and leaves a lone player untied', () => {
+        const summary = taxSummary({
+            payments: [
+                { playerId: 'a', tax: 1, cash: 10 },
+                { playerId: 'b', tax: 0, cash: 5 },
+                { playerId: 'c', tax: 0, cash: 5 },
+                { playerId: 'd', tax: 0, cash: 5 }
+            ],
+            gameOver: false,
+            playerOrder: ['b', 'c', 'd', 'a']
+        })
+        expect(summary.order.map(({ playerId, moved, tie }) => [playerId, moved, tie])).toEqual([
+            ['b', 1, OrderTie.First],
+            ['c', 1, OrderTie.Middle],
+            ['d', 1, OrderTie.Last],
+            ['a', -3, OrderTie.None]
+        ])
+        expect(summary.toBank).toBe(1)
     })
 
     it('ends the game when someone has $300 after taxes', () => {

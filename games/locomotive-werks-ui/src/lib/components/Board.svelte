@@ -3,6 +3,7 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { ShipmentDiceAnimator } from '$lib/animators/shipmentDice.js'
     import { DiceRollAnimator } from '$lib/animators/diceRoll.js'
+    import { WerksSlideAnimator } from '$lib/animators/werksSlide.js'
     import { BOARD_WIDTH, DIE, HEADER_HEIGHT, ROWS_HEIGHT } from '$lib/utils/boardLayout.js'
     import BoardHeader from './board/BoardHeader.svelte'
     import LocomotiveRow from './board/LocomotiveRow.svelte'
@@ -14,11 +15,16 @@
     function animateShipments(board: SVGSVGElement) {
         const shipments = new ShipmentDiceAnimator(gameSession, board)
         const rolls = new DiceRollAnimator(gameSession, board, DIE)
+        const werks = new WerksSlideAnimator(gameSession, {
+            querySelectorAll: (selectors) => board.querySelectorAll<SVGGElement>(selectors)
+        })
         shipments.register()
         rolls.register()
+        werks.register()
         return () => {
             shipments.unregister()
             rolls.unregister()
+            werks.unregister()
         }
     }
 </script>

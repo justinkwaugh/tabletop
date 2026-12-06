@@ -15,7 +15,7 @@
     }
 
     // The last player action and the automatic steps it set off, leaving the taxes and the market
-    // to the round review.
+    // to the round-end summary.
     const lastStep = $derived.by(() => {
         const actions = gameSession.actions
         const start = actions.findLastIndex((action) => action.source === ActionSource.User)

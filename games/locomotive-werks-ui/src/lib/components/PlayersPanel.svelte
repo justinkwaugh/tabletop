@@ -4,10 +4,9 @@
 
     const gameSession = getGameSession()
 
+    // In the order the werks columns follow on the board.
     const orderedPlayers = $derived(
-        gameSession.gameState.turnManager.turnOrder.map((playerId) =>
-            gameSession.gameState.getPlayerState(playerId)
-        )
+        gameSession.werksOrder.map((playerId) => gameSession.gameState.getPlayerState(playerId))
     )
 </script>
 

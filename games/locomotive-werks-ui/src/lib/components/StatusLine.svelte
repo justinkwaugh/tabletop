@@ -4,13 +4,16 @@
     import { OrderMark } from '$lib/utils/sellingOrder.js'
     import PlayerChip from './PlayerChip.svelte'
 
-    // The selling box's status line: the round's sequence of play with the phase in progress
-    // filled in (a pill and dots on phones), and the Player Order strip marking who has sold, who is
-    // selling now and who is next. No selling-round number is shown.
+    // A box's status line: the round's sequence of play with the phases in progress filled in (a
+    // pill and dots on phones), and the Player Order strip. In the selling box the strip marks who
+    // has sold, who is selling now and who is next; no selling-round number is shown. At the end of
+    // a round (`ended`) the line shows that round with Taxes and Market Demands both in progress,
+    // and the strip the Player Order of the round about to start, "first" under its first place.
+    let { ended }: { ended?: { round: number; order: string[] } } = $props()
+
     const gameSession = getGameSession()
 
     const state = $derived(gameSession.gameState)
-    const current = $derived(state.phaseManager.currentPhase?.name)
     const phases = $derived([
         { name: PhaseName.Development, label: 'Development' },
         gameSession.buyAndShip
@@ -20,7 +23,19 @@
         { name: PhaseName.Taxes, label: 'Taxes' },
         { name: PhaseName.MarketDemands, label: 'Market Demands' }
     ])
-    const at = $derived(phases.findIndex((phase) => phase.name === current))
+    const current: string[] = $derived(
+        ended
+            ? [PhaseName.Taxes, PhaseName.MarketDemands]
+            : [state.phaseManager.currentPhase?.name ?? '']
+    )
+    const on = $derived(phases.map((phase) => current.includes(phase.name)))
+    const at = $derived(on.indexOf(true))
+    const pill = $derived(
+        phases
+            .filter((_, index) => on[index])
+            .map((phase) => phase.label)
+            .join(' · ')
+    )
 
     const WORDS: Record<OrderMark, string> = {
         [OrderMark.Sold]: 'sold',
@@ -32,57 +47,70 @@
         [OrderMark.Passes]: 'passes'
     }
 
-    function word(playerId: string, mark: OrderMark, auto: boolean): string {
-        const said = auto ? 'auto' : WORDS[mark]
+    type Seat = { playerId: string; mark?: OrderMark; said: string }
+
+    function word(playerId: string, said: string): string {
         if (playerId !== gameSession.myPlayerId) {
             return said
         }
         return said ? `you · ${said}` : 'you'
     }
+
+    const seats: Seat[] = $derived(
+        ended
+            ? ended.order.map((playerId, index) => ({
+                  playerId,
+                  said: word(playerId, index === 0 ? 'first' : '')
+              }))
+            : gameSession.sellingOrder.map((entry) => ({
+                  playerId: entry.playerId,
+                  mark: entry.mark,
+                  said: word(entry.playerId, entry.auto ? 'auto' : WORDS[entry.mark])
+              }))
+    )
 </script>
 
 <div class="status">
-    <div class="flow">
-        <span class="round">Round {state.round()}</span>
+    <div class="flow" class:pair={current.length > 1}>
+        <span class="round">Round {ended ? ended.round : state.round()}</span>
         <ol class="phases" aria-label="Sequence of play">
             {#each phases as phase, index (phase.name)}
                 {#if index > 0}<li class="sep" aria-hidden="true">›</li>{/if}
                 <li
                     class:done={index < at}
-                    class:on={index === at}
-                    aria-current={index === at ? 'step' : undefined}
+                    class:on={on[index]}
+                    aria-current={on[index] ? 'step' : undefined}
                 >
                     {phase.label}
                 </li>
             {/each}
         </ol>
-        <span class="pill" aria-hidden="true">{phases[at]?.label}</span>
+        <span class="pill" aria-hidden="true">{pill}</span>
         <span class="dots" aria-hidden="true">
             {#each phases as phase, index (phase.name)}
-                <i class:done={index < at} class:on={index === at}></i>
+                <i class:done={index < at} class:on={on[index]}></i>
             {/each}
         </span>
     </div>
-    {#if gameSession.sellingOrder.length > 0}
+    {#if seats.length > 0}
         <div class="order">
             <span class="label">Player<br />Order</span>
             <ol class="seats" aria-label="Player Order">
-                {#each gameSession.sellingOrder as entry, index (entry.playerId)}
-                    {@const said = word(entry.playerId, entry.mark, entry.auto)}
+                {#each seats as seat, index (seat.playerId)}
                     <li
-                        class="seat {entry.mark}"
-                        aria-label="{index + 1}. {gameSession.getPlayerName(entry.playerId)}{said
-                            ? `, ${said}`
-                            : ''}"
+                        class="seat {seat.mark ?? ''}"
+                        aria-label="{index + 1}. {gameSession.getPlayerName(
+                            seat.playerId
+                        )}{seat.said ? `, ${seat.said}` : ''}"
                     >
                         <span class="top">
                             <i>{index + 1}</i>
                             <span class="chip">
-                                <PlayerChip playerId={entry.playerId} />
-                                {#if entry.mark === OrderMark.Sold}<span class="tick">✓</span>{/if}
+                                <PlayerChip playerId={seat.playerId} />
+                                {#if seat.mark === OrderMark.Sold}<span class="tick">✓</span>{/if}
                             </span>
                         </span>
-                        <span class="word">{said || ' '}</span>
+                        <span class="word">{seat.said || ' '}</span>
                     </li>
                 {/each}
             </ol>
@@ -307,6 +335,28 @@
             width: 18px;
             border-radius: 4px;
             background: #25303a;
+        }
+
+        /* Two phases in progress at once (the end of a round): the longer pill and both dots
+           tighten to stay on one line in the phone's game column, and the pill gives way last. */
+        .flow.pair {
+            min-width: 0;
+            gap: 5px;
+        }
+
+        .pair .pill {
+            min-width: 0;
+            padding: 2px 8px 3px;
+            font-size: 12px;
+        }
+
+        .pair .dots {
+            flex: none;
+            gap: 3px;
+        }
+
+        .pair .dots i.on {
+            width: 10px;
         }
 
         .order {

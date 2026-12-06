@@ -26,6 +26,7 @@
     import WorksPlaque from './WorksPlaque.svelte'
     import { orderDieId } from '$lib/animators/shipmentDice.js'
     import { initialDieId } from '$lib/animators/diceRoll.js'
+    import { WERK_SLIDE_CLASS } from '$lib/animators/werksSlide.js'
 
     let { space, index }: { space: LocomotiveSpace; index: number } = $props()
 
@@ -37,11 +38,11 @@
     const boxTop = $derived(middle - BOX / 2)
     const color = $derived(kindColor(space.locomotiveId, gameSession.kindPalette))
     const ink = $derived(kindInk(space.locomotiveId, gameSession.kindPalette))
-    // Seat order, which never changes, keeps each player's werks in one column.
+    // One column per place in Player Order, so a player's werks line up down the board.
     const owners = $derived(
-        gameSession.boardState.players.flatMap((player, column) => {
-            const plant = player.plant(space.locomotiveId)
-            return plant ? [{ playerId: player.playerId, plant, column }] : []
+        gameSession.werksOrder.flatMap((playerId, column) => {
+            const plant = gameSession.boardState.getPlayerState(playerId).plant(space.locomotiveId)
+            return plant ? [{ playerId, plant, column }] : []
         })
     )
     // The Customer Base is one box holding its dice as a stack, the newest on top.
@@ -221,14 +222,17 @@
         ></rect>
     {/if}
     {#each owners as owner (owner.playerId)}
-        <WorksPlaque
-            x={WORKS.x + owner.column * WORKS.step}
-            y={middle - WORKS.height / 2}
-            playerId={owner.playerId}
-            plant={owner.plant}
-            held={held(owner.playerId)}
-            {...werkView(owner.playerId, owner.plant.units)}
-        />
+        <!-- The werks slide animator moves this wrapper; the plaque keeps its own placement. -->
+        <g class={WERK_SLIDE_CLASS} data-player={owner.playerId}>
+            <WorksPlaque
+                x={WORKS.x + owner.column * WORKS.step}
+                y={middle - WORKS.height / 2}
+                playerId={owner.playerId}
+                plant={owner.plant}
+                held={held(owner.playerId)}
+                {...werkView(owner.playerId, owner.plant.units)}
+            />
+        </g>
     {/each}
     {#if shipmentSlot >= 0}
         <rect

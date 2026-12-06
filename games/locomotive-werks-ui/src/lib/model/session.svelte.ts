@@ -15,18 +15,19 @@ import {
     isAdjustMarket,
     isNewer,
     isPayTaxes,
-    isShip,
     readLwSetup,
-    type AdjustMarketMetadata,
     locomotiveData,
+    taxSummary,
     type HydratedLwGameState,
     type LocomotiveId,
     type LwProjectedState,
+    type MarketStep,
     type NoSale,
-    type PayTaxesMetadata,
     type Plant,
-    type Shipment
+    type Shipment,
+    type TaxSummary
 } from '@tabletop/locomotive-werks'
+import { tick } from 'svelte'
 import {
     CapacityStageOrder,
     DevelopStageOrder,
@@ -47,25 +48,17 @@ import {
     type ShipSelection
 } from './selection.js'
 import { sellingOrder, type OrderEntry } from '$lib/utils/sellingOrder.js'
+import { loadRoundEndSeen, saveRoundEndSeen } from './roundEndSeen.js'
 
-export enum ReviewStage {
-    Production = 'Production',
-    Taxes = 'Taxes',
-    MarketDemands = 'MarketDemands'
-}
-
-const REVIEW_STAGES = [ReviewStage.Production, ReviewStage.Taxes, ReviewStage.MarketDemands]
-
-export type ProductionResult = { playerId: string; units: number; income: number }
-
-// What the end of a round did, for the viewer to step through.
-export type RoundReview = {
+// What the end of a round did, read from its Taxes and Market Demands records.
+export type RoundEnd = {
     round: number
-    production: ProductionResult[]
-    taxes: PayTaxesMetadata
-    market: AdjustMarketMetadata
-    marketActionId: string
+    taxes: TaxSummary
+    market: MarketStep[]
 }
+
+// The werks columns' Player Order before and after the viewer pressed past a round's end.
+export type WerksMove = { from: string[]; to: string[] }
 
 export type UpgradeTarget = { locomotiveId: LocomotiveId; costPerUnit: number }
 
@@ -152,9 +145,85 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
 
     myPlayerId = $derived(this.myPlayer?.id)
 
+    // The last finished round, from its Taxes and Market Demands records. Market Demands ends a
+    // round, so the state on show is the next round's.
+    private latestRoundEnd: RoundEnd | undefined = $derived.by(() => {
+        const actions = this.actions
+        const marketIndex = actions.findLastIndex((action) => isAdjustMarket(action))
+        const market = actions[marketIndex]
+        const taxes = actions.slice(0, marketIndex).findLast((action) => isPayTaxes(action))
+        if (!isAdjustMarket(market) || !market.metadata || !isPayTaxes(taxes) || !taxes.metadata) {
+            return undefined
+        }
+        return {
+            round: this.gameState.round() - 1,
+            taxes: taxSummary(taxes.metadata),
+            market: market.metadata.steps
+        }
+    })
+
+    // The last round each seat pressed past, kept in this browser. Storage is read once and
+    // mirrored here, since a storage write is not reactive.
+    private seenRounds: Record<string, number | undefined> = $state(
+        Object.fromEntries(
+            this.game.players.map((player) => [
+                player.id,
+                loadRoundEndSeen(this.game.id, player.id)
+            ])
+        )
+    )
+
+    // The summary shows a seat in the live game until it presses on. The game does not wait for
+    // it; spectators and History View have no controls for it to stand in front of.
+    roundEnd: RoundEnd | undefined = $derived.by(() => {
+        const end = this.latestRoundEnd
+        const playerId = this.myPlayerId
+        if (!end || !playerId || this.isViewingHistory || this.gameState.result) {
+            return undefined
+        }
+        return (this.seenRounds[playerId] ?? 0) >= end.round ? undefined : end
+    })
+
+    // The Player Order the werks columns and the sidebar cards follow: the state on show's, except
+    // that while the summary is up they keep the order of the round that ended.
+    werksOrder: string[] = $derived(
+        this.roundEnd ? this.roundEnd.taxes.previousOrder : this.gameState.turnManager.turnOrder
+    )
+
+    private werksMoveListeners = new Set<(move: WerksMove) => void>()
+
+    addWerksMoveListener(listener: (move: WerksMove) => void) {
+        this.werksMoveListeners.add(listener)
+    }
+
+    removeWerksMoveListener(listener: (move: WerksMove) => void) {
+        this.werksMoveListeners.delete(listener)
+    }
+
+    // The viewer's own press past the summary: not a game action. Once the new order is drawn, the
+    // board is told how the werks moved.
+    async acknowledgeRoundEnd() {
+        const end = this.roundEnd
+        const playerId = this.myPlayerId
+        if (!end || !playerId || this.busy) {
+            return
+        }
+        const from = this.werksOrder
+        this.seenRounds = { ...this.seenRounds, [playerId]: end.round }
+        saveRoundEndSeen(this.game.id, playerId, end.round)
+        await tick()
+        const move = { from, to: this.werksOrder }
+        for (const listener of this.werksMoveListeners) {
+            listener(move)
+        }
+    }
+
     // The viewer's own turn in the live game: the action panel shows its choices, and keeps them
-    // on show while a press saves.
-    myLiveTurn = $derived(this.isMyTurn && !this.isViewingHistory && !this.gameState.result)
+    // on show while a press saves. The round-end summary stands in front of it until the viewer
+    // presses on, so until then nothing is offered, on the board or in the panel.
+    myLiveTurn = $derived(
+        this.isMyTurn && !this.isViewingHistory && !this.gameState.result && !this.roundEnd
+    )
 
     // Nothing may be pressed while a press is saving, or while the session is otherwise busy.
     canAct = $derived(this.myLiveTurn && !this.busy)
@@ -166,65 +235,6 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
     override async undo() {
         if (this.busy) return
         await super.undo()
-    }
-
-    // The last finished round, from the shipments of that round to its Market Demands. The game
-    // goes on without waiting: each viewer steps through it in their own time.
-    private latestReview: RoundReview | undefined = $derived.by(() => {
-        const actions = this.actions
-        const marketIndex = actions.findLastIndex((action) => isAdjustMarket(action))
-        const market = actions[marketIndex]
-        const taxesIndex = actions.findLastIndex((action) => isPayTaxes(action))
-        const taxes = actions[taxesIndex]
-        if (!isAdjustMarket(market) || !market.metadata || !isPayTaxes(taxes) || !taxes.metadata) {
-            return undefined
-        }
-        const roundStart =
-            actions.slice(0, taxesIndex).findLastIndex((action) => isAdjustMarket(action)) + 1
-        const ships = actions.slice(roundStart, taxesIndex).filter(isShip)
-        const production = taxes.metadata.payments.map(({ playerId }) => {
-            const records = ships
-                .filter((ship) => ship.playerId === playerId)
-                .flatMap((ship) => ship.metadata?.shipments ?? [])
-            return {
-                playerId,
-                units: records.reduce((sum, record) => sum + record.units, 0),
-                income: records.reduce((sum, record) => sum + record.income, 0)
-            }
-        })
-        return {
-            round: this.gameState.round() - 1,
-            production,
-            taxes: taxes.metadata,
-            market: market.metadata,
-            marketActionId: market.id
-        }
-    })
-
-    private reviewId = $derived(this.latestReview?.marketActionId)
-
-    private finishedReviewId: string | undefined = $state()
-
-    reviewStage: ReviewStage = $derived(resetWith(this.reviewId, ReviewStage.Production))
-
-    // The review shows in the live game until the viewer steps past Market Demands or skips it.
-    roundReview: RoundReview | undefined = $derived(
-        this.isViewingHistory || this.gameState.result || this.reviewId === this.finishedReviewId
-            ? undefined
-            : this.latestReview
-    )
-
-    advanceReview() {
-        const next = REVIEW_STAGES[REVIEW_STAGES.indexOf(this.reviewStage) + 1]
-        if (next) {
-            this.reviewStage = next
-        } else {
-            this.finishReview()
-        }
-    }
-
-    finishReview() {
-        this.finishedReviewId = this.reviewId
     }
 
     displayName(playerId: string): string {
