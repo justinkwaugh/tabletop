@@ -64,7 +64,7 @@
         return mine(playerId) && gameSession.held.includes(space.locomotiveId)
     }
 
-    const developable = $derived(gameSession.developTargets.includes(space.locomotiveId))
+    // The board stays as live while the player develops: only the chosen row gets a light ring.
     const chosen = $derived(gameSession.chosenLocomotive === space.locomotiveId)
     const shipment = $derived(gameSession.shipmentOf(space.locomotiveId))
     const shipHeld = $derived(gameSession.held.includes(space.locomotiveId))
@@ -206,7 +206,7 @@
         </g>
     {/if}
 
-    {#if developable}
+    {#if chosen}
         <rect
             id="lw-develop-{space.locomotiveId}"
             x={NUMERAL.x - NUMERAL.width / 2 - 8}
@@ -214,10 +214,9 @@
             width={INITIAL_X + BOX + 8 - (NUMERAL.x - NUMERAL.width / 2 - 8)}
             height={ROW_HEIGHT - 6}
             rx="8"
-            fill={chosen ? '#f2c14e' : 'none'}
-            fill-opacity="0.3"
+            fill="none"
             stroke="#d39a12"
-            stroke-width={chosen ? 3.5 : 2.5}
+            stroke-width="2.5"
             pointer-events="none"
         ></rect>
     {/if}

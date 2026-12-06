@@ -15,6 +15,7 @@ import {
     isAdjustMarket,
     isNewer,
     isPayTaxes,
+    planCapacity,
     readLwSetup,
     locomotiveData,
     taxSummary,
@@ -34,10 +35,10 @@ import {
     ShipStageOrder,
     addCapacityStep,
     chooseLocomotive,
-    keepsWerksOpen,
+    goOnToSelling,
     mergeCapacitySteps,
     capacityPlan,
-    plannedUnits,
+    sameStep,
     setAutoShip,
     saleChoice,
     setSaleAutoShip,
@@ -47,7 +48,7 @@ import {
     type DevelopSelection,
     type ShipSelection
 } from './selection.js'
-import { sellingOrder, type OrderEntry } from '$lib/utils/sellingOrder.js'
+import { phaseOrder, sellingOrder, type OrderEntry } from '$lib/utils/sellingOrder.js'
 import { loadRoundEndSeen, saveRoundEndSeen } from './roundEndSeen.js'
 
 // What the end of a round did, read from its Taxes and Market Demands records.
@@ -60,15 +61,25 @@ export type RoundEnd = {
 // The werks columns' Player Order before and after the viewer pressed past a round's end.
 export type WerksMove = { from: string[]; to: string[] }
 
-export type UpgradeTarget = { locomotiveId: LocomotiveId; costPerUnit: number }
+// A locomotive the viewer may develop, at its development cost.
+export type DevelopLine = { locomotiveId: LocomotiveId; cost: number; affordable: boolean }
+
+// A buy or upgrade button: the step one press plans, what that press costs, and whether the plan
+// so far leaves room for it.
+export type CapacityOption = { step: CapacityStep; cost: number; possible: boolean }
+
+// An Invoice line: every press of the same step, in the order first pressed.
+export type InvoiceLine = { step: CapacityStep; count: number; cost: number }
 
 // What the selling box shows: the viewer's own selling turn; someone else selling while the
-// viewer's sales are left to the engine; or someone else selling while the viewer has nothing
-// left to sell this Production.
+// viewer's sales are left to the engine; someone else selling while the viewer has nothing left to
+// sell this Production; or, under Buy and Ship, the viewer's own turn gone on to selling with
+// nothing they can sell once they have bought, where a press passes.
 export enum SellView {
     Turn = 'Turn',
     Auto = 'Auto',
-    Nothing = 'Nothing'
+    Nothing = 'Nothing',
+    Pass = 'Pass'
 }
 
 type SessionOptions = ConstructorParameters<
@@ -243,12 +254,22 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
 
     // Locomotive Development
 
-    developTargets: LocomotiveId[] = $derived.by(() => {
+    // One line per locomotive the viewer may develop, in chain order; those they cannot afford stay
+    // in the list, greyed. Locomotives they own, or developed before, get no line.
+    developLines: DevelopLine[] = $derived.by(() => {
         const playerId = this.myPlayerId
         return playerId && this.actingIn(MachineState.Developing)
-            ? this.gameState.developable(playerId)
+            ? this.gameState.developOptions(playerId).map((option) => ({
+                  locomotiveId: option.locomotive.id,
+                  cost: option.locomotive.developmentCost,
+                  affordable: option.affordable
+              }))
             : []
     })
+
+    developTargets: LocomotiveId[] = $derived(
+        this.developLines.filter((line) => line.affordable).map((line) => line.locomotiveId)
+    )
 
     // The locomotive chosen in the action panel, waiting for Develop to be pressed, since a
     // development that rolls a die cannot be undone.
@@ -273,10 +294,9 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
         }
     }
 
+    // The choice stays on show, its confirm reading Saving…, until the new Game State clears it.
     async develop(locomotiveId: LocomotiveId) {
         if (this.canAct && this.developTargets.includes(locomotiveId)) {
-            // The picker closes at once, so it does not cover the Initial Orders die being rolled.
-            this.developSelection = {}
             await this.applyAction(this.createPlayerAction(Develop, { locomotiveId }))
         }
     }
@@ -303,42 +323,94 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
 
     capacitySteps: CapacityStep[] = $derived(this.plan?.steps ?? [])
 
+    // The state as the engine would leave it once the plan is made: its cash, werks and units, and
+    // which purchase may follow.
+    private planned: HydratedLwGameState | undefined = $derived(
+        this.expanding && this.myPlayerId
+            ? planCapacity(this.gameState, this.myPlayerId, mergeCapacitySteps(this.capacitySteps))
+            : undefined
+    )
+
+    plannedCash: number = $derived(
+        this.planned && this.myPlayerId
+            ? this.planned.getPlayerState(this.myPlayerId).cash
+            : this.myCash
+    )
+
+    plannedSpend: number = $derived(this.myCash - this.plannedCash)
+
+    // Each werk's units once the plan is made; a werk the plan empties has none.
+    plannedUnits: Map<LocomotiveId, number> = $derived.by(() => {
+        const plants =
+            this.planned && this.myPlayerId
+                ? this.planned.getPlayerState(this.myPlayerId).plants
+                : this.myPlants
+        return new Map(
+            this.myPlants.map((plant) => [
+                plant.locomotiveId,
+                plants.find((candidate) => candidate.locomotiveId === plant.locomotiveId)?.units ??
+                    0
+            ])
+        )
+    })
+
     private stepCost(step: CapacityStep): number {
         return step.from
             ? this.gameState.shiftCost(step.from, step.locomotiveId)
             : locomotiveData(step.locomotiveId).productionCost
     }
 
-    plannedSpend: number = $derived(
-        this.capacitySteps.reduce((sum, step) => sum + this.stepCost(step), 0)
-    )
-
-    plannedCash: number = $derived(this.myCash - this.plannedSpend)
-
-    // Each werk's units once the planned steps are made.
-    plannedUnits: Map<LocomotiveId, number> = $derived(
-        plannedUnits(this.myPlants, this.capacitySteps)
-    )
-
-    upgradeTargets(from: LocomotiveId): UpgradeTarget[] {
-        return this.myPlants
-            .filter((plant) => isNewer(plant.locomotiveId, from))
-            .map((plant) => ({
-                locomotiveId: plant.locomotiveId,
-                costPerUnit: this.gameState.shiftCost(from, plant.locomotiveId)
-            }))
-    }
-
     canPlan(step: CapacityStep): boolean {
-        return (
-            this.expanding &&
-            keepsWerksOpen(this.plannedUnits, step) &&
-            this.stepCost(step) <= this.plannedCash
-        )
+        const planned = this.planned
+        const playerId = this.myPlayerId
+        if (!planned || !playerId) {
+            return false
+        }
+        return step.from
+            ? planned.canShift(playerId, step.from, step.locomotiveId, 1)
+            : planned.canBuyCapacity(playerId, step.locomotiveId, 1)
     }
+
+    private option(step: CapacityStep): CapacityOption {
+        return { step, cost: this.stepCost(step), possible: this.canPlan(step) }
+    }
+
+    // One buy per werk the viewer owned at the start of the turn, in board order.
+    buyOptions: CapacityOption[] = $derived(
+        this.expanding
+            ? this.myPlants.map((plant) => this.option({ locomotiveId: plant.locomotiveId }))
+            : []
+    )
+
+    // One upgrade per older werk into each newer werk the viewer owned at the start of the turn.
+    upgradeOptions: CapacityOption[] = $derived(
+        this.expanding
+            ? this.myPlants.flatMap((from) =>
+                  this.myPlants
+                      .filter((to) => isNewer(to.locomotiveId, from.locomotiveId))
+                      .map((to) =>
+                          this.option({ locomotiveId: to.locomotiveId, from: from.locomotiveId })
+                      )
+              )
+            : []
+    )
+
+    invoice: InvoiceLine[] = $derived.by(() => {
+        const lines: InvoiceLine[] = []
+        for (const step of this.capacitySteps) {
+            const line = lines.find((candidate) => sameStep(candidate.step, step))
+            if (line) {
+                line.count += 1
+                line.cost += this.stepCost(step)
+            } else {
+                lines.push({ step, count: 1, cost: this.stepCost(step) })
+            }
+        }
+        return lines
+    })
 
     planStep(step: CapacityStep) {
-        if (this.canAct && this.canPlan(step)) {
+        if (this.canAct && this.canPlan(step) && !this.plan?.onToSelling) {
             this.capacitySelection = addCapacityStep(this.capacitySelection, step)
         }
     }
@@ -347,14 +419,33 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
     autoShip: boolean = $derived(this.plan?.autoShip ?? false)
 
     setAutoShip(autoShip: boolean) {
-        if (this.canAct && this.expanding && autoShip !== this.autoShip) {
+        if (
+            this.canAct &&
+            this.expanding &&
+            !this.plan?.onToSelling &&
+            autoShip !== this.autoShip
+        ) {
             this.capacitySelection = setAutoShip(this.capacitySelection, autoShip)
         }
     }
 
+    // Under Buy and Ship the turn goes on to selling once the plan is made. When the engine says
+    // nothing could sell then, it would pass the turn with the plan, so the box first goes on to
+    // the selling stage here, and Done · pass sends the plan. Undo takes the press back.
+    private passesAfterBuying: boolean = $derived(
+        this.buyAndShip &&
+            this.planned !== undefined &&
+            this.myPlayerId !== undefined &&
+            !this.planned.canShip(this.myPlayerId)
+    )
+
     // Submits the whole plan, in the order it was made, as the turn's one action.
     async finishExpanding() {
-        if (!this.canAct) return
+        if (!this.canAct || !this.expanding) return
+        if (this.passesAfterBuying && !this.plan?.onToSelling) {
+            this.capacitySelection = goOnToSelling(this.capacitySelection)
+            return
+        }
         const purchases = mergeCapacitySteps(this.capacitySteps)
         await this.applyAction(
             this.createPlayerAction(ExpandCapacity, {
@@ -415,9 +506,16 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
         this.liveSelling ? this.gameState.turnManager.currentTurn()?.playerId : undefined
     )
 
-    sellingOrder: OrderEntry[] = $derived(
-        this.liveSelling ? sellingOrder(this.gameState, this.actions, this.buyAndShip) : []
-    )
+    // The Player Order strip: who has sold, sells now and is still to sell in a selling turn; who
+    // has taken a turn, acts now and has one ahead in Development and Production Capacity.
+    orderStrip: OrderEntry[] = $derived.by(() => {
+        if (this.isViewingHistory || this.gameState.result) {
+            return []
+        }
+        return this.liveSelling
+            ? sellingOrder(this.gameState, this.actions, this.buyAndShip)
+            : phaseOrder(this.gameState, this.actions, this.buyAndShip)
+    })
 
     myAutoShip: boolean = $derived(
         this.myPlayerId ? this.gameState.findPlayerState(this.myPlayerId)?.autoShip === true : false
@@ -427,6 +525,9 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
     sellView: SellView | undefined = $derived.by(() => {
         if (this.shipping) {
             return SellView.Turn
+        }
+        if (this.plan?.onToSelling) {
+            return SellView.Pass
         }
         const playerId = this.myPlayerId
         if (!this.liveSelling || !playerId || !this.gameState.findPlayerState(playerId)) {
@@ -447,12 +548,18 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
             : []
     )
 
-    // Why each of the viewer's werks cannot sell, when nothing can.
-    unsellable: NoSale[] = $derived(
-        this.sellView === SellView.Nothing && this.myPlayerId
-            ? this.gameState.unsellable(this.myPlayerId)
-            : []
-    )
+    // Why each of the viewer's werks cannot sell, when nothing can: as the plan leaves them, when the
+    // turn has gone on to selling under Buy and Ship.
+    unsellable: NoSale[] = $derived.by(() => {
+        const playerId = this.myPlayerId
+        if (!playerId) {
+            return []
+        }
+        if (this.sellView === SellView.Pass && this.planned) {
+            return this.planned.unsellable(playerId)
+        }
+        return this.sellView === SellView.Nothing ? this.gameState.unsellable(playerId) : []
+    })
 
     async ship(shipments: Shipment[]) {
         if (!this.canAct) return

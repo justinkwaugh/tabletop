@@ -31,6 +31,7 @@ import {
 import { UiDefinition } from '$lib/definitions/definition.js'
 import { LwUiRuntime } from '$lib/definitions/runtime.js'
 import { LwGameSession, SellView } from './session.svelte.js'
+import { OrderMark } from '$lib/utils/sellingOrder.js'
 
 const SEATS = ['Dana', 'Rhys', 'Ann', 'Tovah'] as const
 
@@ -247,6 +248,177 @@ describe('the chosen development', () => {
     })
 })
 
+describe('the development box', () => {
+    // Dana develops first with $10: Fast I's die has moved to Existing Orders and Freight I holds
+    // the Initial Orders die.
+    function danaDevelops() {
+        return edit(startTable({}, ['Dana', 'Rhys', 'Ann', 'Tovah']), (state) => {
+            state.getPlayerState('dana').cash = 10
+            const fast = state.space(LocomotiveId.Fast1)
+            fast.existingOrders = [4, 2]
+            fast.initialOrder = undefined
+            state.space(LocomotiveId.Freight1).initialOrder = 3
+        })
+    }
+
+    it('lists each locomotive the viewer may develop with its cost, greyed when they cannot afford it', async () => {
+        const { session } = await openSession(danaDevelops())
+        expect(session.myPlayerId).toBe('dana')
+        expect(session.developLines).toEqual([
+            { locomotiveId: LocomotiveId.Fast1, cost: 8, affordable: true },
+            { locomotiveId: LocomotiveId.Freight1, cost: 12, affordable: false }
+        ])
+        session.chooseLocomotive(LocomotiveId.Freight1)
+        expect(session.chosenLocomotive).toBeUndefined()
+    })
+
+    it('keeps the choice on show while the Develop saves', async () => {
+        const { session, release } = await openSession(danaDevelops())
+        session.chooseLocomotive(LocomotiveId.Fast1)
+        const saving = session.develop(LocomotiveId.Fast1)
+        flushSync()
+        expect(session.busy).toBe(true)
+        expect(session.chosenLocomotive).toBe(LocomotiveId.Fast1)
+        release()
+        await saving
+    })
+})
+
+describe('the capacity box', () => {
+    // Dana buys first with $10, owning Passenger I and Fast I with three units each.
+    async function danaBuys(
+        config: GameConfig = {},
+        change: (state: HydratedLwGameState) => void = () => {}
+    ) {
+        const table = passDevelopment(
+            edit(startTable(config, ['Dana', 'Rhys', 'Ann', 'Tovah']), (state) => {
+                const dana = state.getPlayerState('dana')
+                dana.cash = 10
+                dana.requirePlant(LocomotiveId.Passenger1).units = 3
+                dana.addPlant(LocomotiveId.Fast1, 3)
+                for (const seat of ['rhys', 'ann', 'tovah']) state.getPlayerState(seat).cash = 7
+                change(state)
+            })
+        )
+        const { session } = await openSession(table)
+        expect(session.expanding).toBe(true)
+        expect(session.myPlayerId).toBe('dana')
+        return session
+    }
+
+    const passenger = { locomotiveId: LocomotiveId.Passenger1 }
+    const fast = { locomotiveId: LocomotiveId.Fast1 }
+    const upgrade = { locomotiveId: LocomotiveId.Fast1, from: LocomotiveId.Passenger1 }
+
+    it('offers a buy per werk and an upgrade per older werk into a newer one, at what a press costs', async () => {
+        const session = await danaBuys()
+        expect(session.buyOptions).toEqual([
+            { step: passenger, cost: 2, possible: true },
+            { step: fast, cost: 4, possible: true }
+        ])
+        expect(session.upgradeOptions).toEqual([{ step: upgrade, cost: 2, possible: true }])
+    })
+
+    it('reads the plan from the engine: the invoice, the balance and what may follow', async () => {
+        const session = await danaBuys()
+        session.planStep(passenger)
+        session.planStep(fast)
+        session.planStep(upgrade)
+        expect(session.invoice).toEqual([
+            { step: passenger, count: 1, cost: 2 },
+            { step: fast, count: 1, cost: 4 },
+            { step: upgrade, count: 1, cost: 2 }
+        ])
+        expect(session.plannedSpend).toBe(8)
+        expect(session.plannedCash).toBe(2)
+        expect(session.plannedUnits.get(LocomotiveId.Fast1)).toBe(5)
+        expect(session.buyOptions.map((option) => option.possible)).toEqual([true, false])
+        session.planStep(fast)
+        expect(session.capacitySteps).toHaveLength(3)
+
+        session.planStep(passenger)
+        expect(session.invoice[0]).toEqual({ step: passenger, count: 2, cost: 4 })
+        expect(session.plannedCash).toBe(0)
+        expect(
+            [...session.buyOptions, ...session.upgradeOptions].some((option) => option.possible)
+        ).toBe(false)
+    })
+
+    it('under Buy and Ship keeps the turn on show when nothing can sell after buying, until Done · pass', async () => {
+        const session = await danaBuys({ buyAndShip: true }, (state) => {
+            state.space(LocomotiveId.Passenger1).existingOrders = []
+        })
+        const apply = spyOnApply()
+        session.planStep(passenger)
+        await session.finishExpanding()
+        expect(apply).not.toHaveBeenCalled()
+        expect(session.sellView).toBe(SellView.Pass)
+        expect(session.plannedCash).toBe(8)
+        expect(session.unsellable).toEqual([
+            { locomotiveId: LocomotiveId.Passenger1, reason: NoSaleReason.NoOrders },
+            { locomotiveId: LocomotiveId.Fast1, reason: NoSaleReason.NoOrders }
+        ])
+        await session.undo()
+        expect(session.sellView).toBeUndefined()
+        expect(session.capacitySteps).toHaveLength(1)
+
+        await session.finishExpanding()
+        await session.finishExpanding()
+        expect(apply).toHaveBeenCalledOnce()
+        expect(apply.mock.calls[0]?.[0]).toMatchObject({
+            type: ActionType.ExpandCapacity,
+            purchases: [{ locomotiveId: LocomotiveId.Passenger1, units: 1 }]
+        })
+    })
+
+    it('under Buy and Ship sends the plan at once when something can sell', async () => {
+        const session = await danaBuys({ buyAndShip: true })
+        const apply = spyOnApply()
+        await session.finishExpanding()
+        expect(apply).toHaveBeenCalledOnce()
+        expect(session.sellView).toBeUndefined()
+    })
+})
+
+describe('the Player Order strip in Development and Capacity', () => {
+    it('marks a seat that developed nothing and one passed over, the seat acting now, and one who passes', async () => {
+        let table = edit(startTable({}, ['Rhys', 'Ann', 'Dana', 'Tovah']), (state) => {
+            state.getPlayerState('ann').cash = 7
+            state.getPlayerState('tovah').cash = 1
+        })
+        table = act(table, { type: ActionType.PassDevelopment })
+        const { session } = await openSession(table)
+        expect(session.myPlayerId).toBe('dana')
+        expect(session.orderStrip.map((entry) => [entry.playerId, entry.mark])).toEqual([
+            ['rhys', OrderMark.Passed],
+            ['ann', OrderMark.Passed],
+            ['dana', OrderMark.Now],
+            ['tovah', OrderMark.Passes]
+        ])
+    })
+
+    it('ticks a seat that took its turn in the phase, and marks the next seat with a turn ahead', async () => {
+        let table = startTable({}, ['Rhys', 'Dana', 'Ann', 'Tovah'])
+        table = act(table, { type: ActionType.Develop, locomotiveId: LocomotiveId.Fast1 })
+        table = act(table, { type: ActionType.PassDevelopment })
+        let { session } = await openSession(table)
+        const marks = () =>
+            Object.fromEntries(session.orderStrip.map((entry) => [entry.playerId, entry.mark]))
+        expect(session.myPlayerId).toBe('ann')
+        expect(marks()).toEqual({
+            rhys: OrderMark.Done,
+            dana: OrderMark.Passed,
+            ann: OrderMark.Now,
+            tovah: OrderMark.Next
+        })
+        table = passDevelopment(table)
+        table = act(table, { type: ActionType.ExpandCapacity, purchases: [] })
+        ;({ session } = await openSession(table))
+        expect(session.expanding).toBe(true)
+        expect(marks()).toMatchObject({ rhys: OrderMark.Done, dana: OrderMark.Now })
+    })
+})
+
 describe('the selling box', () => {
     // Rhys sells first. Viewed as the seats not on the clock, Dana is the viewer.
     async function watchRhysSell(change: (state: HydratedLwGameState) => void) {
@@ -274,7 +446,7 @@ describe('the selling box', () => {
         expect(session.autoSales).toMatchObject([
             { locomotiveId: LocomotiveId.Passenger1, plan: { face: 6, units: 1 }, income: 1 }
         ])
-        expect(session.sellingOrder.find((entry) => entry.playerId === 'dana')).toMatchObject({
+        expect(session.orderStrip.find((entry) => entry.playerId === 'dana')).toMatchObject({
             auto: true
         })
     })

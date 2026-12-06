@@ -11,6 +11,7 @@ import { HydratedLwGameState, NoSaleReason, type LwGameState } from '../model/ga
 import { LocomotiveId } from '../model/locomotives.js'
 import { OrderTie, isPayTaxes, taxSummary } from '../actions/payTaxes.js'
 import { HydratedDevelop, isDevelop } from '../actions/develop.js'
+import { planCapacity } from '../actions/expandCapacity.js'
 import { isShip } from '../actions/ship.js'
 import { PassOverReason, SellingEnd } from '../actions/flowNotes.js'
 import { ActionType } from './actions.js'
@@ -336,6 +337,78 @@ describe('Production Capacity', () => {
             })
         ).toThrow()
         expect(hydrate(table).getPlayerState(playerId).cash).toBe(12)
+    })
+
+    it('reads a plan on a copy of the state: the cash it leaves, its werks, and what may follow', () => {
+        const table = edit(passUntil(start(3), MachineState.ExpandingCapacity), (state) => {
+            const player = state.getPlayerState(state.activePlayerIds[0])
+            player.cash = 10
+            player.requirePlant(LocomotiveId.Passenger1).units = 3
+            player.addPlant(LocomotiveId.Fast1, 3)
+        })
+        const playerId = table.state.activePlayerIds[0]
+        const state = hydrate(table)
+        const planned = planCapacity(state, playerId, [
+            { locomotiveId: LocomotiveId.Passenger1, units: 1 },
+            { locomotiveId: LocomotiveId.Fast1, units: 1 },
+            { locomotiveId: LocomotiveId.Fast1, from: LocomotiveId.Passenger1, units: 1 }
+        ])
+        const player = planned.getPlayerState(playerId)
+        expect(player.cash).toBe(2)
+        expect(player.plants.map((plant) => [plant.locomotiveId, plant.units])).toEqual([
+            [LocomotiveId.Passenger1, 3],
+            [LocomotiveId.Fast1, 5]
+        ])
+        expect(planned.canBuyCapacity(playerId, LocomotiveId.Passenger1, 1)).toBe(true)
+        expect(planned.canBuyCapacity(playerId, LocomotiveId.Fast1, 1)).toBe(false)
+        expect(planned.canShift(playerId, LocomotiveId.Passenger1, LocomotiveId.Fast1, 1)).toBe(
+            true
+        )
+        expect(state.getPlayerState(playerId).cash).toBe(10)
+        expect(state.getPlayerState(playerId).requirePlant(LocomotiveId.Fast1).units).toBe(3)
+        expect(() =>
+            planCapacity(state, playerId, [{ locomotiveId: LocomotiveId.Fast1, units: 3 }])
+        ).toThrow()
+    })
+
+    it('reads a plan that upgrades every unit out of a werk as closing it', () => {
+        const table = edit(passUntil(start(3), MachineState.ExpandingCapacity), (state) => {
+            const player = state.getPlayerState(state.activePlayerIds[0])
+            player.cash = 20
+            player.addPlant(LocomotiveId.Fast1, 1)
+        })
+        const playerId = table.state.activePlayerIds[0]
+        const planned = planCapacity(hydrate(table), playerId, [
+            { locomotiveId: LocomotiveId.Fast1, from: LocomotiveId.Passenger1, units: 1 }
+        ])
+        expect(planned.getPlayerState(playerId).plant(LocomotiveId.Passenger1)).toBeUndefined()
+        expect(planned.canBuyCapacity(playerId, LocomotiveId.Passenger1, 1)).toBe(false)
+        expect(planned.canBuyCapacity(playerId, LocomotiveId.Fast1, 1)).toBe(true)
+    })
+
+    it('knows who still has a turn in Development and in Production Capacity', () => {
+        const table = edit(start(3), (state) => {
+            state.getPlayerState('p1').cash = 7
+            state.getPlayerState('p2').cash = 1
+        })
+        let state = hydrate(table)
+        expect(['p0', 'p1', 'p2'].map((id) => state.hasDevelopmentTurn(id))).toEqual([
+            true,
+            false,
+            false
+        ])
+        expect(['p0', 'p1', 'p2'].map((id) => state.hasCapacityTurn(id, false))).toEqual([
+            true,
+            true,
+            false
+        ])
+        state = hydrate(
+            edit(table, (edited) => {
+                edited.space(LocomotiveId.Passenger1).existingOrders = []
+            })
+        )
+        expect(state.hasCapacityTurn('p2', true)).toBe(false)
+        expect(hydrate(table).hasCapacityTurn('p2', true)).toBe(true)
     })
 })
 

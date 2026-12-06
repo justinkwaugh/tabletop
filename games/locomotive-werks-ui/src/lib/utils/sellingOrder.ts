@@ -1,13 +1,23 @@
 import type { GameAction } from '@tabletop/common'
-import { isAdjustMarket, isShip, type HydratedLwGameState } from '@tabletop/locomotive-werks'
+import {
+    MachineState,
+    isAdjustMarket,
+    isDevelop,
+    isExpandCapacity,
+    isShip,
+    type HydratedLwGameState
+} from '@tabletop/locomotive-werks'
 
-// Where each player stands in the selling round in progress, as the Player Order strip shows it.
+// Where each player stands in the turn in progress, as the Player Order strip shows it.
 export enum OrderMark {
-    // Before the seller: sold in this selling round, held everything, or was passed over.
+    // Before the seller: sold in this selling round, held everything, or was passed over. Before
+    // the player developing or buying: took their turn in the phase (developed, or bought under
+    // Production Capacity), or passed (developed nothing, or was passed over).
     Sold = 'sold',
+    Done = 'done',
     Held = 'held',
     Passed = 'passed',
-    // The player selling now.
+    // The player acting now.
     Now = 'now',
     // After the seller: the first still to take a turn, the others still to take one, and those
     // with no turn left in this selling round.
@@ -58,5 +68,49 @@ export function sellingOrder(
         const mark = nextGiven ? OrderMark.Waiting : OrderMark.Next
         nextGiven = true
         return { playerId, mark, auto: state.getPlayerState(playerId).autoShip === true }
+    })
+}
+
+// The strip in Locomotive Development and Production Capacity, from the Game State and this round's
+// actions. Who still has a turn in the phase comes from the engine; empty in any other phase.
+export function phaseOrder(
+    state: HydratedLwGameState,
+    actions: readonly GameAction[],
+    buyAndShip: boolean
+): OrderEntry[] {
+    const developing = state.machineState === MachineState.Developing
+    if (!developing && state.machineState !== MachineState.ExpandingCapacity) {
+        return []
+    }
+    const actor = state.turnManager.currentTurn()?.playerId
+    const order = state.turnManager.turnOrder
+    if (actor === undefined || !order.includes(actor)) {
+        return []
+    }
+    const roundStart = actions.findLastIndex((action) => isAdjustMarket(action)) + 1
+    const turns = actions
+        .slice(roundStart)
+        .filter((action) =>
+            developing ? isDevelop(action) : isExpandCapacity(action) || isShip(action)
+        )
+    const actorAt = order.indexOf(actor)
+    let nextGiven = false
+    return order.map((playerId, index): OrderEntry => {
+        if (index < actorAt) {
+            const took = turns.some((action) => action.playerId === playerId)
+            return { playerId, mark: took ? OrderMark.Done : OrderMark.Passed, auto: false }
+        }
+        if (index === actorAt) {
+            return { playerId, mark: OrderMark.Now, auto: false }
+        }
+        const turnAhead = developing
+            ? state.hasDevelopmentTurn(playerId)
+            : state.hasCapacityTurn(playerId, buyAndShip)
+        if (!turnAhead) {
+            return { playerId, mark: OrderMark.Passes, auto: false }
+        }
+        const mark = nextGiven ? OrderMark.Waiting : OrderMark.Next
+        nextGiven = true
+        return { playerId, mark, auto: false }
     })
 }

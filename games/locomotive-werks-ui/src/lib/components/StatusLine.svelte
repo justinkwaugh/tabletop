@@ -6,9 +6,12 @@
 
     // A box's status line: the round's sequence of play with the phases in progress filled in (a
     // pill and dots on phones), and the Player Order strip. In the selling box the strip marks who
-    // has sold, who is selling now and who is next; no selling-round number is shown. At the end of
-    // a round (`ended`) the line shows that round with Taxes and Market Demands both in progress,
-    // and the strip the Player Order of the round about to start, "first" under its first place.
+    // has sold, who is selling now and who is next; no selling-round number is shown. In
+    // Development and Capacity it ticks who has taken their turn and marks who acts now and next.
+    // Production Capacity is named in full while in progress, in the phone's pill and where the
+    // desktop line has room for it. At the end of a round (`ended`) the
+    // line shows that round with Taxes and Market Demands both in progress, and the strip the Player
+    // Order of the round about to start, "first" under its first place.
     let { ended }: { ended?: { round: number; order: string[] } } = $props()
 
     const gameSession = getGameSession()
@@ -18,7 +21,7 @@
         { name: PhaseName.Development, label: 'Development' },
         gameSession.buyAndShip
             ? { name: PhaseName.CapacityAndFirstShipment, label: 'Capacity & First Sale' }
-            : { name: PhaseName.ProductionCapacity, label: 'Capacity' },
+            : { name: PhaseName.ProductionCapacity, label: 'Capacity', lead: 'Production' },
         { name: PhaseName.Production, label: 'Production' },
         { name: PhaseName.Taxes, label: 'Taxes' },
         { name: PhaseName.MarketDemands, label: 'Market Demands' }
@@ -33,12 +36,13 @@
     const pill = $derived(
         phases
             .filter((_, index) => on[index])
-            .map((phase) => phase.label)
+            .map((phase) => ('lead' in phase ? `${phase.lead} ${phase.label}` : phase.label))
             .join(' · ')
     )
 
     const WORDS: Record<OrderMark, string> = {
         [OrderMark.Sold]: 'sold',
+        [OrderMark.Done]: '',
         [OrderMark.Held]: 'held',
         [OrderMark.Passed]: 'passed',
         [OrderMark.Now]: 'now',
@@ -62,7 +66,7 @@
                   playerId,
                   said: word(playerId, index === 0 ? 'first' : '')
               }))
-            : gameSession.sellingOrder.map((entry) => ({
+            : gameSession.orderStrip.map((entry) => ({
                   playerId: entry.playerId,
                   mark: entry.mark,
                   said: word(entry.playerId, entry.auto ? 'auto' : WORDS[entry.mark])
@@ -81,7 +85,8 @@
                     class:on={on[index]}
                     aria-current={on[index] ? 'step' : undefined}
                 >
-                    {phase.label}
+                    {#if on[index] && 'lead' in phase}<span class="lead">{`${phase.lead} `}</span
+                        >{/if}{phase.label}
                 </li>
             {/each}
         </ol>
@@ -107,7 +112,9 @@
                             <i>{index + 1}</i>
                             <span class="chip">
                                 <PlayerChip playerId={seat.playerId} />
-                                {#if seat.mark === OrderMark.Sold}<span class="tick">✓</span>{/if}
+                                {#if seat.mark === OrderMark.Sold || seat.mark === OrderMark.Done}<span
+                                        class="tick">✓</span
+                                    >{/if}
                             </span>
                         </span>
                         <span class="word">{seat.said || ' '}</span>
@@ -175,6 +182,25 @@
     .pill,
     .dots {
         display: none;
+    }
+
+    /* The full name of the phase in progress, where the line has room for it. */
+    .lead {
+        display: none;
+    }
+
+    @media (min-width: 1440px) {
+        .lead {
+            display: inline;
+        }
+    }
+
+    /* Narrower desktops keep the strip beside the sequence of play by dropping its label; the
+       list keeps its name. */
+    @media (min-width: 640px) and (max-width: 1439px) {
+        .label {
+            display: none;
+        }
     }
 
     .order {

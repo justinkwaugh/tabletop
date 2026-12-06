@@ -51,7 +51,7 @@ export function nextDeveloper(
     after?: string
 ): MachineState {
     for (const playerId of playersAfter(state, after)) {
-        if (state.developable(playerId).length > 0) {
+        if (state.hasDevelopmentTurn(playerId)) {
             state.turnManager.startTurn(playerId, at)
             return MachineState.Developing
         }
@@ -100,7 +100,8 @@ export function nextExpander(
         } else {
             log.noWerk(playerId, phase)
         }
-        if (buyAndShip && state.canShip(playerId)) {
+        // With nothing to spend, a turn here can only be Buy and Ship's first sale.
+        if (state.hasCapacityTurn(playerId, buyAndShip)) {
             state.turnManager.startTurn(playerId, at)
             return MachineState.Shipping
         }

@@ -159,6 +159,12 @@ export class HydratedLwGameState
             .map((option) => option.locomotive.id)
     }
 
+    // Whether the player takes a turn in Locomotive Development: one who can develop nothing is
+    // passed over.
+    hasDevelopmentTurn(playerId: string): boolean {
+        return this.developable(playerId).length > 0
+    }
+
     canBuyCapacity(playerId: string, locomotiveId: LocomotiveId, units: number): boolean {
         const player = this.getPlayerState(playerId)
         return (
@@ -197,6 +203,12 @@ export class HydratedLwGameState
                     this.canShift(playerId, plant.locomotiveId, target.locomotiveId, 1)
                 )
         )
+    }
+
+    // Whether the player takes a turn in Production Capacity: one with nothing to spend is passed
+    // over, except under Buy and Ship, where one who can sell still takes their first sale.
+    hasCapacityTurn(playerId: string, buyAndShip: boolean): boolean {
+        return this.canExpand(playerId) || (buyAndShip && this.canShip(playerId))
     }
 
     shipment(plant: Plant): Shipment | undefined {

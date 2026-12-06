@@ -13,7 +13,9 @@
     // The sell stage: SELL | HOLD | BILL OF SALE. In the viewer's own selling turn every sale
     // starts in SELL and a press moves it to HOLD and back; the Bill of Sale totals what is sold
     // and one confirm sends it. While someone else sells it shows what the engine will sell for the
-    // viewer, or that nothing can sell. Figures come from the engine's sale plans.
+    // viewer, or that nothing can sell. Under Buy and Ship, a turn that has bought with nothing to
+    // sell shows why, at the cash the purchases leave, and Done · pass sends the turn. Figures come
+    // from the engine's sale plans.
     const gameSession = getGameSession()
     const uid = $props.id()
 
@@ -36,7 +38,7 @@
             : []
     )
     const income = $derived(sold.reduce((sum, sale) => sum + sale.income, 0))
-    const cash = $derived(gameSession.myCash)
+    const cash = $derived(view === SellView.Pass ? gameSession.plannedCash : gameSession.myCash)
     const seller = $derived(gameSession.sellerId)
 
     function units(count: number): string {
@@ -134,7 +136,11 @@
                 </div>
             {:else}
                 <div class="message">
-                    <b>Nothing you can sell: your turn is passed</b>
+                    <b
+                        >{view === SellView.Pass
+                            ? 'Nothing you can sell this round'
+                            : 'Nothing you can sell: your turn is passed'}</b
+                    >
                     {#each gameSession.unsellable as reason (reason.locomotiveId)}
                         <span class="reason"
                             >{locomotiveName(reason.locomotiveId)}: {REASONS[reason.reason]}</span
@@ -200,6 +206,11 @@
                             onclick={() => gameSession.ship([])}
                         />
                     {/if}
+                {:else if view === SellView.Pass}
+                    <ConfirmButton
+                        label="Done · pass"
+                        onclick={() => gameSession.finishExpanding()}
+                    />
                 {:else if view === SellView.Auto}
                     <span class="wait">Sells on your turn</span>
                 {:else}
@@ -207,7 +218,7 @@
                 {/if}
             </div>
         </div>
-        <div class="check" class:blank={view === SellView.Nothing}>
+        <div class="check" class:blank={view === SellView.Nothing || view === SellView.Pass}>
             {#if view === SellView.Turn}
                 <label class="auto-ship">
                     <input

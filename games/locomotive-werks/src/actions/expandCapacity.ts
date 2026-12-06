@@ -2,7 +2,7 @@ import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction, MachineContext, assert } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
-import type { HydratedLwGameState } from '../model/gameState.js'
+import { HydratedLwGameState } from '../model/gameState.js'
 import { LocomotiveId, locomotiveData } from '../model/locomotives.js'
 import { FlowNotes } from './flowNotes.js'
 
@@ -76,6 +76,21 @@ export class HydratedExpandCapacity
             cost: records.reduce((sum, record) => sum + record.cost, 0)
         }
     }
+}
+
+// A capacity turn as planned so far, made on a copy of the state with the checks the action makes,
+// so a plan the action would refuse throws. The copy tells what the plan leaves: the cash, the
+// werks and their units, which purchase may follow, and whether the player can then sell.
+export function planCapacity(
+    state: HydratedLwGameState,
+    playerId: string,
+    purchases: readonly CapacityPurchase[]
+): HydratedLwGameState {
+    const planned = new HydratedLwGameState(state.dehydrate())
+    for (const purchase of purchases) {
+        applyPurchase(planned, playerId, purchase)
+    }
+    return planned
 }
 
 function applyPurchase(
