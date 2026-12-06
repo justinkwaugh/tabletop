@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushSync } from 'svelte'
 import {
     ActionSource,
+    Color,
     GameEngine,
     GameStorage,
     PlayerStatus,
@@ -34,6 +35,7 @@ import { UiDefinition } from '$lib/definitions/definition.js'
 import { LwUiRuntime } from '$lib/definitions/runtime.js'
 import { LwGameSession, SellView } from './session.svelte.js'
 import { turnLines, type HistoryLine } from '$lib/utils/describeAction.js'
+import { kindColor } from '$lib/utils/locomotives.js'
 import { OrderMark } from '$lib/utils/sellingOrder.js'
 import { UndoBlock } from '$lib/utils/undoBlock.js'
 import { WaitingFor, waitingLines } from '$lib/utils/waiting.js'
@@ -232,6 +234,75 @@ describe('while a press is saving', () => {
         session.processingActions = false
         await session.undo()
         expect(session.capacitySteps).toHaveLength(0)
+    })
+})
+
+describe('the colour-blind kind colours and shapes', () => {
+    it('follow the viewer’s site preference, on and off, with no preference of the game’s own', async () => {
+        const { session } = await openSession(startTable())
+        const passenger = () => kindColor(LocomotiveId.Passenger1, session.kindPalette)
+        expect(session.colors.colorBlind).toBe(false)
+        expect(session.colorBlind).toBe(false)
+        expect(passenger()).toBe('#72be62')
+
+        session.colors.setPreferencePreview({
+            preferredColorsEnabled: false,
+            colorBlindPalette: true
+        })
+        expect(session.colors.colorBlind).toBe(true)
+        expect(session.colorBlind).toBe(true)
+        expect(passenger()).toBe('#009e73')
+
+        session.colors.setPreferencePreview({
+            preferredColorsEnabled: false,
+            colorBlindPalette: false
+        })
+        expect(session.colorBlind).toBe(false)
+        expect(passenger()).toBe('#72be62')
+
+        expect(UiDefinition.info.preferences).toBeUndefined()
+    })
+})
+
+describe('the seats’ colours', () => {
+    it('draw the Pink seat white with a dark edge under the site’s colour-blind palette, and every other seat as the site paints it', async () => {
+        const table = edit(startTable(), (state) => {
+            const [first] = state.players
+            assertExists(first, 'No seats')
+            const pink = state.players.find((player) => player.color === Color.Pink)
+            if (pink) pink.color = first.color
+            first.color = Color.Pink
+        })
+        const { session } = await openSession(table)
+        const [pinkSeat, ...otherSeats] = table.state.players.map((player) => player.playerId)
+        assertExists(pinkSeat, 'No seats')
+        const asTheSitePaints = (playerId: string) => ({
+            fill: session.colors.getPlayerUiColor(playerId),
+            ink: session.colors.getPlayerTextColorValue(playerId)
+        })
+
+        expect(session.seatPaint(pinkSeat)).toEqual({ fill: '#d7709f', ink: '#2a1020' })
+
+        session.colors.setPreferencePreview({
+            preferredColorsEnabled: false,
+            colorBlindPalette: true
+        })
+        expect(session.colors.getPlayerUiColor(pinkSeat)).toBe('#56B4E9')
+        expect(session.seatPaint(pinkSeat)).toEqual({
+            fill: '#ffffff',
+            ink: '#232d36',
+            edge: '#232d36'
+        })
+        expect(otherSeats).toHaveLength(SEATS.length - 1)
+        for (const playerId of otherSeats) {
+            expect(session.seatPaint(playerId)).toEqual(asTheSitePaints(playerId))
+        }
+
+        session.colors.setPreferencePreview({
+            preferredColorsEnabled: false,
+            colorBlindPalette: false
+        })
+        expect(session.seatPaint(pinkSeat)).toEqual({ fill: '#d7709f', ink: '#2a1020' })
     })
 })
 

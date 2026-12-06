@@ -1,5 +1,4 @@
 export * from './definition/actions.js'
-export * from './definition/preferences.js'
 export * from './definition/colors.js'
 export * from './definition/gameConfig.js'
 export * from './definition/info.js'

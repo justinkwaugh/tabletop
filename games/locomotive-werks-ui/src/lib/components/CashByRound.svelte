@@ -62,15 +62,31 @@
                     >${WINNING_CASH}</text
                 >
                 {#each drawn as line (line.playerId)}
-                    {@const color = gameSession.colors.getPlayerUiColor(line.playerId)}
+                    {@const paint = gameSession.seatPaint(line.playerId)}
                     {@const last = line.cash.at(-1) ?? 0}
+                    {#if paint.edge}
+                        <!-- A seat drawn white runs on a casing of its edge ink. -->
+                        <polyline
+                            class="casing"
+                            data-player={line.playerId}
+                            points={points(line.cash)}
+                            style:stroke={paint.edge}
+                        ></polyline>
+                    {/if}
                     <polyline
                         class="line"
                         data-player={line.playerId}
                         points={points(line.cash)}
-                        style:stroke={color}
+                        style:stroke={paint.fill}
                     ></polyline>
-                    <circle class="end" cx={x(rounds - 1)} cy={y(last)} r="3.5" style:fill={color}
+                    <circle
+                        class="end"
+                        data-player={line.playerId}
+                        cx={x(rounds - 1)}
+                        cy={y(last)}
+                        r="3.5"
+                        style:fill={paint.fill}
+                        style:stroke={paint.edge}
                     ></circle>
                 {/each}
             </svg>
@@ -129,6 +145,13 @@
     .goal-value {
         fill: #46596b;
         font-weight: 700;
+    }
+
+    .casing {
+        fill: none;
+        stroke-width: 4.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
     }
 
     .line {

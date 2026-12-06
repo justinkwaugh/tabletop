@@ -7,13 +7,15 @@
     const gameSession = getGameSession()
 
     const name = $derived(gameSession.getPlayerName(playerId))
+    const paint = $derived(gameSession.seatPaint(playerId))
 </script>
 
 <span
     class="chip"
     style:--size="{size}px"
-    style:--player={gameSession.colors.getPlayerUiColor(playerId)}
-    style:--player-ink={gameSession.colors.getPlayerTextColorValue(playerId)}
+    style:--player={paint.fill}
+    style:--player-ink={paint.ink}
+    style:--player-edge={paint.edge}
     aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span
 >
 
@@ -27,6 +29,7 @@
         height: var(--size);
         border-radius: 50%;
         background: var(--player);
+        box-shadow: inset 0 0 0 1.5px var(--player-edge, transparent);
         color: var(--player-ink);
         font-family: 'LW Baskerville', Georgia, serif;
         font-size: calc(var(--size) * 0.6);

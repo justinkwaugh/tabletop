@@ -14,13 +14,18 @@
     const gameSession = getGameSession()
 
     const playerId = $derived(playerState.playerId)
-    const color = $derived(gameSession.colors.getPlayerUiColor(playerId))
-    const ink = $derived(gameSession.colors.getPlayerTextColorValue(playerId))
+    const paint = $derived(gameSession.seatPaint(playerId))
     const acting = $derived(gameSession.gameState.activePlayerIds.includes(playerId))
     const tax = $derived(taxOn(playerState.cash))
 </script>
 
-<div class="order-card" class:acting style:--player={color} style:--player-ink={ink}>
+<div
+    class="order-card"
+    class:acting
+    style:--player={paint.fill}
+    style:--player-ink={paint.ink}
+    style:--player-edge={paint.edge}
+>
     <div class="band">
         <span class="name">{gameSession.getPlayerName(playerId)}</span>
         <span class="cash" title="Cash">${playerState.cash}</span>
@@ -77,9 +82,10 @@
         font-family: 'LW Baskerville', Georgia, serif;
     }
 
+    /* A seat drawn white rings its card in its edge ink, which reads on the page. */
     .order-card.acting {
-        border-color: var(--player);
-        box-shadow: 0 0 0 2px var(--player);
+        border-color: var(--player-edge, var(--player));
+        box-shadow: 0 0 0 2px var(--player-edge, var(--player));
     }
 
     .band {
@@ -89,6 +95,7 @@
         gap: 8px;
         padding: 3px 10px;
         background: var(--player);
+        box-shadow: inset 0 -1.5px 0 var(--player-edge, transparent);
         color: var(--player-ink);
     }
 

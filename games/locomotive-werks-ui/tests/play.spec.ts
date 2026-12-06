@@ -929,13 +929,101 @@ test('the phase track marks the phase in progress', async ({ page }) => {
     await expect(page.locator('li[aria-current="step"]')).toHaveText('Production Capacity')
 })
 
-test('the colour-blind setting adds a shape to each kind', async ({ page }) => {
+test('the site’s colour-blind palette adds a shape to each kind, with no checkbox in the game', async ({
+    page
+}) => {
     await createGame(page)
-    const shapes = page.locator('#lw-row-passenger-1 .kind-shape')
+    const rows = page.locator('[id^="lw-row-"]')
+    const shapes = rows.locator('.kind-shape')
+    const sitePalette = page.getByRole('checkbox', { name: 'Colorblind palette' })
     await expect(shapes).toHaveCount(0)
-    await page.getByRole('checkbox', { name: 'Colour-blind colours and shapes' }).check()
-    await expect(shapes).toHaveCount(2)
+    await expect(page.getByText('Colour-blind colours and shapes')).toHaveCount(0)
+    await expect(page.getByRole('checkbox', { name: /colour-blind/i })).toHaveCount(0)
+    // The harness stands in for the site's Preferences panel.
+    await page.locator('#harness-options').click()
+    await page.getByText('Colorblind palette').click()
+    await expect(sitePalette).toBeChecked()
+    // Every row of every kind carries shapes, all of its kind's form, and no two kinds share one.
+    await expect(shapes.first()).toBeVisible()
+    const drawn = await rows.evaluateAll((elements) =>
+        elements.map((row) => ({
+            kind: row.id.replace(/^lw-row-/, '').replace(/-\d+$/, ''),
+            forms: [...row.querySelectorAll('.kind-shape')].map((shape) => {
+                const corners = shape.getAttribute('points')?.trim().split(/\s+/).length
+                return corners ? `${shape.tagName} ${corners}` : shape.tagName
+            })
+        }))
+    )
+    const forms: Record<string, string> = {
+        passenger: 'circle',
+        fast: 'polygon 3',
+        freight: 'rect',
+        special: 'polygon 4'
+    }
+    expect(new Set(drawn.map((row) => row.kind))).toEqual(new Set(Object.keys(forms)))
+    for (const row of drawn) {
+        expect(row.forms.length).toBeGreaterThan(0)
+        expect(new Set(row.forms)).toEqual(new Set([forms[row.kind]]))
+    }
     await expect(page.getByText(/^Tax Liability \$\d+$/).first()).toBeVisible()
+    await page.getByText('Colorblind palette').click()
+    await expect(sitePalette).not.toBeChecked()
+    await expect(shapes).toHaveCount(0)
+})
+
+test('under the site’s colour-blind palette the Pink seat is drawn white with a dark edge, not the Special kind’s sky blue', async ({
+    page
+}) => {
+    await createGame(page)
+    // Every seat develops what it can, so each has a werk plaque on the board.
+    while ((await machineState(page)) === 'Developing') {
+        const develop = page.getByRole('button', { name: /^Develop .+ for \$\d+$/ })
+        if ((await develop.count()) > 0) {
+            await develop.first().click()
+            await page.getByRole('button', { name: DEVELOP_CONFIRM }).click()
+        } else {
+            await page.getByRole('button', { name: 'Develop nothing' }).click()
+        }
+        await settle(page)
+    }
+    const pink = await page.evaluate(() => {
+        const session = window.lwSession
+        const seat = session.gameState.players.find(
+            (player) => session.colors.getPlayerColor(player.playerId) === 'pink'
+        )
+        return seat ? { id: seat.playerId, name: session.getPlayerName(seat.playerId) } : undefined
+    })
+    if (!pink) throw Error('No seat is Pink')
+    const band = page.locator('.order-card .band', {
+        has: page.locator('.name', { hasText: new RegExp(`^${pink.name}$`) })
+    })
+    const plates = page.locator(`[id^="lw-works-${pink.id}-"] rect.plate`)
+    const skyBlueSeats = () =>
+        page.evaluate(
+            () =>
+                [...document.querySelectorAll('.order-card .band')].filter(
+                    (element) => getComputedStyle(element).backgroundColor === 'rgb(86, 180, 233)'
+                ).length +
+                [...document.querySelectorAll('rect.plate')].filter(
+                    (element) => element.getAttribute('fill')?.toLowerCase() === '#56b4e9'
+                ).length
+        )
+    await expect(band).toHaveCSS('background-color', 'rgb(215, 112, 159)')
+    await expect(plates.first()).toHaveAttribute('fill', '#d7709f')
+
+    await page.locator('#harness-options').click()
+    await page.getByText('Colorblind palette').click()
+    await expect(page.getByRole('checkbox', { name: 'Colorblind palette' })).toBeChecked()
+    await expect(band).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    await expect(band).toHaveCSS('color', 'rgb(35, 45, 54)')
+    await expect(band).toHaveCSS('box-shadow', /rgb\(35, 45, 54\)/)
+    await expect(plates.first()).toHaveAttribute('fill', '#ffffff')
+    await expect(plates.first()).toHaveAttribute('stroke', '#232d36')
+    expect(await skyBlueSeats()).toBe(0)
+
+    await page.getByText('Colorblind palette').click()
+    await expect(band).toHaveCSS('background-color', 'rgb(215, 112, 159)')
+    await expect(plates.first()).toHaveAttribute('fill', '#d7709f')
 })
 
 test('takes no press while a turn saves, and the confirm reads Saving… without moving', async ({
@@ -2011,7 +2099,7 @@ test.describe('the game end, the near miss and the player cards', () => {
             grid: [...panel.querySelectorAll('line.grid')].map((line) =>
                 Number(line.getAttribute('y1'))
             ),
-            lines: [...panel.querySelectorAll('polyline')].map((line) => ({
+            lines: [...panel.querySelectorAll('polyline.line')].map((line) => ({
                 playerId: line.getAttribute('data-player') ?? '',
                 last: Number((line.getAttribute('points') ?? '').split(/[ ,]/).at(-1))
             }))
@@ -2035,6 +2123,51 @@ test.describe('the game end, the near miss and the player cards', () => {
         await expect(
             chart.getByRole('list', { name: 'Final cash' }).getByRole('listitem')
         ).toHaveText(standings.map((cash) => new RegExp(`^\\S\\s*\\$${cash}$`)))
+    })
+
+    test('under the site’s colour-blind palette the game end draws the Pink seat white with a dark edge, never the Special kind’s sky blue', async ({
+        page
+    }) => {
+        await createGame(page)
+        await endInRoundTwo(page, [289, 277, 352, 295, 120])
+        const pink = await page.evaluate(
+            () =>
+                window.lwSession.gameState.players.find(
+                    (player) => window.lwSession.colors.getPlayerColor(player.playerId) === 'pink'
+                )?.playerId
+        )
+        if (!pink) throw Error('No seat is Pink')
+        const chart = gameOverBox(page).getByRole('group', { name: 'Cash by Round' })
+        const line = chart.locator(`polyline.line[data-player="${pink}"]`)
+        await expect(line).toHaveCSS('stroke', 'rgb(215, 112, 159)')
+
+        await page.locator('#harness-options').click()
+        await page.getByText('Colorblind palette').click()
+        await expect(page.getByRole('checkbox', { name: 'Colorblind palette' })).toBeChecked()
+        await expect(line).toHaveCSS('stroke', 'rgb(255, 255, 255)')
+        // The white line runs on a dark casing, and its end dot is white edged in the same ink.
+        await expect(chart.locator(`polyline.casing[data-player="${pink}"]`)).toHaveCSS(
+            'stroke',
+            'rgb(35, 45, 54)'
+        )
+        const end = chart.locator(`circle.end[data-player="${pink}"]`)
+        await expect(end).toHaveCSS('fill', 'rgb(255, 255, 255)')
+        await expect(end).toHaveCSS('stroke', 'rgb(35, 45, 54)')
+        // Nothing in the box, chart or key, is the Special kind's sky blue.
+        const skyBlue = await gameOverBox(page).evaluate(
+            (box) =>
+                [...box.querySelectorAll('*')].filter((element) => {
+                    const style = getComputedStyle(element)
+                    return [style.backgroundColor, style.stroke, style.fill].includes(
+                        'rgb(86, 180, 233)'
+                    )
+                }).length
+        )
+        expect(skyBlue).toBe(0)
+
+        await page.getByText('Colorblind palette').click()
+        await expect(line).toHaveCSS('stroke', 'rgb(215, 112, 159)')
+        await expect(chart.locator('polyline.casing')).toHaveCount(0)
     })
 
     test('tied winners are both tagged, share first place, and the band names them both', async ({

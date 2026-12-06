@@ -1,14 +1,7 @@
-import {
-    GameSession,
-    undoableStagedSelection,
-    type TitlePreferences
-} from '@tabletop/frontend-components'
+import { GameSession, undoableStagedSelection } from '@tabletop/frontend-components'
 import {
     Develop,
     ExpandCapacity,
-    KindPalette,
-    LwPreferenceDefinition,
-    type LwPreferences,
     MachineState,
     PassDevelopment,
     Ship,
@@ -51,6 +44,8 @@ import {
     type DevelopSelection,
     type ShipSelection
 } from './selection.js'
+import { seatPaint, type SeatPaint } from '$lib/definitions/palette.js'
+import { KindPalette } from '$lib/utils/locomotives.js'
 import { phaseOrder, sellingOrder, type OrderEntry } from '$lib/utils/sellingOrder.js'
 import { lastMoveUndo, type UndoBlock } from '$lib/utils/undoBlock.js'
 import { waitingTurn, type WaitingTurn } from '$lib/utils/waiting.js'
@@ -172,17 +167,20 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
         )
     }
 
-    readonly preferences: TitlePreferences<typeof LwPreferences> =
-        this.createPreferences(LwPreferenceDefinition)
+    // The viewer's site-wide colour-blind palette preference, which the game has no control for.
+    colorBlind = $derived(this.colors.colorBlind)
 
-    kindPalette: KindPalette = $derived(this.preferences.values.kindPalette)
+    kindPalette: KindPalette = $derived(
+        this.colorBlind ? KindPalette.ColorBlind : KindPalette.Standard
+    )
 
-    colorBlind = $derived(this.kindPalette === KindPalette.ColorBlind)
-
-    setColorBlind(colorBlind: boolean) {
-        this.preferences.set({
-            kindPalette: colorBlind ? KindPalette.ColorBlind : KindPalette.Standard
-        })
+    // The seat's colours as the game draws them: the site's, except the one seat its colour-blind
+    // palette would paint in a kind's own colour.
+    seatPaint(playerId: string): SeatPaint {
+        return seatPaint(
+            this.colors.getPlayerUiColor(playerId),
+            this.colors.getPlayerTextColorValue(playerId)
+        )
     }
 
     // The state a shipment animation draws the board from, until the next state is shown.

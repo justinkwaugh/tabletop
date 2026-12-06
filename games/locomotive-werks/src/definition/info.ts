@@ -1,6 +1,5 @@
 import { TitleTag, GameVisibility, type GameInfo } from '@tabletop/common'
 import { LwConfigurator } from './configurator.js'
-import { LwPreferenceDefinition } from './preferences.js'
 import { GAME_VERSION } from './version.js'
 
 export const LwInfo: GameInfo = {
@@ -21,6 +20,5 @@ export const LwInfo: GameInfo = {
         bggId: 3828,
         hasScores: true
     },
-    configurator: new LwConfigurator(),
-    preferences: LwPreferenceDefinition
+    configurator: new LwConfigurator()
 }
