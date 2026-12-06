@@ -101,21 +101,26 @@ export function ferryConnected(state: State, companyId: string, locationId: stri
         )
 }
 
+/** The ferries the bank still sells, none once phase IV removes them. */
+export function ferriesForSale(state: Pick<State, 'phaseId' | 'ferries'>): FerryDefinition[] {
+    if (!ferriesInPlay(state)) return []
+    return Ferries1833NE.filter(
+        (ferry) => !state.ferries.some((owned) => owned.locationId === ferry.locationId)
+    )
+}
+
 export function ferryChoices(state: State): string[] {
     const companyId = nextOperatingCompany(state)
     if (
         !companyId ||
         state.machineState !== 'LayingTrack' ||
-        !ferriesInPlay(state) ||
         state.ferryBuyerId === companyId ||
         finiteCashOwnedBy(state, { kind: 'company', companyId }) < FerryPrice
     )
         return []
-    return Ferries1833NE.filter(
-        (ferry) =>
-            !state.ferries.some((owned) => owned.locationId === ferry.locationId) &&
-            ferryConnected(state, companyId, ferry.locationId)
-    ).map((ferry) => ferry.locationId)
+    return ferriesForSale(state)
+        .filter((ferry) => ferryConnected(state, companyId, ferry.locationId))
+        .map((ferry) => ferry.locationId)
 }
 
 export const BuyFerry = Type.Object(

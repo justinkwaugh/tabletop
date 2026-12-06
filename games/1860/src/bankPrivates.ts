@@ -23,14 +23,14 @@ import {
     PrivateSaleCommission
 } from './companies.js'
 import { BankPrivatesPoolId } from './names.js'
-import type { HydratedState1860 } from './state.js'
+import type { HydratedState1860, State1860 } from './state.js'
 import { StockRules1860 } from './stock.js'
 import { fishbourneForSale } from './trains.js'
 
 const Id = Type.String({ minLength: 1 })
 const player = (playerId: string) => ({ kind: 'player' as const, playerId })
 
-function privateCertificate(state: HydratedState1860, privateId: string) {
+function privateCertificate(state: Pick<State1860, 'certificates'>, privateId: string) {
     return state.certificates.find(
         (certificate) => certificate.kind === 'private' && certificate.companyId === privateId
     )
@@ -81,23 +81,30 @@ export function privateSaleProceeds(state: HydratedState1860, playerId: string):
 }
 
 /**
- * The privates the player may buy from the bank at face value as the turn's purchase: those sold
- * to it and not closed, and the Fishbourne Ferry from the first 6+3 train (Selling Private
- * Companies; The Fishbourne Ferry Company).
+ * The privates the bank sells at face value: those sold to it and not closed, and the Fishbourne
+ * Ferry from the first 6+3 train (Selling Private Companies; The Fishbourne Ferry Company).
  */
+export function privatesOnSale(state: Pick<State1860, 'certificates' | 'phaseId'>): string[] {
+    return PrivateIds1860.filter((privateId) => {
+        const certificate = privateCertificate(state, privateId)
+        return (
+            certificate?.owner.kind === 'bank' &&
+            (certificate.poolId === BankPrivatesPoolId ||
+                (privateId === FishbourneId && fishbourneForSale(state)))
+        )
+    })
+}
+
+/** The privates on sale the player may buy as the turn's purchase. */
 export function buyablePrivates(state: HydratedState1860, playerId: string): string[] {
     if (!inStockTurn(state, playerId) || state.stockRound.turn.bought) return []
     if (mustSellShares(state, playerId, StockRules1860)) return []
     const buyer = player(playerId)
-    return PrivateIds1860.filter((privateId) => {
+    return privatesOnSale(state).filter((privateId) => {
         const certificate = privateCertificate(state, privateId)
-        if (!certificate || certificate.owner.kind !== 'bank') return false
-        const forSale =
-            certificate.poolId === BankPrivatesPoolId ||
-            (privateId === FishbourneId && fishbourneForSale(state))
+        assertExists(certificate, 'A private on sale has its certificate')
         // No buying back a private sold to the bank this round (SR-13).
         return (
-            forSale &&
             !soldThisStockRound(state.stockRound, buyer, privateId) &&
             finiteCashOwnedBy(state, buyer) >= PrivateCatalog1860.faceValue(privateId) &&
             certificateLimitAllows(state, buyer, certificate, StockRules1860)

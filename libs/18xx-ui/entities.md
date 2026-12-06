@@ -3,7 +3,8 @@
 An optional table tab, closed by default, that lays the table out by player: one column
 per player in turn order (bankrupt players last), holding that player's card, the cards
 of any company-held portfolios the player controls, then the started companies the
-player controls, in operating order. Anything no player controls goes in a last
+player controls, in operating order. The Bank tab's card follows the players in a column
+of its own, buyable rows and all (see `bank.md`). Anything no player controls goes in a last
 "No president" column, drawn only when it has something in it.
 
 ## How the columns are drawn

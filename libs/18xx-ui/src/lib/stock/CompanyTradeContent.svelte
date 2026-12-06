@@ -141,50 +141,6 @@
         display: grid;
         gap: 6px;
     }
-    .chips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
-        max-width: 280px;
-    }
-    .chip {
-        display: grid;
-        justify-items: center;
-        min-width: 52px;
-        border: 1px solid transparent;
-        border-radius: 4px;
-        padding: 2px 8px;
-        color: #fff;
-        font: inherit;
-        line-height: 1.25;
-        cursor: pointer;
-    }
-    .chip span {
-        font-size: 12px;
-    }
-    .chip small {
-        font-size: 10px;
-        opacity: 0.85;
-    }
-    .chip.buy {
-        border-color: var(--trade-buy-border);
-        background: var(--trade-buy);
-    }
-    .chip.sell {
-        border-color: var(--trade-sell-border);
-        background: var(--trade-sell);
-    }
-    .chip:disabled {
-        opacity: 0.4;
-        cursor: default;
-    }
-    .chip:hover:not(:disabled) {
-        filter: brightness(1.12);
-    }
-    .chip:focus-visible {
-        outline: 2px solid var(--rail-focus, #a87948);
-        outline-offset: 1px;
-    }
     .trade-content > .trade-line:first-child {
         margin-top: 0;
     }

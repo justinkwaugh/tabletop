@@ -11,8 +11,11 @@ import {
     TitleRules1860,
     canStart,
     company1860,
+    isCompany1860,
     isLayHomeTile,
+    lotCost,
     openLayer,
+    privatesOnSale,
     startPrices,
     type State1860
 } from '@tabletop/1860'
@@ -120,6 +123,12 @@ export const Presentation1860: TitlePresentation<State1860> = {
         abbreviation: 'Auction',
         inProgress: (state) => state.machineState === ChoiceAuctionState
     },
+    bankLots: (state) =>
+        (state.choiceAuction?.lotIds ?? privatesOnSale(state)).map((id) => ({
+            id,
+            price: lotCost(id)
+        })),
+    bankLotHeading: (lotId) => (isCompany1860(lotId) ? 'Director’s shares' : undefined),
     unstartedCompanies: {
         onOffer: (state, companyId) => canStart(state, companyId),
         home: printedHomes.home

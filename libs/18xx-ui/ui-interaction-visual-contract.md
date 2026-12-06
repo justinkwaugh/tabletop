@@ -2260,6 +2260,19 @@ label and value style; the strip wraps on narrow screens.
 Title-specific company roles share the compact information row; TOP labels them
 Main and Short. Additional title information such as tranches follows below.
 
+The optional Bank tab is one card, also shown in the Entities tab as a column after the players': the bank's cash where it has a limit (Broken once it breaks),
+its remaining loans and interest, then what it sells, each with its price: bank pool shares
+(never an initial offering), privates and other lots, rights and tokens such as ferry and coal
+markers with how many remain, and trains, then the companies any player may start now. Auctioned lots show the high bid with its bidder's dot,
+or the minimum bid; a lot's name opens its description. A row the viewer may buy from now has its
+price as a green button, and pressing the row or the price opens a popover beside it. Shares
+open the company card's Buy choices limited to the bank pool. Lots, rights and trains offer a chip
+per purchase with its exact price, which can differ from the row's (1894's London Shipping
+discount), and a note such as the loans a train would take. One press on a chip commits the
+purchase; Escape, clicking outside, or pressing the row again closes the popover without an
+Action. Trains and rights are bought by the operating company, named in the heading. Bids,
+trade-ins, emergency purchases and buying from other companies stay in the action panel.
+
 Expanded operating-order company cards show Cash, Par (if present), Market, and
 Last run below the header. Last run uses the latest visible RunTrains revenue;
 clicking it invokes the same historical map preview and route focus as history.

@@ -76,6 +76,15 @@ describe('West Virginia Coal Fields', () => {
 
     it('stays closed to every company while a player owns the private', () => {
         expect(CoalRights.canBuy(coalFieldsPlay('player').state, 'blair')).toBe(false)
+        expect(CoalRights.bankSale(coalFieldsPlay('player').state)).toBeUndefined()
+    })
+
+    it('lists the tokens the bank sells once a company owns the private', () => {
+        const play = coalFieldsPlay('ACL')
+        const before = CoalRights.bankSale(play.state)
+        expect(before?.price).toBe(80)
+        play.act('BuyCoalRights', { companyId: 'CG' })
+        expect(CoalRights.bankSale(play.state)?.count).toBe(Number(before?.count) - 1)
     })
 
     it('lets only token holders run there', () => {

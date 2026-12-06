@@ -21,6 +21,7 @@ import type { TileSymbolName } from '../tiles/tileSymbols.js'
 import type { TerrainIconName } from '../maps/terrainIcons.js'
 import type { HistoryMapPlacement } from '../maps/historicalMap.js'
 import type { LocationMarkerArt } from '../maps/stationPresentation.js'
+import type { BankLot } from '../bank/bankLots.js'
 
 export type PrivateTokenPresentation =
     | { companyId: string }
@@ -328,6 +329,12 @@ export type TitlePresentation<State extends GameState = EighteenXXState> = {
      * for titles where players weigh what is still to come; no switch unless given.
      */
     unstartedCompanies?: UnstartedCompanies<State>
+    /**
+     * For a title without ``unstartedCompanies``, whether a company its rules give start prices
+     * is on offer to every player, such as 1822's majors only once concessions no longer start
+     * them (§3.4.4), or TOP's only into an open tranche.
+     */
+    startOnOffer?(state: State, companyId: string): boolean
     /** Facts of the title's own about a company, such as its size or interest due. */
     companyFacts?(state: State, companyId: string): readonly TitleFact[]
     companyMarks?(state: State, companyId: string): readonly CompanyMark[]
@@ -374,6 +381,13 @@ export type TitlePresentation<State extends GameState = EighteenXXState> = {
     projectsRun?(companyId: string): boolean
     /** A word for an open private's state in place of its income, such as Flipped. */
     privateStatus?(state: State, privateCompanyId: string): string | undefined
+    /**
+     * What the bank sells outside the family's auctions and bid boxes, as 1860's initial auction
+     * and the privates sold back to its bank.
+     */
+    bankLots?(state: State): readonly Pick<BankLot, 'id' | 'price'>[]
+    /** What the Bank tab lists a lot under, where it is no private or minor. */
+    bankLotHeading?(lotId: string): string | undefined
     /**
      * What a private company keeps on its own charter, said under its name on the card of the
      * player or company that holds it, as 1822's tax haven holds shares and money.

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { playExample } from '@tabletop/18xx/scenarios'
 import { assertExists } from '@tabletop/common'
 import { holdsAccessRight, type TrainRoute } from '@tabletop/18xx'
+import { EighteenNinetyFourAccessRightRules } from './london.js'
 import { EighteenNinetyFourNames } from './names.js'
 import { EighteenNinetyFourRouteRules } from './routeRules.js'
 import { EighteenNinetyFourScenarios } from './scenarios/index.js'
@@ -109,8 +110,13 @@ describe('London (§12.3.3, §14)', () => {
         const play = playExample(EighteenNinetyFourScenarios, 'construction', 3, (state) =>
             atCalais(state)
         )
+        expect(EighteenNinetyFourAccessRightRules.bankSale(play.state, 'ferry')).toEqual({
+            count: 4,
+            price: 80
+        })
         play.act('BuyAccessRight', { companyId: 'Belge', rightId: 'ferry', expectedPrice: 80 })
         expect(holdsAccessRight(play.state, 'Belge', 'ferry')).toBe(true)
+        expect(EighteenNinetyFourAccessRightRules.bankSale(play.state, 'ferry')?.count).toBe(3)
         expect(() =>
             play.act('BuyAccessRight', { companyId: 'Belge', rightId: 'ferry', expectedPrice: 80 })
         ).toThrow()

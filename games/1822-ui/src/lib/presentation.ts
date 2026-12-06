@@ -7,6 +7,7 @@ import {
     MarketZoneColors1822,
     MailContractPrivateIds,
     PermanentTrainIds,
+    Phases1822,
     PhaseCreditPrivateIds,
     PullmanTrainId,
     RiverDiscountPrivateId,
@@ -17,6 +18,7 @@ import {
     isPlaceMetropolitanHome,
     isReachDestination,
     exchangeTokens1822,
+    lotKind1822,
     major1822,
     scenario1822,
     type State1822
@@ -107,6 +109,9 @@ export const Presentation1822: TitlePresentation<State1822> = {
     drawnRunsEarnMost: 'unless-subsidy-rises',
     poolName: (poolId) => (poolId === MarketPoolId1822 ? 'Bank pool' : 'Treasury'),
     companyNames: CompanyNames1822,
+    // Before phase 5 a major is its concession holder's to start (§3.4.3, §3.4.4).
+    startOnOffer: (state) => Phases1822.isAtLeast(state.phaseId, '5'),
+    bankLotHeading: (lotId) => (lotKind1822(lotId) === 'concession' ? 'Concessions' : undefined),
     corporateFinance: {
         issue: 'Issue',
         issueNote:

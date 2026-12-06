@@ -6,6 +6,7 @@ import {
     type EighteenXXState,
     type EighteenXXTitleRules
 } from '@tabletop/18xx'
+import type { BankRight } from '../bank/bankPurchases.js'
 import type { ModuleSession } from './moduleSession.js'
 
 export type AccessRightsSession = ModuleSession<
@@ -32,6 +33,20 @@ export class AccessRightsModule {
             ...offer,
             name: rules.rights.find((right) => right.id === offer.rightId)?.name ?? offer.rightId
         }))
+    })
+    /** The rights the bank sells, with the purchase the operating company may make now. */
+    bank = $derived.by((): BankRight[] => {
+        const { rules } = this
+        if (!rules) return []
+        return rules.rights.flatMap((right) => {
+            const sale = rules.bankSale(this.session.state, right.id)
+            if (!sale) return []
+            const offer = this.offers.find((entry) => entry.rightId === right.id)
+            const purchases = offer
+                ? [{ label: 'Buy', price: offer.price, buy: () => this.buy(offer) }]
+                : []
+            return [{ id: right.id, name: right.name, ...sale, purchases }]
+        })
     })
     /** The rights a company holds, by name. */
     held(companyId: string): string[] {

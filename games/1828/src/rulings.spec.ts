@@ -19,6 +19,7 @@ import { edit, floatCompany, kit, openAuction, setCash, type Table } from '../te
 import {
     AccessRightRules1828,
     CoalAccess,
+    CoalRightId,
     coalHolders,
     coalfieldsMarkers,
     takeTunnelCoal
@@ -936,6 +937,10 @@ describe('stations and names', () => {
         const game = kit.table(4, 7)
         openAuction(game)
         expect(coalfieldsMarkers(game.hydrated)).toBe(2)
+        expect(AccessRightRules1828.bankSale(game.hydrated, CoalRightId)).toEqual({
+            count: 2,
+            price: 120
+        })
         edit(game, (state) => {
             const piece = TileSet1828.pieces.find(({ faceDefinitionIds }) =>
                 faceDefinitionIds.includes(TunnelTileId)
