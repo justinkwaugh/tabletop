@@ -12,6 +12,7 @@ import { DICE, WINNING_CASH } from '../model/locomotives.js'
 import { diceOnSpace } from '../model/market.js'
 import type { LwGameState } from '../model/gameState.js'
 import { isDevelop } from '../actions/develop.js'
+import { isShip } from '../actions/ship.js'
 import { botAction, createGame } from '../testing/bot.js'
 import { LwRuntime } from './runtime.js'
 import { MachineState } from './states.js'
@@ -120,6 +121,38 @@ describe.each(
         }
         expect(developments.rolled).toBeGreaterThan(0)
         expect(developments.quiet).toBeGreaterThan(0)
+    })
+
+    it('knows in every selling round who is still to take a turn in it', () => {
+        const buyAndShip = config.buyAndShip === true
+        // Players who, at some point in a selling round, had no turn left in it.
+        const done = new Map<string, Set<string>>()
+        const counts = { turns: 0, done: 0 }
+        for (const { before, result } of play(count, config)) {
+            const state = LwRuntime.hydrator.hydrateState(before)
+            const round = state.sellingRound
+            if (round) {
+                const key = `${state.round()}:${round.number}`
+                const players = done.get(key) ?? new Set<string>()
+                done.set(key, players)
+                for (const player of state.players) {
+                    if (!state.hasSellingTurn(player.playerId, buyAndShip)) {
+                        players.add(player.playerId)
+                    }
+                }
+                if (state.machineState === MachineState.Shipping) {
+                    expect(state.hasSellingTurn(state.turnPlayerId(), buyAndShip)).toBe(true)
+                }
+            }
+            for (const action of result.processedActions.filter(isShip)) {
+                const key = `${state.round()}:${action.metadata?.sellingRound}`
+                expect(done.get(key)?.has(action.playerId) ?? false).toBe(false)
+                counts.turns += 1
+            }
+        }
+        for (const players of done.values()) counts.done += players.size
+        expect(counts.turns).toBeGreaterThan(0)
+        expect(counts.done).toBeGreaterThan(0)
     })
 
     it('replays and undoes every processed action', () => {

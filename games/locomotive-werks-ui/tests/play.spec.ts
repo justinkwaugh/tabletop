@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { LwGameSession } from '../src/lib/model/session.svelte.js'
 
 declare global {
@@ -376,7 +376,6 @@ test('takes no press while a turn saves, and the confirm reads Saving… without
     await expect(panel.getByRole('button', { name: 'Saving…' })).toBeDisabled()
     await expect(undo).toBeDisabled()
     await expect(panel.getByRole('button', { name: /^Hold back / }).first()).toBeDisabled()
-    await expect(panel.getByRole('button', { name: 'Hold everything' })).toBeDisabled()
     await expect(autoSell).toBeDisabled()
     const saving = await confirm.boundingBox()
     const before = await choice()
@@ -385,7 +384,6 @@ test('takes no press while a turn saves, and the confirm reads Saving… without
         .getByRole('button', { name: /^Hold back / })
         .first()
         .click({ force: true })
-    await panel.getByRole('button', { name: 'Hold everything' }).click({ force: true })
     await autoSell.click({ force: true })
     await undo.click({ force: true })
     await page.evaluate(async () => {
@@ -456,4 +454,325 @@ test('says a development cannot be undone only when it rolls a die, naming the l
     await expect(note).toHaveText(
         'Developing it opens a werk with one unit and rolls the die for Special I, so it cannot be undone.'
     )
+})
+
+function actingSeat(page: Page) {
+    return page.evaluate(() => {
+        const session = window.lwSession
+        const playerId = session.gameState.activePlayerIds[0] ?? ''
+        return {
+            name: session.getPlayerName(playerId),
+            first: playerId === session.game.players[0]?.id
+        }
+    })
+}
+
+function firstSeatName(page: Page) {
+    return page.evaluate(() => window.lwSession.getPlayerName(window.lwSession.game.players[0]?.id))
+}
+
+// Round 1, played so that Production shows each kind of sale. Player Order is Rhys, the first
+// seat, Tovah, Ann; Passenger I's orders are 5 3 1 and Fast I's Initial Orders die a 4. Rhys and
+// Tovah develop Fast I (its die moves to Existing Orders) and buy a Fast I unit; the first seat
+// buys five Passenger I units. Selling then starts with Rhys: Passenger I 1 against 5 3 1, the 1
+// fills; Fast I 2 against 4, the 4 drops to 2.
+async function startSelling(page: Page) {
+    await createGame(page)
+    while ((await machineState(page)) === 'Developing') {
+        const seat = await actingSeat(page)
+        if (seat.name === 'Rhys' || seat.name === 'Tovah') {
+            await page.getByRole('button', { name: /^Develop Fast I for/ }).click()
+            await page.getByRole('button', { name: /^Develop · / }).click()
+        } else {
+            await page.getByRole('button', { name: 'Develop nothing' }).click()
+        }
+        await settle(page)
+    }
+    while ((await machineState(page)) === 'ExpandingCapacity') {
+        const seat = await actingSeat(page)
+        if (seat.name === 'Rhys' || seat.name === 'Tovah') {
+            await page.getByRole('button', { name: 'Add a unit to Fast I for $4' }).click()
+        } else if (seat.first) {
+            const add = page.getByRole('button', { name: 'Add a unit to Passenger I for $2' })
+            for (let unit = 0; unit < 5; unit++) await add.click()
+        }
+        await page.getByRole('button', { name: /^Done/ }).click()
+        await settle(page)
+    }
+    expect(await machineState(page)).toBe('Shipping')
+    expect((await actingSeat(page)).name).toBe('Rhys')
+}
+
+async function sell(page: Page) {
+    await page.getByRole('button', { name: /^Sell · / }).click()
+    await settle(page)
+}
+
+async function expectSeats(seats: Locator, names: string[]) {
+    await expect(seats).toHaveCount(names.length)
+    for (const [index, name] of names.entries()) {
+        await expect(seats.nth(index)).toHaveAccessibleName(name)
+    }
+}
+
+function stage(page: Page) {
+    const box = page.getByRole('region', { name: 'Selling' })
+    return {
+        box,
+        sell: box.getByRole('group', { name: 'Sell' }),
+        hold: box.getByRole('group', { name: 'Hold' }),
+        bill: box.getByRole('group', { name: 'Bill of Sale' }),
+        seats: box.getByRole('list', { name: 'Player Order' }).getByRole('listitem')
+    }
+}
+
+// In hotseat play the table can be viewed as the first seat that is not on the clock.
+async function viewAsWaitingSeat(page: Page) {
+    await page.evaluate(() => window.lwSession.setViewingAsNonActivePlayer(true))
+    await expect.poll(() => page.evaluate(() => window.lwSession.myLiveTurn)).toBe(false)
+}
+
+test('a selling turn starts every sale in SELL; a press moves it to HOLD and back, and the Bill of Sale follows', async ({
+    page
+}) => {
+    await startSelling(page)
+    const { sell, hold, bill } = stage(page)
+    const passenger = sell.getByRole('button', {
+        name: 'Hold back Passenger I, now selling 1: fills the 1, for $1'
+    })
+    const fast = sell.getByRole('button', {
+        name: 'Hold back Fast I, now selling 2: 4 → 2, for $4'
+    })
+    // The matching 1 takes Passenger I's sale, not the highest die, as the engine plans it.
+    await expect(passenger).toContainText('fills')
+    await expect(passenger).toContainText('1 unit')
+    await expect(passenger.getByRole('img', { name: 'die showing 1, which fills' })).toBeVisible()
+    await expect(fast.getByRole('img', { name: 'die showing 4' })).toBeVisible()
+    await expect(fast.getByRole('img', { name: 'die showing 2' })).toBeVisible()
+    await expect(fast).not.toContainText('fills')
+    await expect(hold).toContainText('Nothing held')
+    await expect(bill.getByRole('listitem')).toHaveText([
+        /Passenger I · 1 sold\s*\+\$1/,
+        /Fast I · 2 sold\s*\+\$4/
+    ])
+    await expect(bill).toContainText(/Total\s*\+\$5/)
+    await expect(bill).toContainText(/Balance\s*\$5/)
+    await expect(page.getByRole('button', { name: 'Sell · +$5' })).toBeVisible()
+
+    await passenger.click()
+    const held = hold.getByRole('button', { name: 'Sell Passenger I, now held back' })
+    await expect(held).toContainText('1 unit kept')
+    await expect(held).toContainText('Hold')
+    await expect(sell.getByRole('button')).toHaveCount(1)
+    await expect(bill.getByRole('listitem').first()).toHaveText(/Passenger I · 1 kept\s*Hold/)
+    await expect(page.getByRole('button', { name: 'Sell · +$4' })).toBeVisible()
+
+    await held.click()
+    await expect(passenger).toBeVisible()
+    await expect(sell.getByRole('button')).toHaveCount(2)
+    await expect(hold).toContainText('Nothing held')
+    await expect(page.getByRole('button', { name: 'Sell · +$5' })).toBeVisible()
+
+    await passenger.click()
+    await expect(held).toContainText('1 unit kept')
+    await expect(page.getByRole('button', { name: 'Sell · +$4' })).toBeVisible()
+
+    await page.getByRole('button', { name: 'UNDO' }).click()
+    await expect(passenger).toBeVisible()
+    await expect(hold).toContainText('Nothing held')
+    await expect(page.getByRole('button', { name: 'Sell · +$5' })).toBeVisible()
+})
+
+test('a sale of more units than the die fills it and keeps the rest, and holding everything passes', async ({
+    page
+}) => {
+    await startSelling(page)
+    await sell(page)
+    expect((await actingSeat(page)).first).toBe(true)
+    const { sell: column, bill } = stage(page)
+    const passenger = column.getByRole('button', { name: /^Hold back Passenger I/ })
+    await expect(passenger).toContainText('fills')
+    await expect(passenger).toContainText('5 units')
+    await expect(passenger).toContainText('1 unit kept')
+    await expect(bill.getByRole('listitem')).toHaveText([/Passenger I · 5 sold, 1 kept\s*\+\$5/])
+
+    await passenger.click()
+    await expect(column).toContainText('Nothing to sell: all held')
+    await expect(page.getByRole('button', { name: /^Sell · / })).toHaveCount(0)
+    await expect(bill).toContainText(/Total\s*\+\$0/)
+    await page.getByRole('button', { name: 'Hold everything · pass' }).click()
+    await settle(page)
+    expect((await actingSeat(page)).name).toBe('Tovah')
+    const lastShip = await page.evaluate(() => {
+        const ship = window.lwSession.actions.findLast((action) => action.type === 'Ship')
+        return ship && 'locomotiveIds' in ship ? ship.locomotiveIds : undefined
+    })
+    expect(lastShip).toEqual([])
+})
+
+test('with nothing left to sell, the box says the turn is passed and why, while another seat sells', async ({
+    page
+}) => {
+    await startSelling(page)
+    await sell(page)
+    const seller = await firstSeatName(page)
+    await viewAsWaitingSeat(page)
+    expect(await page.evaluate(() => window.lwSession.myPlayer?.name)).toBe('Rhys')
+    const { box, sell: column, hold, bill, seats } = stage(page)
+    await expect(page.getByText(`${seller.toUpperCase()}'S TURN`)).toBeVisible()
+    await expect(box).toContainText(`${seller} is selling now`)
+    await expect(box).toContainText('You have $5')
+    await expect(column).toContainText('Nothing you can sell: your turn is passed')
+    await expect(column).toContainText('Passenger I: all sold')
+    await expect(column).toContainText('Fast I: all sold')
+    await expect(hold).toContainText('Nothing held')
+    await expect(bill).toContainText('Nothing to sell')
+    await expect(bill).toContainText(/Total\s*\+\$0/)
+    await expect(bill).toContainText(/Balance\s*\$5/)
+    await expect(box.getByRole('button')).toHaveCount(0)
+    await expect(box.getByRole('checkbox')).toHaveCount(0)
+    await expect(seats.first()).toHaveAccessibleName('1. Rhys, you · sold')
+})
+
+test('with automatic selling on, another seat’s turn shows what sells on yours and locks the checkbox', async ({
+    page
+}) => {
+    await startSelling(page)
+    await sell(page)
+    await page.getByRole('checkbox', { name: /^Sell everything automatically/ }).check()
+    await sell(page)
+    expect((await actingSeat(page)).name).toBe('Tovah')
+    await viewAsWaitingSeat(page)
+    expect(await page.evaluate(() => window.lwSession.myPlayer?.id)).toBe(
+        await page.evaluate(() => window.lwSession.game.players[0]?.id)
+    )
+    const { box, sell: column, hold, bill } = stage(page)
+    await expect(page.getByText("TOVAH'S TURN")).toBeVisible()
+    await expect(box).toContainText('Tovah is selling now')
+    await expect(box).toContainText('You have $7')
+    await expect(column).toContainText('Your Passenger I sells automatically on your turn · +$1')
+    await expect(column.getByRole('img', { name: 'die showing 3' })).toBeVisible()
+    await expect(hold).toContainText('Nothing held')
+    await expect(bill.getByRole('listitem')).toHaveText([/Passenger I · 1 sold\s*\+\$1/])
+    await expect(bill).toContainText(/Balance\s*\$8/)
+    await expect(bill).toContainText('Sells on your turn')
+    await expect(box.getByRole('button')).toHaveCount(0)
+    const locked = box.getByRole('checkbox', {
+        name: 'Sell everything automatically for the rest of this Production · change on your turn'
+    })
+    await expect(locked).toBeChecked()
+    await expect(locked).toBeDisabled()
+    await locked.click({ force: true })
+    await expect(locked).toBeChecked()
+    expect(await page.evaluate(() => window.lwSession.myAutoShip)).toBe(true)
+})
+
+test('the Player Order strip marks sold, now, next, passed and passes, with no selling-round number', async ({
+    page
+}) => {
+    await startSelling(page)
+    const first = await firstSeatName(page)
+    await sell(page)
+    await page.getByRole('checkbox', { name: /^Sell everything automatically/ }).check()
+    await sell(page)
+    const { box, seats } = stage(page)
+    await expectSeats(seats, [
+        '1. Rhys, sold',
+        `2. ${first}, sold`,
+        '3. Tovah, you · now',
+        '4. Ann, next'
+    ])
+    // Tovah holds Fast I for the second selling round and Ann sells; the first seat's last unit
+    // is then sold for it automatically.
+    await page.getByRole('button', { name: /^Hold back Fast I/ }).click()
+    await sell(page)
+    await sell(page)
+    expect(await page.evaluate(() => window.lwSession.gameState.sellingRound?.number)).toBe(2)
+    expect((await actingSeat(page)).name).toBe('Tovah')
+    await expectSeats(seats, [
+        '1. Rhys, passed',
+        `2. ${first}, sold`,
+        '3. Tovah, you · now',
+        '4. Ann, passes'
+    ])
+    await expect(box.locator('li[aria-current="step"]')).toHaveText('Production')
+    await expect(page.locator('.action-area')).not.toContainText(/selling round/i)
+    await expect(
+        stage(page).sell.getByRole('button', { name: /^Hold back Fast I, now selling 2: fills/ })
+    ).toBeVisible()
+})
+
+test('the sale dice still animate on the board after a sale', async ({ page }) => {
+    await startSelling(page)
+    // Records every transform the board's order dice take while the sale plays.
+    await page.evaluate(() => {
+        const moves: string[] = []
+        Object.assign(window, { lwDiceMoves: moves })
+        new MutationObserver((records) => {
+            for (const record of records) {
+                const target = record.target
+                if (target instanceof SVGElement && target.id.startsWith('lw-order-')) {
+                    moves.push(
+                        `${target.id} ${target.getAttribute('transform') ?? ''} ${target.style.transform}`
+                    )
+                }
+            }
+        }).observe(document.body, {
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['transform', 'style']
+        })
+    })
+    await sell(page)
+    const moves = await page.evaluate(() =>
+        'lwDiceMoves' in window && Array.isArray(window.lwDiceMoves)
+            ? window.lwDiceMoves.map(String)
+            : []
+    )
+    // The Passenger I 1 slides to the Customer Base; the Fast I 4 flips onto its new face.
+    expect(moves.some((move) => /^lw-order-passenger-1-2 .*(translate|matrix)/.test(move))).toBe(
+        true
+    )
+    expect(moves.some((move) => /^lw-order-fast-1-0 .*(scale|matrix)/.test(move))).toBe(true)
+})
+
+test('the selling box keeps its height on desktop and fits a phone with 44 px controls', async ({
+    page
+}) => {
+    await startSelling(page)
+    const area = page.locator('.action-area')
+    expect((await area.boundingBox())?.height).toBe(369)
+    await page.getByRole('button', { name: /^Hold back Passenger I/ }).click()
+    expect((await area.boundingBox())?.height).toBe(369)
+    await page.getByRole('button', { name: 'UNDO' }).click()
+
+    // A phone opens on the game column, as the table's sideways pages do when they mount.
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page
+        .locator('.game-column')
+        .evaluate((column) => column.scrollIntoView({ inline: 'end', block: 'start' }))
+    const { box, sell: column, hold, bill } = stage(page)
+    await expect
+        .poll(() =>
+            box.evaluate((element) => ({
+                spills: element.scrollWidth > element.clientWidth,
+                fits: element.getBoundingClientRect().right <= window.innerWidth,
+                page: document.documentElement.scrollWidth <= window.innerWidth
+            }))
+        )
+        .toEqual({ spills: false, fits: true, page: true })
+    const heights = await box
+        .locator('button, label')
+        .evaluateAll((controls) => controls.map((control) => control.clientHeight))
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(44)
+    const sellBottom = await column.evaluate((element) => element.getBoundingClientRect().bottom)
+    const holdTop = await hold.evaluate((element) => element.getBoundingClientRect().top)
+    const billTop = await bill.evaluate((element) => element.getBoundingClientRect().top)
+    expect(holdTop).toBeGreaterThanOrEqual(sellBottom)
+    expect(billTop).toBeGreaterThan(holdTop)
+    expect(
+        await page
+            .getByRole('button', { name: 'Sell · +$5' })
+            .evaluate((button) => getComputedStyle(button.parentElement ?? button).position)
+    ).toBe('sticky')
 })

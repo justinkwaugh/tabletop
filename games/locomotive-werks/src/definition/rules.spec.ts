@@ -7,7 +7,7 @@ import {
     type GameConfig
 } from '@tabletop/common'
 import { createGame } from '../testing/bot.js'
-import { HydratedLwGameState, type LwGameState } from '../model/gameState.js'
+import { HydratedLwGameState, NoSaleReason, type LwGameState } from '../model/gameState.js'
 import { LocomotiveId } from '../model/locomotives.js'
 import { isPayTaxes } from '../actions/payTaxes.js'
 import { HydratedDevelop, isDevelop } from '../actions/develop.js'
@@ -387,6 +387,66 @@ describe('Production', () => {
         expect(state.players.map((player) => player.cash)).toEqual([13, 13, 12])
         expect(state.space(LocomotiveId.Passenger1).existingOrders).toHaveLength(3)
     })
+
+    it('says how many units each sale sells and how many its werk keeps', () => {
+        const state = hydrate(
+            edit(start(3), (draft) => {
+                draft.space(LocomotiveId.Passenger1).existingOrders = [1, 2, 3]
+                draft.getPlayerState('p0').requirePlant(LocomotiveId.Passenger1).units = 6
+                draft.getPlayerState('p0').requirePlant(LocomotiveId.Passenger1).shipped = 1
+            })
+        )
+        expect(state.shipments('p0')).toMatchObject([
+            { locomotiveId: LocomotiveId.Passenger1, available: 5, kept: 2, income: 3 }
+        ])
+        expect(state.shipments('p1')).toMatchObject([{ available: 1, kept: 0 }])
+    })
+
+    it('gives the reason each werk cannot sell', () => {
+        const state = hydrate(
+            edit(start(3), (draft) => {
+                draft.space(LocomotiveId.Passenger1).existingOrders = [2]
+                draft.space(LocomotiveId.Fast1).existingOrders = []
+                const player = draft.getPlayerState('p0')
+                player.addPlant(LocomotiveId.Fast1, 2)
+                player.requirePlant(LocomotiveId.Passenger1).shipped = 1
+                draft.getPlayerState('p1').addPlant(LocomotiveId.Fast1, 1)
+                draft.getPlayerState('p1').requirePlant(LocomotiveId.Fast1).shipped = 1
+            })
+        )
+        expect(state.unsellable('p0')).toEqual([
+            { locomotiveId: LocomotiveId.Passenger1, reason: NoSaleReason.AllSold },
+            { locomotiveId: LocomotiveId.Fast1, reason: NoSaleReason.NoOrders }
+        ])
+        // A werk with nothing left to sell says so, whatever its orders.
+        expect(state.unsellable('p1')).toEqual([
+            { locomotiveId: LocomotiveId.Fast1, reason: NoSaleReason.AllSold }
+        ])
+        expect(state.unsellable('p2')).toEqual([])
+    })
+
+    it('knows who is still to take a turn in the selling round', () => {
+        let table = edit(start(3), (state) => {
+            state.space(LocomotiveId.Passenger1).existingOrders = [1, 1, 3]
+            state.getPlayerState('p2').requirePlant(LocomotiveId.Passenger1).shipped = 1
+        })
+        table = passUntil(table, MachineState.Shipping)
+        let state = hydrate(table)
+        expect(state.activePlayerIds).toEqual(['p0'])
+        expect(['p0', 'p1', 'p2'].map((id) => state.hasSellingTurn(id, false))).toEqual([
+            true,
+            true,
+            false
+        ])
+        table = run(table, { type: ActionType.Ship, locomotiveIds: [LocomotiveId.Passenger1] })
+        state = hydrate(table)
+        expect(state.activePlayerIds).toEqual(['p1'])
+        expect(['p0', 'p1', 'p2'].map((id) => state.hasSellingTurn(id, false))).toEqual([
+            false,
+            true,
+            false
+        ])
+    })
 })
 
 describe('Automatic shipping', () => {
@@ -498,6 +558,18 @@ describe('Buy and Ship', () => {
         table = run(table, { type: ActionType.Ship, locomotiveIds: [LocomotiveId.Passenger1] })
         expect(table.state.machineState).toBe(MachineState.ExpandingCapacity)
         expect(table.state.activePlayerIds).toEqual(['p1'])
+    })
+
+    it('counts a player who can still buy capacity as still to sell in the first selling round', () => {
+        let table = edit(start(3, { buyAndShip: true }), (state) => {
+            state.space(LocomotiveId.Passenger1).existingOrders = []
+        })
+        table = passUntil(table, MachineState.ExpandingCapacity)
+        const state = hydrate(table)
+        expect(state.activePlayerIds).toEqual(['p0'])
+        expect(state.canShip('p1')).toBe(false)
+        expect(state.hasSellingTurn('p1', true)).toBe(true)
+        expect(state.hasSellingTurn('p1', false)).toBe(false)
     })
 
     it('keeps the standard phases without it', () => {

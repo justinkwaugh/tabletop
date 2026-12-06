@@ -24,11 +24,13 @@ import {
     LocomotiveId,
     LwRuntime,
     MachineState,
+    NoSaleReason,
+    type HydratedLwGameState,
     type LwGameState
 } from '@tabletop/locomotive-werks'
 import { UiDefinition } from '$lib/definitions/definition.js'
 import { LwUiRuntime } from '$lib/definitions/runtime.js'
-import { LwGameSession } from './session.svelte.js'
+import { LwGameSession, SellView } from './session.svelte.js'
 
 const SEATS = ['Dana', 'Rhys', 'Ann', 'Tovah'] as const
 
@@ -61,8 +63,9 @@ afterEach(() => {
 
 type Table = { game: Game; state: LwGameState; actions: GameAction[] }
 
-// A hotseat game, so the seat on screen is the one the state puts on the clock.
-function startTable(config: GameConfig = {}): Table {
+// A hotseat game, so the seat on screen is the one the state puts on the clock, in the given
+// Player Order or a random one.
+function startTable(config: GameConfig = {}, order?: (typeof SEATS)[number][]): Table {
     const game: Game = {
         ...LwRuntime.initializer.initializeGame(
             {
@@ -83,9 +86,18 @@ function startTable(config: GameConfig = {}): Table {
         hotseat: true
     }
     const { initialState } = engine.startGame(game, {
-        masterSeed: '0123456789abcdef0123456789abcdef'
+        masterSeed: '0123456789abcdef0123456789abcdef',
+        ...(order
+            ? { startingPositions: { playerIds: order.map((name) => name.toLowerCase()) } }
+            : {})
     })
     return { game, state: initialState, actions: [] }
+}
+
+function edit(table: Table, change: (state: HydratedLwGameState) => void): Table {
+    const state = LwRuntime.hydrator.hydrateState(structuredClone(table.state))
+    change(state)
+    return { ...table, state: state.dehydrate() }
 }
 
 // The player on the clock takes the action.
@@ -108,6 +120,18 @@ function act(table: Table, fields: Record<string, unknown> & { type: ActionType 
         state: result.updatedState,
         actions: [...table.actions, ...result.processedActions]
     }
+}
+
+function toShipping(table: Table): Table {
+    while (table.state.machineState !== MachineState.Shipping) {
+        table = act(
+            table,
+            table.state.machineState === MachineState.Developing
+                ? { type: ActionType.PassDevelopment }
+                : { type: ActionType.ExpandCapacity, purchases: [] }
+        )
+    }
+    return table
 }
 
 function passDevelopment(table: Table): Table {
@@ -220,5 +244,54 @@ describe('the chosen development', () => {
         expect(session.chosenRollsFor).toBeUndefined()
         session.chooseLocomotive(LocomotiveId.Freight1)
         expect(session.chosenRollsFor).toBe(LocomotiveId.Special1)
+    })
+})
+
+describe('the selling box', () => {
+    // Rhys sells first. Viewed as the seats not on the clock, Dana is the viewer.
+    async function watchRhysSell(change: (state: HydratedLwGameState) => void) {
+        const table = toShipping(
+            edit(startTable({}, ['Rhys', 'Dana', 'Ann', 'Tovah']), (state) => {
+                state.space(LocomotiveId.Passenger1).existingOrders = [6, 5, 4]
+                change(state)
+            })
+        )
+        const { session } = await openSession(table)
+        expect(session.sellerId).toBe('rhys')
+        expect(session.sellView).toBe(SellView.Turn)
+        session.setViewingAsNonActivePlayer(true)
+        flushSync()
+        expect(session.myPlayerId).toBe('dana')
+        expect(session.myLiveTurn).toBe(false)
+        return session
+    }
+
+    it('shows the sales the engine will make on your turn while someone else sells', async () => {
+        const session = await watchRhysSell((state) => {
+            state.getPlayerState('dana').autoShip = true
+        })
+        expect(session.sellView).toBe(SellView.Auto)
+        expect(session.autoSales).toMatchObject([
+            { locomotiveId: LocomotiveId.Passenger1, plan: { face: 6, units: 1 }, income: 1 }
+        ])
+        expect(session.sellingOrder.find((entry) => entry.playerId === 'dana')).toMatchObject({
+            auto: true
+        })
+    })
+
+    it('says why nothing can sell when the viewer has no turn left this Production', async () => {
+        const session = await watchRhysSell((state) => {
+            state.getPlayerState('dana').requirePlant(LocomotiveId.Passenger1).shipped = 1
+        })
+        expect(session.sellView).toBe(SellView.Nothing)
+        expect(session.unsellable).toEqual([
+            { locomotiveId: LocomotiveId.Passenger1, reason: NoSaleReason.AllSold }
+        ])
+    })
+
+    it('leaves a viewer who still sells by hand to the waiting view', async () => {
+        const session = await watchRhysSell(() => {})
+        expect(session.sellView).toBeUndefined()
+        expect(session.autoSales).toEqual([])
     })
 })

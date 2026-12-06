@@ -59,7 +59,23 @@ export const LwProjectedState = Visibility.createProjectionSchema(LwGameState)
 export type LwProjectedState = Type.Static<typeof LwProjectedState>
 const LwProjectedStateValidator = Compile(LwProjectedState)
 
-export type Shipment = { locomotiveId: LocomotiveId; plan: SalePlan; income: number }
+// A sale a werk can make now: `available` units are unsold before it, and `kept` are still unsold
+// after it.
+export type Shipment = {
+    locomotiveId: LocomotiveId
+    plan: SalePlan
+    income: number
+    available: number
+    kept: number
+}
+
+// Why a werk cannot sell: every unit sold this Production, or no Existing Orders to sell to.
+export enum NoSaleReason {
+    AllSold = 'AllSold',
+    NoOrders = 'NoOrders'
+}
+
+export type NoSale = { locomotiveId: LocomotiveId; reason: NoSaleReason }
 
 export type DevelopOption = { locomotive: Locomotive; affordable: boolean }
 
@@ -184,15 +200,15 @@ export class HydratedLwGameState
     }
 
     shipment(plant: Plant): Shipment | undefined {
-        const plan = planSale(
-            this.space(plant.locomotiveId).existingOrders,
-            plant.units - plant.shipped
-        )
+        const available = plant.units - plant.shipped
+        const plan = planSale(this.space(plant.locomotiveId).existingOrders, available)
         return plan
             ? {
                   locomotiveId: plant.locomotiveId,
                   plan,
-                  income: plan.units * locomotiveData(plant.locomotiveId).income
+                  income: plan.units * locomotiveData(plant.locomotiveId).income,
+                  available,
+                  kept: available - plan.units
               }
             : undefined
     }
@@ -205,6 +221,31 @@ export class HydratedLwGameState
 
     canShip(playerId: string): boolean {
         return this.shipments(playerId).length > 0
+    }
+
+    // Each of the player's werks that cannot sell, and why.
+    unsellable(playerId: string): NoSale[] {
+        return this.getPlayerState(playerId).plants.flatMap((plant): NoSale[] => {
+            if (plant.units - plant.shipped <= 0) {
+                return [{ locomotiveId: plant.locomotiveId, reason: NoSaleReason.AllSold }]
+            }
+            if (this.space(plant.locomotiveId).existingOrders.length === 0) {
+                return [{ locomotiveId: plant.locomotiveId, reason: NoSaleReason.NoOrders }]
+            }
+            return []
+        })
+    }
+
+    // Whether the player is still to take a turn in the selling round in progress: they are yet
+    // to sell in it and can, or, in Buy and Ship's first selling round, can buy capacity first.
+    hasSellingTurn(playerId: string, buyAndShip: boolean): boolean {
+        const round = this.sellingRound
+        return (
+            round !== undefined &&
+            round.waiting.includes(playerId) &&
+            (this.canShip(playerId) ||
+                (buyAndShip && round.number === 1 && this.canExpand(playerId)))
+        )
     }
 
     // The supply cards that stop being available because this development brings a third or later

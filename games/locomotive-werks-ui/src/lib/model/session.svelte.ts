@@ -22,6 +22,7 @@ import {
     type HydratedLwGameState,
     type LocomotiveId,
     type LwProjectedState,
+    type NoSale,
     type PayTaxesMetadata,
     type Plant,
     type Shipment
@@ -45,6 +46,7 @@ import {
     type DevelopSelection,
     type ShipSelection
 } from './selection.js'
+import { sellingOrder, type OrderEntry } from '$lib/utils/sellingOrder.js'
 
 export enum ReviewStage {
     Production = 'Production',
@@ -66,6 +68,15 @@ export type RoundReview = {
 }
 
 export type UpgradeTarget = { locomotiveId: LocomotiveId; costPerUnit: number }
+
+// What the selling box shows: the viewer's own selling turn; someone else selling while the
+// viewer's sales are left to the engine; or someone else selling while the viewer has nothing
+// left to sell this Production.
+export enum SellView {
+    Turn = 'Turn',
+    Auto = 'Auto',
+    Nothing = 'Nothing'
+}
 
 type SessionOptions = ConstructorParameters<
     typeof GameSession<LwProjectedState, HydratedLwGameState>
@@ -381,6 +392,57 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
             this.shipSelection = toggleHeld(this.shipSelection, locomotiveId)
         }
     }
+
+    // The selling box, for whoever is selling now: the seller and the Player Order strip.
+
+    private liveSelling = $derived(
+        !this.isViewingHistory &&
+            !this.gameState.result &&
+            this.gameState.machineState === MachineState.Shipping
+    )
+
+    sellerId: string | undefined = $derived(
+        this.liveSelling ? this.gameState.turnManager.currentTurn()?.playerId : undefined
+    )
+
+    sellingOrder: OrderEntry[] = $derived(
+        this.liveSelling ? sellingOrder(this.gameState, this.actions, this.buyAndShip) : []
+    )
+
+    myAutoShip: boolean = $derived(
+        this.myPlayerId ? this.gameState.findPlayerState(this.myPlayerId)?.autoShip === true : false
+    )
+
+    // On someone else's selling turn, the viewer's own standing comes from the engine.
+    sellView: SellView | undefined = $derived.by(() => {
+        if (this.shipping) {
+            return SellView.Turn
+        }
+        const playerId = this.myPlayerId
+        if (!this.liveSelling || !playerId || !this.gameState.findPlayerState(playerId)) {
+            return undefined
+        }
+        if (this.gameState.canShip(playerId)) {
+            return this.myAutoShip ? SellView.Auto : undefined
+        }
+        return this.gameState.hasSellingTurn(playerId, this.buyAndShip)
+            ? undefined
+            : SellView.Nothing
+    })
+
+    // The sales the engine will make for the viewer on their turn, as the dice stand.
+    autoSales: Shipment[] = $derived(
+        this.sellView === SellView.Auto && this.myPlayerId
+            ? this.gameState.shipments(this.myPlayerId)
+            : []
+    )
+
+    // Why each of the viewer's werks cannot sell, when nothing can.
+    unsellable: NoSale[] = $derived(
+        this.sellView === SellView.Nothing && this.myPlayerId
+            ? this.gameState.unsellable(this.myPlayerId)
+            : []
+    )
 
     async ship(shipments: Shipment[]) {
         if (!this.canAct) return

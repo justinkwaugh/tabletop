@@ -2,6 +2,7 @@ import { ActionSource, type GameAction } from '@tabletop/common'
 import {
     DemandChange,
     SaleOutcome,
+    faceAfterSale,
     isAdjustMarket,
     isDevelop,
     isExpandCapacity,
@@ -34,9 +35,8 @@ function shipmentNote(shipment: ShipmentRecord): string {
 
 // What a shipment does to its order die, in a few words for the werk that ships it.
 export function orderEffect(shipment: Pick<ShipmentRecord, 'face' | 'units' | 'outcome'>): string {
-    return shipment.outcome === SaleOutcome.Reduced
-        ? `${shipment.face} → ${shipment.face - shipment.units}`
-        : `fills the ${shipment.face}`
+    const after = faceAfterSale(shipment)
+    return after === undefined ? `fills the ${shipment.face}` : `${shipment.face} → ${after}`
 }
 
 export function describeShipment(shipment: ShipmentRecord): Description {

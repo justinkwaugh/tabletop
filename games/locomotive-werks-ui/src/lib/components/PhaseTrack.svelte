@@ -3,8 +3,8 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { ReviewStage, type RoundReview } from '$lib/model/session.svelte.js'
 
-    // The round's sequence of play, with the phase in progress picked out. During a round review it
-    // follows the phase being reviewed in the round that ended.
+    // The round's sequence of play, with the phase in progress picked out (no selling-round number).
+    // During a round review it follows the phase being reviewed in the round that ended.
     let { review }: { review?: RoundReview } = $props()
 
     const gameSession = getGameSession()
@@ -29,11 +29,6 @@
         { name: PhaseName.Taxes, label: 'Taxes' },
         { name: PhaseName.MarketDemands, label: 'Market Demands' }
     ])
-    const sellingRound = $derived(
-        !review && state.sellingRound && state.sellingRound.number > 1
-            ? `selling round ${state.sellingRound.number}`
-            : undefined
-    )
 </script>
 
 <div class="track">
@@ -42,9 +37,7 @@
         {#each phases as phase (phase.name)}
             {@const active = !state.result && phase.name === current}
             <li class:active aria-current={active ? 'step' : undefined}>
-                {phase.label}{#if active && sellingRound}<span class="sub">
-                        · {sellingRound}</span
-                    >{/if}
+                {phase.label}
             </li>
         {/each}
     </ol>
@@ -103,11 +96,5 @@
         border-color: #25303a;
         background: #25303a;
         color: #e9eef2;
-    }
-
-    .sub {
-        font-weight: 400;
-        letter-spacing: 0.02em;
-        text-transform: none;
     }
 </style>

@@ -2,15 +2,24 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
     // The press that ends the turn. While a press saves it reads Saving… with a spinner, at the
-    // width of the wider of its two labels, so nothing around it moves.
-    let { label, onclick }: { label: string; onclick: () => void } = $props()
+    // width of the wider of its two labels, so nothing around it moves. An `amount` follows the
+    // label in banknote type; `light` is the pale confirm for a turn that sends nothing.
+    let {
+        label,
+        amount,
+        light = false,
+        onclick
+    }: { label: string; amount?: string; light?: boolean; onclick: () => void } = $props()
 
     const gameSession = getGameSession()
     const saving = $derived(gameSession.busy)
 </script>
 
-<button type="button" class="primary confirm" class:saving disabled={saving} {onclick}>
-    <span class="label" class:ghost={saving}>{label}</span>
+<button type="button" class="primary confirm" class:light class:saving disabled={saving} {onclick}>
+    <span class="label" class:ghost={saving}
+        >{label}{#if amount}
+            <span class="px">{amount}</span>{/if}</span
+    >
     <span class="label" class:ghost={!saving}><span class="spin"></span>Saving…</span>
 </button>
 
@@ -33,6 +42,28 @@
 
     .saving {
         cursor: progress;
+    }
+
+    .px {
+        font-family: 'LW Abril', Georgia, serif;
+        font-weight: 400;
+        letter-spacing: 0.01em;
+    }
+
+    .light {
+        background: #f7f9fb;
+        color: #232d36;
+    }
+
+    @media (hover: hover) {
+        .light:hover:not(:disabled) {
+            background: #e2e8ec;
+        }
+    }
+
+    .light .spin {
+        border-color: rgba(35, 45, 54, 0.25);
+        border-top-color: #232d36;
     }
 
     .spin {
