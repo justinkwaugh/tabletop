@@ -1,0 +1,326 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { flushSync } from 'svelte'
+import { PlayerVoteKind, type GameAction, type UndoVote } from '@tabletop/common'
+import { note, step, tally } from '@tabletop/common/test-fixtures/note-game'
+import { HarnessGameService } from '../harness/harnessGameService.svelte.js'
+import { NoteHost, hostedSession } from './tests/noteHost.fixture.js'
+import { settle } from './tests/privateHandSession.fixture.js'
+
+afterEach(() => vi.restoreAllMocks())
+
+const types = (actions: readonly GameAction[]) => actions.map((action) => action.type)
+
+async function hostedViewer(
+    viewer: Parameters<typeof hostedSession>[1],
+    prepare: (host: NoteHost) => void = () => {}
+) {
+    const host = new NoteHost()
+    prepare(host)
+    const { session, dispose } = hostedSession(host, viewer)
+    await settle(session)
+    async function synchronize() {
+        await session.retrySynchronization()
+        await settle(session)
+    }
+    return {
+        host,
+        session,
+        dispose,
+        gameId: host.game.id,
+        async arrives(action: GameAction) {
+            host.apply(action)
+            await synchronize()
+        },
+        async isUndoneByAnother(actionId: string) {
+            host.undo(actionId)
+            await synchronize()
+        }
+    }
+}
+
+function hostedPlayer(playerId: string, prepare?: (host: NoteHost) => void) {
+    return hostedViewer({ playerId }, prepare)
+}
+
+describe('A hosted Player who undid their Action', () => {
+    it('redoes it as a new Action', async () => {
+        const { host, session, gameId, dispose } = await hostedPlayer('p1')
+        try {
+            await session.applyAction(step('s1', gameId, 'p1'))
+            await settle(session)
+            expect(session.redoableAction).toBeUndefined()
+
+            await session.undo()
+            await settle(session)
+            expect(host.actions).toEqual([])
+            expect(session.redoableAction?.type).toBe('step')
+            expect(session.undoableAction).toBeUndefined()
+
+            await session.redo()
+            await settle(session)
+            expect(types(host.actions)).toEqual(['step'])
+            expect(host.actions[0].id).not.toBe('s1')
+            expect(session.gameState.steps).toEqual(['p1'])
+            expect(session.gameState.actionChecksum).toBe(host.state.actionChecksum)
+            expect(session.redoableAction).toBeUndefined()
+            expect(session.undoableAction?.id).toBe(host.actions[0].id)
+        } finally {
+            dispose()
+        }
+    })
+
+    it('redoes several undone Actions in the order they were made', async () => {
+        const { host, session, gameId, dispose } = await hostedPlayer('p1')
+        try {
+            await session.applyAction(tally('t1', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(step('s1', gameId, 'p1'))
+            await settle(session)
+            await session.undo()
+            await settle(session)
+            await session.undo()
+            await settle(session)
+            expect(host.actions).toEqual([])
+
+            await session.redo()
+            await settle(session)
+            expect(types(host.actions)).toEqual(['tally'])
+            expect(session.redoableAction?.type).toBe('step')
+
+            await session.redo()
+            await settle(session)
+            expect(types(host.actions)).toEqual(['tally', 'step'])
+            expect(session.redoableAction).toBeUndefined()
+            expect(session.gameState.actionChecksum).toBe(host.state.actionChecksum)
+        } finally {
+            dispose()
+        }
+    })
+
+    it('can still redo after another Player’s standing declaration', async () => {
+        const { host, session, gameId, arrives, dispose } = await hostedPlayer('p1')
+        try {
+            await session.applyAction(step('s1', gameId, 'p1'))
+            await settle(session)
+            await session.undo()
+            await settle(session)
+
+            await arrives(note('n1', gameId, 'p2', 'waiting'))
+            expect(session.redoableAction?.type).toBe('step')
+
+            await session.redo()
+            await settle(session)
+            expect(types(host.actions)).toEqual(['note', 'step'])
+            expect(session.gameState.actionChecksum).toBe(host.state.actionChecksum)
+        } finally {
+            dispose()
+        }
+    })
+
+    it('can still redo after another Player replaces a declaration that stood before', async () => {
+        const { host, session, gameId, arrives, dispose } = await hostedPlayer('p1', (host) => {
+            host.apply(note('n0', host.game.id, 'p2', 'first'))
+        })
+        try {
+            await session.applyAction(step('s1', gameId, 'p1'))
+            await settle(session)
+            await session.undo()
+            await settle(session)
+
+            await arrives({ ...note('n1', gameId, 'p2', 'second'), supersedesActionId: 'n0' })
+            expect(host.actions.map((action) => action.id)).toEqual(['n1'])
+            expect(session.redoableAction?.type).toBe('step')
+
+            await session.redo()
+            await settle(session)
+            expect(types(host.actions)).toEqual(['note', 'step'])
+            expect(session.gameState.actionChecksum).toBe(host.state.actionChecksum)
+        } finally {
+            dispose()
+        }
+    })
+
+    it('cannot redo after another Player’s sequenced Action, even once it is undone', async () => {
+        const { host, session, gameId, arrives, isUndoneByAnother, dispose } =
+            await hostedPlayer('p1')
+        try {
+            await session.applyAction(step('s1', gameId, 'p1'))
+            await settle(session)
+            await session.undo()
+            await settle(session)
+
+            await arrives(tally('t1', gameId, 'p2'))
+            expect(session.redoableAction).toBeUndefined()
+
+            await isUndoneByAnother('t1')
+            expect(host.actions).toEqual([])
+            expect(session.actions).toEqual([])
+            expect(session.redoableAction).toBeUndefined()
+        } finally {
+            dispose()
+        }
+    })
+
+    it('cannot redo once the history they undid to is undone', async () => {
+        const { session, gameId, isUndoneByAnother, dispose } = await hostedPlayer('p2', (host) => {
+            host.apply(step('s1', host.game.id, 'p1'))
+        })
+        try {
+            await session.applyAction(step('s2', gameId, 'p2'))
+            await settle(session)
+            await session.undo()
+            await settle(session)
+            expect(session.redoableAction?.type).toBe('step')
+
+            await isUndoneByAnother('s1')
+            expect(session.actions).toEqual([])
+            expect(session.redoableAction).toBeUndefined()
+        } finally {
+            dispose()
+        }
+    })
+
+    it('redoes one Action per press after one Undo took back several', async () => {
+        const { host, session, gameId, dispose } = await hostedPlayer('p1')
+        try {
+            await session.applyAction(tally('t1', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(step('s1', gameId, 'p1'))
+            await settle(session)
+
+            await session.undoCommittedAction(session.actions[0])
+            await settle(session)
+            expect(host.actions).toEqual([])
+
+            await session.redo()
+            await settle(session)
+            expect(types(host.actions)).toEqual(['tally'])
+
+            await session.redo()
+            await settle(session)
+            expect(types(host.actions)).toEqual(['tally', 'step'])
+            expect(session.redoableAction).toBeUndefined()
+        } finally {
+            dispose()
+        }
+    })
+
+    it('has nothing left to redo once a redone Action is rejected', async () => {
+        const { host, session, gameId, dispose } = await hostedPlayer('p1')
+        try {
+            await session.applyAction(tally('t1', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(step('s1', gameId, 'p1'))
+            await settle(session)
+            await session.undoCommittedAction(session.actions[0])
+            await settle(session)
+            vi.spyOn(console, 'log').mockImplementation(() => {})
+            vi.spyOn(host, 'apply').mockImplementationOnce(() => {
+                throw Error('rejected')
+            })
+
+            await session.redo()
+            await settle(session)
+            expect(host.actions).toEqual([])
+            expect(session.actions).toEqual([])
+            expect(session.redoableAction).toBeUndefined()
+        } finally {
+            dispose()
+        }
+    })
+
+    it('cannot redo while an undo vote waits on them', async () => {
+        const held = $state<{ vote: UndoVote | undefined }>({ vote: undefined })
+        vi.spyOn(HarnessGameService.prototype, 'getPlayerVote').mockImplementation(() => held.vote)
+        const { host, session, gameId, dispose } = await hostedPlayer('p1')
+        try {
+            await session.applyAction(step('s1', gameId, 'p1'))
+            await settle(session)
+            await session.undo()
+            await settle(session)
+            held.vote = {
+                id: 'v',
+                kind: PlayerVoteKind.Undo,
+                initiatorPlayerId: 'p2',
+                targetActionId: 's0',
+                targetActionIndex: 0,
+                approvingPlayerIds: ['p2']
+            }
+            flushSync()
+            expect(session.heldUpByUndoVote).toBe(true)
+
+            await session.redo()
+            await settle(session)
+            expect(host.actions).toEqual([])
+            expect(session.redoableAction?.type).toBe('step')
+
+            held.vote = undefined
+            flushSync()
+            await session.redo()
+            await settle(session)
+            expect(types(host.actions)).toEqual(['step'])
+        } finally {
+            dispose()
+        }
+    })
+
+    it('cannot redo once they act again', async () => {
+        const { host, session, gameId, dispose } = await hostedPlayer('p1')
+        try {
+            await session.applyAction(step('s1', gameId, 'p1'))
+            await settle(session)
+            await session.undo()
+            await settle(session)
+            expect(session.redoableAction?.type).toBe('step')
+
+            await session.applyAction(note('n1', gameId, 'p1', 'thinking'))
+            await settle(session)
+            expect(types(host.actions)).toEqual(['note'])
+            expect(session.redoableAction).toBeUndefined()
+        } finally {
+            dispose()
+        }
+    })
+
+    it('redoes for the Player an Administrator acts for', async () => {
+        const { host, session, gameId, dispose } = await hostedViewer('admin')
+        try {
+            expect(session.myPlayer?.id).toBe('p1')
+            await session.applyAction(step('s1', gameId, 'p1'))
+            await settle(session)
+            await session.undo()
+            await settle(session)
+            expect(session.redoableAction?.playerId).toBe('p1')
+
+            await session.redo()
+            await settle(session)
+            expect(host.actions.map((action) => [action.type, action.playerId])).toEqual([
+                ['step', 'p1']
+            ])
+        } finally {
+            dispose()
+        }
+    })
+
+    it('keeps the Action to redo while History View is open', async () => {
+        const { session, gameId, dispose } = await hostedPlayer('p2', (host) => {
+            host.apply(step('s1', host.game.id, 'p1'))
+        })
+        try {
+            await session.applyAction(step('s2', gameId, 'p2'))
+            await settle(session)
+            await session.undo()
+            await settle(session)
+
+            await session.history.goToBeginning()
+            await settle(session)
+            expect(session.redoableAction).toBeUndefined()
+
+            await session.history.goToEnd()
+            await settle(session)
+            expect(session.redoableAction?.type).toBe('step')
+        } finally {
+            dispose()
+        }
+    })
+})

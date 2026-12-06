@@ -130,6 +130,7 @@ export * from './game/engine/actionHistory.js'
 export * from './game/engine/playerUndo.js'
 export * from './game/engine/callGame.js'
 export * from './game/engine/supersede.js'
+export { runs, unprocessed } from './game/engine/actionReplay.js'
 export * from './game/engine/commutation.js'
 
 export * from './util/gameSeeds.js'

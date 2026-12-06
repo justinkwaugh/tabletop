@@ -65,6 +65,9 @@
         )
     )
     const restart = $derived(session.turnRestart)
+    const reversalBlocked = $derived(
+        session.busy || session.updatingVisibleState || session.isViewingHistory
+    )
     const headerId = $props.id()
     const restartId = `${headerId}-restart`
     let restartButton: HTMLButtonElement | undefined = $state()
@@ -171,11 +174,15 @@
     </div>
     <div class="turn">
         <button
+            class="undo"
             onclick={() => session.undo()}
-            disabled={session.busy ||
-                session.updatingVisibleState ||
-                session.isViewingHistory ||
-                !(session.hasLocalSelection || session.undoableAction)}>Undo</button
+            disabled={reversalBlocked || !(session.hasLocalSelection || session.undoableAction)}
+            >Undo</button
+        >
+        <button
+            class="redo"
+            onclick={() => session.redo()}
+            disabled={reversalBlocked || !session.redoableAction}>Redo</button
         >
         {#if restart}
             <button
@@ -397,6 +404,13 @@
     button:disabled {
         opacity: 0.3;
         cursor: default;
+    }
+    .undo {
+        padding-right: 5px;
+    }
+    .redo {
+        margin-left: -12px;
+        padding-left: 5px;
     }
     .restart {
         display: inline-flex;

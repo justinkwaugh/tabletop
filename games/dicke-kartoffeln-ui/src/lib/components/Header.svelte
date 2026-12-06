@@ -7,6 +7,7 @@
     const gameSession = getGameSession()
 
     const label = $derived(roundLabel(gameSession.gameState.machineState))
+    const canUndo = $derived(gameSession.hasLocalSelection || !!gameSession.undoableAction)
     const waitingFor = $derived(
         gameSession.gameState.activePlayerIds.filter(
             (playerId) => playerId !== gameSession.myPlayerId
@@ -38,8 +39,19 @@
         {/if}
     </div>
     <div class="buttons">
-        {#if gameSession.hasLocalSelection || gameSession.undoableAction}
-            <button type="button" class="undo" onclick={() => gameSession.undo()}>Undo</button>
+        {#if canUndo || gameSession.redoableAction}
+            <button
+                type="button"
+                class="reversal"
+                disabled={!canUndo}
+                onclick={() => gameSession.undo()}>Undo</button
+            >
+            <button
+                type="button"
+                class="reversal"
+                disabled={gameSession.busy || !gameSession.redoableAction}
+                onclick={() => gameSession.redo()}>Redo</button
+            >
         {/if}
         <button
             type="button"
@@ -73,12 +85,16 @@
         font-size: 17px;
     }
 
-    .undo {
+    .reversal {
         border: 2px solid #6e3b1c;
         border-radius: 999px;
         padding: 0 14px;
         color: #6e3b1c;
         font-size: 18px;
+    }
+
+    .reversal:disabled {
+        opacity: 0.35;
     }
 
     .buttons {
@@ -102,7 +118,7 @@
         color: #fff6dc;
     }
 
-    .undo:hover,
+    .reversal:hover:enabled,
     .aid:not(.open):hover {
         background: rgba(110, 59, 28, 0.12);
     }
@@ -117,8 +133,9 @@
             font-size: 13px;
         }
 
-        .undo {
+        .reversal {
             font-size: 14px;
+            padding: 0 10px;
         }
     }
 </style>

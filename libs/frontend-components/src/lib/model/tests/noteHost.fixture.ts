@@ -1,9 +1,11 @@
 import {
+    ActionSource,
     GameStorage,
     GameSyncStatus,
     Role,
     UserStatus,
     calculateActionChecksum,
+    isStandingDeclaration,
     replaceSupersededAction,
     type Game,
     type GameAction
@@ -56,6 +58,23 @@ export class NoteHost {
         this.game = { ...this.game, activePlayerIds: [...this.state.activePlayerIds] }
         return result.processedActions
     }
+
+    // Like the backend, Undo reapplies the declarations that were only standing after its target.
+    undo(actionId: string): void {
+        const position = this.actions.findIndex((action) => action.id === actionId)
+        const undone = this.actions.slice(position)
+        for (const action of undone.toReversed()) {
+            this.state = this.engine.undoProcessedAction({ action, state: this.state })
+        }
+        this.actions = this.actions.slice(0, position)
+        for (const [index, action] of undone.entries()) {
+            if (index === 0 || !isStandingDeclaration(undone, index)) continue
+            const declaration = structuredClone(action)
+            delete declaration.undoPatch
+            this.apply(declaration)
+        }
+        this.game = { ...this.game, activePlayerIds: [...this.state.activePlayerIds] }
+    }
 }
 
 class Remote extends DummyRemoteApiService {
@@ -82,6 +101,21 @@ class Remote extends DummyRemoteApiService {
     async applyAction(_game: Game, action: GameAction) {
         const processed = this.host.apply(structuredClone(action))
         return { game: structuredClone(this.host.game), actions: structuredClone(processed) }
+    }
+    async undoAction(_game: Game, actionId: string) {
+        this.host.undo(actionId)
+        const actionReplay = { startIndex: 0, actions: structuredClone(this.host.actions) }
+        return {
+            game: structuredClone(this.host.game),
+            actionReplay,
+            canonicalReplay: {
+                ...actionReplay,
+                userActions: actionReplay.actions.filter(
+                    (action) => action.source === ActionSource.User
+                )
+            },
+            checksum: this.host.state.actionChecksum
+        }
     }
 }
 

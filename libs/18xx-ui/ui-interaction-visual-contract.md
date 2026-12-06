@@ -3199,11 +3199,46 @@ These interactions came with 1822 and are available to any title whose rules sel
 - After a lay that leaves a company running one station, the map stays framed on that station.
   Manual.
 
+## Redo
+
+### Visual intents
+
+- **Offer:** `Redo` sits directly after Undo in the turn header and is always drawn.
+  The two read as a pair: their hover areas touch and their labels stand closer to each
+  other than to any other header control. Redo is enabled only when the session has a
+  `redoableAction`, and never while the session is busy or in History View.
+- **Press:** the undone Action is played again and animates as it first did.
+
+### Coexistence and precedence
+
+Undo and Restart turn never move when Redo becomes available. After a restart, Redo
+walks the turn forward one Action per press. An instructed turn that was undone offers
+no Redo: its notice's Resume link plays it again. A stock menu or other manual
+selection does not disable Redo; a press clears it as any Action of the player's does.
+
+### Shared visual state
+
+`redoableAction` comes from the shared Game Session, whose contract and rules are in
+`libs/frontend-components/docs/ui-interaction-visual-contract.md` and
+`docs/user-interactions.md`. The header holds no Redo state of its own.
+
+### Render ownership
+
+`TableHeader` owns the button, and only the header offers it: the Undo buttons inside
+action panels have no Redo beside them.
+
+### Verification scenarios
+
+`apps/18xx-playground/tests/stockMenu.spec.ts` sells a share, undoes and redoes it, and
+checks that Undo keeps its place while disabled. `tableHeaderWidth.spec.ts` covers the
+header's width with both buttons. Redo with Restart turn showing on a phone-width
+header is checked by hand.
+
 ## Restart turn
 
 ### Visual intents
 
-- **Offer:** `Restart turn` sits beside Undo in the turn header, as an icon alone on
+- **Offer:** `Restart turn` sits after Undo and Redo in the turn header, as an icon alone on
   narrow screens. It appears only when it would undo more than Undo does.
 - **Confirm:** every press opens a panel below the button naming the turn and how many
   of the player's actions it undoes. Nothing is undone until the panel is confirmed.

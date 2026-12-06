@@ -26,6 +26,7 @@ import {
     type HydratedGameState,
     PlayerAction,
     GameStorage,
+    assert,
     assertExists,
     createAction,
     type User,
@@ -35,6 +36,7 @@ import {
     startsInstructedTurn
 } from '@tabletop/common'
 import { watch } from 'runed'
+import { SvelteMap } from 'svelte/reactivity'
 import { toast } from 'svelte-sonner'
 import { nanoid } from 'nanoid'
 import { fromStore, readable } from 'svelte/store'
@@ -56,6 +58,13 @@ import {
     type TransitionListener
 } from './transitionPresenter.js'
 import { GameUndo } from './gameUndo.js'
+import {
+    redoableActions,
+    undoneActionsAfterRedo,
+    undoneActionsAt,
+    undoneActionsStanding,
+    type UndoneActions
+} from './gameRedo.js'
 import { LocalSelections } from './localSelections.js'
 import { viewedHistoryPosition, type ViewedHistoryPosition } from './viewedHistoryPosition.js'
 import { GameNotifications } from './gameNotifications.js'
@@ -269,13 +278,19 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         return this.localSelections.hasManual()
     }
 
-    undoableAction: GameAction | undefined = $derived.by(() => {
-        const superUserAccess =
-            (this.isActingAdmin || this.isExploring) && !this.isViewingAsNonActivePlayer
-        const localHotseatAccess =
+    private superUserAccess = $derived.by(
+        () => (this.isActingAdmin || this.isExploring) && !this.isViewingAsNonActivePlayer
+    )
+
+    private localHotseatAccess = $derived.by(
+        () =>
             this.game.hotseat &&
             !this.usesHostExecution(this.currentModifiableContext) &&
             !this.isViewingAsNonActivePlayer
+    )
+
+    undoableAction: GameAction | undefined = $derived.by(() => {
+        const { superUserAccess, localHotseatAccess } = this
 
         // No spectators, must have actions, not viewing history
         if (
@@ -299,6 +314,36 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             ? latestPlayerUndoTarget(this.undoableActions({ stopAtReveal: false }), player.id)
             : undefined
     })
+
+    private readonly undoneActionsByGameId = new SvelteMap<string, UndoneActions>()
+
+    redoableAction: GameAction | undefined = $derived.by(() => {
+        const context = this.currentModifiableContext
+        const undone = this.undoneActionsByGameId.get(context.game.id)
+        if (!undone || this.history.inHistory || this.actsThroughHostView(context)) {
+            return undefined
+        }
+        const next = undoneActionsStanding(undone, context.actions)?.nextFirst.at(0)
+        const actsForItsPlayer =
+            this.superUserAccess ||
+            this.localHotseatAccess ||
+            (!this.isViewingAsNonActivePlayer && next?.playerId === this.myPlayer?.id)
+        return actsForItsPlayer ? next : undefined
+    })
+
+    private actsThroughHostView(context: GameContext<T, U>): boolean {
+        return context === this.gameContext && this.representations.hostContext !== undefined
+    }
+
+    // Redo ends for good once an Action that blocks it is recorded, even if that Action is undone.
+    private settleUndoneActions() {
+        const { game, actions } = this.currentModifiableContext
+        const undone = this.undoneActionsByGameId.get(game.id)
+        if (!undone) return
+        const standing = undoneActionsStanding(undone, actions)
+        if (standing) this.undoneActionsByGameId.set(game.id, standing)
+        else this.undoneActionsByGameId.delete(game.id)
+    }
 
     protected undoableActions({ stopAtReveal }: { stopAtReveal: boolean }): GameAction[] {
         const undoLimit =
@@ -909,6 +954,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
 
     private publishState(state: U, transition: PresentedTransition, actions: GameAction[]) {
         if (!this.keepsLocalSelections(transition)) this.localSelections.clear()
+        this.settleUndoneActions()
         this.beforeNewState(transition)
         this.reconcilePlayerPerspective(state)
         this.gameState = state
@@ -1133,17 +1179,20 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         await this.applyPreparedAction(() => action)
     }
 
+    private acceptsSubmission(): boolean {
+        if (!this.isPlayable || this.busy) return false
+        if (this.heldUpByUndoVote) {
+            toast.info('Answer the undo request in the banner before you play')
+            return false
+        }
+        return true
+    }
+
     /** Builds the Action while the session is busy, so nothing else applies before it does. */
     async applyPreparedAction(
         prepare: () => GameAction | undefined | Promise<GameAction | undefined>
     ) {
-        if (!this.isPlayable || this.busy) {
-            return
-        }
-        if (this.heldUpByUndoVote) {
-            toast.info('Answer the undo request in the banner before you play')
-            return
-        }
+        if (!this.acceptsSubmission()) return
         let prepared = this.preparedAction(prepare)
         if (prepared instanceof Promise) {
             this.preparingAction = true
@@ -1157,6 +1206,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         let action = prepared
 
         const relevantContext = this.currentModifiableContext
+        this.undoneActionsByGameId.delete(relevantContext.game.id)
         const isRepresentationCurrent = this.representations.captureValidity()
         const requiresAuthoritativeApplication = this.requiresServerAuthoritativeProcessing(
             relevantContext,
@@ -1187,10 +1237,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
                 console.log(`Applying ${action.type} ${action.id} from UI: `, action)
             }
 
-            if (
-                this.representations.hostContext !== undefined &&
-                relevantContext === this.gameContext
-            ) {
+            if (this.actsThroughHostView(relevantContext)) {
                 await this.applyActionInPrivilegedView(action)
                 return
             }
@@ -1381,18 +1428,34 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         await this.undoCommittedAction()
     }
 
+    async redo() {
+        const context = this.currentModifiableContext
+        const undone = this.undoneActionsByGameId.get(context.game.id)
+        const next = this.redoableAction
+        if (!undone || !next || !this.acceptsSubmission()) return
+
+        const action = this.withSupersededAction({ ...next, id: nanoid(), createdAt: new Date() })
+        await this.applyAction(action)
+        const remaining = undoneActionsAfterRedo(undone, action.id, context.actions)
+        if (remaining) this.undoneActionsByGameId.set(context.game.id, remaining)
+    }
+
     async undoCommittedAction(target: GameAction | undefined = this.undoableAction) {
         if (!this.isPlayable || this.isViewingHistory || !target || this.busy) {
             return
         }
 
         const context = this.currentModifiableContext
+        const gameId = context.game.id
+        const undoneEarlier = this.redoableAction
+            ? this.undoneActionsByGameId.get(gameId)
+            : undefined
+        this.undoneActionsByGameId.delete(gameId)
         const isRepresentationCurrent = this.representations.captureValidity()
         const targetAction = structuredClone($state.snapshot(target))
         const before = context.clone()
         const hosted = this.submitsToHost(context)
-        const privileged =
-            context === this.gameContext && this.representations.hostContext !== undefined
+        const privileged = this.actsThroughHostView(context)
 
         let optimisticState: T | undefined
         this.willUndo(targetAction)
@@ -1432,6 +1495,8 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
                     state: context.state
                 })
             }
+            const undone = this.actionsUndoneWith(targetAction, before, context, undoneEarlier)
+            if (undone) this.undoneActionsByGameId.set(gameId, undone)
         } catch (error) {
             console.error('Unable to undo action:', error)
             await this.waitForVisibleTransitionSettled()
@@ -1440,6 +1505,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
                 this.presenter.present({ kind: 'reconciliation' }, () =>
                     context.restoreFrom(before)
                 )
+                if (undoneEarlier) this.undoneActionsByGameId.set(gameId, undoneEarlier)
             }
             if (!this.isMajorChange()) {
                 toast.error('An error occurred while undoing an action')
@@ -1452,6 +1518,19 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         } finally {
             if (this.mode === GameSessionMode.Play) this.processingActions = false
         }
+    }
+
+    private actionsUndoneWith(
+        target: GameAction,
+        before: GameContext<T, U>,
+        after: GameContext<T, U>,
+        undoneEarlier: UndoneActions | undefined
+    ): UndoneActions | undefined {
+        const position = before.actions.findIndex((action) => action.id === target.id)
+        assert(position >= 0, 'Undo target is not in Action History')
+        const undoneNow = redoableActions(before.actions.slice(position), after.actions)
+        if (undoneNow.length === 0) return undefined
+        return undoneActionsAt([...undoneNow, ...(undoneEarlier?.nextFirst ?? [])], after.actions)
     }
 
     async forkGame(newGameName: string): Promise<void> {

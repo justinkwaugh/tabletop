@@ -62,6 +62,33 @@ async function everyone(page: Page, act: () => Promise<void>) {
     expect(await round(page)).not.toBe(start)
 }
 
+test('redoes a sealed plan after Undo, with Undo keeping its place', async ({ page }) => {
+    await createGame(page)
+    const undo = page.getByRole('button', { name: 'Undo', exact: true })
+    const redo = page.getByRole('button', { name: 'Redo', exact: true })
+    const sealed = () => page.evaluate(() => window.dkSession.actions.length)
+    await expect(undo).toHaveCount(0)
+    await expect(redo).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Field 1' }).click()
+    await expect(redo).toBeDisabled()
+    await page.getByRole('button', { name: 'Seal my plan' }).click()
+    await expect.poll(sealed).toBe(1)
+    await expect(undo).toBeEnabled()
+    const undoPlace = await undo.boundingBox()
+
+    await undo.click()
+    await expect.poll(sealed).toBe(0)
+    await expect(undo).toBeDisabled()
+    await expect(redo).toBeEnabled()
+    expect(await undo.boundingBox()).toEqual(undoPlace)
+
+    await redo.click()
+    await expect.poll(sealed).toBe(1)
+    await expect(redo).toBeDisabled()
+    await expect(undo).toBeEnabled()
+})
+
 test('plays a farming year through the farm and the yield sheet', async ({ page }) => {
     await createGame(page)
     await expect(page.getByText('Taking compost').first()).toBeVisible()
