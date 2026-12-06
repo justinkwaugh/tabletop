@@ -5,6 +5,7 @@ import {
     SaleOutcome,
     adjustDemand,
     applySale,
+    faceAfterSale,
     planSale,
     type DicePool,
     type LocomotiveSpace
@@ -62,6 +63,15 @@ describe('selling locomotives', () => {
 
     it('cannot sell without Existing Orders', () => {
         expect(planSale([], 3)).toBeUndefined()
+    })
+
+    it('tells the face a lowered die is left on, and none for a die that fills', () => {
+        const reduced = planSale([4, 6], 1)
+        expect(reduced && faceAfterSale(reduced)).toBe(5)
+        const matched = planSale([6, 2], 2)
+        expect(matched && faceAfterSale(matched)).toBeUndefined()
+        const exceeded = planSale([4, 5], 6)
+        expect(exceeded && faceAfterSale(exceeded)).toBeUndefined()
     })
 })
 

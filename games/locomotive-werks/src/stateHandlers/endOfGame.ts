@@ -7,6 +7,30 @@ import {
 import type { ActionType } from '../definition/actions.js'
 import type { MachineState } from '../definition/states.js'
 import type { HydratedLwGameState } from '../model/gameState.js'
+import { OrderTie, tieAt } from '../actions/payTaxes.js'
+
+// A place in the final standings. Tied players share a place, and the place after them counts
+// them all; `tie` joins a run of players on the same cash.
+export type Standing = {
+    playerId: string
+    cash: number
+    place: number
+    winner: boolean
+    tie: OrderTie
+}
+
+// The final standings: most cash first, tied players in seat order, the winners as the game named
+// them.
+export function finalStandings(state: HydratedLwGameState): Standing[] {
+    const ranked = state.players.toSorted((a, b) => b.cash - a.cash)
+    return ranked.map((player, index) => ({
+        playerId: player.playerId,
+        cash: player.cash,
+        place: 1 + ranked.filter((other) => other.cash > player.cash).length,
+        winner: state.winningPlayerIds.includes(player.playerId),
+        tie: tieAt(ranked, index)
+    }))
+}
 
 export class EndOfGameStateHandler implements MachineStateHandler<
     HydratedAction,

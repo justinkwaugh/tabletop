@@ -12,7 +12,7 @@ The default rules are the Queen Games rulebook. Where it is silent or ambiguous,
 
 - **A player never develops the same locomotive twice**, even after its card has left play because every unit moved to newer technology.
 - **Older cards leave play only when a generation is first brought into play.** The development that slides the Initial Orders die of a third, fourth or fifth generation removes the unbought cards of that kind two generations older.
-- **A player who cannot afford any development is passed over**, rather than asked to pass.
+- **A player who can develop nothing is passed over**, rather than asked to pass: either they cannot afford any locomotive open to them, or none is left that they have not developed and that has orders and a card in the supply (recorded as `nothingToDevelop`, not `cantAfford`, whatever their cash).
 
 ## Production Capacity
 
@@ -32,3 +32,7 @@ The default rules are the Queen Games rulebook. Where it is silent or ambiguous,
 ## Buy and Ship
 
 - **Buy and Ship merges Production Capacity with the first selling round.** Locomotive Development is unchanged. Then each player in Player Order buys and upgrades production units and immediately takes their first selling turn, before the next player buys. A player who can buy nothing goes straight to shipping; one who can ship nothing ends their turn after buying. Later selling rounds run as usual.
+
+## Records for History
+
+- **A turn the engine passes over is named by the action that passed it over.** It leaves no action of its own, so that action's metadata lists each player passed over, in order, with the reason (`cantAfford`; `nothingToDevelop` for a development turn of a player with no locomotive left to develop, whatever their cash; `noWerk` for a capacity turn of a player who owns no werk, so has nothing to spend on whatever their cash; or `nothingToSell`) and the phase, and says how selling ended (`sellingEnds`: `nobodySold`, or `nothingLeft` when nobody had anything left to sell). A sale's metadata names the werks that could have sold and were held, with their unsold units (`held`), and each sale's units left unsold (`kept`). A turn sold automatically is its own system Ship. Every field is optional and written only by new actions, so stored games replay through the same states (`src/definition/storedGame.spec.ts`).

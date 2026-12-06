@@ -4,6 +4,7 @@ import { GameAction, HydratableAction, MachineContext, assert } from '@tabletop/
 import { ActionType } from '../definition/actions.js'
 import type { HydratedLwGameState } from '../model/gameState.js'
 import { LocomotiveId, locomotiveData } from '../model/locomotives.js'
+import { FlowNotes } from './flowNotes.js'
 
 export type DevelopMetadata = Type.Static<typeof DevelopMetadata>
 export const DevelopMetadata = Type.Object({
@@ -15,7 +16,8 @@ export const DevelopMetadata = Type.Object({
     nextRoll: Type.Optional(Type.Number()),
     // Supply cards of the generation two older, removed from play.
     retiredLocomotiveId: Type.Optional(Type.Enum(LocomotiveId)),
-    retiredCards: Type.Optional(Type.Number())
+    retiredCards: Type.Optional(Type.Number()),
+    ...FlowNotes.properties
 })
 
 export type Develop = Type.Static<typeof Develop>

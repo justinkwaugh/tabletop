@@ -5,6 +5,7 @@ import { HydratedShip, Ship, isShip } from '../actions/ship.js'
 import type { HydratedLwGameState } from '../model/gameState.js'
 import { afterShipping } from './flow.js'
 import { readLwSetup } from '../definition/setup.js'
+import { FlowLog, withFlowNotes } from '../actions/flowNotes.js'
 
 export class ShippingStateHandler implements MachineStateHandler<
     HydratedShip,
@@ -38,10 +39,14 @@ export class ShippingStateHandler implements MachineStateHandler<
     }
 
     onAction(action: HydratedShip, context: MachineContext<HydratedLwGameState>): MachineState {
-        return afterShipping(
+        const log = new FlowLog()
+        const next = afterShipping(
             context.gameState,
             action.playerId,
-            readLwSetup(context.gameConfig).buyAndShip
+            readLwSetup(context.gameConfig).buyAndShip,
+            log
         )
+        action.metadata = withFlowNotes(action.metadata, log)
+        return next
     }
 }

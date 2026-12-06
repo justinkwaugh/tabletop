@@ -5,6 +5,7 @@ import { HydratedExpandCapacity, isExpandCapacity } from '../actions/expandCapac
 import type { HydratedLwGameState } from '../model/gameState.js'
 import { afterExpanding } from './flow.js'
 import { readLwSetup } from '../definition/setup.js'
+import { FlowLog, withFlowNotes } from '../actions/flowNotes.js'
 
 export class ExpandingCapacityStateHandler implements MachineStateHandler<
     HydratedExpandCapacity,
@@ -33,10 +34,14 @@ export class ExpandingCapacityStateHandler implements MachineStateHandler<
         action: HydratedExpandCapacity,
         context: MachineContext<HydratedLwGameState>
     ): MachineState {
-        return afterExpanding(
+        const log = new FlowLog()
+        const next = afterExpanding(
             context.gameState,
             action.playerId,
-            readLwSetup(context.gameConfig).buyAndShip
+            readLwSetup(context.gameConfig).buyAndShip,
+            log
         )
+        action.metadata = withFlowNotes(action.metadata, log)
+        return next
     }
 }

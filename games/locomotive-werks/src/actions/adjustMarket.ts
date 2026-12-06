@@ -5,10 +5,12 @@ import { ActionType } from '../definition/actions.js'
 import type { HydratedLwGameState } from '../model/gameState.js'
 import { MARKET_ORDER } from '../model/locomotives.js'
 import { MarketStep, adjustDemand } from '../model/market.js'
+import { FlowNotes } from './flowNotes.js'
 
 export type AdjustMarketMetadata = Type.Static<typeof AdjustMarketMetadata>
 export const AdjustMarketMetadata = Type.Object({
-    steps: Type.Array(MarketStep)
+    steps: Type.Array(MarketStep),
+    ...FlowNotes.properties
 })
 
 export type AdjustMarket = Type.Static<typeof AdjustMarket>

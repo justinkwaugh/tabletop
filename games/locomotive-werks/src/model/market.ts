@@ -42,10 +42,17 @@ export function planSale(
         : { units: highest, face: highest, outcome: SaleOutcome.Exceeded }
 }
 
+// The face a lowered die is left showing, or undefined when the die fills and moves to the
+// Customer Base.
+export function faceAfterSale(plan: SalePlan): number | undefined {
+    return plan.outcome === SaleOutcome.Reduced ? plan.face - plan.units : undefined
+}
+
 export function applySale(space: LocomotiveSpace, plan: SalePlan) {
     const index = space.existingOrders.indexOf(plan.face)
-    if (plan.outcome === SaleOutcome.Reduced) {
-        space.existingOrders[index] = plan.face - plan.units
+    const after = faceAfterSale(plan)
+    if (after !== undefined) {
+        space.existingOrders[index] = after
         return
     }
     space.existingOrders.splice(index, 1)

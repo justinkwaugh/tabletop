@@ -6,6 +6,7 @@ import { HydratedPassDevelopment, isPassDevelopment } from '../actions/passDevel
 import type { HydratedLwGameState } from '../model/gameState.js'
 import { endTurn, nextDeveloper } from './flow.js'
 import { readLwSetup } from '../definition/setup.js'
+import { FlowLog, withFlowNotes } from '../actions/flowNotes.js'
 
 type DevelopingAction = HydratedDevelop | HydratedPassDevelopment
 
@@ -36,11 +37,19 @@ export class DevelopingStateHandler implements MachineStateHandler<
     onAction(action: DevelopingAction, context: MachineContext<HydratedLwGameState>): MachineState {
         const state = context.gameState
         endTurn(state)
-        return nextDeveloper(
+        const log = new FlowLog()
+        const next = nextDeveloper(
             state,
             state.actionCount + 1,
             readLwSetup(context.gameConfig).buyAndShip,
+            log,
             action.playerId
         )
+        if (isDevelop(action)) {
+            action.metadata = withFlowNotes(action.metadata, log)
+        } else if (!log.isEmpty()) {
+            action.metadata = log.notes()
+        }
+        return next
     }
 }
