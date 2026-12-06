@@ -119,9 +119,10 @@ export class VoloGameSession extends GameSession<VoloGameState, HydratedVoloGame
         return this.canFly && color !== undefined ? [...this.gameState.board.flightsOf(color)] : []
     })
 
-    // Every bird in some line that can fly.
+    // The birds a line that can fly may be held from: its ends. A bird in the middle of a line
+    // flies only with the birds either side of it.
     flyable: AxialCoordinates[] = $derived(
-        this.uniqueCoords(this.flights.flatMap((flight) => flight.line))
+        this.uniqueCoords(this.flights.flatMap((flight) => lineEnds(flight.line)))
     )
 
     private heldStart: AxialCoordinates | undefined = $derived(

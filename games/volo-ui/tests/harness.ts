@@ -65,10 +65,10 @@ export async function createGame(page: Page) {
     await ready(page)
 }
 
+// The board has landed and the session takes taps again: it stays busy a moment longer while the
+// move is saved, and drops taps until then.
 export async function settle(page: Page) {
-    await expect
-        .poll(() => page.evaluate(() => window.voloSession.updatingVisibleState))
-        .toBe(false)
+    await expect.poll(() => page.evaluate(() => window.voloSession.busy)).toBe(false)
 }
 
 export function actionCount(page: Page) {

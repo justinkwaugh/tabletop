@@ -98,7 +98,7 @@ write(
 )
 
 // A blue bird almost walled in at the top: Alice's bird on D10 flies up-right into the gap at
-// F11, leaving blue in two regions, and Alice keeps one.
+// E11, leaving blue in two regions, and Alice keeps one.
 write(
     'cutting-off',
     'Cutting off',
