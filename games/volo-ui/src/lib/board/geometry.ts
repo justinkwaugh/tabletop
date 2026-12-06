@@ -22,6 +22,9 @@ export const TILT = 0.75
 
 const HEX_DIMENSIONS = { xRadius: SPACING / Math.sqrt(3), yRadius: SPACING / 2 }
 
+// The board's box in board units: its top-left corner and size, and as the SVG's viewBox.
+export type Frame = { viewBox: string; x: number; y: number; width: number; height: number }
+
 export class BoardView {
     // How much of a height shows on screen.
     readonly rise: number
@@ -64,7 +67,7 @@ export class BoardView {
         )
     }
 
-    frame(): { viewBox: string; width: number; height: number } {
+    frame(): Frame {
         const halfWidth = Math.abs(this.center({ q: SKY_RADIUS, r: -3 }).x) + FRAME_REACH
         // The sky is the same shape half a turn round, so the frame is the same either way.
         const reach = Math.abs(this.center({ q: -1, r: SKY_RADIUS }).y)
@@ -74,6 +77,8 @@ export class BoardView {
         const height = bottom + FRAME_MARGIN - minY
         return {
             viewBox: `${round(-halfWidth)} ${round(minY)} ${round(halfWidth * 2)} ${round(height)}`,
+            x: -halfWidth,
+            y: minY,
             width: halfWidth * 2,
             height
         }
