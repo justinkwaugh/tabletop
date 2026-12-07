@@ -91,8 +91,6 @@ export class VoloGameSession extends GameSession<VoloGameState, HydratedVoloGame
     showCoordinates: boolean = $derived(this.preferences.values.showCoordinates)
     // The board seen from the far side, half a turn round.
     turned: boolean = $derived(this.preferences.values.turned)
-    // The board seen straight down rather than from the near side of the table.
-    flat: boolean = $derived(this.preferences.values.flat)
     // Plain discs rather than pebbles.
     discs: boolean = $derived(this.preferences.values.look === VoloLook.Discs)
 
@@ -106,11 +104,6 @@ export class VoloGameSession extends GameSession<VoloGameState, HydratedVoloGame
         this.preferences.set({ turned: !this.turned })
     }
 
-    toggleFlat() {
-        this.interruptMoves()
-        this.preferences.set({ flat: !this.flat })
-    }
-
     toggleDiscs() {
         this.interruptMoves()
         this.preferences.set({ look: this.discs ? VoloLook.Pebbles : VoloLook.Discs })
@@ -121,7 +114,7 @@ export class VoloGameSession extends GameSession<VoloGameState, HydratedVoloGame
         for (const interrupter of this.moveInterrupters) interrupter.interrupt()
     }
 
-    view: BoardView = $derived(viewOf(this.flat, this.turned))
+    view: BoardView = $derived(viewOf(this.turned))
     notation: BoardNotation = $derived(boardNotation(POINTS, this.view))
 
     canAdd = $derived(this.canAct(ActionType.AddBird))

@@ -51,7 +51,7 @@ describe('boardNotation', () => {
     })
 
     it('turns the board half round, keeping each label beyond its column', () => {
-        const turned = boardNotation(POINTS, viewOf(false, true))
+        const turned = boardNotation(POINTS, viewOf(true))
         const at = (labels: typeof notation.labels, key: string) => {
             const label = labels.find((candidate) => candidate.key === key)
             if (label === undefined) throw Error(`No label ${key}`)

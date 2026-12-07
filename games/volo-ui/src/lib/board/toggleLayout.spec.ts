@@ -14,14 +14,14 @@ import {
 
 const MAX_FIT = 2.5
 
-function setup(flat: boolean, turned: boolean, labelled: boolean) {
-    const view = viewOf(flat, turned)
+function setup(turned: boolean, labelled: boolean) {
+    const view = viewOf(turned)
     const labels = labelled ? boardNotation(POINTS, view).labels.map((label) => label.at) : []
     return { frame: view.frame(), outline: boardOutline(view, labels) }
 }
 
-function place(surface: Surface, flat = false, turned = false, labelled = true) {
-    const { frame, outline } = setup(flat, turned, labelled)
+function place(surface: Surface, turned = false, labelled = true) {
+    const { frame, outline } = setup(turned, labelled)
     return placeToggles(surface, frame, outline, MAX_FIT)
 }
 
@@ -29,7 +29,7 @@ describe('placeToggles', () => {
     it('keeps the row in the corner beside a wide desktop board', () => {
         expect(place({ width: 980, height: 730, centred: false })).toEqual({
             layout: 'row',
-            columns: 4,
+            columns: 3,
             padRight: 0,
             padBottom: 0
         })
@@ -39,7 +39,7 @@ describe('placeToggles', () => {
         const phone = { width: 343, height: 407, centred: false }
         const toggles = place(phone)
         expect(toggles.layout).toBe('row')
-        const { frame, outline } = setup(false, false, true)
+        const { frame, outline } = setup(false, true)
         const before = fitted(phone, frame, outline, MAX_FIT, 0, 0).scale
         const after = fitted(phone, frame, outline, MAX_FIT, toggles.padBottom, 0).scale
         expect(after).toBeCloseTo(before)
@@ -54,22 +54,20 @@ describe('placeToggles', () => {
             { width: 1000, height: 700, centred: true }
         ]
         for (const surface of surfaces) {
-            for (const flat of [false, true]) {
-                for (const turned of [false, true]) {
-                    for (const labelled of [false, true]) {
-                        const { frame, outline } = setup(flat, turned, labelled)
-                        const toggles = placeToggles(surface, frame, outline, MAX_FIT)
-                        const shown = fitted(
-                            surface,
-                            frame,
-                            outline,
-                            MAX_FIT,
-                            toggles.padBottom,
-                            toggles.padRight
-                        ).outline
-                        expect(overlaps(shown, toggleBlock(surface, toggles.columns))).toBe(false)
-                        expect(overlaps(shown, zoomBlock(surface))).toBe(false)
-                    }
+            for (const turned of [false, true]) {
+                for (const labelled of [false, true]) {
+                    const { frame, outline } = setup(turned, labelled)
+                    const toggles = placeToggles(surface, frame, outline, MAX_FIT)
+                    const shown = fitted(
+                        surface,
+                        frame,
+                        outline,
+                        MAX_FIT,
+                        toggles.padBottom,
+                        toggles.padRight
+                    ).outline
+                    expect(overlaps(shown, toggleBlock(surface, toggles.columns))).toBe(false)
+                    expect(overlaps(shown, zoomBlock(surface))).toBe(false)
                 }
             }
         }

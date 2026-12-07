@@ -173,7 +173,7 @@ test('a toggle mid-flight lands the move where it ends, in the new view', async 
     )
     await press(page, `fly to ${spot}`)
     await page.waitForTimeout(100)
-    await page.getByRole('button', { name: 'Top down', exact: true }).click()
+    await page.getByRole('button', { name: 'Far side', exact: true }).click()
     const landed = await drawnPoints(page)
     // The old choices stay hidden until the new state is shown.
     expect(await markOpacities(page)).toEqual(expect.arrayContaining(['0']))

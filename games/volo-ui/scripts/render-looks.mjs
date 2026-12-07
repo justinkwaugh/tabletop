@@ -20,7 +20,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const LIB = join(HERE, '..', 'src', 'lib')
 const OUT = join(LIB, 'images', 'looks')
 
-const VIEWS = { tilted: 0.75, flat: 1 }
+const VIEWS = { tilted: 0.75 }
 const COLORS = ['yellow', 'blue', 'shadow']
 // A pebble rests pointing one of the six ways a bird flies, clockwise from north, and turns in
 // steps of TURN_STEP degrees as it takes off; between steps the board turns the nearest look on

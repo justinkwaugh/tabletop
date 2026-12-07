@@ -17,7 +17,7 @@ const FRAME_REACH = SPACING * 0.6
 const FRAME_MARGIN = SPACING * 0.08
 
 // The board seen from the near side of the table: depth shrinks to TILT of its length, and
-// heights show at the matching fraction. Straight down, TILT is 1 and nothing rises.
+// heights show at the matching fraction.
 export const TILT = 0.75
 
 const HEX_DIMENSIONS = { xRadius: SPACING / Math.sqrt(3), yRadius: SPACING / 2 }
@@ -91,13 +91,10 @@ function round(value: number): number {
 
 export const VIEWS = {
     tilted: new BoardView(TILT),
-    tiltedTurned: new BoardView(TILT, true),
-    flat: new BoardView(1),
-    flatTurned: new BoardView(1, true)
+    tiltedTurned: new BoardView(TILT, true)
 }
 
-export function viewOf(flat: boolean, turned: boolean): BoardView {
-    if (flat) return turned ? VIEWS.flatTurned : VIEWS.flat
+export function viewOf(turned: boolean): BoardView {
     return turned ? VIEWS.tiltedTurned : VIEWS.tilted
 }
 

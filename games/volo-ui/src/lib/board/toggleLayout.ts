@@ -3,11 +3,11 @@ import { convexHull } from './pieceOutline.js'
 import { skyOutline, DISC_RADIUS, DISC_THICKNESS, type BoardView, type Frame } from './geometry.js'
 
 // The view toggles stand in the bottom-right corner of the board's surface, across from the zoom
-// controls in the bottom-left: in one row of four, two by two, or failing those one column of
-// four. Where none of them clears the board as it fits, the surface keeps room below or to the
+// controls in the bottom-left: in one row of three, two columns, or failing those one column
+// of three. Where none of them clears the board as it fits, the surface keeps room below or to the
 // right of the board for them, as little as clears it, and the board shrinks to fit beside them.
 // Room is kept below the board in the same way for the zoom controls. As Tak's.
-export type ToggleLayout = 'row' | 'square' | 'column'
+export type ToggleLayout = 'row' | 'pairs' | 'column'
 
 export type TogglePlace = {
     layout: ToggleLayout
@@ -22,7 +22,7 @@ export type Surface = { width: number; height: number; centred: boolean }
 
 export type Rect = { x: number; y: number; width: number; height: number }
 
-const TOGGLES = 4
+const TOGGLES = 3
 const CHIP = { width: 36, height: 30 }
 const GAP = 6
 const INSET = { right: 12, bottom: 8 }
@@ -41,8 +41,8 @@ const SHAPES: {
     pad: 'bottom' | 'right'
     fallback?: boolean
 }[] = [
-    { layout: 'row', columns: 4, pad: 'bottom' },
-    { layout: 'square', columns: 2, pad: 'bottom' },
+    { layout: 'row', columns: 3, pad: 'bottom' },
+    { layout: 'pairs', columns: 2, pad: 'bottom' },
     { layout: 'column', columns: 1, pad: 'right', fallback: true }
 ]
 

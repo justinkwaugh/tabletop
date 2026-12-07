@@ -88,17 +88,10 @@ export class BirdPose {
         const { view, discs, tone } = this.looks()
         const { x, y, opacity } = this.at
         const height = this.height
-        // Seen straight down a height shows only as a piece drawn a little larger.
-        const grow = view.tilt === 1 ? 1 + height / 160 : 1
         const groundMove = x === 0 && y === 0 ? undefined : `translate(${x} ${y})`
         setTransform(ground, groundMove)
         const rise = view.height(height)
-        setTransform(
-            body,
-            rise === 0 && grow === 1
-                ? undefined
-                : `translate(0 ${-rise})${grow === 1 ? '' : ` scale(${grow})`}`
-        )
+        setTransform(body, rise === 0 ? undefined : `translate(0 ${-rise})`)
         setOpacity(body, opacity)
         const shrink = 1 - Math.min(0.3, height / 110)
         setTransform(

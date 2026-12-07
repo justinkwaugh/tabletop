@@ -18,16 +18,16 @@ export function pieceLook(
     tone: 'yellow' | 'blue' | 'shadow',
     heading: number
 ): PieceLook {
-    if (discs) return PIECE_LOOKS[`${viewName(view)}-disc-${tone}`]
+    if (discs) return PIECE_LOOKS[`tilted-disc-${tone}`]
     return tone === 'shadow'
-        ? PIECE_LOOKS[`${viewName(view)}-pebble-shadow-${heading}`]
+        ? PIECE_LOOKS[`tilted-pebble-shadow-${heading}`]
         : turnLook(view, tone, heading * STEPS_PER_HEADING)
 }
 
 // A pebble's body turned `turn` steps of TURN_STEP clockwise from north.
 export function turnLook(view: BoardView, tone: 'yellow' | 'blue', turn: number): PieceLook {
     const step = ((Math.round(turn) % TURNS) + TURNS) % TURNS
-    return PIECE_LOOKS[`${viewName(view)}-pebble-${tone}-${step}`]
+    return PIECE_LOOKS[`tilted-pebble-${tone}-${step}`]
 }
 
 // Every turned look of a pebble's body in the view, to load before the first turn.
@@ -35,10 +35,6 @@ export function turnLooks(view: BoardView): PieceLook[] {
     return (['yellow', 'blue'] as const).flatMap((tone) =>
         Array.from({ length: TURNS }, (_, turn) => turnLook(view, tone, turn))
     )
-}
-
-function viewName(view: BoardView): string {
-    return view.tilt === 1 ? 'flat' : 'tilted'
 }
 
 // How high the piece's top stands, for marks on it.

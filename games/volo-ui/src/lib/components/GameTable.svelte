@@ -130,23 +130,6 @@
             <path d="M -6 -1.5 L -6 1.5 A 6 3 0 0 0 6 1.5 L 6 -1.5" class="line"></path>
         </svg>
     </OverlayToggle>
-    <!-- Straight down, as the rules' figures show the sky. -->
-    <OverlayToggle
-        label="Top down"
-        hint={session.flat
-            ? 'See the board from the near side of the table'
-            : 'See the board straight down'}
-        pressed={session.flat}
-        onToggle={() => session.toggleFlat()}
-    >
-        <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
-            <path
-                d="M 0 -6.5 L 5.6 -3.25 L 5.6 3.25 L 0 6.5 L -5.6 3.25 L -5.6 -3.25 Z"
-                class="line"
-            ></path>
-            <circle r="1.6" class="line"></circle>
-        </svg>
-    </OverlayToggle>
     <!-- Half a turn round, so the far side's birds come nearest. -->
     <OverlayToggle
         label="Far side"

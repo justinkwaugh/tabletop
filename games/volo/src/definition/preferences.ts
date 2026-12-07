@@ -11,7 +11,6 @@ export const VoloPreferences = Type.Object(
     {
         showCoordinates: Type.Boolean(),
         turned: Type.Boolean(),
-        flat: Type.Boolean(),
         look: Type.Enum(VoloLook)
     },
     { additionalProperties: false }
@@ -23,7 +22,6 @@ export const VoloPreferenceDefinition = {
         defaults: {
             showCoordinates: true,
             turned: false,
-            flat: false,
             look: VoloLook.Pebbles
         },
         version: 1
