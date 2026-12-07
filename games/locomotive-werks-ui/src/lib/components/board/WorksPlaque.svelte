@@ -32,8 +32,9 @@
 
     const gameSession = getGameSession()
 
-    const color = $derived(gameSession.colors.getPlayerUiColor(playerId))
-    const ink = $derived(gameSession.colors.getPlayerTextColorValue(playerId))
+    const paint = $derived(gameSession.seatPaint(playerId))
+    const color = $derived(paint.fill)
+    const ink = $derived(paint.ink)
     const name = $derived(gameSession.getPlayerName(playerId))
     const shown = $derived(units ?? plant.units - plant.shipped)
     const line = $derived(note ?? (plant.shipped > 0 ? `${plant.shipped} sold` : undefined))
@@ -85,7 +86,15 @@
             fill="#2a333b"
             fill-opacity="0.3"
         ></rect>
-        <rect width={WORKS.width} height={WORKS.height} rx="6" fill={color}></rect>
+        <rect
+            class="plate"
+            width={WORKS.width}
+            height={WORKS.height}
+            rx="6"
+            fill={color}
+            stroke={paint.edge}
+            stroke-width={paint.edge ? 1.5 : undefined}
+        ></rect>
         <rect
             x="3"
             y="3"

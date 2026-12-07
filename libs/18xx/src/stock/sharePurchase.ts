@@ -69,7 +69,10 @@ export function evaluateSharePurchase(
     const certificate = state.certificates.find((item) => item.id === request.certificateId)
     if (!certificate || certificate.kind !== 'share')
         return { reason: 'This is not an available share certificate.' }
-    if (state.stockRound.turn.bought && !furtherShareAllowed(state, certificate, rules))
+    if (
+        state.stockRound.turn.bought &&
+        !furtherShareAllowed(state, certificate, rules, request.buyer)
+    )
         return { reason: 'Only one purchase is allowed this turn.' }
     const result = evaluateShareAcquisition(
         state,

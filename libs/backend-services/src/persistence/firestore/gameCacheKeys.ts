@@ -37,7 +37,11 @@ export class GameCacheKeys {
     }
 
     static seriesActivity(seriesId: string): string {
-        return `series-activity-v1-${seriesId}`
+        return `series-activity-v2-${seriesId}`
+    }
+
+    static siteActivity(siteId: string): string {
+        return `site-activity-v1-${siteId}`
     }
 
     static finishedGamesGeneration(userId: string, older = false): string {

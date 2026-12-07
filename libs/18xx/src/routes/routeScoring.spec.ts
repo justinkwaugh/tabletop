@@ -3,7 +3,9 @@ import {
     bonusRoute,
     payingRouteStops,
     routeStopBonuses,
-    type RouteRevenuePolicy
+    type RouteRevenuePolicy,
+    type RouteRevenueStop,
+    type RouteShape
 } from './routeScoring.js'
 
 const stop = (locationId: string, amount: number) => ({
@@ -78,5 +80,138 @@ describe('paying stop limits', () => {
             'mid',
             'coast'
         ])
+    })
+
+    it('matches brute-force selection across randomized policies and handles 30-stop 8E routes', () => {
+        let seed = 0x1880beef
+        const next = () => {
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+            return seed
+        }
+        const below = (n: number) => next() % n
+        const oneIn = (n: number) => below(n) === 0
+
+        const score = (
+            run: readonly RouteRevenueStop[],
+            paid: readonly RouteRevenueStop[],
+            pol: RouteRevenuePolicy,
+            sh?: RouteShape
+        ) => {
+            if (!paid.length) return -1
+            const route = bonusRoute(run, paid, pol, sh)
+            return (
+                paid.reduce((sum, s) => sum + s.amount + s.bonus, 0) +
+                routeStopBonuses(route.stops, pol, route.shape).reduce(
+                    (sum, b) => sum + b.amount,
+                    0
+                )
+            )
+        }
+
+        const bruteForce = (
+            run: readonly RouteRevenueStop[],
+            pol: RouteRevenuePolicy,
+            sh?: RouteShape
+        ): number => {
+            const paying = run.filter((s) => !s.blockedPass)
+            const counted = paying.filter((s) => !s.uncounted)
+            const count = pol.payingStopLimit ?? counted.length
+            if (counted.length <= count) return score(run, paying, pol, sh)
+            let bestVal = -1
+            const reqStation = pol.requirePayingStation && run.some((s) => s.companyStation)
+            const rec = (chosen: RouteRevenueStop[], start: number) => {
+                if (chosen.length === count) {
+                    const stops = paying.filter((s) => s.uncounted || chosen.includes(s))
+                    if (reqStation && !stops.some((s) => s.companyStation)) return
+                    const val = score(run, stops, pol, sh)
+                    if (val > bestVal) bestVal = val
+                    return
+                }
+                for (let i = start; i <= counted.length - (count - chosen.length); i++)
+                    rec([...chosen, counted[i]], i + 1)
+            }
+            rec([], 0)
+            return bestVal
+        }
+
+        for (let c = 0; c < 1000; c++) {
+            const n = 2 + below(8)
+            const locs = Array.from({ length: 1 + below(n) }, (_, i) => `L${i}`)
+            const run: RouteRevenueStop[] = Array.from({ length: n }, (_, i) => ({
+                locationId: locs[below(locs.length)],
+                nodeId: `n${i}`,
+                amount: below(10) * 10,
+                bonus: oneIn(4) ? 20 : 0,
+                companyStation: oneIn(4),
+                ...(oneIn(5) ? { uncounted: true as const } : {}),
+                ...(oneIn(6) ? { blockedPass: true as const } : {})
+            }))
+            const pol: RouteRevenuePolicy = {
+                payingStopLimit: below(n + 1),
+                ...(oneIn(2) ? { requirePayingStation: true as const } : {}),
+                ...(oneIn(2) ? { bonusesAlongRoute: true as const } : {})
+            }
+            if (oneIn(2)) {
+                pol.connectionBonuses = Array.from({ length: 1 + below(2) }, () => {
+                    const from: Record<string, number> = {}
+                    const to: Record<string, number> = {}
+                    for (const l of locs) {
+                        if (oneIn(3)) from[l] = below(4) * 10
+                        if (oneIn(3)) to[l] = below(4) * 10
+                    }
+                    return {
+                        from,
+                        to,
+                        ...(oneIn(3) ? { destinationAtEnd: true as const } : {}),
+                        ...(oneIn(2) ? { requires: [locs[below(locs.length)]] } : {})
+                    }
+                })
+            }
+            if (oneIn(3)) {
+                pol.interconnections = [
+                    {
+                        from: locs.filter(() => oneIn(3)),
+                        to: ['EXT'],
+                        amount: (1 + below(5)) * 10
+                    }
+                ]
+            }
+            if (oneIn(3)) {
+                const amounts = [0]
+                for (let k = 0; k < 4; k++)
+                    amounts.push(amounts[amounts.length - 1] + below(4) * 10)
+                pol.stopCountBonus = {
+                    locationIds: locs.filter(() => oneIn(2)),
+                    amounts
+                }
+            }
+            const sh: RouteShape | undefined = oneIn(2)
+                ? {
+                      ends: [run[0], run[run.length - 1]],
+                      ...(oneIn(2) ? { extensionLocationId: 'EXT' } : {})
+                  }
+                : undefined
+            const fastPaid = payingRouteStops(run, pol, sh)
+            const fastVal = fastPaid.length ? score(run, fastPaid, pol, sh) : -1
+            const bruteVal = bruteForce(run, pol, sh)
+            expect(fastVal).toBe(bruteVal)
+        }
+
+        const longRun: RouteRevenueStop[] = Array.from({ length: 30 }, (_, i) => ({
+            locationId: i === 0 ? 'A3' : i === 29 ? 'A15' : `C${i}`,
+            nodeId: 'city',
+            amount: ((i % 7) + 1) * 10,
+            bonus: 0,
+            companyStation: i === 15
+        }))
+        const longPolicy: RouteRevenuePolicy = {
+            payingStopLimit: 8,
+            requirePayingStation: true,
+            connectionBonuses: [{ from: { A3: 0 }, to: { A15: 50 } }],
+            bonusesAlongRoute: true
+        }
+        const selected = payingRouteStops(longRun, longPolicy)
+        expect(selected.length).toBe(8)
+        expect(selected.some((s) => s.companyStation)).toBe(true)
     })
 })

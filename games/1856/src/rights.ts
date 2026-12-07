@@ -1,4 +1,5 @@
 import {
+    accessRightsLeft,
     ConstructionReachability,
     RailwayMapState,
     getCompany,
@@ -8,6 +9,7 @@ import {
     type AccessRightState,
     type PurchaseOffer
 } from '@tabletop/18xx'
+import { assertExists } from '@tabletop/common'
 import { BridgeId, TunnelId } from './ids.js'
 import { BuffaloLocationIds, Map1856, SarniaLocationId } from './map.js'
 import { requireState1856 } from './state.js'
@@ -62,6 +64,13 @@ export const AccessRightRules1856: AccessRightRules = {
         if (owner?.kind !== 'company')
             return { reason: 'The right may not be bought while a player owns the private.' }
         return { price: 50, recipient: owner }
+    },
+    bankSale(state, rightId) {
+        const privateCompanyId = RightPrivates[rightId]
+        assertExists(privateCompanyId, `1856 sells no right ${rightId}`)
+        if (!getCompany(state, privateCompanyId).closed) return undefined
+        const count = accessRightsLeft(state, AccessRightRules1856, rightId)
+        return count > 0 ? { count, price: 50 } : undefined
     }
 }
 

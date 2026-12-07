@@ -131,6 +131,11 @@ export class BidBoxModule {
     leader(lotId: string): BidBoxBid | undefined {
         return this.state ? leadingBid(this.state, lotId) : undefined
     }
+    /** The least a first bid on a lot may be. */
+    openingBid(lotId: string): number {
+        assertExists(this.state, 'A lot in a box requires bid boxes')
+        return lowestBid(this.state, this.boxRules, lotId)
+    }
     /** The bidding tokens a player has left, each lot they have bid on holding one. */
     tokensFree(playerId: string): number {
         const state = this.state

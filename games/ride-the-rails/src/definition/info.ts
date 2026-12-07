@@ -1,5 +1,6 @@
-import type { GameInfo } from '@tabletop/common'
+import { TitleTag, type GameInfo } from '@tabletop/common'
 import { RideTheRailsConfigurator } from './config.js'
+import { RideTheRailsPreferenceDefinition } from './preferences.js'
 import { GAME_VERSION } from './version.js'
 
 // R-1.2: three to five players, as printed. R-8: the map is chosen at creation.
@@ -18,7 +19,9 @@ export const RideTheRailsInfo: GameInfo = {
         maxPlayers: 5,
         defaultPlayerCount: 4,
         version: GAME_VERSION,
+        tags: [TitleTag.CubeRail, TitleTag.Winsome],
         beta: false
     },
-    configurator: new RideTheRailsConfigurator()
+    configurator: new RideTheRailsConfigurator(),
+    preferences: RideTheRailsPreferenceDefinition
 }

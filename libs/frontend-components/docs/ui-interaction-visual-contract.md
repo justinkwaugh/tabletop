@@ -155,6 +155,16 @@ If local replay fails, the displayed state stays unchanged while the host proces
 
 Browser regression scenarios in `tests/privateHandSession.spec.ts` hold acceptance pending and verify visible reversal, retained-action ordering, equal-checksum state correction, replay failure, rejection, canonical Admin Undo of a reveal, acting-player privacy, perspective changes, queued notifications, subsequent history navigation, v2 public games, and a response arriving during an optimistic animation.
 
+## Redo
+
+[User interaction patterns](../../../docs/user-interactions.md#redo) state when Redo is offered and what a press does. This section records the state a turn header renders it from.
+
+`redoableAction` is the Action the next Redo press would submit, unset when there is none. The Game Session produces it and a title's turn header is its only consumer; it may drive nothing but whether Redo is enabled. It is set by the player's own Undo and follows the Action History of the Game Context being played, so it needs no clearing by a title. It is unset in History View and returns with the live game, an Exploration holds its own, and it is unset in the Host View. A reload starts with none.
+
+A Redo press is presented as the player's own Action (`own-action`), so it animates as that Action first did and clears the staged selections the title does not keep. Undo and Redo keep their places in the header while either is available, the unavailable one disabled.
+
+`gameRedo.spec.ts` covers which Actions an Undo leaves to redo and what ends Redo. `redo.client.svelte.spec.ts` covers a hosted Player: redoing in order after several Undos and after one Undo of several Actions, another Player's standing and replaced declarations, a sequenced Action that is later undone, history undone below the Undo, a rejected Redo, the undo-vote hold, an Administrator's seat, and History View. Browser scenarios in `tests/privateHandSession.spec.ts` cover an Action arriving in the same simultaneous group, a Redo the game rejects, Exploration beside the live game, a dropped draft and the Host View. Instructed turns and local hotseat play are covered by the rule spec only.
+
 ## Local hotseat Undo after the last decision
 
 Local hotseat Undo remains available when a terminal Game State has no active

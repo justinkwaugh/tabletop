@@ -1,4 +1,4 @@
-import { DefaultStateLogger, type GameDefinition } from '@tabletop/common'
+import { TitleTag, DefaultStateLogger, type GameDefinition } from '@tabletop/common'
 import type { HydratedSampleGameState, SampleGameState } from '../model/gameState.js'
 import { SampleHydrator } from './hydrator.js'
 import { SampleGameInitializer } from './initializer.js'
@@ -24,6 +24,7 @@ export const Definition: GameDefinition<SampleGameState, HydratedSampleGameState
             maxPlayers: 5,
             defaultPlayerCount: 4,
             version: GAME_VERSION,
+            tags: [TitleTag.General],
             beta: true
         },
         configurator: new SampleConfigurator()

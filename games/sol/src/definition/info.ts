@@ -1,4 +1,4 @@
-import type { GameInfo } from '@tabletop/common'
+import { TitleTag, type GameInfo } from '@tabletop/common'
 import { SolConfigurator } from './configurator.js'
 import { GAME_VERSION } from './version.js'
 
@@ -16,6 +16,7 @@ export const SolInfo: GameInfo = {
         maxPlayers: 5,
         defaultPlayerCount: 4,
         version: GAME_VERSION,
+        tags: [TitleTag.General],
         beta: false
     },
     configurator: new SolConfigurator()

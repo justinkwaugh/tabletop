@@ -26,16 +26,17 @@ import {
 import { sameOwner } from '../finance/finance.js'
 import { instructedTurnKey } from '../game/instructionKeys.js'
 import type { StockRules } from './stockRules.js'
-import type { StockState } from './stockState.js'
+import type { PrivateRules, PrivateState } from '../privates/privateRules.js'
 
 type Evaluation = { standing: StandingStockInstruction; outcome: StockInstructionOutcome }
 
 export class StockInstructionHandler<
-    State extends HydratedGameState & StockState
+    State extends HydratedGameState & PrivateState
 > implements MachineStateHandler<HydratedAction, State> {
     constructor(
         private readonly handler: MachineStateHandler<HydratedAction, State>,
-        private readonly rules: StockRules
+        private readonly rules: StockRules,
+        private readonly privateRules: Pick<PrivateRules, 'exchangeTerms'>
     ) {}
 
     private evaluate(context: MachineContext<State>): Evaluation | undefined {
@@ -50,7 +51,13 @@ export class StockInstructionHandler<
         const available = this.handler.validActionsForPlayer(playerId, context)
         return {
             standing,
-            outcome: evaluateStockInstruction(state, standing, this.rules, available)
+            outcome: evaluateStockInstruction(
+                state,
+                standing,
+                this.rules,
+                this.privateRules,
+                available
+            )
         }
     }
 

@@ -15,6 +15,9 @@ import { botAction, createGame } from '../testing/bot.js'
 import { LwRuntime } from './runtime.js'
 
 const engine = new GameEngine(LwRuntime)
+const { exploration, visibility } = LwRuntime
+assertExists(exploration, 'Locomotive Werks supports exploration')
+assertExists(visibility, 'Locomotive Werks hides its dice stream')
 const masterSeed = '0123456789abcdef0123456789abcdef'
 const spectator = { kind: 'spectator' } as const
 
@@ -52,7 +55,7 @@ describe('visibility', () => {
         assert(LwGameStateValidator.Check(state), 'Projection starts from canonical state')
         expect(state.masterSeed).toBe(masterSeed)
         for (const perspective of perspectives(state)) {
-            const view = LwRuntime.visibility.state.project(state, perspective, {
+            const view = visibility.state.project(state, perspective, {
                 config: game.config
             })
             expect(view).not.toHaveProperty('masterSeed')
@@ -81,12 +84,13 @@ describe('visibility', () => {
     it('explores from a player’s view, rolling dice from a fresh stream of its own', () => {
         const { game, state } = playToMarket()
         const [playerId] = state.turnManager.turnOrder
-        const view = LwRuntime.visibility.state.project(
+        const view = visibility.state.project(
             state,
             { kind: 'player', playerId },
             { config: game.config }
         )
-        const populate = LwRuntime.exploration.createFromProjectedState
+        const populate = exploration.createFromProjectedState
+        assertExists(populate, 'Exploration starts from a projected state')
         const hypothetical = new ExplorationHistory(engine).prepareState(
             populate({
                 game,
@@ -115,7 +119,7 @@ describe('visibility', () => {
         const { game, state, actions } = playToMarket()
         for (const perspective of perspectives(state)) {
             for (const action of actions) {
-                const view = LwRuntime.visibility.actions.project(action, perspective, {
+                const view = visibility.actions.project(action, perspective, {
                     config: game.config
                 })
                 expect(view.type).toBe(action.type)

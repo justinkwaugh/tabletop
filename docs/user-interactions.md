@@ -1,6 +1,6 @@
 ## User Interaction Patterns
 
-This document defines shared patterns for multi-step local selection and the contextual `Undo` control.
+This document defines shared patterns for multi-step local selection, the contextual `Undo` control and `Redo`.
 
 ## Staged Selection Model
 
@@ -15,7 +15,7 @@ Committed actions are not local staged selections and must stay in game action h
 
 ## Undo
 
-A Game UI's reversal controls sit at the right end of the turn header (see [game UI layout](game-ui-layout.md)): the `Undo` button, and in titles that offer it, [`Restart turn`](#restart-turn) beside it. Undo is contextual:
+A Game UI's reversal controls sit at the right end of the turn header (see [game UI layout](game-ui-layout.md)): the `Undo` button, [`Redo`](#redo) beside it in titles that have adopted it, and in titles that offer it, [`Restart turn`](#restart-turn). Undo is contextual:
 
 1. When a manual staged selection exists, Undo pops the highest manual stage and every stage after it. No game action is undone.
 2. Otherwise Undo undoes the Undo Candidate (`undoableAction`) through `GameSession.undoCommittedAction()`.
@@ -45,15 +45,40 @@ constructor(options: SessionOptions) {
 
 `undo()` pops the first registered selection that has a manual stage, and only when none has does it call `undoCommittedAction()` to undo the Undo Candidate. Selections are tried in the order they were registered; register one with `'first'` to put it ahead of the rest. Popping a selection is local, so it does not wait for a pending submission or animation; only History View blocks it. A title with work to do before an action is undone, such as closing a menu, overrides `undoCommittedAction()`.
 
-Show the button whenever a press would do something: `hasLocalSelection` (a registered selection has a manual stage) or `undoableAction` is set.
+Undoing an Action the player built through stages may put them back on the last stage before it, so one Undo takes back one step rather than the whole choice. The title records the Action in `willUndo(action)` and, when the undone state is presented (`beforeNewState` with kind `'undo'`, its incoming state at that Action's index, not viewed as another seat), sets the stage again as a manual one; the next Undo pops it. Keep the record until a state other than an Undo's is presented: a hosted Undo presents twice, and a local one presents after `undoCommittedAction()` returns. `games/dvonn-ui` re-stages a moved stack; `games/wabash-cannonball-ui` re-stages the Decision whose Action was undone, so Undo after choosing a railroad returns to Choose a railroad to build.
+
+A press of Undo does something when `hasLocalSelection` (a registered selection has a manual stage) or `undoableAction` is set. A header without Redo shows the button only then. A header with [Redo](#redo) keeps the button in place, disabled, while Redo is available.
 
 ### Restart turn
 
 A title whose turns span several Actions may offer `Restart turn` beside Undo, which undoes the player's whole turn at once. It is still one press, one request: `undoCommittedAction(target)` undoes the turn's first User Action and everything after it, under the same rules as Undo.
 
-Show it only when it would undo more than Undo does, and hide it when the turn's start is past what the player may undo or another player acted during the turn; it never restarts part of a turn. A press always opens a confirmation naming the turn and how many actions it undoes, since nothing redoes them. A pending staged selection is dropped with the turn.
+Show it only when it would undo more than Undo does, and hide it when the turn's start is past what the player may undo or another player acted during the turn; it never restarts part of a turn. A press always opens a confirmation naming the turn and how many actions it undoes: [Redo](#redo) brings them back only one press at a time, and only until the player acts. A pending staged selection is dropped with the turn.
 
 The 18xx family offers it in the shared turn header for operating and stock turns. `libs/18xx-ui/src/lib/session/turnRestart.ts` reads the turn from Action history, walking back from the Undo Candidate to the Action that opened it. An operating turn resumed after an interrupting stock round is not restarted, since other players may have acted inside it. A finished turn can still be restarted while Undo reaches its last action, before the next player acts.
+
+### Redo
+
+After a player's own Undo, `Redo` submits the Action it took back again: `GameSession.redo()` applies `redoableAction` as a new Action with a new id, through the same path as any other Action. The host has no redo concept, so legality, the undo-vote hold, reminders and the Action's cascade are those of an ordinary submission, and Redo never does anything the player could not do by making the same choice again. The session remembers the undone Actions in memory only: a reload or another device has nothing to redo.
+
+Each press redoes one Action, in the order the Actions were made, so Redo after several Undo presses or after Restart turn walks forward one Action per press. Only the player's own User Actions are remembered: the Undo's System Actions come back in the cascade, Actions the host reapplied itself (another player's Action in the same simultaneous group, a standing declaration) were never lost, and an undone instructed turn leaves nothing to redo, since Resume plays its instruction again.
+
+Redo is offered while nothing recorded since the Undo would have blocked that Undo, the rule `playerUndoRestriction` already gives Undo:
+
+- It survives another player's Action in the same simultaneous group as the Action to redo, and another player's standing Out-of-Turn declaration, including one that replaces a declaration recorded before the Undo.
+- It ends with any other User Action of another player (a sequenced Out-of-Turn Action, a declaration that has acted), with an Action that reveals information, and with a called game.
+- It ends when the player commits any Action that is not a Redo, an Out-of-Turn declaration included.
+- It ends when the history the Undo left is itself undone, as by a passed undo vote.
+
+Redo ends for good: once the session has presented a state in which it is blocked, it stays gone even if the blocking Action is undone. The session reads all of this from the Action History, so a title neither opts in nor clears anything.
+
+Each game keeps its own Redo. It is unavailable in History View and returns with the live game; an Exploration has its own, and playing in one leaves the live game's untouched. An Administrator in the Host View has none.
+
+A staged selection does not end Redo, and popping a stage is not redoable. A redone Action publishes a new Game State like any other Action of the player's own, so it clears the selections the title does not keep. A redone Action in a changed position can be rejected like any other; the session then drops what was left to redo.
+
+Draw Redo directly after Undo, and keep both in place: while either is available both are drawn, the unavailable one disabled. A second Undo press that arrives after the last Action was undone then lands on a disabled Undo, never on Redo. Disable Redo while the session is `busy`, in History View, and when `redoableAction` is unset.
+
+Titles adopt Redo as their headers are touched; until then they offer Undo alone. A title's UI Artifact carries the shared session it was published with, so a title offers Redo once its header draws the button and its UI is republished. The shared 18xx header and `games/dicke-kartoffeln-ui` are the first.
 
 ### Lifetime
 

@@ -6,6 +6,19 @@ export enum GameVisibility {
     Alpha = 'alpha'
 }
 
+export enum TitleTag {
+    Abstract = 'abstract',
+    Card = 'card',
+    CubeRail = 'cube-rail',
+    Winsome = 'winsome',
+    EighteenXX = '18xx',
+    Wargame = 'wargame',
+    General = 'general'
+}
+
+// Plain strings, so a backend still serving older code keeps loading a title with a newer tag.
+export const TitleTags = Type.Array(Type.String({ minLength: 1 }), { minItems: 1 })
+
 export const GameMetadata = Type.Object({
     name: Type.String(),
     bggId: Type.Optional(Type.Integer({ minimum: 1 })),
@@ -26,6 +39,11 @@ export const GameMetadata = Type.Object({
     version: Type.String(),
     beta: Type.Boolean(),
     visibility: Type.Optional(Type.Enum(GameVisibility)),
-    series: Type.Optional(Type.String({ minLength: 1 }))
+    series: Type.Optional(Type.String({ minLength: 1 })),
+    tags: Type.Optional(TitleTags)
 })
 export type GameMetadata = Type.Static<typeof GameMetadata>
+
+export function tagsOfTitle(metadata: Pick<GameMetadata, 'tags'>): readonly string[] {
+    return metadata.tags ?? [TitleTag.General]
+}

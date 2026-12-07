@@ -114,6 +114,10 @@ export function wantsGameAndCompetitionEmails(preferences: UserPreferences | und
     return preferences?.gameAndCompetitionEmails !== false
 }
 
+export function wantsOverlayScrollbars(preferences: UserPreferences | undefined): boolean {
+    return preferences?.overlayScrollbars !== false
+}
+
 export type User = Type.Static<typeof User>
 export const User = Type.Object({
     id: Type.String(),

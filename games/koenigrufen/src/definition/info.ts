@@ -1,4 +1,4 @@
-import { GameVisibility, type GameInfo } from '@tabletop/common'
+import { TitleTag, GameVisibility, type GameInfo } from '@tabletop/common'
 import { KoenigrufenConfigurator, PlayerCount } from './config.js'
 import { KoenigrufenPreferenceDefinition } from './preferences.js'
 import { GAME_VERSION } from './version.js'
@@ -15,6 +15,7 @@ export const KoenigrufenInfo: GameInfo = {
         maxPlayers: PlayerCount,
         defaultPlayerCount: PlayerCount,
         version: GAME_VERSION,
+        tags: [TitleTag.Card],
         beta: true,
         visibility: GameVisibility.Beta
     },

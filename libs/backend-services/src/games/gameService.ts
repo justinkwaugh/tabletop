@@ -83,6 +83,9 @@ import {
     type GameHistoryCursor,
     type TitleActivity,
     type SeriesActivity,
+    type LobbyPage,
+    type LobbyScope,
+    type LobbySummary,
     canDiscoverTitle,
     GameStorage,
     GameSyncStatus,
@@ -210,6 +213,8 @@ import {
     startSeriesBackfill,
     type SeriesBackfillTask
 } from './seriesBackfill.js'
+import { lobbyPagePlan, lobbySummary, type LobbyPageRequest, type LobbyRead } from './lobbyPages.js'
+import type { ActivityRevision } from './activityCache.js'
 import { GLOBAL_TOPIC, gameTopic, userTopic } from '../notifications/topics.js'
 
 type UndoPlan = {
@@ -986,9 +991,36 @@ export class GameService {
         }
     }
 
-    /** Every Title's open games in a Series lobby, whoever may discover the Title. */
-    async getOpenSeriesGames(seriesId: string): Promise<Game[]> {
-        return (await this.gameStore.findSeriesActivity(seriesId)).open
+    getLobbyTitleIds(scope: LobbyScope, roles: readonly Role[]): string[] {
+        if (scope.kind === 'series') return this.getSeriesTitleIds(scope.seriesId, roles)
+        return this.getTitles()
+            .filter(({ info }) => canDiscoverTitle(info.metadata, roles))
+            .map(({ info }) => info.id)
+    }
+
+    async getLobbyRevision(scope: LobbyScope): Promise<ActivityRevision> {
+        return this.gameStore.findLobbyRevision(scope)
+    }
+
+    async getLobbySummary({ scope, titleIds, build }: LobbyRead): Promise<LobbySummary> {
+        const { listings, open } = await this.gameStore.findLobbyListings(scope, {
+            withOpenGames: true,
+            build
+        })
+        return lobbySummary(listings, open, new Set(titleIds))
+    }
+
+    async getLobbyPage(
+        { scope, titleIds, build }: LobbyRead,
+        request: LobbyPageRequest
+    ): Promise<LobbyPage> {
+        const { listings } = await this.gameStore.findLobbyListings(scope, {
+            withOpenGames: false,
+            build
+        })
+        const { gameIds, total, next } = lobbyPagePlan(listings, new Set(titleIds), request)
+        const games = await this.gameStore.findLobbyCards(scope, request.list, gameIds, build)
+        return { games, total, ...(next ? { next } : {}) }
     }
 
     async getCompletedGamesForUser(user: User): Promise<Game[]> {

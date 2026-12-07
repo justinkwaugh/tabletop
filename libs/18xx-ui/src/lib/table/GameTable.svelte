@@ -108,6 +108,7 @@
     import { tabOptions } from './tabOptions.js'
     import { TableHistory } from './tableHistory.svelte.js'
     import PrivateCards from './PrivateCards.svelte'
+    import BankCard from '../bank/BankCard.svelte'
     import GameLog from './GameLog.svelte'
     import {
         resolveTabSettings,
@@ -829,13 +830,12 @@
     )
     const entities = $derived(entityColumns(gameState, startedCompanies, portfolioCompanyIds))
     const unstartedPresentation = $derived(session.presentation.unstartedCompanies)
-    const companiesToStart = $derived(
-        unstartedPresentation
-            ? companiesOnOffer(gameState, session.charters, (companyId) =>
-                  unstartedPresentation.onOffer(gameState, companyId)
-              )
-            : []
+    const bankCompaniesToStart = $derived(
+        companiesOnOffer(gameState, session.charters, (companyId) =>
+            session.companyStartOnOffer(companyId)
+        )
     )
+    const companiesToStart = $derived(unstartedPresentation ? bankCompaniesToStart : [])
     const cardFlipDuration = $derived(
         session.restoredSilently || prefersReducedMotion.current ? 0 : 200
     )
@@ -966,6 +966,7 @@
     const paneTabs = [
         ...workspaceTabs,
         { id: 'Depot', label: tabTerms.depot, optional: true },
+        { id: 'Bank', label: 'Bank', optional: true },
         { id: 'Operating Order', label: 'Operating Order', optional: true, strip: true },
         ...(untrack(() => session.privates.companies.length)
             ? [{ id: 'Privates', label: 'Privates', optional: true }]
@@ -1161,6 +1162,11 @@
         {onFocusConnection}
     />{/snippet}
 
+{#snippet bankCard()}<BankCard
+        {session}
+        {depotState}
+        companiesToStart={bankCompaniesToStart}
+    />{/snippet}
 {#snippet sidebarTabIcon(id: string)}
     {#if sidebarViews.includes(id) || id === 'Log'}
         <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -1643,6 +1649,9 @@
                                 tileColorNames={tileAppearance.colorNames}
                             />
                         </div>
+                    {:else if id === 'Bank'}<div class="workspace-view bank-view">
+                            {@render bankCard()}
+                        </div>
                     {:else if id === 'Stats'}<div class="workspace-view">
                             {#if active}<WealthChart
                                     {money}
@@ -1666,6 +1675,7 @@
                                         layout: 'wide-fill',
                                         onFocusConnection: focusConnection
                                     })}{/snippet}
+                                {#snippet bank()}{@render bankCard()}{/snippet}
                             </EntityColumns>
                         </div>
                     {:else if id === 'Players' && strip}<div
@@ -2199,6 +2209,10 @@
     /* iOS Safari rubber-bands an overflow: auto box sideways even when nothing overflows. */
     .self-scrolling {
         overflow: hidden;
+    }
+    .bank-view {
+        padding: 10px;
+        box-sizing: border-box;
     }
     .players-pane {
         container: player-pane / size;

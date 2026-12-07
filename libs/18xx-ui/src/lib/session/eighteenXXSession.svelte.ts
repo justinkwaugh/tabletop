@@ -50,6 +50,8 @@ import {
     type TokenTiles
 } from '../maps/stationPresentation.js'
 import { createTileDrawing, type TileLayout } from '../tiles/tileDrawing.js'
+import type { BankPurchase, BankRight } from '../bank/bankPurchases.js'
+import { bankShares, type BankShareLot } from '../bank/bankShares.js'
 import { ownerPortfolio } from '../finance/ownerPortfolio.js'
 import { inDepotOrder } from '../trains/trainOrder.js'
 import {
@@ -1114,6 +1116,20 @@ export class EighteenXXSession<
             ? state.operatingSet.companyOrder
             : this.operatingRules.companyOrder(state)
     }
+    readonly bankShares: readonly BankShareLot[] = $derived.by(() =>
+        bankShares(this.gameState, this.rules.stockRules, this.presentation.marketPoolId)
+    )
+    /** Rights and tokens the bank sells that are the title's own, such as 1832's coal tokens. */
+    protected titleBankRights: readonly BankRight[] = $derived([])
+    readonly bankRights: readonly BankRight[] = $derived([
+        ...this.accessRights.bank,
+        ...this.titleBankRights
+    ])
+    /** Depot trains the title sells through an Action of its own, such as 18USA's Pullman. */
+    protected titleTrainPurchases: Readonly<Record<string, BankPurchase>> = $derived({})
+    readonly bankTrainPurchases: Readonly<Record<string, BankPurchase>> = $derived(
+        this.titleTrainPurchases
+    )
     get valuationRules() {
         return this.rules.endingRules
     }
@@ -1179,6 +1195,18 @@ export class EighteenXXSession<
     }
     sharesToFloat(companyId: string) {
         return this.rules.companyRules.sharesToFloat?.(this.gameState, companyId)
+    }
+    /**
+     * Whether the bank offers the unstarted company to start now: the title's own list, else
+     * the start prices its rules offer, narrowed where the title holds back more.
+     */
+    companyStartOnOffer(companyId: string): boolean {
+        const { unstartedCompanies, startOnOffer } = this.presentation
+        if (unstartedCompanies) return unstartedCompanies.onOffer(this.gameState, companyId)
+        return (
+            this.rules.companyRules.startMarketSpaces(this.gameState, companyId).length > 0 &&
+            (startOnOffer?.(this.gameState, companyId) ?? true)
+        )
     }
     get names() {
         return this.rules.names

@@ -15,6 +15,8 @@ import { LwRuntime } from './runtime.js'
 import { MachineState } from './states.js'
 
 const engine = new GameEngine(LwRuntime)
+const { scoring } = LwRuntime
+assertExists(scoring, 'Locomotive Werks declares its final scores')
 const masterSeed = '0123456789abcdef0123456789abcdef'
 
 // Every option that changes setup or who acts first.
@@ -111,7 +113,7 @@ describe.each([3, 4, 5])('Locomotive Werks tournaments with %i players', (count)
         }
         assert(LwGameStateValidator.Check(state), 'Finished state must be canonical')
         expect(() => validateGameResult(state)).not.toThrow()
-        const finalScores = LwRuntime.scoring.finalScores(state)
+        const finalScores = scoring.finalScores(state)
         expect(Object.keys(finalScores).toSorted()).toEqual(order.toSorted())
         const best = Math.max(...Object.values(finalScores))
         expect(state.winningPlayerIds.length).toBeGreaterThan(0)

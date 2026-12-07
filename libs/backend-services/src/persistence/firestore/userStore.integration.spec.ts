@@ -14,7 +14,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST || !process.env.CACHE_TEST_
         const firestore = isolatedFirestore()
         const client = cacheTestClient()
         const { cache } = cacheFixture(client)
-        const store = new FirestoreUserStore(cache, firestore)
+        const store = new FirestoreUserStore(cache, firestore, { bump: async () => undefined })
         let sequence = 0
 
         beforeAll(async () => {

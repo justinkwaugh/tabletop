@@ -1,4 +1,9 @@
-import { holdsAccessRight, type AccessRightRules, type AccessRightState } from '@tabletop/18xx'
+import {
+    accessRightsLeft,
+    holdsAccessRight,
+    type AccessRightRules,
+    type AccessRightState
+} from '@tabletop/18xx'
 import { requireState1849 } from './state.js'
 import { ElectricTrainCount, ElectricTrainId, Phases1849 } from './trains.js'
 
@@ -44,6 +49,13 @@ export const AccessRightRules1849: AccessRightRules = {
         )
             return { reason: 'An E token is bought before the turn’s trains.' }
         return { price: eTokenPrice1849(title) }
+    },
+    bankSale(state, rightId) {
+        if (!electricDreamsInPlay(state)) return undefined
+        const title = requireState1849(state)
+        if (!Phases1849.isAtLeast(title.phaseId, ElectricPhaseId1849)) return undefined
+        const count = accessRightsLeft(title, AccessRightRules1849, rightId)
+        return count > 0 ? { count, price: eTokenPrice1849(title) } : undefined
     }
 }
 

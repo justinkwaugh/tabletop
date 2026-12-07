@@ -56,7 +56,13 @@ function service(
         }
     }
     return {
-        differences: new TimeDifferences(directory, notices, startsAt, () => now),
+        differences: new TimeDifferences(
+            directory,
+            notices,
+            startsAt,
+            { read: async () => '7' },
+            () => now
+        ),
         lookups,
         noticeReads: () => noticeReads
     }
@@ -131,6 +137,13 @@ describe('TimeDifferences', () => {
         })
         expect(await differences.offsetsFor(games)).toBeUndefined()
         expect(lookups).toEqual([])
+    })
+
+    it('versions the offsets by counter and hour, and turns off with them', async () => {
+        expect(await service(users, new Date('2026-06-01T00:00:00Z')).differences.version()).toBe(
+            `7.${Math.floor(now.getTime() / 3_600_000)}`
+        )
+        expect(await service(users, undefined).differences.version()).toBe('off')
     })
 })
 

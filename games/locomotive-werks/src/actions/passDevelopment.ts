@@ -3,6 +3,7 @@ import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction, MachineContext } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import type { HydratedLwGameState } from '../model/gameState.js'
+import { FlowNotes } from './flowNotes.js'
 
 export type PassDevelopment = Type.Static<typeof PassDevelopment>
 export const PassDevelopment = Type.Evaluate(
@@ -10,7 +11,8 @@ export const PassDevelopment = Type.Evaluate(
         Type.Omit(GameAction, ['playerId']),
         Type.Object({
             type: Type.Literal(ActionType.PassDevelopment),
-            playerId: Type.String()
+            playerId: Type.String(),
+            metadata: Type.Optional(FlowNotes)
         })
     ])
 )
@@ -27,6 +29,7 @@ export class HydratedPassDevelopment
 {
     declare type: ActionType.PassDevelopment
     declare playerId: string
+    declare metadata?: FlowNotes
 
     constructor(data: PassDevelopment) {
         super(data, PassDevelopmentValidator)

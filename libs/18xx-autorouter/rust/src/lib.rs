@@ -6,6 +6,7 @@ mod alike;
 mod fleet;
 mod outlook;
 mod pair;
+mod payment;
 
 #[derive(Deserialize)]
 pub struct Problem {
@@ -363,128 +364,7 @@ impl Train {
     /// The best the route's stops pay, the paying limit choosing among the stops that count. A
     /// tokened-out city the train runs through on its own allowance pays nothing.
     fn paid_revenue(&self, payment: &Payment) -> i32 {
-        let last = payment.visits.len().saturating_sub(1);
-        let paying: Vec<usize> = payment
-            .visits
-            .iter()
-            .enumerate()
-            .filter(|&(index, &id)| {
-                self.blocked_passes == 0
-                    || index == 0
-                    || index == last
-                    || !payment.stops[id].blocked
-            })
-            .map(|(_, &id)| id)
-            .collect();
-        let counted: Vec<usize> = paying
-            .iter()
-            .copied()
-            .filter(|&id| !self.uncounted(id))
-            .collect();
-        let count = self
-            .paying_stop_limit
-            .unwrap_or(counted.len())
-            .min(counted.len());
-        let payment = Payment {
-            visits: &paying,
-            ..*payment
-        };
-        if count == counted.len() {
-            return self.selected_revenue(&payment, &paying);
-        }
-        let mut best = 0;
-        self.select_payments(&payment, &counted, 0, count, &mut Vec::new(), &mut best);
-        best
-    }
-
-    fn select_payments(
-        &self,
-        payment: &Payment,
-        counted: &[usize],
-        start: usize,
-        count: usize,
-        selected: &mut Vec<usize>,
-        best: &mut i32,
-    ) {
-        if selected.len() == count {
-            let paid: Vec<usize> = payment
-                .visits
-                .iter()
-                .copied()
-                .filter(|&id| self.uncounted(id) || selected.contains(&id))
-                .collect();
-            if !self.require_paying_token || paid.iter().any(|&id| payment.stops[id].token) {
-                *best = (*best).max(self.selected_revenue(payment, &paid));
-            }
-            return;
-        }
-        for index in start..=counted.len() - (count - selected.len()) {
-            selected.push(counted[index]);
-            self.select_payments(payment, counted, index + 1, count, selected, best);
-            selected.pop();
-        }
-    }
-
-    fn selected_revenue(&self, payment: &Payment, paid: &[usize]) -> i32 {
-        // Bonuses count the paid stops, or with `bonuses_along_route` every stop from the first
-        // paid one to the last, which are then the route's ends.
-        let (bonused, ends) = if self.bonuses_along_route && !paid.is_empty() {
-            let position = |id: usize| {
-                payment
-                    .visits
-                    .iter()
-                    .position(|&visit| visit == id)
-                    .unwrap()
-            };
-            let span = &payment.visits[position(paid[0])..=position(paid[paid.len() - 1])];
-            (span, [span[0], span[span.len() - 1]])
-        } else {
-            (
-                paid,
-                [payment.visits[0], payment.visits[payment.visits.len() - 1]],
-            )
-        };
-        let bonuses: i32 = self
-            .connection_bonuses
-            .iter()
-            .map(|bonus| {
-                if !bonus
-                    .requires
-                    .iter()
-                    .all(|mask| bonused.iter().any(|&id| mask[id]))
-                {
-                    return 0;
-                }
-                let from = bonused.iter().filter_map(|&id| bonus.from[id]).max();
-                let to = bonused
-                    .iter()
-                    .filter(|id| !bonus.ends_only || ends.contains(id))
-                    .filter_map(|&id| bonus.to[id])
-                    .max();
-                match (from, to) {
-                    (Some(from), Some(to)) => from + to,
-                    _ => 0,
-                }
-            })
-            .sum();
-        let interconnection = payment.destination.map_or(0, |hex| {
-            self.interconnections
-                .iter()
-                .filter(|interconnection| {
-                    interconnection.to.contains(&hex)
-                        && bonused
-                            .iter()
-                            .any(|&id| interconnection.from.contains(&payment.stops[id].hex))
-                })
-                .map(|interconnection| interconnection.amount)
-                .max()
-                .unwrap_or(0)
-        });
-        let counted = self
-            .stop_count_bonus
-            .as_ref()
-            .map_or(0, |bonus| bonus.amount(bonused, payment.stops));
-        paid.iter().map(|&id| self.revenues[id]).sum::<i32>() + bonuses + counted + interconnection
+        payment::paid_revenue(self, payment)
     }
 
     /// What a marked stop may add to a route through the train's stop count bonus.
@@ -1652,6 +1532,7 @@ struct Search<'a> {
     // What the hexes the route has not run through could still add.
     bonus_left: i32,
     amounts: Vec<i32>,
+    reach: outlook::Reach,
     // The current stretch of the search, and the routes the bound cut in it.
     stretch: u64,
     cuts: u64,
@@ -1712,9 +1593,9 @@ impl<'a> Search<'a> {
         if !token && self.profile.token_distance[node] > self.train.distance - cost {
             return;
         }
-        // Through the few leading routes of an unfinished list, a streamed route's partner
-        // search is run for every stop it comes to: one with no stored route clear of it goes
-        // no further.
+        // When the indexed stored routes fit in a few words (a leading slice of an unfinished list
+        // or a small complete list), run the partner search at every stop a streamed route visits:
+        // one with no stored route clear of it goes no further.
         if depth > 0
             && self.sought == depth
             && let Some(streaming) = &mut self.streaming
@@ -2592,6 +2473,7 @@ const ORDERING_MS: f64 = 0.000_3;
 const CLEAR_ROUTES: usize = 65_536;
 // So many words of stored routes are few.
 const FEW_WORDS: usize = 256;
+const FEW_WHOLE_WORDS: usize = 16;
 
 // Looking at so many words of stored routes for a partner takes about a step of the search, as
 // does trying so many connections on from a stop.
@@ -2741,12 +2623,16 @@ impl<'a> StreamingSelection<'a> {
             .collect()
     }
 
-    /// Whether the stored routes are the few leading ones of an unfinished list, all indexed:
-    /// the partner search is then run for every stop a streamed route comes to. Through a whole
-    /// list it drops too few routes for the stored routes it looks at.
+    /// Whether the indexed stored routes fit in a few words — either the leading slice of an
+    /// unfinished list (`FEW_WORDS`) or a small complete list (`FEW_WHOLE_WORDS`) — so running the
+    /// partner search at every stop a streamed route visits pays for itself.
     fn few(&self) -> bool {
-        self.part
-            && self.resource_candidates.words <= FEW_WORDS
+        let cap = if self.part {
+            FEW_WORDS
+        } else {
+            FEW_WHOLE_WORDS
+        };
+        self.resource_candidates.words <= cap
             && self.resource_candidates.words == self.leading.div_ceil(64)
     }
 
@@ -4636,6 +4522,7 @@ impl<'a> Network<'a> {
                 .map(|(_, rules)| alike::Alike::new(problem, Rc::clone(rules))),
             bonus_left: problem.hex_bonuses.iter().map(|&bonus| bonus.max(0)).sum(),
             amounts: vec![],
+            reach: outlook::Reach::new(problem.stops.len()),
             stretch: 0,
             cuts: 0,
             shut: vec![vec![]; problem.stops.len() + 1],

@@ -1,5 +1,6 @@
 import {
     Map1850,
+    MesabiRights,
     PlaceEdgeToken,
     PriceProtection1850,
     PrivateRules1850,
@@ -14,6 +15,7 @@ import { assertExists } from '@tabletop/common'
 import {
     ShareActions,
     StopRightsActions,
+    type BankRight,
     createEighteenXXSessionClass,
     type AwaitedDecision,
     type HistoricalMapState
@@ -53,8 +55,14 @@ export class Session1850 extends BaseSession {
         }
     ])
 
-    readonly mesabiRights = new StopRightsActions(this, 'BuyStopRights', (companyId) =>
-        this.createPlayerAction(BuyStopRights, { companyId })
+    readonly mesabiRights = new StopRightsActions(
+        this,
+        'BuyStopRights',
+        (companyId) => this.createPlayerAction(BuyStopRights, { companyId }),
+        { rights: MesabiRights, name: 'Mesabi Range token', note: 'uses a yellow tile lay' }
+    )
+    protected override titleBankRights: readonly BankRight[] = $derived(
+        this.mesabiRights.bankRights
     )
 
     readonly edgeTokenArea = $derived.by(() => {

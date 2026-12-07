@@ -35,7 +35,7 @@ import { TrackRules1880 } from '../src/track.js'
 import { TrainRules1880 } from '../src/trainRules.js'
 import type { Table } from './kit.js'
 
-const autorouter = await Autorouter.create(
+export const autorouter = await Autorouter.create(
     new Uint8Array(
         await readFile(
             createRequire(import.meta.url).resolve('@tabletop/18xx-autorouter/solver.wasm')

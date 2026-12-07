@@ -30,7 +30,7 @@ type InstructionState = Parameters<typeof stockPositionChange>[0] &
 
 export type StockInstructionSession = ModuleSession<
     InstructionState,
-    Pick<EighteenXXTitleRules, 'stockRules'>
+    Pick<EighteenXXTitleRules, 'stockRules' | 'privateRules'>
 >
 
 export type BuyInstructionTerms = Omit<BuyStockInstruction, 'kind' | 'ignoredStops'>
@@ -62,7 +62,12 @@ export class StockInstructionModule {
     shown = $derived(!!this.mine || this.available)
     warning = $derived.by(() =>
         this.mine
-            ? stockPositionChange(this.session.state, this.mine, this.session.rules.stockRules)
+            ? stockPositionChange(
+                  this.session.state,
+                  this.mine,
+                  this.session.rules.stockRules,
+                  this.session.rules.privateRules
+              )
             : undefined
     )
     lastStop = $derived.by((): StoppedStockInstruction | undefined =>

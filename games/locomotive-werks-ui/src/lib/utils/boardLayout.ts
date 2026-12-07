@@ -19,7 +19,7 @@ export const CARDS_X = 452
 export const COSTS_X = 494
 export const COSTS_WIDTH = 150
 export const INITIAL_X = 660
-// Each seat has its own column, so a player's werks line up down the board.
+// Each place in Player Order has its own column, so a player's werks line up down the board.
 export const WORKS = { x: 734, width: 58, height: 54, step: 64, columns: 5 }
 export const CUSTOMER_BASE_X = WORKS.x + WORKS.columns * WORKS.step + 10
 // The stack's dice count sits beside it.

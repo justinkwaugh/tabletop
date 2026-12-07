@@ -13,7 +13,8 @@
         playerColor,
         flipDuration,
         holders,
-        company
+        company,
+        bank
     }: {
         columns: readonly EntityColumn[]
         settings: TabSettings['Entities']
@@ -22,9 +23,35 @@
         flipDuration: number
         holders: Snippet<[EntityHolders]>
         company: Snippet<[Company]>
+        /** The bank's card, in a column of its own after the players'. */
+        bank?: Snippet
     } = $props()
     const tinted = $derived(settings.tint === 'tinted')
+    const playerColumns = $derived(columns.filter(({ playerIds }) => playerIds.length))
+    const otherColumns = $derived(columns.filter(({ playerIds }) => !playerIds.length))
 </script>
+
+{#snippet entityColumn(column: EntityColumn)}
+    {@const uncontrolled = !column.playerIds.length}
+    <section
+        class="entity-column"
+        class:tinted={tinted && !uncontrolled}
+        class:active={column.playerIds.some((id) => activePlayerIds.includes(id))}
+        style:--player-color={uncontrolled ? undefined : playerColor(column.playerIds[0])}
+        aria-label={uncontrolled ? 'Companies without a president' : undefined}
+    >
+        {#if uncontrolled}<h3 class="no-president">No president</h3>{/if}
+        {#if column.playerIds.length || column.portfolioCompanyIds.length}{@render holders(
+                column
+            )}{/if}
+        {#each column.companies as entry (entry.id)}<div
+                class="company"
+                animate:flip={{ duration: flipDuration }}
+            >
+                {@render company(entry)}
+            </div>{/each}
+    </section>
+{/snippet}
 
 <div
     class="entity-columns {settings.columns}"
@@ -32,26 +59,16 @@
     aria-label="Entities"
     {@attach chainSidewaysScroll}
 >
-    {#each columns as column (column.key)}
-        {@const uncontrolled = !column.playerIds.length}
-        <section
-            class="entity-column"
-            class:tinted={tinted && !uncontrolled}
-            class:active={column.playerIds.some((id) => activePlayerIds.includes(id))}
-            style:--player-color={uncontrolled ? undefined : playerColor(column.playerIds[0])}
-            aria-label={uncontrolled ? 'Companies without a president' : undefined}
-        >
-            {#if uncontrolled}<h3 class="no-president">No president</h3>{/if}
-            {#if column.playerIds.length || column.portfolioCompanyIds.length}{@render holders(
-                    column
-                )}{/if}
-            {#each column.companies as entry (entry.id)}<div
-                    class="company"
-                    animate:flip={{ duration: flipDuration }}
-                >
-                    {@render company(entry)}
-                </div>{/each}
+    {#each playerColumns as column (column.key)}
+        {@render entityColumn(column)}
+    {/each}
+    {#if bank}
+        <section class="entity-column">
+            <div class="bank">{@render bank()}</div>
         </section>
+    {/if}
+    {#each otherColumns as column (column.key)}
+        {@render entityColumn(column)}
     {/each}
 </div>
 
@@ -109,6 +126,9 @@
     /* Lines the player cards up with the company cards under them. */
     .entity-column :global(.players) {
         padding: 0;
+    }
+    .bank > :global(*) {
+        max-width: none;
     }
     .no-president {
         margin: 0;
@@ -180,7 +200,9 @@
     .joined .entity-column :global(.players > article + article) {
         border-top: 2px solid var(--column-rule);
     }
-    .joined .company > :global(*) {
+    .joined .company > :global(*),
+    .lane .bank > :global(*),
+    .joined .bank > :global(*) {
         border-width: 0;
         border-radius: 0;
     }

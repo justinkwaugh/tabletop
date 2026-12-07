@@ -3,6 +3,8 @@ import {
     TimeOffsets,
     TitleActivity,
     SeriesActivity,
+    LobbyPage,
+    LobbySummary,
     Bookmark,
     CanonicalActionReplay,
     ProcessedActionReplay,
@@ -175,6 +177,10 @@ export type GameList = { games: Game[]; timeOffsets: TimeOffsets }
 export type TitleActivityList = { activity: TitleActivity; timeOffsets: TimeOffsets }
 
 export type SeriesActivityList = { activity: SeriesActivity; timeOffsets: TimeOffsets }
+
+export type LobbySummaryList = { summary: LobbySummary; timeOffsets: TimeOffsets }
+
+export type LobbyPageList = { page: LobbyPage; timeOffsets: TimeOffsets }
 
 export type ActionsResponse = Static<typeof ActionsResponse>
 export const ActionsResponse = Type.Evaluate(

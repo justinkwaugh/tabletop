@@ -211,18 +211,34 @@ test('A phone’s board rests at least 343 × 560 px on a round 5 building turn'
     expect(view.height).toBeGreaterThanOrEqual(560 - 1)
 })
 
-test('No city is named on the board, a lit one neither', async ({ page }) => {
+test('A city is named on the board only until its first cube, and never read out; a lit one keeps its accessible name', async ({
+    page
+}) => {
     await openScenario(page, 'Purple arrives')
     await expect(litHexes(page).first()).toBeVisible()
     await expect(board(page).locator('.city-labels')).toHaveCount(0)
     // The lit hexes' accessible names still say the place.
     expect((await litLabels(page)).some((label) => label.startsWith('Seattle:'))).toBe(true)
-    // The start legend's rules name Chicago and the coasts; no text on the map itself names a city.
+    // The names layer is seen, never read out, and names no city that holds a locomotive.
+    const names = board(page).locator('.city-names')
+    await expect(names).toHaveAttribute('aria-hidden', 'true')
+    const occupied = await page.evaluate(() =>
+        Object.entries(window.rtrSession.gameState.track).flatMap(([hexId, railroadIds]) =>
+            (railroadIds ?? []).length > 0 ? [hexId] : []
+        )
+    )
+    const named = await names
+        .locator('[data-city-name]')
+        .evaluateAll((texts) => texts.map((text) => text.getAttribute('data-city-hex') ?? ''))
+    expect(named.length).toBeGreaterThan(0)
+    expect(named.filter((hexId) => occupied.includes(hexId))).toEqual([])
+    // The start legend's rules name Chicago and the coasts; besides them and the names layer, no
+    // text on the map names a city.
     const drawn = await board(page)
         .locator('text')
         .evaluateAll((texts) =>
             texts.flatMap((text) =>
-                text.closest('[data-start-legend]') ? [] : [text.textContent ?? '']
+                text.closest('[data-start-legend], .city-names') ? [] : [text.textContent ?? '']
             )
         )
     for (const city of [

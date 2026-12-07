@@ -1,20 +1,14 @@
 import { Compile } from 'typebox/compile'
 import { assert, type GameConfig } from '@tabletop/common'
-import { LwGameConfig, StartingCash } from './gameConfig.js'
+import { LwSetup, StartingCash } from './gameConfig.js'
 
-export const LwGameConfigValidator = Compile(LwGameConfig)
+const LwSetupValidator = Compile(LwSetup)
 
-export type LwSetup = { startingCash: StartingCash; buyAndShip: boolean }
-
+// The engine and the client hand the rules a configuration the configurator has normalized, so
+// this only types it.
 export function readLwSetup(config: GameConfig): LwSetup {
-    assert(
-        LwGameConfigValidator.Check(config),
-        'Game configuration is not a Locomotive Werks setup'
-    )
-    return {
-        startingCash: config.startingCash ?? StartingCash.Standard,
-        buyAndShip: config.buyAndShip ?? config.lucasOrder ?? false
-    }
+    assert(LwSetupValidator.Check(config), 'Game configuration is not a normalized setup')
+    return config
 }
 
 const FIVE_PLAYERS = 5

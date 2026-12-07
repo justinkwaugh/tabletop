@@ -170,6 +170,7 @@ Check the title's `GameInfo` and runtime registration (`logic_hits.title_metadat
 - player counts are not positive integers with `minPlayers <= defaultPlayerCount <= maxPlayers`;
 - `metadata.version` does not come from `GAME_VERSION`, or the generated `src/definition/version.ts` differs from the logic `package.json` version;
 - a released title's change sets a version (`release_owned_changes`: `version_module_changed`, or an entry in `package_versions`). The release tools bump each package's `version` and regenerate `version.ts`, so a change that sets them conflicts with the next release. A new title sets its starting versions (`release_owned_changes` is `null`);
+- a title omits `metadata.tags`, or tags it with a value outside `TitleTag` (`libs/common/src/game/definition/gameMetadata.ts`). Report the declared tags;
 - a new title (`new_title`) omits `metadata.visibility`. Without it, a title with `beta: false` is listed as Public on its first publication (`libs/common/src/site/titleVisibility.ts`). Report the declared value;
 - the runtime does not register `canonicalStateValidator` with the compiled validator of the title's strict canonical state schema.
 

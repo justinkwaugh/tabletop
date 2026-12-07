@@ -91,10 +91,13 @@ function gameOf(state: OathProjectedState, names?: Readonly<Record<string, strin
     )
 }
 
-/** The game a table opens on: finished, as the platform records it, when its actions ended it. */
+/**
+ * The game a table opens on: finished, as the platform records it, when its actions ended it; for
+ * a spectator, not hotseat, so the harness's user holds no seat.
+ */
 function openedGameOf(table: PlayedTable): Game {
     const { state } = table
-    const game = gameOf(state, table.names)
+    const game = { ...gameOf(state, table.names), hotseat: !table.spectator }
     if (!state.result) return game
     return {
         ...game,
@@ -105,11 +108,15 @@ function openedGameOf(table: PlayedTable): Game {
     }
 }
 
-/** A table's state and the actions behind it; `names` seats its players by name, else by id. */
+/**
+ * A table's state and the actions behind it; `names` seats its players by name, else by id, and
+ * `spectator` opens it for a user who holds no seat.
+ */
 export type PlayedTable = {
     state: OathProjectedState
     actions: GameAction[]
     names?: Readonly<Record<string, string>>
+    spectator?: boolean
 }
 
 /** Runs each action through the engine, keeping what it processed for the session's history. */

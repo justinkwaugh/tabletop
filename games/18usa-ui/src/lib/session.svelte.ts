@@ -26,6 +26,7 @@ import { assert, assertExists } from '@tabletop/common'
 import { controllingOwner, trainsOwnedBy, type TileRotation, type Train } from '@tabletop/18xx'
 import {
     SizedCompanySession,
+    type BankPurchase,
     type CardAction,
     type SessionOptions,
     type TitleOperatingMode
@@ -117,6 +118,13 @@ export class EighteenUSASession extends SizedCompanySession<
               )
             : undefined
     })
+    protected override titleTrainPurchases: Readonly<Record<string, BankPurchase>> = $derived.by(
+        (): Record<string, BankPurchase> => {
+            if (!this.canBuyPullman) return {}
+            const buy = () => this.buyPullman()
+            return { [PullmanTrainId]: { label: 'Pullman', price: this.pullmanPrice, buy } }
+        }
+    )
     async buyPullman(): Promise<void> {
         assert(this.canBuyPullman, 'The company may buy a Pullman')
         await this.applyAction(

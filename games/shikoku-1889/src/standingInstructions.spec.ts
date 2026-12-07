@@ -15,7 +15,7 @@ import {
 } from '@tabletop/18xx'
 import { exampleGame } from '@tabletop/18xx/scenarios'
 import { finishTurn, setInstruction, setInstructionStops } from '@tabletop/18xx/testing'
-import { Definition as Shikoku, Shikoku1889StockRules } from './index.js'
+import { Definition as Shikoku, Shikoku1889PrivateRules, Shikoku1889StockRules } from './index.js'
 import { Shikoku1889Scenarios } from './scenarios/index.js'
 
 function currentPlayerId(state: {
@@ -500,7 +500,14 @@ describe('Ignored stops', () => {
         const sold = alexSellsAR(example, declared.updatedState)
         const blairInstruction = (current: EighteenXXState) =>
             standingStockInstructionFor(current, 'blair')!
-        expect(stockPositionChange(sold, blairInstruction(sold), Shikoku1889StockRules)).toEqual({
+        expect(
+            stockPositionChange(
+                sold,
+                blairInstruction(sold),
+                Shikoku1889StockRules,
+                Shikoku1889PrivateRules
+            )
+        ).toEqual({
             code: 'shares-sold',
             companyId: 'AR'
         })
@@ -517,7 +524,12 @@ describe('Ignored stops', () => {
         expect(ignored.instruction).toEqual({ kind: 'pass', ignoredStops: ['shares-sold'] })
         expect(ignored.snapshot).toEqual(blairInstruction(sold).snapshot)
         expect(
-            stockPositionChange(ignoring.updatedState, ignored, Shikoku1889StockRules)
+            stockPositionChange(
+                ignoring.updatedState,
+                ignored,
+                Shikoku1889StockRules,
+                Shikoku1889PrivateRules
+            )
         ).toBeUndefined()
 
         const watchingAgain = {
@@ -540,7 +552,12 @@ describe('Ignored stops', () => {
         }).updatedState
         expect(blairInstruction(watching).instruction).toEqual({ kind: 'pass' })
         expect(
-            stockPositionChange(watching, blairInstruction(watching), Shikoku1889StockRules)
+            stockPositionChange(
+                watching,
+                blairInstruction(watching),
+                Shikoku1889StockRules,
+                Shikoku1889PrivateRules
+            )
         ).toEqual({ code: 'shares-sold', companyId: 'AR' })
     })
 

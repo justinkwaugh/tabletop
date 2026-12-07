@@ -25,6 +25,8 @@
     import OrderBox from './OrderBox.svelte'
     import WorksPlaque from './WorksPlaque.svelte'
     import { orderDieId } from '$lib/animators/shipmentDice.js'
+    import { initialDieId } from '$lib/animators/diceRoll.js'
+    import { WERK_SLIDE_CLASS } from '$lib/animators/werksSlide.js'
 
     let { space, index }: { space: LocomotiveSpace; index: number } = $props()
 
@@ -36,11 +38,11 @@
     const boxTop = $derived(middle - BOX / 2)
     const color = $derived(kindColor(space.locomotiveId, gameSession.kindPalette))
     const ink = $derived(kindInk(space.locomotiveId, gameSession.kindPalette))
-    // Seat order, which never changes, keeps each player's werks in one column.
+    // One column per place in Player Order, so a player's werks line up down the board.
     const owners = $derived(
-        gameSession.boardState.players.flatMap((player, column) => {
-            const plant = player.plant(space.locomotiveId)
-            return plant ? [{ playerId: player.playerId, plant, column }] : []
+        gameSession.werksOrder.flatMap((playerId, column) => {
+            const plant = gameSession.boardState.getPlayerState(playerId).plant(space.locomotiveId)
+            return plant ? [{ playerId, plant, column }] : []
         })
     )
     // The Customer Base is one box holding its dice as a stack, the newest on top.
@@ -62,7 +64,7 @@
         return mine(playerId) && gameSession.held.includes(space.locomotiveId)
     }
 
-    const developable = $derived(gameSession.developTargets.includes(space.locomotiveId))
+    // The board stays as live while the player develops: only the chosen row gets a light ring.
     const chosen = $derived(gameSession.chosenLocomotive === space.locomotiveId)
     const shipment = $derived(gameSession.shipmentOf(space.locomotiveId))
     const shipHeld = $derived(gameSession.held.includes(space.locomotiveId))
@@ -191,10 +193,20 @@
 
     <OrderBox x={INITIAL_X} y={boxTop} dashed />
     {#if space.initialOrder !== undefined}
-        <Die x={INITIAL_X + BOX / 2} y={middle} size={DIE} face={space.initialOrder} />
+        {@const dieId = initialDieId(space.locomotiveId)}
+        <g id={dieId}>
+            <Die
+                x={INITIAL_X + BOX / 2}
+                y={middle}
+                size={DIE}
+                face={space.initialOrder}
+                id={dieId}
+                reel={gameSession.reels[dieId]}
+            />
+        </g>
     {/if}
 
-    {#if developable}
+    {#if chosen}
         <rect
             id="lw-develop-{space.locomotiveId}"
             x={NUMERAL.x - NUMERAL.width / 2 - 8}
@@ -202,22 +214,24 @@
             width={INITIAL_X + BOX + 8 - (NUMERAL.x - NUMERAL.width / 2 - 8)}
             height={ROW_HEIGHT - 6}
             rx="8"
-            fill={chosen ? '#f2c14e' : 'none'}
-            fill-opacity="0.3"
+            fill="none"
             stroke="#d39a12"
-            stroke-width={chosen ? 3.5 : 2.5}
+            stroke-width="2.5"
             pointer-events="none"
         ></rect>
     {/if}
     {#each owners as owner (owner.playerId)}
-        <WorksPlaque
-            x={WORKS.x + owner.column * WORKS.step}
-            y={middle - WORKS.height / 2}
-            playerId={owner.playerId}
-            plant={owner.plant}
-            held={held(owner.playerId)}
-            {...werkView(owner.playerId, owner.plant.units)}
-        />
+        <!-- The werks slide animator moves this wrapper; the plaque keeps its own placement. -->
+        <g class={WERK_SLIDE_CLASS} data-player={owner.playerId}>
+            <WorksPlaque
+                x={WORKS.x + owner.column * WORKS.step}
+                y={middle - WORKS.height / 2}
+                playerId={owner.playerId}
+                plant={owner.plant}
+                held={held(owner.playerId)}
+                {...werkView(owner.playerId, owner.plant.units)}
+            />
+        </g>
     {/each}
     {#if shipmentSlot >= 0}
         <rect
@@ -235,8 +249,16 @@
     {/if}
     <!-- Last in the row, so a die sliding to the Customer Base passes over the rest. -->
     {#each space.existingOrders as face, slot (slot)}
-        <g id={orderDieId(space.locomotiveId, slot)}>
-            <Die x={existingOrderBox(slot) + BOX / 2} y={middle} size={DIE} {face} />
+        {@const dieId = orderDieId(space.locomotiveId, slot)}
+        <g id={dieId}>
+            <Die
+                x={existingOrderBox(slot) + BOX / 2}
+                y={middle}
+                size={DIE}
+                {face}
+                id={dieId}
+                reel={gameSession.reels[dieId]}
+            />
         </g>
     {/each}
 </g>

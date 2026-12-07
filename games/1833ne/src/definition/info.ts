@@ -1,5 +1,5 @@
 import { EighteenXXPreferenceDefinition, EighteenXXSeries } from '@tabletop/18xx'
-import type { GameInfo } from '@tabletop/common'
+import { TitleTag, type GameInfo } from '@tabletop/common'
 import { Configurator1833NE } from './gameConfig.js'
 import { GAME_VERSION } from './version.js'
 
@@ -24,6 +24,7 @@ export const Info1833NE: GameInfo = {
         defaultPlayerCount: 4,
         version: GAME_VERSION,
         series: EighteenXXSeries,
+        tags: [TitleTag.EighteenXX],
         beta: false
     },
     configurator: new Configurator1833NE()

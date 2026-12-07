@@ -3,9 +3,11 @@ import {
     AnswerTakeover,
     AssignLuxuryFerry,
     BuyFerry,
+    FerryPrice,
     OfferTakeover,
     PassTakeover,
     TitleRules1833NE,
+    ferriesForSale,
     ferryChoices,
     ferryDefinition,
     fewestSwaps,
@@ -20,7 +22,7 @@ import {
     type State1833NE
 } from '@tabletop/1833ne'
 import { DiscardMergedTrain, nextOperatingCompany, sameOwner, type Owner } from '@tabletop/18xx'
-import { createEighteenXXSessionClass } from '@tabletop/18xx-ui'
+import { createEighteenXXSessionClass, type BankRight } from '@tabletop/18xx-ui'
 import { undoableStagedSelection } from '@tabletop/frontend-components'
 import { awaitedTakeover, type TakeoverNames } from './takeovers.js'
 import {
@@ -100,6 +102,16 @@ export class Session1833NE extends BaseSession {
               })
             : []
     )
+    protected override titleBankRights: readonly BankRight[] = $derived.by(() => {
+        const count = ferriesForSale(this.gameState).length
+        if (!count) return []
+        const purchases = this.ferryOffers.map((ferry) => ({
+            label: ferry.name,
+            price: FerryPrice,
+            buy: () => this.buyFerry(ferry.locationId)
+        }))
+        return [{ id: 'ferries', name: 'Ferry', count, price: FerryPrice, purchases }]
+    })
     // Buying a ferry is optional, beside track and stations (§6.2 B).
     override get titleOperatingModes() {
         if (this.ferryOffers.length)

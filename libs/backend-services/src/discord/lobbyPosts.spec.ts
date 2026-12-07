@@ -4,8 +4,10 @@ import {
     GameStatus,
     PlayerStatus,
     Role,
+    TitleTag,
     UserStatus,
     type Game,
+    type GameDefinition,
     type User
 } from '@tabletop/common'
 import { GameService } from '../games/gameService.js'
@@ -15,12 +17,17 @@ import type { LobbyMessage, StoredLobbyPost } from '../persistence/model/storedL
 import { DiscordBotApi } from './discordBotApi.js'
 import { LobbyPostQueue, LobbyPosts } from './lobbyPosts.js'
 import { PostedLobbies } from './postedLobbies.js'
+import { SyntheticDefinition } from '../games/tests/syntheticGame.js'
 
-const lobbies = new PostedLobbies({ '18xx': { channelId: 'lobby-1', roleId: 'role-1' } }, metadata)
+const lobbies = new PostedLobbies(
+    [{ channelId: 'lobby-1', roleId: 'role-1', tags: [TitleTag.EighteenXX] }],
+    metadata
+)
 
-function metadata() {
+function metadata(titleId: string) {
     return {
-        name: '1830',
+        name: titleId,
+        tags: [titleId === 'hex' ? TitleTag.Abstract : TitleTag.EighteenXX],
         designer: 'Francis Tresham',
         description: 'Railways',
         year: '1986',
@@ -30,6 +37,10 @@ function metadata() {
         version: '1.0.0',
         beta: false
     }
+}
+
+function title(id: string): GameDefinition {
+    return { ...SyntheticDefinition, info: { ...SyntheticDefinition.info, id } }
 }
 
 const open: Game = {
@@ -339,13 +350,11 @@ describe('LobbyPosts', () => {
 
     describe('with a channel per pace', () => {
         const byPace = new PostedLobbies(
-            {
-                '18xx': [
-                    { channelId: 'lobby-1', roleId: 'role-1' },
-                    { channelId: 'live', roleId: 'role-live', paces: [GamePace.Live] },
-                    { channelId: 'async', roleId: 'role-async', paces: [GamePace.Daily] }
-                ]
-            },
+            [
+                { channelId: 'lobby-1', roleId: 'role-1' },
+                { channelId: 'live', roleId: 'role-live', paces: [GamePace.Live] },
+                { channelId: 'async', roleId: 'role-async', paces: [GamePace.Daily] }
+            ],
             metadata
         )
         const live: Game = { ...open, paceMinutes: 15 }
@@ -448,9 +457,10 @@ describe('LobbyPosts', () => {
         })
     })
 
-    it('queues a quiet sync for each game open in a posted lobby', async () => {
-        const getOpenSeriesGames = vi
-            .spyOn(gameService, 'getOpenSeriesGames')
+    it('queues a quiet sync for each open game some channel lists', async () => {
+        vi.spyOn(gameService, 'getTitles').mockReturnValue([title('1830'), title('hex')])
+        const getOpenGamesForTitle = vi
+            .spyOn(gameService, 'getOpenGamesForTitle')
             .mockResolvedValue([
                 open,
                 { ...open, id: 'game-2' },
@@ -458,7 +468,7 @@ describe('LobbyPosts', () => {
             ])
 
         expect(await lobbyPosts.queueOpenGames()).toEqual(['game-1', 'game-2'])
-        expect(getOpenSeriesGames).toHaveBeenCalledWith('18xx')
+        expect(getOpenGamesForTitle.mock.calls).toEqual([['1830']])
         expect(queueSync.mock.calls).toEqual([
             [{ gameId: 'game-1', quiet: true }],
             [{ gameId: 'game-2', quiet: true }]
@@ -490,9 +500,9 @@ describe('LobbyPostQueue', () => {
         })
     })
 
-    it('ignores games outside the posted lobbies', async () => {
+    it('ignores games no channel lists', async () => {
         await queue.applyChange(filled, { ...filled, status: GameStatus.Started })
-        await queue.applyChange(undefined, { ...open, series: 'gipf' })
+        await queue.applyChange(undefined, { ...open, typeId: 'hex', series: undefined })
 
         expect(createPushTask).not.toHaveBeenCalled()
     })

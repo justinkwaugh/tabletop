@@ -1,4 +1,4 @@
-import { assertExists, distanceAxial, type Point } from '@tabletop/common'
+import { assertExists, distanceAxial, type HexGeometry, type Point } from '@tabletop/common'
 import {
     FIVE_DOLLAR_BONUS,
     MAP_IDS,
@@ -341,16 +341,17 @@ export function insetCellPoints(hexId: HexId, inset: number): string[] {
                 .join(' ')
         ]
     }
-    return hexCells(hexId).map(({ center, vertices }) =>
-        vertices
-            .map((corner) => {
-                const dx = corner.x - center.x
-                const dy = corner.y - center.y
-                const factor = 1 - inset / Math.hypot(dx, dy)
-                return pointText({ x: center.x + dx * factor, y: center.y + dy * factor })
-            })
-            .join(' ')
-    )
+    return hexCells(hexId).map((cell) => insetCellCorners(cell, inset).map(pointText).join(' '))
+}
+
+/** A cell's corners, each brought this far in towards its centre. */
+export function insetCellCorners({ center, vertices }: HexGeometry, inset: number): Point[] {
+    return vertices.map((corner) => {
+        const dx = corner.x - center.x
+        const dy = corner.y - center.y
+        const factor = 1 - inset / Math.hypot(dx, dy)
+        return { x: center.x + dx * factor, y: center.y + dy * factor }
+    })
 }
 
 function hexPath(hexId: HexId): string {

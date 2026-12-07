@@ -1,25 +1,13 @@
 <script lang="ts">
     import { PhaseName } from '@tabletop/locomotive-werks'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { ReviewStage, type RoundReview } from '$lib/model/session.svelte.js'
 
-    // The round's sequence of play, with the phase in progress picked out. During a round review it
-    // follows the phase being reviewed in the round that ended.
-    let { review }: { review?: RoundReview } = $props()
-
+    // The round's sequence of play, with the phase in progress picked out (no selling-round number).
     const gameSession = getGameSession()
 
-    const REVIEWED_PHASE: Record<ReviewStage, PhaseName> = {
-        [ReviewStage.Production]: PhaseName.Production,
-        [ReviewStage.Taxes]: PhaseName.Taxes,
-        [ReviewStage.MarketDemands]: PhaseName.MarketDemands
-    }
-
     const state = $derived(gameSession.gameState)
-    const current = $derived(
-        review ? REVIEWED_PHASE[gameSession.reviewStage] : state.phaseManager.currentPhase?.name
-    )
-    const roundNumber = $derived(review ? review.round : state.round())
+    const current = $derived(state.phaseManager.currentPhase?.name)
+    const roundNumber = $derived(state.round())
     const phases = $derived([
         { name: PhaseName.Development, label: 'Development' },
         gameSession.buyAndShip
@@ -29,11 +17,6 @@
         { name: PhaseName.Taxes, label: 'Taxes' },
         { name: PhaseName.MarketDemands, label: 'Market Demands' }
     ])
-    const sellingRound = $derived(
-        !review && state.sellingRound && state.sellingRound.number > 1
-            ? `selling round ${state.sellingRound.number}`
-            : undefined
-    )
 </script>
 
 <div class="track">
@@ -42,9 +25,7 @@
         {#each phases as phase (phase.name)}
             {@const active = !state.result && phase.name === current}
             <li class:active aria-current={active ? 'step' : undefined}>
-                {phase.label}{#if active && sellingRound}<span class="sub">
-                        · {sellingRound}</span
-                    >{/if}
+                {phase.label}
             </li>
         {/each}
     </ol>
@@ -103,11 +84,5 @@
         border-color: #25303a;
         background: #25303a;
         color: #e9eef2;
-    }
-
-    .sub {
-        font-weight: 400;
-        letter-spacing: 0.02em;
-        text-transform: none;
     }
 </style>

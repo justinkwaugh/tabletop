@@ -155,6 +155,43 @@ describe('TabletopApi series activity', () => {
     })
 })
 
+describe('TabletopApi lobby', () => {
+    function answer(payload: unknown) {
+        const fetch = vi.fn<typeof globalThis.fetch>()
+        fetch.mockResolvedValueOnce(new Response(JSON.stringify({ payload })))
+        vi.stubGlobal('fetch', fetch)
+        return fetch
+    }
+
+    test('requests the summary of the site lobby', async () => {
+        const summary = {
+            open: [],
+            inProgressCounts: { sol: 2 },
+            seats: { inProgress: [2], finished: [] }
+        }
+        const fetch = answer({ summary, timeOffsets: { dana: 9 } })
+        await expect(new TabletopApi().getLobbySummary({ kind: 'site' })).resolves.toEqual({
+            summary,
+            timeOffsets: { dana: 9 }
+        })
+        expect(String(fetch.mock.calls[0][0])).toMatch(/\/games\/lobby\/site\/summary$/)
+    })
+
+    test('requests a filtered page of a series lobby after a cursor', async () => {
+        const fetch = answer({ page: { games: [], total: 0 } })
+        await expect(
+            new TabletopApi().getLobbyPage({ kind: 'series', seriesId: '18xx' }, 'inProgress', {
+                filter: { titleIds: ['1889', '1830'], seriesIds: [], seats: 4 },
+                after: '5:g1',
+                limit: 25
+            })
+        ).resolves.toEqual({ page: { games: [], total: 0 }, timeOffsets: {} })
+        expect(String(fetch.mock.calls[0][0])).toMatch(
+            /\/games\/lobby\/series\/18xx\/in-progress\?titles=1830%2C1889&players=4&after=5%3Ag1&limit=25$/
+        )
+    })
+})
+
 describe('TabletopApi undo compatibility', () => {
     test('derives the processed replay when an older host omits it', async () => {
         const game = Value.Create(Game)

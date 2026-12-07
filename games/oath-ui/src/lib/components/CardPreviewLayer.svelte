@@ -15,12 +15,16 @@
         type PreviewGroupCard
     } from '$lib/model/cardPreview.svelte.js'
     import {
+        GOAL_CARD_ASPECT,
+        GOAL_CARD_GAP,
         SIDE_CARD_GAP,
         SIDE_CARD_SCALE,
+        goalCardsGrid,
         pagedScale,
         previewSourceWidth,
         previewWidth
     } from '$lib/model/previewSize.js'
+    import { goalCards } from '$lib/model/goalCards.js'
     import { banditsDoing, cardNameInPlay, plural } from '$lib/model/names.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { pawnImage, siteBanditsImage, warbandImage } from '$lib/images/pieceImages.js'
@@ -207,6 +211,26 @@
         event.stopPropagation()
         if (endedSwipe()) return
         cardPreview.page(step)
+    }
+
+    // R-2.10, R-3.3.1 — the four goal cards, the displayed game's Oath first, as large as fit.
+    let goalCardList = $derived(goalCards(gameSession.gameState.oathType))
+    let goalGrid = $derived(goalCardsGrid({ width: areaWidth, height: areaHeight }))
+
+    // The goal cards hold the focus while open and hand it back to the control that showed them.
+    const holdsFocus: Attachment<HTMLElement> = (node) => {
+        const opener = cardPreview.goalCardsOpener
+        node.focus({ preventScroll: true })
+        return () => {
+            if (opener?.isConnected) opener.focus({ preventScroll: true })
+        }
+    }
+
+    // Rule 4 — the press that closes the goal cards does nothing else.
+    function closeGoalCards(event: Event) {
+        event.preventDefault()
+        event.stopPropagation()
+        cardPreview.dismiss()
     }
 
     // The boxes under the card can outgrow what the card leaves; the whole stack shrinks to fit.
@@ -462,6 +486,52 @@
             {/if}
         </div>
     </div>
+{:else if cardPreview.goalCards}
+    <!-- Rule 4 — the four goal cards over the same shade, each in the enlarged card's frame; the
+         next press anywhere, or Escape, closes them and does nothing else. -->
+    <div
+        class="card-preview card-preview--goals"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Goal cards"
+        tabindex="-1"
+        {@attach holdsFocus}
+        onpointerdown={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+        }}
+        onclick={closeGoalCards}
+        onkeydown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') closeGoalCards(event)
+            // Nothing inside takes the focus, so Tab and Shift+Tab leave it here: the sheet
+            // beneath cannot be reached until the goal cards close.
+            else if (event.key === 'Tab') event.preventDefault()
+        }}
+    >
+        <div class="card-preview__area" {@attach measureArea}>
+            {#if goalGrid.width > 0}
+                <ul
+                    class="goal-cards"
+                    style="grid-template-columns:repeat({goalGrid.columns}, {goalGrid.width}px); gap:{GOAL_CARD_GAP}px;"
+                >
+                    {#each goalCardList as card (card.oathType)}
+                        <li class="goal-cards__card" class:goal-cards__card--sworn={card.thisGame}>
+                            <div class="card-preview__frame">
+                                <img
+                                    src={card.imageSrc}
+                                    alt={card.alt}
+                                    style="width:{goalGrid.width}px; height:{Math.round(
+                                        goalGrid.width / GOAL_CARD_ASPECT
+                                    )}px; border-radius:8px;"
+                                />
+                            </div>
+                            <span class="goal-cards__tag">{card.tag}</span>
+                        </li>
+                    {/each}
+                </ul>
+            {/if}
+        </div>
+    </div>
 {/if}
 
 <style>
@@ -637,9 +707,55 @@
     .card-preview__frame {
         border-radius: 12px;
         box-shadow:
-            0 0 0 2px var(--oath-frame),
+            0 0 0 var(--frame-width, 2px) var(--frame-colour, var(--oath-frame)),
             0 24px 60px rgba(0, 0, 0, 0.65);
         overflow: hidden;
         line-height: 0;
+    }
+
+    /* The goal cards hold the focus for Escape and a screen reader; the whole screen wears no ring. */
+    .card-preview--goals:focus {
+        outline: none;
+    }
+
+    .goal-cards {
+        display: grid;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    /* A card over its tag: 6 px and 26 px, the room `GOAL_CARD_TAG_ROOM` leaves. */
+    .goal-cards__card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+    }
+
+    /* This game's Oath is ringed in gold in place of the plain frame. */
+    .goal-cards__card--sworn .card-preview__frame {
+        --frame-width: 3px;
+        --frame-colour: var(--oath-accent);
+    }
+
+    .goal-cards__tag {
+        display: inline-flex;
+        align-items: center;
+        box-sizing: border-box;
+        height: 26px;
+        padding: 0 10px;
+        border-radius: 8px;
+        border: 1px solid var(--oath-control-hover);
+        background: var(--oath-surface-raised);
+        color: var(--oath-text);
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
+    }
+    .goal-cards__card--sworn .goal-cards__tag {
+        border-color: var(--oath-accent);
+        color: var(--oath-accent);
     }
 </style>

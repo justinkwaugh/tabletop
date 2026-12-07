@@ -21,6 +21,7 @@ import { stepAction, type StepAction } from '../game/stepAction.js'
 import { RailwayMapState } from '../map/mapState.js'
 import { nextOperatingCompany, type OperatingState } from '../operating/operatingSet.js'
 import { privateOwningCompany } from '../privates/privateCompany.js'
+import type { AccessRightSale } from '../rights/accessRights.js'
 import type { RevenueCenter } from '../routes/route.js'
 import { ConstructionReachability } from './constructionReachability.js'
 import type { ConstructionState, TrackRules } from './trackConstruction.js'
@@ -96,6 +97,18 @@ export class StopRights {
                   { from, to: { kind: 'bank' }, amount: price / 2 }
               ]
             : [{ from, to: { kind: 'bank' }, amount: price }]
+    }
+
+    /**
+     * The tokens the bank sells now: none while the stop's private is open and no company owns
+     * it, as no company may buy one then.
+     */
+    bankSale(state: FinancialState): AccessRightSale | undefined {
+        const count = this.rules.access.remaining(state)
+        if (count <= 0) return undefined
+        if (this.privateOpen(state) && !privateOwningCompany(state, this.rules.privateCompanyId))
+            return undefined
+        return { count, price: this.rules.price }
     }
 
     canBuy(state: StopRightsState, playerId: string): boolean {

@@ -61,7 +61,8 @@ vi.mock('@tabletop/backend-services', async () => {
                 'UserService',
                 'DiscordTransport',
                 'TimeDifferenceNotice',
-                'TimeDifferences'
+                'TimeDifferences',
+                'TimeDifferenceVersion'
             ].map((name) => [name, Empty])
         ),
         LocalTaskService: class {
@@ -73,6 +74,7 @@ vi.mock('@tabletop/backend-services', async () => {
         RedisRateLimitCounter,
         TitleActivityScope: {},
         SeriesActivityScope: {},
+        SiteActivityScope: {},
         LOCAL_WORKSPACE_ROOT: process.cwd(),
         STATIC_ROOT: process.cwd(),
         createLocalManifest: vi.fn(),

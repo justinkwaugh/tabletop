@@ -1,6 +1,17 @@
 <script lang="ts">
-    // A black Chessex d6: rounded black body, white pips, a lighter rim for its bevel.
-    let { x, y, size, face }: { x: number; y: number; size: number; face: number } = $props()
+    import { REEL_STEP, reelId } from '$lib/animators/diceRoll.js'
+
+    // A black Chessex d6: rounded black body, white pips, a lighter rim for its bevel. While it is
+    // rolled, its face is a window onto a reel of faces (`reel`, ending on `face`) that the dice
+    // roll animator spins; at rest the reel shows `face` exactly where the plain pips sit.
+    let {
+        x,
+        y,
+        size,
+        face,
+        id,
+        reel
+    }: { x: number; y: number; size: number; face: number; id?: string; reel?: number[] } = $props()
 
     const PIPS: Record<number, [number, number][]> = {
         1: [[0, 0]],
@@ -39,7 +50,15 @@
     const corner = $derived(size * 0.2)
     const spread = $derived(size * 0.27)
     const pip = $derived(size * 0.095)
+    const inset = $derived(size * 0.12)
+    const step = $derived(size * REEL_STEP)
 </script>
+
+{#snippet pips(shown: number, offset: number)}
+    {#each PIPS[shown] ?? [] as [px, py], index (index)}
+        <circle cx={px * spread} cy={py * spread + offset} r={pip} fill="#f3f5f7"></circle>
+    {/each}
+{/snippet}
 
 <g transform="translate({x} {y})" aria-label="Die showing {face}">
     <rect
@@ -70,7 +89,26 @@
         rx={corner * 0.7}
         fill="#1b1b1b"
     ></rect>
-    {#each PIPS[face] ?? [] as [px, py], index (index)}
-        <circle cx={px * spread} cy={py * spread} r={pip} fill="#f3f5f7"></circle>
-    {/each}
+    {#if reel && id}
+        <!-- Reel faces sit one step above the next; the last but one is `face`, and the last
+             peeks in when the reel overshoots its stop. -->
+        <clipPath id="{id}-window">
+            <rect
+                x={-size / 2 + inset}
+                y={-size / 2 + inset}
+                width={size - 2 * inset}
+                height={size - 2 * inset}
+                rx={corner * 0.7}
+            ></rect>
+        </clipPath>
+        <g clip-path="url(#{id}-window)">
+            <g id={reelId(id)}>
+                {#each reel as shown, index (index)}
+                    {@render pips(shown, -index * step)}
+                {/each}
+            </g>
+        </g>
+    {:else}
+        {@render pips(face, 0)}
+    {/if}
 </g>

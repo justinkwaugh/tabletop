@@ -9,8 +9,11 @@ import {
 import type { UserService } from './userService.js'
 import type { NoticeStore } from '../persistence/stores/noticeStore.js'
 import { TIME_DIFFERENCE_NOTICE_ID } from './timeDifferenceNotice.js'
+import type { TimeDifferenceVersion } from './timeDifferenceVersion.js'
 
 const NOTICE_RECHECK_MILLISECONDS = 5 * 60 * 1000
+// Offsets move with daylight saving on the hour, and a missed version bump lasts at most this long.
+const HOUR_MILLISECONDS = 60 * 60 * 1000
 
 // Worked out when games are read, never stored with them, so turning sharing off applies at once.
 export class TimeDifferences {
@@ -22,6 +25,7 @@ export class TimeDifferences {
         private readonly users: Pick<UserService, 'getUsers'>,
         private readonly notices: Pick<NoticeStore, 'findQueuedAt'>,
         private readonly startsAt: Date | undefined,
+        private readonly versions: Pick<TimeDifferenceVersion, 'read'>,
         private readonly now: () => Date = () => new Date()
     ) {}
 
@@ -41,6 +45,13 @@ export class TimeDifferences {
         if (!(await this.isShowing(now))) return undefined
         const [user] = await this.users.getUsers([userId])
         return this.sharedOffset(user, now)
+    }
+
+    /** Names the offsets a response shows; it changes when any of them may have. */
+    async version(): Promise<string> {
+        const now = this.now()
+        if (!(await this.isShowing(now))) return 'off'
+        return `${await this.versions.read()}.${Math.floor(now.getTime() / HOUR_MILLISECONDS)}`
     }
 
     private async isShowing(now: Date): Promise<boolean> {

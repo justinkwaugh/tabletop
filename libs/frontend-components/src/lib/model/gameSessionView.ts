@@ -51,6 +51,8 @@ export type GameSessionView<
     | 'loadHistory'
     | 'markChatRead'
     | 'myPlayer'
+    | 'redo'
+    | 'redoableAction'
     | 'retrySynchronization'
     | 'sendChatMessage'
     | 'showDebug'

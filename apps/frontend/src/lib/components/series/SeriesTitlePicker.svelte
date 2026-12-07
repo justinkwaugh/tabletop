@@ -1,23 +1,34 @@
 <script lang="ts">
     import type { GameCatalogEntry } from '@tabletop/common'
+    import type { SeriesGroup } from '$lib/utils/libraryTitles'
     import {
+        pickerSeries,
         pickerTitles,
+        selectedTitleIds,
         shortTitleName,
+        toggleSeries,
+        toggleTitle,
+        type PickerSeries,
         type PickerTitle,
-        type TitleGameCounts
+        type TitleGameCounts,
+        type TitleSelection
     } from '$lib/utils/seriesLobby'
     import { m } from '$lib/paraglide/messages'
 
+    const NOTHING_SELECTED: TitleSelection = { titleIds: [], seriesIds: [] }
+
     let {
         titles,
+        seriesGroups = [],
         counts,
-        selected,
+        selection,
         onchange
     }: {
         titles: GameCatalogEntry[]
+        seriesGroups?: SeriesGroup[]
         counts: Map<string, TitleGameCounts>
-        selected: string[]
-        onchange: (titleIds: string[]) => void
+        selection: TitleSelection
+        onchange: (selection: TitleSelection) => void
     } = $props()
 
     const id = $props.id()
@@ -26,7 +37,15 @@
     let toggle: HTMLButtonElement | undefined = $state()
     let panel: HTMLDivElement | undefined = $state()
     const groups = $derived(pickerTitles(titles, counts, search))
-    const selectedTitles = $derived(titles.filter((title) => selected.includes(title.id)))
+    const seriesOptions = $derived(pickerSeries(seriesGroups, counts, search))
+    const covered = $derived(selectedTitleIds(selection, seriesGroups))
+    const throughSeries = $derived(selectedTitleIds({ ...selection, titleIds: [] }, seriesGroups))
+    const selectedSeries = $derived(
+        seriesGroups.filter((group) => selection.seriesIds.includes(group.series.id))
+    )
+    const selectedTitles = $derived(titles.filter((title) => selection.titleIds.includes(title.id)))
+    const anySelected = $derived(covered.size > 0)
+    const chipCount = $derived(selectedSeries.length + selectedTitles.length)
     const withOpenTables = $derived(
         titles.filter((title) => (counts.get(title.id)?.open ?? 0) > 0).map((title) => title.id)
     )
@@ -35,14 +54,6 @@
         open = false
         search = ''
         toggle?.focus()
-    }
-
-    function toggleTitle(titleId: string) {
-        onchange(
-            selected.includes(titleId)
-                ? selected.filter((selectedId) => selectedId !== titleId)
-                : [...selected, titleId]
-        )
     }
 
     function closeOnOutsidePointer(event: PointerEvent) {
@@ -62,22 +73,43 @@
 
 <svelte:window onpointerdown={closeOnOutsidePointer} onkeydown={closeOnEscape} />
 
+{#snippet optionCounts(counts: TitleGameCounts)}
+    <span class="option-counts">
+        {#if counts.open > 0}<b>{m.create_game_open_tables({ count: counts.open })}</b>{/if}
+        {#if counts.open > 0 && counts.inProgress > 0}<span aria-hidden="true"> · </span>{/if}
+        {#if counts.inProgress > 0}{m.library_picker_in_progress({
+                count: counts.inProgress
+            })}{/if}
+    </span>
+{/snippet}
+
+{#snippet seriesOption({ group, counts }: PickerSeries)}
+    <label class="option">
+        <input
+            type="checkbox"
+            checked={selection.seriesIds.includes(group.series.id)}
+            onchange={() => onchange(toggleSeries(selection, group))}
+        />
+        <img src={group.titles[0].thumbnailUrl} alt="" />
+        <span class="option-name"
+            >{group.series.name}
+            <span class="option-detail">{m.title_count({ count: group.titles.length })}</span></span
+        >
+        {@render optionCounts(counts)}
+    </label>
+{/snippet}
+
 {#snippet titleOption({ entry, counts }: PickerTitle)}
     <label class="option">
         <input
             type="checkbox"
-            checked={selected.includes(entry.id)}
-            onchange={() => toggleTitle(entry.id)}
+            checked={covered.has(entry.id)}
+            disabled={throughSeries.has(entry.id)}
+            onchange={() => onchange(toggleTitle(selection, entry.id))}
         />
         <img src={entry.thumbnailUrl} alt="" />
         <span class="option-name">{entry.metadata.name}</span>
-        <span class="option-counts">
-            {#if counts.open > 0}<b>{m.create_game_open_tables({ count: counts.open })}</b>{/if}
-            {#if counts.open > 0 && counts.inProgress > 0}<span aria-hidden="true"> · </span>{/if}
-            {#if counts.inProgress > 0}{m.library_picker_in_progress({
-                    count: counts.inProgress
-                })}{/if}
-        </span>
+        {@render optionCounts(counts)}
     </label>
 {/snippet}
 
@@ -85,13 +117,13 @@
     <button
         bind:this={toggle}
         class="toggle"
-        class:filtered={selected.length > 0}
+        class:filtered={anySelected}
         aria-expanded={open}
         aria-controls={`${id}-panel`}
         onclick={() => (open ? close() : (open = true))}
     >
-        {selected.length > 0
-            ? m.library_picker_titles_selected({ count: selected.length })
+        {anySelected
+            ? m.library_picker_titles_selected({ count: covered.size })
             : m.library_picker_all_titles()}
         <span class="caret" aria-hidden="true">▾</span>
     </button>
@@ -116,16 +148,22 @@
                 {@attach focusSearch}
             />
             <div class="presets">
-                <button aria-pressed={selected.length === 0} onclick={() => onchange([])}
+                <button aria-pressed={!anySelected} onclick={() => onchange(NOTHING_SELECTED)}
                     >{m.library_picker_all()}</button
                 >
                 {#if withOpenTables.length > 0}
-                    <button onclick={() => onchange(withOpenTables)}
+                    <button onclick={() => onchange({ titleIds: withOpenTables, seriesIds: [] })}
                         >{m.library_picker_has_open_tables()}</button
                     >
                 {/if}
             </div>
             <div class="options">
+                {#if seriesOptions.length > 0}
+                    <p class="group">{m.library_picker_series()}</p>
+                    {#each seriesOptions as option (option.group.series.id)}{@render seriesOption(
+                            option
+                        )}{/each}
+                {/if}
                 {#if groups.active.length > 0}
                     <p class="group">{m.library_picker_with_games()}</p>
                     {#each groups.active as title (title.entry.id)}{@render titleOption(
@@ -138,31 +176,45 @@
                             title
                         )}{/each}
                 {/if}
-                {#if groups.active.length + groups.quiet.length === 0}
+                {#if seriesOptions.length + groups.active.length + groups.quiet.length === 0}
                     <p class="no-match">{m.create_game_no_match({ search: search.trim() })}</p>
                 {/if}
             </div>
             <div class="footer">
-                <button class="clear" disabled={selected.length === 0} onclick={() => onchange([])}
-                    >{m.library_picker_clear()}</button
+                <button
+                    class="clear"
+                    disabled={!anySelected}
+                    onclick={() => onchange(NOTHING_SELECTED)}>{m.library_picker_clear()}</button
                 >
                 <button class="done" onclick={close}>{m.library_picker_show_games()}</button>
             </div>
         </div>
     {/if}
 </div>
+{#each selectedSeries as group (group.series.id)}
+    <span class="chip">
+        <img src={group.titles[0].thumbnailUrl} alt="" />
+        {group.series.name}
+        <button
+            aria-label={m.library_picker_remove({ name: group.series.name })}
+            onclick={() => onchange(toggleSeries(selection, group))}>✕</button
+        >
+    </span>
+{/each}
 {#each selectedTitles as title (title.id)}
     <span class="chip">
         <img src={title.thumbnailUrl} alt="" />
         {shortTitleName(title.metadata)}
         <button
             aria-label={m.library_picker_remove({ name: title.metadata.name })}
-            onclick={() => toggleTitle(title.id)}>✕</button
+            onclick={() => onchange(toggleTitle(selection, title.id))}>✕</button
         >
     </span>
 {/each}
-{#if selected.length > 1}
-    <button class="clear-chips" onclick={() => onchange([])}>{m.library_picker_clear()}</button>
+{#if chipCount > 1}
+    <button class="clear-chips" onclick={() => onchange(NOTHING_SELECTED)}
+        >{m.library_picker_clear()}</button
+    >
 {/if}
 
 <style>
@@ -279,6 +331,17 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+    .option-detail {
+        margin-left: 6px;
+        color: var(--color-gray-500);
+        font-size: 11px;
+    }
+    .option:has(input:disabled) {
+        cursor: default;
+    }
+    .option input:disabled {
+        opacity: 0.5;
     }
     .option-counts {
         flex-shrink: 0;

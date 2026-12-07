@@ -9,6 +9,7 @@ import {
     loanRate,
     loanRateTable,
     loansOutstanding,
+    loansRemaining,
     nextOperatingCompany,
     turnInterestOwed,
     type EighteenXXState,
@@ -47,6 +48,13 @@ export class LoanModule {
             current: loanInterest(state, rules),
             next: interestAtRate(rules.value, loanRate(state, rules))
         }
+    })
+    /** The loans the bank has left to lend, where they are the bank's and they run out. */
+    remaining = $derived.by(() => {
+        const rules = this.rules
+        return rules && !rules.lender && Number.isFinite(rules.supply)
+            ? loansRemaining(this.session.state, rules)
+            : undefined
     })
     /** The title's printed rate table, where its rate rises with the loans outstanding. */
     rateTable = $derived.by(() => {

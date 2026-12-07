@@ -2260,6 +2260,19 @@ label and value style; the strip wraps on narrow screens.
 Title-specific company roles share the compact information row; TOP labels them
 Main and Short. Additional title information such as tranches follows below.
 
+The optional Bank tab is one card, also shown in the Entities tab as a column after the players': the bank's cash where it has a limit (Broken once it breaks),
+its remaining loans and interest, then what it sells, each with its price: bank pool shares
+(never an initial offering), privates and other lots, rights and tokens such as ferry and coal
+markers with how many remain, and trains, then the companies any player may start now. Auctioned lots show the high bid with its bidder's dot,
+or the minimum bid; a lot's name opens its description. A row the viewer may buy from now has its
+price as a green button, and pressing the row or the price opens a popover beside it. Shares
+open the company card's Buy choices limited to the bank pool. Lots, rights and trains offer a chip
+per purchase with its exact price, which can differ from the row's (1894's London Shipping
+discount), and a note such as the loans a train would take. One press on a chip commits the
+purchase; Escape, clicking outside, or pressing the row again closes the popover without an
+Action. Trains and rights are bought by the operating company, named in the heading. Bids,
+trade-ins, emergency purchases and buying from other companies stay in the action panel.
+
 Expanded operating-order company cards show Cash, Par (if present), Market, and
 Last run below the header. Last run uses the latest visible RunTrains revenue;
 clicking it invokes the same historical map preview and route focus as history.
@@ -3199,11 +3212,46 @@ These interactions came with 1822 and are available to any title whose rules sel
 - After a lay that leaves a company running one station, the map stays framed on that station.
   Manual.
 
+## Redo
+
+### Visual intents
+
+- **Offer:** `Redo` sits directly after Undo in the turn header and is always drawn.
+  The two read as a pair: their hover areas touch and their labels stand closer to each
+  other than to any other header control. Redo is enabled only when the session has a
+  `redoableAction`, and never while the session is busy or in History View.
+- **Press:** the undone Action is played again and animates as it first did.
+
+### Coexistence and precedence
+
+Undo and Restart turn never move when Redo becomes available. After a restart, Redo
+walks the turn forward one Action per press. An instructed turn that was undone offers
+no Redo: its notice's Resume link plays it again. A stock menu or other manual
+selection does not disable Redo; a press clears it as any Action of the player's does.
+
+### Shared visual state
+
+`redoableAction` comes from the shared Game Session, whose contract and rules are in
+`libs/frontend-components/docs/ui-interaction-visual-contract.md` and
+`docs/user-interactions.md`. The header holds no Redo state of its own.
+
+### Render ownership
+
+`TableHeader` owns the button, and only the header offers it: the Undo buttons inside
+action panels have no Redo beside them.
+
+### Verification scenarios
+
+`apps/18xx-playground/tests/stockMenu.spec.ts` sells a share, undoes and redoes it, and
+checks that Undo keeps its place while disabled. `tableHeaderWidth.spec.ts` covers the
+header's width with both buttons. Redo with Restart turn showing on a phone-width
+header is checked by hand.
+
 ## Restart turn
 
 ### Visual intents
 
-- **Offer:** `Restart turn` sits beside Undo in the turn header, as an icon alone on
+- **Offer:** `Restart turn` sits after Undo and Redo in the turn header, as an icon alone on
   narrow screens. It appears only when it would undo more than Undo does.
 - **Confirm:** every press opens a panel below the button naming the turn and how many
   of the player's actions it undoes. Nothing is undone until the panel is confirmed.

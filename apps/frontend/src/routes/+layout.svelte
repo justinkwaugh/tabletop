@@ -2,6 +2,7 @@
     import OverlayScrollbars from '$lib/components/OverlayScrollbars.svelte'
     import RunOnceMounted from '$lib/components/RunOnceMounted.svelte'
     import { setAppContext } from '@tabletop/frontend-components'
+    import { wantsOverlayScrollbars } from '@tabletop/common'
     import { Toaster } from 'svelte-sonner'
     import { getAppContext } from '$lib/stores/appContext.svelte'
 
@@ -9,11 +10,8 @@
     const appContext = getAppContext()
     setAppContext(appContext)
 
-    const { authorizationService, userPreferencesEditor } = appContext
-    const overlayScrollbarsEnabled = $derived(
-        authorizationService.hasBetaAccess &&
-            userPreferencesEditor.values.overlayScrollbars === true
-    )
+    const { userPreferencesEditor } = appContext
+    const overlayScrollbarsEnabled = $derived(wantsOverlayScrollbars(userPreferencesEditor.values))
 </script>
 
 <Toaster position="top-center" richColors closeButton />
