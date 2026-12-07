@@ -234,7 +234,16 @@ impl<'a> Pair<'a> {
         if self.proved {
             return pass;
         }
-        self.keep_apart_early(began);
+        let small_complete = pass.listing.finished
+            && pass.listing.kept.is_none()
+            && pass
+                .stream
+                .as_ref()
+                .and_then(|s| s.selection.as_ref())
+                .is_some_and(StreamingSelection::few);
+        if !small_complete {
+            self.keep_apart_early(began);
+        }
         self.review(&mut pass);
         let mut slice = self.slices.slice;
         // The slices in a row in which keeping the trains apart found nothing better, and those
@@ -519,6 +528,15 @@ impl<'a> Pair<'a> {
                     finished: false,
                 }
             });
+            // An unlimited paying-limit train needs the outline's revenue floor before streaming;
+            // keep the listed routes shared and let `sketch()` seed it first.
+            let streamed_train = &self.problem.trains[self.streamed];
+            if !self.outlined
+                && streamed_train.paying_stop_limit.is_some()
+                && streamed_train.distance as usize >= self.problem.stops.len()
+            {
+                return;
+            }
             if !stream.finished {
                 self.stream(stream, limit);
                 if !stream.finished {
