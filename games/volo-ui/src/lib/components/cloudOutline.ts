@@ -1,4 +1,4 @@
-// The outline of the cloud each player card's counts sit on.
+// The outline of a flat cloud: the one each player card's counts sit on, and the action panel.
 type Point = [number, number]
 
 // Three low billows across the top, wider and taller to the left, with a shallow tuft bridging

@@ -206,3 +206,89 @@ test('a hover while a move plays previews nothing', async ({ page }) => {
     await expect(page.locator('svg.volo-board .preview')).toHaveCount(0)
     await settle(page)
 })
+
+// A switch of view, as a change of representation publishes it: at once, with no step.
+function switchView(page: Page) {
+    return page.evaluate(() => {
+        const presenter = Reflect.get(window.voloSession, 'presenter')
+        presenter.publishNow('view-switch', () => {})
+    })
+}
+
+// How many frames of a step, sampled on a paused clock, draw any bird away from its rest.
+async function framesMoving(page: Page, step: () => Promise<unknown>) {
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500))
+    await page.clock.runFor(20)
+    await step()
+    let moving = 0
+    for (let i = 0; i <= 40; i++) {
+        const moved = await page.evaluate(() =>
+            [...document.querySelectorAll('svg.volo-board .bird g')].some(
+                (node) => node.getAttribute('transform') !== null
+            )
+        )
+        if (moved) moving++
+        await page.clock.runFor(20)
+    }
+    await page.clock.resume()
+    await settle(page)
+    return moving
+}
+
+test('a bird resting face up the screen flies on a history step', async ({ page }) => {
+    await openScenario(page, 'Cutting off', { clock: true })
+    // D10 rests facing straight up the screen, the way it flies to E11.
+    await press(page, 'hold D10')
+    await press(page, 'fly to E11')
+    await settle(page)
+    await page.evaluate(() => void window.voloSession.history.goToPreviousAction())
+    await settle(page)
+    const forward = () => page.evaluate(() => void window.voloSession.history.goToNextAction())
+    expect(await framesMoving(page, forward)).toBeGreaterThan(4)
+    const replay = () => page.evaluate(() => void window.voloSession.history.goToNextAction(true))
+    await page.evaluate(() => void window.voloSession.history.goToPreviousAction())
+    await settle(page)
+    expect(await framesMoving(page, replay)).toBeGreaterThan(10)
+})
+
+test('a new state puts the held birds down with its step, or at once', async ({ page }) => {
+    await openScenario(page, 'Line of three')
+    await press(page, 'hold J6')
+    await press(page, 'hold the line to L6')
+    await press(page, 'fly to D3')
+    await settle(page)
+    // Blue holds a bird, then steps back through history: the step brings it down.
+    const blue = () =>
+        page.evaluate(() => window.voloSession.notation.name(window.voloSession.flyable[0]))
+    const first = await blue()
+    await press(page, `hold ${first}`)
+    await expect.poll(async () => (await lifts(page))[`let go of ${first}`]).toBeGreaterThan(5)
+    await page.evaluate(() => void window.voloSession.history.goToPreviousAction())
+    await settle(page)
+    expect(Math.max(...Object.values(await lifts(page)))).toBe(0)
+    await page.evaluate(() => void window.voloSession.history.goToEnd())
+    await settle(page)
+    // A switch of view puts it down on the next frame.
+    const again = await blue()
+    await press(page, `hold ${again}`)
+    await expect.poll(async () => (await lifts(page))[`let go of ${again}`]).toBeGreaterThan(5)
+    await switchView(page)
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)))
+    expect(Math.max(...Object.values(await lifts(page)))).toBe(0)
+})
+
+test('a switch of view mid-flight shows its choices only once taps work', async ({ page }) => {
+    await openScenario(page, 'Line of three')
+    await press(page, 'hold J6')
+    await press(page, 'hold the line to L6')
+    await press(page, 'fly to D3')
+    await page.waitForTimeout(100)
+    await switchView(page)
+    await page.waitForTimeout(40)
+    expect(await page.evaluate(() => window.voloSession.moving)).toBe(true)
+    expect((await markOpacities(page)).filter((opacity) => opacity !== '0')).toEqual([])
+    await settle(page)
+    expect((await markOpacities(page)).filter((opacity) => opacity === '1').length).toBeGreaterThan(
+        0
+    )
+})

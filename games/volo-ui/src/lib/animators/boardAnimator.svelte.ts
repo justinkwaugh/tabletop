@@ -40,7 +40,7 @@ const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
 ])
 
 // A held bird rises into its hover, `height` above the board, and sways gently up and down
-// while it waits; put down, it settles back.
+// while it waits; let go of, it settles back.
 const HOVER = { height: 16, rise: 0.22, settle: 0.2, bob: 2.5, bobPeriod: 0.9 }
 // Above this a flying bird passes over every bird on the board; below it, it stands among them.
 const CLEAR = PEBBLE_THICKNESS * 1.3
@@ -49,8 +49,8 @@ const DROP = { fall: 0.26, height: 50, wobble: [4, 1.5], settle: 0.06 }
 // A line's birds leave one after the other, the leading bird first.
 const FLOCK_GAP = 0.05
 const MARK_FADE = 0.2
-// Drawing the board's step before its motion starts may take a frame; the motion starts at most
-// this late on its timeline rather than skipping its start.
+// Drawing the board's step before its motion starts may take a frame; the motion is placed at
+// most this late on its timeline, so a longer draw skips only the part of its start past this.
 const DRAW_WAIT = 0.01
 // Draw order: a bird in the air over the board is drawn above every bird on it.
 const OVERHEAD = 1e6
@@ -108,6 +108,11 @@ export class BoardAnimator implements MoveInterrupter {
     private marksHiddenOn: HydratedVoloGameState | undefined
     // The state of a presentation a switch of view left behind.
     private abandoned: HydratedVoloGameState | undefined
+    // The landing of a move a switch of view stopped: the switched state's choices stay hidden
+    // until the rest of its presentation has run, as taps wait for it.
+    private marksWaitFor: ((landing: Landing) => void) | undefined
+    // The state the held birds were last followed in: a new one has let go of them itself.
+    private followedState: HydratedVoloGameState | undefined
 
     constructor(private readonly session: VoloGameSession) {}
 
@@ -120,7 +125,9 @@ export class BoardAnimator implements MoveInterrupter {
             this.session.moveInterrupters.delete(this)
             this.session.heldFollowers.delete(this.follower)
             this.stop('abandoned')
-            for (const id of [...this.hovering]) this.stopHover(id)
+            for (const id of new Set([...this.hovering, ...this.hoverTweens.keys()])) {
+                this.stopHover(id)
+            }
         }
     }
 
@@ -139,6 +146,8 @@ export class BoardAnimator implements MoveInterrupter {
             if (!pose.atRest) pose.write()
             return () => {
                 if (pose.nodes[part] === node) delete pose.nodes[part]
+                // A move redraws its birds as their order changes; their poses carry the move.
+                if (this.moving !== undefined) return
                 if (Object.keys(pose.nodes).length === 0 && pose.atRest) this.poses.delete(id)
             }
         }
@@ -149,7 +158,7 @@ export class BoardAnimator implements MoveInterrupter {
     mark(fade: MarkFade = 'opacity'): Attachment<SVGElement> {
         return (node) => {
             this.markNodes.set(node, fade)
-            if (this.landMove !== undefined || this.marksHiddenOn !== undefined) hide(node, fade)
+            if (this.marksHidden) hide(node, fade)
             return () => {
                 this.markNodes.delete(node)
             }
@@ -177,17 +186,34 @@ export class BoardAnimator implements MoveInterrupter {
         return true
     }
 
+    private get marksHidden(): boolean {
+        return (
+            this.landMove !== undefined ||
+            this.marksHiddenOn !== undefined ||
+            this.marksWaitFor !== undefined
+        )
+    }
+
     private showMarks() {
         this.marksHiddenOn = undefined
+        this.marksWaitFor = undefined
         for (const [node, fade] of this.markNodes) {
             gsap.set(node, { clearProps: fade === 'fill' ? 'fillOpacity' : 'opacity' })
         }
     }
 
-    // The held birds rise into their hover; birds let go of settle back onto the board.
+    // The held birds rise into their hover; birds let go of settle back onto the board. A new
+    // state has let go of them itself: its step brought them down, or it shows them down at once.
     private followHeld() {
         if (this.landMove !== undefined) return
-        if (this.marksHiddenOn !== undefined && this.marksHiddenOn !== this.session.gameState) {
+        const shown = this.session.gameState
+        const newState = shown !== this.followedState
+        this.followedState = shown
+        if (
+            this.marksWaitFor === undefined &&
+            this.marksHiddenOn !== undefined &&
+            this.marksHiddenOn !== shown
+        ) {
             this.showMarks()
         }
         const held = new Set(
@@ -202,7 +228,11 @@ export class BoardAnimator implements MoveInterrupter {
             if (!this.hovering.has(id)) this.raise(id)
             else if (!this.hoverTweens.has(id)) this.sway(id)
         }
-        for (const id of [...this.hovering]) if (!held.has(id)) this.settle(id)
+        for (const id of [...this.hovering]) {
+            if (held.has(id)) continue
+            if (newState) this.putDown(id)
+            else this.settle(id)
+        }
     }
 
     private raise(id: number) {
@@ -237,6 +267,11 @@ export class BoardAnimator implements MoveInterrupter {
             .to(pose, { lift: 1.5, duration: 0.06, ease: 'power1.out' }, HOVER.settle)
             .to(pose, { lift: 0, duration: 0.06, ease: 'power1.in' }, HOVER.settle + 0.06)
         this.hoverTweens.set(id, [down])
+    }
+
+    private putDown(id: number) {
+        this.stopHover(id)
+        this.poses.get(id)?.reset()
     }
 
     // Stops a bird's hover tweens and forgets it hovers, leaving it where it is.
@@ -297,17 +332,20 @@ export class BoardAnimator implements MoveInterrupter {
         }
         const appeared = after.filter((bird) => !before.some((other) => other.id === bird.id))
         const vanished = before.filter((bird) => !after.some((other) => other.id === bird.id))
-        if (moves.length === 0 && appeared.length === 0 && vanished.length === 0) return
-
+        const moved = new Set([...moves, ...appeared, ...vanished].map((bird) => bird.id))
         // Your own Undo of a flight with other places to go holds its line up again.
-        const restaged = new Set(
-            kind === 'undo' && this.session.restagesFlight(to) ? moves.map((move) => move.id) : []
-        )
-        const touched = new Set<number>([
-            ...moves.map((move) => move.id),
-            ...appeared.map((bird) => bird.id),
-            ...vanished.map((bird) => bird.id)
-        ])
+        const restages = kind === 'undo' && this.session.restagesFlight(to)
+        const restaged = new Set(restages ? moves.map((move) => move.id) : [])
+        // Every other new state lets go of the held line, so its step brings down the held birds
+        // it does not move. A hosted Undo presents twice, the second time with nothing to move.
+        const reheld = restages ? (this.session.restagedFlight(to)?.line ?? []) : []
+        const lowered = [...this.hovering].filter((id) => {
+            const bird = after.find((candidate) => candidate.id === id)
+            const kept = bird !== undefined && reheld.some((c) => sameCoordinates(c, bird.coords))
+            return !moved.has(id) && !kept
+        })
+        if (moved.size === 0 && lowered.length === 0) return
+        const touched = new Set<number>([...moved, ...lowered])
         for (const id of touched) {
             this.stopHover(id)
             // A hovering bird's sway becomes part of its height, which its move starts from.
@@ -334,6 +372,7 @@ export class BoardAnimator implements MoveInterrupter {
         } else if (isKeepRegion(action)) {
             vanished.forEach((bird, index) => this.flyAway(bird, index * FLY_AWAY.stagger, motion))
         }
+        for (const id of lowered) this.lower(id, quick ? QUICK : MARK_FADE, motion)
         this.fadeMarks(motion, quick ? QUICK : MARK_FADE)
         const waited = (performance.now() - started) / 1000
         animationContext.actionTimeline.add(motion, Math.min(DRAW_WAIT, waited))
@@ -346,14 +385,18 @@ export class BoardAnimator implements MoveInterrupter {
             // A switch of view shows a state where nothing this move held up is held.
             const holds = landing !== 'abandoned'
             for (const id of touched) {
-                this.poses.get(id)?.reset(holds && restaged.has(id) ? HOVER.height : 0)
+                const pose = this.poses.get(id)
+                pose?.reset(holds && restaged.has(id) ? HOVER.height : 0)
+                // A bird the move took off the board has no nodes left to forget its pose.
+                if (pose?.atRest && Object.keys(pose.nodes).length === 0) this.poses.delete(id)
             }
-            if (landing === 'interrupted') {
-                // The fade may have been stopped part way.
-                this.marksHiddenOn = shown
-                for (const [node, fade] of this.markNodes) hide(node, fade)
-            } else {
+            if (landing === 'ended') {
                 this.showMarks()
+            } else {
+                // The fade may have been stopped part way.
+                if (landing === 'interrupted') this.marksHiddenOn = shown
+                else this.marksWaitFor = land
+                for (const [node, fade] of this.markNodes) hide(node, fade)
             }
             this.moving = undefined
             // A switch of view while the move played has already shown another state, or is
@@ -363,7 +406,10 @@ export class BoardAnimator implements MoveInterrupter {
             for (const id of restaged) this.hovering.add(id)
         }
         this.landMove = land
-        animationContext.afterAnimations(() => land('ended'))
+        animationContext.afterAnimations(() => {
+            if (this.marksWaitFor === land) this.showMarks()
+            else land('ended')
+        })
     }
 
     // A line flies: the leading bird first, each one turning to face along its curving path as
@@ -519,6 +565,11 @@ export class BoardAnimator implements MoveInterrupter {
         const pose = this.poseOf(id)
         motion.to(pose, { lift: DROP.height * 0.6, duration: QUICK, ease: 'power1.out' }, 0)
         motion.to(pose, { opacity: 0, duration: QUICK, ease: 'power2.in' }, 0)
+    }
+
+    // A held bird the step does not move comes down with it.
+    private lower(id: number, duration: number, motion: Timeline) {
+        motion.to(this.poseOf(id), { lift: 0, duration, ease: 'power2.in' }, 0)
     }
 
     // A bird cut off and cleared lifts, turns away from the board's centre and flies off.

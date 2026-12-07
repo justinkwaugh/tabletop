@@ -53,7 +53,14 @@ export class BirdPose {
 
     get atRest(): boolean {
         const { x, y, lift, bob, opacity } = this.at
-        return x === 0 && y === 0 && lift === 0 && bob === 0 && opacity === 1 && !this.facing
+        return (
+            x === 0 &&
+            y === 0 &&
+            lift === 0 &&
+            bob === 0 &&
+            opacity === 1 &&
+            this.facing === undefined
+        )
     }
 
     set(pose: {

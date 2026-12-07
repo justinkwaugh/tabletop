@@ -58,7 +58,7 @@ The marks come from `roleOf` in `Board.svelte`, which reads the session's sets i
 
 Draw order inside the board: the board and its band, region tints, lines and edges, labels, the vacant-point targets, every shadow, the held loop, the other rings, the birds back to front (a bird in the air above them all, `OVERHEAD`), previews, then the destination spots and their tap areas.
 
-Each bird is drawn as nested groups: its point, then `ground` (its place while it moves), `body` (its height), `turn` (the turning look), each a `translate()` written by `BirdPose`.
+Each bird is drawn as nested groups: its point, then `ground` (its place while it moves, a `translate()`), `body` (its height, a `translate()`, with a `scale()` as it rises in Top down), and `turn`, whose resting look hides while the bird turns and a turning look shows in its place, turned the rest of the way by a `matrix()` with no offset between two `translate()`s about a point up the piece. Its shadow takes the same move and a `scale()` as it rises. `BirdPose` writes all of them; the `turn` group itself is never transformed.
 
 ## 5. Shared Visual State
 
@@ -75,7 +75,7 @@ Each bird is drawn as nested groups: its point, then `ground` (its place while i
 - **Hover** (`BoardAnimator.hovering`, `hoverTweens`):
     - Meaning: the held birds in the air.
     - Producer: `followHeld`, which the session calls through `heldFollowers` in a microtask after a hold, a let go, a new state or a change of viewing player, never from an `$effect`. Consumer: the held birds' poses.
-    - Lifetime: a bird rises 16 units in 0.22 s and bobs 2.5 units every 0.9 s until let go, when it settles in 0.2 s and bounces 1.5 units in 0.12 s more. A move that moves the bird takes the hover over and leaves from its height.
+    - Lifetime: a bird rises 16 units in 0.22 s and bobs 2.5 units every 0.9 s until let go, when it settles in 0.2 s and bounces 1.5 units in 0.12 s more. A move that moves the bird takes the hover over and leaves from its height. Every new state lets go of the held line (but your own Undo of a flight, which holds it again): a step brings the held birds it does not move straight down within its own motion, and a state shown without a step (a switch of view, a silent history swap, a sync) puts them down at once.
 - **Preview** (`Board.svelte` `hoveredDestination`, `hoveredPlacement`, `hoveredRegion`):
     - Producer: pointer enter and leave (never a touch). Consumer: `Board.svelte` alone.
     - Lifetime: cleared on leave; drawn only while its target is offered and no move is playing.
@@ -87,7 +87,7 @@ Each bird is drawn as nested groups: its point, then `ground` (its place while i
 - **Layout preferences** (`showCoordinates`, `turned`, `flat`, `look`):
     - Producer: the toggles. Consumers: `Board.svelte`, the animator, `GameTable.svelte`.
     - Lifetime: kept per player. Every toggle lands a playing move's birds at once first (`interruptMoves`), since its motion was laid out in the old view and look; its choices stay hidden, and taps wait, until its state is shown when the move's time is up.
-- **Stopping a move** (`MoveInterrupter`): `interrupt` kills the move's timeline, calls included, lands it once and lets the rest of a replay play; a switch of view (`beforeNewState` with `view-switch`) calls `abandon`, which does the same but puts every bird it moved down at rest, held or not, and skips the rest of that presentation's steps (`presentingState`).
+- **Stopping a move** (`MoveInterrupter`): `interrupt` kills the move's timeline, calls included, lands it once and lets the rest of a replay play; a switch of view (`beforeNewState` with `view-switch`) calls `abandon`, which does the same but puts every bird it moved down at rest, held or not, and skips the rest of that presentation's steps (`presentingState`). The switched state's marks stay hidden until that presentation's time has run out, when taps work again (`moving`). A bird's pose outlives the redraws of its nodes while a move plays, so a step whose draw order changes keeps driving the bird it started.
 - **Turning looks**: loaded ahead for the current view (`preload`, an attachment of its own), so a toggle reloads them without disturbing the board's listener or a hover.
 
 ### Motion

@@ -360,6 +360,12 @@
         margin: 0 8px;
     }
 
+    /* The full-screen dialog blurs the page behind it, which the backdrop below covers; the blur
+       would only repaint the whole screen on every frame a bird moves. */
+    .board-side :global(dialog) {
+        backdrop-filter: none !important;
+    }
+
     .fullscreen-backdrop {
         background: var(--volo-table-deep);
         position: fixed;
