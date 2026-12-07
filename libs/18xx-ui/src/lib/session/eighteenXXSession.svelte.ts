@@ -37,7 +37,13 @@ import { InstructedRunSolver } from './instructedRunSolver.js'
 import { turnRestart, type TurnRestart } from './turnRestart.js'
 import { RunInstructionModule } from './runInstructionModule.svelte.js'
 import type { PresentedTransition, TitlePreferences } from '@tabletop/frontend-components'
-import { GameSession, type GameSessionView } from '@tabletop/frontend-components'
+import {
+    GameSession,
+    type GameSessionView,
+    type ReplayStepResolution,
+    type UndoneAction
+} from '@tabletop/frontend-components'
+import { ReplayModule } from './replayModule.svelte.js'
 import {
     HistoricalMaps,
     type HistoricalMapState,
@@ -547,6 +553,25 @@ export class EighteenXXSession<
     )
     protected override prepareAction(action: GameAction): GameAction | Promise<GameAction> {
         return this.instructedRuns?.withRuns(action, this.actionTarget) ?? action
+    }
+    readonly replay = new ReplayModule(
+        () => this.rules,
+        () => !!this.createRouteWorker,
+        (state, companyId) => this.presentation.manualRoutes?.(state, companyId) ?? false,
+        () => this.replayPlan?.resolving
+    )
+    protected override resolveReplayBridge(context: {
+        state: EighteenXXState<Schema>
+        entry: UndoneAction
+        playerId: string
+    }): GameAction | undefined {
+        return this.replay.resolveBridge(context)
+    }
+    protected override resolveReplayStep(context: {
+        state: EighteenXXState<Schema>
+        entry: UndoneAction
+    }): ReplayStepResolution | undefined {
+        return this.replay.resolveStep(context)
     }
     readonly earnings = new EarningsModule(this.moduleSession)
     readonly discard = new DiscardModule(this.moduleSession)

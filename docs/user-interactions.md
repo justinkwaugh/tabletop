@@ -78,7 +78,11 @@ A staged selection does not end Redo, and popping a stage is not redoable. A red
 
 Draw Redo directly after Undo, and keep both in place: while either is available both are drawn, the unavailable one disabled. A second Undo press that arrives after the last Action was undone then lands on a disabled Undo, never on Redo. Disable Redo while the session is `busy`, in History View, and when `redoableAction` is unset.
 
-Titles adopt Redo as their headers are touched; until then they offer Undo alone. A title's UI Artifact carries the shared session it was published with, so a title offers Redo once its header draws the button and its UI is republished. The shared 18xx header and `games/dicke-kartoffeln-ui` are the first.
+When a player undoes more than one Action and then takes a different Action instead of redoing, linear Redo ends as usual, while the session holds the undone Actions in a temporary replay queue anchored to the position Undo left. The session evaluates the queue from the first step accepted in the current position (matching its recorded `machineState` and passing `GameEngine.accepts()` / `GameEngine.execute()`) and exposes the resulting `replayPlan`: a leading chain of runnable steps followed by any blocked or pending steps.
+
+A title with human-readable Action descriptions may repurpose the Redo button into `Replay` while `replayPlan` is present (enabled when at least one step is runnable, disabled while none is runnable yet). Pressing `Replay` opens a popover listing the steps; choosing a runnable step replays the runnable prefix through that step in sequence, stopping if any step is rejected, reveals information, or is interrupted. Any step can be dismissed, or the whole queue cleared. Undoing the diverging Action back to the anchor restores linear `Redo` for that Action while keeping the replay queue intact if the player then tries another move; undoing past the anchor, another player acting, an instructed turn, or a reveal ends the queue for good.
+
+Titles adopt Redo (and Replay where they supply Action descriptions) as their headers are touched; until then they offer Undo alone. A title's UI Artifact carries the shared session it was published with, so a title offers Redo once its header draws the button and its UI is republished. The shared 18xx header adopts both Redo and Replay; `games/dicke-kartoffeln-ui` adopts Redo.
 
 ### Lifetime
 

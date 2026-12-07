@@ -3221,31 +3221,47 @@ These interactions came with 1822 and are available to any title whose rules sel
   other than to any other header control. Redo is enabled only when the session has a
   `redoableAction`, and never while the session is busy or in History View.
 - **Press:** the undone Action is played again and animates as it first did.
+- **Diverged Replay:** when the player undoes more than one Action and then takes a
+  different Action, the `Redo` slot switches to `Replay` while `session.replayPlan` is
+  set — visible and disabled when `runnableCount === 0`, enabled when at least one step
+  is runnable (never while busy or in History View). Pressing `Replay` opens a popover
+  below the button listing the remaining undone Actions with their descriptions; hovering
+  a runnable step highlights the prefix through it, and clicking it replays that prefix
+  in sequence. Every step can be individually removed (keeping the popover open while
+  queued steps remain), `Clear` in the footer drops the queue, and undone `RunTrains`
+  steps are automatically re-solved by the autorouter when an exhaustive solution is found, and optional construction completions (`FinishTrack`, `FinishStations`) are bridged automatically for the same operating company when reaching a later queued step.
 
 ### Coexistence and precedence
 
 Undo and Restart turn never move when Redo becomes available. After a restart, Redo
-walks the turn forward one Action per press. An instructed turn that was undone offers
-no Redo: its notice's Resume link plays it again. A stock menu or other manual
-selection does not disable Redo; a press clears it as any Action of the player's does.
+walks the turn forward one Action per press; diverging after a restart (or multiple
+Undos) switches the slot to `Replay` until linear Redo returns (on Undo of the
+diverging Action) or the queue completes, is cleared, or is invalidated. An instructed
+turn that was undone offers no Redo or Replay: its notice's Resume link plays it again.
+A stock menu or other manual selection does not disable Redo or Replay; a press clears
+it as any Action of the player's does.
 
 ### Shared visual state
 
-`redoableAction` comes from the shared Game Session, whose contract and rules are in
-`libs/frontend-components/docs/ui-interaction-visual-contract.md` and
-`docs/user-interactions.md`. The header holds no Redo state of its own.
+`redoableAction` and `replayPlan` come from the shared Game Session, whose contract
+and rules are in `libs/frontend-components/docs/ui-interaction-visual-contract.md` and
+`docs/user-interactions.md`. The header holds no Redo or Replay state of its own beyond
+popover open state.
 
 ### Render ownership
 
-`TableHeader` owns the button, and only the header offers it: the Undo buttons inside
-action panels have no Redo beside them.
+`TableHeader` owns the button, `ReplayPopover` owns the replay panel (rendered outside
+`<header>`, matching `RestartTurnConfirm`), and only the header offers them: the Undo
+buttons inside action panels have no Redo or Replay beside them.
 
 ### Verification scenarios
 
 `apps/18xx-playground/tests/stockMenu.spec.ts` sells a share, undoes and redoes it, and
-checks that Undo keeps its place while disabled. `tableHeaderWidth.spec.ts` covers the
-header's width with both buttons. Redo with Restart turn showing on a phone-width
-header is checked by hand.
+checks that Undo keeps its place while disabled. `apps/18xx-playground/tests/replay.spec.ts`
+verifies multi-action Undo followed by a different Action, the repurposed `Replay` button
+and popover, prefix replay through a chosen step, blocked/disabled states, and clear.
+`tableHeaderWidth.spec.ts` covers the header's width with both buttons. Redo/Replay with
+Restart turn showing on a phone-width header is checked by hand.
 
 ## Restart turn
 

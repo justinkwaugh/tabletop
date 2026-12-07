@@ -6,6 +6,8 @@
     import { isHistoryBookkeeping } from './historyNavigation.js'
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     import CompanyToken from '../tokens/CompanyToken.svelte'
+    import type { TitleActionDescription } from './historyDescription.js'
+    import ReplayPopover from './ReplayPopover.svelte'
     import RestartTurnConfirm from './RestartTurnConfirm.svelte'
     import LayoutHint from './LayoutHint.svelte'
     import DisplaySettings from './DisplaySettings.svelte'
@@ -16,12 +18,14 @@
         bordered = true,
         centered = false,
         attention = false,
-        layoutSettings
+        layoutSettings,
+        describeAction
     }: {
         bordered?: boolean
         centered?: boolean
         attention?: boolean
         layoutSettings?: Snippet
+        describeAction?: TitleActionDescription
         session: EighteenXXSessionView
     } = $props()
     let compact = $state(false)
@@ -65,11 +69,18 @@
         )
     )
     const restart = $derived(session.turnRestart)
+    const replayPlan = $derived(session.replayPlan)
     const reversalBlocked = $derived(
         session.busy || session.updatingVisibleState || session.isViewingHistory
     )
     const headerId = $props.id()
+    const replayId = `${headerId}-replay`
     const restartId = `${headerId}-restart`
+    let replayButton: HTMLButtonElement | undefined = $state()
+    let replayOpen = $derived.by(() => {
+        void Boolean(replayPlan)
+        return false
+    })
     let restartButton: HTMLButtonElement | undefined = $state()
     let restartOpen = $state(false)
     let displayButton: HTMLButtonElement | undefined = $state()
@@ -179,11 +190,22 @@
             disabled={reversalBlocked || !(session.hasLocalSelection || session.undoableAction)}
             >Undo</button
         >
-        <button
-            class="redo"
-            onclick={() => session.redo()}
-            disabled={reversalBlocked || !session.redoableAction}>Redo</button
-        >
+        {#if replayPlan}
+            <button
+                class="redo"
+                bind:this={replayButton}
+                popovertarget={replayId}
+                aria-expanded={replayOpen}
+                aria-controls={replayId}
+                disabled={reversalBlocked || replayPlan.runnableCount === 0}>Replay</button
+            >
+        {:else}
+            <button
+                class="redo"
+                onclick={() => session.redo()}
+                disabled={reversalBlocked || !session.redoableAction}>Redo</button
+            >
+        {/if}
         {#if restart}
             <button
                 class="restart"
@@ -250,6 +272,16 @@
     bind:open={displayOpen}
     bind:modalOpen={displayModalOpen}
 />
+{#if replayPlan}
+    <ReplayPopover
+        {session}
+        plan={replayPlan}
+        {describeAction}
+        id={replayId}
+        anchor={replayButton}
+        bind:open={replayOpen}
+    />
+{/if}
 {#if restart}
     <RestartTurnConfirm
         {session}
@@ -411,6 +443,9 @@
     .redo {
         margin-left: -12px;
         padding-left: 5px;
+    }
+    .redo[aria-expanded='true'] {
+        background: var(--rail-hover, #ffffff66);
     }
     .restart {
         display: inline-flex;

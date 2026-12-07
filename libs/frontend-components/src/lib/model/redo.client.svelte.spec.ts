@@ -324,3 +324,136 @@ describe('A hosted Player who undid their Action', () => {
         }
     })
 })
+
+describe('A hosted Player who diverges after undoing several Actions', () => {
+    it('replays through a chosen step in sequence', async () => {
+        const { host, session, gameId, dispose } = await hostedPlayer('p1')
+        try {
+            await session.applyAction(tally('t1', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(tally('t2', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(step('s1', gameId, 'p1'))
+            await settle(session)
+
+            await session.undoCommittedAction(session.actions[0])
+            await settle(session)
+            expect(session.redoableAction?.type).toBe('tally')
+            expect(session.replayPlan).toBeUndefined()
+
+            await session.applyAction(note('n1', gameId, 'p1', 'adjusted'))
+            await settle(session)
+            expect(session.redoableAction).toBeUndefined()
+            expect(session.replayPlan?.runnableCount).toBe(3)
+            expect(session.replayPlan?.steps.map((item) => item.action.type)).toEqual([
+                'tally',
+                'tally',
+                'step'
+            ])
+
+            session.dismissReplayAction(session.replayPlan!.steps[0].id)
+            expect(session.replayPlan?.steps.map((item) => item.action.type)).toEqual([
+                'tally',
+                'step'
+            ])
+
+            await session.replayThrough(1)
+            await settle(session)
+            expect(types(host.actions)).toEqual(['note', 'tally', 'step'])
+            expect(session.replayPlan).toBeUndefined()
+            expect(session.gameState.actionChecksum).toBe(host.state.actionChecksum)
+        } finally {
+            dispose()
+        }
+    })
+
+    it('keeps the replay tail when a misclicked diverging Action is undone and replaced', async () => {
+        const { host, session, gameId, dispose } = await hostedPlayer('p1')
+        try {
+            await session.applyAction(tally('t1', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(step('s1', gameId, 'p1'))
+            await settle(session)
+
+            await session.undoCommittedAction(session.actions[0])
+            await settle(session)
+
+            await session.applyAction(tally('t-wrong', gameId, 'p1'))
+            await settle(session)
+            expect(session.replayPlan?.runnableCount).toBe(2)
+
+            await session.undo()
+            await settle(session)
+            expect(session.redoableAction?.type).toBe('tally')
+            expect(session.replayPlan).toBeUndefined()
+
+            await session.applyAction(note('n2', gameId, 'p1', 'right'))
+            await settle(session)
+            expect(session.redoableAction).toBeUndefined()
+            expect(session.replayPlan?.runnableCount).toBe(2)
+
+            await session.replayThrough(1)
+            await settle(session)
+            expect(types(host.actions)).toEqual(['note', 'tally', 'step'])
+            expect(session.replayPlan).toBeUndefined()
+        } finally {
+            dispose()
+        }
+    })
+
+    it('shows a disabled replay plan when nothing in the tail is runnable yet, and clears on another Player acting', async () => {
+        const { session, gameId, arrives, dispose } = await hostedPlayer('p1')
+        try {
+            await session.applyAction(tally('t1', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(step('s0', gameId, 'p1'))
+            await settle(session)
+            await session.undoCommittedAction(session.actions[0])
+            await settle(session)
+
+            await session.applyAction(step('s1', gameId, 'p1'))
+            await settle(session)
+            expect(session.replayPlan?.runnableCount).toBe(1)
+            session.dismissReplayAction(session.replayPlan!.steps[0].id)
+            expect(session.replayPlan?.runnableCount).toBe(0)
+            expect(session.replayPlan?.steps.length).toBe(1)
+
+            await arrives(step('s2', gameId, 'p2'))
+            expect(session.replayPlan).toBeUndefined()
+        } finally {
+            dispose()
+        }
+    })
+
+    it('stops replaying and drops the remaining queue if the host rejects a replayed step', async () => {
+        const { host, session, gameId, dispose } = await hostedPlayer('p1')
+        try {
+            await session.applyAction(tally('t1', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(step('s1', gameId, 'p1'))
+            await settle(session)
+            await session.undoCommittedAction(session.actions[0])
+            await settle(session)
+
+            await session.applyAction(note('n1', gameId, 'p1', 'alt'))
+            await settle(session)
+            expect(session.replayPlan?.runnableCount).toBe(2)
+
+            vi.spyOn(console, 'log').mockImplementation(() => {})
+            const originalApply = host.apply.bind(host)
+            let calls = 0
+            vi.spyOn(host, 'apply').mockImplementation((action) => {
+                calls++
+                if (calls === 2) throw Error('rejected')
+                return originalApply(action)
+            })
+
+            await session.replayThrough(1)
+            await settle(session)
+            expect(types(host.actions)).toEqual(['note', 'tally'])
+            expect(session.replayPlan).toBeUndefined()
+        } finally {
+            dispose()
+        }
+    })
+})
