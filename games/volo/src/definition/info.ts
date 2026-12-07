@@ -19,7 +19,7 @@ export const VoloInfo: GameInfo = {
         hasScores: false,
         tags: [TitleTag.Abstract],
         beta: true,
-        visibility: GameVisibility.Alpha
+        visibility: GameVisibility.Beta
     },
     configurator: new VoloConfigurator(),
     preferences: VoloPreferenceDefinition
