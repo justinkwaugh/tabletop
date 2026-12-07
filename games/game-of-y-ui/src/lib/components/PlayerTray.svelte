@@ -64,8 +64,11 @@
             box-shadow 0.2s;
     }
 
+    /* Sitting on the card, like the side mark: a dark line where it touches, a soft shadow below. */
     .stone {
         flex-shrink: 0;
+        filter: drop-shadow(0 1px 0.6px rgb(50 30 10 / 0.5))
+            drop-shadow(0 4px 4px rgb(60 40 20 / 0.3));
         width: 32px;
         height: 28px;
     }

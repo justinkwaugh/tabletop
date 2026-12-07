@@ -1,7 +1,13 @@
 // An outline whose sides bow outward like the Y board's rim, with rounded corners.
 type Point = { x: number; y: number }
 
-export function bulgedOutline(points: Point[], bulge: (length: number) => number, round: number) {
+// `project` maps each point of the finished outline, such as squashing it into the tilted view.
+export function bulgedOutline(
+    points: Point[],
+    bulge: (length: number) => number,
+    round: number,
+    project: (p: Point) => Point = (p) => p
+) {
     const cx = points.reduce((s, p) => s + p.x, 0) / points.length
     const cy = points.reduce((s, p) => s + p.y, 0) / points.length
     const edges = points.map((a, i) => {
@@ -29,12 +35,15 @@ export function bulgedOutline(points: Point[], bulge: (length: number) => number
         })
         return { start: at(t0), end: at(t1), control: k(t0, t1), corner: b }
     })
-    const f = (n: number) => n.toFixed(2)
-    let d = `M${f(edges[0]!.start.x)} ${f(edges[0]!.start.y)}`
+    const f = (p: Point) => {
+        const q = project(p)
+        return `${q.x.toFixed(2)} ${q.y.toFixed(2)}`
+    }
+    let d = `M${f(edges[0]!.start)}`
     edges.forEach((e, i) => {
         const next = edges[(i + 1) % edges.length]!
-        d += `Q${f(e.control.x)} ${f(e.control.y)} ${f(e.end.x)} ${f(e.end.y)}`
-        d += `Q${f(e.corner.x)} ${f(e.corner.y)} ${f(next.start.x)} ${f(next.start.y)}`
+        d += `Q${f(e.control)} ${f(e.end)}`
+        d += `Q${f(e.corner)} ${f(next.start)}`
     })
     return d + 'Z'
 }
