@@ -14,7 +14,7 @@
     import PlayersPanel from '$lib/components/PlayersPanel.svelte'
     import Board from '$lib/components/Board.svelte'
     import Header from '$lib/components/Header.svelte'
-    import ActionPanel from '$lib/components/ActionPanel.svelte'
+    import ActionCard from '$lib/components/ActionCard.svelte'
     import OverlayToggle from '$lib/components/OverlayToggle.svelte'
     import { HexGameSession } from '$lib/model/session.svelte.js'
     import { setGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -40,9 +40,7 @@
 
 {#snippet turnControls()}
     <Header />
-    <div class="action-card">
-        <ActionPanel />
-    </div>
+    <ActionCard />
 {/snippet}
 
 <div class="hex-table" class:bw={gameSession.blackWhite}>
@@ -195,15 +193,6 @@
             width: 260px;
             min-width: 260px;
         }
-    }
-
-    .action-card {
-        margin: 0 8px;
-        border-radius: 12px;
-        background: var(--hex-panel);
-        box-shadow:
-            inset 0 0 0 1px var(--hex-panel-edge),
-            var(--hex-panel-shadow);
     }
 
     .fullscreen-backdrop {
