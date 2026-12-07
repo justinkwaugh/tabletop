@@ -1,36 +1,31 @@
 <script lang="ts">
     import { BirdColor } from '@tabletop/volo'
-    import { DISC_RADIUS, type BoardView } from '$lib/board/geometry.js'
-    import { pieceHeight, pieceLook } from '$lib/board/pieces.js'
+    import { DISC_RADIUS, PEBBLE_THICKNESS, type BoardView } from '$lib/board/geometry.js'
+    import { pieceLook } from '$lib/board/pieces.js'
 
-    // A bird's piece standing on its point (the origin): a pebble pointing `heading`, or with
-    // `discs` the edition's plain disc. The board draws every piece's shadow under all the pieces,
+    // A bird's piece standing on its point (the origin): a pebble pointing `heading`. The board draws every piece's shadow under all the pieces,
     // so one never falls across a neighbour; a piece on its own brings its shadow.
     let {
         color,
         view,
-        discs,
         heading,
         shadow = true,
         turnable = false
     }: {
         color: BirdColor
         view: BoardView
-        discs: boolean
         heading: number
         shadow?: boolean
         // Room for the look the board's animator shows while the piece turns.
         turnable?: boolean
     } = $props()
 
-    const look = $derived(
-        pieceLook(discs, view, color === BirdColor.Yellow ? 'yellow' : 'blue', heading)
-    )
-    const shadowLook = $derived(pieceLook(discs, view, 'shadow', heading))
+    const look = $derived(pieceLook(view, color === BirdColor.Yellow ? 'yellow' : 'blue', heading))
+    const shadowLook = $derived(pieceLook(view, 'shadow', heading))
 
-    // Taps land on a disc's outline, not the image's box; a pebble fits inside it.
+    // Taps land on a round outline, not the image's box; the pebble fits inside it.
     const ry = $derived(DISC_RADIUS * view.tilt)
-    const lift = $derived(view.height(pieceHeight(discs)))
+    const lift = $derived(view.height(PEBBLE_THICKNESS))
     const outline = $derived(
         `M ${-DISC_RADIUS} ${-lift} L ${-DISC_RADIUS} 0 ` +
             `A ${DISC_RADIUS} ${ry} 0 0 0 ${DISC_RADIUS} 0 L ${DISC_RADIUS} ${-lift} ` +

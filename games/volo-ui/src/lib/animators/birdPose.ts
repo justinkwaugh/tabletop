@@ -6,7 +6,7 @@ import type { PieceLook } from '$lib/board/pieceLooks.js'
 // What a bird's pose draws on: the board draws each bird at its point and these inside it.
 export type BirdPart = 'ground' | 'body' | 'turn' | 'shadow'
 
-export type BirdLooks = { view: BoardView; discs: boolean; tone: 'yellow' | 'blue' }
+export type BirdLooks = { view: BoardView; tone: 'yellow' | 'blue' }
 
 // A bird's motion, written straight to its nodes. Firefox leaves the offset of a matrix() out of
 // the CSS zoom the board is drawn under, so every move is a translate() of its own.
@@ -85,7 +85,7 @@ export class BirdPose {
 
     write() {
         const { ground, body, turn, shadow } = this.nodes
-        const { view, discs, tone } = this.looks()
+        const { view, tone } = this.looks()
         const { x, y, opacity } = this.at
         const height = this.height
         const groundMove = x === 0 && y === 0 ? undefined : `translate(${x} ${y})`
@@ -101,7 +101,7 @@ export class BirdPose {
         )
         setOpacity(shadow, opacity * Math.max(0.3, 1 - height / 45))
 
-        const turning = this.facing !== undefined && !discs
+        const turning = this.facing !== undefined
         const angle = this.facing ?? 0
         if (turn) {
             const step = angle / TURN_STEP
@@ -118,7 +118,7 @@ export class BirdPose {
             const heading = Math.round(angle / 60)
             showTurn(
                 shadow,
-                turning ? pieceLook(false, view, 'shadow', ((heading % 6) + 6) % 6) : undefined,
+                turning ? pieceLook(view, 'shadow', ((heading % 6) + 6) % 6) : undefined,
                 angle - heading * 60,
                 view,
                 0

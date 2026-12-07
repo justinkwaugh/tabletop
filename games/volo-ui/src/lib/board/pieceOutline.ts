@@ -17,16 +17,11 @@ function pebbleDistance(x: number, y: number): number {
     return smoothMin(back, front, r * 0.9)
 }
 
-function discDistance(x: number, y: number): number {
-    return Math.hypot(x, y) - DISC_RADIUS
-}
-
 const STEPS = 72
 
 // The outline where the plan's distance is `gap`, found along rays from the base centre (both
-// shapes are seen whole from it).
-function planOutline(pebble: boolean, gap: number): Point[] {
-    const distance = pebble ? pebbleDistance : discDistance
+// pebble is seen whole from it).
+function planOutline(gap: number): Point[] {
     return Array.from({ length: STEPS }, (_, step) => {
         const angle = (step / STEPS) * Math.PI * 2
         const dx = Math.sin(angle)
@@ -35,7 +30,7 @@ function planOutline(pebble: boolean, gap: number): Point[] {
         let outside = DISC_RADIUS * 2
         for (let i = 0; i < 24; i++) {
             const mid = (inside + outside) / 2
-            if (distance(dx * mid, dy * mid) < gap) inside = mid
+            if (pebbleDistance(dx * mid, dy * mid) < gap) inside = mid
             else outside = mid
         }
         return { x: dx * inside, y: dy * inside }
@@ -44,11 +39,11 @@ function planOutline(pebble: boolean, gap: number): Point[] {
 
 // The ring's outline round a piece's base centre, turned `heading` sixths of a turn clockwise
 // on screen and seen at `tilt`.
-export function ringPoints(pebble: boolean, gap: number, heading: number, tilt: number): Point[] {
+export function ringPoints(gap: number, heading: number, tilt: number): Point[] {
     const angle = (heading * Math.PI) / 3
     const c = Math.cos(angle)
     const s = Math.sin(angle)
-    return planOutline(pebble, gap).map(({ x, y }) => ({
+    return planOutline(gap).map(({ x, y }) => ({
         x: x * c + y * s,
         y: -(-x * s + y * c) * tilt
     }))

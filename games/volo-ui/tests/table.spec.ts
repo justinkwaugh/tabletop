@@ -107,14 +107,3 @@ test('cutting blue off asks which region to keep, and history says which was kep
         'kept the region with J2, clearing 1'
     )
 })
-
-test('the Discs chip swaps the pebbles for plain discs and back', async ({ page }) => {
-    await openScenario(page, 'Line of three')
-    const chip = page.getByRole('button', { name: 'Discs', exact: true })
-    await expect(chip).toHaveAttribute('aria-pressed', 'false')
-    await chip.click()
-    await expect(chip).toHaveAttribute('aria-pressed', 'true')
-    expect(await page.evaluate(() => window.voloSession.discs)).toBe(true)
-    await chip.click()
-    expect(await page.evaluate(() => window.voloSession.discs)).toBe(false)
-})

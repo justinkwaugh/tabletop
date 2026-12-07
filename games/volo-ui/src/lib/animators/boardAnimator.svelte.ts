@@ -286,7 +286,6 @@ export class BoardAnimator implements MoveInterrupter {
         if (pose === undefined) {
             pose = new BirdPose(() => ({
                 view: this.session.view,
-                discs: this.session.discs,
                 tone: birdColor(id) === BirdColor.Yellow ? 'yellow' : 'blue'
             }))
             this.poses.set(id, pose)

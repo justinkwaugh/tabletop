@@ -16,7 +16,6 @@ import {
     Pass,
     pointKey,
     POINTS,
-    VoloLook,
     VoloPreferenceDefinition,
     type Flight,
     type HydratedVoloGameState,
@@ -91,8 +90,6 @@ export class VoloGameSession extends GameSession<VoloGameState, HydratedVoloGame
     showCoordinates: boolean = $derived(this.preferences.values.showCoordinates)
     // The board seen from the far side, half a turn round.
     turned: boolean = $derived(this.preferences.values.turned)
-    // Plain discs rather than pebbles.
-    discs: boolean = $derived(this.preferences.values.look === VoloLook.Discs)
 
     toggleCoordinates() {
         this.interruptMoves()
@@ -102,11 +99,6 @@ export class VoloGameSession extends GameSession<VoloGameState, HydratedVoloGame
     toggleTurned() {
         this.interruptMoves()
         this.preferences.set({ turned: !this.turned })
-    }
-
-    toggleDiscs() {
-        this.interruptMoves()
-        this.preferences.set({ look: this.discs ? VoloLook.Pebbles : VoloLook.Discs })
     }
 
     // A move's motion is laid out in the view and look it started in, so changing either lands it.

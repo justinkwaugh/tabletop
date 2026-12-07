@@ -3,7 +3,7 @@
     import { birdColor, flightTargets, pointKey } from '@tabletop/volo'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { includesCoords, type Destination } from '$lib/model/session.svelte.js'
-    import { DISC_RADIUS, holeOutline, skyOutline } from '$lib/board/geometry.js'
+    import { DISC_RADIUS, PEBBLE_THICKNESS, holeOutline, skyOutline } from '$lib/board/geometry.js'
     import {
         boardLines,
         boardTriangles,
@@ -13,7 +13,7 @@
     import Piece from './Piece.svelte'
     import { restingHeading } from '$lib/board/headings.js'
     import { BoardAnimator } from '$lib/animators/boardAnimator.svelte.js'
-    import { pieceHeight, pieceLook } from '$lib/board/pieces.js'
+    import { pieceLook } from '$lib/board/pieces.js'
     import { closedPath, convexHull, ringPoints } from '$lib/board/pieceOutline.js'
 
     const session = getGameSession()
@@ -77,7 +77,6 @@
     // board is drawn above them all.
     const birds = $derived(animator.birds.toSorted((a, b) => a.depth - b.depth))
 
-    const discs = $derived(session.discs)
     // Which way each pebble points on screen, turned with the board.
     function headingOf(bird: { heading: number }): number {
         return view.turned ? (bird.heading + 3) % 6 : bird.heading
@@ -90,7 +89,7 @@
 
     const radius = DISC_RADIUS
     // A held line's destination spot lies on its pieces' tops.
-    const faceY = $derived(-view.height(pieceHeight(discs)))
+    const faceY = $derived(-view.height(PEBBLE_THICKNESS))
 
     // Rings lie on the board RING_GAP out from a piece's foot, under the pieces.
     const RING_GAP = 3
@@ -99,7 +98,7 @@
 
     // A piece's ring on the board, round its base centre.
     function ringOf(bird: { heading: number }) {
-        return ringPoints(!discs, RING_GAP, headingOf(bird), view.tilt)
+        return ringPoints(RING_GAP, headingOf(bird), view.tilt)
     }
 
     // The held line's loop: round every held piece's ring at once.
@@ -255,7 +254,7 @@
         <!-- Every piece's shadow under all the pieces, so one never falls across a neighbour. -->
         {#each birds as bird (bird.id)}
             {@const center = view.center(bird.coords)}
-            {@const shadowLook = pieceLook(discs, view, 'shadow', headingOf(bird))}
+            {@const shadowLook = pieceLook(view, 'shadow', headingOf(bird))}
             <g transform="translate({center.x} {center.y})" class="piece-shadow">
                 <g {@attach animator.part(bird.id, 'shadow')}>
                     <image
@@ -334,7 +333,6 @@
                             <Piece
                                 color={bird.color}
                                 {view}
-                                {discs}
                                 heading={headingOf(bird)}
                                 shadow={false}
                                 turnable
@@ -355,7 +353,7 @@
                     transform="translate({center.x} {center.y})"
                     class="preview"
                 >
-                    <Piece {color} {view} {discs} heading={previewHeading(coords)} />
+                    <Piece {color} {view} heading={previewHeading(coords)} />
                 </g>
             {/if}
         {/each}

@@ -9,7 +9,7 @@
     let { color, size = 16 }: { color: BirdColor; size?: number } = $props()
     const session = getGameSession()
     const look = $derived(
-        pieceLook(session.discs, VIEWS.tilted, color === BirdColor.Yellow ? 'yellow' : 'blue', 1)
+        pieceLook(VIEWS.tilted, color === BirdColor.Yellow ? 'yellow' : 'blue', 1)
     )
 </script>
 

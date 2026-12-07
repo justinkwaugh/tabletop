@@ -29,7 +29,7 @@ describe('placeToggles', () => {
     it('keeps the row in the corner beside a wide desktop board', () => {
         expect(place({ width: 980, height: 730, centred: false })).toEqual({
             layout: 'row',
-            columns: 3,
+            columns: 2,
             padRight: 0,
             padBottom: 0
         })

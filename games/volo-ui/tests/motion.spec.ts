@@ -107,9 +107,10 @@ test('an added bird drops in, and lifts off on Undo', async ({ page }) => {
         window.voloSession.placements.map((coords) => window.voloSession.notation.name(coords))
     )
     await press(page, `add a bird at ${first}`)
-    await page.waitForTimeout(80)
     // Partway through its drop the bird is still above its point.
-    expect(Math.max(...Object.values(await lifts(page)))).toBeGreaterThan(0)
+    await expect
+        .poll(async () => Math.max(...Object.values(await lifts(page))), { intervals: [10] })
+        .toBeGreaterThan(0)
     await settle(page)
     expect(Math.max(...Object.values(await lifts(page)))).toBe(0)
     await page.evaluate(() => void window.voloSession.undo())

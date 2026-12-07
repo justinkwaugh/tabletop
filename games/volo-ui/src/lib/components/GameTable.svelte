@@ -118,18 +118,6 @@
         pressed={session.showCoordinates}
         onToggle={() => session.toggleCoordinates()}
     />
-    <!-- The edition's plain discs rather than pebbles. -->
-    <OverlayToggle
-        label="Discs"
-        hint={session.discs ? 'Show the birds as pebbles' : 'Show the birds as plain discs'}
-        pressed={session.discs}
-        onToggle={() => session.toggleDiscs()}
-    >
-        <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
-            <ellipse cy="-1.5" rx="6" ry="3" class="line"></ellipse>
-            <path d="M -6 -1.5 L -6 1.5 A 6 3 0 0 0 6 1.5 L 6 -1.5" class="line"></path>
-        </svg>
-    </OverlayToggle>
     <!-- Half a turn round, so the far side's birds come nearest. -->
     <OverlayToggle
         label="Far side"

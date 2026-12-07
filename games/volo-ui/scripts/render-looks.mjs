@@ -21,7 +21,6 @@ const LIB = join(HERE, '..', 'src', 'lib')
 const OUT = join(LIB, 'images', 'looks')
 
 const VIEWS = { tilted: 0.75 }
-const COLORS = ['yellow', 'blue', 'shadow']
 // A pebble rests pointing one of the six ways a bird flies, clockwise from north, and turns in
 // steps of TURN_STEP degrees as it takes off; between steps the board turns the nearest look on
 // the board's plane. Its shadow, soft enough to turn the farther, has a look for each way only.
@@ -29,11 +28,6 @@ const TURN_STEP = 15
 const TURNS = 360 / TURN_STEP
 const HEADINGS = [0, 1, 2, 3, 4, 5]
 const jobs = Object.entries(VIEWS).flatMap(([view, tilt]) => [
-    ...COLORS.map((color) => ({
-        name: `${view}-disc-${color}`,
-        color,
-        options: { tilt, scale: LOOK_SCALE, ...STYLE }
-    })),
     ...Array.from({ length: TURNS }, (_, turn) =>
         ['yellow', 'blue'].map((color) => ({
             name: `${view}-pebble-${color}-${turn}`,
