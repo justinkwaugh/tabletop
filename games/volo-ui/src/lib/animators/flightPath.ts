@@ -3,16 +3,18 @@
 // above it, both in board units; times in seconds.
 //
 // It swings out to one side and back, facing along its path, turning from the way it faced as
-// it goes; it beats its wings on the way, bobbing up and down; and it lands as a YINSH ring
-// does: touching down short, skipping once and sliding in.
+// it goes: out on the side it turns through, and further the more it turns, so a bird already
+// facing its way flies nearly straight. It beats its wings on the way, bobbing up and down, and
+// lands as a YINSH ring does: touching down short, skipping once and sliding in.
 
 export type FlightShape = {
     // From the start to the end point.
     length: number
     // How high the bird is as the flight starts: a held bird leaves from its hover.
     startLift: number
-    // Which way the path swings: 1 to the right of the way it flies, -1 to the left.
-    side: 1 | -1
+    // How far the bird turns from the way it faced to the way it flies, in degrees clockwise
+    // (-180 to 180).
+    turn: number
 }
 
 export type FlightPose = {
@@ -31,7 +33,9 @@ const TRAVEL = { base: 0.5, perSpace: 0.035 }
 const TURNING = 0.3
 const SPACING = 60
 const ARC = { base: 18, perUnit: 0.05 }
-const SWAY = { share: 0.2, most: 36 }
+// How far the path swings out for a bird turning right round; one already facing its way keeps
+// `straight` of that.
+const SWAY = { share: 0.16, most: 30, straight: 0.3 }
 const FLAP = { amplitude: 3.5, spacesPerBeat: 1.4 }
 // The share of the flight before it touches down, how far short, the skip and the slide.
 const LANDING = { cruise: 0.72, short: 16, skip: 4, slide: 6 }
@@ -78,10 +82,13 @@ export function flightPose(time: number, shape: FlightShape): FlightPose {
     return { along, aside, lift: Math.max(0, lift), veer, turned }
 }
 
-// The path bows out to one side and back, leaving and arriving along the straight line.
+// The path bows out to one side and back, leaving and arriving along the straight line. A bird
+// turning clockwise swings out to the left of the way it flies, as it would banking round.
 function swing(along: number, shape: FlightShape) {
     if (shape.length === 0) return { aside: 0, veer: 0 }
-    const sway = shape.side * Math.min(SWAY.most, SWAY.share * shape.length)
+    const side = shape.turn > 0 ? -1 : 1
+    const turning = SWAY.straight + (1 - SWAY.straight) * Math.min(1, Math.abs(shape.turn) / 180)
+    const sway = side * Math.min(SWAY.most, SWAY.share * shape.length) * turning
     const p = Math.min(1, along / shape.length)
     const slope = (sway * Math.PI * Math.sin(2 * Math.PI * p)) / shape.length
     return { aside: sway * Math.sin(Math.PI * p) ** 2, veer: (Math.atan(slope) * 180) / Math.PI }

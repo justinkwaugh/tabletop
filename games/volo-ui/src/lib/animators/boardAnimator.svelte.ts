@@ -13,7 +13,6 @@ import {
     isAddBird,
     isFly,
     isKeepRegion,
-    type Fly,
     type HydratedVoloGameState
 } from '@tabletop/volo'
 import type { MoveInterrupter, VoloGameSession } from '$lib/model/session.svelte.js'
@@ -329,7 +328,7 @@ export class BoardAnimator implements MoveInterrupter {
             for (const bird of appeared) this.quickDrop(bird.id, motion)
             for (const bird of vanished) this.quickLift(bird.id, motion)
         } else if (isFly(action)) {
-            this.flock(action, moves, motion)
+            this.flock(moves, motion)
         } else if (isAddBird(action)) {
             for (const bird of appeared) this.drop(bird.id, motion)
         } else if (isKeepRegion(action)) {
@@ -368,20 +367,21 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     // A line flies: the leading bird first, each one turning to face along its curving path as
-    // it goes.
-    private flock(action: Fly, moves: Move[], motion: Timeline) {
-        const side = (action.index ?? 0) % 2 === 0 ? 1 : -1
+    // it goes. The whole line swings out as its leading bird turns, so no two paths cross.
+    private flock(moves: Move[], motion: Timeline) {
         const ahead = (move: Move) => {
             const start = this.plane(move.from)
             const end = this.plane(move.to)
             return start.x * (end.x - start.x) + start.y * (end.y - start.y)
         }
         const order = moves.toSorted((a, b) => ahead(b) - ahead(a))
+        const lead = order[0]
+        const turn = lead === undefined ? 0 : turnBetween(this.facing(lead.id), this.course(lead))
         order.forEach((move, rank) => {
             const shape: FlightShape = {
                 length: this.distance(move.from, move.to),
                 startLift: this.poseOf(move.id).height,
-                side
+                turn
             }
             const duration = flightDuration(shape)
             this.travel(move, motion, rank * FLOCK_GAP, duration, (time) => flightPose(time, shape))
@@ -411,8 +411,7 @@ export class BoardAnimator implements MoveInterrupter {
         const way = { x: (end.x - start.x) / length, y: (end.y - start.y) / length }
         const right = { x: -way.y, y: way.x }
         const facing = this.facing(move.id)
-        const course = (Math.atan2(way.x, -way.y) * 180) / Math.PI
-        const target = endHeading === undefined ? course : endHeading
+        const target = endHeading === undefined ? this.course(move) : endHeading
         const tilt = this.session.view.tilt
         const write = (time: number) => {
             const { along, aside, lift, veer, turned } = posed(time)
@@ -550,6 +549,13 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     // The way a bird faces now, in degrees clockwise from up the screen.
+    // The way a move flies on the board's plane, in degrees clockwise from the top.
+    private course(move: Move): number {
+        const start = this.plane(move.from)
+        const end = this.plane(move.to)
+        return (Math.atan2(end.x - start.x, -(end.y - start.y)) * 180) / Math.PI
+    }
+
     private facing(id: number): number {
         const pose = this.poseOf(id)
         if (pose.angle !== undefined) return pose.angle
