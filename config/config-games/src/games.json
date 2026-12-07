@@ -250,5 +250,9 @@
     {
         "gameId": "wabash-cannonball",
         "packageId": "wabash-cannonball"
+    },
+    {
+        "gameId": "homeworlds",
+        "packageId": "homeworlds"
     }
 ]
