@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { RailroadId } from '@tabletop/ride-the-rails'
-import { activePlayerId, collectPageErrors, openScenario, settled } from './helpers.js'
+import { activePlayerId, collectPageErrors, openScenario, settled, tabTo } from './helpers.js'
 
 // Contract, Take a share and Build: full screen's dialog is modal, so everything outside it (the
 // railroad cards above the board among it) is unreachable; the action area in its toolbar offers
@@ -28,15 +28,6 @@ function sharesOf(page: Page, playerId: string, railroadId: RailroadId) {
                 ?.sharesOf(railroad) ?? 0,
         { seat: playerId, railroad: railroadId }
     )
-}
-
-/** Presses Tab until the focused element is `target`, at most `limit` times. */
-async function tabTo(page: Page, target: Locator, limit = 40): Promise<boolean> {
-    for (let step = 0; step < limit; step++) {
-        await page.keyboard.press('Tab')
-        if (await target.evaluate((node) => node === document.activeElement)) return true
-    }
-    return false
 }
 
 test('Full screen at desktop width: the share buttons are in the dialog, by keyboard too', async ({
