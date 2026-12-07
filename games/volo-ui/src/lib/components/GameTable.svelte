@@ -341,7 +341,7 @@
 
     .beside :global(.panel.panel) {
         min-height: 0;
-        padding: 4px 8px;
+        padding-inline: 8px;
         font-size: 16px;
     }
 
@@ -358,11 +358,6 @@
 
     .action-card {
         margin: 0 8px;
-        border-radius: 12px;
-        background: var(--volo-panel);
-        box-shadow:
-            inset 0 0 0 1px var(--volo-panel-edge),
-            var(--volo-panel-shadow);
     }
 
     .fullscreen-backdrop {

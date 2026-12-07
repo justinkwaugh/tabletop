@@ -17,9 +17,10 @@ const TUFT_WIDTH: Range = [0.3, 0.45]
 const TUFT_DEPTH: Range = [0.12, 0.2]
 // How far above the body's top edge a tuft bridges its notch.
 const TUFT_RAISE = 6
-// The sides and the bottom: lazy curves this long and this deep.
+// The sides and the bottom: lazy curves this long and this deep. The sides bulge out past `left`
+// and `right` by the depth.
 const SIDE_SPAN = 55
-const SIDE_BULGE = 4
+export const SIDE_BULGE = 4
 const CORNER = 14
 
 type Range = readonly [number, number]
@@ -91,8 +92,11 @@ export function cloudOutline(
     right: number,
     top: number,
     bottom: number,
-    seed: number
+    seed: number,
+    shape: { billows?: number; tallest?: number } = {}
 ): string {
+    const billows = shape.billows ?? BILLOWS
+    const tallest = shape.tallest ?? Infinity
     const random = wobble(seed + 1)
     const between = ([low, high]: Range) => low + random() * (high - low)
     const width = right - left
@@ -100,11 +104,11 @@ export function cloudOutline(
     const parts = [`M ${start[0]} ${start[1]}`]
 
     const pieces: { tuft: boolean; width: number; along: number }[] = []
-    for (let i = 0; i < BILLOWS; i++) {
-        const along = i / (BILLOWS - 1)
+    for (let i = 0; i < billows; i++) {
+        const along = i / (billows - 1)
         const lean = LEFT_BIAS + (1 - LEFT_BIAS) * along
         pieces.push({ tuft: false, width: lean * (1 + WIDTH_VARY * (random() * 2 - 1)), along })
-        if (i < BILLOWS - 1 && random() < TUFT_CHANCE) {
+        if (i < billows - 1 && random() < TUFT_CHANCE) {
             pieces.push({ tuft: true, width: lean * between(TUFT_WIDTH), along })
         }
     }
@@ -124,7 +128,10 @@ export function cloudOutline(
             parts.push(arc(at, next, Math.max(1.5, step * between(TUFT_DEPTH))))
         } else {
             const tall = LEFT_LIFT + (1 - LEFT_LIFT) * piece.along
-            const height = Math.max(3, step * DEPTH * tall * (0.8 + random() * 0.4))
+            const height = Math.min(
+                tallest,
+                Math.max(3, step * DEPTH * tall * (0.8 + random() * 0.4))
+            )
             const skew = 0.5 + (random() * 2 - 1) * 0.12
             parts.push(billow(at, next, height, skew, i === 0 ? 0 : LEAN, last ? 0 : LEAN))
         }

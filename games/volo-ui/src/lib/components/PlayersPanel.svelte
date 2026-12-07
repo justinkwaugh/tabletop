@@ -175,7 +175,7 @@
 
     .gull path {
         fill: #ffffff;
-        stroke: #173f8a;
+        stroke: var(--volo-outline);
         stroke-width: 0.06;
         stroke-linejoin: round;
     }
