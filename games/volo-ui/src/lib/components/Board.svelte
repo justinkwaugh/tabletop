@@ -142,8 +142,8 @@
         }
         if (includesCoords(session.heldLine, coords)) return 'held'
         if (includesCoords(session.extensions, coords)) return 'extension'
-        if (session.heldLine.length === 0 && includesCoords(session.flyable, coords))
-            return 'flyable'
+        // While a line is held, a tap on another bird a flight can start from holds that one.
+        if (includesCoords(session.flyable, coords)) return 'flyable'
         return undefined
     }
 
@@ -292,9 +292,10 @@
                     class="ring role-{role}"
                     class:focus={focusedBird === bird.id}
                     style:--tint={region >= 0 ? regionTints[region]?.color : undefined}
-                    class:dim={role === 'region' &&
+                    class:dim={(role === 'region' &&
                         hoveredRegion !== undefined &&
-                        hoveredRegion !== region}
+                        hoveredRegion !== region) ||
+                        (role === 'flyable' && session.heldLine.length > 0)}
                 >
                     {#each ['under', 'over'] as layer (layer)}
                         <path d={outline} class={layer}></path>
@@ -377,6 +378,11 @@
                     if (hoverable(event)) hoveredDestination = destination
                 }}
                 onpointerleave={() => (hoveredDestination = undefined)}
+                onfocus={(event) => {
+                    if (event.currentTarget.matches(':focus-visible'))
+                        hoveredDestination = destination
+                }}
+                onblur={() => (hoveredDestination = undefined)}
             >
                 <ellipse rx={radius} ry={radius * view.tilt} class="hit"></ellipse>
                 <ellipse

@@ -43,6 +43,34 @@ test('a tap off the choices lets go of the held bird', async ({ page }) => {
     await expect(flights(page)).toHaveCount(0)
 })
 
+test('while a bird is held, the other hold rings fade and a tap holds one of them', async ({
+    page
+}) => {
+    await openScenario(page, 'Line of three')
+    await press(page, 'hold D2')
+    const faded = page.locator('.ring.role-flyable')
+    await expect(faded.first()).toHaveCSS('opacity', '0.4')
+    expect(await faded.count()).toBe(await page.locator('.ring.role-flyable.dim').count())
+
+    await page.getByRole('button', { name: 'hold J6', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'let go of J6', exact: true })).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'hold D2', exact: true })).toHaveCount(1)
+    await expect(
+        page.getByRole('button', { name: 'hold the line to L6', exact: true })
+    ).toHaveCount(1)
+})
+
+test('keyboard focus on a flight previews where the line lands', async ({ page }) => {
+    await openScenario(page, 'Line of three')
+    await press(page, 'hold D2')
+    await expect(page.locator('.preview')).toHaveCount(0)
+
+    await flights(page).first().focus()
+    await expect(page.locator('.preview')).toHaveCount(1)
+    await flights(page).first().blur()
+    await expect(page.locator('.preview')).toHaveCount(0)
+})
+
 test('a line of three flies whole, and Undo holds it again', async ({ page }) => {
     await openScenario(page, 'Line of three')
     await press(page, 'hold J6')

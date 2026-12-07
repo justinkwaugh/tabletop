@@ -71,7 +71,7 @@ test('a held line hovers, and settles back when let go', async ({ page }) => {
     await expect.poll(async () => (await lifts(page))['let go of J6']).toBeGreaterThan(5)
     const held = await lifts(page)
     expect(held['let go of L6']).toBeGreaterThan(5)
-    expect(held['yellow bird on D2']).toBe(0)
+    expect(held['hold D2']).toBe(0)
     await press(page, 'let go of J6')
     await expect.poll(async () => (await lifts(page))['hold J6']).toBe(0)
 })
