@@ -1,5 +1,7 @@
 <script lang="ts">
+    import type { Attachment } from 'svelte/attachments'
     import GoalRows from '$lib/components/GoalRows.svelte'
+    import { cardPreview } from '$lib/model/cardPreview.svelte.js'
     import { goalBoard } from '$lib/model/goalBoard.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
@@ -9,6 +11,10 @@
     let viewportWidth = $state(1024)
     // A phone's sheet draws the same boxes a size smaller.
     let scale = $derived(viewportWidth < 640 ? 0.66 : 0.8)
+
+    // The goal cards it shows close with it.
+    const releasesGoalCards: Attachment<HTMLElement> = (node) => () =>
+        cardPreview.releaseGoalCards(node)
 </script>
 
 <svelte:window bind:innerWidth={viewportWidth} />
@@ -43,6 +49,15 @@
                 >
             </header>
             <GoalRows board={goalBoard(gameSession.gameState)} {scale} />
+            <!-- R-2.10, R-3.3.1 — every Oath's two goals, the Successor's too, for any seat. -->
+            <button
+                type="button"
+                class="goal-cards"
+                style="--s:{scale}"
+                {@attach releasesGoalCards}
+                onclick={(event) => cardPreview.showGoalCards(event.currentTarget)}
+                >Goal cards</button
+            >
         </div>
     </div>
 {/if}
@@ -90,5 +105,25 @@
         font-size: 22px;
         line-height: 1;
         cursor: pointer;
+    }
+    /* A plain button sized to its label, under the boxes; 44 px tall on a phone. */
+    .goal-cards {
+        display: flex;
+        align-items: center;
+        width: fit-content;
+        min-height: max(44px, calc(var(--s) * 56px));
+        margin-top: calc(var(--s) * 18px);
+        padding: 0 calc(var(--s) * 22px);
+        border: 1px solid var(--oath-control-hover);
+        border-radius: 8px;
+        background: var(--oath-surface);
+        color: var(--oath-text);
+        font-size: max(15px, calc(var(--s) * 21px));
+        font-weight: 600;
+        line-height: 1.2;
+        cursor: pointer;
+    }
+    .goal-cards:hover {
+        background: var(--oath-control);
     }
 </style>
