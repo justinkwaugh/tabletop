@@ -3,6 +3,7 @@ import { assert, validateGameResult } from '@tabletop/common'
 import { VoloRuntime } from './runtime.js'
 import { VoloGameStateValidator } from '../model/gameState.js'
 import { ActionType } from './actions.js'
+import { FirstPlayer } from './config.js'
 import {
     createGame,
     engine,
@@ -18,10 +19,14 @@ const orders = [
     [P1, P2],
     [P2, P1]
 ]
+// P1's user created the game, so Creator and Opponent name a seat the assignment must override.
+const owner = { ownerId: 'owner', userIds: { [P1]: 'owner', [P2]: 'guest' } }
 
-describe('Volo tournaments', () => {
+describe.each(Object.values(FirstPlayer))('Volo tournaments, first player %s', (firstPlayer) => {
+    const options = { firstPlayer, ...owner }
+
     it('starts the player in seat one with the yellow birds, then seat two', () => {
-        const game = createGame([P1, P2])
+        const game = createGame([P1, P2], options)
         for (const order of orders) {
             const { initialState } = engine.startGame(game, {
                 masterSeed: MASTER_SEED,
@@ -39,7 +44,7 @@ describe('Volo tournaments', () => {
     })
 
     it('leaves the seeded setup unchanged apart from who sits where', () => {
-        const game = createGame([P1, P2])
+        const game = createGame([P1, P2], options)
         const uninitialized = engine.generateUninitializedState(game, MASTER_SEED)
         const initialize = (playerIds: string[]) =>
             VoloRuntime.initializer
@@ -56,7 +61,7 @@ describe('Volo tournaments', () => {
     })
 
     it('finishes an assigned game with a valid result and win/loss scores', () => {
-        const game = createGame([P1, P2])
+        const game = createGame([P1, P2], options)
         const { initialState } = engine.startGame(game, {
             masterSeed: MASTER_SEED,
             startingPositions: { playerIds: [P2, P1] }

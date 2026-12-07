@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import {
+    actionCount,
     createGame,
     cutOff,
     expectNoErrors,
@@ -132,4 +133,76 @@ test('after each step every bird not held stands at rest', async ({ page }) => {
             .filter((drawn) => drawn !== '')
     )
     expect(rest).toEqual([])
+})
+
+// The computed opacity of every choice mark on the board.
+function markOpacities(page: Page) {
+    return page.evaluate(() =>
+        [...document.querySelectorAll('svg.volo-board .spot, svg.volo-board .ring')].map(
+            (mark) => getComputedStyle(mark).opacity
+        )
+    )
+}
+
+// The birds the board draws, by the point in each one's label.
+function drawnPoints(page: Page) {
+    return page.evaluate(() =>
+        [...document.querySelectorAll('svg.volo-board .bird')]
+            .map((bird) => (bird.getAttribute('aria-label') ?? '').split(' ').pop())
+            .sort()
+    )
+}
+
+test('a view toggle keeps a held bird hovering, and it settles when let go', async ({ page }) => {
+    await openScenario(page, 'Line of three')
+    await press(page, 'hold J6')
+    await expect.poll(async () => (await lifts(page))['let go of J6']).toBeGreaterThan(5)
+    await page.getByRole('button', { name: 'Far side', exact: true }).click()
+    // Still bobbing: its height keeps changing.
+    const first = (await lifts(page))['let go of J6']
+    await expect.poll(async () => (await lifts(page))['let go of J6']).not.toBe(first)
+    await press(page, 'let go of J6')
+    await expect.poll(async () => (await lifts(page))['hold J6']).toBe(0)
+})
+
+test('a toggle mid-flight lands the move where it ends, in the new view', async ({ page }) => {
+    await openScenario(page, 'Line of three')
+    await press(page, 'hold J9')
+    const [spot] = await page.evaluate(() =>
+        window.voloSession.destinations.map(({ mark }) => window.voloSession.notation.name(mark))
+    )
+    await press(page, `fly to ${spot}`)
+    await page.waitForTimeout(100)
+    await page.getByRole('button', { name: 'Top down', exact: true }).click()
+    const landed = await drawnPoints(page)
+    // The old choices stay hidden until the new state is shown.
+    expect(await markOpacities(page)).toEqual(expect.arrayContaining(['0']))
+    expect((await markOpacities(page)).filter((opacity) => opacity !== '0')).toEqual([])
+    await settle(page)
+    expect(landed).toEqual(await drawnPoints(page))
+    expect(landed).not.toContain('J9')
+})
+
+test('Undo while a flight plays leaves the flown line alone', async ({ page }) => {
+    await openScenario(page, 'Line of three')
+    await press(page, 'hold J6')
+    await press(page, 'hold the line to L6')
+    await press(page, 'fly to D3')
+    await page.waitForTimeout(100)
+    await page.evaluate(() => void window.voloSession.undo())
+    expect(await page.evaluate(() => window.voloSession.heldLine.length)).toBe(3)
+    expect((await markOpacities(page)).filter((opacity) => opacity === '1')).toEqual([])
+    await settle(page)
+    expect(await actionCount(page)).toBe(1)
+})
+
+test('a hover while a move plays previews nothing', async ({ page }) => {
+    await createGame(page)
+    const [first, second] = await page.evaluate(() =>
+        window.voloSession.placements.map((coords) => window.voloSession.notation.name(coords))
+    )
+    await press(page, `add a bird at ${first}`)
+    await page.getByRole('button', { name: `add a bird at ${second}` }).hover({ force: true })
+    await expect(page.locator('svg.volo-board .preview')).toHaveCount(0)
+    await settle(page)
 })

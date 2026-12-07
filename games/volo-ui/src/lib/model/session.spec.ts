@@ -274,6 +274,17 @@ describe('Undo of a flight', () => {
         expect(session.hasLocalSelection).toBe(false)
     })
 
+    it('keeps its record through the Undo, which a host presents twice, until a move shows', async () => {
+        const session = await aliceSession('line-of-three')
+        await session.choosePoint(LONE)
+        await settled(session.choosePoint(at('J5')))
+        await settled(session.undo())
+        expect(session.restagedFlight({ actionCount: 0 })).toBeDefined()
+
+        await settled(session.choosePoint(at('J5')))
+        expect(session.restagedFlight({ actionCount: 0 })).toBeUndefined()
+    })
+
     it('holds nothing when history steps back over the flight', async () => {
         const session = await aliceSession('line-of-three')
         await session.choosePoint(LONE)

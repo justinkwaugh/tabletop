@@ -33,23 +33,45 @@
     const shadedEdge = $derived(view.path(shadedOutline()))
 
     // Each region to choose from, tinted in its own colour: its triangles and a patch round
-    // every point, so a region of a single point shows too.
+    // every point, so a region of a single point shows too. All of it is one path, every part
+    // wound the same way, so where parts overlap they fill once and the tint needs no faded
+    // group (a group the size of a region costs a phone a layer of the board's size).
     const REGION_TINTS = ['#e8504f', '#3fae4a', '#8a5ce0', '#e09a00', '#1fa3c9', '#d64fa5']
     const regionTints = $derived.by(() => {
         if (session.regionAreas.length === 0) return []
         const triangles = boardTriangles()
+        // The view keeps every triangle's winding, so the first tells which way the patches go.
+        const [first] = triangles
+        const clockwise =
+            first === undefined || isClockwise(first.corners.map((corner) => view.center(corner)))
+        const rx = radius * 1.15
+        const ry = rx * view.tilt
+        const sweep = clockwise ? 1 : 0
+        const patch = ({ x, y }: { x: number; y: number }) =>
+            `M ${x - rx} ${y} A ${rx} ${ry} 0 1 ${sweep} ${x + rx} ${y} ` +
+            `A ${rx} ${ry} 0 1 ${sweep} ${x - rx} ${y} Z`
         return session.regionAreas.map((area, index) => {
             const inside = (coords: AxialCoordinates) => includesCoords(area.points, coords)
             const shapes = triangles
                 .filter((triangle) => triangle.corners.every(inside))
                 .map((triangle) => view.path(triangle.corners))
+            const patches = area.points.map((coords) => patch(view.center(coords)))
             return {
                 color: REGION_TINTS[index % REGION_TINTS.length],
-                path: shapes.join(' '),
-                points: area.points.map((coords) => view.center(coords))
+                path: [...shapes, ...patches].join(' ')
             }
         })
     })
+
+    // Whether points run clockwise on screen (y down).
+    function isClockwise(points: { x: number; y: number }[]): boolean {
+        let sum = 0
+        points.forEach((point, index) => {
+            const next = points[(index + 1) % points.length]
+            sum += point.x * next.y - next.x * point.y
+        })
+        return sum > 0
+    }
 
     // Back to front, so a nearer piece covers the one behind it; a bird in the air over the
     // board is drawn above them all.
@@ -99,6 +121,8 @@
     let hoveredRegion: number | undefined = $state()
 
     const preview = $derived.by(() => {
+        // A move playing shows nothing new until it lands.
+        if (session.moving) return []
         if (hoveredDestination && session.destinations.includes(hoveredDestination)) {
             return flightTargets(hoveredDestination.flight)
         }
@@ -162,6 +186,7 @@
 <div class="tap-off" role="presentation" onclick={onBoardClick}>
     <svg
         {@attach animator.attach}
+        {@attach animator.preload}
         class="volo-board"
         viewBox={frame.viewBox}
         width={frame.width}
@@ -176,23 +201,14 @@
         <path d={shaded} class="band"></path>
 
         {#each regionTints as tint, index (index)}
-            <g
-                {@attach animator.mark()}
+            <path
+                {@attach animator.mark('fill')}
+                d={tint.path}
                 class="region"
                 clip-path="url(#{prefix}-sky)"
                 class:dim={hoveredRegion !== undefined && hoveredRegion !== index}
                 style:--tint={tint.color}
-            >
-                <path d={tint.path}></path>
-                {#each tint.points as point, at (at)}
-                    <ellipse
-                        cx={point.x}
-                        cy={point.y}
-                        rx={radius * 1.15}
-                        ry={radius * 1.15 * view.tilt}
-                    ></ellipse>
-                {/each}
-            </g>
+            ></path>
         {/each}
 
         <g class="lines">
@@ -391,13 +407,12 @@
 
     .region {
         fill: var(--tint);
-        opacity: 0.28;
+        fill-opacity: 0.28;
         pointer-events: none;
-        transition: opacity 0.2s;
     }
 
     .region.dim {
-        opacity: 0.1;
+        fill-opacity: 0.1;
     }
 
     .lines line {
@@ -453,7 +468,6 @@
 
     .ring {
         pointer-events: none;
-        transition: opacity 0.2s;
     }
 
     .ring.dim {

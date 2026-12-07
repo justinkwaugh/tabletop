@@ -1,12 +1,7 @@
-import { tick } from 'svelte'
+import { tick, untrack } from 'svelte'
 import type { Attachment } from 'svelte/attachments'
 import { gsap } from 'gsap'
-import {
-    sameCoordinates,
-    type AxialCoordinates,
-    type GameAction,
-    type Point
-} from '@tabletop/common'
+import { sameCoordinates, type AxialCoordinates, type Point } from '@tabletop/common'
 import type {
     AnimationContext,
     TransitionKind,
@@ -22,8 +17,8 @@ import {
     type HydratedVoloGameState
 } from '@tabletop/volo'
 import type { MoveInterrupter, VoloGameSession } from '$lib/model/session.svelte.js'
-import { lastHeadings, restingHeading } from '$lib/board/headings.js'
-import { PEBBLE_THICKNESS } from '$lib/board/geometry.js'
+import { restingHeading } from '$lib/board/headings.js'
+import { PEBBLE_THICKNESS, type BoardView } from '$lib/board/geometry.js'
 import { turnLooks } from '$lib/board/pieces.js'
 import { BirdPose, type BirdPart } from './birdPose.js'
 import {
@@ -74,27 +69,44 @@ export type DrawnBird = {
 type Timeline = gsap.core.Timeline
 type Step = TransitionStep<HydratedVoloGameState, AnimationContext>
 type Move = { id: number; from: AxialCoordinates; to: AxialCoordinates }
+// How a move comes to land: at its end; stopped by a toggle, its state still to be shown; or
+// stopped by a switch of view, which shows another state instead.
+type Landing = 'ended' | 'interrupted' | 'abandoned'
+
+// How a choice's mark fades with a move: as a whole, or a tint by its fill alone, so a tint the
+// size of a region is never drawn as a faded group.
+export type MarkFade = 'opacity' | 'fill'
 
 export class BoardAnimator implements MoveInterrupter {
-    // The birds drawn. A replay plays several actions before the visible state catches up, so
-    // each animated action leaves the board as it ended until that state lands.
-    birds: DrawnBird[] = $derived.by(() =>
-        this.drawnBirds(
-            this.session.gameState,
-            this.headingsAt(this.session.gameState.actionCount, undefined)
-        )
-    )
+    // While a move plays, the birds it moves as the board draws them, in the order it draws them.
+    private moving: DrawnBird[] | undefined = $state.raw()
+    // The state a move landed on, shown until the state it started from is replaced. A replay
+    // plays several actions before the visible state catches up, so each animated action leaves
+    // the board as it ended until that state lands.
+    private landed: { from: HydratedVoloGameState; to: HydratedVoloGameState } | undefined =
+        $state.raw()
+
+    // The birds drawn, in the board's current view.
+    birds: DrawnBird[] = $derived.by(() => {
+        if (this.moving !== undefined) return this.moving
+        const shown = this.session.gameState
+        const landed = this.landed
+        return this.drawnBirds(landed !== undefined && landed.from === shown ? landed.to : shown)
+    })
 
     private readonly poses = new Map<number, BirdPose>()
-    private readonly markNodes = new Set<SVGElement>()
+    private readonly markNodes = new Map<SVGElement, MarkFade>()
     // The birds held up in their hover, and the tweens that raise, lower or sway them.
     private readonly hovering = new Set<number>()
     private readonly hoverTweens = new Map<number, gsap.core.Animation[]>()
     private readonly listener = (step: Step) => this.onGameStateChange(step)
     private readonly follower = () => this.followHeld()
-    // What the move playing tweens, and how to put the board as it leaves it.
-    private readonly tweened = new Set<object>()
-    private landMove: (() => void) | undefined
+    // The move playing, and how to put the board as it leaves it.
+    private motion: Timeline | undefined
+    private landMove: ((landing: Landing) => void) | undefined
+    // A move stopped by a toggle leaves its choices hidden until the state it started from is
+    // replaced: they are that state's, and taps wait for the new one.
+    private marksHiddenOn: HydratedVoloGameState | undefined
     // The state of a presentation a switch of view left behind.
     private abandoned: HydratedVoloGameState | undefined
 
@@ -104,14 +116,20 @@ export class BoardAnimator implements MoveInterrupter {
         this.session.addGameStateChangeListener(this.listener)
         this.session.moveInterrupters.add(this)
         this.session.heldFollowers.add(this.follower)
-        this.preloadTurns()
         return () => {
             this.session.removeGameStateChangeListener(this.listener)
             this.session.moveInterrupters.delete(this)
             this.session.heldFollowers.delete(this.follower)
-            this.stop()
+            this.stop('abandoned')
             for (const id of [...this.hovering]) this.stopHover(id)
         }
+    }
+
+    // The turned looks show only while a bird takes off; loading them early keeps the first
+    // turn from flashing. Again for each view, as its looks differ.
+    readonly preload: Attachment = () => {
+        const view = this.session.view
+        untrack(() => preloadTurns(view))
     }
 
     // A bird's nodes: where it is on the board, its body, the look that turns, its shadow.
@@ -127,10 +145,12 @@ export class BoardAnimator implements MoveInterrupter {
         }
     }
 
-    // Marks for the choices, which fade with the move.
-    mark(): Attachment<SVGElement> {
+    // Marks for the choices, which fade with the move. One that appears while a move plays, or
+    // while its choices are hidden, starts hidden too.
+    mark(fade: MarkFade = 'opacity'): Attachment<SVGElement> {
         return (node) => {
-            this.markNodes.add(node)
+            this.markNodes.set(node, fade)
+            if (this.landMove !== undefined || this.marksHiddenOn !== undefined) hide(node, fade)
             return () => {
                 this.markNodes.delete(node)
             }
@@ -139,27 +159,38 @@ export class BoardAnimator implements MoveInterrupter {
 
     // A change of view or look lands the move at once: its motion was laid out in the old one.
     interrupt() {
-        this.stop()
+        this.stop('interrupted')
         for (const pose of this.poses.values()) pose.write()
     }
 
     // A switch of view shows another state at once: the move stops where it is and the rest of
     // its replay is dropped.
     abandon() {
-        if (this.stop()) this.abandoned = this.session.presentingState
+        if (this.stop('abandoned')) this.abandoned = this.session.presentingState
     }
 
-    private stop(): boolean {
+    private stop(landing: Landing): boolean {
         const land = this.landMove
         if (land === undefined) return false
-        gsap.killTweensOf([...this.tweened])
-        land()
+        // The move's own timeline holds its draw-order calls as well as its tweens.
+        this.motion?.kill()
+        land(landing)
         return true
+    }
+
+    private showMarks() {
+        this.marksHiddenOn = undefined
+        for (const [node, fade] of this.markNodes) {
+            gsap.set(node, { clearProps: fade === 'fill' ? 'fillOpacity' : 'opacity' })
+        }
     }
 
     // The held birds rise into their hover; birds let go of settle back onto the board.
     private followHeld() {
         if (this.landMove !== undefined) return
+        if (this.marksHiddenOn !== undefined && this.marksHiddenOn !== this.session.gameState) {
+            this.showMarks()
+        }
         const held = new Set(
             this.session.heldLine.flatMap((coords) => {
                 const bird = this.birds.find((candidate) =>
@@ -229,50 +260,21 @@ export class BoardAnimator implements MoveInterrupter {
         return pose
     }
 
-    // The turned looks show only while a bird takes off; loading them early keeps the first
-    // turn from flashing.
-    private preloadTurns() {
-        if (typeof Image === 'undefined') return
-        for (const look of turnLooks(this.session.view)) {
-            const image = new Image()
-            image.src = look.url
-            void image.decode().catch(() => undefined)
-        }
-    }
-
-    private headingsAt(count: number, action: GameAction | undefined): Map<number, number> {
-        const shown = this.session.actions.filter(
-            (candidate) => candidate.index === undefined || candidate.index < count
-        )
-        const headings = lastHeadings(shown)
-        if (isFly(action)) {
-            for (const id of action.metadata?.birdIds ?? []) headings.set(id, action.direction)
-        }
-        return headings
-    }
-
-    private drawnBirds(state: HydratedVoloGameState, headings: Map<number, number>): DrawnBird[] {
-        return state.board.birds.map((bird) => this.drawnBird(bird, headings))
-    }
-
-    private drawnBird(
-        bird: { id: number; coords: AxialCoordinates },
-        headings: Map<number, number>
-    ): DrawnBird {
-        return {
+    private drawnBirds(state: HydratedVoloGameState): DrawnBird[] {
+        return state.board.birds.map((bird) => ({
             id: bird.id,
             coords: bird.coords,
             color: birdColor(bird.id),
-            heading: headings.get(bird.id) ?? restingHeading(bird.coords),
+            heading: bird.heading ?? restingHeading(bird.coords),
             depth: this.session.view.center(bird.coords).y
-        }
+        }))
     }
 
     private async onGameStateChange(step: Step) {
         try {
             await this.present(step)
         } catch (error) {
-            this.stop()
+            this.stop('ended')
             throw error
         }
     }
@@ -285,8 +287,8 @@ export class BoardAnimator implements MoveInterrupter {
         const started = performance.now()
         const shown = this.session.gameState
         const quick = action === undefined
-        const before = this.drawnBirds(from, this.headingsAt(from.actionCount, undefined))
-        const after = this.drawnBirds(to, this.headingsAt(to.actionCount, action))
+        const before = this.drawnBirds(from)
+        const after = this.drawnBirds(to)
         const moves: Move[] = []
         for (const bird of after) {
             const was = before.find((candidate) => candidate.id === bird.id)
@@ -307,12 +309,17 @@ export class BoardAnimator implements MoveInterrupter {
             ...appeared.map((bird) => bird.id),
             ...vanished.map((bird) => bird.id)
         ])
-        for (const id of touched) this.stopHover(id)
+        for (const id of touched) {
+            this.stopHover(id)
+            // A hovering bird's sway becomes part of its height, which its move starts from.
+            const pose = this.poses.get(id)
+            if (pose !== undefined && pose.bob !== 0) pose.set({ lift: pose.height, bob: 0 })
+        }
 
-        this.birds = [...before, ...appeared]
+        this.moving = [...before, ...appeared]
         await tick()
         const motion = gsap.timeline()
-        this.tweened.add(motion)
+        this.motion = motion
         const headings = new Map(after.map((bird) => [bird.id, bird.heading]))
         if (quick) {
             for (const move of moves) {
@@ -332,21 +339,32 @@ export class BoardAnimator implements MoveInterrupter {
         const waited = (performance.now() - started) / 1000
         animationContext.actionTimeline.add(motion, Math.min(DRAW_WAIT, waited))
 
-        const land = () => {
-            if (this.landMove === land) this.landMove = undefined
-            this.tweened.clear()
+        // Run once: when the move ends, or at once when it is stopped.
+        const land = (landing: Landing) => {
+            if (this.landMove !== land) return
+            this.landMove = undefined
+            this.motion = undefined
+            // A switch of view shows a state where nothing this move held up is held.
+            const holds = landing !== 'abandoned'
             for (const id of touched) {
-                this.poses.get(id)?.reset(restaged.has(id) ? HOVER.height : 0)
+                this.poses.get(id)?.reset(holds && restaged.has(id) ? HOVER.height : 0)
             }
-            for (const node of this.markNodes) gsap.set(node, { clearProps: 'opacity' })
-            // A switch of view while the move played has already shown another state, which
-            // this move's board must not cover.
-            if (this.session.gameState !== shown) return
-            this.birds = after
+            if (landing === 'interrupted') {
+                // The fade may have been stopped part way.
+                this.marksHiddenOn = shown
+                for (const [node, fade] of this.markNodes) hide(node, fade)
+            } else {
+                this.showMarks()
+            }
+            this.moving = undefined
+            // A switch of view while the move played has already shown another state, or is
+            // about to, which this move's board must not cover.
+            if (!holds || this.session.gameState !== shown) return
+            this.landed = { from: shown, to }
             for (const id of restaged) this.hovering.add(id)
         }
         this.landMove = land
-        animationContext.afterAnimations(land)
+        animationContext.afterAnimations(() => land('ended'))
     }
 
     // A line flies: the leading bird first, each one turning to face along its curving path as
@@ -405,7 +423,6 @@ export class BoardAnimator implements MoveInterrupter {
         }
         write(0)
         const clock = timeClock(write)
-        this.tweened.add(clock).add(pose)
         motion.to(clock, { time: duration, duration, ease: 'none' }, at)
         this.layer(move.id, move.from, move.to, motion, at, duration, (time) => posed(time).lift)
     }
@@ -444,7 +461,9 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     private setDepth(id: number, depth: number) {
-        this.birds = this.birds.map((bird) => (bird.id === id ? { ...bird, depth } : bird))
+        const moving = this.moving
+        if (moving === undefined) return
+        this.moving = moving.map((bird) => (bird.id === id ? { ...bird, depth } : bird))
     }
 
     // Undo and history: straight back in one quick low arc, turning to the way it faced.
@@ -464,7 +483,6 @@ export class BoardAnimator implements MoveInterrupter {
     // An added bird drops in from above and bounces as it lands.
     private drop(id: number, motion: Timeline) {
         const pose = this.poseOf(id)
-        this.tweened.add(pose)
         const immediateRender = true
         motion.fromTo(
             pose,
@@ -487,7 +505,6 @@ export class BoardAnimator implements MoveInterrupter {
 
     private quickDrop(id: number, motion: Timeline) {
         const pose = this.poseOf(id)
-        this.tweened.add(pose)
         const immediateRender = true
         motion.fromTo(pose, { opacity: 0 }, { opacity: 1, duration: QUICK, immediateRender }, 0)
         motion.fromTo(
@@ -501,7 +518,6 @@ export class BoardAnimator implements MoveInterrupter {
     // A bird taken off by an Undo or a step back rises and fades.
     private quickLift(id: number, motion: Timeline) {
         const pose = this.poseOf(id)
-        this.tweened.add(pose)
         motion.to(pose, { lift: DROP.height * 0.6, duration: QUICK, ease: 'power1.out' }, 0)
         motion.to(pose, { opacity: 0, duration: QUICK, ease: 'power2.in' }, 0)
     }
@@ -524,7 +540,6 @@ export class BoardAnimator implements MoveInterrupter {
         }
         write(0)
         const clock = timeClock(write)
-        this.tweened.add(clock).add(pose)
         motion.to(clock, { time: FLY_AWAY.duration, duration: FLY_AWAY.duration, ease: 'none' }, at)
         const up = 0.12
         motion.call(
@@ -559,10 +574,24 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     private fadeMarks(motion: Timeline, duration: number) {
-        if (this.markNodes.size === 0) return
         const marks = [...this.markNodes]
-        this.tweened.add(marks)
-        motion.to(marks, { opacity: 0, duration }, 0)
+        const whole = marks.filter(([, fade]) => fade === 'opacity').map(([node]) => node)
+        const tints = marks.filter(([, fade]) => fade === 'fill').map(([node]) => node)
+        if (whole.length > 0) motion.to(whole, { opacity: 0, duration }, 0)
+        if (tints.length > 0) motion.to(tints, { fillOpacity: 0, duration }, 0)
+    }
+}
+
+function hide(node: SVGElement, fade: MarkFade) {
+    gsap.set(node, fade === 'fill' ? { fillOpacity: 0 } : { opacity: 0 })
+}
+
+function preloadTurns(view: BoardView) {
+    if (typeof Image === 'undefined') return
+    for (const look of turnLooks(view)) {
+        const image = new Image()
+        image.src = look.url
+        void image.decode().catch(() => undefined)
     }
 }
 

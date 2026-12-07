@@ -4,11 +4,14 @@ import { AxialCoordinates, Hydratable } from '@tabletop/common'
 import { AXES, NEIGHBOURS, opposite, POINT_COUNT, POINTS, pointIndex, STEP } from './geometry.js'
 import { BIRD_COUNT, BirdColor, birdColor, birdIdsOf, BirdId, otherColor } from './birds.js'
 
-// A bird on a point. Empty points are not stored: the sky's points are POINTS.
+// A bird on a point. Empty points are not stored: the sky's points are POINTS. `heading` is the
+// direction it last flew (an index into DIRECTIONS), kept for showing the way it points; a bird
+// that has not flown has none.
 export type BoardBird = Type.Static<typeof BoardBird>
 export const BoardBird = Type.Object({
     id: BirdId,
-    coords: AxialCoordinates
+    coords: AxialCoordinates,
+    heading: Type.Optional(Type.Integer({ minimum: 0, maximum: 5 }))
 })
 
 export type VoloBoard = Type.Static<typeof VoloBoard>
@@ -102,7 +105,10 @@ export class HydratedVoloBoard extends Hydratable<typeof VoloBoard> implements V
         const targets = flightTargets(flight)
         for (const bird of this.birds) {
             const at = ids.indexOf(bird.id)
-            if (at >= 0) bird.coords = { ...targets[at] }
+            if (at >= 0) {
+                bird.coords = { ...targets[at] }
+                bird.heading = flight.direction
+            }
         }
         this.changed()
         return ids

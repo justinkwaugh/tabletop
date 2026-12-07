@@ -486,6 +486,32 @@ describe('flying', () => {
         ).not.toThrow()
     })
 
+    it('records the way each flown bird flew, and no heading for a bird that has not flown', () => {
+        const game = createGame()
+        const state = position(
+            game,
+            [
+                [0, -3],
+                [0, -2],
+                [0, -1],
+                [3, -2]
+            ],
+            [[-5, 0]]
+        )
+        const line: Coords[] = [
+            [0, -3],
+            [0, -2],
+            [0, -1]
+        ]
+        const before = hydrate(state).board
+        const flown = new Set(line.map(([q, r]) => before.birdAt({ q, r })))
+        const after = fly(game, state, A, line, SE, 2)
+        expect(after.board.birds).toHaveLength(5)
+        for (const bird of after.board.birds) {
+            expect(bird.heading).toBe(flown.has(bird.id) ? SE : undefined)
+        }
+    })
+
     it('rejects a line that is not the player’s or not straight', () => {
         const game = createGame()
         const state = position(

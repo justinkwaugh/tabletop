@@ -67,16 +67,22 @@ export class VoloGameSession extends GameSession<VoloGameState, HydratedVoloGame
     // held birds into their hover and settles birds let go of.
     readonly heldFollowers = new Set<() => void>()
     private followQueued = false
+    // Whether the held line was spent on a flight that has not been shown yet. It stays held
+    // until the flight is, and Undo passes it by to take the flight back.
+    private spent = false
 
     constructor(options: SessionOptions) {
         super(options)
-        this.localSelections.register(
-            undoableStagedSelection(
-                VoloStageOrder,
-                () => this.ownSelection,
-                (selection) => this.select(selection)
-            )
+        const staged = undoableStagedSelection(
+            VoloStageOrder,
+            () => this.ownSelection,
+            (selection) => this.select(selection)
         )
+        this.localSelections.register({
+            ...staged,
+            hasManual: () => !this.spent && staged.hasManual(),
+            undo: () => !this.spent && staged.undo()
+        })
     }
 
     readonly preferences: TitlePreferences<typeof VoloPreferences> =
@@ -219,9 +225,9 @@ export class VoloGameSession extends GameSession<VoloGameState, HydratedVoloGame
         return !this.isViewingHistory && this.isMyTurn && this.validActionTypes.includes(type)
     }
 
-    // Once a move is played, its motion runs on the state it started from; taps do nothing
-    // until the new state lands.
-    private get moving(): boolean {
+    // Once a move is played, its motion runs on the state it started from; taps and hovers do
+    // nothing until the new state lands.
+    get moving(): boolean {
         return this.updatingVisibleState
     }
 
@@ -255,6 +261,8 @@ export class VoloGameSession extends GameSession<VoloGameState, HydratedVoloGame
     // Taking your flight back holds its line again, so another destination can be tapped; unless
     // it had only the one. A further Undo lets go of it.
     override beforeNewState({ kind }: PresentedTransition): void {
+        // The move a spent selection chose is shown now, or another state is.
+        this.spent = false
         if (kind === 'view-switch') {
             for (const interrupter of this.moveInterrupters) interrupter.abandon()
         }
@@ -273,7 +281,8 @@ export class VoloGameSession extends GameSession<VoloGameState, HydratedVoloGame
                 this.selectionOwner = flight.playerId
             }
         }
-        this.undoingFlight = undefined
+        // A hosted Undo presents twice, so the record stays until another kind of state shows.
+        if (kind !== 'undo') this.undoingFlight = undefined
         this.followHeld()
     }
 
@@ -301,18 +310,18 @@ export class VoloGameSession extends GameSession<VoloGameState, HydratedVoloGame
         if (this.moving) return
         if (this.canKeep) {
             if (this.regions.some((region) => includesCoords(region, coords))) {
-                await this.applyAction(this.createPlayerAction(KeepRegion, { coords }))
+                await this.act(this.createPlayerAction(KeepRegion, { coords }))
             }
             return
         }
         const destination = this.destinationAt(coords)
         if (destination !== undefined) {
             const { line, direction, distance } = destination.flight
-            await this.applyAction(this.createPlayerAction(Fly, { line, direction, distance }))
+            await this.act(this.createPlayerAction(Fly, { line, direction, distance }))
             return
         }
         if (includesCoords(this.placements, coords)) {
-            await this.applyAction(this.createPlayerAction(AddBird, { coords }))
+            await this.act(this.createPlayerAction(AddBird, { coords }))
             return
         }
         const start = this.heldStart
@@ -341,6 +350,7 @@ export class VoloGameSession extends GameSession<VoloGameState, HydratedVoloGame
     }
 
     private select(selection: VoloSelection) {
+        this.spent = false
         this.selection = selection
         this.selectionOwner = this.myPlayer?.id
         this.followHeld()
@@ -348,6 +358,14 @@ export class VoloGameSession extends GameSession<VoloGameState, HydratedVoloGame
 
     async pass() {
         if (this.moving || !this.canPass) return
-        await this.applyAction(this.createPlayerAction(Pass, {}))
+        await this.act(this.createPlayerAction(Pass, {}))
+    }
+
+    // Takes an action; the selection it was chosen with is spent until the action is shown,
+    // which clears it. An action refused before it is shown leaves the selection as it was.
+    private async act(action: GameAction) {
+        const applying = this.applyAction(action)
+        this.spent = this.updatingVisibleState
+        await applying
     }
 }

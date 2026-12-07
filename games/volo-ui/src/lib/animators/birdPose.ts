@@ -56,7 +56,14 @@ export class BirdPose {
         return x === 0 && y === 0 && lift === 0 && bob === 0 && opacity === 1 && !this.facing
     }
 
-    set(pose: { x?: number; y?: number; lift?: number; opacity?: number; angle?: number }) {
+    set(pose: {
+        x?: number
+        y?: number
+        lift?: number
+        bob?: number
+        opacity?: number
+        angle?: number
+    }) {
         const { angle, ...rest } = pose
         Object.assign(this.at, rest)
         if ('angle' in pose) this.facing = angle
