@@ -15,16 +15,18 @@
     const prompt = $derived.by(() => {
         if (session.canKeep) return 'Choose the region to keep'
         if (session.heldLine.length > 0) {
-            return session.destinations.length > 0
-                ? 'Choose where it flies'
-                : 'Tap the far end of a line'
+            if (session.destinations.length === 0) return 'Tap the far end of the line'
+            return session.heldLine.length > 1 ? 'Choose where they fly' : 'Choose where it flies'
         }
         if (session.canAdd && session.canFly) return 'Add a bird or fly'
         if (session.canAdd) return 'Add a bird'
         if (session.canFly) return 'Choose birds to fly'
-        if (session.canPass) return 'Nothing to do'
+        if (session.canPass) return 'No move left'
         return undefined
     })
+
+    // Pass finishes the sentence when there is something else to do, and stands alone when not.
+    const passAlone = $derived(!session.canKeep && !session.canAdd && !session.canFly)
 </script>
 
 <!-- One row: the last move while you wait, the prompt on your turn. -->
@@ -40,7 +42,7 @@
     {:else}
         <span>{prompt}</span>
         {#if session.canPass}
-            <span>or</span>
+            {#if !passAlone}<span>or</span>{/if}
             <button type="button" class="pass" onclick={() => session.pass()}>Pass</button>
         {/if}
     {/if}

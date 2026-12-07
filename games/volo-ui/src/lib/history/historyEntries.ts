@@ -16,7 +16,7 @@ import {
 type Span = { id: string; firstIndex: number; lastIndex: number; playerId: string }
 
 // What a move's region choice cleared, folded into the move that made the regions.
-type Cleared = { cleared?: BoardBird[] }
+type Cleared = { cleared?: BoardBird[]; kept?: AxialCoordinates }
 // The player this entry's end passed over, who could not act, so the mover goes again.
 type Passed = { passedPlayerId?: string }
 
@@ -34,7 +34,8 @@ export type FlyEntry = Span &
     }
 
 // A region choice whose move is not in the list (history may start between them).
-export type KeepEntry = Span & Passed & { kind: 'keep'; cleared: BoardBird[] }
+export type KeepEntry = Span &
+    Passed & { kind: 'keep'; cleared: BoardBird[]; kept: AxialCoordinates }
 
 export type PassEntry = Span & Passed & { kind: 'pass' }
 
@@ -100,6 +101,7 @@ export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
                     ...last,
                     lastIndex: index,
                     cleared: metadata.removed,
+                    kept: action.coords,
                     passedPlayerId: metadata.passedPlayerId
                 }
                 return
@@ -109,6 +111,7 @@ export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
                 ...span,
                 playerId: action.playerId,
                 cleared: metadata.removed,
+                kept: action.coords,
                 passedPlayerId: metadata.passedPlayerId
             })
             return

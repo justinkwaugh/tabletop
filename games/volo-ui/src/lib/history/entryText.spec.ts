@@ -40,19 +40,20 @@ const flight: PlayerEntry = {
         { id: 61, coords: { q: 0, r: -5 } },
         { id: 62, coords: { q: 1, r: -5 } }
     ],
+    kept: { q: 4, r: 1 },
     passedPlayerId: 'bob'
 }
 
 describe('entrySegments', () => {
     it('gives the history panel every detail', () => {
         expect(read(entrySegments(flight))).toBe(
-            ' flew 3 [yellow] 3,-2–5,-4 to -3,4–-1,2 and cleared 2 birds [blue] from cut-off regions; bob had to pass'
+            ' flew 3 [yellow] 3,-2–5,-4 to -3,4–-1,2 and kept the region with 4,1, clearing 2 [blue]; bob had to pass'
         )
     })
 
     it('keeps the banner brief', () => {
         expect(read(entrySegments(flight, true))).toBe(
-            ' flew [yellow] 3,-2–5,-4 to -3,4–-1,2, clearing [blue] 2'
+            ' flew [yellow] 3,-2–5,-4 to -3,4–-1,2, clearing 2 [blue]'
         )
     })
 
@@ -63,6 +64,7 @@ describe('entrySegments', () => {
             from: [{ q: 0, r: 5 }],
             to: [{ q: 0, r: 2 }],
             cleared: undefined,
+            kept: undefined,
             passedPlayerId: undefined
         }
         expect(read(entrySegments(lone))).toBe(' flew [blue] 0,5 to 0,2')
@@ -75,10 +77,11 @@ describe('entrySegments', () => {
         const kept: PlayerEntry = {
             ...span,
             kind: 'keep',
-            cleared: [{ id: 7, coords: { q: 0, r: -5 } }]
+            cleared: [{ id: 7, coords: { q: 0, r: -5 } }],
+            kept: { q: 1, r: -5 }
         }
-        expect(read(entrySegments(kept))).toBe(' cleared 1 bird [yellow] from cut-off regions')
-        expect(read(entrySegments(kept, true))).toBe(' cleared [yellow] 1')
+        expect(read(entrySegments(kept))).toBe(' kept the region with 1,-5, clearing 1 [yellow]')
+        expect(read(entrySegments(kept, true))).toBe(' cleared 1 [yellow]')
 
         expect(read(entrySegments({ ...span, kind: 'pass' }))).toBe(' passed')
     })

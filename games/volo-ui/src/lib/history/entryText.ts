@@ -21,9 +21,9 @@ function points(line: readonly AxialCoordinates[]): Segment[] {
 }
 
 // Spaces live inside text segments: Svelte trims whitespace at the edges of template blocks.
-// The brief form keeps the action banner to one line; the history panel uses the full one.
+// The brief form keeps the action banner to one line; the history panel uses the full one, which
+// also names the region kept, as the cleared birds are gone from the board by then.
 export function entrySegments(entry: PlayerEntry, brief = false): Segment[] {
-    const main = mainSegments(entry, brief)
     const passed =
         entry.passedPlayerId !== undefined && !brief
             ? [
@@ -32,7 +32,7 @@ export function entrySegments(entry: PlayerEntry, brief = false): Segment[] {
                   text(' had to pass')
               ]
             : []
-    return [...main, ...passed]
+    return [...mainSegments(entry, brief), ...passed]
 }
 
 function mainSegments(entry: PlayerEntry, brief: boolean): Segment[] {
@@ -40,46 +40,40 @@ function mainSegments(entry: PlayerEntry, brief: boolean): Segment[] {
         case 'pass':
             return [text(' passed')]
         case 'keep':
-            return cleared(entry.cleared, brief, true)
+            return brief
+                ? [text(` cleared ${entry.cleared.length} `), bird(birdColor(entry.cleared[0].id))]
+                : [text(' kept the region with '), point(entry.kept), ...clearing(entry.cleared)]
         case 'add':
             return [
                 text(' added '),
                 bird(birdColor(entry.birdId)),
                 text(' at '),
                 point(entry.coords),
-                ...cleared(entry.cleared, brief, false)
+                ...kept(entry.kept, brief),
+                ...clearing(entry.cleared)
             ]
         case 'fly': {
-            const color = birdColor(entry.birdIds[0])
             const count = entry.birdIds.length
             return [
                 text(' flew '),
                 ...(count > 1 && !brief ? [text(`${count} `)] : []),
-                bird(color),
+                bird(birdColor(entry.birdIds[0])),
                 text(' '),
                 ...points(entry.from),
                 text(' to '),
                 ...points(entry.to),
-                ...cleared(entry.cleared, brief, false)
+                ...kept(entry.kept, brief),
+                ...clearing(entry.cleared)
             ]
         }
     }
 }
 
-function cleared(
-    birds: readonly { id: number }[] | undefined,
-    brief: boolean,
-    alone: boolean
-): Segment[] {
+function kept(coords: AxialCoordinates | undefined, brief: boolean): Segment[] {
+    return coords === undefined || brief ? [] : [text(' and kept the region with '), point(coords)]
+}
+
+function clearing(birds: readonly { id: number }[] | undefined): Segment[] {
     if (birds === undefined || birds.length === 0) return []
-    const color = birdColor(birds[0].id)
-    const count = birds.length
-    const what = `${count} ${count === 1 ? 'bird' : 'birds'}`
-    if (brief) return [text(alone ? ' cleared ' : ', clearing '), bird(color), text(` ${count}`)]
-    return [
-        text(alone ? ' cleared ' : ' and cleared '),
-        text(`${what} `),
-        bird(color),
-        text(' from cut-off regions')
-    ]
+    return [text(`, clearing ${birds.length} `), bird(birdColor(birds[0].id))]
 }

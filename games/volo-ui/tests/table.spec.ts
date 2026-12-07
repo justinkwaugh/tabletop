@@ -62,7 +62,7 @@ test('a line of three flies whole, and Undo holds it again', async ({ page }) =>
     await expect(flights(page)).toHaveCount(5)
 })
 
-test('cutting blue off asks which region to keep, and history says what was cleared', async ({
+test('cutting blue off asks which region to keep, and history says which was kept and what was cleared', async ({
     page
 }) => {
     await openScenario(page, 'Cutting off')
@@ -75,7 +75,9 @@ test('cutting blue off asks which region to keep, and history says what was clea
     await settle(page)
     expect(await actionCount(page)).toBe(2)
     await page.getByRole('tab', { name: 'History' }).click()
-    await expect(page.getByRole('tabpanel', { name: 'History' })).toContainText('cleared 1 bird')
+    await expect(page.getByRole('tabpanel', { name: 'History' })).toContainText(
+        'kept the region with J2, clearing 1'
+    )
 })
 
 test('the Discs chip swaps the pebbles for plain discs and back', async ({ page }) => {
