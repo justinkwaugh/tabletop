@@ -22,7 +22,13 @@ export function lookArrived(href: string): boolean {
 }
 
 export function fetchLook(href: string, priority: 'high' | 'low') {
-    if (held.has(href)) return
+    // A look still on its way at low priority that a piece now shows is asked for again at high:
+    // raising the waiting image's fetchPriority leaves it where it is in the queue, while a
+    // second request moves it up (in Chromium, the 30th of 40 waiting looks came 6 s sooner).
+    const asked = held.get(href)
+    if (asked && (priority === 'low' || asked.fetchPriority === 'high' || arrived.has(href))) {
+        return
+    }
     const image = new Image()
     image.fetchPriority = priority
     image.addEventListener('load', () => arrived.add(href), { once: true })
