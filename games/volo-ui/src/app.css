@@ -60,8 +60,10 @@
     --volo-card-ink: #1d2733;
     --volo-card-quiet: #5b6875;
     --volo-card-rule: #c9d1d8;
-    /* The cover gull's outline, and the action panel cloud's rim. */
+    /* The cover gull's outline. */
     --volo-outline: #173f8a;
+    /* The action panel cloud's rim: a step deeper than the board's blue band. */
+    --volo-cloud-rim: #b3d3ef;
     /* The active player's card, and the region rings while one is chosen. */
     --volo-target: #e08a00;
     --volo-link: #0a8fb0;

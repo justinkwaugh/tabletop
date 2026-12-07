@@ -35,8 +35,9 @@
     const BILLOW_HEIGHT = 20
     // Room above the body for the tallest billow standing on a raised tuft, and for its rim.
     const TOP = 29
-    // Navy like the gull's outline on the player cards.
-    const RIM = 1.5
+    // A soft blue rim, a step deeper than the board's band, so the cloud's shape reads on the
+    // table without drawing the eye.
+    const RIM = 2
     // Keeps the bulge of the sides and bottom, and the rim's outer half, inside the panel.
     const EDGE = SIDE_BULGE + RIM / 2 + 0.5
     const SEED = 5
@@ -108,7 +109,7 @@
 
     .cloud {
         fill: #ffffff;
-        stroke: var(--volo-outline);
+        stroke: var(--volo-cloud-rim);
     }
 
     .body {
