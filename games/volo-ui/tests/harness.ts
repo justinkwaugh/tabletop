@@ -84,12 +84,12 @@ export function press(page: Page, name: string) {
     return page.getByRole('button', { name, exact: true }).press('Enter')
 }
 
-// Alice claims black, then moves E7 through the black tops on E5 and G4 onto G2, completing a
-// stack of 5 that she scores.
-export async function claimAndScore(page: Page) {
-    await press(page, 'claim black')
+// Cutting off: yellow flies D10 into the gap at E11, cutting blue's G11 off from the rest, and
+// keeps the region with J2, clearing G11.
+export async function cutOff(page: Page) {
+    await press(page, 'hold D10')
+    await press(page, 'fly to E11')
     await settle(page)
-    await press(page, 'move E7')
-    await press(page, 'land on G2')
+    await press(page, 'keep the region with J2')
     await settle(page)
 }

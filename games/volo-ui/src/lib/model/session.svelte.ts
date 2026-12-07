@@ -38,6 +38,14 @@ export type Destination = {
     mark: AxialCoordinates
 }
 
+// Lets the session stop the motion an animator is playing.
+export type MoveInterrupter = {
+    // Lands the move at once; the rest of its replay still plays.
+    interrupt(): void
+    // Lands it and drops the rest of its replay: another state is being shown.
+    abandon(): void
+}
+
 type SessionOptions = ConstructorParameters<
     typeof GameSession<VoloGameState, HydratedVoloGameState>
 >[0]
@@ -54,6 +62,11 @@ export class VoloGameSession extends GameSession<VoloGameState, HydratedVoloGame
     )
     // The flight your own Undo takes back, whose line is held again as it lands.
     private undoingFlight: Fly | undefined
+    readonly moveInterrupters = new Set<MoveInterrupter>()
+    // Told once the held line may have changed, after the change has settled: the board raises
+    // held birds into their hover and settles birds let go of.
+    readonly heldFollowers = new Set<() => void>()
+    private followQueued = false
 
     constructor(options: SessionOptions) {
         super(options)
@@ -78,19 +91,28 @@ export class VoloGameSession extends GameSession<VoloGameState, HydratedVoloGame
     discs: boolean = $derived(this.preferences.values.look === VoloLook.Discs)
 
     toggleCoordinates() {
+        this.interruptMoves()
         this.preferences.set({ showCoordinates: !this.showCoordinates })
     }
 
     toggleTurned() {
+        this.interruptMoves()
         this.preferences.set({ turned: !this.turned })
     }
 
     toggleFlat() {
+        this.interruptMoves()
         this.preferences.set({ flat: !this.flat })
     }
 
     toggleDiscs() {
+        this.interruptMoves()
         this.preferences.set({ look: this.discs ? VoloLook.Pebbles : VoloLook.Discs })
+    }
+
+    // A move's motion is laid out in the view and look it started in, so changing either lands it.
+    private interruptMoves() {
+        for (const interrupter of this.moveInterrupters) interrupter.interrupt()
     }
 
     view: BoardView = $derived(viewOf(this.flat, this.turned))
@@ -203,6 +225,11 @@ export class VoloGameSession extends GameSession<VoloGameState, HydratedVoloGame
         return this.updatingVisibleState
     }
 
+    // The state the presenter is showing next, while a step plays.
+    get presentingState(): HydratedVoloGameState | undefined {
+        return this.incomingGameState
+    }
+
     override willUndo(action: GameAction): void {
         this.undoingFlight = isFly(action) ? action : undefined
     }
@@ -215,31 +242,54 @@ export class VoloGameSession extends GameSession<VoloGameState, HydratedVoloGame
         return this.isViewingAsNonActivePlayer ? undefined : flight
     }
 
+    // Whether your own Undo from `to` holds its flight's line up again: it does when the line had
+    // other places to go.
+    restagesFlight(to: HydratedVoloGameState): boolean {
+        const flight = this.restagedFlight(to)
+        if (flight === undefined) return false
+        const color = to.birdsOf(flight.playerId)
+        const flights = [...to.board.flightsOf(color)]
+        return flights.filter((candidate) => sameLine(candidate.line, flight.line)).length > 1
+    }
+
     // Taking your flight back holds its line again, so another destination can be tapped; unless
     // it had only the one. A further Undo lets go of it.
     override beforeNewState({ kind }: PresentedTransition): void {
+        if (kind === 'view-switch') {
+            for (const interrupter of this.moveInterrupters) interrupter.abandon()
+        }
         if (kind === 'undo') {
-            const incoming = this.incomingGameState
+            const incoming = this.presentingState
             if (incoming === undefined) throw Error('An Undo presents the state it leads to')
             const flight = this.restagedFlight(incoming)
-            if (flight !== undefined) {
-                const color = incoming.birdsOf(flight.playerId)
-                const others = [...incoming.board.flightsOf(color)].filter((candidate) =>
-                    sameLine(candidate.line, flight.line)
-                )
-                if (others.length > 1) {
-                    const [first] = flight.line
-                    const last = flight.line[flight.line.length - 1]
-                    let selection = setVoloSelection({}, 'start', pointKey(first))
-                    if (flight.line.length > 1) {
-                        selection = setVoloSelection(selection, 'end', pointKey(last))
-                    }
-                    this.selection = selection
-                    this.selectionOwner = flight.playerId
+            if (flight !== undefined && this.restagesFlight(incoming)) {
+                const [first] = flight.line
+                const last = flight.line[flight.line.length - 1]
+                let selection = setVoloSelection({}, 'start', pointKey(first))
+                if (flight.line.length > 1) {
+                    selection = setVoloSelection(selection, 'end', pointKey(last))
                 }
+                this.selection = selection
+                this.selectionOwner = flight.playerId
             }
         }
         this.undoingFlight = undefined
+        this.followHeld()
+    }
+
+    override setViewingAsNonActivePlayer(enabled: boolean): void {
+        super.setViewingAsNonActivePlayer(enabled)
+        this.followHeld()
+    }
+
+    // Once the held line has settled, the board's followers see it.
+    private followHeld() {
+        if (this.followQueued) return
+        this.followQueued = true
+        queueMicrotask(() => {
+            this.followQueued = false
+            for (const follow of this.heldFollowers) follow()
+        })
     }
 
     destinationAt(coords: AxialCoordinates): Destination | undefined {
@@ -293,6 +343,7 @@ export class VoloGameSession extends GameSession<VoloGameState, HydratedVoloGame
     private select(selection: VoloSelection) {
         this.selection = selection
         this.selectionOwner = this.myPlayer?.id
+        this.followHeld()
     }
 
     async pass() {

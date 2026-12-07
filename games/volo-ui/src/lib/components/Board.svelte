@@ -11,11 +11,13 @@
         shadedTriangles
     } from '$lib/board/boardLines.js'
     import Piece from './Piece.svelte'
-    import { lastHeadings, restingHeading } from '$lib/board/headings.js'
+    import { restingHeading } from '$lib/board/headings.js'
+    import { BoardAnimator } from '$lib/animators/boardAnimator.svelte.js'
     import { pieceHeight, pieceLook } from '$lib/board/pieces.js'
     import { closedPath, convexHull, ringPoints } from '$lib/board/pieceOutline.js'
 
     const session = getGameSession()
+    const animator = new BoardAnimator(session)
     const prefix = 'volo-board'
 
     const view = $derived(session.view)
@@ -49,19 +51,14 @@
         })
     })
 
-    // Back to front, so a nearer piece covers the one behind it.
-    const birds = $derived(
-        session.gameState.board.birds.toSorted(
-            (a, b) => view.center(a.coords).y - view.center(b.coords).y
-        )
-    )
+    // Back to front, so a nearer piece covers the one behind it; a bird in the air over the
+    // board is drawn above them all.
+    const birds = $derived(animator.birds.toSorted((a, b) => a.depth - b.depth))
 
     const discs = $derived(session.discs)
     // Which way each pebble points on screen, turned with the board.
-    const headings = $derived(lastHeadings(session.actions))
-    function headingOf(bird: { id: number; coords: AxialCoordinates }): number {
-        const heading = headings.get(bird.id) ?? restingHeading(bird.coords)
-        return view.turned ? (heading + 3) % 6 : heading
+    function headingOf(bird: { heading: number }): number {
+        return view.turned ? (bird.heading + 3) % 6 : bird.heading
     }
     // A held line points the way it would fly; a bird to be added rests.
     function previewHeading(coords: AxialCoordinates): number {
@@ -79,7 +76,7 @@
     let focusedBird: number | undefined = $state()
 
     // A piece's ring on the board, round its base centre.
-    function ringOf(bird: { id: number; coords: AxialCoordinates }) {
+    function ringOf(bird: { heading: number }) {
         return ringPoints(!discs, RING_GAP, headingOf(bird), view.tilt)
     }
 
@@ -164,6 +161,7 @@
 <!-- Tapping off the choices is a shortcut for pointers; Undo lets go from the keyboard. -->
 <div class="tap-off" role="presentation" onclick={onBoardClick}>
     <svg
+        {@attach animator.attach}
         class="volo-board"
         viewBox={frame.viewBox}
         width={frame.width}
@@ -179,6 +177,7 @@
 
         {#each regionTints as tint, index (index)}
             <g
+                {@attach animator.mark()}
                 class="region"
                 clip-path="url(#{prefix}-sky)"
                 class:dim={hoveredRegion !== undefined && hoveredRegion !== index}
@@ -241,20 +240,25 @@
         {#each birds as bird (bird.id)}
             {@const center = view.center(bird.coords)}
             {@const shadowLook = pieceLook(discs, view, 'shadow', headingOf(bird))}
-            <image
-                href={shadowLook.url}
-                x={center.x + shadowLook.x}
-                y={center.y + shadowLook.y}
-                width={shadowLook.width}
-                height={shadowLook.height}
-                class="piece-shadow"
-            ></image>
+            <g transform="translate({center.x} {center.y})" class="piece-shadow">
+                <g {@attach animator.part(bird.id, 'shadow')}>
+                    <image
+                        href={shadowLook.url}
+                        x={shadowLook.x}
+                        y={shadowLook.y}
+                        width={shadowLook.width}
+                        height={shadowLook.height}
+                        class="rest"
+                    ></image>
+                    <image class="turning" style="display: none"></image>
+                </g>
+            </g>
         {/each}
 
         <!-- Rings on the board round each piece's foot, under the pieces; one loop round the
         whole held line. -->
         {#if heldLoop}
-            <g class="ring role-held" class:focus={heldFocused}>
+            <g {@attach animator.mark()} class="ring role-held" class:focus={heldFocused}>
                 {#each ['under', 'over'] as layer (layer)}
                     <path d={heldLoop} class={layer}></path>
                 {/each}
@@ -267,6 +271,7 @@
                 {@const region = role === 'region' ? regionOf(bird.coords) : -1}
                 {@const outline = closedPath(ringOf(bird))}
                 <g
+                    {@attach animator.mark()}
                     transform="translate({center.x} {center.y})"
                     class="ring role-{role}"
                     class:focus={focusedBird === bird.id}
@@ -306,13 +311,20 @@
                 }}
                 onblur={() => (focusedBird = undefined)}
             >
-                <Piece
-                    color={birdColor(bird.id)}
-                    {view}
-                    {discs}
-                    heading={headingOf(bird)}
-                    shadow={false}
-                />
+                <g {@attach animator.part(bird.id, 'ground')}>
+                    <g {@attach animator.part(bird.id, 'body')}>
+                        <g {@attach animator.part(bird.id, 'turn')}>
+                            <Piece
+                                color={bird.color}
+                                {view}
+                                {discs}
+                                heading={headingOf(bird)}
+                                shadow={false}
+                                turnable
+                            />
+                        </g>
+                    </g>
+                </g>
             </g>
         {/each}
 
@@ -321,7 +333,11 @@
             {@const center = view.center(coords)}
             {@const color = session.myColor}
             {#if color}
-                <g transform="translate({center.x} {center.y})" class="preview">
+                <g
+                    {@attach animator.mark()}
+                    transform="translate({center.x} {center.y})"
+                    class="preview"
+                >
                     <Piece {color} {view} {discs} heading={previewHeading(coords)} />
                 </g>
             {/if}
@@ -348,6 +364,7 @@
             >
                 <ellipse rx={radius} ry={radius * view.tilt} class="hit"></ellipse>
                 <ellipse
+                    {@attach animator.mark()}
                     cy={isHeld ? faceY : 0}
                     rx={radius * 0.24}
                     ry={radius * 0.24 * view.tilt}

@@ -11,13 +11,16 @@
         view,
         discs,
         heading,
-        shadow = true
+        shadow = true,
+        turnable = false
     }: {
         color: BirdColor
         view: BoardView
         discs: boolean
         heading: number
         shadow?: boolean
+        // Room for the look the board's animator shows while the piece turns.
+        turnable?: boolean
     } = $props()
 
     const look = $derived(
@@ -45,8 +48,17 @@
         class="shadow"
     ></image>
 {/if}
-<image href={look.url} x={look.x} y={look.y} width={look.width} height={look.height} class="body"
+<image
+    href={look.url}
+    x={look.x}
+    y={look.y}
+    width={look.width}
+    height={look.height}
+    class="body rest"
 ></image>
+{#if turnable}
+    <image class="body turning" style="display: none"></image>
+{/if}
 <path d={outline} class="hit"></path>
 
 <style>

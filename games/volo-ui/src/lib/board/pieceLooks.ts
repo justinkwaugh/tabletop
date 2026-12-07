@@ -5,42 +5,114 @@ import tiltedDiscBlue from '$lib/images/looks/tilted-disc-blue.webp'
 import tiltedDiscShadow from '$lib/images/looks/tilted-disc-shadow.webp'
 import tiltedPebbleYellow0 from '$lib/images/looks/tilted-pebble-yellow-0.webp'
 import tiltedPebbleBlue0 from '$lib/images/looks/tilted-pebble-blue-0.webp'
-import tiltedPebbleShadow0 from '$lib/images/looks/tilted-pebble-shadow-0.webp'
 import tiltedPebbleYellow1 from '$lib/images/looks/tilted-pebble-yellow-1.webp'
 import tiltedPebbleBlue1 from '$lib/images/looks/tilted-pebble-blue-1.webp'
-import tiltedPebbleShadow1 from '$lib/images/looks/tilted-pebble-shadow-1.webp'
 import tiltedPebbleYellow2 from '$lib/images/looks/tilted-pebble-yellow-2.webp'
 import tiltedPebbleBlue2 from '$lib/images/looks/tilted-pebble-blue-2.webp'
-import tiltedPebbleShadow2 from '$lib/images/looks/tilted-pebble-shadow-2.webp'
 import tiltedPebbleYellow3 from '$lib/images/looks/tilted-pebble-yellow-3.webp'
 import tiltedPebbleBlue3 from '$lib/images/looks/tilted-pebble-blue-3.webp'
-import tiltedPebbleShadow3 from '$lib/images/looks/tilted-pebble-shadow-3.webp'
 import tiltedPebbleYellow4 from '$lib/images/looks/tilted-pebble-yellow-4.webp'
 import tiltedPebbleBlue4 from '$lib/images/looks/tilted-pebble-blue-4.webp'
-import tiltedPebbleShadow4 from '$lib/images/looks/tilted-pebble-shadow-4.webp'
 import tiltedPebbleYellow5 from '$lib/images/looks/tilted-pebble-yellow-5.webp'
 import tiltedPebbleBlue5 from '$lib/images/looks/tilted-pebble-blue-5.webp'
+import tiltedPebbleYellow6 from '$lib/images/looks/tilted-pebble-yellow-6.webp'
+import tiltedPebbleBlue6 from '$lib/images/looks/tilted-pebble-blue-6.webp'
+import tiltedPebbleYellow7 from '$lib/images/looks/tilted-pebble-yellow-7.webp'
+import tiltedPebbleBlue7 from '$lib/images/looks/tilted-pebble-blue-7.webp'
+import tiltedPebbleYellow8 from '$lib/images/looks/tilted-pebble-yellow-8.webp'
+import tiltedPebbleBlue8 from '$lib/images/looks/tilted-pebble-blue-8.webp'
+import tiltedPebbleYellow9 from '$lib/images/looks/tilted-pebble-yellow-9.webp'
+import tiltedPebbleBlue9 from '$lib/images/looks/tilted-pebble-blue-9.webp'
+import tiltedPebbleYellow10 from '$lib/images/looks/tilted-pebble-yellow-10.webp'
+import tiltedPebbleBlue10 from '$lib/images/looks/tilted-pebble-blue-10.webp'
+import tiltedPebbleYellow11 from '$lib/images/looks/tilted-pebble-yellow-11.webp'
+import tiltedPebbleBlue11 from '$lib/images/looks/tilted-pebble-blue-11.webp'
+import tiltedPebbleYellow12 from '$lib/images/looks/tilted-pebble-yellow-12.webp'
+import tiltedPebbleBlue12 from '$lib/images/looks/tilted-pebble-blue-12.webp'
+import tiltedPebbleYellow13 from '$lib/images/looks/tilted-pebble-yellow-13.webp'
+import tiltedPebbleBlue13 from '$lib/images/looks/tilted-pebble-blue-13.webp'
+import tiltedPebbleYellow14 from '$lib/images/looks/tilted-pebble-yellow-14.webp'
+import tiltedPebbleBlue14 from '$lib/images/looks/tilted-pebble-blue-14.webp'
+import tiltedPebbleYellow15 from '$lib/images/looks/tilted-pebble-yellow-15.webp'
+import tiltedPebbleBlue15 from '$lib/images/looks/tilted-pebble-blue-15.webp'
+import tiltedPebbleYellow16 from '$lib/images/looks/tilted-pebble-yellow-16.webp'
+import tiltedPebbleBlue16 from '$lib/images/looks/tilted-pebble-blue-16.webp'
+import tiltedPebbleYellow17 from '$lib/images/looks/tilted-pebble-yellow-17.webp'
+import tiltedPebbleBlue17 from '$lib/images/looks/tilted-pebble-blue-17.webp'
+import tiltedPebbleYellow18 from '$lib/images/looks/tilted-pebble-yellow-18.webp'
+import tiltedPebbleBlue18 from '$lib/images/looks/tilted-pebble-blue-18.webp'
+import tiltedPebbleYellow19 from '$lib/images/looks/tilted-pebble-yellow-19.webp'
+import tiltedPebbleBlue19 from '$lib/images/looks/tilted-pebble-blue-19.webp'
+import tiltedPebbleYellow20 from '$lib/images/looks/tilted-pebble-yellow-20.webp'
+import tiltedPebbleBlue20 from '$lib/images/looks/tilted-pebble-blue-20.webp'
+import tiltedPebbleYellow21 from '$lib/images/looks/tilted-pebble-yellow-21.webp'
+import tiltedPebbleBlue21 from '$lib/images/looks/tilted-pebble-blue-21.webp'
+import tiltedPebbleYellow22 from '$lib/images/looks/tilted-pebble-yellow-22.webp'
+import tiltedPebbleBlue22 from '$lib/images/looks/tilted-pebble-blue-22.webp'
+import tiltedPebbleYellow23 from '$lib/images/looks/tilted-pebble-yellow-23.webp'
+import tiltedPebbleBlue23 from '$lib/images/looks/tilted-pebble-blue-23.webp'
+import tiltedPebbleShadow0 from '$lib/images/looks/tilted-pebble-shadow-0.webp'
+import tiltedPebbleShadow1 from '$lib/images/looks/tilted-pebble-shadow-1.webp'
+import tiltedPebbleShadow2 from '$lib/images/looks/tilted-pebble-shadow-2.webp'
+import tiltedPebbleShadow3 from '$lib/images/looks/tilted-pebble-shadow-3.webp'
+import tiltedPebbleShadow4 from '$lib/images/looks/tilted-pebble-shadow-4.webp'
 import tiltedPebbleShadow5 from '$lib/images/looks/tilted-pebble-shadow-5.webp'
 import flatDiscYellow from '$lib/images/looks/flat-disc-yellow.webp'
 import flatDiscBlue from '$lib/images/looks/flat-disc-blue.webp'
 import flatDiscShadow from '$lib/images/looks/flat-disc-shadow.webp'
 import flatPebbleYellow0 from '$lib/images/looks/flat-pebble-yellow-0.webp'
 import flatPebbleBlue0 from '$lib/images/looks/flat-pebble-blue-0.webp'
-import flatPebbleShadow0 from '$lib/images/looks/flat-pebble-shadow-0.webp'
 import flatPebbleYellow1 from '$lib/images/looks/flat-pebble-yellow-1.webp'
 import flatPebbleBlue1 from '$lib/images/looks/flat-pebble-blue-1.webp'
-import flatPebbleShadow1 from '$lib/images/looks/flat-pebble-shadow-1.webp'
 import flatPebbleYellow2 from '$lib/images/looks/flat-pebble-yellow-2.webp'
 import flatPebbleBlue2 from '$lib/images/looks/flat-pebble-blue-2.webp'
-import flatPebbleShadow2 from '$lib/images/looks/flat-pebble-shadow-2.webp'
 import flatPebbleYellow3 from '$lib/images/looks/flat-pebble-yellow-3.webp'
 import flatPebbleBlue3 from '$lib/images/looks/flat-pebble-blue-3.webp'
-import flatPebbleShadow3 from '$lib/images/looks/flat-pebble-shadow-3.webp'
 import flatPebbleYellow4 from '$lib/images/looks/flat-pebble-yellow-4.webp'
 import flatPebbleBlue4 from '$lib/images/looks/flat-pebble-blue-4.webp'
-import flatPebbleShadow4 from '$lib/images/looks/flat-pebble-shadow-4.webp'
 import flatPebbleYellow5 from '$lib/images/looks/flat-pebble-yellow-5.webp'
 import flatPebbleBlue5 from '$lib/images/looks/flat-pebble-blue-5.webp'
+import flatPebbleYellow6 from '$lib/images/looks/flat-pebble-yellow-6.webp'
+import flatPebbleBlue6 from '$lib/images/looks/flat-pebble-blue-6.webp'
+import flatPebbleYellow7 from '$lib/images/looks/flat-pebble-yellow-7.webp'
+import flatPebbleBlue7 from '$lib/images/looks/flat-pebble-blue-7.webp'
+import flatPebbleYellow8 from '$lib/images/looks/flat-pebble-yellow-8.webp'
+import flatPebbleBlue8 from '$lib/images/looks/flat-pebble-blue-8.webp'
+import flatPebbleYellow9 from '$lib/images/looks/flat-pebble-yellow-9.webp'
+import flatPebbleBlue9 from '$lib/images/looks/flat-pebble-blue-9.webp'
+import flatPebbleYellow10 from '$lib/images/looks/flat-pebble-yellow-10.webp'
+import flatPebbleBlue10 from '$lib/images/looks/flat-pebble-blue-10.webp'
+import flatPebbleYellow11 from '$lib/images/looks/flat-pebble-yellow-11.webp'
+import flatPebbleBlue11 from '$lib/images/looks/flat-pebble-blue-11.webp'
+import flatPebbleYellow12 from '$lib/images/looks/flat-pebble-yellow-12.webp'
+import flatPebbleBlue12 from '$lib/images/looks/flat-pebble-blue-12.webp'
+import flatPebbleYellow13 from '$lib/images/looks/flat-pebble-yellow-13.webp'
+import flatPebbleBlue13 from '$lib/images/looks/flat-pebble-blue-13.webp'
+import flatPebbleYellow14 from '$lib/images/looks/flat-pebble-yellow-14.webp'
+import flatPebbleBlue14 from '$lib/images/looks/flat-pebble-blue-14.webp'
+import flatPebbleYellow15 from '$lib/images/looks/flat-pebble-yellow-15.webp'
+import flatPebbleBlue15 from '$lib/images/looks/flat-pebble-blue-15.webp'
+import flatPebbleYellow16 from '$lib/images/looks/flat-pebble-yellow-16.webp'
+import flatPebbleBlue16 from '$lib/images/looks/flat-pebble-blue-16.webp'
+import flatPebbleYellow17 from '$lib/images/looks/flat-pebble-yellow-17.webp'
+import flatPebbleBlue17 from '$lib/images/looks/flat-pebble-blue-17.webp'
+import flatPebbleYellow18 from '$lib/images/looks/flat-pebble-yellow-18.webp'
+import flatPebbleBlue18 from '$lib/images/looks/flat-pebble-blue-18.webp'
+import flatPebbleYellow19 from '$lib/images/looks/flat-pebble-yellow-19.webp'
+import flatPebbleBlue19 from '$lib/images/looks/flat-pebble-blue-19.webp'
+import flatPebbleYellow20 from '$lib/images/looks/flat-pebble-yellow-20.webp'
+import flatPebbleBlue20 from '$lib/images/looks/flat-pebble-blue-20.webp'
+import flatPebbleYellow21 from '$lib/images/looks/flat-pebble-yellow-21.webp'
+import flatPebbleBlue21 from '$lib/images/looks/flat-pebble-blue-21.webp'
+import flatPebbleYellow22 from '$lib/images/looks/flat-pebble-yellow-22.webp'
+import flatPebbleBlue22 from '$lib/images/looks/flat-pebble-blue-22.webp'
+import flatPebbleYellow23 from '$lib/images/looks/flat-pebble-yellow-23.webp'
+import flatPebbleBlue23 from '$lib/images/looks/flat-pebble-blue-23.webp'
+import flatPebbleShadow0 from '$lib/images/looks/flat-pebble-shadow-0.webp'
+import flatPebbleShadow1 from '$lib/images/looks/flat-pebble-shadow-1.webp'
+import flatPebbleShadow2 from '$lib/images/looks/flat-pebble-shadow-2.webp'
+import flatPebbleShadow3 from '$lib/images/looks/flat-pebble-shadow-3.webp'
+import flatPebbleShadow4 from '$lib/images/looks/flat-pebble-shadow-4.webp'
 import flatPebbleShadow5 from '$lib/images/looks/flat-pebble-shadow-5.webp'
 
 export type PieceLook = {
@@ -82,13 +154,6 @@ export const PIECE_LOOKS: Record<string, PieceLook> = {
         width: 61.92,
         height: 56.16
     },
-    'tilted-pebble-shadow-0': {
-        url: tiltedPebbleShadow0,
-        x: -32.0,
-        y: -33.0,
-        width: 78.08,
-        height: 57.12
-    },
     'tilted-pebble-yellow-1': {
         url: tiltedPebbleYellow1,
         x: -30.893,
@@ -102,13 +167,6 @@ export const PIECE_LOOKS: Record<string, PieceLook> = {
         y: -32.546,
         width: 61.92,
         height: 56.16
-    },
-    'tilted-pebble-shadow-1': {
-        url: tiltedPebbleShadow1,
-        x: -32.0,
-        y: -33.0,
-        width: 78.08,
-        height: 57.12
     },
     'tilted-pebble-yellow-2': {
         url: tiltedPebbleYellow2,
@@ -124,13 +182,6 @@ export const PIECE_LOOKS: Record<string, PieceLook> = {
         width: 61.92,
         height: 56.16
     },
-    'tilted-pebble-shadow-2': {
-        url: tiltedPebbleShadow2,
-        x: -32.0,
-        y: -33.0,
-        width: 78.08,
-        height: 57.12
-    },
     'tilted-pebble-yellow-3': {
         url: tiltedPebbleYellow3,
         x: -30.893,
@@ -144,13 +195,6 @@ export const PIECE_LOOKS: Record<string, PieceLook> = {
         y: -32.546,
         width: 61.92,
         height: 56.16
-    },
-    'tilted-pebble-shadow-3': {
-        url: tiltedPebbleShadow3,
-        x: -32.0,
-        y: -33.0,
-        width: 78.08,
-        height: 57.12
     },
     'tilted-pebble-yellow-4': {
         url: tiltedPebbleYellow4,
@@ -166,13 +210,6 @@ export const PIECE_LOOKS: Record<string, PieceLook> = {
         width: 61.92,
         height: 56.16
     },
-    'tilted-pebble-shadow-4': {
-        url: tiltedPebbleShadow4,
-        x: -32.0,
-        y: -33.0,
-        width: 78.08,
-        height: 57.12
-    },
     'tilted-pebble-yellow-5': {
         url: tiltedPebbleYellow5,
         x: -30.893,
@@ -186,6 +223,293 @@ export const PIECE_LOOKS: Record<string, PieceLook> = {
         y: -32.546,
         width: 61.92,
         height: 56.16
+    },
+    'tilted-pebble-yellow-6': {
+        url: tiltedPebbleYellow6,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-blue-6': {
+        url: tiltedPebbleBlue6,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-yellow-7': {
+        url: tiltedPebbleYellow7,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-blue-7': {
+        url: tiltedPebbleBlue7,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-yellow-8': {
+        url: tiltedPebbleYellow8,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-blue-8': {
+        url: tiltedPebbleBlue8,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-yellow-9': {
+        url: tiltedPebbleYellow9,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-blue-9': {
+        url: tiltedPebbleBlue9,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-yellow-10': {
+        url: tiltedPebbleYellow10,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-blue-10': {
+        url: tiltedPebbleBlue10,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-yellow-11': {
+        url: tiltedPebbleYellow11,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-blue-11': {
+        url: tiltedPebbleBlue11,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-yellow-12': {
+        url: tiltedPebbleYellow12,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-blue-12': {
+        url: tiltedPebbleBlue12,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-yellow-13': {
+        url: tiltedPebbleYellow13,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-blue-13': {
+        url: tiltedPebbleBlue13,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-yellow-14': {
+        url: tiltedPebbleYellow14,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-blue-14': {
+        url: tiltedPebbleBlue14,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-yellow-15': {
+        url: tiltedPebbleYellow15,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-blue-15': {
+        url: tiltedPebbleBlue15,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-yellow-16': {
+        url: tiltedPebbleYellow16,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-blue-16': {
+        url: tiltedPebbleBlue16,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-yellow-17': {
+        url: tiltedPebbleYellow17,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-blue-17': {
+        url: tiltedPebbleBlue17,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-yellow-18': {
+        url: tiltedPebbleYellow18,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-blue-18': {
+        url: tiltedPebbleBlue18,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-yellow-19': {
+        url: tiltedPebbleYellow19,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-blue-19': {
+        url: tiltedPebbleBlue19,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-yellow-20': {
+        url: tiltedPebbleYellow20,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-blue-20': {
+        url: tiltedPebbleBlue20,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-yellow-21': {
+        url: tiltedPebbleYellow21,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-blue-21': {
+        url: tiltedPebbleBlue21,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-yellow-22': {
+        url: tiltedPebbleYellow22,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-blue-22': {
+        url: tiltedPebbleBlue22,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-yellow-23': {
+        url: tiltedPebbleYellow23,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-blue-23': {
+        url: tiltedPebbleBlue23,
+        x: -30.893,
+        y: -32.546,
+        width: 61.92,
+        height: 56.16
+    },
+    'tilted-pebble-shadow-0': {
+        url: tiltedPebbleShadow0,
+        x: -32.0,
+        y: -33.0,
+        width: 78.08,
+        height: 57.12
+    },
+    'tilted-pebble-shadow-1': {
+        url: tiltedPebbleShadow1,
+        x: -32.0,
+        y: -33.0,
+        width: 78.08,
+        height: 57.12
+    },
+    'tilted-pebble-shadow-2': {
+        url: tiltedPebbleShadow2,
+        x: -32.0,
+        y: -33.0,
+        width: 78.08,
+        height: 57.12
+    },
+    'tilted-pebble-shadow-3': {
+        url: tiltedPebbleShadow3,
+        x: -32.0,
+        y: -33.0,
+        width: 78.08,
+        height: 57.12
+    },
+    'tilted-pebble-shadow-4': {
+        url: tiltedPebbleShadow4,
+        x: -32.0,
+        y: -33.0,
+        width: 78.08,
+        height: 57.12
     },
     'tilted-pebble-shadow-5': {
         url: tiltedPebbleShadow5,
@@ -211,13 +535,6 @@ export const PIECE_LOOKS: Record<string, PieceLook> = {
         width: 61.92,
         height: 61.92
     },
-    'flat-pebble-shadow-0': {
-        url: flatPebbleShadow0,
-        x: -32.0,
-        y: -44.0,
-        width: 78.08,
-        height: 76.0
-    },
     'flat-pebble-yellow-1': {
         url: flatPebbleYellow1,
         x: -30.893,
@@ -231,13 +548,6 @@ export const PIECE_LOOKS: Record<string, PieceLook> = {
         y: -30.893,
         width: 61.92,
         height: 61.92
-    },
-    'flat-pebble-shadow-1': {
-        url: flatPebbleShadow1,
-        x: -32.0,
-        y: -44.0,
-        width: 78.08,
-        height: 76.0
     },
     'flat-pebble-yellow-2': {
         url: flatPebbleYellow2,
@@ -253,13 +563,6 @@ export const PIECE_LOOKS: Record<string, PieceLook> = {
         width: 61.92,
         height: 61.92
     },
-    'flat-pebble-shadow-2': {
-        url: flatPebbleShadow2,
-        x: -32.0,
-        y: -44.0,
-        width: 78.08,
-        height: 76.0
-    },
     'flat-pebble-yellow-3': {
         url: flatPebbleYellow3,
         x: -30.893,
@@ -273,13 +576,6 @@ export const PIECE_LOOKS: Record<string, PieceLook> = {
         y: -30.893,
         width: 61.92,
         height: 61.92
-    },
-    'flat-pebble-shadow-3': {
-        url: flatPebbleShadow3,
-        x: -32.0,
-        y: -44.0,
-        width: 78.08,
-        height: 76.0
     },
     'flat-pebble-yellow-4': {
         url: flatPebbleYellow4,
@@ -295,13 +591,6 @@ export const PIECE_LOOKS: Record<string, PieceLook> = {
         width: 61.92,
         height: 61.92
     },
-    'flat-pebble-shadow-4': {
-        url: flatPebbleShadow4,
-        x: -32.0,
-        y: -44.0,
-        width: 78.08,
-        height: 76.0
-    },
     'flat-pebble-yellow-5': {
         url: flatPebbleYellow5,
         x: -30.893,
@@ -315,6 +604,293 @@ export const PIECE_LOOKS: Record<string, PieceLook> = {
         y: -30.893,
         width: 61.92,
         height: 61.92
+    },
+    'flat-pebble-yellow-6': {
+        url: flatPebbleYellow6,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-blue-6': {
+        url: flatPebbleBlue6,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-yellow-7': {
+        url: flatPebbleYellow7,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-blue-7': {
+        url: flatPebbleBlue7,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-yellow-8': {
+        url: flatPebbleYellow8,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-blue-8': {
+        url: flatPebbleBlue8,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-yellow-9': {
+        url: flatPebbleYellow9,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-blue-9': {
+        url: flatPebbleBlue9,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-yellow-10': {
+        url: flatPebbleYellow10,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-blue-10': {
+        url: flatPebbleBlue10,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-yellow-11': {
+        url: flatPebbleYellow11,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-blue-11': {
+        url: flatPebbleBlue11,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-yellow-12': {
+        url: flatPebbleYellow12,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-blue-12': {
+        url: flatPebbleBlue12,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-yellow-13': {
+        url: flatPebbleYellow13,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-blue-13': {
+        url: flatPebbleBlue13,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-yellow-14': {
+        url: flatPebbleYellow14,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-blue-14': {
+        url: flatPebbleBlue14,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-yellow-15': {
+        url: flatPebbleYellow15,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-blue-15': {
+        url: flatPebbleBlue15,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-yellow-16': {
+        url: flatPebbleYellow16,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-blue-16': {
+        url: flatPebbleBlue16,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-yellow-17': {
+        url: flatPebbleYellow17,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-blue-17': {
+        url: flatPebbleBlue17,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-yellow-18': {
+        url: flatPebbleYellow18,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-blue-18': {
+        url: flatPebbleBlue18,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-yellow-19': {
+        url: flatPebbleYellow19,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-blue-19': {
+        url: flatPebbleBlue19,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-yellow-20': {
+        url: flatPebbleYellow20,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-blue-20': {
+        url: flatPebbleBlue20,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-yellow-21': {
+        url: flatPebbleYellow21,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-blue-21': {
+        url: flatPebbleBlue21,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-yellow-22': {
+        url: flatPebbleYellow22,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-blue-22': {
+        url: flatPebbleBlue22,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-yellow-23': {
+        url: flatPebbleYellow23,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-blue-23': {
+        url: flatPebbleBlue23,
+        x: -30.893,
+        y: -30.893,
+        width: 61.92,
+        height: 61.92
+    },
+    'flat-pebble-shadow-0': {
+        url: flatPebbleShadow0,
+        x: -32.0,
+        y: -44.0,
+        width: 78.08,
+        height: 76.0
+    },
+    'flat-pebble-shadow-1': {
+        url: flatPebbleShadow1,
+        x: -32.0,
+        y: -44.0,
+        width: 78.08,
+        height: 76.0
+    },
+    'flat-pebble-shadow-2': {
+        url: flatPebbleShadow2,
+        x: -32.0,
+        y: -44.0,
+        width: 78.08,
+        height: 76.0
+    },
+    'flat-pebble-shadow-3': {
+        url: flatPebbleShadow3,
+        x: -32.0,
+        y: -44.0,
+        width: 78.08,
+        height: 76.0
+    },
+    'flat-pebble-shadow-4': {
+        url: flatPebbleShadow4,
+        x: -32.0,
+        y: -44.0,
+        width: 78.08,
+        height: 76.0
     },
     'flat-pebble-shadow-5': {
         url: flatPebbleShadow5,
