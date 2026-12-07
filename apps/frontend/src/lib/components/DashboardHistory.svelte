@@ -114,6 +114,8 @@
         min-height: 0;
     }
     .history-results {
+        /* Contains sr-only text, which would otherwise extend the page past this scroller. */
+        position: relative;
         flex: 1;
         overflow-y: auto;
         min-height: 0;

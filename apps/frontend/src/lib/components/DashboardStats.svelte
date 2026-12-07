@@ -162,6 +162,8 @@
 <style>
     .stats {
         --stats-mark: #3b8eff;
+        /* Contains sr-only text, which would otherwise extend the page past this scroller. */
+        position: relative;
         flex: 1;
         min-height: 0;
         overflow-y: auto;
