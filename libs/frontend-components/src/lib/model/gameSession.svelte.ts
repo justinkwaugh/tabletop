@@ -11,6 +11,7 @@ import {
     isOutOfTurnActionType,
     isStandingDeclaration,
     latestPlayerUndoTarget,
+    playerUndoRestriction,
     gameCallOf,
     isCallGameAction,
     isCascadedSystemAction,
@@ -93,6 +94,8 @@ import type { RemoteApiService } from '$lib/services/remoteApiService.js'
 import type { Static, TSchema } from 'typebox'
 import { VersionChange } from '$lib/network/versionChecker.js'
 import { shouldInvalidateAdminActingPlayerChoice } from './adminActingPlayer.js'
+
+const MAX_UNDO_TARGETS = 10
 
 export enum GameSessionMode {
     Play = 'play',
@@ -304,7 +307,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             !this.isViewingAsNonActivePlayer
     )
 
-    undoableAction: GameAction | undefined = $derived.by(() => {
+    undoableTargets: readonly GameAction[] = $derived.by(() => {
         const { superUserAccess, localHotseatAccess } = this
 
         // No spectators, must have actions, not viewing history
@@ -313,22 +316,40 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             (!superUserAccess && !localHotseatAccess && !this.myPlayer) ||
             this.actions.length === 0
         ) {
-            return undefined
+            return []
         }
 
-        if (superUserAccess || localHotseatAccess) {
-            const actions = this.undoableActions({ stopAtReveal: !superUserAccess })
-            return actions.findLast(
-                (action, position) =>
-                    action.source === ActionSource.User && !isStandingDeclaration(actions, position)
-            )
+        const actions = this.undoableActions({
+            stopAtReveal: localHotseatAccess && !superUserAccess
+        })
+        const playerId = superUserAccess || localHotseatAccess ? undefined : this.myPlayer?.id
+        const targets: GameAction[] = []
+        let end = actions.length
+        while (end > 0 && targets.length < MAX_UNDO_TARGETS) {
+            const slice = actions.slice(0, end)
+            const target = playerId
+                ? latestPlayerUndoTarget(slice, playerId)
+                : slice.findLast(
+                      (action, index) =>
+                          action.source === ActionSource.User &&
+                          !isStandingDeclaration(slice, index)
+                  )
+            if (!target) break
+            const position = slice.indexOf(target)
+            if (
+                playerId &&
+                targets.length > 0 &&
+                playerUndoRestriction(actions.slice(position), target, playerId)
+            ) {
+                break
+            }
+            targets.push(target)
+            end = position
         }
-
-        const player = this.myPlayer
-        return player
-            ? latestPlayerUndoTarget(this.undoableActions({ stopAtReveal: false }), player.id)
-            : undefined
+        return targets
     })
+
+    undoableAction: GameAction | undefined = $derived(this.undoableTargets[0])
 
     private readonly undoneActionsByGameId = new SvelteMap<string, UndoneActions>()
     private readonly replayQueueByGameId = new SvelteMap<string, ReplayQueue>()

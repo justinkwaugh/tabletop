@@ -457,3 +457,89 @@ describe('A hosted Player who diverges after undoing several Actions', () => {
         }
     })
 })
+
+describe('undoableTargets', () => {
+    it('stops at another Player and does not include earlier own actions behind them', async () => {
+        const { session, gameId, arrives, dispose } = await hostedPlayer('p1')
+        try {
+            await session.applyAction(step('s0', gameId, 'p1'))
+            await settle(session)
+            await arrives(step('s1', gameId, 'p2'))
+            expect(session.undoableTargets).toEqual([])
+
+            await session.applyAction(tally('t1', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(tally('t2', gameId, 'p1'))
+            await settle(session)
+
+            expect(session.undoableTargets.map((action) => action.id)).toEqual(['t2', 't1'])
+            expect(session.undoableTargets[0]).toBe(session.undoableAction)
+        } finally {
+            dispose()
+        }
+    })
+
+    it('stops at a revealing action for a hosted Player', async () => {
+        const { session, gameId, dispose } = await hostedPlayer('p1')
+        try {
+            await session.applyAction(tally('t0', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction({ ...tally('t1', gameId, 'p1'), revealsInfo: true })
+            await settle(session)
+            expect(session.undoableTargets).toEqual([])
+
+            await session.applyAction(tally('t2', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(tally('t3', gameId, 'p1'))
+            await settle(session)
+
+            expect(session.undoableTargets.map((action) => action.id)).toEqual(['t3', 't2'])
+        } finally {
+            dispose()
+        }
+    })
+
+    it('caps hosted Player undoableTargets at 10 newest-first', async () => {
+        const { session, gameId, dispose } = await hostedPlayer('p1')
+        try {
+            for (let index = 1; index <= 12; index++) {
+                await session.applyAction(tally(`t${index}`, gameId, 'p1'))
+                await settle(session)
+            }
+
+            expect(session.undoableTargets).toHaveLength(10)
+            expect(session.undoableTargets[0]).toBe(session.undoableAction)
+            expect(session.undoableTargets.map((action) => action.id)).toEqual([
+                't12',
+                't11',
+                't10',
+                't9',
+                't8',
+                't7',
+                't6',
+                't5',
+                't4',
+                't3'
+            ])
+        } finally {
+            dispose()
+        }
+    })
+
+    it('caps Administrator undoableTargets at 10 across players', async () => {
+        const { session, gameId, dispose } = await hostedViewer('admin')
+        try {
+            for (let index = 1; index <= 12; index++) {
+                const playerId = session.gameState.activePlayerIds[0]
+                await session.applyAction(step(`s${index}`, gameId, playerId))
+                await settle(session)
+            }
+
+            expect(session.undoableTargets).toHaveLength(10)
+            expect(session.undoableTargets[0].id).toBe('s12')
+            expect(session.undoableTargets[9].id).toBe('s3')
+        } finally {
+            dispose()
+        }
+    })
+})

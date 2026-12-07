@@ -1,9 +1,10 @@
 <script lang="ts">
     import type { ReplayPlan, ReplayStep } from '@tabletop/frontend-components'
-    import { popoverBelowEnd } from '../presentation/popoverPlacement.js'
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
+    import './actionListPopover.css'
+    import { ActionListPopoverWidth, openHeaderPopover } from './headerPopover.js'
     import type { TitleActionDescription } from './historyDescription.js'
-    import { describeReplayStep, type ReplayStepDisplay } from './replayDescription.js'
+    import { describeReplayStep, type ActionRowDisplay } from './replayDescription.js'
 
     // Rendered outside the turn header, so the header's turn-attention colours stay off the panel.
     let {
@@ -12,27 +13,23 @@
         describeAction,
         id,
         anchor,
-        open = $bindable(false)
+        disabled,
+        onclose
     }: {
         session: EighteenXXSessionView
         plan: ReplayPlan
         describeAction?: TitleActionDescription
         id: string
         anchor: HTMLElement | undefined
-        open?: boolean
+        disabled: boolean
+        onclose: () => void
     } = $props()
 
-    const width = 320
-    let panel: HTMLDivElement | undefined = $state()
-    let bounds = $state({ right: 0, top: 0 })
     let hoveredIndex: number | undefined = $derived.by(() => {
         void plan
         return undefined
     })
 
-    const blocked = $derived(
-        session.busy || session.updatingVisibleState || session.isViewingHistory
-    )
     const items = $derived(
         plan.steps.map((step) => ({
             step,
@@ -49,31 +46,30 @@
         return 'Waiting for a later step'
     })
 
-    function prepare(event: ToggleEvent) {
-        open = event.newState === 'open'
-        hoveredIndex = undefined
-        if (open && anchor) bounds = popoverBelowEnd(anchor, width)
+    // A manual popover, because releasing a long press on Replay must leave it open.
+    function openWhileMounted(element: HTMLDivElement) {
+        return openHeaderPopover(element, anchor, ActionListPopoverWidth, onclose)
     }
 
     function replay(index: number) {
-        panel?.hidePopover()
+        onclose()
         void session.replayThrough(index)
     }
 
     function dismiss(actionId: string) {
         session.dismissReplayAction(actionId)
         if (!session.replayPlan) {
-            panel?.hidePopover()
+            onclose()
         }
     }
 
     function clear() {
-        panel?.hidePopover()
+        onclose()
         session.clearReplay()
     }
 </script>
 
-{#snippet stepContent(index: number, step: ReplayStep, display: ReplayStepDisplay)}
+{#snippet stepContent(index: number, step: ReplayStep, display: ActionRowDisplay)}
     <span class="step-index">{index + 1}</span>
     <span class="step-body">
         <span class="step-text">{display.text}</span>
@@ -92,15 +88,13 @@
 
 <div
     {id}
-    bind:this={panel}
-    class="replay-panel"
+    class="action-list-panel replay-panel"
     role="dialog"
+    tabindex="-1"
     aria-label="Replay undone actions"
-    popover="auto"
-    onbeforetoggle={prepare}
-    style:right={`${bounds.right}px`}
-    style:top={`${bounds.top}px`}
-    style:width={`min(${width}px, calc(100vw - 16px))`}
+    popover="manual"
+    style:width={`min(${ActionListPopoverWidth}px, calc(100vw - 16px))`}
+    {@attach openWhileMounted}
 >
     <div class="panel-header">
         <strong>Replay undone actions</strong>
@@ -121,7 +115,7 @@
                     <button
                         type="button"
                         class="step-action"
-                        disabled={blocked}
+                        {disabled}
                         onmouseenter={() => (hoveredIndex = index)}
                         onmouseleave={() => (hoveredIndex = undefined)}
                         onfocus={() => (hoveredIndex = index)}
@@ -140,7 +134,7 @@
                     class="step-dismiss"
                     aria-label={`Remove ${display.text}`}
                     title="Remove from replay"
-                    disabled={blocked}
+                    {disabled}
                     onclick={() => dismiss(step.id)}>×</button
                 >
             </li>
@@ -148,48 +142,11 @@
     </ol>
     <div class="panel-footer">
         <p class="hint">{hint}</p>
-        <button type="button" class="clear" disabled={blocked} onclick={clear}>Clear</button>
+        <button type="button" class="clear" {disabled} onclick={clear}>Clear</button>
     </div>
 </div>
 
 <style>
-    .replay-panel {
-        position: fixed;
-        inset: auto;
-        margin: 0;
-        padding: 10px 10px 8px;
-        border: 1px solid var(--rail-border, #b8a995);
-        border-radius: 8px;
-        background: var(--rail-surface-raised, #fffaf3);
-        color: var(--rail-text, #5e4937);
-        box-shadow: 0 6px 18px var(--rail-shadow, #00000033);
-        font-size: 12.5px;
-        line-height: 1.35;
-        font-variant-numeric: tabular-nums;
-    }
-    .panel-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding: 0 2px 6px;
-        border-bottom: 1px solid var(--rail-border, #d8cbb8);
-    }
-    .panel-header strong {
-        font-size: 11px;
-        font-weight: 650;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-    }
-    .panel-footer {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        margin: 6px 2px 0;
-        padding-top: 6px;
-        border-top: 1px solid var(--rail-border, #e5dac9);
-    }
     .clear {
         flex-shrink: 0;
         padding: 4px 8px;
@@ -208,31 +165,10 @@
         color: inherit;
     }
     .clear:focus-visible,
-    .step-action:focus-visible,
     .step-dismiss:focus-visible {
         outline: 2px solid var(--rail-focus, #9e7752);
         outline-offset: 1px;
     }
-    .steps {
-        margin: 6px 0 0;
-        padding: 0;
-        list-style: none;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        max-height: min(320px, 50vh);
-        overflow-y: auto;
-    }
-    .step {
-        display: flex;
-        align-items: stretch;
-        gap: 4px;
-        border-radius: 5px;
-    }
-    .step.in-range {
-        background: var(--rail-hover, #efe7db);
-    }
-    .step-action,
     .step-inactive {
         flex: 1 1 auto;
         min-width: 0;
@@ -241,54 +177,20 @@
         gap: 7px;
         padding: 6px 6px;
         text-align: left;
+        opacity: 0.55;
     }
-    .step-action {
-        border: 0;
-        border-radius: 5px;
-        background: transparent;
-        color: inherit;
-        font: inherit;
-        cursor: pointer;
-    }
-    .step-action:disabled,
     .step-dismiss:disabled,
     .clear:disabled {
         opacity: 0.35;
         cursor: default;
     }
-    .step-inactive {
-        opacity: 0.55;
-    }
     .step.blocked .step-inactive,
     .step.resolving .step-inactive {
         opacity: 0.72;
     }
-    .step-index {
-        flex-shrink: 0;
-        min-width: 14px;
-        font-size: 11px;
-        color: var(--rail-muted, #786550);
-        text-align: right;
-    }
-    .step-body {
-        flex: 1 1 auto;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 1px;
-    }
-    .step-text {
-        overflow-wrap: anywhere;
-    }
-    .step-detail,
     .step-status {
         font-size: 11px;
         color: var(--rail-muted, #786550);
-    }
-    .step-price {
-        flex-shrink: 0;
-        font-weight: 600;
-        white-space: nowrap;
     }
     .step-dismiss {
         flex-shrink: 0;
@@ -320,10 +222,5 @@
         .clear {
             padding: 8px 10px;
         }
-    }
-    .hint {
-        margin: 0;
-        font-size: 11px;
-        color: var(--rail-muted, #786550);
     }
 </style>

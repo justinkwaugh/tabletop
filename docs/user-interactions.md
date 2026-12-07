@@ -49,6 +49,8 @@ Undoing an Action the player built through stages may put them back on the last 
 
 A press of Undo does something when `hasLocalSelection` (a registered selection has a manual stage) or `undoableAction` is set. A header without Redo shows the button only then. A header with [Redo](#redo) keeps the button in place, disabled, while Redo is available.
 
+When no local selection is open and more than one committed Action is undoable (`undoableTargets`, newest-first, capped at 10), the shared 18xx header opens an Undo popover on long press, right-click, or `ArrowDown` on the `Undo` button so the player can undo directly through an earlier Action in one request without a separate confirmation dialog (selecting a specific listed Action with its range count is the explicit confirmation). Individual 18xx titles adopt the popover when their UI Artifact is republished.
+
 ### Restart turn
 
 A title whose turns span several Actions may offer `Restart turn` beside Undo, which undoes the player's whole turn at once. It is still one press, one request: `undoCommittedAction(target)` undoes the turn's first User Action and everything after it, under the same rules as Undo.

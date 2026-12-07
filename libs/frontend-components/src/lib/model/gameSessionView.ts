@@ -63,6 +63,7 @@ export type GameSessionView<
     | 'startExploring'
     | 'synchronizationFailed'
     | 'undo'
+    | 'undoCommittedAction'
     | 'addGameStateChangeListener'
     | 'removeGameStateChangeListener'
     | 'applyAction'
@@ -73,6 +74,7 @@ export type GameSessionView<
     | 'myPrimaryPlayer'
     | 'busy'
     | 'undoableAction'
+    | 'undoableTargets'
     | 'updatingVisibleState'
     | 'validActionTypes'
 > & {
