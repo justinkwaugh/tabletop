@@ -23,6 +23,7 @@ import {
     PlayCard,
     SayMeinSpiel,
     trischakenTalonByTrick,
+    isCalledKing,
     type BidChoice,
     type Bonus,
     type CalledKing,
@@ -44,6 +45,7 @@ import { scoreSheet, type ScoreSheet } from '$lib/utils/scoreSheet.js'
 import { sortHand } from '$lib/utils/handOrder.js'
 import type { TableRules } from '$lib/utils/contractText.js'
 import { wonCardCount } from '$lib/utils/wonCards.js'
+import { timingWarnings, type TimingWarning } from '$lib/utils/bonusTiming.js'
 import {
     announcementSections,
     chosenItems,
@@ -227,6 +229,28 @@ export class KoenigrufenGameSession extends GameSession<
     readonly playableCards: string[] = $derived(
         this.canTake(ActionType.PlayCard) ? this.gameState.legalPlays(this.myPlayerId()) : []
     )
+
+    // Cards whose play now decides a bird or King ultimo, on my turn to play.
+    readonly timingWarnings: TimingWarning[] = $derived.by(() => {
+        const state = this.gameState
+        if (this.playableCards.length === 0 || state.contract === undefined) {
+            return []
+        }
+        const me = this.myPlayerId()
+        const called = state.contract.calledKing
+        const declarers = me === state.contract.declarerId
+        return timingWarnings({
+            definition: state.contractDefinition(),
+            hand: this.myHand,
+            tricksDone: state.tricks.length,
+            side: state.sideOf(me),
+            calledKing:
+                called === undefined
+                    ? undefined
+                    : this.myHand.find((cardId) => isCalledKing(called, cardId, declarers)),
+            announced: state.announcements?.bonuses ?? []
+        })
+    })
 
     readonly pickedCard: string | undefined = $derived.by(() => {
         const picked = pickedToPlay(this.playSelection)

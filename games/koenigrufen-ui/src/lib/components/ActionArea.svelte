@@ -11,6 +11,7 @@
         meinSpielSummary
     } from '$lib/utils/contractText.js'
     import CalledKingBadge from './CalledKingBadge.svelte'
+    import { cardLabel } from '$lib/utils/cardStyle.js'
     import ContractTerms from './ContractTerms.svelte'
     import KingChip from './KingChip.svelte'
     import ContractMenu from './ContractMenu.svelte'
@@ -189,6 +190,12 @@
                 >{/if}
         </p>
     {/if}
+    {#each gameSession.timingWarnings as warning (warning.cardId)}
+        <p class="timing">
+            <strong>{cardLabel(warning.cardId, gameSession.cardStyle)}:</strong>
+            {warning.text}
+        </p>
+    {/each}
     {#if bidding && bidding.said.length > 0}
         <p class="standing">
             <span>{bidding.spoken ? 'Since your last bid' : 'So far'}:</span>
@@ -273,6 +280,17 @@
         font-size: 0.85rem;
         line-height: 1.3;
         opacity: 0.85;
+    }
+
+    /* Why a card in the hand is ringed in red. */
+    .timing {
+        font-size: 0.85rem;
+        line-height: 1.3;
+        color: #f39a8c;
+    }
+
+    .timing strong {
+        color: #ff7a66;
     }
 
     .standing span {
