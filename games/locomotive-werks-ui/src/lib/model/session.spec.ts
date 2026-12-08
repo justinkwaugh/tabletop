@@ -348,6 +348,19 @@ describe('the development box', () => {
         expect(session.chosenLocomotive).toBeUndefined()
     })
 
+    it('names the cheapest locomotive just out of reach and how far short the viewer is', async () => {
+        const { session } = await openSession(danaDevelops())
+        expect(session.developShort).toEqual({
+            locomotiveId: LocomotiveId.Freight1,
+            cost: 12,
+            short: 2
+        })
+        const rich = await openSession(
+            edit(danaDevelops(), (state) => (state.getPlayerState('dana').cash = 40))
+        )
+        expect(rich.session.developShort).toBeUndefined()
+    })
+
     it('keeps the choice on show while the Develop saves', async () => {
         const { session, release } = await openSession(danaDevelops())
         session.chooseLocomotive(LocomotiveId.Fast1)
@@ -418,6 +431,39 @@ describe('the capacity box', () => {
         expect(
             [...session.buyOptions, ...session.upgradeOptions].some((option) => option.possible)
         ).toBe(false)
+    })
+
+    it('upgrades in two presses on the board: the werk to move from, then the werk to move into; Undo takes back the pick alone', async () => {
+        const session = await danaBuys()
+        expect(session.upgradeSources).toEqual([LocomotiveId.Passenger1])
+        session.pickUpgradeFrom(LocomotiveId.Fast1)
+        expect(session.upgradeFrom).toBeUndefined()
+        session.pickUpgradeFrom(LocomotiveId.Passenger1)
+        expect(session.upgradeFrom).toBe(LocomotiveId.Passenger1)
+        expect(session.upgradeTargets).toEqual([{ step: upgrade, cost: 2, possible: true }])
+        session.cancelUpgrade()
+        expect(session.upgradeFrom).toBeUndefined()
+        expect(session.capacitySteps).toEqual([])
+
+        session.pickUpgradeFrom(LocomotiveId.Passenger1)
+        session.planStep(upgrade)
+        expect(session.capacitySteps).toEqual([upgrade])
+        expect(session.upgradeFrom).toBeUndefined()
+        expect(session.upgradeTargets).toEqual([])
+
+        // Undo takes back the pick alone: the plan stays, and no Action is undone.
+        const undoAction = vi
+            .spyOn(GameSession.prototype, 'undoCommittedAction')
+            .mockResolvedValue()
+        session.pickUpgradeFrom(LocomotiveId.Passenger1)
+        expect(session.undoButton).toEqual({ live: true })
+        await session.undo()
+        expect(session.upgradeFrom).toBeUndefined()
+        expect(session.capacitySteps).toEqual([upgrade])
+        expect(undoAction).not.toHaveBeenCalled()
+        await session.undo()
+        expect(session.capacitySteps).toEqual([])
+        expect(undoAction).not.toHaveBeenCalled()
     })
 
     it('under Buy and Ship keeps the turn on show when nothing can sell after buying, until Done · pass', async () => {

@@ -31,6 +31,8 @@ import {
     ShipStageOrder,
     addCapacityStep,
     chooseLocomotive,
+    chooseUpgradeSource,
+    clearUpgradeSource,
     goOnToSelling,
     mergeCapacitySteps,
     capacityPlan,
@@ -39,6 +41,7 @@ import {
     saleChoice,
     setSaleAutoShip,
     toggleHeld,
+    upgradeSource,
     type CapacitySelection,
     type CapacityStep,
     type DevelopSelection,
@@ -388,7 +391,23 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
         this.developLines.filter((line) => line.affordable).map((line) => line.locomotiveId)
     )
 
-    // The locomotive chosen in the action panel, waiting for Develop to be pressed, since a
+    // The cheapest locomotive the viewer may develop but cannot afford, and how far short of its
+    // cost their cash falls: the board names it on its row, just out of reach.
+    developShort: { locomotiveId: LocomotiveId; cost: number; short: number } | undefined =
+        $derived.by(() => {
+            const line = this.developLines
+                .filter((candidate) => !candidate.affordable)
+                .toSorted((a, b) => a.cost - b.cost)[0]
+            return line
+                ? {
+                      locomotiveId: line.locomotiveId,
+                      cost: line.cost,
+                      short: line.cost - this.myCash
+                  }
+                : undefined
+        })
+
+    // The locomotive chosen on the board, waiting for Develop to be pressed, since a
     // development that rolls a die cannot be undone.
     chosenLocomotive: LocomotiveId | undefined = $derived.by(() => {
         const chosen = this.developSelection.locomotive?.value
@@ -530,6 +549,34 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
         if (this.canAct && this.canPlan(step) && !this.plan?.onToSelling) {
             this.capacitySelection = addCapacityStep(this.capacitySelection, step)
         }
+    }
+
+    // The werks the viewer can move a unit up from: those with a newer werk of theirs.
+    upgradeSources: LocomotiveId[] = $derived([
+        ...new Set(this.upgradeOptions.flatMap((option) => option.step.from ?? []))
+    ])
+
+    // An upgrade is two presses on the board: the werk to move a unit from, then the werk to move
+    // it into. The first press is the capacity selection's last stage, not a planned step: Undo
+    // takes it back, any press of the plan puts it down, and a new state clears it.
+    upgradeFrom: LocomotiveId | undefined = $derived(
+        this.expanding ? upgradeSource(this.capacitySelection) : undefined
+    )
+
+    upgradeTargets: CapacityOption[] = $derived(
+        this.upgradeFrom === undefined
+            ? []
+            : this.upgradeOptions.filter((option) => option.step.from === this.upgradeFrom)
+    )
+
+    pickUpgradeFrom(locomotiveId: LocomotiveId) {
+        if (this.canAct && !this.plan?.onToSelling && this.upgradeSources.includes(locomotiveId)) {
+            this.capacitySelection = chooseUpgradeSource(this.capacitySelection, locomotiveId)
+        }
+    }
+
+    cancelUpgrade() {
+        this.capacitySelection = clearUpgradeSource(this.capacitySelection)
     }
 
     // Ticked beside Done buying and sent with it; Undo takes the tick back like a planned step.
@@ -695,6 +742,14 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
         }
         return this.sellView === SellView.Nothing ? this.gameState.unsellable(playerId) : []
     })
+
+    // Why each of the viewer's werks with nothing to sell cannot, in their own selling turn as
+    // well: the board says so on the werk's row.
+    noSales: NoSale[] = $derived(
+        this.shipping && this.myPlayerId
+            ? this.gameState.unsellable(this.myPlayerId)
+            : this.unsellable
+    )
 
     async ship(shipments: Shipment[]) {
         if (!this.canAct) return
