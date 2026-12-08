@@ -663,6 +663,42 @@ describe('editReplay', () => {
         })
     })
 
+    it('turns a Redo into a queue without the step that was skipped', () => {
+        const redo = branch([entry('a1'), entry('a2'), entry('a3')], 8)
+
+        expect(editReplay({ redo }, { kind: 'dismiss', actionId: 'a1' })).toEqual({
+            replay: branch([entry('a2'), entry('a3')], 8)
+        })
+        expect(editReplay({ redo }, { kind: 'dismiss', actionId: 'a2' })).toEqual({
+            replay: branch([entry('a1'), entry('a3')], 8)
+        })
+    })
+
+    it('keeps the last step of a Redo as a queue of one', () => {
+        const redo = branch([entry('a1'), entry('a2')], 8)
+
+        expect(editReplay({ redo }, { kind: 'dismiss', actionId: 'a1' })).toEqual({
+            replay: branch([entry('a2')], 8)
+        })
+    })
+
+    it('ends a Redo of one step that is skipped, and keeps the queue behind it', () => {
+        const redo = branch([entry('a1')], 8)
+
+        expect(editReplay({ redo }, { kind: 'dismiss', actionId: 'a1' })).toBeUndefined()
+        expect(editReplay({ redo, replay: queue }, { kind: 'dismiss', actionId: 'a1' })).toEqual({
+            replay: queue
+        })
+    })
+
+    it('puts the queue behind a Redo after the steps the Redo leaves', () => {
+        const redo = branch([entry('a1', 'stock'), entry('a2', 'stock')], 2)
+
+        expect(
+            ids(editReplay({ redo, replay: queue }, { kind: 'dismiss', actionId: 'a1' })?.replay)
+        ).toEqual(['a2', 'q1', 'q2', 'q3'])
+    })
+
     it('clears the queue and keeps a Redo', () => {
         const redo = branch([entry('a2')], 8)
 

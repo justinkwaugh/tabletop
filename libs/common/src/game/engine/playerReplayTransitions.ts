@@ -254,24 +254,37 @@ export function promoteRedo(
     return branchAt([first, ...priorReplay.remaining], priorReplay.anchorActionIndex)
 }
 
+/** The steps a Player can pick from: the queue, or the queue their Redo would become. */
+export function listedReplayQueue(replay: PlayerReplay): PlayerReplayBranch | undefined {
+    return replay.redo ? promoteRedo(replay.redo, replay.replay) : replay.replay
+}
+
 export function editReplay(replay: PlayerReplay, edit: ReplayEdit): PlayerReplay | undefined {
     return edit.kind === 'clear'
         ? clearReplayQueue(replay)
         : dismissReplayEntry(replay, edit.actionId, edit.trimBeforeIndex)
 }
 
+/**
+ * Skipping a step of a Redo is a change of plan, like a different move: the Redo becomes a queue
+ * without that step. A step of the queue behind a Redo leaves the Redo as it is.
+ */
 function dismissReplayEntry(
     replay: PlayerReplay,
     actionId: string,
     trimBeforeIndex = 0
 ): PlayerReplay | undefined {
-    const queue = replay.replay
-    if (!queue) return compactReplay(replay)
+    const skipsRedo =
+        replay.redo !== undefined &&
+        (trimBeforeIndex > 0 ||
+            replay.redo.remaining.some((entry) => entry.recorded.id === actionId))
+    const queue = skipsRedo ? listedReplayQueue(replay) : replay.replay
+    if (!queue) return compactReplay(skipsRedo ? {} : replay)
     const remaining = queue.remaining
         .slice(trimBeforeIndex)
         .filter((entry) => entry.recorded.id !== actionId)
     return compactReplay({
-        redo: replay.redo,
+        redo: skipsRedo ? undefined : replay.redo,
         replay: remaining.length > 0 ? { ...queue, remaining } : undefined
     })
 }

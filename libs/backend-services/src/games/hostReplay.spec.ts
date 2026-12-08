@@ -421,6 +421,32 @@ describe('Reading and editing a queue', () => {
         expect(host.replay.documents().size).toBe(0)
     })
 
+    it('turns a Redo into a queue when one of its steps is skipped', async () => {
+        const host = createHost()
+        await host.apply(host.tally('t1', 'p1'))
+        await host.apply(host.tally('t2', 'p1'))
+        await host.apply(host.step('s1', 'p1'))
+        await host.undo('t1', 'p1')
+        expect(host.replay.metadata().holders.p1.redo).toEqual({ anchorActionIndex: 0 })
+
+        const skipped = await host.edit('p1', 1, { kind: 'dismiss', actionId: 't1' })
+
+        expect(skipped.conflict).toBe(false)
+        const state = replaced(skipped.replayUpdate)
+        expect(state.redo).toBeUndefined()
+        expect(ids(state.replay)).toEqual(['t2', 's1'])
+        expect(host.replay.metadata().holders.p1).toMatchObject({
+            revision: 2,
+            replay: { anchorActionIndex: 0 }
+        })
+        expect(host.replay.metadata().holders.p1.redo).toBeUndefined()
+
+        await host.replayStep(host.tally('t2-again', 'p1'), 't2')
+        const last = await host.replayStep(host.step('s1-again', 'p1'), 's1')
+        expect(last.replayUpdate).toEqual({ kind: 'cleared', playerId: 'p1', revision: 4 })
+        expect(host.summary()).toEqual(['0:t2-again', '1:s1-again'])
+    })
+
     it('refuses an edit made against a queue that has since changed', async () => {
         const host = await withQueue()
         const sentBefore = host.sentReplayUpdates().length

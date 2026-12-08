@@ -3230,6 +3230,12 @@ These interactions came with 1822 and are available to any title whose rules sel
   in sequence. Every step can be individually removed (keeping the popover open while
   queued steps remain), `Clear` in the footer drops the queue, and undone `RunTrains`
   steps are automatically re-solved by the autorouter when an exhaustive solution is found, and optional construction completions (`FinishTrack`, `FinishStations`) are bridged automatically for the same operating company when reaching a later queued step.
+- **Redo list:** when the Redo holds more than one Action, holding `Redo` (long press),
+  right-clicking it, or pressing `ArrowDown` opens the same popover, headed `Redo undone
+actions`, listing them in order; a plain press still redoes one Action. Clicking a step
+  redoes through it and leaves the rest to redo. Removing a step skips it: the slot switches
+  to `Replay`, the popover stays open on the steps that are left, and each is then checked
+  against the position without the skipped Action. The Redo list has no `Clear`.
 - **Undo popover:** when no local selection is open and more than one committed Action is
   undoable, holding `Undo` (long press), right-clicking it, or pressing `ArrowDown` opens an
   `Undo actions` popover listing up to 10 recent undoable Actions newest-first (following the
@@ -3253,10 +3259,13 @@ it as any Action of the player's does.
 
 ### Shared visual state
 
-`undoableTargets`, `redoableAction`, and `replayPlan` come from the shared Game Session,
-whose contract and rules are in `libs/frontend-components/docs/ui-interaction-visual-contract.md`
-and `docs/user-interactions.md`. The header holds no Undo, Redo, or Replay state of its own
-beyond popover open state (`undoOpen` and `replayOpen`).
+`undoableTargets`, `redoableAction`, `hasRedoList`, `redoPlan`, and `replayPlan` come from the
+shared Game Session, whose contract and rules are in
+`libs/frontend-components/docs/ui-interaction-visual-contract.md` and
+`docs/user-interactions.md`. Whether the Redo or Replay list is open is the session's
+`replayListShown`, because the session works out a Redo's steps, and the route solver re-solves
+its undone `RunTrains` steps, only while the list is shown. The header holds no Undo, Redo, or
+Replay state of its own beyond the Undo popover's open state (`undoOpen`).
 
 ### Render ownership
 
@@ -3273,7 +3282,8 @@ these changes when its UI Artifact is republished.
 checks that Undo keeps its place while disabled. `apps/18xx-playground/tests/replay.spec.ts`
 verifies multi-action Undo followed by a different Action, the repurposed `Replay` button
 and popover (click, long press, right-click, and `ArrowDown`), prefix replay through a
-chosen step, blocked/disabled states, clear, and the `Undo actions` popover (long press,
+chosen step, blocked/disabled states, clear, the Redo list (long press on `Redo`, skipping a
+step, and redoing through a step), and the `Undo actions` popover (long press,
 right-click, `ArrowDown`, `Escape`, outside press, closing on second click/Enter without
 undoing, local-selection gating, multi-player actor dot and name, and multi-action undo).
 `tableHeaderWidth.spec.ts` covers the header's width with both buttons. Redo/Replay with

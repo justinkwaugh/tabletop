@@ -150,7 +150,7 @@ test('1894 Replay bridges remaining track when tile lay rows are dismissed so st
     expect(errors).toEqual([])
 })
 
-test('1889 Replay lets any step be dismissed, supports Clear, and disables when waiting', async ({
+test('1889 Replay lets any step be dismissed, supports Clear, and stays disabled while waiting', async ({
     page
 }) => {
     const errors: string[] = []
@@ -212,6 +212,93 @@ test('1889 Replay lets any step be dismissed, supports Clear, and disables when 
     await expect(replay).toBeDisabled()
 
     await strip.getByRole('button', { name: 'Pass', exact: true }).click()
+    await expect(replay).toBeVisible()
+    await expect(replay).toBeDisabled()
+    expect(errors).toEqual([])
+})
+
+test('1889 Redo lists a turn of undone actions, redoes through a chosen step, and skips one', async ({
+    page
+}) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+
+    await page.goto('/table')
+    await page.getByLabel('Game', { exact: true }).selectOption('1889')
+    await page.getByLabel('Position', { exact: true }).selectOption('operations')
+
+    const header = page.getByRole('banner', { name: 'Game phase' })
+    const action = page.getByRole('region', { name: 'Current action', exact: true })
+    const undo = header.getByRole('button', { name: 'Undo', exact: true })
+    const redo = header.getByRole('button', { name: 'Redo', exact: true })
+    const replay = header.getByRole('button', { name: 'Replay', exact: true })
+    const redoDialog = page.getByRole('dialog', { name: 'Redo undone actions' })
+    const replayDialog = page.getByRole('dialog', { name: 'Replay undone actions' })
+    const steps = redoDialog.locator('li.runnable button.step-action')
+
+    await page.locator('[data-map-location="E2"]').click()
+    await page.locator('[data-map-tile-choice]').first().click()
+    await page.getByRole('button', { name: 'Accept track lay' }).click()
+    await expect(page.getByRole('region', { name: 'Station placement' })).toBeVisible()
+    await action.getByRole('button', { name: 'skip', exact: true }).click()
+    await action.getByRole('button', { name: 'Run trains', exact: true }).click()
+    await action.getByRole('button', { name: /^Withhold/ }).click()
+    await expect(page.getByRole('region', { name: 'Train purchases' })).toBeVisible()
+
+    // A Redo of one Action has no list.
+    await undo.click()
+    await expect(redo).toBeEnabled()
+    await redo.click({ button: 'right' })
+    await expect(redoDialog).toHaveCount(0)
+
+    for (let i = 0; i < 3; i++) {
+        await undo.click()
+    }
+    await expect(undo).toBeDisabled()
+
+    // Long press lists the undone Actions; a step redoes through itself and leaves the rest to redo.
+    const box = await redo.boundingBox()
+    expect(box).not.toBeNull()
+    await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2)
+    await page.mouse.down()
+    await page.waitForTimeout(450)
+    await expect(redoDialog).toBeVisible()
+    await page.mouse.up()
+    await expect(redoDialog).toBeVisible()
+    await expect(steps).toHaveCount(4)
+    await expect(redoDialog.getByRole('button', { name: 'Clear', exact: true })).toHaveCount(0)
+
+    await steps.nth(1).hover()
+    await expect(redoDialog.locator('li.runnable.in-range')).toHaveCount(2)
+    await expect(redoDialog).toContainText('Redoes 2 actions')
+    await steps.nth(1).click()
+    await expect(redoDialog).toBeHidden()
+    await expect(action.getByRole('button', { name: 'Run trains', exact: true })).toBeVisible()
+    await expect(redo).toBeEnabled()
+
+    await redo.focus()
+    await page.keyboard.press('ArrowDown')
+    await expect(steps).toHaveCount(2)
+    await page.keyboard.press('Escape')
+    await expect(redoDialog).toBeHidden()
+
+    // Skipping a step turns the Redo into a Replay of the rest, with the list still open.
+    await undo.click()
+    await undo.click()
+    await expect(undo).toBeDisabled()
+    await redo.click({ button: 'right' })
+    await expect(steps).toHaveCount(4)
+    await redoDialog.locator('li button.step-dismiss').first().click()
+
+    await expect(redo).toHaveCount(0)
+    await expect(replay).toBeEnabled()
+    const replaySteps = replayDialog.locator('li.runnable button.step-action')
+    await expect(replaySteps).toHaveCount(3)
+    await expect(replaySteps.first()).toContainText('Skips remaining track')
+
+    await replaySteps.nth(2).click()
+    await expect(replayDialog).toBeHidden()
+    await expect(page.getByRole('region', { name: 'Train purchases' })).toBeVisible()
     await expect(replay).toHaveCount(0)
     await expect(redo).toBeDisabled()
     expect(errors).toEqual([])

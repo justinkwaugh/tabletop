@@ -227,11 +227,11 @@ Both are small game transactions: they read the game document and the caller's r
 
 - The caller must be seated in the game and own the holder (`holder.userId`).
 - `expectedRevision` is required and must equal the holder's revision. Otherwise nothing changes and the response is `conflict: true` with the current state, so a stale dismiss cannot edit a queue a concurrent undo just rebuilt.
-- **`dismiss(actionId, trimBeforeIndex?)`** removes one entry from `replay`, first dropping the entries before `trimBeforeIndex` (`dismissReplayEntry`).
+- **`dismiss(actionId, trimBeforeIndex?)`** removes one entry from `replay`, first dropping the entries before `trimBeforeIndex` (`dismissReplayEntry`). An entry of a `redo` can be dismissed too, from the list a title opens on its Redo button: the Redo becomes a queue first, as it would on a different move but keeping every entry (`listedReplayQueue`), and the entry is removed from that. A dismissal that names an entry of the queue behind a Redo leaves the Redo alone.
 - **`clear`** ends `replay` and keeps a Redo.
 - The holder is updated or removed, `replayEpoch` is bumped, and the update is published to the player's `userTopic`.
 
-They are user clicks in the Replay popover, at most a handful per queue. Replaying never calls them.
+They are user clicks in the Replay or Redo list, at most a handful per queue. Replaying never calls them.
 
 ---
 

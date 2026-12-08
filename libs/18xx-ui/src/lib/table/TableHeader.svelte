@@ -72,13 +72,14 @@
     )
     const restart = $derived(session.turnRestart)
     const replayPlan = $derived(session.replayPlan)
-    const hasReplayPlan = $derived(Boolean(replayPlan))
+    const listPlan = $derived(replayPlan ?? session.redoPlan)
     const undoTargets = $derived(session.undoableTargets)
     const canPickUndoTarget = $derived(!session.hasLocalSelection && undoTargets.length > 1)
     const reversalBlocked = $derived(
         session.busy || session.updatingVisibleState || session.isViewingHistory
     )
     const canOpenReplay = $derived(!reversalBlocked && !!replayPlan && replayPlan.runnableCount > 0)
+    const canListRedo = $derived(!reversalBlocked && !replayPlan && session.hasRedoList)
     const headerId = $props.id()
     const undoId = `${headerId}-undo`
     const replayId = `${headerId}-replay`
@@ -90,11 +91,6 @@
         return false
     })
     let replayButton: HTMLButtonElement | undefined = $state()
-    let replayOpen = $derived.by(() => {
-        void hasReplayPlan
-        void session.isViewingHistory
-        return false
-    })
 
     const undoTrigger = createHoldPopoverTrigger({
         canOpen: () => !reversalBlocked && canPickUndoTarget,
@@ -107,13 +103,14 @@
         }
     })
     const replayTrigger = createHoldPopoverTrigger({
-        canOpen: () => canOpenReplay,
-        isOpen: () => replayOpen,
+        canOpen: () => canOpenReplay || canListRedo,
+        isOpen: () => session.replayListShown,
         setOpen: (open) => {
-            replayOpen = open
+            session.replayListShown = open
         },
         onClick: () => {
-            if (canOpenReplay) replayOpen = true
+            if (canOpenReplay) session.replayListShown = true
+            else if (!replayPlan) void session.redo()
         }
     })
 
@@ -234,23 +231,16 @@
             disabled={reversalBlocked || !(session.hasLocalSelection || session.undoableAction)}
             >Undo</button
         >
-        {#if replayPlan}
-            <button
-                class="redo"
-                bind:this={replayButton}
-                aria-haspopup="dialog"
-                aria-expanded={replayOpen}
-                aria-controls={replayOpen ? replayId : undefined}
-                {...replayTrigger.handlers}
-                disabled={!canOpenReplay}>Replay</button
-            >
-        {:else}
-            <button
-                class="redo"
-                onclick={() => session.redo()}
-                disabled={reversalBlocked || !session.redoableAction}>Redo</button
-            >
-        {/if}
+        <button
+            class="redo"
+            bind:this={replayButton}
+            aria-haspopup={replayPlan || canListRedo ? 'dialog' : undefined}
+            aria-expanded={replayPlan || canListRedo ? session.replayListShown : undefined}
+            aria-controls={session.replayListShown ? replayId : undefined}
+            {...replayTrigger.handlers}
+            disabled={replayPlan ? !canOpenReplay : reversalBlocked || !session.redoableAction}
+            >{replayPlan ? 'Replay' : 'Redo'}</button
+        >
         {#if restart}
             <button
                 class="restart"
@@ -328,15 +318,16 @@
         onclose={() => (undoOpen = false)}
     />
 {/if}
-{#if replayPlan && replayOpen}
+{#if listPlan && session.replayListShown}
     <ReplayPopover
         {session}
-        plan={replayPlan}
+        plan={listPlan}
+        redo={!replayPlan}
         {describeAction}
         id={replayId}
         anchor={replayButton}
         disabled={reversalBlocked}
-        onclose={() => (replayOpen = false)}
+        onclose={() => (session.replayListShown = false)}
     />
 {/if}
 {#if restart}
