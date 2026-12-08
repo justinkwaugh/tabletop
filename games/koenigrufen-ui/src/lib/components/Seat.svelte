@@ -188,37 +188,26 @@
     }
 
     /* Ouvert: a row for each suit and one for the trumps, each card overlapping the last but for its
-       corner index. Each row shows only the cards' index strip, on a band of its own with a gap to
-       the next, so the suits stay apart (playtest). */
+       corner index. Each row shows only the cards' index strip, fading out, with a gap to the next,
+       so the suits stay apart (playtest). */
     .open {
         --card-w: 66px;
         --overlap: -44px;
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        gap: 5px;
+        gap: 6px;
     }
 
+    /* The cut cards fade out into the table. A mask is drawn offscreen on phones, but here only
+       each row of index strips, and only while an ouvert game shows the hands
+       (docs/phone-rendering.md); a gradient painted over the cards would need a solid colour to
+       fade into, which the table's gradient has not. */
     .open-row {
-        --band: #173a25;
-        position: relative;
         display: flex;
         height: calc(var(--card-w) * 0.62);
-        padding: 3px 4px 0;
         overflow: hidden;
-        border-radius: 7px;
-        background: var(--band);
-    }
-
-    /* The cut cards fade into the band: a gradient painted over the row's foot, not a mask, so
-       phones draw nothing offscreen (docs/phone-rendering.md). */
-    .open-row::after {
-        content: '';
-        position: absolute;
-        inset: auto 0 0;
-        height: 45%;
-        background: linear-gradient(to bottom, rgb(23 58 37 / 0), var(--band));
-        pointer-events: none;
+        mask-image: linear-gradient(to bottom, #000 50%, transparent);
     }
 
     .open-card + .open-card {
