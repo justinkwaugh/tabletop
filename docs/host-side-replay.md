@@ -19,7 +19,7 @@ Local-only games (`GameStorage.Local`), hotseat games (`game.hotseat === true`),
 3. **Lifetime of the two lists:**
     - **Linear `redo`** ends when its owner makes any other move, on any action that reveals information, on another player's User action (standing declarations and actions of the same simultaneous group are exempt, per `playerUndoRestriction` in `libs/common/src/game/engine/playerUndo.ts`), and on a rollback below its anchor that took none of its owner's moves.
     - **Conditional `replay`** survives other players' actions, reveals, and its owner's own divergent moves. This is what lets several players replay after a vote. A queued step that is no longer legal simulates as `blocked` on the client.
-    - `replay` ends when its last step is replayed or dismissed, on `Clear`, on a rollback below its anchor that took none of its owner's moves, and when the seat changes user. It outlasts its owner's own Instructed Actions: an auto pass or auto run playing one turn must not delete the moves queued for later turns.
+    - `replay` ends when its last step is replayed or dismissed, on `Clear`, and when the seat changes user. It outlasts every rollback, whoever's moves the rollback took: one that goes below its anchor moves the anchor to where the rollback left the history (`replayQueueAfterRollback`), so a player who undoes further back after a vote does not delete the other players' queues. It also outlasts its owner's own Instructed Actions: an auto pass or auto run playing one turn must not delete the moves queued for later turns.
     - `redo` also ends on its owner's own Instructed Action, since an instruction took over the turn it would have redone.
     - **Both lists end** when the game ends (including `callGame`) and at expiry.
 4. **Expiry:** every holder carries two read-free horizons, `expiresAfterActionCount` (200 actions past the last capture) and `expiresAt` (30 days from the last change). Once either passes, the next game write deletes the queue without reading it.
@@ -174,10 +174,10 @@ Every reversal tells `undoActionsFromGame` what it means for the lists (`ReplayR
     - **Mode:** `undoVote` is multi-player. `adminUndo` is multi-player when it captured for more than one player. `undo` is single-player.
     - In single-player mode a player captures nothing if any of their own actions in the window was redacted or was an Instructed Action (the rule client-side Redo always had).
 3. **Merge** (`mergeReplayOnUndo`), with `firstRemovedIndex = actions[0].index` and `postUndoIndex = updatedState.actionCount`.
-    - **A player with nothing captured:** each list survives only if the rollback stayed at or above its anchor (`firstRemovedIndex >= anchorActionIndex`). Decided from the holder alone.
+    - **A player with nothing captured:** a `redo` survives only if the rollback stayed at or above its anchor (`firstRemovedIndex >= anchorActionIndex`). A `replay` always survives; a rollback below its anchor re-anchors it at `postUndoIndex`. Decided from the holder alone: a queue that only moves is a holder change with no document read, no revision and no update to the player, like a replaced declaration (section B). A Redo ending in front of a queue costs the one point read of any Redo that ends there.
     - **A player with captured entries:**
         - If they hold a Redo it is still standing (the host ends a Redo eagerly), so the capture chains onto it: `chain = [...newlyUndone, ...redo.remaining]`.
-        - **Single-player mode:** `redo = { remaining: chain, anchor: postUndoIndex }`. An existing `replay` stays dormant if the rollback stayed at or above its anchor and is dropped otherwise.
+        - **Single-player mode:** `redo = { remaining: chain, anchor: postUndoIndex }`. An existing `replay` stays dormant behind it, re-anchored at `postUndoIndex` if the rollback went below its anchor.
         - **Multi-player mode:** `redo` ends and the chain becomes the head of `replay`, anchored at `postUndoIndex`:
             - existing `replay` at or below the rollback (`firstRemovedIndex >= replay.anchorActionIndex`): `[...chain, ...unreachedReplayTail(replay, chain)]`;
             - existing `replay` anchored above the rollback: `[...chain, ...replay.remaining]`;
@@ -318,7 +318,7 @@ A new top-level `NotificationCategory.Replay = 'replay'` in `libs/common/src/sit
 ### Phase 1 — Shared model and rule set (`libs/common`)
 
 - `model/playerReplay.ts`: the section 3 types as TypeBox schemas, and the caps.
-- `engine/playerReplayTransitions.ts`: `undoneReplayEntries`, `mergeReplayOnUndo`, `remapReplayAnchor`, `replayActionEffect` and its application, `promoteRedo`, `editReplay` (dismiss and clear), expiry helpers.
+- `engine/playerReplayTransitions.ts`: `undoneReplayEntries`, `mergeReplayOnUndo`, `replayQueueAfterRollback`, `remapReplayAnchor`, `replayActionEffect` and its application, `promoteRedo`, `editReplay` (dismiss and clear), expiry helpers.
 - Optional `replayContext` on `actionRequestSchema`, `NotificationCategory.Replay` with its notification schema, `GameClientCapability.Replay`.
 - Unit tests: undo, chained undo, redo, divergence; the dormant queue behind a Redo; Undo Vote across A -> B -> C and a second vote above and below a queue's anchor; admin Undo in both modes; reapplied declarations (`firstRemovedIndex` against `postUndoIndex`); declaration replacement; every row of the section 4.C table; expiry; caps.
 

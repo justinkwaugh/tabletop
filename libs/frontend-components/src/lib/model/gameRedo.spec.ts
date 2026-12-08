@@ -280,7 +280,7 @@ describe('lists a session keeps for itself, after its history changed', () => {
         ).toBeUndefined()
     })
 
-    it('end on a rollback below their anchor and stand through one above it', () => {
+    it('keep the queue through any rollback, and the Redo only through one above its anchor', () => {
         const extended = [...before, ...indexed([userAction('d1', 'p1')], 2)]
         const change = replayHistoryChange(settledAt(extended), before)
         assert(change !== undefined)
@@ -288,7 +288,11 @@ describe('lists a session keeps for itself, after its history changed', () => {
         expect(
             idsOf(replayAfterHistoryChange({ replay: queue }, change, noContext)?.replay)
         ).toEqual(['q1', 'q2'])
-        expect(after({ replay: queue }, before.slice(0, 1))).toBeUndefined()
+
+        const below = after({ redo, replay: queue }, before.slice(0, 1))
+        expect(below?.redo).toBeUndefined()
+        expect(idsOf(below?.replay)).toEqual(['q1', 'q2'])
+        expect(below?.replay?.anchorActionIndex).toBe(1)
     })
 
     it('move with the history when a declaration below their anchor is replaced', () => {

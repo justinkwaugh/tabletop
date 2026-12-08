@@ -195,16 +195,19 @@ describe('mergeReplayOnUndo', () => {
         expect(merged).toEqual({ redo: branch([entry('b1')], 40), replay: queue })
     })
 
-    it('drops a queue when the player’s own undo goes below its anchor', () => {
+    it('restarts a queue behind the new Redo when the player’s own undo goes below its anchor', () => {
         const merged = mergeReplayOnUndo(
             { replay: branch([entry('b2')], 40) },
             { mode: 'redo', newlyUndone: [entry('a1')], firstRemovedIndex: 30, postUndoIndex: 30 }
         )
 
-        expect(merged).toEqual({ redo: branch([entry('a1')], 30) })
+        expect(merged).toEqual({
+            redo: branch([entry('a1')], 30),
+            replay: branch([entry('b2')], 30)
+        })
     })
 
-    it('keeps each list of an uninvolved player only above the rollback', () => {
+    it('ends an uninvolved player’s Redo below the rollback, and restarts their queue from it', () => {
         const holding: PlayerReplay = {
             redo: branch([entry('a3')], 50),
             replay: branch([entry('a9')], 40)
@@ -218,8 +221,8 @@ describe('mergeReplayOnUndo', () => {
             mergeReplayOnUndo(holding, { ...uninvolved, firstRemovedIndex: 45, postUndoIndex: 45 })
         ).toEqual({ replay: holding.replay })
         expect(
-            mergeReplayOnUndo(holding, { ...uninvolved, firstRemovedIndex: 39, postUndoIndex: 39 })
-        ).toBeUndefined()
+            mergeReplayOnUndo(holding, { ...uninvolved, firstRemovedIndex: 38, postUndoIndex: 39 })
+        ).toEqual({ replay: branch([entry('a9')], 39) })
     })
 
     it('gives every rolled-back player of a vote their own queue', () => {

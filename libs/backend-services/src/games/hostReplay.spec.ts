@@ -275,7 +275,7 @@ describe('Replay queues after a rollback for several players', () => {
         expect(host.replay.metadata().holders.p2.redo).toBeUndefined()
     })
 
-    it('ends every queue when a rollback goes below it for a player it does not involve', async () => {
+    it('ends a Redo when a rollback goes below it for a player it does not involve', async () => {
         const host = await threeSteps()
         await host.undo('s3', 'p3')
         expect(host.replay.metadata().holders.p3.redo).toEqual({ anchorActionIndex: 2 })
@@ -283,6 +283,30 @@ describe('Replay queues after a rollback for several players', () => {
         await host.undo('s1', admin)
 
         expect(Object.keys(host.replay.metadata().holders).sort()).toEqual(['p1', 'p2'])
+    })
+
+    it('keeps the others’ queues when one player then undoes further back', async () => {
+        const host = await threeSteps()
+        await host.apply(host.step('s4', 'p1'))
+        await host.apply(host.step('s5', 'p2'))
+        await host.undoByVote('s4', 'p1')
+        expect(host.replay.metadata().holders.p2.replay).toEqual({ anchorActionIndex: 3 })
+        const readsBefore = host.replay.reads().length
+
+        await host.undo('s3', 'p3')
+
+        const { holders } = host.replay.metadata()
+        expect(holders.p1.replay).toEqual({ anchorActionIndex: 2 })
+        expect(holders.p2.replay).toEqual({ anchorActionIndex: 2 })
+        expect(holders.p3.redo).toEqual({ anchorActionIndex: 2 })
+        expect(host.replay.reads().length).toBe(readsBefore)
+
+        await host.redo(host.step('s3-again', 'p3'), 's3')
+        const first = await host.replayStep(host.step('s4-again', 'p1'), 's4')
+        expect(first.replayUpdate).toEqual({ kind: 'cleared', playerId: 'p1', revision: 4 })
+        const second = await host.replayStep(host.step('s5-again', 'p2'), 's5')
+        expect(second.replayUpdate).toEqual({ kind: 'cleared', playerId: 'p2', revision: 5 })
+        expect(host.summary()).toEqual(['0:s1', '1:s2', '2:s3-again', '3:s4-again', '4:s5-again'])
     })
 })
 

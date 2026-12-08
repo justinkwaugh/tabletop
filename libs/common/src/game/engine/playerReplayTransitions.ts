@@ -101,32 +101,44 @@ export function replayBranchSurvivesRollback(
     return firstRemovedIndex >= anchorActionIndex
 }
 
+/**
+ * A queue outlasts a rollback below its anchor, whoever's moves the rollback took: it starts again
+ * from where the rollback left the history.
+ */
+export function replayQueueAfterRollback<A extends ReplayAnchor>(
+    queue: A,
+    { firstRemovedIndex, postUndoIndex }: ReplayRollback
+): A {
+    return replayBranchSurvivesRollback(queue.anchorActionIndex, firstRemovedIndex)
+        ? queue
+        : { ...queue, anchorActionIndex: postUndoIndex }
+}
+
 export function mergeReplayOnUndo(
     existing: PlayerReplay | undefined,
     {
         mode,
         newlyUndone,
-        firstRemovedIndex,
-        postUndoIndex
+        ...rollback
     }: ReplayRollback & { mode: ReplayUndoMode; newlyUndone: readonly PlayerReplayEntry[] }
 ): PlayerReplay | undefined {
-    const standing = (branch: PlayerReplayBranch | undefined) =>
-        branch && replayBranchSurvivesRollback(branch.anchorActionIndex, firstRemovedIndex)
-            ? branch
-            : undefined
+    const { firstRemovedIndex, postUndoIndex } = rollback
+    const priorReplay = existing?.replay
+    const queue = priorReplay && replayQueueAfterRollback(priorReplay, rollback)
 
     if (newlyUndone.length === 0) {
-        return compactReplay({ redo: standing(existing?.redo), replay: standing(existing?.replay) })
+        const redo = existing?.redo
+        const redoStands =
+            redo && replayBranchSurvivesRollback(redo.anchorActionIndex, firstRemovedIndex)
+        return compactReplay({ redo: redoStands ? redo : undefined, replay: queue })
     }
 
     const chain = branchAt([...newlyUndone, ...(existing?.redo?.remaining ?? [])], postUndoIndex)
-    const priorReplay = existing?.replay
-    if (mode === 'redo') return compactReplay({ redo: chain, replay: standing(priorReplay) })
+    if (mode === 'redo') return compactReplay({ redo: chain, replay: queue })
 
     if (!priorReplay) return { replay: chain }
-    const tail = standing(priorReplay)
-        ? unreachedReplayTail(priorReplay, chain)
-        : priorReplay.remaining
+    const tail =
+        queue === priorReplay ? unreachedReplayTail(priorReplay, chain) : priorReplay.remaining
     return { replay: branchAt([...chain.remaining, ...tail], postUndoIndex) }
 }
 

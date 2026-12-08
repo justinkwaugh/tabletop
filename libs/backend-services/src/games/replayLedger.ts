@@ -8,6 +8,7 @@ import {
     replayActionEffect,
     replayBranchSurvivesRollback,
     replayExpiry,
+    replayQueueAfterRollback,
     replayWithinByteLimit,
     type ActionReplayContext,
     type GameAction,
@@ -139,9 +140,6 @@ export function replayPlanForUndo({
     rollback: ReplayRollback
     moment: ReplayMoment
 }): ReplayLedgerPlan | undefined {
-    const stands = (anchor: ReplayAnchor | undefined) =>
-        anchor !== undefined &&
-        replayBranchSurvivesRollback(anchor.anchorActionIndex, rollback.firstRemovedIndex)
     return planFor({
         metadata,
         seats,
@@ -161,16 +159,19 @@ export function replayPlanForUndo({
                 return holder ? { kind: 'read', resolve: captured } : captured(undefined)
             }
             if (!holder) return KEEP
-            const redoStands = stands(holder.redo)
-            const replayStands = stands(holder.replay)
-            if (!redoStands && !replayStands) return REMOVE
-            if (
-                redoStands === (holder.redo !== undefined) &&
-                replayStands === (holder.replay !== undefined)
-            ) {
-                return KEEP
+            const redoEnds =
+                holder.redo !== undefined &&
+                !replayBranchSurvivesRollback(
+                    holder.redo.anchorActionIndex,
+                    rollback.firstRemovedIndex
+                )
+            const replay = holder.replay && replayQueueAfterRollback(holder.replay, rollback)
+            if (redoEnds) {
+                if (!replay) return REMOVE
+                return { kind: 'read', resolve: (held) => keptLists(merged(held)) }
             }
-            return { kind: 'read', resolve: (held) => keptLists(merged(held)) }
+            if (replay === holder.replay) return KEEP
+            return { kind: 'reanchor', holder: holderWith(holder, holder.redo, replay) }
         }
     })
 }

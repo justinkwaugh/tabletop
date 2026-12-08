@@ -276,7 +276,7 @@ describe('replayPlanForUndo', () => {
     it('decides an uninvolved holder from its anchors alone', () => {
         const metadata = metadataOf({
             a: holder('a', { replay: { anchorActionIndex: 10 } }),
-            b: holder('b', { replay: { anchorActionIndex: 15 } })
+            b: holder('b', { redo: { anchorActionIndex: 15 } })
         })
         const plan = replayPlanForUndo({
             metadata,
@@ -290,6 +290,56 @@ describe('replayPlanForUndo', () => {
         expect(plan?.reads).toEqual([])
         expect(Object.keys(change?.metadata.holders ?? {})).toEqual(['a'])
         expect(change?.documents).toEqual(new Map([['b', null]]))
+    })
+
+    it('restarts an uninvolved holder’s queue from a rollback below it, on the holder alone', () => {
+        const metadata = metadataOf({
+            a: holder('a', { replay: { anchorActionIndex: 15 } })
+        })
+        const plan = replayPlanForUndo({
+            metadata,
+            seats,
+            capture: capture('redo', { b: [entry('b1', 'b')] }),
+            rollback,
+            moment
+        })
+        const change = plan?.finish(new Map())
+
+        expect(plan?.reads).toEqual([])
+        expect(change?.metadata.holders.a).toEqual({
+            ...metadata.holders.a,
+            replay: { anchorActionIndex: 12 }
+        })
+        expect(change?.documents.has('a')).toBe(false)
+        expect(change?.updates.map((update) => update.playerId)).toEqual(['b'])
+    })
+
+    it('ends an uninvolved holder’s Redo below the rollback and keeps the queue behind it', () => {
+        const metadata = metadataOf({
+            a: holder('a', {
+                redo: { anchorActionIndex: 18 },
+                replay: { anchorActionIndex: 15 }
+            })
+        })
+        const plan = replayPlanForUndo({
+            metadata,
+            seats,
+            capture: capture('replay', {}),
+            rollback,
+            moment
+        })
+        const change = plan?.finish(
+            documentsOf({ a: { revision: 4, redo: [entry('a5')], replay: [entry('a9')] } })
+        )
+
+        expect(plan?.reads).toEqual(['a'])
+        expect(change?.metadata.holders.a.redo).toBeUndefined()
+        expect(change?.metadata.holders.a.replay).toEqual({ anchorActionIndex: 12 })
+        expect(change?.documents.has('a')).toBe(false)
+        expect(change?.updates.at(0)?.update).toMatchObject({
+            kind: 'replace',
+            state: { replay: { remaining: [entry('a9')], anchorActionIndex: 12 } }
+        })
     })
 })
 
