@@ -558,7 +558,7 @@ export class EighteenXXSession<
         () => this.rules,
         () => !!this.createRouteWorker,
         (state, companyId) => this.presentation.manualRoutes?.(state, companyId) ?? false,
-        () => (this.replayPlan ?? this.redoPlan)?.resolving
+        () => this.replayPlan?.resolving
     )
     protected override resolveReplayBridge(context: {
         state: EighteenXXState<Schema>

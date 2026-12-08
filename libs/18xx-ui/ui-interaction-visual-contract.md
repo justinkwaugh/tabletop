@@ -3233,9 +3233,11 @@ These interactions came with 1822 and are available to any title whose rules sel
 - **Redo list:** when the Redo holds more than one Action, holding `Redo` (long press),
   right-clicking it, or pressing `ArrowDown` opens the same popover, headed `Redo undone
 actions`, listing them in order; a plain press still redoes one Action. Clicking a step
-  redoes through it and leaves the rest to redo. Removing a step skips it: the slot switches
-  to `Replay`, the popover stays open on the steps that are left, and each is then checked
-  against the position without the skipped Action. The Redo list has no `Clear`.
+  redoes through it and leaves the rest to redo: the recorded Actions are played as they were,
+  so a run keeps the routes it had and no step waits on the route solver. Removing a step
+  skips it: the slot switches to `Replay`, the popover stays open on the steps that are left,
+  and each is then checked against the position without the skipped Action, as any Replay
+  step is. The Redo list has no `Clear`.
 - **Undo popover:** when no local selection is open and more than one committed Action is
   undoable, holding `Undo` (long press), right-clicking it, or pressing `ArrowDown` opens an
   `Undo actions` popover listing up to 10 recent undoable Actions newest-first (following the
@@ -3259,13 +3261,13 @@ it as any Action of the player's does.
 
 ### Shared visual state
 
-`undoableTargets`, `redoableAction`, `hasRedoList`, `redoPlan`, and `replayPlan` come from the
-shared Game Session, whose contract and rules are in
+`undoableTargets`, `redoableAction`, `redoPlan`, and `replayPlan` come from the shared Game
+Session, whose contract and rules are in
 `libs/frontend-components/docs/ui-interaction-visual-contract.md` and
 `docs/user-interactions.md`. Whether the Redo or Replay list is open is the session's
-`replayListShown`, because the session works out a Redo's steps, and the route solver re-solves
-its undone `RunTrains` steps, only while the list is shown. The header holds no Undo, Redo, or
-Replay state of its own beyond the Undo popover's open state (`undoOpen`).
+`replayListShown`, because the session is what knows when a list ends, when one turns into
+the other, and when History View opens. The header holds no Undo, Redo, or Replay state of
+its own beyond the Undo popover's open state (`undoOpen`).
 
 ### Render ownership
 

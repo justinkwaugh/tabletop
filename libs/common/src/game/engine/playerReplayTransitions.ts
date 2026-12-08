@@ -254,8 +254,7 @@ export function promoteRedo(
     return branchAt([first, ...priorReplay.remaining], priorReplay.anchorActionIndex)
 }
 
-/** The steps a Player can pick from: the queue, or the queue their Redo would become. */
-export function listedReplayQueue(replay: PlayerReplay): PlayerReplayBranch | undefined {
+function queueWithoutRedo(replay: PlayerReplay): PlayerReplayBranch | undefined {
     return replay.redo ? promoteRedo(replay.redo, replay.replay) : replay.replay
 }
 
@@ -265,23 +264,17 @@ export function editReplay(replay: PlayerReplay, edit: ReplayEdit): PlayerReplay
         : dismissReplayEntry(replay, edit.actionId, edit.trimBeforeIndex)
 }
 
-/**
- * Skipping a step of a Redo is a change of plan, like a different move: the Redo becomes a queue
- * without that step. A step of the queue behind a Redo leaves the Redo as it is.
- */
 function dismissReplayEntry(
     replay: PlayerReplay,
     actionId: string,
     trimBeforeIndex = 0
 ): PlayerReplay | undefined {
     const skipsRedo =
-        replay.redo !== undefined &&
-        (trimBeforeIndex > 0 ||
-            replay.redo.remaining.some((entry) => entry.recorded.id === actionId))
-    const queue = skipsRedo ? listedReplayQueue(replay) : replay.replay
+        replay.redo?.remaining.some((entry) => entry.recorded.id === actionId) ?? false
+    const queue = skipsRedo ? queueWithoutRedo(replay) : replay.replay
     if (!queue) return compactReplay(skipsRedo ? {} : replay)
     const remaining = queue.remaining
-        .slice(trimBeforeIndex)
+        .slice(skipsRedo ? 0 : trimBeforeIndex)
         .filter((entry) => entry.recorded.id !== actionId)
     return compactReplay({
         redo: skipsRedo ? undefined : replay.redo,
@@ -328,7 +321,7 @@ function replayAfterDivergence(
     replay: PlayerReplay,
     replayStepId?: string
 ): PlayerReplay | undefined {
-    const queue = replay.redo ? promoteRedo(replay.redo, replay.replay) : replay.replay
+    const queue = queueWithoutRedo(replay)
     return compactReplay({
         replay: replayStepId === undefined ? queue : branchPast(queue, replayStepId)
     })

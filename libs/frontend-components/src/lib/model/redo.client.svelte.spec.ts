@@ -517,19 +517,12 @@ describe('A hosted Player who lists a Redo of several Actions', () => {
         return player
     }
 
-    it('works out the steps only while the list is shown', async () => {
+    it('lists every undone Action as a step it can redo', async () => {
         const { session, dispose } = await undoneTurn()
         try {
-            expect(session.hasRedoList).toBe(true)
-            expect(session.redoPlan).toBeUndefined()
-
-            session.replayListShown = true
-            expect(session.redoPlan?.steps.map((item) => item.action.type)).toEqual([
-                'tally',
-                'tally',
-                'step'
-            ])
+            expect(session.redoPlan?.steps.map((item) => item.id)).toEqual(['t1', 't2', 's1'])
             expect(session.redoPlan?.runnableCount).toBe(3)
+            expect(session.replayPlan).toBeUndefined()
         } finally {
             dispose()
         }
@@ -544,7 +537,7 @@ describe('A hosted Player who lists a Redo of several Actions', () => {
             await settle(session)
 
             expect(session.redoableAction?.type).toBe('step')
-            expect(session.hasRedoList).toBe(false)
+            expect(session.redoPlan).toBeUndefined()
         } finally {
             dispose()
         }
@@ -583,6 +576,35 @@ describe('A hosted Player who lists a Redo of several Actions', () => {
             expect(types(host.actions)).toEqual(['tally', 'tally'])
             expect(session.redoableAction?.type).toBe('step')
             expect(session.replayPlan).toBeUndefined()
+            expect(session.redoPlan).toBeUndefined()
+            expect(session.replayListShown).toBe(false)
+        } finally {
+            dispose()
+        }
+    })
+
+    it('closes the list when History View opens', async () => {
+        const { session, gameId, dispose } = await hostedPlayer('p2', (host) => {
+            host.apply(step('s1', host.game.id, 'p1'))
+        })
+        try {
+            await session.applyAction(tally('t1', gameId, 'p2'))
+            await settle(session)
+            await session.applyAction(tally('t2', gameId, 'p2'))
+            await settle(session)
+            await session.undoCommittedAction(session.actions[1])
+            await settle(session)
+            session.replayListShown = true
+            expect(session.replayListShown).toBe(true)
+
+            await session.history.goToBeginning()
+            await settle(session)
+            expect(session.replayListShown).toBe(false)
+
+            await session.history.goToEnd()
+            await settle(session)
+            expect(session.redoPlan?.steps.map((item) => item.id)).toEqual(['t1', 't2'])
+            expect(session.replayListShown).toBe(false)
         } finally {
             dispose()
         }
@@ -855,10 +877,12 @@ describe('A Player whose Redo and Replay lists the host keeps', () => {
             await settle(session)
 
             session.replayListShown = true
+            const edit = vi.spyOn(remote, 'editReplay')
             session.dismissReplayAction('t1')
             expect(session.redoableAction).toBeUndefined()
             expect(session.replayPlan?.steps.map((item) => item.id)).toEqual(['t2', 's1'])
             await vi.waitFor(() => expect(host.replayOf('p1')?.redo).toBeUndefined())
+            expect(edit.mock.calls[0][2]).toEqual({ kind: 'dismiss', actionId: 't1' })
             expect(host.replayOf('p1')?.replay?.remaining.map((item) => item.recorded.id)).toEqual([
                 't2',
                 's1'
@@ -873,6 +897,35 @@ describe('A Player whose Redo and Replay lists the host keeps', () => {
             ])
             expect(types(host.actions)).toEqual(['tally', 'step'])
             expect(host.replayOf('p1')).toBeUndefined()
+        } finally {
+            dispose()
+        }
+    })
+
+    it('redoes through a chosen step by naming each undone Action, and the host keeps the Redo', async () => {
+        const { host, session, remote, gameId, dispose } = await replayHostedPlayer('p1')
+        try {
+            await session.applyAction(tally('t1', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(tally('t2', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(step('s1', gameId, 'p1'))
+            await settle(session)
+            await session.undoCommittedAction(session.actions[0])
+            await settle(session)
+
+            const submit = vi.spyOn(remote, 'applyAction')
+            await session.replayThrough(1)
+            await settle(session)
+            expect(submit.mock.calls.map((call) => call[2])).toEqual([
+                { kind: 'redo', undoneActionId: 't1' },
+                { kind: 'redo', undoneActionId: 't2' }
+            ])
+            expect(types(host.actions)).toEqual(['tally', 'tally'])
+            expect(host.replayOf('p1')?.replay).toBeUndefined()
+            expect(host.replayOf('p1')?.redo?.remaining.map((item) => item.recorded.id)).toEqual([
+                's1'
+            ])
         } finally {
             dispose()
         }

@@ -6,11 +6,28 @@
     import type { TitleActionDescription } from './historyDescription.js'
     import { describeReplayStep, type ActionRowDisplay } from './replayDescription.js'
 
+    const ListWording = {
+        redo: {
+            heading: 'Redo undone actions',
+            plays: 'Redoes',
+            several: 'Click a step to redo through it, or × to skip one',
+            single: 'Click to redo',
+            dismiss: 'Skip this action'
+        },
+        replay: {
+            heading: 'Replay undone actions',
+            plays: 'Replays',
+            several: 'Click a step to replay through it',
+            single: 'Click to replay',
+            dismiss: 'Remove from replay'
+        }
+    } as const
+
     // Rendered outside the turn header, so the header's turn-attention colours stay off the panel.
     let {
         session,
         plan,
-        redo = false,
+        list,
         describeAction,
         id,
         anchor,
@@ -19,7 +36,7 @@
     }: {
         session: EighteenXXSessionView
         plan: ReplayPlan
-        redo?: boolean
+        list: 'redo' | 'replay'
         describeAction?: TitleActionDescription
         id: string
         anchor: HTMLElement | undefined
@@ -38,17 +55,13 @@
             display: describeReplayStep(session, step, describeAction)
         }))
     )
-    const heading = $derived(redo ? 'Redo undone actions' : 'Replay undone actions')
+    const wording = $derived(ListWording[list])
     const hint = $derived.by(() => {
         if (hoveredIndex !== undefined && hoveredIndex > 0) {
-            return `${redo ? 'Redoes' : 'Replays'} ${hoveredIndex + 1} actions`
+            return `${wording.plays} ${hoveredIndex + 1} actions`
         }
-        if (plan.runnableCount > 1) {
-            return redo
-                ? 'Click a step to redo through it, or × to skip one'
-                : 'Click a step to replay through it'
-        }
-        if (plan.runnableCount === 1) return redo ? 'Click to redo' : 'Click to replay'
+        if (plan.runnableCount > 1) return wording.several
+        if (plan.runnableCount === 1) return wording.single
         if (plan.resolving) return 'Calculating routes…'
         return 'Waiting for a later step'
     })
@@ -98,13 +111,13 @@
     class="action-list-panel replay-panel"
     role="dialog"
     tabindex="-1"
-    aria-label={heading}
+    aria-label={wording.heading}
     popover="manual"
     style:width={`min(${ActionListPopoverWidth}px, calc(100vw - 16px))`}
     {@attach openWhileMounted}
 >
     <div class="panel-header">
-        <strong>{heading}</strong>
+        <strong>{wording.heading}</strong>
     </div>
     <ol class="steps">
         {#each items as { step, display }, index (step.id)}
@@ -140,7 +153,7 @@
                     type="button"
                     class="step-dismiss"
                     aria-label={`Remove ${display.text}`}
-                    title={redo ? 'Skip this action' : 'Remove from replay'}
+                    title={wording.dismiss}
                     {disabled}
                     onclick={() => dismiss(step.id)}>×</button
                 >
@@ -149,7 +162,7 @@
     </ol>
     <div class="panel-footer">
         <p class="hint">{hint}</p>
-        {#if !redo}
+        {#if list === 'replay'}
             <button type="button" class="clear" {disabled} onclick={clear}>Clear</button>
         {/if}
     </div>

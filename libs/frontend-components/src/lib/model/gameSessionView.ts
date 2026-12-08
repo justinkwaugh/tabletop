@@ -55,7 +55,6 @@ export type GameSessionView<
     | 'myPlayer'
     | 'redo'
     | 'redoableAction'
-    | 'hasRedoList'
     | 'redoPlan'
     | 'replayListShown'
     | 'replayPlan'

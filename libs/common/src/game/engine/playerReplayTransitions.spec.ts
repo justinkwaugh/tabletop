@@ -699,6 +699,20 @@ describe('editReplay', () => {
         ).toEqual(['a2', 'q1', 'q2', 'q3'])
     })
 
+    it('keeps a Redo whose head stays, whatever the edit trims from the queue behind it', () => {
+        const redo = branch([entry('a1'), entry('a2')], 8)
+
+        expect(
+            editReplay(
+                { redo, replay: queue },
+                { kind: 'dismiss', actionId: 'q2', trimBeforeIndex: 1 }
+            )
+        ).toEqual({ redo, replay: branch([entry('q3')], queue.anchorActionIndex) })
+        expect(
+            editReplay({ redo }, { kind: 'dismiss', actionId: 'a2', trimBeforeIndex: 1 })
+        ).toEqual({ replay: branch([entry('a1')], 8) })
+    })
+
     it('clears the queue and keeps a Redo', () => {
         const redo = branch([entry('a2')], 8)
 

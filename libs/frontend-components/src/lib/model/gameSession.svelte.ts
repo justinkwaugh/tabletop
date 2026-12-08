@@ -31,7 +31,6 @@ import {
     createAction,
     type ActionReplayContext,
     type PlayerReplay,
-    listedReplayQueue,
     type User,
     type GameChat,
     type GameChatMessage,
@@ -61,12 +60,14 @@ import {
 } from './transitionPresenter.js'
 import { GameUndo } from './gameUndo.js'
 import {
+    planRedo,
     planReplay,
     replayQueueOf,
     resolveReplayEntry,
     undoneAction,
     type ReplayContext,
     type ReplayPlan,
+    type ReplayStep,
     type ReplayStepResolution,
     type UndoneAction
 } from './gameRedo.js'
@@ -413,34 +414,18 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         return planReplay({ ...this.replayContext(context), queue })
     })
 
-    hasRedoList: boolean = $derived.by(() => {
+    redoPlan: ReplayPlan<T> | undefined = $derived.by(() => {
         const redo = this.replayFor(this.currentModifiableContext)?.redo
-        return this.redoableAction !== undefined && redo !== undefined && redo.remaining.length > 1
+        return redo && redo.remaining.length > 1 && this.redoableAction ? planRedo(redo) : undefined
     })
 
-    private planRedoList(): ReplayPlan<T> | undefined {
-        const context = this.currentModifiableContext
-        const replay = this.replayFor(context)
-        const queue = replay && this.hasRedoList && replayQueueOf(listedReplayQueue(replay))
-        return queue ? planReplay({ ...this.replayContext(context), queue }) : undefined
-    }
+    private listsSteps = $derived(this.replayPlan !== undefined || this.redoPlan !== undefined)
 
-    private offersReplayList = $derived(this.replayPlan !== undefined || this.hasRedoList)
-
-    /** Whether the steps of the Replay queue, or of a Redo of several Actions, are listed. */
     replayListShown: boolean = $derived.by(() => {
-        void this.offersReplayList
+        void this.listsSteps
         void this.isViewingHistory
         return false
     })
-
-    /**
-     * A Redo of several Actions as steps its Player can skip among or replay through. Worked out
-     * only while the list is shown, so pressing Redo repeatedly never simulates the rest.
-     */
-    redoPlan: ReplayPlan<T> | undefined = $derived(
-        this.replayListShown ? this.planRedoList() : undefined
-    )
 
     private actsThroughHostView(context: GameContext<T, U>): boolean {
         return context === this.gameContext && this.representations.hostContext !== undefined
@@ -1608,7 +1593,8 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
 
     async replayThrough(stepIndex: number) {
         const context = this.currentModifiableContext
-        const plan = this.replayPlan ?? this.planRedoList()
+        const replayPlan = this.replayPlan
+        const plan = replayPlan ?? this.redoPlan
         if (
             !plan ||
             stepIndex < 0 ||
@@ -1632,51 +1618,42 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             this.settleReplay()
             return recorded(action)
         }
+        const redoStep = async (step: ReplayStep) => {
+            const head = this.replayFor(context)?.redo?.remaining.at(0)
+            const next = this.redoableAction
+            if (head?.recorded.id !== step.id || !next) return false
+            return submit(next, { kind: 'redo', undoneActionId: step.id })
+        }
+        const replayStep = async (step: ReplayStep) => {
+            const queue = replayQueueOf(this.replayFor(context)?.replay)
+            const resolved =
+                queue &&
+                resolveReplayEntry({
+                    ...this.replayContext(context),
+                    entry: queue.remaining.find((item) => item.recorded.id === step.id),
+                    playerId: queue.playerId
+                })
+            if (!resolved) return false
+            for (const bridge of resolved.bridgeActions) {
+                if (!(await submit(bridge))) return false
+            }
+            return submit(resolved.action, { kind: 'replayStep', undoneActionId: step.id })
+        }
+        const play = replayPlan ? replayStep : redoStep
 
-        const stepsToRun = plan.steps.slice(0, stepIndex + 1)
         this.replaying = true
         try {
-            for (const step of stepsToRun) {
-                if (this.currentModifiableContext !== context) break
-                const entry = this.listedEntry(context, step.id)
-                const playerId = entry?.recorded.playerId
-                const resolved =
-                    entry !== undefined &&
-                    playerId !== undefined &&
-                    resolveReplayEntry({
-                        ...this.replayContext(context),
-                        entry: undoneAction(entry),
-                        playerId
-                    })
-                if (!resolved) break
-                let bridged = true
-                for (const bridge of resolved.bridgeActions) {
-                    bridged = await submit(bridge)
-                    if (!bridged) break
-                }
-                if (!bridged) break
-                const redoHead = this.replayFor(context)?.redo?.remaining.at(0)
-                const replayed = await submit(resolved.action, {
-                    kind: redoHead?.recorded.id === step.id ? 'redo' : 'replayStep',
-                    undoneActionId: step.id
-                })
-                if (!replayed) break
+            for (const step of plan.steps.slice(0, stepIndex + 1)) {
+                if (this.currentModifiableContext !== context || !(await play(step))) break
             }
         } finally {
             this.replaying = false
         }
     }
 
-    private listedEntry(context: GameContext<T, U>, actionId: string) {
-        const replay = this.replayFor(context)
-        return [...(replay?.redo?.remaining ?? []), ...(replay?.replay?.remaining ?? [])].find(
-            (entry) => entry.recorded.id === actionId
-        )
-    }
-
     dismissReplayAction(actionId: string) {
         if (this.busy || this.isViewingHistory) return
-        const firstStep = (this.replayPlan ?? this.planRedoList())?.steps[0]
+        const firstStep = this.replayPlan?.steps[0]
         this.replayLists.edit(this.currentModifiableContext, {
             kind: 'dismiss',
             actionId,

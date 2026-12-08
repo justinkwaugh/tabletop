@@ -245,7 +245,6 @@ test('1889 Redo lists a turn of undone actions, redoes through a chosen step, an
     await action.getByRole('button', { name: /^Withhold/ }).click()
     await expect(page.getByRole('region', { name: 'Train purchases' })).toBeVisible()
 
-    // A Redo of one Action has no list.
     await undo.click()
     await expect(redo).toBeEnabled()
     await redo.click({ button: 'right' })
@@ -256,7 +255,6 @@ test('1889 Redo lists a turn of undone actions, redoes through a chosen step, an
     }
     await expect(undo).toBeDisabled()
 
-    // Long press lists the undone Actions; a step redoes through itself and leaves the rest to redo.
     const box = await redo.boundingBox()
     expect(box).not.toBeNull()
     await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2)
@@ -282,7 +280,6 @@ test('1889 Redo lists a turn of undone actions, redoes through a chosen step, an
     await page.keyboard.press('Escape')
     await expect(redoDialog).toBeHidden()
 
-    // Skipping a step turns the Redo into a Replay of the rest, with the list still open.
     await undo.click()
     await undo.click()
     await expect(undo).toBeDisabled()

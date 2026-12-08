@@ -104,6 +104,21 @@ export function undoneAction(entry: PlayerReplayEntry): UndoneAction {
     }
 }
 
+/** A Redo plays its recorded Actions as they were, so every step runs and none is simulated. */
+export function planRedo<T extends GameState>(redo: PlayerReplayBranch): ReplayPlan<T> {
+    const steps = redo.remaining.map((entry, queueIndex): ReplayStep => {
+        const { action, recorded } = undoneAction(entry)
+        return {
+            id: recorded.id,
+            queueIndex,
+            action,
+            describedAction: recorded,
+            status: 'runnable'
+        }
+    })
+    return { steps, runnableCount: steps.length }
+}
+
 export function replayQueueOf(branch: PlayerReplayBranch | undefined): ReplayQueue | undefined {
     const playerId = branch?.remaining.at(0)?.recorded.playerId
     if (!branch || playerId === undefined) return undefined
