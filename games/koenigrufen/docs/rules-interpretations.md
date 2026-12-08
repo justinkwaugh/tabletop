@@ -6,13 +6,13 @@ Königrufen follows the Austrian rules as Pagat (pagat.com) and the German and E
 
 - **Four players, anticlockwise.** The last seat deals the first hand, so the first seat is Forehand. Six cards to each player, six face down to the talon, then six more to each. A game is two to five times around the table (configurable, three by default).
 - **Contract order** follows Wikipedia's auction order (Austrian Final / Hausruckviertel), with Pagat's Zwiccolo and Farbendreier fitted in by value. Sechserdreier ranks above the Dreier of equal value.
-- **Forehand opens with "Mein Spiel" or Sechserdreier.** Rufer and Trischaken are only named by Forehand after "Mein Spiel" is passed out. A player seated earlier may hold a bid at the same rank; anyone else must bid higher.
+- **Forehand opens with "Mein Spiel" or Sechserdreier.** Rufer and Trischaken are only named by Forehand after "Mein Spiel" is passed out. Bids compete on value: a player seated earlier than the holder may bid any contract of equal or higher value (Pagat's "an equal or higher contract", read as equal value by user ruling, 2026-12-08); anyone else must bid a higher value. Contracts of equal value are listed in the order above.
 
 ## Besserrufer (house rules)
 
 - **The bird is named in the bid**, before the next player bids: Besserrufer Pagat, Uhu, Kakadu or Quapil.
 - **Its value is the game (1) plus the bird's announced value**: Pagat 3, Uhu 5, Kakadu 7, Quapil 9. Quapil outranks Solodreier (8).
-- **It ranks with the contract of the same value** (Pagat with Farbendreier, Uhu with Farbensolo, Kakadu with Bettel Ouvert), as a tie: an earlier seat may hold it, anyone else must bid higher. Without a contract of that value it ranks just above the most valuable one below it.
+- **It competes on its value** like any bid (Pagat ties with Farbendreier, Uhu with Farbensolo, Kakadu with Bettel Ouvert): an earlier seat may hold it with anything of equal value, anyone else must bid higher. It is listed with the contract of its value, or just above the most valuable one below it.
 - **The bird is announced for the declarer's side** when announcements open; the defenders may Kontra it.
 - **Giving up** with the called King in the talon pays the game plus the named bird in full to each opponent (the Spieleversum convention). Only that bird counts: the talon is settled before any other announcement, so no Kontra and no other bonus can have been said, and no card is played.
 
@@ -31,7 +31,8 @@ Königrufen follows the Austrian rules as Pagat (pagat.com) and the German and E
 
 - **Negative games and Trischaken**: beat the highest card so far if possible, and play the Pagat only as the last trump. Declarer leads in the negative games and Farbensolo; Forehand leads in Trischaken, Farbendreier and every other contract. A negative game stops as soon as declarer has failed.
 - **Ouvert games** lay every hand open once a card has been led to the second trick (Pagat).
-- **Colour games** (Farbendreier, Farbensolo): trumps do not beat the suit led, may not be led while the leader holds a suit card, and are held back while suit cards remain.
+- **Colour games** (Farbendreier, Farbensolo): trumps do not beat the suit led and may not be led while the leader holds a suit card (Wikipedia). A player without the suit led must still play a trump before any other suit, as in other contracts (user ruling, 2026-12-08); the trump cannot win the trick.
+- **A player with nothing to announce** (no bonus left for any side they might be on, nothing to double) passes at once, and the history says so. A possible partner's side is not given away: they are skipped only if neither side would have anything.
 - **An announced bird** is kept for its trick unless nothing else may be played (Wikipedia).
 
 ## Scoring
