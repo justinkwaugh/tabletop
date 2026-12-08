@@ -1,4 +1,4 @@
-import { pieceSize, type StarSystem } from '@tabletop/homeworlds'
+import { pieceSize, type Ship, type StarSystem } from '@tabletop/homeworlds'
 import type { Point } from '@tabletop/common'
 import type { SystemPlacement, TableLayout } from './layout.js'
 import { bankPieces, systemPieces, type DrawnPiece } from './pieces.js'
@@ -70,21 +70,27 @@ export function tradesSwapped(
         const will = after.find((candidate) => candidate.id === system.id)
         if (was === undefined || will === undefined) return system
         const coming = will.ships.filter((ship) => !onMap(before, ship.piece))
-        const traded = was.ships.filter((ship) => {
-            if (onMap(after, ship.piece)) return false
-            const index = coming.findIndex(
+        // Each ship traded, by the piece that comes in its place.
+        const tradedFor = new Map<number, Ship>()
+        for (const ship of was.ships) {
+            if (onMap(after, ship.piece)) continue
+            const match = coming.find(
                 (other) =>
                     other.ownerId === ship.ownerId &&
                     pieceSize(other.piece) === pieceSize(ship.piece)
             )
-            if (index < 0) return false
-            coming.splice(index, 1)
-            return true
-        })
-        if (traded.length === 0) return system
+            if (match === undefined) continue
+            tradedFor.set(ship.piece, match)
+            coming.splice(coming.indexOf(match), 1)
+        }
+        if (tradedFor.size === 0) return system
+        const replacing = new Set([...tradedFor.values()].map((ship) => ship.piece))
+        // The new ship takes the old one's place in the system's order, as the trade gives it.
         return {
             ...system,
-            ships: system.ships.filter((ship) => !traded.some((gone) => gone.piece === ship.piece))
+            ships: system.ships.flatMap((ship) =>
+                replacing.has(ship.piece) ? [] : [tradedFor.get(ship.piece) ?? ship]
+            )
         }
     })
 }

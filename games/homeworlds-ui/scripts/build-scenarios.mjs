@@ -304,4 +304,32 @@ write(
         { stars: ['y2'], ships: [['b1', 'A']] }
     ])
 )
+// A fleet runs largest first, then each size in the order its ships came, so a ship traded stands
+// where the one it replaced stood. Alice's two Small greens at home and Bob's Small red and Small
+// yellow can each be traded for a colour that sorted to another place when fleets ran in colour
+// order.
+write(
+    'trade-in-place',
+    'Trade in place',
+    position([
+        {
+            home: 'A',
+            stars: ['b1', 'r2'],
+            ships: [
+                ['g3', 'A'],
+                ['g1', 'A'],
+                ['g1', 'A']
+            ]
+        },
+        {
+            home: 'B',
+            stars: ['y3', 'b2'],
+            ships: [
+                ['g3', 'B'],
+                ['r1', 'B'],
+                ['y1', 'B']
+            ]
+        }
+    ])
+)
 console.log('Written to', OUT)

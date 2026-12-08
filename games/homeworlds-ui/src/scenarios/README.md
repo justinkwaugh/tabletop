@@ -16,3 +16,7 @@ The dev harness lists these under **Scenarios**. Each one opens on Alice's turn,
     - **Sacrifice** gives three green actions.
 
     Use it to check that five powers fit on one row of a phone's prompt.
+
+- **Trade in place.** Alice's homeworld, a Small blue and a Medium red, holds her Large green and two Small greens; Bob's, a Large yellow and a Medium blue, holds his Large green, Small red and Small yellow. A fleet runs largest first, then each size in the order its ships came, so a traded ship keeps its place.
+    - Alice trades either Small green for any colour: the new ship lands where the green stood, and no other ship moves.
+    - Bob, on his turn, trades his Small red for blue, or his Small yellow for red: the new ship lands in place, and the other Small stays put.

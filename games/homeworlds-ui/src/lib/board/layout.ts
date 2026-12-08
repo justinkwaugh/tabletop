@@ -1,5 +1,4 @@
 import {
-    pieceColor,
     pieceSize,
     PYRAMID_COLORS,
     PYRAMID_SIZES,
@@ -122,21 +121,17 @@ export function shipHeadings(wide: boolean): { ahead: number; back: number } {
 
 type LocalShip = Ship & { u: number; v: number; ahead: boolean }
 
-// A side's ships in lines of three running outward from the star, larger ones first. Each points
-// along the map, ahead for the viewer, back for the opponent; in system terms u runs along the
-// map and v across it.
+// A side's ships in lines of three running outward from the star, larger ones first, and ships of
+// a size in the order they came, so a ship traded stands where the one it replaced stood. Each
+// points along the map, ahead for the viewer, back for the opponent; in system terms u runs along
+// the map and v across it.
 function shipsOnSide(
     ships: Ship[],
     side: 1 | -1,
     start: number
 ): { ships: LocalShip[]; reach: number; halfDepth: number } {
-    const sorted = ships.toSorted(
-        (a, b) =>
-            pieceSize(b.piece) - pieceSize(a.piece) ||
-            PYRAMID_COLORS.indexOf(pieceColor(a.piece)) -
-                PYRAMID_COLORS.indexOf(pieceColor(b.piece)) ||
-            a.piece - b.piece
-    )
+    // A stable sort: ships of a size keep the system's order.
+    const sorted = ships.toSorted((a, b) => pieceSize(b.piece) - pieceSize(a.piece))
     const lines: Ship[][] = []
     sorted.forEach((ship, index) => {
         const line = Math.floor(index / SHIPS_PER_LINE)

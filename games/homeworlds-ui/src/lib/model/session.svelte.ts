@@ -49,12 +49,14 @@ import {
 } from './selection.js'
 import { TurnTokenPresence } from './turnToken.svelte.js'
 
-// Lets the session stop the move the board animator is playing.
+// Lets the session stop the move the board animator is playing, and have it fly a homeworld pick.
 export type MoveInterrupter = {
     // Lands the move at once; the rest of its replay still plays.
     interrupt(): void
     // Lands it and drops the rest of its replay: another state is being shown.
     abandon(): void
+    // Flies the pieces a homeworld pick moved, from the table as it was shown before it.
+    picked(before: { systems: readonly StarSystem[]; bank: readonly number[] }): void
 }
 
 type SessionOptions = ConstructorParameters<
@@ -152,7 +154,7 @@ export class HomeworldsGameSession extends GameSession<
     farId: string | undefined = $derived(this.turned ? this.homeId : this.awayId)
 
     // The map as shown: the homeworld being built stands at home before it is committed.
-    private shownSystems: StarSystem[] = $derived.by(() => {
+    shownSystems: StarSystem[] = $derived.by(() => {
         const preview = this.homeworldPreview
         return preview
             ? [...this.gameState.starMap.systems, preview]
@@ -190,13 +192,22 @@ export class HomeworldsGameSession extends GameSession<
 
     constructor(options: SessionOptions) {
         super(options)
-        this.localSelections.register(
-            undoableStagedSelection(
-                HomeworldStageOrder,
-                () => this.ownHomeworldSelection,
-                (selection) => this.selectHomeworld(selection)
-            )
+        const homeworld = undoableStagedSelection(
+            HomeworldStageOrder,
+            () => this.ownHomeworldSelection,
+            (selection) => this.selectHomeworld(selection)
         )
+        this.localSelections.register({
+            ...homeworld,
+            // Undo takes the latest piece picked back to the Bank, as a pick brought it; a new
+            // state clearing the choice moves nothing, the state's own step having shown it.
+            undo: () => {
+                const before = this.shownTable()
+                if (!homeworld.undo()) return false
+                this.moveInterrupter?.picked(before)
+                return true
+            }
+        })
         this.localSelections.register(
             undoableStagedSelection(
                 TurnStageOrder,
@@ -228,6 +239,17 @@ export class HomeworldsGameSession extends GameSession<
     private selectHomeworld(selection: HomeworldSelection) {
         this.selectionOwner = this.myPlayer?.id
         this.homeworldSelection = selection
+    }
+
+    // A piece picked for the homeworld being built flies there from the Bank.
+    private pickHomeworld(selection: HomeworldSelection) {
+        const before = this.shownTable()
+        this.selectHomeworld(selection)
+        this.moveInterrupter?.picked(before)
+    }
+
+    private shownTable() {
+        return { systems: this.shownSystems, bank: this.shownBank }
     }
 
     private canAct(type: ActionType): boolean {
@@ -481,9 +503,9 @@ export class HomeworldsGameSession extends GameSession<
         const role = this.towerTargets.get(towerKey(kind))
         const ship = this.selectedShip
         if (role === 'star') {
-            this.selectHomeworld(withStar(this.ownHomeworldSelection, kind))
+            this.pickHomeworld(withStar(this.ownHomeworldSelection, kind))
         } else if (role === 'ship') {
-            this.selectHomeworld(withShipColor(this.ownHomeworldSelection, kind.color))
+            this.pickHomeworld(withShipColor(this.ownHomeworldSelection, kind.color))
         } else if (role === 'discover' && ship !== undefined) {
             this.act(this.createPlayerAction(Discover, { ship, star: kind }))
         } else if (role === 'trade' && ship !== undefined) {

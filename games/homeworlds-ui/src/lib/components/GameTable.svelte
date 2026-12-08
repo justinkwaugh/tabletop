@@ -22,6 +22,9 @@
     import SideRail from '$lib/components/SideRail.svelte'
     import { HomeworldsGameSession } from '$lib/model/session.svelte.js'
     import { getGameSession, setGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { fetchAllLooks } from '$lib/board/lookImages.js'
+    import starsNear from '$lib/images/stars-near.webp'
+    import starsFar from '$lib/images/stars-far.webp'
 
     let {
         gameSession
@@ -67,6 +70,12 @@
     // The Bank takes the corner that lets the board fill the box it is drawn in, so the session
     // hears the box's shape as it changes: a phone turning, the page resizing, full screen.
     const session = getGameSession()
+    // Every look ahead of need, once the table is drawn, so those on show are asked for first.
+    const preload: Attachment = () => fetchAllLooks(untrack(() => session.view))
+
+    // The stars' tiles by their bundled URLs: a path in the stylesheet would be read against the
+    // site's page rather than the game's files.
+    const starfield = `url('${starsNear}') 0 0 / 331px 331px, url('${starsFar}') 0 0 / 211px 211px`
     function watchBox(viewport: HTMLElement): Attachment<HTMLElement> {
         return () => {
             const observer = new ResizeObserver(() =>
@@ -84,7 +93,7 @@
     <ActionPanel />
 {/snippet}
 
-<div class="hw-table">
+<div class="hw-table" style:--starfield={starfield} {@attach preload}>
     <DefaultTableLayout bind:sideFolded={() => sideFolded, foldSide}>
         {#snippet mobileControlsContent()}
             <!-- Faded controls in a colour that still shows on the panels. -->
@@ -207,7 +216,11 @@
                         <div {@attach watchExpansion}>
                             {#if expanded}
                                 <!-- The dialog paints its own dim backdrop, so full screen redraws the table behind the board. -->
-                                <div class="fullscreen-backdrop" aria-hidden="true"></div>
+                                <div
+                                    class="fullscreen-backdrop"
+                                    style:--starfield={starfield}
+                                    aria-hidden="true"
+                                ></div>
                                 <div class="fullscreen-controls">
                                     {@render turnControls()}
                                 </div>
@@ -226,8 +239,7 @@
     .hw-table,
     .fullscreen-backdrop {
         background:
-            url('../images/stars-near.webp') 0 0 / 331px 331px,
-            url('../images/stars-far.webp') 0 0 / 211px 211px,
+            var(--starfield),
             radial-gradient(ellipse 70% 45% at 18% 82%, rgb(122 58 170 / 0.21), transparent 70%),
             radial-gradient(ellipse 60% 40% at 86% 18%, rgb(46 92 170 / 0.17), transparent 70%),
             radial-gradient(ellipse 45% 30% at 60% 55%, rgb(190 70 140 / 0.07), transparent 70%),

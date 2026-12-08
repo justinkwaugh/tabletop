@@ -453,8 +453,8 @@
                 </g>
             {/if}
 
-            <!-- Marks on the table round the pieces that can be chosen. -->
-            <g class="marks">
+            <!-- Marks on the table round the pieces that can be chosen, once a pick has landed. -->
+            <g class="marks" class:waiting={animator.picking}>
                 {#each [...selectable.keys()] as piece (piece)}
                     {@const ring = shipRing(piece)}
                     {#if ring}
@@ -977,6 +977,11 @@
 
     .updating .hit:focus-visible {
         stroke: none;
+    }
+
+    /* Drawn for the table at rest: while a pick flies the Bank and map are still on their way. */
+    .marks.waiting {
+        visibility: hidden;
     }
 
     .mark {

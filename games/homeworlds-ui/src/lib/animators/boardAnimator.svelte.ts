@@ -8,7 +8,7 @@ import {
     type TransitionKind,
     type TransitionStep
 } from '@tabletop/frontend-components'
-import type { Point } from '@tabletop/common'
+import type { GameAction, Point } from '@tabletop/common'
 import {
     isBuild,
     isCapture,
@@ -126,6 +126,25 @@ const RING_SEED = 0.35
 const LANDING_INK = '#d8deff'
 
 type Step = TransitionStep<HydratedHomeworldsGameState, AnimationContext>
+// The table at one end of a step: its systems, the Bank, and who holds the turn token.
+type Table = { systems: readonly StarSystem[]; bank: readonly number[]; token?: string }
+// A step from one table to another, a game state's or a homeworld pick's.
+type TableStep = {
+    from: Table
+    to: Table
+    // Starts from the table as the board shows it, with the homeworld being built, rather than
+    // from `from`'s own drawing; `from` still gives who held the token.
+    asShown: boolean
+    action: GameAction | undefined
+    // Straight to the end, as a step without an action; otherwise each piece flies.
+    quick: boolean
+    // A homeworld pick, played while the choices stand.
+    pick: boolean
+    // Puts the step's timeline in motion, `wait` being how long its start took to draw, and lands
+    // the step once its motion is over.
+    start(timeline: Timeline, wait: number): void
+    end(timeline: Timeline, land: () => void): void
+}
 type Parts = { body?: SVGGElement; shadow?: SVGElement }
 // A system's ring and name, and what rides with it as it moves: its catastrophe badges.
 type SystemParts = { ring?: SVGPolygonElement; label?: SVGTextElement; riders?: Set<SVGGElement> }
@@ -177,6 +196,8 @@ export class BoardAnimator implements MoveInterrupter {
     landed: ReadonlyMap<number, DrawnPiece> = $state(new Map())
     // Whether a move is playing: the counts on stacks in systems step aside until it lands.
     moving = $state(false)
+    // Whether a homeworld pick is flying: the choice marks wait for the table to settle.
+    picking = $state(false)
     // The pieces in flight still to lift off the Bank, and those landed in it, while a move plays:
     // the Bank's counts change only as a piece leaves or reaches its tower.
     leavingBank: ReadonlySet<number> = $state(new Set())
@@ -210,6 +231,8 @@ export class BoardAnimator implements MoveInterrupter {
     private readonly listener = (step: Step) => this.onGameStateChange(step)
     private landMove: (() => void) | undefined
     private timeline: Timeline | undefined
+    // How many steps and picks have begun playing.
+    private plays = 0
     // The state of a presentation a switch of view left behind.
     private abandoned: HydratedHomeworldsGameState | undefined
 
@@ -366,12 +389,52 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     private async present({ kind, to, from, action, animationContext }: Step) {
+        // A homeworld pick still in flight lands first: the state shown takes over from it.
+        this.stop()
         // A player who asks for reduced motion sees each state at rest, as on a page load.
         if (from === undefined || !ANIMATED_KINDS.has(kind) || prefersReducedMotion.current) return
         const presenting = this.session.presentingState
         if (presenting !== undefined && presenting === this.abandoned) return
         this.abandoned = undefined
-        const quick = action === undefined
+        const table = (state: HydratedHomeworldsGameState): Table => ({
+            systems: state.starMap.systems,
+            bank: state.starMap.bank(),
+            token: tokenHolder(state)
+        })
+        await this.play({
+            from: table(from),
+            to: table(to),
+            // Your own move starts from the table as you saw it, with any homeworld you built.
+            asShown: kind === 'own-action',
+            action,
+            quick: action === undefined,
+            pick: false,
+            start: (timeline, wait) => animationContext.actionTimeline.add(timeline, wait),
+            end: (_timeline, land) => animationContext.afterAnimations(land)
+        })
+    }
+
+    // A piece of the homeworld being built flies from the Bank to its home as the player picks
+    // it, and back as Undo takes it back. A pick is the player's own choice, not a state shown, so
+    // its timeline is its own: the next pick or state shown lands it at once.
+    picked(before: { systems: readonly StarSystem[]; bank: readonly number[] }) {
+        this.stop()
+        if (prefersReducedMotion.current) return
+        void this.play({
+            from: before,
+            to: { systems: this.session.shownSystems, bank: this.session.shownBank },
+            asShown: false,
+            action: undefined,
+            quick: false,
+            pick: true,
+            start: () => {},
+            end: (timeline, land) => timeline.eventCallback('onComplete', land)
+        })
+    }
+
+    private async play({ from, to, asShown, action, quick, pick, start, end }: TableStep) {
+        // A later step or pick made while this one's start was being drawn takes over from it.
+        const run = ++this.plays
         const view = this.session.view
         const seats = { nearId: this.session.nearId, farId: this.session.farId }
         const wide = this.session.wideMap
@@ -379,16 +442,15 @@ export class BoardAnimator implements MoveInterrupter {
         const lay = (systems: readonly StarSystem[], bankWay?: BankWay) =>
             tableLayout(systems, seats, view, wide, box, bankWay)
 
-        // Your own move starts from the table as you saw it, with any homeworld you were building.
-        const own = kind === 'own-action'
-        const startLayout = own ? this.layout : lay(from.starMap.systems)
-        const before = own ? this.pieces : drawnPieces(startLayout, from.starMap.bank())
-        const fromSystems = own ? systemsOf(startLayout) : from.starMap.systems
+        const own = asShown
+        const startLayout = own ? this.layout : lay(from.systems)
+        const before = own ? this.pieces : drawnPieces(startLayout, from.bank)
+        const fromSystems = own ? systemsOf(startLayout) : from.systems
         const fromBank = [...before.values()]
             .filter((drawn) => drawn.role === 'bank')
             .map((drawn) => drawn.piece)
-        const toSystems = to.starMap.systems
-        const toBank = to.starMap.bank()
+        const toSystems = to.systems
+        const toBank = to.bank
         const endLayout = lay(toSystems)
         const after = drawnPieces(endLayout, toBank)
 
@@ -567,6 +629,7 @@ export class BoardAnimator implements MoveInterrupter {
         )
         this.landed = new Map()
         this.moving = !quick
+        this.picking = pick
         this.ripples = ripples
         this.capture.beam = seizer !== undefined
         this.capture.net = seized !== undefined
@@ -576,8 +639,8 @@ export class BoardAnimator implements MoveInterrupter {
         if (given) this.implosion.show(given.spots[0].color)
         if (!quick && blastAt && isCatastrophe(action)) this.nova.show(action.color)
         // The turn token passes from card to card: both hold it while the step plays.
-        const tokenFrom = tokenHolder(from)
-        const tokenTo = tokenHolder(to)
+        const tokenFrom = from.token
+        const tokenTo = to.token
         const tokenPasses = tokenFrom !== tokenTo
         if (tokenPasses) {
             this.session.turnToken.held = [tokenFrom, tokenTo].filter(
@@ -587,6 +650,7 @@ export class BoardAnimator implements MoveInterrupter {
         const tokenNodes: HTMLElement[] = []
         const drawing = performance.now()
         await tick()
+        if (run !== this.plays) return
         // The board as it now stands on screen is read afresh each frame, so the shared view
         // fitting the new frame whenever it does leaves it held.
         const camera = this.cameraNode
@@ -615,7 +679,7 @@ export class BoardAnimator implements MoveInterrupter {
         // The context's timelines run from the moment it is made, just before this listener.
         const timeline = gsap.timeline()
         const wait = Math.min(DRAW_WAIT, (performance.now() - drawing) / 1000)
-        animationContext.actionTimeline.add(timeline, wait)
+        start(timeline, wait)
         this.timeline = timeline
         const touchedPieces: SVGElement[] = []
         this.touched = touchedPieces
@@ -663,6 +727,7 @@ export class BoardAnimator implements MoveInterrupter {
             this.leavingBank = new Set()
             this.reachedBank = new Set()
             this.moving = false
+            this.picking = false
             this.ripples = []
             this.capture.beam = false
             this.capture.net = false
@@ -1239,7 +1304,7 @@ export class BoardAnimator implements MoveInterrupter {
             }
         }
 
-        animationContext.afterAnimations(() => {
+        end(timeline, () => {
             if (this.landMove === land) land()
         })
     }
