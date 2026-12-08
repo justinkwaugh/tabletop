@@ -3,12 +3,9 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import Card from './Card.svelte'
     import CardBack from './CardBack.svelte'
+    import { handBlocks } from '$lib/utils/handOrder.js'
 
-    let {
-        playerId,
-        showBacks = true,
-        openRows = 1
-    }: { playerId: string; showBacks?: boolean; openRows?: 1 | 2 } = $props()
+    let { playerId, showBacks = true }: { playerId: string; showBacks?: boolean } = $props()
 
     const gameSession = getGameSession()
     const state = $derived(gameSession.gameState)
@@ -23,13 +20,8 @@
     )
     const won = $derived(gameSession.wonCardsOf(playerId))
     const openHand = $derived(showBacks ? gameSession.openHand(playerId) : undefined)
-    const openRowsOfCards = $derived.by(() => {
-        const cards = openHand ?? []
-        const perRow = Math.ceil(cards.length / openRows)
-        return Array.from({ length: openRows }, (_, row) =>
-            cards.slice(row * perRow, (row + 1) * perRow)
-        ).filter((row) => row.length > 0)
-    })
+    // An open hand's suits and trumps, a row each.
+    const openBlocks = $derived(handBlocks(openHand ?? []))
 </script>
 
 <div class="seat" class:active {@attach gameSession.cardPlaces.seat(playerId)}>
@@ -58,7 +50,7 @@
     </div>
     {#if openHand}
         <div class="open" aria-label="{gameSession.getPlayerName(playerId)}'s open hand">
-            {#each openRowsOfCards as cards, row (row)}
+            {#each openBlocks as cards (cards[0])}
                 <div class="open-row">
                     {#each cards as cardId (cardId)}
                         <div class="open-card" {@attach gameSession.cardPlaces.heldCard(cardId)}>
@@ -195,19 +187,34 @@
         margin-left: -24px;
     }
 
-    /* Ouvert: face up, each card overlapping the last but for its corner index. */
+    /* Ouvert: a row for each suit and one for the trumps, each card overlapping the last but for its
+       corner index. Each row shows only the cards' index strip, on a band of its own with a gap to
+       the next, so the suits stay apart (playtest). */
     .open {
-        --card-w: 60px;
+        --card-w: 66px;
+        --overlap: -44px;
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        align-items: flex-start;
+        gap: 5px;
     }
 
     .open-row {
         display: flex;
+        height: calc(var(--card-w) * 0.62);
+        padding: 3px 4px 0;
+        overflow: hidden;
+        border-radius: 7px;
+        background: rgb(0 0 0 / 0.28);
     }
 
     .open-card + .open-card {
-        margin-left: -35px;
+        margin-left: var(--overlap);
+    }
+
+    /* On a phone the table is scaled down, so the cards are drawn larger to keep the index legible. */
+    :global(.portrait) .open {
+        --card-w: 94px;
+        --overlap: -62px;
     }
 </style>

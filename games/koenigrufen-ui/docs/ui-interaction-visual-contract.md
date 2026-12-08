@@ -124,7 +124,7 @@
 ### Open hands (ouvert)
 
 - **Trigger:** in Piccolo Ouvert or Bettel Ouvert, a card has been led to the second trick (the state's `handsShown`).
-- **Display:** each other seat shows its hand face up, sorted like the viewer's own, as small overlapped cards in place of the card backs; on phones the side seats use two rows. The viewer's own hand is unchanged.
+- **Display:** each other seat shows its hand face up in place of the card backs, sorted like the viewer's own, one row for each suit and one for the trumps. In a row each card overlaps the last but for its corner index, and the row shows only the cards' index strip (62% of a card's width tall) on a dark band of its own, 5px from the next, so the suits stay apart (playtest, chosen over two rows of whole cards, text by suit, and a band of all three hands). Cards are drawn 66px wide on wider screens and 94px on phones, whose table is scaled down. The viewer's own hand is unchanged.
 - **Ends:** with the deal of the next hand.
 
 ### The trick just won
