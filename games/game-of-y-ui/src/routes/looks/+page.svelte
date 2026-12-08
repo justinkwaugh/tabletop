@@ -50,7 +50,10 @@
             }
         }
         for (const view of VIEWS) {
-            drawn[woodLook(view.shape, view.flat)] = toUrl(renderTop(view.woodBox, view.tilt), 0.86)
+            drawn[woodLook(view.shape, view.flat)] = toUrl(
+                renderTop(view.woodBox, view.tilt, undefined, undefined, view.distance),
+                0.86
+            )
             if (!view.flat) drawn[edgeLook(view.shape)] = toUrl(renderEdge(view.edgeBox), 0.86)
             drawn[shadowLook(view.shape, view.flat)] = shadowUrl(view)
         }

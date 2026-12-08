@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { Stone } from '@tabletop/game-of-y'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { boardView, LABEL_SIZE, STONE_RADIUS } from '$lib/board/geometry.js'
+    import { boardView, LABEL_SIZE, planOf, STONE_RADIUS } from '$lib/board/geometry.js'
     import { edgeLook, shadowLook, stoneBox, stoneLook, woodLook } from '$lib/board/looks.js'
     import { shadowBox } from '$lib/board/boardShadow.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
@@ -13,7 +13,7 @@
 
     const session = getGameSession()
 
-    // Seen from the near side of the table, or flat from straight above.
+    // Seen from the near side of the table in perspective, or flat from straight above.
     const shape = $derived(session.gameState.board.shape)
     const layout = $derived(boardView(shape, session.flatBoard))
     // A hex board drawn as hexagons, or as lines joining the cells' centres like Kadon's board.
@@ -30,15 +30,20 @@
 
     // Where a stone rests on screen: on its point, or a little off it when stones lie loose.
     function restingAt(stone: Stone) {
-        const at = layout.center(stone.point)
         const offset = offsets.get(stoneKey(stone))
-        return offset ? { x: at.x + offset.x, y: at.y + offset.y * layout.tilt } : at
+        if (!offset) return layout.center(stone.point)
+        const at = planOf(shape, stone.point)
+        return layout.project({ x: at.x + offset.x, y: at.y + offset.y })
     }
 
-    // Back to front, so a nearer stone covers the one behind it.
+    // Back to front, so a nearer stone covers the one behind it; each as large as its distance
+    // from the eye shows it.
     const stones = $derived(
         animator.stones
-            .map((stone) => ({ stone, at: restingAt(stone) }))
+            .map((stone) => {
+                const at = restingAt(stone)
+                return { stone, at, scale: layout.scaleAt(at.y) }
+            })
             .toSorted((a, b) => a.at.y - b.at.y || a.at.x - b.at.x)
     )
 
@@ -184,29 +189,31 @@
         class="wood"
     ></image>
     <path d={layout.outline} class="rim"></path>
-    {#if cells}
-        <path d={cells} class="cells"></path>
-    {:else}
-        <path d={layout.lines} class="lines"></path>
-    {/if}
+    <!-- Printed on the wood, so a line across the view shows thinner and a far one smaller. -->
+    <path d={cells ?? layout.lines} class="lines"></path>
 
+    <!-- Labels are printed on the wood too: foreshortened with it, and smaller further off. -->
     {#if session.showCoordinates}
         {#each cells ? layout.cellLabels : layout.labels as label (label.key)}
-            <text x={label.at.x} y={label.at.y} dy={LABEL_SIZE * 0.35} class="coordinate-label"
-                >{label.text}</text
+            {@const scale = layout.scaleAt(label.at.y)}
+            <text
+                transform="translate({label.at.x} {label.at.y}) scale({scale} {scale *
+                    layout.tilt})"
+                dy={LABEL_SIZE * 0.35}
+                class="coordinate-label">{label.text}</text
             >
         {/each}
     {/if}
 
-    {#each stones as { stone, at } (stoneKey(stone))}
-        <g transform="translate({at.x} {at.y})" class="stone">
+    {#each stones as { stone, at, scale } (stoneKey(stone))}
+        <g transform="translate({at.x} {at.y}) scale({scale})" class="stone">
             {@render stoneDrawing(stone, false)}
         </g>
     {/each}
 
     {#if hovered && hoverColor && session.placeable.has(hovered) && !session.updatingVisibleState}
         {@const at = layout.center(hovered)}
-        <g transform="translate({at.x} {at.y})" class="ghost">
+        <g transform="translate({at.x} {at.y}) scale({layout.scaleAt(at.y)})" class="ghost">
             {@render stoneDrawing({ id: -1, point: hovered, color: hoverColor }, true)}
         </g>
     {/if}
@@ -218,8 +225,8 @@
                 <ellipse
                     cx={at.x}
                     cy={at.y}
-                    rx={STONE_RADIUS}
-                    ry={STONE_RADIUS * layout.tilt}
+                    rx={STONE_RADIUS * layout.scaleAt(at.y)}
+                    ry={STONE_RADIUS * layout.tilt * layout.scaleAt(at.y)}
                     class="target"
                     role="button"
                     tabindex="0"
@@ -244,7 +251,6 @@
     .wood,
     .rim,
     .lines,
-    .cells,
     .stone,
     .ghost {
         pointer-events: none;
@@ -259,18 +265,7 @@
     }
 
     .lines {
-        fill: none;
-        stroke: var(--y-line);
-        stroke-width: 1.3;
-        stroke-linecap: round;
-    }
-
-    .cells {
-        fill: none;
-        stroke: var(--y-line);
-        stroke-width: 1.3;
-        stroke-linejoin: round;
-        stroke-linecap: round;
+        fill: var(--y-line);
     }
 
     /* Centred by `dy` on the alphabetic baseline, and spaced in user units: WebKit misplaces a
