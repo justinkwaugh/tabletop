@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { getTitleMaturity } from '@tabletop/common'
+    import { getCatalogVisibility, getTitleMaturity } from '@tabletop/common'
     import { UsersOutline } from 'flowbite-svelte-icons'
     import LibraryTile from '$lib/components/LibraryTile.svelte'
     import SeriesCoverCycle from '$lib/components/SeriesCoverCycle.svelte'
@@ -64,6 +64,7 @@
                             <span
                                 class="maturity-label"
                                 data-maturity={getTitleMaturity(title.metadata)}
+                                data-visibility={getCatalogVisibility(title.metadata)}
                                 >{maturityLabel}</span
                             >
                         {/if}
@@ -104,6 +105,11 @@
 
     .maturity-label[data-maturity='beta'] {
         background: var(--color-amber-400);
+    }
+
+    /* A private Beta is listed only to beta testers; its ribbon tells them so. */
+    .maturity-label[data-maturity='beta'][data-visibility='beta'] {
+        background: var(--color-sky-400);
     }
 
     @media (max-width: 1000px) {

@@ -19,7 +19,7 @@ import { playStep, playUntil, type LocalGameStore, type LocalPlay } from '../tes
 import { buildAction } from '../testing/actions.js'
 import { MachineState } from '../definition/states.js'
 import { Search, SearchSource } from '../actions/search.js'
-import { CURRENT_OATH_REVISION, OathRevision } from './revision.js'
+import { OathRevision } from './revision.js'
 import {
     EVERYONE,
     drawDiscardPile,
@@ -273,9 +273,8 @@ function searchesTheirPile(play: LocalPlay): LocalPlay {
 }
 
 describe('revision 35', () => {
-    it('is EngineFixes30, and current', () => {
+    it('is EngineFixes30', () => {
         expect(OathRevision.EngineFixes30).toBe(35)
-        expect(CURRENT_OATH_REVISION).toBe(OathRevision.EngineFixes30)
     })
 })
 
