@@ -15,6 +15,8 @@ export type TimingSituation = {
     readonly definition: ContractDefinition
     // The player's cards, before playing to the trick in play.
     readonly hand: readonly string[]
+    // The cards of `hand` the player may play now.
+    readonly playable: readonly string[]
     // How many tricks are complete: 0 while the first is played.
     readonly tricksDone: number
     readonly side: Side
@@ -23,7 +25,7 @@ export type TimingSituation = {
     readonly announced: readonly AnnouncedBonus[]
 }
 
-// A card whose play now decides a bonus, and why.
+// A card whose play now decides a bonus, and why: one entry per card, its reasons in one text.
 export type TimingWarning = { readonly cardId: string; readonly text: string }
 
 const LastTrick = TricksPerHand - 1
@@ -35,9 +37,10 @@ const TrickNames = ['last', 'second-last', 'third-last', 'fourth-last'] as const
 // and with two cards left, playing the other card keeps the Pagat or the called King for the last
 // trick. Only contracts that score these bonuses warn, and not once a Valat is announced, which
 // replaces them, nor for a bonus only the other side announced, which a silent try cannot score.
+// Only a card the player may play is warned about, and only when there is a choice to make.
 export function timingWarnings(situation: TimingSituation): TimingWarning[] {
-    const { definition, hand, tricksDone } = situation
-    if (definition.bonuses !== BonusScope.All || hand.length < 2) {
+    const { definition, hand, playable, tricksDone } = situation
+    if (definition.bonuses !== BonusScope.All || playable.length < 2) {
         return []
     }
     if (situation.announced.some((entry) => entry.bonus === Bonus.Valat)) {
@@ -81,7 +84,16 @@ export function timingWarnings(situation: TimingSituation): TimingWarning[] {
             }
         }
     }
-    return warnings
+    return byCard(warnings.filter((warning) => playable.includes(warning.cardId)))
+}
+
+// A card warned about twice, such as the Uhu in its trick beside the Pagat, gets one entry.
+function byCard(warnings: readonly TimingWarning[]): TimingWarning[] {
+    const texts = new Map<string, string[]>()
+    for (const { cardId, text } of warnings) {
+        texts.set(cardId, [...(texts.get(cardId) ?? []), text])
+    }
+    return [...texts].map(([cardId, reasons]) => ({ cardId, text: reasons.join(' ') }))
 }
 
 // "scores 2 if it takes the trick, and costs 2 if not", at the value it would count for.

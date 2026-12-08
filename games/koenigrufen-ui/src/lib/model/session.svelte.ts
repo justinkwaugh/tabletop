@@ -244,6 +244,7 @@ export class KoenigrufenGameSession extends GameSession<
         return timingWarnings({
             definition: state.contractDefinition(),
             hand: this.myHand,
+            playable: this.playableCards,
             tricksDone: state.tricks.length,
             side: state.sideOf(me),
             calledKing:

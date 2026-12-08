@@ -9,6 +9,7 @@ function situation(fields: Partial<TimingSituation>): TimingSituation {
     return {
         definition: Contracts[Contract.Rufer],
         hand: [],
+        playable: fields.playable ?? fields.hand ?? [],
         tricksDone: 0,
         side: Side.Declarer,
         announced: [],
@@ -61,6 +62,26 @@ describe('bonus timing warnings', () => {
             })
         )
         expect(warning?.text).toContain('scores 8 (announced)')
+    })
+
+    it('give a card warned about twice one entry', () => {
+        const warnings = timingWarnings(situation({ hand: [pagat, uhu], tricksDone: 10 }))
+        expect(warnings.map((warning) => warning.cardId)).toEqual([uhu])
+        expect(warnings[0]?.text).toBe(
+            'Played now, in the second-last trick, the Uhu scores 2 if it takes the trick, and costs 2 if not. Keeps the Pagat for the last trick, where it scores 1 if it takes the trick, and costs 1 if not.'
+        )
+    })
+
+    it('warn only about a card that may be played, and only when there is a choice', () => {
+        const hand = [uhu, 'hearts-K', 'hearts-7']
+        expect(
+            timingWarnings(situation({ hand, playable: ['hearts-K', 'hearts-7'], tricksDone: 10 }))
+        ).toEqual([])
+        expect(
+            timingWarnings(
+                situation({ hand: [pagat, 'hearts-K'], playable: ['hearts-K'], tricksDone: 10 })
+            )
+        ).toEqual([])
     })
 
     it('stay quiet where the bonus cannot count', () => {
