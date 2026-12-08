@@ -143,3 +143,37 @@ test('the History panel replays a placement, and lists a swap without offering t
     await expect(placement).toHaveClass(/replaying/)
     await expect(placement).not.toHaveClass(/replaying/)
 })
+
+test.describe('a phone held sideways', () => {
+    test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
+
+    test('folds the side column to a rail and gives the board the width', async ({ page }) => {
+        await openScenario(page, 'Crowded board')
+        const rail = page.locator('.y-rail')
+        await expect(rail).toBeVisible()
+        const board = await page.locator('svg.y-board').boundingBox()
+        const railBox = await rail.boundingBox()
+        expect(board).not.toBeNull()
+        expect(railBox).not.toBeNull()
+        if (board === null || railBox === null) return
+        expect(board.x).toBeGreaterThanOrEqual(railBox.x + railBox.width - 1)
+        // The prompt and the toggles beside the board, not over it.
+        const prompt = await page.locator('.action-card').boundingBox()
+        expect(prompt?.x ?? 0).toBeGreaterThanOrEqual(board.x + board.width - 1)
+        const toggle = await page.getByRole('button', { name: 'Coordinates' }).boundingBox()
+        expect(toggle?.x ?? 0).toBeGreaterThanOrEqual(board.x + board.width - 1)
+
+        await rail.getByRole('button', { name: 'History', exact: true }).click()
+        await expect(rail).toBeHidden()
+        await expect(page.locator('.history')).toBeVisible()
+    })
+})
+
+test.describe('a phone held upright', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+    test('has no rail', async ({ page }) => {
+        await openScenario(page, 'Crowded board')
+        await expect(page.locator('.y-rail')).toHaveCount(0)
+    })
+})
