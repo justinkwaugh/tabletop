@@ -48,9 +48,7 @@ export function pointsBetween(
     const steps = Math.max(Math.abs(dq), Math.abs(dr), Math.abs(dq + dr))
     if (steps === 0) return [start]
     const step = { q: dq / steps, r: dr / steps }
-    const straight = DIRECTIONS.some(
-        (direction) => direction.q === step.q && direction.r === step.r
-    )
+    const straight = DIRECTIONS.some((direction) => sameCoordinates(direction, step))
     if (!straight) return undefined
     return Array.from({ length: steps + 1 }, (_, index) => ({
         q: start.q + step.q * index,

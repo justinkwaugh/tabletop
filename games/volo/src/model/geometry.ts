@@ -6,6 +6,7 @@ import {
     FlatNeighborOffsets,
     HexOrientation,
     hexSpiralPattern,
+    sameCoordinates,
     scaleAxial,
     type AxialCoordinates
 } from '@tabletop/common'
@@ -26,7 +27,7 @@ export const CORNERS: readonly AxialCoordinates[] = DIRECTIONS.map((direction) =
 )
 
 function isCorner(coords: AxialCoordinates): boolean {
-    return CORNERS.some((corner) => corner.q === coords.q && corner.r === coords.r)
+    return CORNERS.some((corner) => sameCoordinates(corner, coords))
 }
 
 // Only whole coordinates name a point; a fraction or a far-off value is no point at all.
@@ -35,7 +36,7 @@ export function isPoint(coords: AxialCoordinates): boolean {
         Number.isInteger(coords.q) &&
         Number.isInteger(coords.r) &&
         distanceAxial(coords, CENTRE) <= SKY_RADIUS &&
-        !(coords.q === 0 && coords.r === 0) &&
+        !sameCoordinates(coords, CENTRE) &&
         !isCorner(coords)
     )
 }

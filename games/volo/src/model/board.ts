@@ -324,13 +324,13 @@ export class HydratedVoloBoard extends Hydratable<typeof VoloBoard> implements V
 
     // The legal flight matching a requested one, if there is one.
     findFlight(color: BirdColor, wanted: Flight): Flight | undefined {
-        const wantedKeys = lineKeys(wanted.line)
+        const wantedKeys = this.lineKeys(wanted.line)
         if (wantedKeys === undefined) return undefined
         for (const flight of this.flightsOf(color)) {
             if (
                 flight.direction === wanted.direction &&
                 flight.distance === wanted.distance &&
-                sameKeys(lineKeys(flight.line), wantedKeys)
+                this.sameKeys(this.lineKeys(flight.line), wantedKeys)
             ) {
                 return flight
             }
@@ -341,20 +341,21 @@ export class HydratedVoloBoard extends Hydratable<typeof VoloBoard> implements V
     isOneFlock(color: BirdColor): boolean {
         return this.flocks(color).length === 1
     }
-}
 
-function lineKeys(line: readonly AxialCoordinates[]): number[] | undefined {
-    const keys: number[] = []
-    for (const coords of line) {
-        const index = pointIndex(coords)
-        if (index === undefined) return undefined
-        keys.push(index)
+    // A line's point indices in order, or undefined if any point is off the sky.
+    private lineKeys(line: readonly AxialCoordinates[]): number[] | undefined {
+        const keys: number[] = []
+        for (const coords of line) {
+            const index = pointIndex(coords)
+            if (index === undefined) return undefined
+            keys.push(index)
+        }
+        return keys.toSorted((a, b) => a - b)
     }
-    return keys.toSorted((a, b) => a - b)
-}
 
-function sameKeys(a: number[] | undefined, b: number[]): boolean {
-    return a !== undefined && a.length === b.length && a.every((key, index) => key === b[index])
+    private sameKeys(a: number[] | undefined, b: number[]): boolean {
+        return a !== undefined && a.length === b.length && a.every((key, index) => key === b[index])
+    }
 }
 
 // Where each bird of a flight lands, in line order.
@@ -367,8 +368,4 @@ export function flightTargets(flight: Flight): AxialCoordinates[] {
         if (index === undefined || index < 0) throw Error('A flight leaves the sky')
         return { ...POINTS[index] }
     })
-}
-
-export function emptyBoard(): VoloBoard {
-    return { birds: [] }
 }

@@ -5,6 +5,7 @@ import {
     HydratableGameState,
     HydratedTurnManager,
     PrngState,
+    sameCoordinates,
     type AxialCoordinates
 } from '@tabletop/common'
 import * as Type from 'typebox'
@@ -75,12 +76,6 @@ export class HydratedVoloGameState
         return this.getPlayerState(playerId).birds
     }
 
-    playerOf(color: BirdColor): string {
-        const player = this.players.find((candidate) => candidate.birds === color)
-        assertExists(player, `No player has the ${color} birds`)
-        return player.playerId
-    }
-
     // Birds a player has not yet added to the sky (or got back from a cleared region).
     supplyOf(playerId: string): number {
         return BIRDS_PER_COLOR - this.board.countOf(this.birdsOf(playerId))
@@ -105,9 +100,7 @@ export class HydratedVoloGameState
         const placements = this.placementsFor(playerId)
         if (placements.length === 0 || this.hasFlight(playerId)) return false
         const own = this.board.ownRegionPoints(this.birdsOf(playerId))
-        return placements.every((point) =>
-            own.some((coords) => coords.q === point.q && coords.r === point.r)
-        )
+        return placements.every((point) => own.some((coords) => sameCoordinates(coords, point)))
     }
 
     // The opponent's regions after a player's move, as bird numbers; two or more must be cleared.

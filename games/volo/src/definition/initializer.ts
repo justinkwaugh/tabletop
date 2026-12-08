@@ -18,20 +18,6 @@ import type { VoloBoard } from '../model/board.js'
 import { DIRECTIONS, SKY_RADIUS } from '../model/geometry.js'
 import { BIRD_COLORS, birdIdsOf, BirdColor } from '../model/birds.js'
 
-// Three birds each, one inside each missing corner, alternating round the sky from yellow at the
-// top (the rules' setup figure).
-export function startingBoard(): VoloBoard {
-    const next = new Map(BIRD_COLORS.map((color) => [color, birdIdsOf(color)]))
-    return {
-        birds: DIRECTIONS.map((direction, index) => {
-            const color = index % 2 === 0 ? BirdColor.Yellow : BirdColor.Blue
-            const id = next.get(color)?.shift()
-            assertExists(id, 'Each colour has birds to start with')
-            return { id, coords: scaleAxial(direction, SKY_RADIUS - 1) }
-        })
-    }
-}
-
 export class VoloGameInitializer
     extends BaseGameInitializer<VoloGameState, HydratedVoloGameState>
     implements GameInitializer<VoloGameState, HydratedVoloGameState>
@@ -68,11 +54,25 @@ export class VoloGameInitializer
             players,
             machineState: MachineState.TakingTurn,
             turnManager,
-            board: startingBoard(),
+            board: this.startingBoard(),
             passedLastTurn: false
         })
 
         return new HydratedVoloGameState(voloGameState)
+    }
+
+    // Three birds each, one inside each missing corner, alternating round the sky from yellow at
+    // the top (the rules' setup figure).
+    private startingBoard(): VoloBoard {
+        const next = new Map(BIRD_COLORS.map((color) => [color, birdIdsOf(color)]))
+        return {
+            birds: DIRECTIONS.map((direction, index) => {
+                const color = index % 2 === 0 ? BirdColor.Yellow : BirdColor.Blue
+                const id = next.get(color)?.shift()
+                assertExists(id, 'Each colour has birds to start with')
+                return { id, coords: scaleAxial(direction, SKY_RADIUS - 1) }
+            })
+        }
     }
 
     // The game creator is the player whose user created the game; in a local game every seat

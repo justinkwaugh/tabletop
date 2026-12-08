@@ -1,4 +1,10 @@
-import { addAxial, scaleAxial, type AxialCoordinates, type Point } from '@tabletop/common'
+import {
+    addAxial,
+    sameCoordinates,
+    scaleAxial,
+    type AxialCoordinates,
+    type Point
+} from '@tabletop/common'
 import { DIRECTIONS, isPoint, pointKey, POINTS, SKY_RADIUS } from '@tabletop/volo'
 import type { BoardView } from './geometry.js'
 
@@ -17,7 +23,7 @@ export function boardLines(view: BoardView): { from: Point; to: Point }[] {
             (start) => {
                 let end = start
                 while (isPoint(addAxial(end, axis))) end = addAxial(end, axis)
-                if (end.q === start.q && end.r === start.r) return []
+                if (sameCoordinates(end, start)) return []
                 return [{ from: view.center(start), to: view.center(end) }]
             }
         )
@@ -62,7 +68,7 @@ export function shadedTriangles(): AxialCoordinates[][] {
         .filter(
             ({ corners, band }) =>
                 band < SKY_RADIUS &&
-                !corners.some((c) => NOTCHES.some((notch) => notch.q === c.q && notch.r === c.r))
+                !corners.some((c) => NOTCHES.some((notch) => sameCoordinates(notch, c)))
         )
         .map(({ corners }) => corners)
 }
