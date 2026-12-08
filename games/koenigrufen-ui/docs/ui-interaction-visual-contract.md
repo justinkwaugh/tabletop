@@ -197,7 +197,7 @@
 ### Card style
 
 - **Source:** the viewer's `uniformPips` and `classicDeck` title preferences, saved per account, both off at first. `uniformPips` shows the red 1–4 as red 10 9 8 7, so they rank like the black suits' pips. `classicDeck` swaps in the Industrie und Glück Tarock art as printed, for players who want the traditional pack; it prints no indices but Roman numerals on trumps.
-- **Effect:** changes how cards look and how history text names cards for that viewer only, never the game. The boxes sit in an Options box on every tab: below the player panels, and above the history and the chat. It also holds **High → Low** and **Don't clear tricks**.
+- **Effect:** changes how cards look and how history text names cards for that viewer only, never the game. The boxes sit in an Options box at the foot of every tab (Players, History, Chat), in the same place on each, the tab's content scrolling above it (`TabWithOptions.svelte`). It also holds **High → Low** and **Don't clear tricks**.
 
 ### Hand order
 

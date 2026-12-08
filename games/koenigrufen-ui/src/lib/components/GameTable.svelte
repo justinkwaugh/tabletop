@@ -18,7 +18,7 @@
     import Board from '$lib/components/Board.svelte'
     import PlayersPanel from '$lib/components/PlayersPanel.svelte'
     import History from '$lib/components/History.svelte'
-    import CardStyleToggle from '$lib/components/CardStyleToggle.svelte'
+    import TabWithOptions from '$lib/components/TabWithOptions.svelte'
     import { KoenigrufenGameSession } from '$lib/model/session.svelte'
     import { setGameSession } from '$lib/model/sessionContext.svelte'
     import { prefetchCardArt } from '$lib/utils/cardImages.js'
@@ -62,22 +62,15 @@
         {#snippet sideContent()}
             <div class="max-sm:hidden"><HistoryControls /></div>
             <DefaultTabs>
+                <!-- The viewer's options sit at the foot of every tab, in the same place. -->
                 {#snippet playersPanel()}
-                    <PlayersPanel />
+                    <TabWithOptions><PlayersPanel /></TabWithOptions>
                 {/snippet}
-                <!-- The viewer's options sit on every tab, at the foot of the players and at the
-                     head of the history and chat. -->
                 {#snippet history()}
-                    <div class="space-y-2">
-                        <CardStyleToggle />
-                        <History />
-                    </div>
+                    <TabWithOptions><History /></TabWithOptions>
                 {/snippet}
                 {#snippet chat()}
-                    <div class="flex h-full flex-col gap-2">
-                        <CardStyleToggle />
-                        <div class="min-h-0 grow"><GameChat /></div>
-                    </div>
+                    <TabWithOptions><GameChat /></TabWithOptions>
                 {/snippet}
             </DefaultTabs>
         {/snippet}
