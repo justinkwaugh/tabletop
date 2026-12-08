@@ -17,7 +17,7 @@
     import OrdersStrip, { type SaleMarkView } from './OrdersStrip.svelte'
     import WerkTile, { type WerkTag } from './WerkTile.svelte'
 
-    // One locomotive's row: its tile and cards left, its order strip, its three prices (the one
+    // One locomotive's row: its tile with the cards left as ×n, its order strip, its three prices (the one
     // the step uses in bold), the action column and a werk cell per seat in Player Order. The
     // action column holds the viewer's choices on this row in their own turn and is empty, but
     // kept, otherwise. Every figure and every choice comes from the session's engine views.
@@ -251,9 +251,7 @@
                         onclick={() => gameSession.planStep(into.step)}
                         aria-label="Upgrade 1 {locomotiveName(
                             gameSession.upgradeFrom ?? id
-                        )} to {name} · ${into.cost}"
-                        ><span>Into</span><span class="n">{phone ? '+' : ''}${into.cost}</span
-                        ></button
+                        )} to {name} · ${into.cost}"><span class="n">+${into.cost}</span></button
                     >
                 {/if}
             {:else if buy}
@@ -321,10 +319,15 @@
     aria-label={name}
 >
     <div class="id">
-        <KindTile locomotiveId={id} pale={phone ? compact && !lit : !inPlay} />
-        <span class="cards" class:none={space.cards === 0} aria-label="{space.cards} cards left"
-            ><i aria-hidden="true"></i>{space.cards}</span
-        >
+        <span class="tile">
+            <KindTile locomotiveId={id} pale={phone ? compact && !lit : !inPlay} />
+            <span
+                class="cards"
+                class:none={space.cards === 0}
+                role="img"
+                aria-label="{space.cards} cards left">×{space.cards}</span
+            >
+        </span>
     </div>
     <div class="orders">
         {#if !compact || space.initialOrder !== undefined || gameSession.chosenRollsFor === id}
@@ -406,21 +409,35 @@
         padding-left: 8px;
     }
 
-    .cards {
+    /* The cards left to develop: a light ×n tag on the tile's top-right corner (the kind's shape
+       keeps the bottom-right), muted at ×0. Light, so it never reads as the Customer Base's dark
+       ×n. */
+    .tile {
+        position: relative;
         display: inline-flex;
-        align-items: center;
-        gap: 2px;
-        color: var(--lw-soft);
-        font-size: 11px;
-        font-variant-numeric: tabular-nums;
     }
 
-    .cards i {
-        display: inline-block;
-        width: 7px;
-        height: 10px;
-        border: 1.5px solid var(--lw-soft);
-        border-radius: 2px;
+    .cards {
+        position: absolute;
+        top: -6px;
+        right: -8px;
+        z-index: 1;
+        height: 13px;
+        padding: 0 3px;
+        border-radius: 7px;
+        background: var(--lw-raised);
+        box-shadow: inset 0 0 0 1px var(--lw-line);
+        color: var(--lw-ink);
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 13px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .cards.none {
+        color: var(--lw-faint);
+        font-weight: 400;
     }
 
     .orders {
@@ -589,10 +606,6 @@
         font-weight: 400;
     }
 
-    .future .cards {
-        opacity: 0.5;
-    }
-
     /* While the viewer acts, rows with nothing for them dim; their own werks stay clear. */
     .dim > .id,
     .dim > .orders,
@@ -620,10 +633,6 @@
 
         .id {
             padding-left: 0;
-        }
-
-        .cards {
-            display: none;
         }
 
         .orders {

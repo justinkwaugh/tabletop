@@ -10,49 +10,50 @@ export const ROW_HEIGHT = 41
 export const BOX = 28
 export const DIE = 26
 
-// Where a strip's boxes sit, and which part of the strip a row shows. `window(shown)` is the slice
-// a row with `shown` Existing Orders boxes in view draws.
+// Where a strip's boxes sit. `height` is how many units of the strip a row's view shows, centred
+// on the row's middle; `line(slot, count)` lifts or drops an Existing Orders die off that middle
+// when the row holds `count` of them; `baseDie` is the size the Customer Base pile is drawn.
 export type StripLayout = {
     initialX: number
     box: (slot: number) => number
+    line: (slot: number, count: number) => number
     flowX: number
     customerBaseX: number
     width: number
-    window: (shown: number) => { left: number; width: number }
+    height: number
+    baseDie: number
 }
 
 // Desktop and tablet: Initial Orders, the Existing Orders left to right, the flow mark and the
-// Customer Base, the same in every row.
+// Customer Base, the same in every row and all on its middle line.
 export const WIDE_STRIP: StripLayout = {
     initialX: 4,
     box: (slot) => 44 + slot * 32,
+    line: () => 0,
     flowX: 211,
     customerBaseX: 222,
     width: 262,
-    window: () => ({ left: 0, width: 262 })
+    height: ROW_HEIGHT,
+    baseDie: DIE
 }
 
-// A phone: the first Existing Orders box sits beside the flow mark and the rest step out to the
-// left, so a row's dice stay packed against its Customer Base and a row shows only as far left as
-// its last die. The Initial Orders die waits in the first box, which it fills when developed.
-const NARROW_FIRST = 122
-const NARROW_STEP = 30
-const NARROW_WIDTH = 195
-
-function narrowBox(slot: number): number {
-    return NARROW_FIRST - slot * NARROW_STEP
-}
+// A phone: each Existing Orders die keeps a standard place, three to a line, left to right; a
+// fourth and fifth start a second line under the first. Then the flow mark and the Customer Base
+// as one pile. The view shows more units than a row, so drawn 41 px tall an order die is 18 px
+// and the pile 20 px. The Initial Orders die waits in the first place, which it fills when
+// developed.
+const NARROW_PLACE = 29
+const NARROW_LINE = 15
 
 export const NARROW_STRIP: StripLayout = {
-    initialX: NARROW_FIRST,
-    box: narrowBox,
-    flowX: 157,
-    customerBaseX: 164,
-    width: NARROW_WIDTH,
-    window: (shown) => {
-        const left = narrowBox(Math.min(5, Math.max(1, shown)) - 1) - 2
-        return { left, width: NARROW_WIDTH - left }
-    }
+    initialX: 0,
+    box: (slot) => (slot % 3) * NARROW_PLACE,
+    line: (slot, count) => (count <= 3 ? 0 : slot < 3 ? -NARROW_LINE : NARROW_LINE),
+    flowX: 92,
+    customerBaseX: 99,
+    width: 128,
+    height: (ROW_HEIGHT * NARROW_PLACE) / 20,
+    baseDie: NARROW_PLACE
 }
 
 export function stripLayout(phone: boolean): StripLayout {

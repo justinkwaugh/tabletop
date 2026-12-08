@@ -470,7 +470,7 @@
     /* Phone: the narrow grid of the rows, 30 px heads under a turn strip, both kept on screen. */
     @container lw-table (width < 520px) {
         .board {
-            --lw-strip-height: 31.5px;
+            --lw-strip-height: 41px;
             --lw-tile-size: 28px;
             overflow: clip;
             border-radius: 0;

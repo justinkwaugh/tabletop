@@ -31,7 +31,7 @@ function board(page: Page) {
 }
 
 // Plays round 1 on the board: the first seat develops Fast I on its row, then buys a Passenger I
-// unit and moves one up into Fast I, a locomotive of another colour, with ↑ and Into; everyone
+// unit and moves one up into Fast I, a locomotive of another colour, with ↑ and its +$2 target; everyone
 // else develops nothing and buys nothing; every seat sells what it can.
 async function playRoundOnBoard(page: Page) {
     const developer = (await actingSeat(page)).name
@@ -51,9 +51,12 @@ async function playRoundOnBoard(page: Page) {
             await expect(
                 board(page).getByRole('button', { name: 'Stop upgrading from Passenger I' })
             ).toBeVisible()
-            await board(page)
-                .getByRole('button', { name: 'Upgrade 1 Passenger I to Fast I · $2' })
-                .click()
+            // The target shows only the price difference, at every width.
+            const target = board(page).getByRole('button', {
+                name: 'Upgrade 1 Passenger I to Fast I · $2'
+            })
+            await expect(target).toHaveText('+$2')
+            await target.click()
             const invoice = bar(page).getByRole('list', { name: 'Invoice' }).getByRole('listitem')
             await expect(invoice).toHaveCount(2)
             await expect(invoice.nth(1)).toHaveAccessibleName(
@@ -209,7 +212,7 @@ test('on a phone the board is one narrow grid: the whole width, a turn strip wit
     expect((barBox?.y ?? 0) + (barBox?.height ?? 0)).toBeGreaterThan(844 - 24)
 })
 
-test('on a phone Capacity buys with +1 and ↑ in 34 px buttons, an upgrade turns its row gold with ✕ From, Into +$N shows only where the engine allows it, and planned werks show no change tags', async ({
+test('on a phone Capacity buys with +1 and ↑ in 34 px buttons, an upgrade turns its row gold with ✕ From, the upgrade target +$N shows only where the engine allows it, and planned werks show no change tags', async ({
     page
 }) => {
     await page.setViewportSize({ width: 390, height: 844 })
@@ -245,7 +248,7 @@ test('on a phone Capacity buys with +1 and ↑ in 34 px buttons, an upgrade turn
     await expect(stop).toHaveText('✕From')
     expect(await passenger.evaluate((row) => getComputedStyle(row).backgroundColor)).not.toBe(plain)
     const into = board(page).getByRole('button', { name: 'Upgrade 1 Passenger I to Fast I · $2' })
-    await expect(into).toHaveText('Into+$2')
+    await expect(into).toHaveText('+$2')
     await expect(
         board(page).getByRole('button', { name: /^Upgrade 1 Passenger I to / })
     ).toHaveCount(1)
@@ -284,6 +287,115 @@ test('on a phone a sale reads Sell n · +$x on its row, Hold takes it back, and 
     expect((await sell.boundingBox())?.height).toBe(34)
     await sell.click()
     await expect(board(page).getByRole('button', { name: /now held back$/ })).toHaveText('Hold')
+})
+
+test('on a phone five orders keep standard 18 px places, three on a line and two under them, beside a 20 px Customer Base pile with its ×4', async ({
+    page
+}) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await createGame(page)
+    await page.evaluate(async () => {
+        const session = window.lwSession
+        const state = session.gameState.dehydrate()
+        const space = state.spaces.find((candidate) => candidate.locomotiveId === 'passenger-4')
+        if (space) {
+            space.existingOrders = [6, 5, 4, 2, 1]
+            space.customerBase = [6, 5, 4, 2]
+        }
+        await session.setGameState(state)
+    })
+    await settle(page)
+    const row = board(page).locator('#lw-row-passenger-4')
+    expect((await row.boundingBox())?.height).toBe(44)
+    const face = (die: Element) => {
+        const { left, top, width, height } = die.getBoundingClientRect()
+        return { left, top, width, height }
+    }
+    const orders = await row
+        .locator('[id^="lw-order-passenger-4-"] > g > rect[fill="#121212"]')
+        .evaluateAll((dice) =>
+            dice.map((die) => {
+                const { left, top, width, height } = die.getBoundingClientRect()
+                return { left, top, width, height }
+            })
+        )
+    expect(orders).toHaveLength(5)
+    for (const die of orders) {
+        expect(die.width).toBeCloseTo(18, 0)
+        expect(die.height).toBeCloseTo(18, 0)
+    }
+    // Three places on the first line, left to right; the fourth and fifth under the first two.
+    const [a, b, c, d, e] = orders
+    expect(new Set([a, b, c].map((die) => Math.round(die.top))).size).toBe(1)
+    expect(Math.round(d.top)).toBe(Math.round(e.top))
+    expect(d.top).toBeGreaterThanOrEqual(a.top + a.height)
+    expect(a.left).toBeLessThan(b.left)
+    expect(b.left).toBeLessThan(c.left)
+    expect(d.left).toBeCloseTo(a.left, 0)
+    expect(e.left).toBeCloseTo(b.left, 0)
+    // Inside the row, clear of the price column.
+    const rowBox = await row.boundingBox()
+    const price = await row.locator('.prices').boundingBox()
+    for (const die of orders) {
+        expect(die.top).toBeGreaterThanOrEqual(rowBox?.y ?? 0)
+        expect(die.top + die.height).toBeLessThanOrEqual((rowBox?.y ?? 0) + (rowBox?.height ?? 0))
+        expect(die.left + die.width).toBeLessThanOrEqual(price?.x ?? 0)
+    }
+    const pile = row.locator('#lw-customer-base-passenger-4')
+    const top = await pile.locator('g > rect[fill="#121212"]').first().evaluate(face)
+    expect(top.width).toBeCloseTo(20, 0)
+    expect(top.left).toBeGreaterThan(c.left + c.width)
+    const count = pile.locator('g[aria-label="4 dice in the Customer Base"]')
+    await expect(count).toBeVisible()
+    await expect(count).toHaveText('×4')
+})
+
+test('the cards left show as a light ×n tag on the top-right corner of every tile at every width, muted at ×0', async ({
+    page
+}) => {
+    await createGame(page)
+    await page.evaluate(async () => {
+        const session = window.lwSession
+        const state = session.gameState.dehydrate()
+        const space = state.spaces.find((candidate) => candidate.locomotiveId === 'freight-1')
+        if (space) space.cards = 0
+        await session.setGameState(state)
+    })
+    await settle(page)
+    for (const size of SIZES) {
+        await page.setViewportSize({ width: size.width, height: size.height })
+        const tags = board(page).getByRole('img', { name: /^\d+ cards left$/ })
+        await expect(tags).toHaveCount(14)
+        const placed = await board(page)
+            .locator('[id^="lw-row-"]')
+            .evaluateAll((rows) =>
+                rows.map((row) => {
+                    const tag = row.querySelector('.cards')
+                    const tile = tag?.parentElement?.firstElementChild
+                    if (!tag || !tile) return undefined
+                    const t = tag.getBoundingClientRect()
+                    const k = tile.getBoundingClientRect()
+                    return {
+                        text: tag.textContent,
+                        label: tag.getAttribute('aria-label'),
+                        corner:
+                            t.right > k.right &&
+                            t.left > k.left + k.width / 2 &&
+                            t.top < k.top &&
+                            t.bottom > k.top,
+                        colour: getComputedStyle(tag).color
+                    }
+                })
+            )
+        for (const tag of placed) {
+            expect(tag?.corner).toBe(true)
+            expect(tag?.text).toBe(`×${tag?.label?.split(' ')[0]}`)
+        }
+        const none = placed.find((tag) => tag?.label === '0 cards left')
+        const some = placed.find((tag) => tag?.label !== '0 cards left')
+        expect(none?.text).toBe('×0')
+        expect(none?.colour).not.toBe(some?.colour)
+    }
 })
 
 test('the reel dice roll still plays on a phone when a Develop rolls a die', async ({ page }) => {

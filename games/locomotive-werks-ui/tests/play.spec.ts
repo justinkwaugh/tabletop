@@ -318,7 +318,7 @@ async function toCapacityWithFast(page: Page) {
     await toCapacity(page)
 }
 
-test('Production Capacity buys with +1 and upgrades with ↑ then Into on the board, lists each press on the Invoice, and Undo takes one back, the werk picked to move from included', async ({
+test('Production Capacity buys with +1 and upgrades with ↑ then its target on the board, lists each press on the Invoice, and Undo takes one back, the werk picked to move from included', async ({
     page
 }) => {
     await createGame(page)
@@ -363,7 +363,7 @@ test('Production Capacity buys with +1 and upgrades with ↑ then Into on the bo
     await expect(lines).toHaveCount(0)
     await expect(buyFast).toBeEnabled()
 
-    // ↑ picks the werk a unit moves from; the rows it may move into offer Into, the rest give way.
+    // ↑ picks the werk a unit moves from; the rows it may move into offer their price, the rest give way.
     await buyPassenger.click()
     await up.click()
     await expect(bar.locator('.prompt')).toContainText('unit into')
