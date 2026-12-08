@@ -148,7 +148,7 @@
     .value,
     .recent {
         font-family: 'Koenigrufen Pen', 'Segoe Print', cursive;
-        font-weight: 700;
+        font-weight: 400;
     }
 
     .player {
