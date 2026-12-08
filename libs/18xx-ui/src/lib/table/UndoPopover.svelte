@@ -1,10 +1,12 @@
 <script lang="ts">
     import type { GameAction } from '@tabletop/common'
+    import { spanSeveralPlayers } from '@tabletop/frontend-components'
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     import './actionListPopover.css'
     import { ActionListPopoverWidth, openHeaderPopover } from './headerPopover.js'
     import type { TitleActionDescription } from './historyDescription.js'
     import { describeActionRow } from './replayDescription.js'
+    import StepActor from './StepActor.svelte'
 
     // Rendered outside the turn header, so the header's turn-attention colours stay off the panel.
     let {
@@ -30,9 +32,7 @@
         return undefined
     })
 
-    const spansMultiplePlayers = $derived(
-        new Set(targets.map((action) => action.playerId)).size > 1
-    )
+    const spansMultiplePlayers = $derived(spanSeveralPlayers(targets))
     const items = $derived(
         targets.map((action) => ({
             action,
@@ -87,14 +87,7 @@
                     <span class="step-index">{index + 1}</span>
                     <span class="step-body">
                         {#if spansMultiplePlayers && action.playerId}
-                            <span class="step-actor">
-                                <span
-                                    class="player-dot"
-                                    style:background={session.playerColorValue(action.playerId)}
-                                    aria-hidden="true"
-                                ></span>
-                                <span>{session.getPlayerName(action.playerId)}</span>
-                            </span>
+                            <StepActor {session} playerId={action.playerId} />
                         {/if}
                         <span class="step-text">{display.text}</span>
                         {#if display.detail}
@@ -112,20 +105,3 @@
         <p class="hint">{hint}</p>
     </div>
 </div>
-
-<style>
-    .step-actor {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        font-size: 11px;
-        font-weight: 600;
-        color: var(--rail-muted, #786550);
-    }
-    .player-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 999px;
-        flex-shrink: 0;
-    }
-</style>

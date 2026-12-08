@@ -20,6 +20,7 @@ import {
     replayExpiry,
     replayHolding,
     replayWithinByteLimit,
+    undoneRedoRun,
     undoneReplayEntries
 } from './playerReplayTransitions.js'
 
@@ -46,6 +47,69 @@ function ids(target: PlayerReplayBranch | undefined): string[] | undefined {
 }
 
 const noneReapplied: ReadonlySet<string> = new Set()
+
+describe('undoneRedoRun', () => {
+    const runIds = (undone: GameAction[], reappliedIds = noneReapplied) => {
+        const run = undoneRedoRun({ undone, reappliedIds })
+        return { ids: run.entries.map((item) => item.recorded.id), cutShort: run.cutShort }
+    }
+
+    it('keeps every seat’s moves in the order they were played', () => {
+        const run = undoneRedoRun({
+            undone: [
+                user('a1', 'a', { undoPatch: [], forwardPatch: [] }),
+                system('s1'),
+                user('b1', 'b'),
+                user('a2', 'a'),
+                user('c1', 'c', { outOfTurn: true })
+            ],
+            reappliedIds: new Set(['c1']),
+            machineStates: new Map([
+                ['a1', 'stock'],
+                ['b1', 'stock']
+            ])
+        })
+
+        expect(run).toEqual({
+            entries: [
+                { recorded: user('a1', 'a'), machineState: 'stock' },
+                { recorded: user('b1', 'b'), machineState: 'stock' },
+                { recorded: user('a2', 'a') }
+            ],
+            cutShort: false
+        })
+    })
+
+    it('stops before a move that cannot be played again', () => {
+        const instructed = system('s1', { playerId: 'b', instructedBy: 'stock' })
+        const redacted = { ...user('b1', 'b'), type: RedactedActionType }
+
+        expect(runIds([user('a1', 'a'), instructed, user('a2', 'a')])).toEqual({
+            ids: ['a1'],
+            cutShort: true
+        })
+        expect(runIds([redacted, user('a1', 'a')])).toEqual({ ids: [], cutShort: true })
+    })
+
+    it('runs past such a move when the Undo put it back', () => {
+        const instructed = system('s1', { playerId: 'b', instructedBy: 'stock' })
+
+        expect(runIds([user('a1', 'a'), instructed, user('a2', 'a')], new Set(['s1']))).toEqual({
+            ids: ['a1', 'a2'],
+            cutShort: false
+        })
+    })
+
+    it('stops at a reveal, which ends a Redo', () => {
+        expect(
+            runIds([user('a1', 'a'), system('s1', { revealsInfo: true }), user('b1', 'b')])
+        ).toEqual({ ids: ['a1'], cutShort: true })
+        expect(runIds([user('a1', 'a', { revealsInfo: true }), user('b1', 'b')])).toEqual({
+            ids: ['a1'],
+            cutShort: true
+        })
+    })
+})
 
 describe('undoneReplayEntries', () => {
     it('captures the player’s own User actions for a linear Redo', () => {

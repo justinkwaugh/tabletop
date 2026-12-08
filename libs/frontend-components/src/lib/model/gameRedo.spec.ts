@@ -53,8 +53,8 @@ function undoneEntry(
     return { action, recorded: action, machineState }
 }
 
-function queueOf(remaining: UndoneAction[]): ReplayQueue {
-    return { remaining, playerId: 'p1' }
+function queueOf(remaining: UndoneAction[], movedSeats: string[] = []): ReplayQueue {
+    return { remaining, movedSeats: new Set(movedSeats) }
 }
 
 function indexed(actions: GameAction[], from = 0): GameAction[] {
@@ -85,16 +85,33 @@ describe('a list entry as a title reads it', () => {
         expect(undone.machineState).toBe('phase1')
     })
 
-    it('makes a queue for the Player whose Actions it holds, and none from an empty list', () => {
-        const queue = replayQueueOf({
-            remaining: [entry(userAction('a1', 'p2')), entry(userAction('a2', 'p2'))],
-            anchorActionIndex: 3
-        })
+    it('makes a queue of the list’s Actions, and none from an empty list', () => {
+        const queue = replayQueueOf(
+            {
+                remaining: [entry(userAction('a1', 'p2')), entry(userAction('a2', 'p2'))],
+                anchorActionIndex: 3
+            },
+            []
+        )
 
-        expect(queue?.playerId).toBe('p2')
         expect(queue?.remaining.map((item) => item.recorded.id)).toEqual(['a1', 'a2'])
-        expect(replayQueueOf(undefined)).toBeUndefined()
-        expect(replayQueueOf({ remaining: [], anchorActionIndex: 0 })).toBeUndefined()
+        expect(replayQueueOf(undefined, [])).toBeUndefined()
+        expect(replayQueueOf({ remaining: [], anchorActionIndex: 0 }, [])).toBeUndefined()
+    })
+
+    it('names the seats that have played since the queue was left', () => {
+        const history = indexed([
+            userAction('b0', 'p3'),
+            userAction('d1', 'p1'),
+            systemAction('s1', { playerId: 'p2' })
+        ])
+
+        const queue = replayQueueOf(
+            { remaining: [entry(userAction('a1', 'p1'))], anchorActionIndex: 1 },
+            history
+        )
+
+        expect([...(queue?.movedSeats ?? [])]).toEqual(['p1'])
     })
 
     it('names the owner by the Redo head, else the queue head', () => {
@@ -226,11 +243,13 @@ describe('lists a session keeps for itself, after its history changed', () => {
     function after(
         replay: PlayerReplay,
         history: GameAction[],
-        contexts: Record<string, ActionReplayContext> = {}
+        contexts: Record<string, ActionReplayContext | undefined> = {}
     ) {
         const change = replayHistoryChange(settledAt(before), history)
         assert(change !== undefined)
-        return replayAfterHistoryChange(replay, change, (actionId) => contexts[actionId])
+        return replayAfterHistoryChange(replay, change, (actionId) =>
+            actionId in contexts ? { context: contexts[actionId] } : undefined
+        )
     }
 
     it('consume the Redo head when the owner’s Action was submitted as that redo', () => {
@@ -331,6 +350,46 @@ describe('lists a session keeps for itself, after its history changed', () => {
         expect(idsOf(settled?.replay)).toEqual(['q1', 'q2'])
         expect(after({ redo }, [...before, ...instructed])).toBeUndefined()
     })
+
+    describe('holding several seats’ Actions', () => {
+        const severalSeats = {
+            remaining: [entry(userAction('a1', 'p1')), entry(userAction('c1', 'p3'))],
+            anchorActionIndex: 2
+        }
+
+        it('turn the Redo into a queue when the session plays something else for any seat', () => {
+            const played = indexed([userAction('d1', 'p3')], 2)
+
+            const settled = after({ redo: severalSeats }, [...before, ...played], {
+                d1: undefined
+            })
+
+            expect(settled?.redo).toBeUndefined()
+            expect(idsOf(settled?.replay)).toEqual(['a1', 'c1'])
+        })
+
+        it('end the Redo when another Player, not the session, plays that Action', () => {
+            const played = indexed([userAction('d1', 'p3')], 2)
+
+            expect(after({ redo: severalSeats }, [...before, ...played])).toBeUndefined()
+        })
+
+        it('end the Redo when a redone step sets off a later seat’s Instructed Action', () => {
+            const redone = indexed(
+                [
+                    userAction('r1', 'p1'),
+                    systemAction('i1', { playerId: 'p3', instructedBy: 'auto' })
+                ],
+                2
+            )
+
+            expect(
+                after({ redo: severalSeats }, [...before, ...redone], {
+                    r1: { kind: 'redo', undoneActionId: 'a1' }
+                })
+            ).toBeUndefined()
+        })
+    })
 })
 
 describe('A Redo plan', () => {
@@ -356,6 +415,84 @@ describe('A Redo plan', () => {
 })
 
 describe('A Replay plan', () => {
+    it('plays each step for its own seat when the queue spans several', () => {
+        const { engine, game, state } = createNoteGame()
+        const queue = queueOf([
+            undoneEntry(step('s1', game.id, 'p1'), state.machineState),
+            undoneEntry(tally('t2', game.id, 'p2'), state.machineState),
+            undoneEntry(step('s2', game.id, 'p2'), state.machineState)
+        ])
+
+        const plan = planReplay({ engine, game, state, queue })
+        expect(plan?.steps.map((item) => [item.id, item.status])).toEqual([
+            ['s1', 'runnable'],
+            ['t2', 'runnable'],
+            ['s2', 'runnable']
+        ])
+    })
+
+    it('waits for another seat’s step at the head, and plays nothing behind it first', () => {
+        const { engine, game, state } = createNoteGame()
+        const queue = queueOf([
+            undoneEntry(step('s2', game.id, 'p2'), state.machineState),
+            undoneEntry(tally('t1', game.id, 'p1'), state.machineState),
+            undoneEntry(tally('t3', game.id, 'p1'), state.machineState)
+        ])
+
+        const plan = planReplay({ engine, game, state, queue })
+        expect(plan?.runnableCount).toBe(0)
+        expect(plan?.steps.map((item) => [item.id, item.status])).toEqual([
+            ['s2', 'pending'],
+            ['t1', 'pending'],
+            ['t3', 'pending']
+        ])
+
+        const afterStep = engine.executeCanonicalAction({
+            game,
+            state,
+            action: step('other', game.id, 'p1')
+        }).updatedState
+        const laterPlan = planReplay({ engine, game, state: afterStep, queue })
+        expect(laterPlan?.steps.map((item) => [item.id, item.status])).toEqual([
+            ['s2', 'runnable'],
+            ['t1', 'runnable'],
+            ['t3', 'runnable']
+        ])
+    })
+
+    it('steps over a step whose seat has since played something else', () => {
+        const { engine, game, state } = createNoteGame()
+        const remaining = [
+            undoneEntry(step('s1', game.id, 'p1'), state.machineState),
+            undoneEntry(step('s2', game.id, 'p2'), state.machineState),
+            undoneEntry(step('s3', game.id, 'p3'), state.machineState)
+        ]
+        const afterOtherStep = engine.executeCanonicalAction({
+            game,
+            state,
+            action: tally('other', game.id, 'p1')
+        }).updatedState
+        const p2ToPlay = engine.executeCanonicalAction({
+            game,
+            state: afterOtherStep,
+            action: step('ends', game.id, 'p1')
+        }).updatedState
+
+        const plan = planReplay({
+            engine,
+            game,
+            state: p2ToPlay,
+            queue: queueOf(remaining, ['p1'])
+        })
+        expect(plan?.steps.map((item) => [item.id, item.status])).toEqual([
+            ['s2', 'runnable'],
+            ['s3', 'runnable']
+        ])
+
+        const unmoved = planReplay({ engine, game, state: p2ToPlay, queue: queueOf(remaining) })
+        expect(unmoved?.runnableCount).toBe(0)
+    })
+
     it('simulates runnable steps and marks blocked/pending steps against a real engine', () => {
         const { engine, game, state } = createNoteGame()
         const initialMachineState = state.machineState
@@ -423,9 +560,9 @@ describe('A Replay plan', () => {
             ['d1', 'runnable'],
             ['pl1', 'pending']
         ])
-        expect(
-            resolveReplayEntry({ ...context, entry: queue.remaining[0], playerId: 'p1' })?.action
-        ).toMatchObject({ type: 'draw', playerId: 'p1' })
+        expect(resolveReplayEntry({ ...context, entry: queue.remaining[0] })?.action).toMatchObject(
+            { type: 'draw', playerId: 'p1' }
+        )
     })
 
     it('supports resolving, adapting, and blocking steps through resolveStep', () => {
@@ -492,7 +629,6 @@ describe('A Replay plan', () => {
             game,
             state,
             entry: queue.remaining[1],
-            playerId: 'p1',
             resolveStep: ({ entry }) =>
                 entry.recorded.id === 'n1'
                     ? { kind: 'use', action: updatedNote, adapted: true }
@@ -666,7 +802,6 @@ describe('A Replay plan', () => {
             game,
             state,
             entry: dismissedQueue.remaining[0],
-            playerId: 'p1',
             resolveBridge
         })
         expect(entryResolved?.bridgeActions).toEqual([finishBridge])

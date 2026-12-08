@@ -48,6 +48,51 @@ export type ReplayExpiry = {
     expiresAt: number
 }
 
+function capturedEntry(
+    seen: GameAction,
+    machineStates: ReadonlyMap<string, string> | undefined
+): PlayerReplayEntry {
+    const machineState = machineStates?.get(seen.id)
+    const entry: PlayerReplayEntry = { recorded: withoutActionPatches(seen) }
+    if (machineState !== undefined) entry.machineState = machineState
+    return entry
+}
+
+export type UndoneRedoRun = {
+    entries: PlayerReplayEntry[]
+    /** Later undone moves are left out, so a Redo held from before no longer follows on. */
+    cutShort: boolean
+}
+
+/**
+ * What a session that plays every seat can redo after its own Undo: the undone moves of all
+ * seats in the order they were played. One seat's moves alone would not replay, since the
+ * others' fall between them. The run stops where a Redo ends: before an Instructed Action,
+ * which plays itself, and at a reveal.
+ */
+export function undoneRedoRun({
+    undone,
+    reappliedIds,
+    machineStates
+}: {
+    undone: readonly GameAction[]
+    reappliedIds: ReadonlySet<string>
+    machineStates?: ReadonlyMap<string, string>
+}): UndoneRedoRun {
+    const entries: PlayerReplayEntry[] = []
+    for (const action of undone) {
+        if (reappliedIds.has(action.id)) continue
+        if (isInstructedAction(action) || isRedactedAction(action)) {
+            return { entries, cutShort: true }
+        }
+        if (action.source === ActionSource.User && action.playerId !== undefined) {
+            entries.push(capturedEntry(action, machineStates))
+        }
+        if (action.revealsInfo) return { entries, cutShort: true }
+    }
+    return { entries, cutShort: false }
+}
+
 export function undoneReplayEntries({
     kind,
     undone,
@@ -76,11 +121,8 @@ export function undoneReplayEntries({
             continue
         }
         if (action.source !== ActionSource.User || reappliedIds.has(action.id)) continue
-        const machineState = machineStates?.get(action.id)
-        const entry: PlayerReplayEntry = { recorded: withoutActionPatches(seen) }
-        if (machineState !== undefined) entry.machineState = machineState
         const entries = entriesByPlayer.get(playerId) ?? []
-        entries.push(entry)
+        entries.push(capturedEntry(seen, machineStates))
         entriesByPlayer.set(playerId, entries)
     }
 

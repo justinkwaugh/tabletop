@@ -303,13 +303,15 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             !this.isViewingAsNonActivePlayer
     )
 
+    private playsEverySeat = $derived(this.superUserAccess || this.localHotseatAccess)
+
     undoableTargets: readonly GameAction[] = $derived.by(() => {
         const { superUserAccess, localHotseatAccess } = this
 
         // No spectators, must have actions, not viewing history
         if (
             this.history.inHistory ||
-            (!superUserAccess && !localHotseatAccess && !this.myPlayer) ||
+            (!this.playsEverySeat && !this.myPlayer) ||
             this.actions.length === 0
         ) {
             return []
@@ -318,7 +320,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         const actions = this.undoableActions({
             stopAtReveal: localHotseatAccess && !superUserAccess
         })
-        const playerId = superUserAccess || localHotseatAccess ? undefined : this.myPlayer?.id
+        const playerId = this.playsEverySeat ? undefined : this.myPlayer?.id
         const targets: GameAction[] = []
         let end = actions.length
         while (end > 0 && targets.length < MAX_UNDO_TARGETS) {
@@ -363,8 +365,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
 
     private actsForActionPlayer(playerId: string | undefined): boolean {
         return (
-            this.superUserAccess ||
-            this.localHotseatAccess ||
+            this.playsEverySeat ||
             (!this.isViewingAsNonActivePlayer && playerId === this.myPlayer?.id)
         )
     }
@@ -407,10 +408,11 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
     replayPlan: ReplayPlan<T> | undefined = $derived.by(() => {
         const context = this.currentModifiableContext
         const replay = this.replayFor(context)
-        const queue = replay?.redo ? undefined : replayQueueOf(replay?.replay)
-        if (!queue || !this.offersReplay(context) || !this.actsForActionPlayer(queue.playerId)) {
-            return undefined
-        }
+        const queue = replay?.redo ? undefined : replayQueueOf(replay?.replay, context.actions)
+        const playsEveryStep = queue?.remaining.every((entry) =>
+            this.actsForActionPlayer(entry.recorded.playerId)
+        )
+        if (!queue || !playsEveryStep || !this.offersReplay(context)) return undefined
         return planReplay({ ...this.replayContext(context), queue })
     })
 
@@ -795,6 +797,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         this.replayLists = new ReplayLists<T, U>({
             api,
             hostedContext: () => this.gameContext,
+            playsEverySeat: () => this.playsEverySeat,
             isDisposed: () => this.disposed
         })
 
@@ -1625,13 +1628,12 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             return submit(next, { kind: 'redo', undoneActionId: step.id })
         }
         const replayStep = async (step: ReplayStep) => {
-            const queue = replayQueueOf(this.replayFor(context)?.replay)
+            const queue = replayQueueOf(this.replayFor(context)?.replay, context.actions)
             const resolved =
                 queue &&
                 resolveReplayEntry({
                     ...this.replayContext(context),
-                    entry: queue.remaining.find((item) => item.recorded.id === step.id),
-                    playerId: queue.playerId
+                    entry: queue.remaining.find((item) => item.recorded.id === step.id)
                 })
             if (!resolved) return false
             for (const bridge of resolved.bridgeActions) {
