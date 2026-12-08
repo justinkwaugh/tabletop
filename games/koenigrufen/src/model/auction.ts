@@ -79,8 +79,10 @@ function byRank(a: BidChoice, b: BidChoice): number {
     return bidRank(a) - bidRank(b)
 }
 
-// `seats` lists the players in priority order, Forehand first. A player with higher priority than
-// the holder may hold the bid at the same rank; anyone else must bid higher. Forehand may open
+// `seats` lists the players in priority order, Forehand first. Bids compete on value: a player
+// with higher priority than the holder may bid any contract of equal or higher value (Pagat: "an
+// equal or higher contract"; user ruling: equal value, not only the same contract); anyone else
+// must bid a higher value. Forehand may open
 // with a forehand-opening contract (Sechserdreier) instead of "Mein Spiel"; Forehand's other
 // contracts are only for naming after "Mein Spiel" is passed out.
 export function biddableChoices(
@@ -99,7 +101,7 @@ export function biddableChoices(
         .filter(
             (choice) =>
                 held === undefined ||
-                (mayHold ? bidRank(choice) >= bidRank(held) : bidRank(choice) > bidRank(held))
+                (mayHold ? bidValue(choice) >= bidValue(held) : bidValue(choice) > bidValue(held))
         )
         .toSorted(byRank)
 }
