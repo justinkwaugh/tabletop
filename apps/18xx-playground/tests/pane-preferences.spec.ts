@@ -1,5 +1,8 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { EarlierPanes, startInEarlierPanes } from './earlierPanes.js'
 import { storedFamilyPreference } from './preferenceStorage.js'
+
+test.beforeEach(({ page }) => startInEarlierPanes(page))
 
 test('layout edits debounce, recover on immediate reload, and restore split percentages', async ({
     page
@@ -9,8 +12,7 @@ test('layout edits debounce, recover on immediate reload, and restore split perc
     await divider.focus()
     await page.keyboard.press('ArrowUp')
     await page.keyboard.press('ArrowUp')
-    await expect(page.getByRole('button', { name: 'Layout unsaved', exact: true })).toBeVisible()
-    expect(await storedFamilyPreference(page, 'paneLayout')).toBeFalsy()
+    expect(await storedFamilyPreference(page, 'paneLayout')).toEqual(EarlierPanes)
     await page.reload()
     await expect(divider).toHaveAttribute('aria-valuenow', '44')
     await expect
@@ -31,7 +33,6 @@ test('layout edits debounce, recover on immediate reload, and restore split perc
         })
     const saved = await storedFamilyPreference(page, 'paneLayout')
     await page.getByRole('tab', { name: 'Tiles', exact: true }).click()
-    await expect(page.getByRole('button', { name: 'Layout unsaved', exact: true })).toHaveCount(0)
     await page.setViewportSize({ width: 900, height: 900 })
     await expect(page.getByRole('tab', { name: 'Actions', exact: true })).toHaveCount(0)
     await page.setViewportSize({ width: 1400, height: 900 })
@@ -46,9 +47,8 @@ test('restores tab transfers and sanitizes unknown tabs without overwriting futu
     await page
         .getByRole('tab', { name: 'History', exact: true })
         .dragTo(page.getByRole('tab', { name: 'Board', exact: true }))
-    await page.getByRole('button', { name: 'Layout unsaved', exact: true }).click()
     await expect
-        .poll(() => storedFamilyPreference(page, 'paneLayout'))
+        .poll(() => storedFamilyPreference(page, 'paneLayout'), { timeout: 10000 })
         .toMatchObject({
             sidebar: [],
             main: [
@@ -98,7 +98,8 @@ test('restores tab transfers and sanitizes unknown tabs without overwriting futu
     })
     await page.reload()
     await expect(page.getByRole('tab', { name: 'Board', exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Layout unsaved', exact: true })).toHaveCount(0)
+    // Longer than a save waits: an unknown layout shows Big Board and is left as it is.
+    await page.waitForTimeout(4000)
     expect(await storedFamilyPreference(page, 'paneLayout')).toEqual({ v: 99, future: 'keep me' })
 })
 
@@ -119,9 +120,8 @@ test('swap exchanges whole panes, preserves mounted content and saves the result
     if (!boardBounds || !actionBounds) throw new Error('Both panes must be visible')
     expect(boardBounds.y).toBeLessThan(actionBounds.y)
     await expect(board).toHaveAttribute('data-mount-check', 'preserved')
-    await page.getByRole('button', { name: 'Layout unsaved', exact: true }).click()
     await expect
-        .poll(() => storedFamilyPreference(page, 'paneLayout'))
+        .poll(() => storedFamilyPreference(page, 'paneLayout'), { timeout: 10000 })
         .toMatchObject({
             main: [
                 'cols',
@@ -142,4 +142,50 @@ test('swap exchanges whole panes, preserves mounted content and saves the result
             .getByRole('tab', { name: 'Board', exact: true })
     ).toBeVisible()
     await expect(divider).toHaveAttribute('aria-valuenow', '95')
+})
+
+const gear = async (page: Page) => {
+    await page.getByRole('button', { name: 'Display', exact: true }).click()
+    return page.getByRole('dialog', { name: 'Display', exact: true })
+}
+const layoutCard = (panel: Locator, name: string) =>
+    panel
+        .locator('button[aria-pressed]')
+        .filter({ has: panel.page().getByText(name, { exact: true }) })
+
+test('an earlier arrangement is kept by name when another layout is picked', async ({ page }) => {
+    await page.goto('/table')
+    const panel = await gear(page)
+    await expect(layoutCard(panel, 'My layout')).toHaveAttribute('aria-pressed', 'true')
+    await layoutCard(panel, 'Familiar').click()
+    await expect(page.getByRole('tab', { name: 'Log', exact: true })).toBeVisible()
+    await expect
+        .poll(() => storedFamilyPreference(page, 'savedLayouts'), { timeout: 10000 })
+        .toMatchObject({ v: 1, own: [{ name: 'My layout', layout: { main: EarlierPanes.main } }] })
+    await page.reload()
+    const reopened = await gear(page)
+    await expect(layoutCard(reopened, 'Familiar')).toHaveAttribute('aria-pressed', 'true')
+    await layoutCard(reopened, 'My layout').click()
+    await expect(page.getByRole('tab', { name: 'Log', exact: true })).toHaveCount(0)
+    await expect
+        .poll(() => storedFamilyPreference(page, 'paneLayout'), { timeout: 10000 })
+        .toMatchObject({ main: EarlierPanes.main })
+})
+
+test('an example keeps its panes: changes are reset or saved as a layout of one’s own', async ({
+    page
+}) => {
+    await page.goto('/table')
+    const panel = await gear(page)
+    await layoutCard(panel, 'Action Central').click()
+    await page.keyboard.press('Escape')
+    const divider = page.getByRole('separator', { name: 'Resize vertical split' }).first()
+    const ratio = await divider.getAttribute('aria-valuenow')
+    await divider.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(divider).not.toHaveAttribute('aria-valuenow', ratio ?? '')
+    await gear(page)
+    await panel.getByRole('button', { name: 'Reset', exact: true }).click()
+    await expect(divider).toHaveAttribute('aria-valuenow', ratio ?? '')
+    await expect(panel.getByRole('button', { name: 'Reset', exact: true })).toHaveCount(0)
 })

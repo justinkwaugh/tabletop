@@ -94,8 +94,7 @@ export const EighteenNinetyFourPrivateCatalog = new PrivateCatalog(
                 name: 'Nord minor shareholding',
                 faceValue: 140,
                 revenue: 20,
-                description:
-                    'Comes with a 10% Nord share, which never makes its owner the Nord’s president at once. Closes at phase 6.'
+                description: 'Comes with a 10% Nord share. Closes at phase 6.'
             },
             frenchMajorShareholding('PLMMS', 'PLM', 'PLM'),
             frenchMajorShareholding('OMMS', 'Ouest', 'Ouest'),

@@ -1,9 +1,11 @@
 <script lang="ts">
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
-    import type { PendingRouteAnswer } from './routeSolveQueue.js'
+    import type { PendingAnswer, PendingRouteAnswer } from './routeSolveQueue.js'
     import { tableRouteSolver } from './tableRouteSolver.js'
-    import { DefaultRunSubsidyName } from './routePresentation.js'
+    import { passableStops, titleRunNames } from './routePresentation.js'
     import TrainRunTable from './TrainRunTable.svelte'
+    import SubsidyLevels from './SubsidyLevels.svelte'
+    import { RunStepTimeLimitMs } from '../session/routesModule.svelte.js'
 
     let {
         session,
@@ -15,7 +17,7 @@
         trainColors: Readonly<Record<string, string>>
     } = $props()
     const money = $derived(session.presentation.money)
-    const subsidyName = $derived(session.presentation.runSubsidyName ?? DefaultRunSubsidyName)
+    const runNames = $derived(titleRunNames(session.presentation))
     const solver = tableRouteSolver()
     let error = $state<string>()
     let attempt = $state(0)
@@ -24,6 +26,11 @@
     const trains = $derived(routes.editor.trains)
     const drawn = $derived(routes.editor.draft !== undefined)
     const chosenTrain = $derived(trains.find((train) => train.id === routes.editor.trainId))
+    const target = $derived(
+        routes.proven
+            ? { label: 'Most possible', phrase: 'the most possible' }
+            : { label: 'Best found', phrase: 'the best found' }
+    )
     type RouteSolve = {
         gameState: typeof session.gameState
         companyId: string | undefined
@@ -34,14 +41,49 @@
         companyId: session.routes.canRun ? session.gameState.routeStep?.companyId : undefined,
         attempt
     })
+    const levelsPresentation = $derived(session.presentation.subsidyLevels)
     function solveRoutes(_section: HTMLElement, initial: RouteSolve) {
-        let pending: PendingRouteAnswer | undefined
-        function start({ gameState, companyId }: RouteSolve) {
+        let pending: PendingAnswer<unknown> | undefined
+        // The levels are no part of the run, so a failed search for them only leaves them out.
+        function askLevels(gameState: RouteSolve['gameState'], companyId: string) {
+            if (!session.presentation.subsidyLevels || !session.routes.offersLevels) return
+            const asked = solver.askLevels({
+                state: gameState.dehydrate(),
+                companyId,
+                timeLimitMs: RunStepTimeLimitMs
+            })
+            pending = asked
+            void asked.answer.then((response) => {
+                if (pending !== asked) return
+                pending = undefined
+                if (response.levels) session.routes.setLevels(gameState, response.levels)
+            })
+        }
+        let asking: RouteSolve | undefined
+        function start(solve: RouteSolve) {
+            const { gameState, companyId } = solve
+            // The action is updated whenever its parameter is made again, though unchanged.
+            if (
+                asking?.gameState === gameState &&
+                asking.companyId === companyId &&
+                asking.attempt === solve.attempt
+            )
+                return
+            asking = solve
             pending?.cancel()
             pending = undefined
-            if (!companyId || session.routes.solved) return
+            if (!companyId) return
+            // A panel made again after the best run was found asks only for the levels.
+            if (session.routes.solved) {
+                if (!session.routes.levelsFound) askLevels(gameState, companyId)
+                return
+            }
             error = undefined
-            const asked = solver.ask({ state: session.gameState.dehydrate(), companyId })
+            const asked: PendingRouteAnswer = solver.ask({
+                state: session.gameState.dehydrate(),
+                companyId,
+                timeLimitMs: RunStepTimeLimitMs
+            })
             pending = asked
             void asked.answer.then((response) => {
                 if (pending !== asked) return
@@ -58,7 +100,9 @@
                     )
                 } catch (failure) {
                     error = failure instanceof Error ? failure.message : 'Route calculation failed.'
+                    return
                 }
+                askLevels(gameState, companyId)
             })
         }
         start(initial)
@@ -97,7 +141,11 @@
             attachments={routes.editor.attachments}
             movableAttachments={routes.editable ? routes.editor.movableAttachments : []}
             onAttach={(attachmentId) => routes.attach(attachmentId)}
-            {subsidyName}
+            passableStops={routes.editable
+                ? passableStops(routes.editor.optionalStops, session.placeName, session.terms.town)
+                : []}
+            onTogglePass={(stop) => routes.togglePass(stop)}
+            {runNames}
             bonusName={(sourceId) => session.names.routeBonus(sourceId)}
             trainName={(id) => session.trainDepot.trainDefinition(id).name}
         />
@@ -113,17 +161,17 @@
         </span>
         {#if routes.drawnReason}<p class="note" role="alert">{routes.drawnReason}</p>
         {:else if routes.reducedRun && !routes.reducedRun.allowed}<p class="note" role="alert">
-                This run earns {money(routes.reducedRun.revenue)}; the most possible is
+                This run earns {money(routes.reducedRun.revenue)}; {target.phrase} is
                 {money(routes.revenueToReach ?? 0)}.
                 {#if routes.reducedRun.subsidyToBeat !== undefined}
-                    <br />To run for less, it must bring more {subsidyName} than
+                    <br />To run for less, it must bring more {runNames.subsidy} than
                     {money(routes.reducedRun.subsidyToBeat)}. It brings
                     {money(routes.reducedRun.subsidy)}.
                 {/if}
             </p>
         {:else if routes.reducedRun}<p class="note">
-                This run earns {money(routes.reducedRun.revenue)}, less than the
-                {money(routes.revenueToReach ?? 0)} possible, and brings {subsidyName} of
+                This run earns {money(routes.reducedRun.revenue)}, less than {target.phrase},
+                {money(routes.revenueToReach ?? 0)}, and brings {runNames.subsidy} of
                 {money(routes.reducedRun.subsidy)} instead of
                 {money(routes.reducedRun.subsidyToBeat ?? 0)}.
             </p>
@@ -135,11 +183,18 @@
         {:else if routes.editable && !drawn}<small>Tap a train to draw its route.</small>
         {/if}
         {#if drawn && routes.revenueToReach !== undefined && !routes.reducedRun}<small
-                >Most possible: {money(routes.revenueToReach)}.</small
+                >{target.label}: {money(routes.revenueToReach)}.</small
             >{/if}
-        {#if !drawn && !routes.solved?.exhaustive}<small
-                >Best routes found within the search time.</small
-            >{/if}
+        {#if !drawn && !routes.proven}<small>Best routes found within the search time.</small>{/if}
+        {#if routes.levels && levelsPresentation}<SubsidyLevels
+                found={routes.levels}
+                chosen={routes.shownLevel}
+                compare={(result) => routes.againstBest(result)}
+                presentation={levelsPresentation}
+                subsidyName={runNames.subsidy}
+                {money}
+                onChoose={(index) => routes.useLevel(index)}
+            />{/if}
     {/if}
 </section>
 

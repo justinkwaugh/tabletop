@@ -6,15 +6,14 @@ import {
     closePrivate,
     createCompanyStations,
     createOrdinaryShareCertificates,
-    finiteCashOwnedBy,
     privateIncomePayments,
     requirePar,
+    seatsByCash,
     startingCashByPlayerCount,
     type InitialPosition,
     type Opening,
     type OpeningSetup,
-    type SelectionAuctionRules,
-    type SelectionAuctionState
+    type SelectionAuctionRules
 } from '@tabletop/18xx'
 import {
     BcrId,
@@ -84,16 +83,6 @@ export const AuctionRules1880: SelectionAuctionRules = {
             ? undefined
             : privateIncomePayments(state, { charters: Charters1880 }),
     firstStockOrder: seatsByCash
-}
-
-/**
- * Once every private is sold, the player with least money sits first and takes priority, the
- * rest following by cash, ties in their old order (§V).
- */
-export function seatsByCash(state: SelectionAuctionState): readonly string[] {
-    const order = state.turnManager.turnOrder
-    const cash = (playerId: string) => finiteCashOwnedBy(state, { kind: 'player', playerId })
-    return [...order].sort((a, b) => cash(a) - cash(b) || order.indexOf(a) - order.indexOf(b))
 }
 
 const bank = { kind: 'bank' } as const

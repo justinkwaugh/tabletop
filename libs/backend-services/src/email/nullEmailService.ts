@@ -1,12 +1,12 @@
-import { EmailService } from './emailService.js'
+import { EmailService, type EmailRecipient, type PasswordResetEmail } from './emailService.js'
 
 export class NullEmailService implements EmailService {
-    async sendVerificationEmail(token: string, toEmail: string): Promise<void> {
-        console.log(`EMAIL NOT CONFIGURED: Verification token: ${token} for email: ${toEmail}`)
+    async sendVerificationEmail(token: string, to: EmailRecipient): Promise<void> {
+        console.log(`EMAIL NOT CONFIGURED: Verification token: ${token} for email: ${to.email}`)
     }
 
-    async sendPasswordResetEmail(token: string, url: string, toEmail: string): Promise<void> {
-        console.log(`EMAIL NOT CONFIGURED: Password reset token: ${token} for email: ${toEmail}`)
+    async sendPasswordResetEmail({ url, to }: PasswordResetEmail): Promise<void> {
+        console.log(`EMAIL NOT CONFIGURED: Password reset link: ${url} for email: ${to.email}`)
     }
 
     async sendAccountChangedNotificationEmail(): Promise<void> {
@@ -47,5 +47,17 @@ export class NullEmailService implements EmailService {
 
     async sendLeagueSeasonResultsEmail(): Promise<void> {
         console.log(`EMAIL NOT CONFIGURED: League Season Results Email`)
+    }
+
+    async sendTimeDifferenceNoticeEmail(): Promise<void> {
+        console.log(`EMAIL NOT CONFIGURED: Time Difference Notice Email`)
+    }
+
+    async sendTurnStalledEmail(): Promise<void> {
+        console.log(`EMAIL NOT CONFIGURED: Turn Stalled Email`)
+    }
+
+    async sendAdminMessageEmail(): Promise<void> {
+        console.log(`EMAIL NOT CONFIGURED: Administrator Message Email`)
     }
 }

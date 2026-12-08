@@ -7,6 +7,10 @@ import {
 import thumbnailUrl from './images/cover.webp'
 
 export const UiDefinition: GameUiDefinition<StateChesapeake, HydratedStateChesapeake> = {
-    info: { ...InfoChesapeake, thumbnailUrl, clientCapabilities: gameClientCapabilities() },
+    info: {
+        ...InfoChesapeake,
+        thumbnailUrl,
+        clientCapabilities: gameClientCapabilities({ replay: true })
+    },
     runtime: async () => (await import('./runtime.js')).UiRuntime
 }

@@ -1,12 +1,11 @@
 import type { Owner } from '@tabletop/18xx'
 
-export type StockAction = 'buy' | 'sell' | 'start' | 'auction' | 'exchange' | 'privates'
+export type StockAction = 'buy' | 'sell' | 'start' | 'auction' | 'privates'
 export const stockActionLabels: Readonly<Record<StockAction, string>> = {
     buy: 'Buy',
     sell: 'Sell',
     start: 'Start',
     auction: 'Auction',
-    exchange: 'Exchange',
     privates: 'Privates'
 }
 export type StockActionStages = {

@@ -11,7 +11,7 @@ import {
     isFinishOperatingTurn,
     finishOperatingTurnReason,
     type FinishOperatingTurn,
-    type HydratedFinishOperatingTurn,
+    HydratedFinishOperatingTurn,
     type OperatingTurnState
 } from '../operating/finishOperatingTurn.js'
 import {
@@ -93,12 +93,14 @@ export class OrdinaryBuyingTrainsHandler<S extends State = State> implements Mac
         action: HydratedBuyTrain | HydratedFinishOperatingTurn | HydratedFinishTrains,
         context: MachineContext<S>
     ): string {
-        // Declining the trains on sale can remove them, starting a phase (1880 §X).
-        return this.isFinish(action) && !context.gameState.phaseChange
-            ? this.nextState
-            : context.gameState.phaseChange
-              ? 'AdvancingPhase'
-              : context.gameState.machineState
+        const state = context.gameState
+        // Declining the trains on sale can remove them, starting a phase (1880 §X); the company
+        // then buys on, as it does after removed trains that start no phase (1880 Romania §VII.3.10).
+        if (state.phaseChange) return 'AdvancingPhase'
+        const resumed =
+            action instanceof HydratedFinishOperatingTurn &&
+            state.trainPurchaseStep?.companyId === action.companyId
+        return this.isFinish(action) && !resumed ? this.nextState : state.machineState
     }
 }
 

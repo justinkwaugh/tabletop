@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { turnOrderFrom } from '@tabletop/common'
 import {
+    RailwayMapState,
     ReserveBidAuction,
     controllingOwner,
     furtherShareAllowed,
@@ -18,6 +19,7 @@ import { edit, floatCompany, kit, openAuction, setCash, type Table } from '../te
 import {
     AccessRightRules1828,
     CoalAccess,
+    CoalRightId,
     coalHolders,
     coalfieldsMarkers,
     takeTunnelCoal
@@ -42,6 +44,7 @@ import { TunnelLocationId } from './map.js'
 import { mohawkOffers } from './mohawkOffers.js'
 import { IpoPoolId1828 } from './names.js'
 import { PrivateRules1828, TransferRules1828, dumpsTrainSeller } from './operating.js'
+import { PrivatePowerRules1828 } from './privatePowers.js'
 import { AuctionRules1828 } from './opening.js'
 import { RouteRules1828 } from './routes.js'
 import type { HydratedState1828, Merger1828, State1828 } from './state.js'
@@ -543,11 +546,17 @@ describe('mergers that cannot succeed (§7.5.2.2)', () => {
             (entry) => entry.companyId === 'BO' && entry.owner.kind === 'bank'
         )
         if (certificate?.kind !== 'share') throw new Error('The system has bank shares')
-        expect(furtherShareAllowed(game.hydrated, certificate, StockRules1828)).toBe(false)
+        const director = { kind: 'player' as const, playerId: game.state.activePlayerIds[0] }
+        expect(furtherShareAllowed(game.hydrated, certificate, StockRules1828, director)).toBe(
+            false
+        )
         expect(
-            StockRules1828.multipleBuys?.allowsAnother(game.hydrated, certificate, [
-                { kind: 'share', companyId: 'BO' }
-            ])
+            StockRules1828.multipleBuys?.allowsAnother(
+                game.hydrated,
+                certificate,
+                [{ kind: 'share', companyId: 'BO' }],
+                director
+            )
         ).toBe(true)
     })
     it('lets a holder who never agreed sink the merger, which ends the turn as a pass', () => {
@@ -755,6 +764,105 @@ describe('stations and names', () => {
             })
         ).toEqual([])
     })
+    /** The B&O in its track step, its director about to buy the C&P from themself. */
+    function cobourgBuyer(change: (state: State1828) => void = () => {}) {
+        const game = kit.table(4, 7)
+        openAuction(game)
+        floatCompany(game, 'BO')
+        kit.passStockRound(game)
+        game.act('FinishTrack', { companyId: 'CPRY' })
+        while (game.state.trackStep?.companyId !== 'BO')
+            game.act('FinishOperatingTurn', { companyId: game.state.trackStep?.companyId })
+        const director = controllingOwner(game.state, 'BO')
+        if (director?.kind !== 'player') throw new Error('A player directs the B&O')
+        edit(game, (state) => {
+            state.phaseId = '3'
+            const certificate = state.certificates.find((entry) => entry.companyId === 'CP')
+            if (!certificate) throw new Error('The C&P is in play')
+            certificate.owner = director
+            change(state)
+        })
+        const buy = () =>
+            game.act(
+                'OfferPurchase',
+                {
+                    companyId: 'BO',
+                    asset: { kind: 'private', privateCompanyId: 'CP' },
+                    seller: director,
+                    price: 160
+                },
+                director.playerId
+            )
+        return { game, playerId: director.playerId, buy }
+    }
+    it('has the C&P’s buyer choose about its station before the turn goes on (§13.2.2.5)', () => {
+        const { game, playerId, buy } = cobourgBuyer()
+        expect(game.valid(playerId)).toContain('FinishTrack')
+        buy()
+        expect(game.valid(playerId)).toContain('ReplaceCobourgStation')
+        expect(game.valid(playerId)).not.toContain('FinishTrack')
+        expect(game.valid(playerId)).not.toContain('LayTile')
+        expect(() => game.act('FinishTrack', { companyId: 'BO' }, playerId)).toThrow()
+        game.act('ReplaceCobourgStation', { companyId: 'BO', replace: false }, playerId)
+        expect(game.valid(playerId)).not.toContain('ReplaceCobourgStation')
+        expect(game.valid(playerId)).toContain('FinishTrack')
+    })
+    it('holds the D&H’s station in Scranton until the C&P’s buyer has chosen (§13.2.2.5)', () => {
+        const { game, playerId, buy } = cobourgBuyer((state) => {
+            const charter = state.certificates.find((entry) => entry.id === 'DH:charter')
+            if (!charter) throw new Error('The D&H has a charter')
+            charter.owner = { kind: 'company', companyId: 'BO' }
+            setCash(state, { kind: 'company', companyId: 'BO' }, 1000)
+        })
+        const terms = () => PrivatePowerRules1828.trackTerms(game.hydrated, 'DH', playerId)
+        expect(terms()).toBeDefined()
+        buy()
+        expect(terms()).toBeUndefined()
+        game.act('ReplaceCobourgStation', { companyId: 'BO', replace: false }, playerId)
+        expect(terms()).toBeDefined()
+    })
+    it('records the C&P’s treasury its buyer takes, apart from the price (§13.2.2.5)', () => {
+        const game = kit.table(4, 7)
+        openAuction(game)
+        floatCompany(game, 'BO')
+        kit.passStockRound(game)
+        game.act('FinishTrack', { companyId: 'CPRY' })
+        while (game.state.trackStep?.companyId !== 'BO')
+            game.act('FinishOperatingTurn', { companyId: game.state.trackStep?.companyId })
+        const director = controllingOwner(game.state, 'BO')
+        if (director?.kind !== 'player') throw new Error('A player directs the B&O')
+        edit(game, (state) => {
+            state.phaseId = '3'
+            const certificate = state.certificates.find((entry) => entry.companyId === 'CP')
+            if (!certificate) throw new Error('The C&P is in play')
+            certificate.owner = director
+            setCash(state, { kind: 'company', companyId: 'CPRY' }, 45)
+        })
+        game.act(
+            'OfferPurchase',
+            {
+                companyId: 'BO',
+                asset: { kind: 'private', privateCompanyId: 'CP' },
+                seller: director,
+                price: 160
+            },
+            director.playerId
+        )
+        const purchase = game.actions.findLast((action) => action.type === 'OfferPurchase')
+        expect(purchase?.metadata).toMatchObject({
+            accepted: true,
+            offer: { price: 160 },
+            effects: {
+                assets: {
+                    payment: {
+                        from: { kind: 'company', companyId: 'CPRY' },
+                        to: { kind: 'company', companyId: 'BO' },
+                        amount: 45
+                    }
+                }
+            }
+        })
+    })
     it('places the Erie’s home as soon as a tile reaches Buffalo/Dunkirk (§13.3.2)', () => {
         const game = kit.table(4, 7)
         openAuction(game)
@@ -829,6 +937,10 @@ describe('stations and names', () => {
         const game = kit.table(4, 7)
         openAuction(game)
         expect(coalfieldsMarkers(game.hydrated)).toBe(2)
+        expect(AccessRightRules1828.bankSale(game.hydrated, CoalRightId)).toEqual({
+            count: 2,
+            price: 120
+        })
         edit(game, (state) => {
             const piece = TileSet1828.pieces.find(({ faceDefinitionIds }) =>
                 faceDefinitionIds.includes(TunnelTileId)
@@ -934,13 +1046,15 @@ describe('the Virginia Coalfields (§14.3.1.1, §16)', () => {
     })
     it('takes only tile #4 in the tunnel', () => {
         const game = kit.table(4, 7)
-        const reason = TrackRules1828.restriction(game.hydrated, {
-            companyId: 'CO',
-            locationId: 'K13',
-            definitionId: '18xx:3',
-            rotation: 0,
-            nodeMapping: {}
-        })
+        const tunnel = new RailwayMapState(
+            TrackRules1828.map,
+            TileSet1828,
+            game.hydrated.tileInventory
+        ).tile('K13')
+        const reason = TrackRules1828.placementRestriction?.(
+            { locationId: 'K13', definitionId: '18xx:3', rotation: 0, nodeMapping: {} },
+            tunnel
+        )
         expect(reason).toMatch(/#4/)
     })
 })

@@ -5,6 +5,7 @@ import type { ActionDefinition } from '../actions/actionDefinition.js'
 import type { BidBoxRules } from '../auctions/bidBoxes.js'
 import type { OfferPileAuctionRules } from '../auctions/offerPileAuction.js'
 import type { SelectionAuctionRules } from '../auctions/selectionAuction.js'
+import type { DescendingSaleRules } from '../auctions/descendingSale.js'
 import type { WaterfallAuctionRules } from '../auctions/waterfallAuction.js'
 import type { CompanyRules } from '../company/companyRules.js'
 import type { TrackRules } from '../construction/trackConstruction.js'
@@ -25,7 +26,7 @@ import type { StockRules } from '../stock/stockRules.js'
 import type { TrainRules } from '../trains/trainPurchase.js'
 import type { TransferRules } from '../transfers/purchaseOffer.js'
 import type * as Type from 'typebox'
-import type { ExplorationPopulation, Visibility } from '@tabletop/common'
+import type { ExplorationPopulation, GameExploration, Visibility } from '@tabletop/common'
 import type { OperatingStepState } from '../operating/operatingSteps.js'
 import type { ReceivershipRules } from '../finance/receivership.js'
 import type { AccessRightRules } from '../rights/accessRights.js'
@@ -47,6 +48,8 @@ export type CanonicalState<Projected extends TitleStateSchema> = {
     schema: Type.TObject
     projector: Visibility.ValueProjector<Type.Static<Projected>, Type.Static<Projected>>
     populate?: (input: ExplorationPopulation<Type.Static<Projected>>) => Type.Static<Projected>
+    /** Whether a view hides nothing from the Perspective, so `populate` only copies it. */
+    isCompleteProjection?: GameExploration<Type.Static<Projected>>['isCompleteProjection']
 }
 export type EighteenXXStateHandler<
     State extends HydratedEighteenXXState = HydratedEighteenXXState
@@ -83,6 +86,8 @@ export interface EighteenXXTitleRules<
     offerAuctionRules?: OfferPileAuctionRules
     auctionRules?: WaterfallAuctionRules<State>
     selectionAuctionRules?: SelectionAuctionRules
+    /** Lots sold at falling prices, as 1848's privates (§3.1). */
+    descendingSaleRules?: DescendingSaleRules
     /** Lots bid on in boxes through each stock round and bought as it ends, as in 1822. */
     bidBoxRules?: BidBoxRules
     /** The family's emergency train funding; a title funding trains its own way supplies none. */

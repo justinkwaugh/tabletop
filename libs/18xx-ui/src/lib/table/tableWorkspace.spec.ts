@@ -21,25 +21,29 @@ const tabs = [
     'Tiles'
 ].map((id) => ({ id, label: id, closable: id !== 'Actions' }))
 
-it('starts with Players beside the play area and the reference tabs closed', () => {
-    const ids = [...tabs.map((tab) => tab.id), 'Companies', 'Player Aid']
-    const restored = restoreWorkspace(
-        null,
-        ids,
-        [],
-        undefined,
-        [],
-        ids.filter((id) => id !== 'Actions'),
-        initialTableLayout(tabs)
-    )
+it('starts with the board under the players and the operating order, fitted to the title', () => {
+    const title = [
+        ...tabs,
+        { id: 'Companies', label: 'Companies' },
+        { id: 'Player Aid', label: 'Player Aid' },
+        { id: 'Operating Order', label: 'Operating Order', optional: true, strip: true }
+    ]
+    const layout = initialTableLayout(title)
+    const ids = title.map((tab) => tab.id)
+    const restored = restoreWorkspace(null, ids, {
+        closableTabs: ids.filter((id) => id !== 'Actions'),
+        optionalTabs: ['Operating Order'],
+        initialLayout: layout
+    })
     expect(workspaceLayout(restored.root).panes.map((item) => item.pane.tabs)).toEqual([
-        ['Players'],
-        ['History', 'Chat'],
         ['Actions'],
-        ['Spreadsheet'],
-        ['Map', 'Tiles'],
-        ['Companies']
+        ['History', 'Chat'],
+        ['Players'],
+        ['Operating Order'],
+        ['Map', 'Companies', 'Tiles', 'Spreadsheet', 'Player Aid']
     ])
+    expect(layout.closed).toEqual(['Game info', 'Market'])
+    expect(layout.strips).toEqual(['Players', 'Operating Order'])
 })
 it('preserves legacy splits, percentages and sidebar order during migration', () => {
     const main = ['rows', 37, ['Actions', 'History'], ['Map', 'Market', 'Spreadsheet']]
@@ -65,8 +69,7 @@ it('never exceeds eight panes when promoting a full legacy layout', () => {
         )
         const restored = restoreWorkspace(
             migrated,
-            tabs.map((tab) => tab.id),
-            []
+            tabs.map((tab) => tab.id)
         )
         const panes = workspaceLayout(restored.root).panes
         expect(panes).toHaveLength(8)
@@ -99,20 +102,22 @@ it('starts a new layout with Board in place of Map when the title has board area
     expect(initialTableLayout(withBoard)).toEqual({
         main: [
             'cols',
-            18,
-            ['Players'],
-            [
-                'rows',
-                48,
-                ['cols', 55, ['cols', 38, ['History', 'Chat'], ['Actions']], ['Spreadsheet']],
-                ['cols', 49, ['Board', 'Tiles'], ['Companies']]
-            ]
+            25,
+            ['rows', 45, ['Actions'], ['History', 'Chat']],
+            ['rows', 26, ['Players'], ['Board', 'Tiles', 'Spreadsheet']]
         ],
-        closed: ['Map', 'Market', 'Player Aid', 'Game info']
+        closed: ['Game info', 'Map', 'Market'],
+        strips: ['Players']
     })
 })
 it('builds the tabbed layout for a title, with Chat and Game info only where they exist', () => {
-    const board = tabbedTableLayout({ ...labels, board: true, chat: true, gameInformation: true })
+    const board = tabbedTableLayout({
+        ...labels,
+        board: true,
+        chat: true,
+        gameInformation: true,
+        privates: true
+    })
     expect(board.tabs.find((tab) => tab.id === 'Map')).toEqual({
         id: 'Map',
         label: 'Board',
@@ -127,15 +132,19 @@ it('builds the tabbed layout for a title, with Chat and Game info only where the
         'Market',
         'Player Aid',
         'Depot',
+        'Bank',
         'Stats',
         'Entities',
+        'Log',
+        'Privates',
         'Game info'
     ])
     const hotseat = tabbedTableLayout({
         ...labels,
         board: false,
         chat: false,
-        gameInformation: false
+        gameInformation: false,
+        privates: false
     })
     expect(hotseat.initial).toEqual({
         main: ['Map', 'Market', 'Spreadsheet', 'Companies', 'Tiles'],
@@ -145,7 +154,13 @@ it('builds the tabbed layout for a title, with Chat and Game info only where the
     expect(hotseat.tabs.map((tab) => tab.id)).not.toContain('Game info')
 })
 it('opens the tabbed layout on the first tab of its view pane', () => {
-    const layout = tabbedTableLayout({ ...labels, board: true, chat: true, gameInformation: false })
+    const layout = tabbedTableLayout({
+        ...labels,
+        board: true,
+        chat: true,
+        gameInformation: false,
+        privates: true
+    })
     expect(firstTabbedView(null, layout)).toBe('Map')
     expect(
         firstTabbedView(

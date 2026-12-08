@@ -113,7 +113,7 @@ export class StationsModule<State extends StationsState> {
             : undefined
     )
     /** Reservations no placed station answers yet, which still hold a space. */
-    openReservations(state: StationState) {
+    openReservations(state: StationState & Partial<Pick<EighteenXXState, 'tileInventory'>>) {
         const rules = this.session.rules.stationRules
         const open = state.stationReservations.filter(
             (reservation) => !reservationFulfilled(state, reservation, rules)

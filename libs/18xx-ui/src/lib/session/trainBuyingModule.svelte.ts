@@ -12,11 +12,14 @@ import {
     purchaseChoices,
     type EighteenXXState,
     type EighteenXXTitleRules,
+    trainBorrowing,
+    type TrainBorrowing,
     type PurchaseOfferRequest,
     type TrainPurchaseDetails,
     type TrainPurchaseRequest,
     isCompanyPurchaseOffer
 } from '@tabletop/18xx'
+import { inDepotOrder } from '../trains/trainOrder.js'
 import type { ModuleSession } from './moduleSession.js'
 import { StagedSelection, singleChoice } from './stagedSelection.svelte.js'
 import {
@@ -56,18 +59,21 @@ export class TrainBuyingModule {
             (this.sources.length && !this.sources.includes('depot') ? this.sources[0] : 'depot')
     )
     companyChoices = $derived.by(() =>
-        this.purchaseOptions().flatMap((option) => {
-            const { asset, seller } = option.request
-            if (asset.kind !== 'train' || seller.kind !== 'company') return []
-            const evaluation = this.evaluateOffer(option.request)
-            const train = this.session.state.trainInventory.trains.find(
-                (candidate) => candidate.id === asset.trainId
-            )
-            assertExists(train, 'Train purchase choice requires a train')
-            const source: TrainSource =
-                evaluation.buyerPlayerId === evaluation.sellerPlayerId ? 'mine' : 'others'
-            return [{ ...option, definitionId: train.definitionId, source }]
-        })
+        inDepotOrder(
+            this.session.rules.trainRules.depot,
+            this.purchaseOptions().flatMap((option) => {
+                const { asset, seller } = option.request
+                if (asset.kind !== 'train' || seller.kind !== 'company') return []
+                const evaluation = this.evaluateOffer(option.request)
+                const train = this.session.state.trainInventory.trains.find(
+                    (candidate) => candidate.id === asset.trainId
+                )
+                assertExists(train, 'Train purchase choice requires a train')
+                const source: TrainSource =
+                    evaluation.buyerPlayerId === evaluation.sellerPlayerId ? 'mine' : 'others'
+                return [{ ...option, definitionId: train.definitionId, source }]
+            })
+        )
     )
     /** The prices the chosen company train may change hands at. */
     companyPriceRange = $derived.by(() => {
@@ -225,6 +231,10 @@ export class TrainBuyingModule {
             'Choose a legal company train purchase'
         )
         await this.session.applyAction(this.session.createPlayerAction(OfferPurchase, request))
+    }
+    /** Where the loans for a train from the bank would leave the company, where it may borrow for it. */
+    borrowing(details: TrainPurchaseDetails): TrainBorrowing | undefined {
+        return trainBorrowing(this.session.state, this.session.rules.trainRules, details)
     }
     select(request: TrainPurchaseRequest) {
         assert(this.canBuy && this.model.evaluate(request).details, 'Choose a legal train purchase')

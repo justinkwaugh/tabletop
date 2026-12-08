@@ -20,6 +20,7 @@
 <div class="fixture">
     <button onclick={completeHistory}>Complete history</button>
     <button onclick={() => (rounds = [...rounds])}>Update history</button>
+    <button onclick={() => (newestFirst = !newestFirst)}>Reverse order</button>
     <div class="panel">
         <RoundHistory
             {rounds}
@@ -29,7 +30,6 @@
             phaseLabel={(phaseIds) => phaseIds.join(', ')}
             onJump={() => {}}
             onReturn={() => {}}
-            onOrderChange={(first) => (newestFirst = first)}
         >
             {#snippet children(round)}
                 <div style="height: 100px">Actions for {round.label}</div>

@@ -4,6 +4,7 @@ import {
     railwayStateValidation,
     RailwayFields,
     RailwayMachineStates,
+    StockTurnPurchaseFields,
     type EighteenXXStateHandler,
     type HydratedEighteenXXState
 } from '@tabletop/18xx'
@@ -30,10 +31,10 @@ const FamilyStates = RailwayMachineStates.filter(
     (state) => state !== 'FundingTrain' && state !== 'Bankrupt'
 )
 
-export const State1860 = composeEighteenXXState({ ...Railway, ...TitleFields1860 }, [
-    ...FamilyStates,
-    ...TitleMachineStates
-])
+export const State1860 = composeEighteenXXState(
+    { ...Railway, ...StockTurnPurchaseFields, ...TitleFields1860 },
+    [...FamilyStates, ...TitleMachineStates]
+)
 export type State1860 = Type.Static<typeof State1860>
 export type HydratedState1860 = HydratedEighteenXXState<typeof State1860>
 export type StateHandler1860 = EighteenXXStateHandler<HydratedState1860>

@@ -24,17 +24,19 @@ import {
     type StockInstructionOutcome
 } from './stockInstructionEvaluation.js'
 import { sameOwner } from '../finance/finance.js'
+import { instructedTurnKey } from '../game/instructionKeys.js'
 import type { StockRules } from './stockRules.js'
-import type { StockState } from './stockState.js'
+import type { PrivateRules, PrivateState } from '../privates/privateRules.js'
 
 type Evaluation = { standing: StandingStockInstruction; outcome: StockInstructionOutcome }
 
 export class StockInstructionHandler<
-    State extends HydratedGameState & StockState
+    State extends HydratedGameState & PrivateState
 > implements MachineStateHandler<HydratedAction, State> {
     constructor(
         private readonly handler: MachineStateHandler<HydratedAction, State>,
-        private readonly rules: StockRules
+        private readonly rules: StockRules,
+        private readonly privateRules: Pick<PrivateRules, 'exchangeTerms'>
     ) {}
 
     private evaluate(context: MachineContext<State>): Evaluation | undefined {
@@ -49,7 +51,13 @@ export class StockInstructionHandler<
         const available = this.handler.validActionsForPlayer(playerId, context)
         return {
             standing,
-            outcome: evaluateStockInstruction(state, standing, this.rules, available)
+            outcome: evaluateStockInstruction(
+                state,
+                standing,
+                this.rules,
+                this.privateRules,
+                available
+            )
         }
     }
 
@@ -79,6 +87,17 @@ export class StockInstructionHandler<
         return undefined
     }
 
+    private stopsUndoneTurn(action: HydratedAction, evaluation: Evaluation): boolean {
+        const { standing, outcome } = evaluation
+        return (
+            isStopStockInstruction(action) &&
+            action.reason.code === 'undone' &&
+            action.replacement === undefined &&
+            action.playerId === standing.playerId &&
+            (outcome.kind === 'pass' || outcome.kind === 'buy')
+        )
+    }
+
     isValidAction(action: HydratedAction, context: MachineContext<State>): boolean {
         if (isStockInstructionDeclaration(action))
             return (
@@ -87,7 +106,12 @@ export class StockInstructionHandler<
             )
         if (action.source === ActionSource.System) {
             const evaluation = this.evaluate(context)
-            if (evaluation && this.matchesOutcome(action, evaluation)) return true
+            if (
+                evaluation &&
+                (this.matchesOutcome(action, evaluation) ||
+                    this.stopsUndoneTurn(action, evaluation))
+            )
+                return true
             if (isStopStockInstruction(action)) return false
         }
         return this.handler.isValidAction(action, context)
@@ -115,11 +139,15 @@ export class StockInstructionHandler<
         const playerId = standing.playerId
         switch (outcome.kind) {
             case 'pass':
-                context.addSystemAction(FinishStockTurn, { playerId })
+                context.addSystemAction(FinishStockTurn, {
+                    playerId,
+                    instructedBy: instructedTurnKey({ kind: 'stock' }, context.gameState)
+                })
                 return
             case 'buy':
                 context.addSystemAction(BuyShares, {
                     playerId,
+                    instructedBy: instructedTurnKey({ kind: 'stock' }, context.gameState),
                     buyer: outcome.request.buyer,
                     certificateId: outcome.request.certificateId,
                     expectedPrice: outcome.price

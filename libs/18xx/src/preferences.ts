@@ -29,9 +29,23 @@ export const EighteenXXPreferences = Type.Object(
         spreadsheetHeightPercent: Type.Number({ minimum: 25, maximum: 65 }),
         spreadsheetSplitPercent: Type.Number({ minimum: 25, maximum: 65 }),
         paneLayout: Type.Unknown(),
+        /** The player's own named pane layouts. */
+        savedLayouts: Type.Unknown(),
+        /** How tabs show their content on narrow screens; a pane layout keeps its own. */
+        tabbedSettings: Type.Unknown(),
+        /** The tab focused in each kind of round, where picked from its default. */
+        roundTabs: Type.Record(
+            Type.String({ pattern: '^[a-z][a-zA-Z0-9]{0,31}$' }),
+            Type.String({ maxLength: 32 }),
+            { maxProperties: 16 }
+        ),
+        /** The player has been shown where the layouts are, or has found them. */
+        layoutHintSeen: Type.Boolean(),
         tabbedLayout: Type.Unknown(),
         /** Company tokens drawn with their logos (``artwork``), or as discs with ``initials``. */
         tokenStyle: DisplayChoice,
+        /** Reserved spaces drawn as the company's faded ``token``, or its ``initials`` in black. */
+        reservationStyle: DisplayChoice,
         /** Tile color preset: ``default`` (the title's own) or ``maker``. */
         tileStyle: DisplayChoice,
         /** Picked colors over the preset, by tile color such as ``yellow``. */
@@ -73,10 +87,14 @@ export const EighteenXXPreferenceDefinition = {
         schema: EighteenXXPreferences,
         defaults: {
             paneLayout: null,
+            savedLayouts: null,
+            tabbedSettings: null,
+            roundTabs: {},
+            layoutHintSeen: false,
             tabbedLayout: null,
             operatingOrderDisplay: 'details',
-            historyOrder: 'newestLast',
-            spreadsheetView: 'player',
+            historyOrder: 'newestLast' as const,
+            spreadsheetView: 'player' as const,
             compactPlayerCards: false,
             boardAutoZoom: true,
             companyCardsWrap: true,
@@ -87,6 +105,7 @@ export const EighteenXXPreferenceDefinition = {
             operatingOrderChipsTabbed: true,
             publishedArtwork: false,
             tokenStyle: 'artwork',
+            reservationStyle: 'token',
             tileStyle: 'default',
             tileColors: {},
             routeColors: {},
@@ -105,10 +124,14 @@ export const EighteenXXPreferenceDefinition = {
         schema: EighteenXXPreferences,
         defaults: {
             paneLayout: null,
+            savedLayouts: null,
+            tabbedSettings: null,
+            roundTabs: {},
+            layoutHintSeen: false,
             tabbedLayout: null,
             operatingOrderDisplay: 'details',
-            historyOrder: 'newestLast',
-            spreadsheetView: 'player',
+            historyOrder: 'newestLast' as const,
+            spreadsheetView: 'player' as const,
             compactPlayerCards: false,
             boardAutoZoom: true,
             companyCardsWrap: true,
@@ -119,6 +142,7 @@ export const EighteenXXPreferenceDefinition = {
             operatingOrderChipsTabbed: true,
             publishedArtwork: false,
             tokenStyle: 'artwork',
+            reservationStyle: 'token',
             tileStyle: 'default',
             tileColors: {},
             routeColors: {},
@@ -138,6 +162,7 @@ export const EighteenXXPreferenceDefinition = {
 export type EighteenXXDisplayPreferences = Pick<
     Type.Static<typeof EighteenXXPreferences>,
     | 'tokenStyle'
+    | 'reservationStyle'
     | 'tileStyle'
     | 'tileColors'
     | 'routeColors'

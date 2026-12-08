@@ -56,6 +56,7 @@ export function turnRestart(
         if (undoable[position].playerId !== playerId) return undefined
         choices.push(position)
     }
+    if (choices.length === 0) return undefined
     const target = undoable[choices[0]]
     if (
         target.id === undoCandidate.id ||

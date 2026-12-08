@@ -1,14 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createSyntheticHost as createHost, syntheticUser as user } from './tests/syntheticHost.js'
-import {
-    DEFERRED_TURN_REMINDER_INDEX,
-    FIRST_TURN_REMINDER_INDEX,
-    TurnReminderTask
-} from './turnReminders.js'
-import * as Value from 'typebox/value'
+import { createSyntheticHost as createHost, recordTurnReminders } from './tests/syntheticHost.js'
+import { DEFERRED_TURN_REMINDER_INDEX, FIRST_TURN_REMINDER_INDEX } from './turnReminders.js'
 import { DisallowedActionError, DisallowedUndoError, RacedActionError } from './errors.js'
-import { RedisCacheService } from '../cache/cacheService.js'
-import { UserService } from '../users/userService.js'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -125,6 +118,48 @@ describe('Out-of-turn Actions on the host', () => {
     })
 })
 
+describe('Instructed Actions on the host', () => {
+    /** p2 and p3 tell the machine to step for them; p1's step lets both play, back to p1. */
+    async function instructedTurns() {
+        const host = createHost()
+        await host.apply(host.note('n2', 'p2', 'auto step'))
+        await host.apply(host.note('n3', 'p3', 'auto step'))
+        await host.apply(host.step('s1', 'p1'))
+        const instructed = host.actions().filter((action) => action.instructedBy !== undefined)
+        expect(instructed.map((action) => action.playerId)).toEqual(['p2', 'p3'])
+        expect(host.state().activePlayerIds).toEqual(['p1'])
+        return { host, p2Step: instructed[0].id, p3Step: instructed[1].id }
+    }
+
+    it('returns a Player to the turn their instruction played, with the instruction stopped', async () => {
+        const { host, p2Step } = await instructedTurns()
+        await host.undo(p2Step, 'p2')
+        expect(host.summary()).toEqual(['0:n2', '1:n3', '2:s1', `3:${p2Step}-undone`])
+        expect(host.state().activePlayerIds).toEqual(['p2'])
+        expect(Reflect.get(host.state(), 'notes')).toEqual({ p2: 'stopped', p3: 'auto step' })
+    })
+
+    it('keeps an earlier instructed turn when a later Player undoes theirs', async () => {
+        const { host, p2Step, p3Step } = await instructedTurns()
+        await host.undo(p3Step, 'p3')
+        expect(host.summary()).toEqual([
+            '0:n2',
+            '1:n3',
+            '2:s1',
+            `3:${p2Step}`,
+            `4:${p3Step}-undone`
+        ])
+        expect(host.state().activePlayerIds).toEqual(['p3'])
+    })
+
+    it('refuses another Player’s instructed turn, and one another Player has since played past', async () => {
+        const { host, p2Step, p3Step } = await instructedTurns()
+        await expect(host.undo(p2Step, 'p3')).rejects.toBeInstanceOf(DisallowedUndoError)
+        await host.apply(host.step('s2', 'p1'))
+        await expect(host.undo(p3Step, 'p3')).rejects.toBeInstanceOf(DisallowedUndoError)
+    })
+})
+
 describe('Sequenced Out-of-Turn Actions on the host', () => {
     it('records a commuting race after the Action it raced and reports that Action', async () => {
         const host = createHost()
@@ -176,28 +211,10 @@ describe('Sequenced Out-of-Turn Actions on the host', () => {
     })
 })
 
-describe('Turn reminders after an Action', () => {
+describe('Turn reminders', () => {
     function remindedHost(options?: { activeSeats?: number }) {
         const host = createHost(options)
-        const cached = new Map<string, unknown>()
-        vi.spyOn(UserService.prototype, 'getUser').mockImplementation(async (id) => user(id))
-        vi.spyOn(RedisCacheService.prototype, 'set').mockImplementation(async (key, value) => {
-            cached.set(key, value)
-        })
-        vi.mocked(host.tasks.createPushTask).mockResolvedValue()
-        const reminders = () =>
-            vi
-                .mocked(host.tasks.createPushTask)
-                .mock.calls.map(([{ payload }]) => payload)
-                .filter((payload) => Value.Check(TurnReminderTask, payload))
-        const reminderTimings = () =>
-            reminders().map(({ userId, reminderIndex, delay }) => ({
-                userId,
-                reminderIndex,
-                delay
-            }))
-        const chainFor = (userId: string) => cached.get(`turn-notification-${userId}-standing`)
-        return { ...host, reminders, reminderTimings, chainFor }
+        return { ...host, ...recordTurnReminders(host) }
     }
 
     it('reminds the next Player a minute after the turn passes to them', async () => {
@@ -238,5 +255,18 @@ describe('Turn reminders after an Action', () => {
         await host.apply(host.tally('t1', 'p3'))
         expect(host.state().activePlayerIds).toEqual(['p1'])
         expect(host.reminders()).toEqual([])
+    })
+
+    it('restarts the chain of a Player whose own Undo gives them the turn back', async () => {
+        const host = remindedHost()
+        await host.apply(host.step('s1', 'p1'))
+        host.forgetReminders()
+
+        await host.undo('s1', 'p1')
+        expect(host.state().activePlayerIds).toEqual(['p1'])
+        expect(host.reminderTimings()).toEqual([
+            { userId: 'p1', reminderIndex: DEFERRED_TURN_REMINDER_INDEX, delay: 4 * 60 * 60 }
+        ])
+        expect(host.chainFor('p1')).toBe(host.reminders()[0].notificationId)
     })
 })

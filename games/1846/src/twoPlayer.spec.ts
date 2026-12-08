@@ -3,6 +3,7 @@ import { assertExists, type GameAction } from '@tabletop/common'
 import {
     TrackConstruction,
     getCompany,
+    privateOwner,
     nextOperatingCompany,
     trainsOwnedBy,
     sharesOwned,
@@ -20,7 +21,8 @@ import {
 } from './trains.js'
 import { TransferRules1846 } from './acquisitions.js'
 import { TrackRules1846 } from './track.js'
-import { EighteenFortySixMap } from './map.js'
+import { EighteenFortySixMap, PrivateTrackBlocks } from './map.js'
+import { privateInGame, privateReservesTrack } from './privateRules.js'
 import { pendingBlockingStations } from './stations.js'
 import { corporateFinanceChoices } from '@tabletop/18xx'
 import { CorporateFinanceRules1846 } from './corporateFinance.js'
@@ -145,6 +147,22 @@ describe('1846 complete two-player rules', () => {
         expect(table.state.operatingSet?.companyOrder).toEqual(['MS', 'BIG4', 'NYC', 'IC'])
     })
 
+    // §6.45: a private no corporation has bought still reserves its hexes, even from the bank.
+    it('keeps bank-held Michigan Central and Ohio & Indiana hexes reserved through preliminary ORs', () => {
+        const table = openingGame()
+        table.act('BuyOpeningCompany', { companyId: 'MS', expectedPrice: 140 })
+        table.act('PassOpeningPurchase')
+        table.act('PassOpeningPurchase')
+        const inBank = Object.keys(PrivateTrackBlocks).filter((privateId) =>
+            privateInGame(table.state, privateId)
+        )
+        expect(inBank).not.toHaveLength(0)
+        for (const privateId of inBank) {
+            expect(privateOwner(table.state, privateId)?.kind, privateId).toBe('bank')
+            expect(privateReservesTrack(table.state, privateId), privateId).toBe(true)
+        }
+        expect(table.state.machineState).not.toBe('BuyingOpeningCompanies')
+    })
     it('allows 70% ownership, rejects 80%, and reduces the certificate limit only after an active corporation closes', () => {
         const table = stockGame()
         expect(

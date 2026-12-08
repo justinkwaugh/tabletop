@@ -46,7 +46,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST || !process.env.CACHE_TEST_
             socket: { host: process.env.CACHE_TEST_REDIS_HOST, reconnectStrategy: false }
         })
         const { cache } = cacheFixture(client)
-        const userStore = new FirestoreUserStore(cache, firestore)
+        const userStore = new FirestoreUserStore(cache, firestore, { bump: async () => undefined })
         const sessions = new SessionService(new FirestoreSessionStore(cache, firestore))
         const tokenStore = new FailingOnceTokenStore(firestore)
         let now = new Date('2026-10-27T12:00:00.000Z')
@@ -125,7 +125,9 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST || !process.env.CACHE_TEST_
         }
 
         async function login(username: string, password: string) {
-            const user = await userStore.findByUsernameAndPassword(username, password)
+            const user = await (
+                await userStore.findPasswordLogin(username)
+            ).verifyPassword(password)
             return user ? sessions.establish(user, 'authentication-method') : undefined
         }
 

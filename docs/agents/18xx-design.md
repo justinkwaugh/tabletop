@@ -54,6 +54,9 @@ the map with the stock market and the depot (current phase and train limit) draw
 into the map's empty regions. Fit the areas to keep every drawn market cell and the
 depot clear of every hex, at TOP's market scale, nesting the market's empty
 staircase into the map's empty corners where the shapes allow, and test the fit.
+A title that draws companies waiting beside the market (`waitingCompanies`) widens
+its market area by those rows, so they never shrink the market, and tests that a
+waiting token clears every hex too.
 
 Allow the presentation to become an individual player's display preference.
 Its storage scope and default remain presentation decisions; changing it must not

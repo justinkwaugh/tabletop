@@ -37,7 +37,11 @@ export class GameCacheKeys {
     }
 
     static seriesActivity(seriesId: string): string {
-        return `series-activity-v1-${seriesId}`
+        return `series-activity-v2-${seriesId}`
+    }
+
+    static siteActivity(siteId: string): string {
+        return `site-activity-v1-${siteId}`
     }
 
     static finishedGamesGeneration(userId: string, older = false): string {
@@ -71,6 +75,14 @@ export class GameCacheKeys {
 
     static bookmark(gameId: string, playerId: string): string {
         return `bookmark-${gameId}-${playerId}`
+    }
+
+    static followedGames(userId: string): string {
+        return `followed-games-${userId}`
+    }
+
+    static gameFollowers(gameId: string): string {
+        return `game-followers-${gameId}`
     }
 
     static gameWrite(gameId: string): string[] {

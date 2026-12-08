@@ -1,4 +1,4 @@
-import { GameVisibility, type GameInfo } from '@tabletop/common'
+import { TitleTag, type GameInfo } from '@tabletop/common'
 import { GAME_VERSION } from './version.js'
 import { YinshConfigurator } from './config.js'
 import { YinshPreferenceDefinition } from './preferences.js'
@@ -18,8 +18,8 @@ export const YinshInfo: GameInfo = {
         defaultPlayerCount: 2,
         version: GAME_VERSION,
         hasScores: false,
-        beta: true,
-        visibility: GameVisibility.Beta
+        tags: [TitleTag.Abstract],
+        beta: false
     },
     configurator: new YinshConfigurator(),
     preferences: YinshPreferenceDefinition

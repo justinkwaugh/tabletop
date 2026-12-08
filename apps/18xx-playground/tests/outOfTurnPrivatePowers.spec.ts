@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test'
+import { startInEarlierPanes } from './earlierPanes.js'
+
+test.beforeEach(({ page }) => startInEarlierPanes(page))
 
 test('1889 Dôgo is exchanged off-turn from the player card or the action area, and undone', async ({
     page

@@ -48,6 +48,15 @@ export class SelectionAuctionModule {
     /** Whether the rules let that player pass now, which decides whether Pass is offered. */
     passOffered = $derived.by(() => !!this.playerId && !!this.model?.canPass(this.playerId))
 
+    /** The lot being bid on, and the lots the title lets be put up: some take them in order. */
+    takesBids(lotId: string): boolean {
+        const model = this.active ? this.model : undefined
+        return (
+            !!model &&
+            (model.auction.bidding?.lotId === lotId || model.nominationLotIds.includes(lotId))
+        )
+    }
+
     canNominate(lotId: string, amount: number): boolean {
         const model = this.model
         return (
@@ -80,6 +89,17 @@ export class SelectionAuctionModule {
         const choice = this.choice.value('choice')
         assert(this.canAct && choice, 'Select a lot first')
         this.choice.choose('choice', { ...choice, amount })
+    }
+    /** The bid on the lot nominated, at its minimum until changed. */
+    get bidAmount(): number | undefined {
+        const lotId = this.model?.auction.bidding?.lotId
+        return lotId ? (this.selection?.amount ?? this.model?.minimumBid(lotId)) : undefined
+    }
+    changeBid(amount: number) {
+        const lotId = this.model?.auction.bidding?.lotId
+        assert(lotId, 'No lot is being auctioned')
+        if (!this.selection) this.select(lotId)
+        this.setBid(amount)
     }
     async nominate() {
         const selection = this.selection

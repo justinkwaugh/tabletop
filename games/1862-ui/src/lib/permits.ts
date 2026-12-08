@@ -14,6 +14,10 @@ export const PermitNames: Record<TrainKind, string> = {
     freight: 'Freight'
 }
 
+export function permitLabel(kind: TrainKind): string {
+    return `${PermitNames[kind]} permit`
+}
+
 export function permitImage(kind: TrainKind): string {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 20 20">${Shapes[kind]}<text y="3.6" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700" fill="#fff">${PermitNames[kind][0]}</text></svg>`
     return `data:image/svg+xml,${encodeURIComponent(svg)}`

@@ -44,6 +44,11 @@ export const StandardTileLayouts: Readonly<Record<string, TileLayout>> = {
         revenuePositions: { 'city-0': { x: 31, y: 9.8 }, 'city-1': { x: 7, y: -31.8 } },
         labelPosition: { x: 20.8, y: -12 }
     }),
+    // One city on its track, the other alone across the tile, as an OO hex is first laid.
+    '18xx:235': cities(towardTileEdge(0, 20), towardTileEdge(3, 20), {
+        revenuePositions: { 'city-0': { x: 31, y: 9.8 }, 'city-1': { x: -31, y: -9.8 } },
+        labelPosition: { x: 24, y: -14 }
+    }),
     // Two-slot cities are wide, so they stay near the vertical axis. That leaves room for the
     // label on one side and one revenue on the other, so the cities' shared revenue shows once.
     '18xx:62': cities(

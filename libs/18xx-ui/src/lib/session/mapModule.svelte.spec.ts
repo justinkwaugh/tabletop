@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { assertExists } from '@tabletop/common'
 import {
     minimalPlayState,
     minimalRouteRules,
@@ -10,6 +11,7 @@ import {
     TestPlayerId,
     TestTrackHomeLocationId
 } from '@tabletop/18xx/testing'
+import { isMapSelectionValid } from '../maps/mapDrawing.js'
 import type { MapViewDefinition } from '../maps/stationPresentation.js'
 import { MapModule, type HomeOffer } from './mapModule.svelte.js'
 import { RoutesModule } from './routesModule.svelte.js'
@@ -35,6 +37,13 @@ function homeOffer(offer: Partial<HomeOffer>): HomeOffer {
     return { homePositions: [], chooseHome: () => {}, chosenHome: undefined, ...offer }
 }
 const noAuctionHomes = homeOffer({})
+const noPlan = {
+    locationId: undefined,
+    inventory: undefined,
+    stations: undefined,
+    tap() {},
+    clear() {}
+}
 
 function table(
     machineState: 'LayingTrack' | 'StockRound',
@@ -90,9 +99,10 @@ function table(
         track,
         stations,
         routes,
-        homeOffers
+        homeOffers,
+        noPlan
     )
-    return { map, track }
+    return { map, track, stations, routes, session }
 }
 
 describe('MapModule', () => {
@@ -102,6 +112,47 @@ describe('MapModule', () => {
         expect(map.tokens).toMatchObject([
             { locationId: TestTrackHomeLocationId, label: TestCompanyId }
         ])
+    })
+
+    it('keeps the drawn board through a new state with the same map, and redraws for a new tile', () => {
+        const { session, track, stations, routes } = table('StockRound', [])
+        let shown = $state.raw(session.state)
+        const map = new MapModule(
+            session,
+            () => view,
+            track,
+            stations,
+            routes,
+            [noAuctionHomes],
+            noPlan,
+            () => shown
+        )
+        const drawn = map.scene
+        shown = {
+            ...shown,
+            tileInventory: structuredClone(shown.tileInventory),
+            locationMarkers: structuredClone(shown.locationMarkers),
+            companies: shown.companies.map((company) => ({ ...company })),
+            certificates: shown.certificates.map((certificate) => ({ ...certificate }))
+        }
+        expect(map.scene).toBe(drawn)
+        const locationId = minimalTrackMap.definition.locations.find(
+            (location) => location.id !== TestTrackHomeLocationId
+        )?.id
+        assertExists(locationId)
+        shown = {
+            ...shown,
+            tileInventory: tileSet.replace(shown.tileInventory, {
+                locationId,
+                placement: {
+                    pieceId: 'test-straight/straight/1',
+                    definitionId: '18xx:9',
+                    rotation: 0
+                },
+                returnPrevious: true
+            })
+        }
+        expect(map.scene).not.toBe(drawn)
     })
 
     it('lists the supply’s tiles in the manifest, each with its count, and none of the board’s', () => {
@@ -162,6 +213,50 @@ describe('MapModule', () => {
         track.tileInFlight = false
         expect(face(map.displayedScene)?.paths.length).toBe(1)
         expect(face(map.scene)?.paths.length).toBe(0)
+    })
+
+    it('draws the stations as an upgrade preview’s tiles leave them', () => {
+        const { session, track, stations, routes } = table('StockRound', [])
+        const plan = {
+            ...noPlan,
+            locationId: TestTrackHomeLocationId,
+            inventory: tileSet.createInventory(),
+            stations: {
+                stations: [
+                    {
+                        id: `${TestCompanyId}:home`,
+                        companyId: TestCompanyId,
+                        status: 'displaced' as const,
+                        locationId: TestTrackHomeLocationId
+                    }
+                ],
+                stationReservations: []
+            }
+        }
+        const map = new MapModule(session, () => view, track, stations, routes, [], plan)
+        expect(map.tokens).toHaveLength(1)
+        expect(map.displayedTokens).toEqual([])
+        expect(map.displayedStationState.stations).toEqual(plan.stations.stations)
+    })
+
+    it('makes room beside a full city for a station an upgrade preview leaves there', () => {
+        const { session, track, stations, routes } = table('StockRound', [])
+        const beside = {
+            id: `${TestCompanyId}:station:1`,
+            companyId: TestCompanyId,
+            status: 'placed' as const,
+            position: { locationId: TestTrackHomeLocationId, nodeId: 'city', slot: 1 }
+        }
+        const plan = {
+            ...noPlan,
+            locationId: TestTrackHomeLocationId,
+            inventory: tileSet.createInventory(),
+            stations: { stations: [...session.state.stations, beside], stationReservations: [] }
+        }
+        const map = new MapModule(session, () => view, track, stations, routes, [], plan)
+        expect(map.displayedTokens).toHaveLength(2)
+        for (const token of map.displayedTokens)
+            expect(isMapSelectionValid(map.displayedScene, { kind: 'slot', ...token })).toBe(true)
     })
 
     it('overlays the inspected company network, and hides it on request or under a track preview', () => {
@@ -245,7 +340,15 @@ describe('MapModule', () => {
             () => {}
         )
         const routes = new RoutesModule(session, () => [])
-        const map = new MapModule(session, () => view, track, stations, routes, [noAuctionHomes])
+        const map = new MapModule(
+            session,
+            () => view,
+            track,
+            stations,
+            routes,
+            [noAuctionHomes],
+            noPlan
+        )
         expect(stations.homeLocationIds).toEqual([TestTrackHomeLocationId])
         map.select({ kind: 'slot', ...home, slot: 0 })
         await Promise.resolve()
@@ -286,6 +389,22 @@ describe('MapModule', () => {
             locationId: TestTrackHomeLocationId,
             nodeId: 'city'
         })
+    })
+
+    it('shows and focuses homes the title marks without reserving them', () => {
+        const home = { companyId: 'B', locationId: TestTrackHomeLocationId, nodeId: 'city' }
+        const { session, track, stations, routes } = table('StockRound', [])
+        const map = new MapModule(
+            session,
+            () => ({ ...view, unreservedHomes: () => [home] }),
+            track,
+            stations,
+            routes,
+            [noAuctionHomes],
+            noPlan
+        )
+        expect(map.displayedReservations).toContainEqual({ ...home, unreserved: true })
+        expect(map.homes).toContainEqual({ ...home, unreserved: true })
     })
 
     it('holds a home city chosen for a company before its auction opens', () => {
@@ -348,7 +467,15 @@ describe('MapModule', () => {
             () => {}
         )
         const routes = new RoutesModule(session, () => [])
-        const map = new MapModule(session, () => view, track, stations, routes, [noAuctionHomes])
+        const map = new MapModule(
+            session,
+            () => view,
+            track,
+            stations,
+            routes,
+            [noAuctionHomes],
+            noPlan
+        )
         expect(stations.privateStationLocationIds).toEqual([TestTrackHomeLocationId])
         map.select({ kind: 'hex', locationId: TestTrackHomeLocationId })
         await Promise.resolve()

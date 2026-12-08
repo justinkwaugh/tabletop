@@ -16,12 +16,20 @@ _Avoid_: Game definition, UI definition
 A named group of related Game Titles that the library shelves together behind one tile with its own page. A Game Title declares its Series in its Catalog Entry; the Site Frontend owns the Series' name and description, and leaves a title on the main shelf if it does not know the Series or the viewer can discover only one of its titles. It is a library grouping, separate from the 18xx Game Family context, which owns shared 18xx code and vocabulary.
 _Avoid_: Category, Collection
 
+**Title Tag**:
+A label a Game Title declares in its Catalog Entry for the kind of game it is, such as `abstract`, `cube-rail`, `winsome` or `18xx`; a title may carry several. Tags describe the game and know nothing of where it is shown: Discord lobby channels each name the Tags whose games they list. A title released before Tags existed reads as `general`. A Tag may share a value with a Series, as `18xx` does, but stays a separate field.
+_Avoid_: Genre, Category
+
 **Beta**:
 An expectation-setting maturity label for a Game Title. It is not an access-control or resource-authorization boundary.
 _Avoid_: Restricted, prerelease entitlement
 
+**Public Beta**:
+A Beta Game Title that every viewer can discover, not only Active Accounts holding the Beta Catalog Visibility Grant.
+_Avoid_: Open beta
+
 **Beta Catalog Visibility Grant**:
-The grant that exposes Beta Game Titles to an Active Account in catalog discovery. It does not authorize access to a Game or confer administrative authority.
+The grant that exposes Beta Game Titles other than Public Beta titles to an Active Account in catalog discovery. It does not authorize access to a Game or confer administrative authority.
 _Avoid_: Beta entitlement, Beta access role
 
 ## Artifacts and Publication

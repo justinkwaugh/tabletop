@@ -2,7 +2,7 @@ import { assertExists, type Point } from '@tabletop/common'
 import type { RoutePath } from '@tabletop/18xx'
 import { TileApothem, type TileDrawnNode } from '../tiles/tileDrawing.js'
 import { tilePathPoint, type TileDrawnPath, type TrackSpike } from '../tiles/tileTrackGeometry.js'
-import type { MapDrawing, MapRoute } from './mapDrawing.js'
+import type { HexSegment, MapDrawing, MapDrawnLocation, MapRoute } from './mapDrawing.js'
 
 export function cityOutline(node: TileDrawnNode): string {
     const radius = node.slots.length
@@ -166,6 +166,32 @@ function hexSideSign(point: Point, normal: Point): number | undefined {
     return Math.sign(normal.x * along.x + normal.y * along.y) || 1
 }
 
+/** How near a track's end must lie to a joint to cross it. */
+const JointTolerance = 0.5
+
+function onSegment(point: Point, { start, end }: HexSegment): boolean {
+    const dx = end.x - start.x,
+        dy = end.y - start.y
+    const t = Math.max(
+        0,
+        Math.min(1, ((point.x - start.x) * dx + (point.y - start.y) * dy) / (dx * dx + dy * dy))
+    )
+    return Math.hypot(point.x - (start.x + dx * t), point.y - (start.y + dy * t)) <= JointTolerance
+}
+
+/**
+ * Track the print leaves out inside one printed area, as from Canada's west hex to its station in
+ * 1828: the route shows where it enters the area, by the spike there, and runs on to the station
+ * unseen, as the track does. Hidden track that crosses no joint, such as 1822's Merthyr Tydfil to
+ * Pontypool link, still carries the route beneath what the print shows.
+ */
+function unseenInArea(entry: MapDrawnLocation, path: TileDrawnPath): boolean {
+    return (
+        !!path.hidden &&
+        entry.joints.some((joint) => onSegment(path.start, joint) || onSegment(path.end, joint))
+    )
+}
+
 export function drawMapRoutes(scene: MapDrawing, routes: readonly MapRoute[]) {
     const traversals = new Map(routes.map((route) => [route.id, extensionTraversals(scene, route)]))
     return scene.locations.flatMap((entry) => {
@@ -178,9 +204,12 @@ export function drawMapRoutes(scene: MapDrawing, routes: readonly MapRoute[]) {
         const drawn = (route: MapRoute, segments: readonly RoutePath[], extension: boolean) =>
             segments
                 .filter((segment) => segment.locationId === entry.location.id)
-                .map((segment) => {
+                .flatMap((segment) => {
                     const path = entry.drawing.paths.find((path) => path.id === segment.pathId)
                     assertExists(path, `Missing route path ${segment.pathId}`)
+                    return unseenInArea(entry, path) ? [] : [path]
+                })
+                .map((path) => {
                     const sharers = extension ? [] : (sharing.get(path.id) ?? [])
                     const shared =
                         sharers.length > 1
@@ -202,7 +231,7 @@ export function drawMapRoutes(scene: MapDrawing, routes: readonly MapRoute[]) {
                         dashOffset: extension
                             ? extensionDashOffset(
                                   path,
-                                  traversals.get(route.id)?.get(`${segment.locationId} ${path.id}`)
+                                  traversals.get(route.id)?.get(`${entry.location.id} ${path.id}`)
                               )
                             : 0
                     }

@@ -10,6 +10,7 @@
     } from '@tabletop/oath'
     import CardImage from '$lib/components/CardImage.svelte'
     import { regionName } from '$lib/model/names.js'
+    import { discardPills } from '$lib/model/discardPills.js'
     import { visionsMarkerImage } from '$lib/images/tileImages.js'
     import BankCount from '$lib/components/BankCount.svelte'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -120,16 +121,23 @@
     <img src={visionsMarkerImage()} alt="Visions drawn: {gameState.visionsDrawn}" />
 </span>
 
-<!-- R-2.1.2 — one discard box per region. R-9.4 keeps the pile's fronts private;
-     its count and the back on top are public. -->
+<!-- R-2.1.2 — one discard box per region. R-9.4 keeps the pile's fronts private; its count
+     and every back are public, so the pile wears its count, and a pill above it shows where
+     any Vision lies from the top, never which. -->
 {#each REGIONS as region (region)}
     {@const box = DISCARD_RECTS[region]}
     {@const count = gameState.discardPileCountIn(region)}
     {@const back = gameState.discardTopBackIn(region)}
+    {@const pills = discardPills(
+        `${regionName(region)} discard pile`,
+        count,
+        gameState.discardVisionPlacesIn(region)
+    )}
     {@const row = discardRow(region)}
     {@const pickable = row !== undefined}
     <div
         class="discard"
+        data-region={region}
         class:empty={count === 0}
         class:pickable
         class:pointed={menuPointer.is({ kind: 'pile', region })}
@@ -145,7 +153,15 @@
                 <CardImage {back} width={pile.width} label="{regionName(region)} discard pile" />
             </span>
         {/if}
-        <span class="discard__count">{count}</span>
+        <span class="discard__count" role="img" aria-label={pills.label}>{pills.count}</span>
+        {#if pills.places}
+            <span class="discard__places" aria-hidden="true">
+                <span class="discard__back">
+                    <CardImage back={CardKind.Vision} width={16} label="A Vision" />
+                </span>
+                {pills.places}
+            </span>
+        {/if}
         {#if row}<span class="pick-cost pick-cost--discard">{row.cost} supply</span>{/if}
     </div>
 {/each}
@@ -319,11 +335,42 @@
         font-size: 34px;
         font-weight: 800;
         line-height: 1;
+        pointer-events: none;
     }
 
     .discard.empty .discard__count {
         background: rgba(12, 10, 9, 0.4);
         color: rgba(254, 243, 199, 0.55);
+    }
+
+    /* The places pill, in the count pill's style, centred over the pile on the board's top
+       strip: 36 px tall, from 28 px above the pile's top to 8 px into it, clear of the card
+       back's art. It grows to fit its places, wider than the pile for five two-digit ones. */
+    .discard__places {
+        position: absolute;
+        z-index: 1;
+        top: -28px;
+        left: 50%;
+        display: flex;
+        box-sizing: border-box;
+        align-items: center;
+        gap: 8px;
+        width: max-content;
+        height: 36px;
+        padding: 0 10px 0 12px;
+        transform: translateX(-50%);
+        border-radius: 999px;
+        background: rgba(12, 10, 9, 0.82);
+        color: #d8b4fe;
+        font-size: 24px;
+        font-weight: 800;
+        line-height: 1;
+        white-space: nowrap;
+        pointer-events: none;
+    }
+
+    .discard__back {
+        line-height: 0;
     }
 
     .deck {

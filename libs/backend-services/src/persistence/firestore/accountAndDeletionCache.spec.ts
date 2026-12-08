@@ -34,7 +34,7 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
             live = cacheFixture(client)
             games = new FirestoreGameStore(live.cache, db)
             chats = new FirestoreChatStore(live.cache, db)
-            users = new FirestoreUserStore(live.cache, db)
+            users = new FirestoreUserStore(live.cache, db, { bump: async () => undefined })
             game = {
                 id: prefix,
                 typeId: `${prefix}-title`,

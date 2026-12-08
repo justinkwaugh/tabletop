@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { BarrierDirection, MachineState, PieceType } from '@tabletop/estates'
 import type { Object3D } from 'three'
-import { createGame, inspectScene, waitForFrames } from './helpers'
+import { collectPageErrors, createGame, inspectScene, waitForFrames } from './helpers'
 import { ColumnOffsets, RowOffsets } from '../src/lib/utils/boardOffsets'
 
 declare global {
@@ -23,8 +23,7 @@ for (const piece of ['roof', 'cube', 'barrier'] as const) {
     test(`a hovered ${piece} stays rendered through placement, undo and history`, async ({
         page
     }) => {
-        const errors: string[] = []
-        page.on('pageerror', (error) => errors.push(error.message))
+        const errors = collectPageErrors(page)
         await inspectScene(page)
         await page.route('**/Renderer.svelte*', async (route) => {
             const response = await route.fetch()

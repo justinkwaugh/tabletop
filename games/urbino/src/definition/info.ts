@@ -1,4 +1,4 @@
-import type { GameInfo } from '@tabletop/common'
+import { TitleTag, type GameInfo } from '@tabletop/common'
 import { GAME_VERSION } from './version.js'
 import { UrbinoConfigurator } from './configurator.js'
 import { UrbinoPreferenceDefinition } from './preferences.js'
@@ -17,6 +17,7 @@ export const UrbinoInfo: GameInfo = {
         maxPlayers: 2,
         defaultPlayerCount: 2,
         version: GAME_VERSION,
+        tags: [TitleTag.Abstract],
         beta: false
     },
     configurator: new UrbinoConfigurator(),

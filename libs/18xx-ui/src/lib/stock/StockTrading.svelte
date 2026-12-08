@@ -39,7 +39,7 @@
         </h2>
         <div class="buttons">
             {#if gameState.machineState === 'StockRound'}<button
-                    onclick={() => session.stock.finishTurn()}
+                    onclick={() => session.finishStockTurn()}
                     disabled={session.busy ||
                         session.isViewingHistory ||
                         !!session.stock.hasSelection ||
@@ -187,7 +187,9 @@
                                 >{session.ownerName(choice.request.buyer)} · {choice.certificate
                                     .poolId
                                     ? session.poolName(choice.certificate.poolId)
-                                    : ''}</span
+                                    : choice.certificate.owner.kind === 'player'
+                                      ? `from ${session.ownerName(choice.certificate.owner)}`
+                                      : ''}</span
                             >
                             <span
                                 >{choice.result.details

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { pagedScale, previewSourceWidth, previewWidth } from './previewSize.js'
+import {
+    GOAL_CARD_ASPECT,
+    GOAL_CARD_GAP,
+    GOAL_CARD_TAG_ROOM,
+    goalCardsGrid,
+    pagedScale,
+    previewSourceWidth,
+    previewWidth
+} from './previewSize.js'
 
 const DESKTOP = { width: 1440, height: 900 }
 const PHONE = { width: 390, height: 844 }
@@ -45,5 +53,46 @@ describe('rule 4 — three across on a desktop', () => {
         const scale = pagedScale(1280, 1016, 0, [420])
         expect(Math.round(1016 * scale)).toBe(802)
         expect(Math.round(420 * 0.6 * scale)).toBe(199)
+    })
+})
+
+describe('the goal cards: four across or two by two, as large as fit', () => {
+    /** The grid's own size, which must sit inside the area. */
+    function gridSize(area: { width: number; height: number }) {
+        const { columns, width } = goalCardsGrid(area)
+        const rows = 4 / columns
+        const height = Math.round(width / GOAL_CARD_ASPECT)
+        return {
+            columns,
+            width: columns * width + (columns - 1) * GOAL_CARD_GAP,
+            height: rows * (height + GOAL_CARD_TAG_ROOM) + (rows - 1) * GOAL_CARD_GAP
+        }
+    }
+
+    it('stands four across on a desktop', () => {
+        expect(goalCardsGrid({ width: 1280, height: 800 })).toEqual({ columns: 4, width: 297 })
+    })
+
+    it('stands two by two on a phone, held upright or the short one the specs use', () => {
+        expect(goalCardsGrid({ width: 375, height: 812 })).toEqual({ columns: 2, width: 161 })
+        expect(goalCardsGrid({ width: 411, height: 442 })).toEqual({ columns: 2, width: 120 })
+    })
+
+    it('never outgrows the area, so nothing scrolls', () => {
+        for (const area of [
+            { width: 1280, height: 800 },
+            { width: 375, height: 812 },
+            { width: 411, height: 442 },
+            { width: 1440, height: 400 },
+            { width: 320, height: 568 }
+        ]) {
+            const size = gridSize(area)
+            expect(size.width, JSON.stringify(area)).toBeLessThanOrEqual(area.width)
+            expect(size.height, JSON.stringify(area)).toBeLessThanOrEqual(area.height)
+        }
+    })
+
+    it('keeps an upright card’s 460 px cap on a large screen', () => {
+        expect(goalCardsGrid({ width: 2560, height: 1440 }).width).toBe(460)
     })
 })

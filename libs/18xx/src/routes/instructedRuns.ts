@@ -35,7 +35,8 @@ export const RunInstructionStopReason = Type.Enum([
     'routes-stale',
     'payout-unavailable',
     'must-buy-train',
-    'president-changed'
+    'president-changed',
+    'undone'
 ])
 export type RunInstructionStopReason = Type.Static<typeof RunInstructionStopReason>
 

@@ -8,6 +8,9 @@ import {
     darkStyles as styles,
     formatNames,
 } from '../components/darkCard.js'
+import { RichMessage } from '../components/richMessage.js'
+import { TurnNotificationsWarning } from '../components/turnNotificationsWarning.js'
+import { baseLocale, m, type Locale } from '../i18n.js'
 
 export interface GameStartedProps {
     title: string
@@ -18,31 +21,8 @@ export interface GameStartedProps {
     turnNotificationsOn: boolean
     url?: string
     notificationsUrl?: string
+    locale: Locale
 }
-
-const warning = {
-    panel: {
-        ...styles.panel,
-        backgroundColor: darkPalette.warningSurface,
-        border: `1px solid ${darkPalette.gold}`,
-    },
-    heading: {
-        margin: 0,
-        fontSize: '18px',
-        lineHeight: '1.3',
-        fontWeight: 700,
-        color: darkPalette.gold,
-    },
-    body: { margin: '6px 0 0', fontSize: '14px', lineHeight: '1.55', color: darkPalette.bodyText },
-    buttonRow: { textAlign: 'left', padding: '16px 0 0' },
-    button: {
-        ...styles.button,
-        backgroundColor: darkPalette.gold,
-        border: `1px solid ${darkPalette.gold}`,
-        color: darkPalette.card,
-        fontWeight: 700,
-    },
-} satisfies Record<string, CSSProperties>
 
 const secondaryButton = {
     ...styles.button,
@@ -56,10 +36,33 @@ const turnSetUpNote = {
     textAlign: 'center',
 } satisfies CSSProperties
 
-const turnText = (yourTurn: boolean, activePlayerNames: string[]): string =>
+const activeNames = (activePlayerNames: string[], locale: Locale): string =>
+    formatNames(activePlayerNames, m.email_game_started_no_active_names({}, { locale }), locale)
+
+const turnText = (yourTurn: boolean, activePlayerNames: string[], locale: Locale): string =>
     yourTurn
-        ? "It's your turn"
-        : `Waiting for ${formatNames(activePlayerNames, 'the other players')}`
+        ? m.email_game_started_your_turn({}, { locale })
+        : m.email_game_started_waiting(
+              { names: activeNames(activePlayerNames, locale) },
+              { locale },
+          )
+
+const previewText = (
+    gameName: string,
+    yourTurn: boolean,
+    activePlayerNames: string[],
+    turnNotificationsOn: boolean,
+    locale: Locale,
+): string => {
+    if (!turnNotificationsOn)
+        return m.email_game_started_preview_notifications_off({ game: gameName }, { locale })
+    return yourTurn
+        ? m.email_game_started_preview_your_turn({ game: gameName }, { locale })
+        : m.email_game_started_preview_waiting(
+              { game: gameName, names: activeNames(activePlayerNames, locale) },
+              { locale },
+          )
+}
 
 export const GameStarted = ({
     title,
@@ -70,61 +73,67 @@ export const GameStarted = ({
     turnNotificationsOn,
     url = ``,
     notificationsUrl = ``,
+    locale,
 }: GameStartedProps) => {
-    const turn = turnText(yourTurn, activePlayerNames)
-    const preview = turnNotificationsOn
-        ? `${gameName} has started. ${turn}.`
-        : `${gameName} has started. Turn on turn notifications so you know when to move.`
     return (
         <DarkCardEmail
-            preview={preview}
+            locale={locale}
+            preview={previewText(
+                gameName,
+                yourTurn,
+                activePlayerNames,
+                turnNotificationsOn,
+                locale,
+            )}
             wordmarkHref={url}
-            eyebrow="Game started"
+            eyebrow={m.email_game_started_eyebrow({}, { locale })}
             heading={gameName}
             subline={
-                <>
-                    Your game of{' '}
-                    <span style={{ color: darkPalette.blue, fontWeight: 600 }}>{title}</span> has
-                    started.
-                </>
+                <RichMessage
+                    parts={m.email_game_started_subline.parts({ title }, { locale })}
+                    markup={{
+                        title: (text) => (
+                            <span style={{ color: darkPalette.blue, fontWeight: 600 }}>{text}</span>
+                        ),
+                    }}
+                />
             }
             footer={
                 <>
-                    You're playing in this game on Board Together. You can turn off game emails on
-                    your notifications page.{' '}
-                    <ButtonFallback url={turnNotificationsOn ? url : notificationsUrl} />
+                    {m.email_game_started_footer({}, { locale })}{' '}
+                    <ButtonFallback
+                        url={turnNotificationsOn ? url : notificationsUrl}
+                        locale={locale}
+                    />
                 </>
             }
         >
             {!turnNotificationsOn && (
-                <Section style={warning.panel}>
-                    <Text style={warning.heading}>You won't hear when it's your turn</Text>
-                    <Text style={warning.body}>
-                        Board Together never emails you about turns. It tells you through your
-                        browser or Discord, and you have neither turned on.
-                    </Text>
-                    <Section style={warning.buttonRow}>
-                        <Button href={notificationsUrl} style={warning.button}>
-                            Turn on turn notifications
-                        </Button>
-                    </Section>
-                </Section>
+                <TurnNotificationsWarning notificationsUrl={notificationsUrl} locale={locale} />
             )}
             <Section style={styles.panel}>
-                <Text style={styles.panelValue}>{turn}</Text>
-                <Text style={styles.panelDetail}>{formatNames(playerNames, 'No players')}</Text>
+                <Text style={styles.panelValue}>
+                    {turnText(yourTurn, activePlayerNames, locale)}
+                </Text>
+                <Text style={styles.panelDetail}>
+                    {formatNames(
+                        playerNames,
+                        m.email_game_started_no_players({}, { locale }),
+                        locale,
+                    )}
+                </Text>
             </Section>
             {turnNotificationsOn ? (
                 <>
-                    <CardButton href={url}>Open the game</CardButton>
+                    <CardButton href={url}>{m.email_open_game({}, { locale })}</CardButton>
                     <Text style={turnSetUpNote}>
-                        We'll tell you about your turns through your browser or Discord.
+                        {m.email_game_started_turns_set_up({}, { locale })}
                     </Text>
                 </>
             ) : (
                 <Section style={styles.buttonRow}>
                     <Button href={url} style={secondaryButton}>
-                        Open the game
+                        {m.email_open_game({}, { locale })}
                     </Button>
                 </Section>
             )}
@@ -141,6 +150,7 @@ GameStarted.PreviewProps = {
     turnNotificationsOn: false,
     url: 'https://boardtogether.games/game/qidEk1NjzIRBEioOpoCGD',
     notificationsUrl: 'https://boardtogether.games/notifications',
+    locale: baseLocale,
 } satisfies GameStartedProps
 
 export default GameStarted

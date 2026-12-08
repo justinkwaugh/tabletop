@@ -4,8 +4,16 @@ import { GameConfigOptions } from './gameConfig.js'
 
 export const PublicGamePreview = Type.Object(
     {
-        ...Type.Pick(Game, ['id', 'typeId', 'name', 'ownerId', 'status', 'players', 'config'])
-            .properties,
+        ...Type.Pick(Game, [
+            'id',
+            'typeId',
+            'name',
+            'ownerId',
+            'status',
+            'players',
+            'playerCounts',
+            'config'
+        ]).properties,
         titleName: Type.String(),
         configOptions: GameConfigOptions
     },

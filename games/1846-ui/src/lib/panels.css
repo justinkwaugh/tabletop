@@ -16,7 +16,8 @@
 .midwest-actions :where(.midwest-panel) :where(p) {
     margin: 6px 0 10px;
 }
-.midwest-actions :where(.midwest-panel) :where(button) {
+/* Zero-specificity defaults, so a component's own button style, such as a place link's, wins. */
+:where(.midwest-actions .midwest-panel button) {
     font: inherit;
     padding: 8px 12px;
     border: 1px solid var(--rail-border, #c7b8a6);
@@ -25,15 +26,15 @@
     color: var(--rail-text, #514536);
     cursor: pointer;
 }
-.midwest-actions :where(.midwest-panel) :where(button):hover:not(:disabled),
-.midwest-actions :where(.midwest-panel) :where(button[aria-pressed='true']) {
+:where(.midwest-actions .midwest-panel button:hover:not(:disabled)),
+:where(.midwest-actions .midwest-panel button[aria-pressed='true']) {
     background: var(--rail-surface-selected, #ded0c2);
 }
-.midwest-actions :where(.midwest-panel) :where(button):focus-visible {
+:where(.midwest-actions .midwest-panel button:focus-visible) {
     outline: 2px solid #a87948;
     outline-offset: 2px;
 }
-.midwest-actions :where(.midwest-panel) :where(button):disabled {
+:where(.midwest-actions .midwest-panel button:disabled) {
     opacity: 0.45;
     cursor: default;
 }

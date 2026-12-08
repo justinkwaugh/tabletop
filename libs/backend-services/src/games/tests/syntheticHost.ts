@@ -7,6 +7,7 @@ import {
     PlayerStatus,
     Role,
     UserStatus,
+    type ActionReplayContext,
     type GameAction,
     type GameState,
     type User
@@ -25,8 +26,27 @@ import { RedisCacheService } from '../../cache/cacheService.js'
 import { UserService } from '../../users/userService.js'
 import { TokenService } from '../../tokens/tokenService.js'
 import { UpdateValidationResult } from '../../persistence/stores/validator.js'
+import { scanUndoActionPrefix } from '../../persistence/stores/undoActionWindow.js'
 import type { TaskService } from '../../tasks/taskService.js'
 import type { NotificationService } from '../../notifications/notificationService.js'
+import { noGameFollows } from './noGameFollows.js'
+import { TurnReminderTask } from '../turnReminders.js'
+import * as Value from 'typebox/value'
+import {
+    playerReplayState,
+    replayPlanForActions,
+    replayPlanForEdit,
+    replayPlanForSupersede,
+    replayPlanForUndo,
+    validHolder,
+    type ReplayLedgerChange,
+    type ReplayPlayerUpdate
+} from '../replayLedger.js'
+import {
+    NO_REPLAY_METADATA,
+    type GameReplayMetadata,
+    type StoredPlayerReplay
+} from '../../persistence/model/storedReplay.js'
 
 export function syntheticUser(id: string): User {
     return { id, status: UserStatus.Active, roles: [Role.User], externalIds: [] }
@@ -68,6 +88,31 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
         RedisCacheService.prototype,
         new Firestore({ projectId: 'out-of-turn-unit-test' })
     )
+    let writes = 0
+    const nextActionTime = () => new Date(Date.UTC(2026, 0, 1) + ++writes)
+    // The replay ledger the Firestore store keeps on the game document and beside it.
+    let replayMetadata: GameReplayMetadata = NO_REPLAY_METADATA
+    const replayDocuments = new Map<string, StoredPlayerReplay>()
+    const replayReads: string[][] = []
+    const replaySeats = () =>
+        new Map(
+            game.players.flatMap((player) => (player.userId ? [[player.id, player.userId]] : []))
+        )
+    const readReplayDocuments = (playerIds: string[]) => {
+        if (playerIds.length > 0) replayReads.push(playerIds)
+        return new Map(
+            playerIds.map((playerId) => [playerId, structuredClone(replayDocuments.get(playerId))])
+        )
+    }
+    const commitReplayChange = (change: ReplayLedgerChange | undefined): ReplayPlayerUpdate[] => {
+        if (!change) return []
+        replayMetadata = structuredClone(change.metadata)
+        for (const [playerId, stored] of change.documents) {
+            if (stored === null) replayDocuments.delete(playerId)
+            else replayDocuments.set(playerId, structuredClone(stored))
+        }
+        return structuredClone(change.updates)
+    }
     const currentGame = (withState: boolean) =>
         structuredClone({ ...game, state: withState ? state : undefined })
     vi.spyOn(store, 'findGameById').mockImplementation(async (_id, withState) =>
@@ -82,22 +127,42 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
         if (!loaded) return undefined
         return read({
             game: loaded,
+            playerReplay: async (playerId, knownRevision) => {
+                const holder = validHolder(replayMetadata, replaySeats(), playerId, {
+                    actionCount: state.actionCount,
+                    now: new Date()
+                })
+                if (!holder) return { revision: replayMetadata.epoch }
+                if (knownRevision !== undefined && holder.revision <= knownRevision) {
+                    return { revision: holder.revision }
+                }
+                const [document] = readReplayDocuments([playerId]).values()
+                return {
+                    state: playerReplayState(playerId, holder, document),
+                    revision: holder.revision
+                }
+            },
             actions: () => store.findActionsForGame(loaded),
             actionRange: (startIndex, endIndex) =>
                 store.findActionRangeForGame({ game: loaded, startIndex, endIndex }),
             undoWindow: async (actionId) => {
                 const target = actions.find((action) => action.id === actionId)
                 if (!target || target.index === undefined) return undefined
+                const { startIndex } = scanUndoActionPrefix({
+                    targetAction: target,
+                    precedingActions: actions.slice(0, target.index).toReversed(),
+                    startIndex: target.index
+                })
                 return {
                     targetAction: structuredClone(target),
-                    startIndex: target.index,
-                    actions: structuredClone(actions.slice(target.index))
+                    startIndex,
+                    actions: structuredClone(actions.slice(startIndex))
                 }
             }
         })
     })
     vi.spyOn(store, 'addActionsToGame').mockImplementation(
-        async ({ game: existing, actions: added, state: newState, validator }) => {
+        async ({ game: existing, actions: added, state: newState, validator, replayContext }) => {
             const gameUpdates = {}
             const relatedActions: GameAction[] = []
             const result = await validator(
@@ -110,9 +175,20 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
             )
             expect(result).toBe(UpdateValidationResult.Proceed)
             const priorState = state
+            const replayPlan = replayPlanForActions({
+                metadata: replayMetadata,
+                seats: replaySeats(),
+                actions: added,
+                context: replayContext,
+                gameEnded: newState.result !== undefined,
+                moment: { actionCount: newState.actionCount, now: new Date() }
+            })
+            const replayUpdates = commitReplayChange(
+                replayPlan?.finish(readReplayDocuments(replayPlan.reads))
+            )
             actions.push(...structuredClone(added))
             state = structuredClone(newState)
-            Object.assign(game, gameUpdates)
+            Object.assign(game, gameUpdates, { lastActionAt: nextActionTime() })
             if (newState.result && !priorState.result) {
                 game.status = GameStatus.Finished
                 game.result = newState.result
@@ -122,12 +198,13 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
                 storedActions: structuredClone(added),
                 updatedGame: { ...existing, ...game, state: structuredClone(state) },
                 relatedActions,
-                priorState
+                priorState,
+                replayUpdates
             }
         }
     )
     vi.spyOn(store, 'undoActionsFromGame').mockImplementation(
-        async ({ actions: undone, redoneActions, state: newState, validator }) => {
+        async ({ actions: undone, redoneActions, state: newState, validator, replay }) => {
             const gameUpdates = {}
             const result = await validator(
                 currentGame(false),
@@ -138,6 +215,27 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
             )
             expect(result).toBe(UpdateValidationResult.Proceed)
             const priorState = state
+            const moment = { actionCount: newState.actionCount, now: new Date() }
+            const replayPlan =
+                replay?.kind === 'supersede'
+                    ? replayPlanForSupersede({
+                          metadata: replayMetadata,
+                          seats: replaySeats(),
+                          firstRemovedIndex: replay.firstRemovedIndex,
+                          removedCount: replay.removedCount,
+                          moment
+                      })
+                    : replay &&
+                      replayPlanForUndo({
+                          metadata: replayMetadata,
+                          seats: replaySeats(),
+                          capture: replay.capture,
+                          rollback: replay.rollback,
+                          moment
+                      })
+            const replayUpdates = commitReplayChange(
+                replayPlan?.finish(readReplayDocuments(replayPlan.reads))
+            )
             const undoneIds = new Set(undone.map((action) => action.id))
             const retained = actions.filter((action) => !undoneIds.has(action.id))
             const redone = redoneActions.map((action, offset) => ({
@@ -146,13 +244,30 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
             }))
             actions.splice(0, actions.length, ...retained, ...redone)
             state = structuredClone(newState)
-            Object.assign(game, gameUpdates)
+            Object.assign(game, gameUpdates, { lastActionAt: nextActionTime() })
             return {
                 undoneActions: structuredClone(undone),
                 updatedGame: { ...game, ...gameUpdates, state: structuredClone(state) },
                 redoneActions: redone,
-                priorState
+                priorState,
+                replayUpdates
             }
+        }
+    )
+    vi.spyOn(store, 'editPlayerReplay').mockImplementation(
+        async ({ playerId, userId, expectedRevision, edit }) => {
+            const plan = replayPlanForEdit({
+                metadata: replayMetadata,
+                seats: replaySeats(),
+                playerId,
+                userId,
+                expectedRevision,
+                edit,
+                now: new Date()
+            })
+            const { change, ...result } = plan.finish(readReplayDocuments(plan.reads))
+            commitReplayChange(change)
+            return result
         }
     )
     vi.spyOn(store, 'updateGame').mockImplementation(async ({ fields, validator }) => {
@@ -197,7 +312,8 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
         tasks,
         notifications,
         RedisCacheService.prototype,
-        { [Definition.info.id]: Definition }
+        { [Definition.info.id]: Definition },
+        noGameFollows
     )
     const step = (id: string, playerId: string): Step => ({
         id,
@@ -250,18 +366,20 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
         index,
         ...options
     })
-    const apply = (action: GameAction) =>
+    const apply = (action: GameAction, replayContext?: ActionReplayContext) =>
         service.applyActionToGame({
             definition: Definition,
             action,
-            user: syntheticUser(action.playerId!)
+            user: syntheticUser(action.playerId!),
+            replayContext
         })
-    const undo = (actionId: string, by: string) =>
+    const undo = (actionId: string, by: string | User, capturesReplay = false) =>
         service.undoAction({
             definition: Definition,
             gameId: game.id,
             actionId,
-            user: syntheticUser(by)
+            user: typeof by === 'string' ? syntheticUser(by) : by,
+            capturesReplay
         })
     const summary = () => actions.map((action) => `${action.index}:${action.id}`)
     return {
@@ -277,6 +395,32 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
         apply,
         undo,
         summary,
-        state: () => state
+        actions: () => actions,
+        state: () => state,
+        replay: {
+            metadata: () => replayMetadata,
+            documents: () => replayDocuments,
+            reads: () => replayReads
+        }
     }
+}
+
+/** Gives every Player an account and records the turn reminders the host schedules. */
+export function recordTurnReminders(host: Pick<ReturnType<typeof createSyntheticHost>, 'tasks'>) {
+    const cached = new Map<string, unknown>()
+    vi.spyOn(UserService.prototype, 'getUser').mockImplementation(async (id) => syntheticUser(id))
+    vi.spyOn(RedisCacheService.prototype, 'set').mockImplementation(async (key, value) => {
+        cached.set(key, value)
+    })
+    vi.mocked(host.tasks.createPushTask).mockResolvedValue()
+    const reminders = () =>
+        vi
+            .mocked(host.tasks.createPushTask)
+            .mock.calls.map(([{ payload }]) => payload)
+            .filter((payload) => Value.Check(TurnReminderTask, payload))
+    const reminderTimings = () =>
+        reminders().map(({ userId, reminderIndex, delay }) => ({ userId, reminderIndex, delay }))
+    const chainFor = (userId: string) => cached.get(`turn-notification-${userId}-standing`)
+    const forgetReminders = () => vi.mocked(host.tasks.createPushTask).mockClear()
+    return { reminders, reminderTimings, chainFor, forgetReminders }
 }

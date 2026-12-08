@@ -78,6 +78,22 @@ export type AvailablePurchase = {
 export type CompanyShareOffer = { certificate: ShareCertificate; purchases: AvailablePurchase[] }
 export type CompanyShareSale = { request: SaleRequest; shares: number; proceeds: number }
 export type CompanyShareSales = { seller: Owner; sales: CompanyShareSale[] }
+/**
+ * A private a title trades with the bank in a stock turn, offered beside the shares in the Buy or
+ * Sell menu: what it costs or pays, the Action that trades it, and what else the trade does.
+ */
+export type StockPrivateTrade = {
+    privateCompanyId: string
+    price: number
+    action(): GameAction
+    /** A short consequence of the trade beyond the private changing hands. */
+    note?: string
+}
+/** The privates a title lets the acting player buy from and sell to the bank in a stock turn. */
+export type StockPrivateTrades = {
+    purchases(): readonly StockPrivateTrade[]
+    sales(): readonly StockPrivateTrade[]
+}
 export type CompanyTrades = {
     buyers: Owner[]
     offers: CompanyShareOffer[]
@@ -111,8 +127,7 @@ export class StockModule implements LocalSelection {
     readonly par = new StagedSelection<ParStages>(ParStageOrder, 'pop-stage')
     constructor(
         private readonly session: StockSession,
-        private readonly onCancel: () => void,
-        private readonly exchangeAvailable: () => boolean = () => false
+        private readonly onCancel: () => void
     ) {}
 
     private trading = $derived.by(
@@ -121,18 +136,36 @@ export class StockModule implements LocalSelection {
             this.session.state.machineState === 'StockRound' &&
             !this.session.state.purchaseOffer
     )
+    #privateTrades = $state<StockPrivateTrades>()
+    /** Offers a title's private trades with the bank in the Buy and Sell menus. */
+    offerPrivateTrades(trades: StockPrivateTrades) {
+        assert(!this.#privateTrades, 'A title offers its private trades once')
+        this.#privateTrades = trades
+    }
+    privatePurchases = $derived.by(() =>
+        this.trading && this.session.playerId ? (this.#privateTrades?.purchases() ?? []) : []
+    )
+    privateSales = $derived.by(() =>
+        this.trading && this.session.playerId ? (this.#privateTrades?.sales() ?? []) : []
+    )
+    private canSell = $derived.by(
+        () =>
+            this.saleChoices.some((choice) => choice.result.details) || this.privateSales.length > 0
+    )
     availableMenus = $derived.by(() => {
         const choices: StockActionStages['action'][] = []
         const purchase = this.purchaseChoices.find((choice) => choice.result.details)
+        const playerId = this.session.playerId
         if (purchase) choices.push({ menu: 'buy', buyer: purchase.request.buyer })
-        if (this.saleChoices.some((choice) => choice.result.details)) choices.push({ menu: 'sell' })
+        else if (playerId && this.privatePurchases.length)
+            choices.push({ menu: 'buy', buyer: { kind: 'player', playerId } })
+        if (this.canSell) choices.push({ menu: 'sell' })
         const start = this.startChoices.find((choice) =>
             choice.prices.some((price) => price.result.details)
         )
         if (start) choices.push({ menu: 'start', buyer: start.request.buyer })
         if (this.trading && this.session.validActionTypes.includes('AuctionCompany'))
             choices.push({ menu: 'auction' })
-        if (this.exchangeAvailable()) choices.push({ menu: 'exchange' })
         if (this.privateChoices.length) choices.push({ menu: 'privates' })
         return choices
     })
@@ -535,7 +568,13 @@ export class StockModule implements LocalSelection {
                         certificate.kind === 'share' &&
                         (certificate.poolId !== undefined ||
                             (certificate.owner.kind === 'company' &&
-                                certificate.owner.companyId === certificate.companyId))
+                                certificate.owner.companyId === certificate.companyId) ||
+                            (certificate.owner.kind === 'player' &&
+                                !sameOwner(certificate.owner, buyer) &&
+                                !!rules.stockRules.sellsFromPlayers?.(
+                                    state,
+                                    certificate.companyId
+                                )))
                 )
                 .map((certificate) => {
                     const request = { playerId, buyer, certificateId: certificate.id }
@@ -909,8 +948,21 @@ export class StockModule implements LocalSelection {
         const details = this.selectedSaleResult?.details
         assertExists(details, 'Select an available sale')
         await this.applyAndContinue(this.saleAction(details), () =>
-            this.saleChoices.some((choice) => choice.result.details) ? { menu: 'sell' } : undefined
+            this.canSell ? { menu: 'sell' } : undefined
         )
+    }
+    /** Trades a private with the bank in one press, reopening the menu while it has more. */
+    async tradePrivate(trade: StockPrivateTrade) {
+        this.assertAvailable(this.session.playerId)
+        const offered = (trades: readonly StockPrivateTrade[]) =>
+            trades.some((offer) => offer.privateCompanyId === trade.privateCompanyId)
+        const sale = offered(this.privateSales)
+        assert(sale || offered(this.privatePurchases), 'Choose an offered private trade')
+        await this.applyAndContinue(trade.action(), () => {
+            if (sale) return this.canSell ? { menu: 'sell' } : undefined
+            const buyer = this.availableMenus.find((choice) => choice.menu === 'buy')
+            return buyer?.buyer?.kind === 'player' ? buyer : undefined
+        })
     }
     private saleAction(details: ShareSaleDetails) {
         const sales: ShareSale[] = details.sales.map(({ companyId, shares }) => ({

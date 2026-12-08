@@ -15,9 +15,12 @@
         gamePaceOf,
         lastMoveAt,
         ownerMayDeleteGame,
+        ownerMayStartEarly,
+        joinedSeats,
+        playerCountsText,
         stalledGameEndsAt
     } from '@tabletop/common'
-    import { isUsersNonHotseatTurn } from '$lib/utils/dashboardGames'
+    import { awaitedFromUserNonHotseat, type UserAwaited } from '$lib/utils/dashboardGames'
     import { bgStatsPlayUrl } from '$lib/utils/bgStats'
     import { recordedFinalScores } from '$lib/utils/gameScores'
     import { gameCardOptions } from '$lib/utils/gameOptions'
@@ -30,16 +33,19 @@
         playerStatusDisplay
     } from '$lib/utils/player'
     import { hasPendingGameInvitation } from '$lib/utils/gameInvitation'
-    import { turnWaitDisplay } from '$lib/utils/gamePace'
+    import { lastMovePaceWarning, paceTexts } from '$lib/utils/gamePace'
     import { startCountdownText } from '$lib/utils/startCountdown'
     import { minuteClock, secondClock, timeSince } from '$lib/utils/clock.svelte'
     import { goto } from '$app/navigation'
     import { fade, slide } from 'svelte/transition'
     import DeleteModal from './DeleteModal.svelte'
     import GameProgressBar from './GameProgressBar.svelte'
-    import TurnWait from './TurnWait.svelte'
     import CopyGameLinkButton from './CopyGameLinkButton.svelte'
-    import { GAME_PACE_LABELS, GameEditForm, getAppContext } from '@tabletop/frontend-components'
+    import { GameEditForm } from '@tabletop/frontend-components'
+    import { getAppContext } from '$lib/stores/appContext.svelte'
+    import { m } from '$lib/paraglide/messages'
+    import { getLocale } from '$lib/paraglide/runtime'
+    import RichMessage from './RichMessage.svelte'
 
     const HIGHLIGHT_CLASS = { active: 'text-orange-400', winner: 'text-blue-400', none: '' }
     const ending = { border: '!border-red-600', label: 'text-red-500', value: 'text-red-400' }
@@ -60,6 +66,7 @@
         onstart,
         onjoin,
         ondelete,
+        onunfollow,
         expanded = false,
         class: className = ''
     }: {
@@ -68,12 +75,14 @@
         onjoin?: (game: Game) => void
         onstart?: (game: Game) => void
         ondelete?: (game: Game) => void
+        onunfollow?: (game: Game) => void
         expanded?: boolean | 'always'
         class?: string
     } = $props()
 
     let { libraryService, authorizationService, gameService } = getAppContext()
     let titlesById = $derived(libraryService.titlesById)
+    let title = $derived.by(() => titlesById[game.typeId])
     let loading = $derived(libraryService.loading)
 
     let editing = $state(false)
@@ -119,9 +128,15 @@
 
     let canEdit = $derived(!game.tournament && !loading && isOwnedByMe && !game.parentId && isOpen)
 
-    let canStart = $derived(
-        !game.tournament && isOwnedByMe && game.status === GameStatus.WaitingToStart
+    let startsEarly = $derived(
+        title !== undefined && ownerMayStartEarly(game, title.info.metadata.minPlayers)
     )
+    let canStart = $derived(
+        !game.tournament &&
+            isOwnedByMe &&
+            (game.status === GameStatus.WaitingToStart || startsEarly)
+    )
+    let confirmEarlyStart = $state(false)
     let canPlay = $derived(isMine && game.status === GameStatus.Started)
     let canWatch = $derived(!isMine && game.status === GameStatus.Started)
     let canRevisit = $derived(game.status === GameStatus.Finished)
@@ -150,18 +165,32 @@
             : startCountdownText(autoStartAt, secondClock.now.getTime())
     )
 
-    let isMyTurn = $derived(isUsersNonHotseatTurn(game, sessionUser?.id))
+    let awaited = $derived(awaitedFromUserNonHotseat(game, sessionUser?.id))
+    const AWAITED_BADGES: Record<UserAwaited, () => string> = {
+        answer: m.games_card_answer_request,
+        turn: m.games_card_your_turn
+    }
+    const AWAITED_BUTTONS: Record<UserAwaited, () => string> = {
+        answer: m.games_card_answer_request,
+        turn: m.games_card_take_your_turn
+    }
 
     let currentTime = $derived(minuteClock.now)
     let stallLevel = $derived(gameStallLevel(game, currentTime))
     let stallColor = $derived(stallColors[stallLevel])
 
-    let paceLabels = $derived(GAME_PACE_LABELS[gamePaceOf(game).pace])
+    let gamePace = $derived(paceTexts(gamePaceOf(game).pace))
     let pacedOpen = $derived(isOpen && !game.hotseat)
     let pacedStarted = $derived(game.status === GameStatus.Started && !game.hotseat)
     let hostName = $derived(pacedOpen ? ownerName(game) : undefined)
-    let turnWait = $derived(pacedStarted ? turnWaitDisplay(game, currentTime) : undefined)
     let activePlayer = $derived(activePlayerText(game, sessionUser?.id))
+    let paceWarning = $derived(pacedStarted ? lastMovePaceWarning(game, currentTime) : undefined)
+    let hostTimeDifference = $derived(
+        gameService.timeOffsets.hostDifferenceText(game, sessionUser?.id, currentTime)
+    )
+    let activePlayerLocalTime = $derived(
+        gameService.timeOffsets.awaitedLocalTimeText(game, sessionUser?.id, currentTime)
+    )
 
     let openSeats = $derived(
         game.players.reduce((acc, player) => acc + (player.status === PlayerStatus.Open ? 1 : 0), 0)
@@ -209,14 +238,25 @@
         onjoin?.(game)
     }
 
+    function unfollowGame(event: Event) {
+        event.stopPropagation()
+        onunfollow?.(game)
+    }
+
     async function declineGame(event: Event) {
         event.stopPropagation()
         game = await gameService.declineGame(game.id)
         ondecline?.(game)
     }
 
-    async function startGame(event: Event) {
+    function startGame(event: Event) {
         event.stopPropagation()
+        if (startsEarly) confirmEarlyStart = true
+        else void beginGame()
+    }
+
+    async function beginGame() {
+        confirmEarlyStart = false
         game = await gameService.startGame(game)
         await goto(`/game/${game.id}`)
         onstart?.(game)
@@ -269,57 +309,56 @@
     function gameResultText() {
         switch (game.result) {
             case GameResult.Win:
-                return 'Winner'
+                return m.games_card_result_winner()
             case GameResult.Draw:
-                return 'Tied'
+                return m.games_card_result_tied()
             case GameResult.Abandoned:
-                return game.call ? 'No winner' : 'Abandoned'
+                return game.call ? m.games_card_result_no_winner() : m.games_card_result_abandoned()
             default:
-                return 'Winner'
+                return m.games_card_result_winner()
         }
     }
 
     function stallText() {
         switch (stallLevel) {
             case GameStallLevel.AtRisk:
-                return 'Stalling'
-            case GameStallLevel.Ending: {
-                const days = daysUntilStalledGameEnds(game, currentTime)
-                return days === 1 ? 'Ends in 1 day' : `Ends in ${days} days`
-            }
+                return m.games_card_stalling()
+            case GameStallLevel.Ending:
+                return m.games_card_ends_in_days({
+                    count: daysUntilStalledGameEnds(game, currentTime)
+                })
             default:
-                return 'Stalled'
+                return m.games_card_stalled()
         }
     }
 
     function finishedLabel() {
         switch (game.call?.kind) {
             case GameCallKind.Called:
-                return 'Called'
+                return m.games_card_called()
             case GameCallKind.Conceded:
-                return 'Conceded'
+                return m.games_card_conceded()
             case GameCallKind.Stalled:
-                return 'Stalled'
+                return m.games_card_stalled()
             default:
-                return 'Finished'
+                return m.games_card_finished()
         }
     }
 
     function gameResultPlayerText() {
         const myOutcome = myPlayer ? gameOutcome(game, myPlayer.id) : GameOutcome.Lost
-        if (myOutcome === GameOutcome.Won) return 'You'
-        if (myOutcome === GameOutcome.Tied) return 'You and others'
+        if (myOutcome === GameOutcome.Won) return m.games_player_you()
+        if (myOutcome === GameOutcome.Tied) return m.games_card_winner_you_and_others()
         if (game.winningPlayerIds.length === 0) {
             return '-'
         } else if (game.winningPlayerIds.length === 1) {
             const winningPlayerIds = game.winningPlayerIds ?? []
             return game.players.find((p) => p.id === winningPlayerIds[0])?.name
         } else {
-            return `See below`
+            return m.games_card_winners_see_below()
         }
     }
 
-    let title = $derived.by(() => titlesById[game.typeId])
     let finalScores = $derived(recordedFinalScores(game, title?.info.metadata))
     let bgStatsUrl = $derived(bgStatsPlayUrl(game, title?.info.metadata, sessionUser))
     let displayableConfigs = $derived(
@@ -340,11 +379,22 @@
         <span class="relative inline-flex items-center justify-center">
             <span class:invisible={openingGame}>{label}</span>
             {#if openingGame}
-                <Spinner size="4" class="absolute" aria-label="Loading game" />
+                <Spinner size="4" class="absolute" aria-label={m.games_card_loading_game()} />
             {/if}
         </span>
     </Button>
 {/snippet}
+
+{#snippet hostNameText(name: string)}<span class="text-gray-300">{name}</span>{/snippet}
+{#snippet tournamentLink()}<a
+        class="text-gray-500 underline decoration-gray-400/50 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+        href={`/tournaments/${game.tournament?.tournamentId}`}
+        onclick={(event) => event.stopPropagation()}>{m.games_card_tournament()}</a
+    >{/snippet}
+
+{#snippet lineBreak()}<br />{/snippet}
+
+{#snippet hiddenText(text: string)}<span class="sr-only">{text}</span>{/snippet}
 
 <Card
     onclick={opensFromCard ? openFromCard : undefined}
@@ -357,7 +407,7 @@
                 {#if title}
                     <img
                         class="h-[80px] w-[80px] object-contain"
-                        alt="cover thumbnail"
+                        alt={m.games_card_cover_alt()}
                         src={title.info.thumbnailUrl}
                     />
                 {:else if loading}
@@ -377,20 +427,26 @@
                                 {game.name}
                             </h1>
                             {#if pacedStarted}
-                                <div class="mt-0.5 text-xs text-gray-400">{paceLabels.line}</div>
-                            {:else if hostName}
-                                <div
-                                    class="mt-0.5 max-w-full truncate text-xs text-gray-400"
-                                    title={hostName}
-                                >
-                                    by <span class="text-gray-300">{hostName}</span>
+                                <div class="mt-0.5 max-w-full truncate text-xs text-gray-400">
+                                    {gamePace.line()}{#if game.tournament}{' · '}{@render tournamentLink()}{/if}
                                 </div>
+                            {:else if hostName}
+                                <div class="mt-0.5 flex max-w-full min-w-0 text-xs text-gray-400">
+                                    <span class="truncate" title={hostName}
+                                        ><RichMessage
+                                            parts={m.games_card_hosted_by.parts({ name: hostName })}
+                                            markup={{ host: hostNameText }}
+                                        /></span
+                                    >{#if hostTimeDifference}<span class="shrink-0 whitespace-pre"
+                                            >{' · '}{hostTimeDifference}</span
+                                        >{/if}{#if game.tournament}<span
+                                            class="shrink-0 whitespace-pre"
+                                            >{' · '}{@render tournamentLink()}</span
+                                        >{/if}
+                                </div>
+                            {:else if game.tournament}
+                                <div class="mt-1 text-xs">{@render tournamentLink()}</div>
                             {/if}
-                            {#if game.tournament}<a
-                                    class="mt-1 text-xs text-gray-500 underline decoration-gray-400/50 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-                                    href={`/tournaments/${game.tournament.tournamentId}`}
-                                    onclick={(event) => event.stopPropagation()}>Tournament</a
-                                >{/if}
                         </div>
                         <div class="ms-2 flex shrink-0 items-center gap-1">
                             <CopyGameLinkButton {game} />
@@ -401,31 +457,35 @@
                                             size="xs"
                                             color="green"
                                             class={cornerHitArea}
-                                            onclick={joinGame}>Join</Button
+                                            onclick={joinGame}>{m.games_card_join()}</Button
                                         >
                                     {:else if collapsedButton === 'start'}
                                         <Button
                                             size="xs"
                                             color="primary"
                                             class={cornerHitArea}
-                                            onclick={startGame}>Start</Button
+                                            onclick={startGame}>{m.games_card_start()}</Button
                                         >
                                     {:else if collapsedButton === 'edit'}
                                         <Button
                                             size="xs"
                                             color="blue"
                                             class={cornerHitArea}
-                                            onclick={editGame}>Edit</Button
+                                            onclick={editGame}>{m.games_card_edit()}</Button
                                         >
                                     {:else if collapsedButton === 'enter'}
                                         {@render gameEntryButton(
-                                            isMyTurn ? 'Your Turn' : canPlay ? 'Enter' : 'Watch',
-                                            isMyTurn ? 'yellow' : 'primary',
+                                            awaited
+                                                ? AWAITED_BADGES[awaited]()
+                                                : canPlay
+                                                  ? m.games_card_enter()
+                                                  : m.games_card_watch(),
+                                            awaited ? 'yellow' : 'primary',
                                             'h-[20px]'
                                         )}
                                     {:else if collapsedButton === 'revisit'}
                                         {@render gameEntryButton(
-                                            'Revisit',
+                                            m.games_card_revisit(),
                                             'light',
                                             'h-[20px] dark:text-gray-200'
                                         )}
@@ -435,13 +495,16 @@
                                             size="xs"
                                             color="blue"
                                             class="h-[20px] ms-1"
-                                            onclick={continueGame}>Continue</Button
+                                            onclick={continueGame}>{m.games_card_continue()}</Button
                                         >
                                     {/if}
                                 </div>
                                 {#if waitingToStart && !autoStartText}
                                     <div class="text-xs text-right text-gray-400">
-                                        Waiting<br />to start
+                                        <RichMessage
+                                            parts={m.games_card_waiting_to_start.parts()}
+                                            markup={{ break: lineBreak }}
+                                        />
                                     </div>
                                 {/if}
                             {/if}
@@ -462,13 +525,15 @@
                                     class="text-gray-600"
                                     style="font-size:.7rem; line-height:.8rem"
                                 >
-                                    Active Player
+                                    {m.games_card_active_player()}
                                 </div>
-                                <div
-                                    class="max-w-full truncate text-xs text-orange-400"
-                                    title={activePlayer}
-                                >
-                                    {activePlayer}
+                                <div class="flex max-w-full min-w-0 text-xs">
+                                    <span class="truncate text-orange-400" title={activePlayer}
+                                        >{activePlayer}</span
+                                    >{#if activePlayerLocalTime}<span
+                                            class="shrink-0 whitespace-pre text-gray-400"
+                                            >{' · '}{activePlayerLocalTime}</span
+                                        >{/if}
                                 </div>
                             </div>
                         {:else if game.status === GameStatus.Finished}
@@ -489,10 +554,18 @@
                                     class="text-gray-600"
                                     style="font-size:.7rem; line-height:.8rem"
                                 >
-                                    {title?.info.metadata.name ?? (loading ? '' : 'Unknown Game')}
+                                    {title?.info.metadata.name ??
+                                        (loading ? '' : m.games_card_unknown_game())}
                                 </div>
                                 <div class="text-xs text-gray-400">
-                                    {totalSeats} player
+                                    {game.playerCounts
+                                        ? m.games_card_player_counts({
+                                              counts: playerCountsText(
+                                                  game.playerCounts,
+                                                  getLocale()
+                                              )
+                                          })
+                                        : m.games_card_seat_count({ count: totalSeats })}
                                 </div>
                             </div>
                         {/if}
@@ -502,10 +575,10 @@
                                     class="text-gray-600"
                                     style="font-size:.7rem; line-height:.8rem"
                                 >
-                                    Pace
+                                    {m.games_card_pace()}
                                 </div>
                                 <div class="text-xs text-nowrap text-gray-400">
-                                    {paceLabels.summary}
+                                    {gamePace.summary()}
                                 </div>
                             </div>
                         {/if}
@@ -515,14 +588,16 @@
                                     class="text-gray-600"
                                     style="font-size:.7rem; line-height:.8rem"
                                 >
-                                    Mode
+                                    {m.games_card_mode()}
                                 </div>
-                                <div class="text-xs text-green-400">Hotseat</div>
+                                <div class="text-xs text-green-400">{m.games_card_hotseat()}</div>
                             </div>
                         {:else if game.status === GameStatus.Started && stallLevel !== GameStallLevel.None}
                             <div
                                 class="flex flex-col justify-center items-end"
-                                title={`The game ends with no winner if nobody moves by ${stalledGameEndsAt(game).toLocaleDateString()}.`}
+                                title={m.games_card_stall_deadline({
+                                    date: stalledGameEndsAt(game).toLocaleDateString(getLocale())
+                                })}
                             >
                                 <div
                                     class={stallColor.label}
@@ -534,20 +609,27 @@
                                     {timeSince(lastMoveAt(game))}
                                 </div>
                             </div>
-                        {:else if turnWait}
+                        {:else if game.status === GameStatus.Started}
                             <div class="ms-3 flex shrink-0 flex-col justify-center items-end">
                                 <div
                                     class="text-gray-600"
                                     style="font-size:.7rem; line-height:.8rem"
                                 >
-                                    Waiting
+                                    {m.games_card_last_action()}
                                 </div>
                                 <div
-                                    class="text-xs text-nowrap {turnWait.pastPace
+                                    class="text-xs text-nowrap {paceWarning
                                         ? 'text-amber-400'
                                         : 'text-gray-400'}"
+                                    title={paceWarning}
                                 >
-                                    <TurnWait wait={turnWait} />
+                                    {#if paceWarning}<RichMessage
+                                            parts={m.games_card_time_with_pace_warning.parts({
+                                                time: timeSince(lastMoveAt(game)),
+                                                warning: paceWarning
+                                            })}
+                                            markup={{ hidden: hiddenText }}
+                                        />{:else}{timeSince(lastMoveAt(game))}{/if}
                                 </div>
                             </div>
                         {:else if game.status === GameStatus.Finished}
@@ -570,11 +652,11 @@
                                     class="text-gray-600"
                                     style="font-size:.7rem; line-height:.8rem"
                                 >
-                                    Open Seats
+                                    {m.games_card_open_seats()}
                                 </div>
                                 <div class="text-xs text-gray-400">
                                     {#if openSeats === 0}
-                                        None
+                                        {m.games_card_open_seats_none()}
                                     {:else}
                                         {openSeats}
                                     {/if}
@@ -606,9 +688,13 @@
                 <div in:fade={{ duration: 400 }} out:fade={{ duration: 75 }}>
                     <div class="flex flex-col text-sm">
                         <div class="flex flex-row justify-between">
-                            <div class="text-xs font-semibold">PLAYERS</div>
+                            <div class="text-xs font-semibold">
+                                {m.games_card_players_heading()}
+                            </div>
                             {#if finalScores}
-                                <div class="text-xs font-semibold">SCORE</div>
+                                <div class="text-xs font-semibold">
+                                    {m.games_card_score_heading()}
+                                </div>
                             {/if}
                         </div>
                         <Hr class="mt-1 mb-1" />
@@ -630,7 +716,7 @@
                                 {:else}
                                     <div>
                                         {game.hotseat
-                                            ? 'local'
+                                            ? m.games_card_player_local()
                                             : playerStatusDisplay(player, game.ownerId)}
                                     </div>
                                 {/if}
@@ -640,7 +726,9 @@
                     {#if explorations.length > 0}
                         <div class="flex flex-col text-sm mt-4">
                             <div class="flex flex-row justify-between">
-                                <div class="text-xs font-semibold">EXPLORATIONS</div>
+                                <div class="text-xs font-semibold">
+                                    {m.games_card_explorations_heading()}
+                                </div>
                             </div>
                             <Hr class="mt-1 mb-1" />
                             {#each explorations as exploration (exploration.id)}
@@ -654,58 +742,63 @@
                         </div>
                     {/if}
 
-                    {#if canJoin || canStart || canEdit || canDecline || canLeave || canPlay || canWatch || canContinue || canRevisit || canDelete || canModerate || bgStatsUrl}
+                    {#if canJoin || canStart || canEdit || canDecline || canLeave || canPlay || canWatch || canContinue || canRevisit || onunfollow || canDelete || canModerate || bgStatsUrl}
                         <Hr class="mt-1 mb-1" />
                         <div
                             class="pt-4 pb-0 flex flex-row flex-wrap gap-y-2 justify-center items-middle text-white"
                         >
                             {#if canDecline}
                                 <Button size="xs" color="red" class="mx-2" onclick={declineGame}
-                                    >Decline</Button
+                                    >{m.games_card_decline()}</Button
                                 >
                             {/if}
                             {#if canLeave}
                                 <Button size="xs" color="red" class="mx-2" onclick={declineGame}
-                                    >Leave</Button
+                                    >{m.games_card_leave()}</Button
                                 >
                             {/if}
                             {#if canJoin}
                                 <Button size="xs" color="green" class="mx-2" onclick={joinGame}
-                                    >Join</Button
+                                    >{m.games_card_join()}</Button
                                 >
                             {/if}
                             {#if canEdit}
                                 <Button size="xs" color="blue" class="mx-2" onclick={editGame}
-                                    >Edit Game</Button
+                                    >{m.games_card_edit_game()}</Button
                                 >
                             {/if}
                             {#if canStart}
                                 <Button size="xs" color="primary" class="mx-2" onclick={startGame}
-                                    >Start Game</Button
+                                    >{m.games_card_start_game()}</Button
                                 >
                             {/if}
                             {#if canPlay || canWatch}
                                 {@render gameEntryButton(
-                                    isMyTurn
-                                        ? 'Take Your Turn'
+                                    awaited
+                                        ? AWAITED_BUTTONS[awaited]()
                                         : canPlay
-                                          ? 'Play Game'
-                                          : 'Watch Game',
-                                    isMyTurn ? 'yellow' : 'primary',
+                                          ? m.games_card_play_game()
+                                          : m.games_card_watch_game(),
+                                    awaited ? 'yellow' : 'primary',
                                     'mx-2'
                                 )}
                             {/if}
                             {#if canContinue}
                                 <Button size="xs" color="blue" class="mx-2" onclick={continueGame}
-                                    >Continue</Button
+                                    >{m.games_card_continue()}</Button
                                 >
                             {/if}
                             {#if canRevisit}
                                 {@render gameEntryButton(
-                                    'Revisit',
+                                    m.games_card_revisit(),
                                     'light',
                                     'mx-2 dark:text-gray-200'
                                 )}
+                            {/if}
+                            {#if onunfollow}
+                                <Button size="xs" color="light" class="mx-2" onclick={unfollowGame}
+                                    >{m.games_card_unfollow()}</Button
+                                >
                             {/if}
                             {#if bgStatsUrl}
                                 <Button
@@ -714,7 +807,7 @@
                                     class="mx-2"
                                     href={bgStatsUrl}
                                     onclick={(event) => event.stopPropagation()}
-                                    >Log to BG Stats</Button
+                                    >{m.nav_log_to_bg_stats()}</Button
                                 >
                             {/if}
                             {#if canModerate}
@@ -728,7 +821,7 @@
                             {/if}
                             {#if canDelete}
                                 <Button size="xs" color="red" class="mx-2" onclick={deleteGame}
-                                    >Delete</Button
+                                    >{m.games_card_delete()}</Button
                                 >
                             {/if}
                         </div>
@@ -756,7 +849,9 @@
                 <button
                     type="button"
                     class="peer absolute -inset-x-8 top-3 -bottom-8 cursor-pointer focus-visible:bg-white/5 focus-visible:outline-none"
-                    aria-label={isExpanded ? 'Hide game details' : 'Show game details'}
+                    aria-label={isExpanded
+                        ? m.games_card_hide_details()
+                        : m.games_card_show_details()}
                     aria-expanded={isExpanded}
                     onclick={toggleExpand}
                 ></button>
@@ -805,6 +900,28 @@
 >
 {#if confirmDelete}
     <DeleteModal bind:open={confirmDelete} oncancel={onDeleteCancel} onconfirm={onDeleteConfirm} />
+{/if}
+
+{#if confirmEarlyStart}
+    <Modal
+        bind:open={confirmEarlyStart}
+        size="xs"
+        outsideclose
+        onclick={(e) => e.stopPropagation()}
+    >
+        <p class="font-medium text-gray-200">
+            {m.games_card_start_early_question({ joined: joinedSeats(game), seats: totalSeats })}
+        </p>
+        <p class="mt-2 text-sm text-gray-400">{m.games_card_start_early_detail()}</p>
+        <div class="mt-4 flex justify-end gap-2">
+            <Button size="sm" color="light" onclick={() => (confirmEarlyStart = false)}
+                >{m.cancel()}</Button
+            >
+            <Button size="sm" color="primary" onclick={beginGame}
+                >{m.games_card_start_game()}</Button
+            >
+        </div>
+    </Modal>
 {/if}
 
 {#if editing}

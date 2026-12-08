@@ -24,6 +24,7 @@ import {
     trainsOwnedBy,
     type FinancialState,
     type OperatingResult,
+    type PurchaseEffects,
     type PurchaseOffer,
     type RoutePath,
     type RoutePayment,
@@ -286,24 +287,12 @@ export function runsCobourg(handler: StateHandler1828): StateHandler1828 {
                 : handler.onAction(action, context)
         }
     }
-    const running = new SystemActionFirstHandler(
+    return new SystemActionFirstHandler(
         choosing,
         RunCobourg,
         (state) => (cobourgRunDue(state) ? {} : undefined),
         'OperatingSet'
     )
-    return {
-        isValidAction: (action, context) => running.isValidAction(action, context),
-        validActionsForPlayer: (playerId, context) =>
-            running.validActionsForPlayer(playerId, context),
-        // The step's record comes first: its state must load even with a run due at once.
-        enter(context) {
-            const state = context.gameState
-            if (cobourgRunning(state)) state.routeStep ??= { companyId: CobourgRailwayId }
-            running.enter(context)
-        },
-        onAction: (action, context) => running.onAction(action, context)
-    }
 }
 
 /**
@@ -357,22 +346,24 @@ function placedStationThisTurn(state: HydratedState1828, companyId: string): boo
  * A company buying the C&P takes its treasury; its railway closes, its station staying in
  * Peterborough unless the buyer replaces it (§13.2.2.5).
  */
-export function cobourgPurchased(state: object, offer: PurchaseOffer): void {
-    if (offer.asset.kind !== 'private' || offer.asset.privateCompanyId !== CpId) return
+export function cobourgPurchased(state: object, offer: PurchaseOffer): PurchaseEffects | undefined {
+    if (offer.asset.kind !== 'private' || offer.asset.privateCompanyId !== CpId) return undefined
     const title = requireState1828(state)
     const railway = getCompany(title, CobourgRailwayId)
-    if (railway.closed) return
-    const cash = finiteCashOwnedBy(title, { kind: 'company', companyId: CobourgRailwayId })
-    if (cash)
-        settleCashPayments(title, [
-            {
-                from: { kind: 'company', companyId: CobourgRailwayId },
-                to: { kind: 'company', companyId: offer.buyer.companyId },
-                amount: cash
-            }
-        ])
+    if (railway.closed) return undefined
+    const effects = takeCobourgTreasury(title, offer.buyer.companyId)
     railway.closed = true
     if (!placedStationThisTurn(title, offer.buyer.companyId)) markTurn(title, ReplacementMark)
+    return effects
+}
+
+function takeCobourgTreasury(state: FinancialState, buyerId: string): PurchaseEffects | undefined {
+    const from = { kind: 'company' as const, companyId: CobourgRailwayId }
+    const amount = finiteCashOwnedBy(state, from)
+    if (!amount) return undefined
+    const payment = { from, to: { kind: 'company' as const, companyId: buyerId }, amount }
+    settleCashPayments(state, [payment])
+    return { assets: { payment, trainIds: [], privateIds: [], loans: 0 } }
 }
 
 /** A company buying the E&K lays a yellow tile in Adrian & Ann Arbor at once (§13.2.2.7). */
@@ -443,8 +434,31 @@ export const ReplaceCobourgStationStep: StepAction<HydratedState1828> = director
     cobourgReplacementOpen
 )
 
+/**
+ * The C&P's buyer says at once whether it replaces the C&P's station, so the choice is never made
+ * by ending the turn or placing a station elsewhere (§13.2.2.5).
+ */
 export function offersCobourgStation(handler: StateHandler1828): StateHandler1828 {
-    return new StepActionsHandler(handler, [ReplaceCobourgStationStep])
+    const offering = new StepActionsHandler(handler, [ReplaceCobourgStationStep])
+    return {
+        isValidAction(action, context) {
+            if (
+                action.source === ActionSource.User &&
+                action.playerId !== undefined &&
+                !(action instanceof HydratedReplaceCobourgStation) &&
+                ReplaceCobourgStationStep.available(context.gameState, action.playerId)
+            )
+                return false
+            return offering.isValidAction(action, context)
+        },
+        validActionsForPlayer(playerId, context) {
+            return ReplaceCobourgStationStep.available(context.gameState, playerId)
+                ? ['ReplaceCobourgStation']
+                : offering.validActionsForPlayer(playerId, context)
+        },
+        enter: (context) => offering.enter(context),
+        onAction: (action, context) => offering.onAction(action, context)
+    }
 }
 
 const CloseCobourgAction = systemAction('CloseCobourg', {

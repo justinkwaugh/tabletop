@@ -8,7 +8,7 @@ function rotations(playerIds: string[]): string[][] {
     return playerIds.map((_, offset) => [...playerIds.slice(offset), ...playerIds.slice(0, offset)])
 }
 
-describe.each([3, 4])('Bridges of Shangri-La tournaments with %i players', (count) => {
+describe.each([2, 3, 4])('Bridges of Shangri-La tournaments with %i players', (count) => {
     it('honors every starting seat through the first round of turns', () => {
         const game = createGame(count)
         for (const order of rotations(game.players.map((player) => player.id))) {
@@ -71,9 +71,8 @@ describe.each([3, 4])('Bridges of Shangri-La tournaments with %i players', (coun
                 game,
                 engine.startGame(game, { startingPositions: { playerIds: order } }).initialState
             )
-            expect([GameResult.Win, GameResult.Draw]).toContain(finished.result)
-            expect(finished.winningPlayerIds.length).toBeGreaterThan(0)
-            expect(finished.result === GameResult.Draw).toBe(finished.winningPlayerIds.length > 1)
+            expect(finished.result).toBe(GameResult.Win)
+            expect(finished.winningPlayerIds).toHaveLength(1)
             expect(() => validateGameResult(finished)).not.toThrow()
 
             const hydrated = BridgesRuntime.hydrator.hydrateState(finished)

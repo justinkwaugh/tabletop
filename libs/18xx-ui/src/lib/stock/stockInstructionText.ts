@@ -33,7 +33,7 @@ export const ignorableStopCondition: Record<IgnorableStockInstructionStop, strin
     'president-changed': 'a company changed president, other than to you',
     'shares-sold': 'shares of any company were sold to the bank',
     'presidency-threatened':
-        'a rival gained shares in a company where they could take your presidency'
+        'a rival gained shares and could take your presidency on their next turn'
 }
 
 export const limitStopCondition = 'you must sell shares to meet a limit'
@@ -61,6 +61,8 @@ export function stopReasonText(
     switch (reason.code) {
         case 'limits':
             return 'shares must be sold to meet the limits'
+        case 'undone':
+            return 'its turn was undone'
         case 'cannot-finish':
             return 'the turn cannot be finished'
         case 'company-started':

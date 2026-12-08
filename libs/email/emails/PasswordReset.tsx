@@ -1,29 +1,44 @@
-import { ButtonFallback, CardButton, DarkCardEmail } from '../components/darkCard.js'
+import { Section, Text } from '@react-email/components'
+import { ButtonFallback, CardButton, DarkCardEmail, darkStyles } from '../components/darkCard.js'
+import { baseLocale, m, type Locale } from '../i18n.js'
 
-interface PasswordResetProps {
-    url?: string
-    expiresInMinutes?: number
+export interface PasswordResetProps {
+    url: string
+    expiresInMinutes: number
+    username?: string
+    locale: Locale
 }
 
-export const PasswordReset = ({ url = ``, expiresInMinutes = 15 }: PasswordResetProps) => (
+export const PasswordReset = ({ url, expiresInMinutes, username, locale }: PasswordResetProps) => (
     <DarkCardEmail
-        preview="Reset your password"
-        heading="Reset your password"
-        subline={`Click the button below to choose a new password. The link stops working ${expiresInMinutes} minutes after it was requested, and only the most recent link works.`}
+        locale={locale}
+        preview={m.email_password_reset_heading({}, { locale })}
+        heading={m.email_password_reset_heading({}, { locale })}
+        subline={m.email_password_reset_subline({ minutes: expiresInMinutes }, { locale })}
         footer={
             <>
-                If you did not request a password reset, you can safely ignore this email.{' '}
-                <ButtonFallback url={url} />
+                {m.email_password_reset_footer({}, { locale })}{' '}
+                <ButtonFallback url={url} locale={locale} />
             </>
         }
     >
-        <CardButton href={url}>Reset password</CardButton>
+        {username && (
+            <Section style={darkStyles.panel}>
+                <Text style={{ ...darkStyles.panelDetail, margin: '0 0 4px' }}>
+                    {m.email_password_reset_username_label({}, { locale })}
+                </Text>
+                <Text style={darkStyles.panelValue}>{username}</Text>
+            </Section>
+        )}
+        <CardButton href={url}>{m.email_password_reset_button({}, { locale })}</CardButton>
     </DarkCardEmail>
 )
 
 PasswordReset.PreviewProps = {
-    url: 'https://boardtogether.games/email/passwordReset/account.secret',
+    url: 'https://boardtogether.games/email/passwordReset/account.secret?username=Alice',
     expiresInMinutes: 15,
+    username: 'Alice',
+    locale: baseLocale,
 } satisfies PasswordResetProps
 
 export default PasswordReset

@@ -1,16 +1,20 @@
 import { expect, test } from '@playwright/test'
+import { startInEarlierPanes } from './earlierPanes.js'
 
-test('players, history and chat stay in the sidebar at every desktop width', async ({ page }) => {
+test('players, history and chat keep the panes they were put in at every desktop width', async ({
+    page
+}) => {
     await page.setViewportSize({ width: 2200, height: 1100 })
+    await startInEarlierPanes(page)
     await page.goto('/table')
     const players = page.getByRole('tab', { name: 'Players', exact: true })
     const history = page.getByRole('tab', { name: 'History', exact: true })
     const chat = page.getByRole('tab', { name: 'Chat', exact: true })
     await expect(players).toHaveAttribute('aria-selected', 'true')
-    const sidebarBox = await players.boundingBox()
+    const playersBox = await players.boundingBox()
     const actionBox = await page.getByRole('region', { name: 'Current action' }).boundingBox()
-    if (!sidebarBox || !actionBox) throw new Error('Sidebar and actions must be visible')
-    expect(sidebarBox.x).toBeLessThan(actionBox.x)
+    if (!playersBox || !actionBox) throw new Error('Players and actions must be visible')
+    expect(playersBox.x).toBeLessThan(actionBox.x)
     await expect(page.getByRole('separator', { name: 'Upper panel height' })).toHaveCount(0)
     await page.keyboard.press('h')
     await expect(history).toHaveAttribute('aria-selected', 'true')

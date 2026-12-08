@@ -8,7 +8,8 @@ import type { StockState } from '../stock/stockState.js'
 export type PrivateState = StockState & OperatingState & { machineState: string }
 export type PrivateExchangeTerms = {
     certificateIds: string[]
-    timing: 'own-stock-turn' | 'any-turn'
+    /** When the owner may exchange; before the purchase, the purchase may end the stock turn. */
+    timing: 'own-stock-turn' | 'own-stock-turn-before-purchase' | 'any-turn'
     /**
      * What the exchange is in a stock turn: an action beside the turn's purchase, none at all,
      * or the turn's purchase itself, as 1828's M&H is a player's whole stock action (§7.1).

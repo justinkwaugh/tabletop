@@ -1,3 +1,4 @@
+import { assertExists } from '@tabletop/common'
 import { EighteenNinetyFourCharters } from './charters.js'
 import { EighteenNinetyFourMarket } from './stockMarket.js'
 import { payOrWithholdEarningsRules, type EarningsRules } from '@tabletop/18xx'
@@ -23,9 +24,11 @@ export const EighteenNinetyFourEarningsRules: EarningsRules = {
         const from = EighteenNinetyFourMarket.space(move.fromMarketSpaceId)
         const to = EighteenNinetyFourMarket.space(move.toMarketSpaceId)
         if (from.color !== 'gray' || to.row >= from.row) return effect
+        assertExists(move.steps, 'A dividend move records its steps')
+        const raised = EighteenNinetyFourMarket.walk(to.id, 'up', 1)
         return {
             ...effect,
-            move: { ...move, toMarketSpaceId: EighteenNinetyFourMarket.move(to.id, 'up', 1).id }
+            move: { ...move, toMarketSpaceId: raised.space.id, steps: move.steps + raised.steps }
         }
     }
 }

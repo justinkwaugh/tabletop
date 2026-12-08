@@ -15,3 +15,15 @@ it('lets a director draw routes, and runs a company in receivership for the most
     Object.assign(director, { owner: { kind: 'bank' }, poolId: MarketPoolId })
     expect(Presentation1862.manualRoutes?.(state, 'WVR')).toBe(false)
 })
+
+it('offers the companies available now with room for a home (§3.2)', () => {
+    const { state } = JSON.parse(
+        readFileSync(new URL('../scenarios/stock-round.json', import.meta.url), 'utf8')
+    )
+    const unstarted = Presentation1862.unstartedCompanies
+    const onOffer = (companyId: string) => unstarted?.onOffer(state, companyId)
+    expect(['ESR', 'WNR'].map(onOffer)).toEqual([true, true])
+    // Ely's only space is taken, and no upgrade adds one yet; the WVR arrives with phase B.
+    expect(['EH', 'WVR'].map(onOffer)).toEqual([false, false])
+    expect(unstarted?.home(state, 'ESR')).toEqual({ locationIds: ['F11'] })
+})

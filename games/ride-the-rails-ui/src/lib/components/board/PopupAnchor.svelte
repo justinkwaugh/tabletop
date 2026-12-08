@@ -2,6 +2,7 @@
     export const CHOICE_ANCHOR_ID = 'rtr-railroad-choice-anchor'
     export const DETAIL_ANCHOR_ID = 'rtr-hex-detail-anchor'
     export const RIDE_ANCHOR_ID = 'rtr-ride-anchor'
+    export const NAME_TAG_ANCHOR_ID = 'rtr-name-tag-anchor'
 </script>
 
 <script lang="ts">

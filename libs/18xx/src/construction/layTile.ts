@@ -11,6 +11,7 @@ import {
 import type { Owner } from '../finance/finance.js'
 import { settleCashPayments } from '../finance/cashPayments.js'
 import { closePrivate } from '../privates/privateCompany.js'
+import type { LocationMarker, LocationMarkerState } from '../map/locationMarkers.js'
 import {
     TrackRequest,
     TrackLayDetails,
@@ -105,11 +106,13 @@ export function applyTrackLay(
     state.stations = stations
     state.stationReservations = stationReservations
     if (hexReservations) state.hexReservations = hexReservations
+    followNodeMapping(state, details)
     if (countsAsOrdinaryLay) {
         assert(state.trackStep, 'An ordinary lay requires a track step')
         state.trackStep.lays.push({
             locationId: details.locationId,
-            definitionId: details.definitionId
+            definitionId: details.definitionId,
+            ...(details.upgrade === undefined ? {} : { upgrade: details.upgrade })
         })
     } else if (privateCompanyId && state.trackStep?.companyId === details.companyId)
         (state.trackStep.extraLays ??= []).push({
@@ -125,4 +128,25 @@ export function applyTrackLay(
     return effects.payments.length || effects.closedPrivateIds.length
         ? { ...borrowed, effects }
         : borrowed
+}
+
+/**
+ * A location marker standing on one of a hex's revenue centers moves with it to the new tile's
+ * center, as 1880 Romania's Danube port token on one town of a double town (§II.3.1 P4).
+ */
+function followNodeMapping(
+    state: Partial<LocationMarkerState>,
+    details: Pick<TrackLayDetails, 'locationId' | 'nodeMapping'>
+): void {
+    const markers = state.locationMarkers
+    // The new node of a marker on one of the hex's mapped centers.
+    const mapped = (marker: LocationMarker) =>
+        marker.locationId === details.locationId && marker.nodeId !== undefined
+            ? details.nodeMapping[marker.nodeId]
+            : undefined
+    if (!markers?.some((marker) => mapped(marker) !== undefined)) return
+    state.locationMarkers = markers.map((marker) => {
+        const nodeId = mapped(marker)
+        return nodeId === undefined ? marker : { ...marker, nodeId }
+    })
 }

@@ -1,5 +1,6 @@
 import { assertExists } from '@tabletop/common'
 import type { RailwayMap } from '../map/map.js'
+import { RailwayMapState } from '../map/mapState.js'
 import type { RevenueCenter } from '../routes/route.js'
 import type { TileEdgeEndpoint, TileEndpoint, TileFace, TileNode, TilePath } from '../tiles/tile.js'
 import {
@@ -63,12 +64,14 @@ type Side = {
 // track of both gauges meets at one hex side or junction. A route that passes a stop to leave along
 // its terminus track is not checked against the track it came by, so reach may overstate there too.
 export function reachRoutes(
-    map: RailwayMap,
+    /** The map, or the game's board when a tile set variant prints only part of it. */
+    board: RailwayMap | RailwayMapState,
     face: (locationId: string) => TileFace,
     origins: readonly RevenueCenter[],
     blocked: (locationId: string, node: TileNode) => boolean,
     visitor: RouteVisitor
 ): void {
+    const map = board instanceof RailwayMapState ? board.map : board
     const graph = new AlternatingGraph()
     const start = graph.vertex()
     const sideVertices = new Map<string, number>()
@@ -97,7 +100,7 @@ export function reachRoutes(
         const beyond = graph.vertex()
         graph.match(vertex, beyond)
         sideVertices.set(sideKey(locationId, endpoint, gauge), vertex)
-        const crossing = map.across(locationId, endpoint.edge)
+        const crossing = board.across(locationId, endpoint.edge)
         if (!crossing) {
             sides.push({ locationId, endpoint, gauge, beyond })
             return vertex

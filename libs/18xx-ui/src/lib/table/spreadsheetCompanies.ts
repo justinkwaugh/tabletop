@@ -6,6 +6,7 @@ import {
     type StockState
 } from '@tabletop/18xx'
 import type { GameAction } from '@tabletop/common'
+import { hasInvestors } from '../finance/companyOwnership.js'
 
 export function spreadsheetCompanies(
     state: StockState,
@@ -64,13 +65,26 @@ export function companiesOnOffer(
     charters: CompanyCharters,
     onOffer: (companyId: string) => boolean
 ) {
+    return unstartedCompanies(state, charters).filter((company) => onOffer(company.id))
+}
+
+export function heldUnstartedCompanies(
+    state: StockState,
+    charters: CompanyCharters,
+    includedCompanyIds: readonly string[] = []
+) {
+    return unstartedCompanies(state, charters).filter(
+        (company) => !includedCompanyIds.includes(company.id) && hasInvestors(state, company.id)
+    )
+}
+
+function unstartedCompanies(state: StockState, charters: CompanyCharters) {
     return state.companies.filter(
         (company) =>
             !company.started &&
             !company.closed &&
             company.kind !== 'private' &&
             company.kind !== NationalCompanyKind &&
-            isShareCompany(state, charters, company.id) &&
-            onOffer(company.id)
+            isShareCompany(state, charters, company.id)
     )
 }

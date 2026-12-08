@@ -11,8 +11,10 @@ function minimalState(): AutoroutingRequest['state'] {
 class FakeWorker extends EventTarget implements QueuedRouteWorker {
     terminated = false
     asked = 0
-    postMessage() {
+    readonly posted: unknown[] = []
+    postMessage(message: unknown) {
         this.asked++
+        this.posted.push(message)
     }
     terminate() {
         this.terminated = true
@@ -69,6 +71,33 @@ describe('RouteSolveQueue', () => {
         await expect(second).resolves.toEqual({ error: 'second' })
         expect(workers).toHaveLength(1)
         expect(workers[0].terminated).toBe(false)
+    })
+
+    it('asks for subsidy levels in turn, marked for the worker, and passes on its answer', async () => {
+        const worker = new FakeWorker()
+        const { posted } = worker
+        const queue = new RouteSolveQueue(() => worker)
+        const best = queue.solve(request)
+        const levels = queue.askLevels(request).answer
+        await Promise.resolve()
+        expect(posted).toHaveLength(1)
+        worker.dispatchEvent(new MessageEvent('message', { data: { error: 'best' } }))
+        await expect(best).resolves.toEqual({ error: 'best' })
+        expect(posted[1]).toMatchObject({ companyId: 'R', subsidyLevels: true })
+        const answer = { levels: { levels: [], complete: true } }
+        worker.dispatchEvent(new MessageEvent('message', { data: answer }))
+        await expect(levels).resolves.toEqual(answer)
+    })
+
+    it('turns an answer of the wrong kind into an error', async () => {
+        const worker = new FakeWorker()
+        const queue = new RouteSolveQueue(() => worker)
+        const levels = queue.askLevels(request).answer
+        await Promise.resolve()
+        worker.dispatchEvent(new MessageEvent('message', { data: { result: {} } }))
+        await expect(levels).resolves.toEqual({
+            error: 'The route solver answered another question.'
+        })
     })
 
     it('drops a cancelled request that was still waiting, keeping the worker', async () => {

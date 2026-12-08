@@ -26,10 +26,11 @@ export default async function (fastify: FastifyInstance) {
                 if (!presented) {
                     throw new InvalidChallengeError('format')
                 }
-                await fastify.userService.setPassword({
+                const account = await fastify.userService.setPassword({
                     ...presented,
                     password: request.body.password
                 })
+                return { status: 'ok', payload: { username: account.username } }
             } catch (error) {
                 if (!(error instanceof InvalidChallengeError)) throw error
                 request.log.debug(
@@ -38,7 +39,6 @@ export default async function (fastify: FastifyInstance) {
                 )
                 throw new InvalidChallengeError()
             }
-            return { status: 'ok', payload: {} }
         }
     )
 }

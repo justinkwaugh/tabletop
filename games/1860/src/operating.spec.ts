@@ -165,7 +165,7 @@ describe('dividends and the share price', () => {
         expect(dividendSteps(500, 74)).toBe(4)
     })
 
-    it('moves two places on the zig-zag track for each space on the tier', () => {
+    it('moves two places on the zig-zag track for each space on the tier, recorded as one step', () => {
         const game = openedWith(seated(3))
         edit(game, (draft) => running(draft, 'IOW', 'p3'))
         const effect = (revenue: number, retained: number) =>
@@ -174,10 +174,10 @@ describe('dividends and the share price', () => {
                 revenue,
                 retained,
                 baseDividendPerShare: (revenue - retained) / 10
-            }).move?.toMarketSpaceId
-        expect(effect(80, 0)).toBe(marketSpaceIdAt(82))
-        expect(effect(80, 80)).toBe(marketSpaceIdAt(68))
-        expect(effect(150, 0)).toBe(marketSpaceIdAt(90))
+            }).move
+        expect(effect(80, 0)).toMatchObject({ toMarketSpaceId: marketSpaceIdAt(82), steps: 1 })
+        expect(effect(80, 80)).toMatchObject({ toMarketSpaceId: marketSpaceIdAt(68), steps: 1 })
+        expect(effect(150, 0)).toMatchObject({ toMarketSpaceId: marketSpaceIdAt(90), steps: 2 })
     })
 
     it('makes an insolvent company keep its revenue, and a nationalised one pay', () => {

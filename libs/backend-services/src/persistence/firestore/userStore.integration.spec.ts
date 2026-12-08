@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { Role, UserStatus, type User } from '@tabletop/common'
+import { assertExists, Role, UserStatus, type User } from '@tabletop/common'
+import bcrypt from 'bcrypt'
 import { cacheFixture, cacheTestClient } from '../../cache/tests/cacheFixture.js'
 import { isolatedFirestore } from './tests/isolatedFirestore.js'
 import { FirestoreUserStore } from './userStore.js'
@@ -13,7 +14,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST || !process.env.CACHE_TEST_
         const firestore = isolatedFirestore()
         const client = cacheTestClient()
         const { cache } = cacheFixture(client)
-        const store = new FirestoreUserStore(cache, firestore)
+        const store = new FirestoreUserStore(cache, firestore, { bump: async () => undefined })
         let sequence = 0
 
         beforeAll(async () => {
@@ -406,6 +407,88 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST || !process.env.CACHE_TEST_
             })
             expect(updated.status).toBe(UserStatus.Active)
             expect(updatedFields).toEqual([])
+        })
+
+        it('stores the language the site showed, from sign-up and when it changes', async () => {
+            const account = await createAccount(UserStatus.Active, { seenLocale: 'fr' })
+            expect(account.seenLocale).toBe('fr')
+
+            const [, unchanged] = await store.updateUser({
+                userId: account.id,
+                fields: { seenLocale: 'fr' }
+            })
+            expect(unchanged).toEqual([])
+
+            const [updated, updatedFields] = await store.updateUser({
+                userId: account.id,
+                fields: { seenLocale: 'de' }
+            })
+            expect(updated.seenLocale).toBe('de')
+            expect(updatedFields).toEqual(['seenLocale', 'updatedAt'])
+            const snapshot = await firestore.collection('users').doc(account.id).get()
+            expect(snapshot.get('seenLocale')).toBe('de')
+        })
+
+        describe('password sign-in', () => {
+            const PASSWORD = 'a long enough password'
+
+            afterEach(() => vi.restoreAllMocks())
+
+            async function createSignInAccount(fields: Partial<User> = {}) {
+                const account = newAccount(UserStatus.Active)
+                return store.createUser(
+                    { ...account, username: `Person${account.id}`, ...fields },
+                    PASSWORD
+                )
+            }
+
+            it('names an Account by its Username or its Email Address', async () => {
+                const account = await createSignInAccount()
+                const byUsername = await store.findPasswordLogin(
+                    ` ${account.username?.toUpperCase()} `
+                )
+                const byEmail = await store.findPasswordLogin(` ${account.email?.toUpperCase()} `)
+
+                expect(byUsername.account?.id).toBe(account.id)
+                expect(byEmail.account?.id).toBe(account.id)
+                expect((await byEmail.verifyPassword(PASSWORD))?.id).toBe(account.id)
+                expect(await byEmail.verifyPassword('a wrong password')).toBeUndefined()
+                expect((await store.findPasswordLoginById(account.id)).account?.id).toBe(account.id)
+            })
+
+            it('matches a Username before another Account with that Email Address', async () => {
+                const holder = await createSignInAccount()
+                assertExists(holder.email, 'The fixture Account has an Email Address')
+                const named = await createSignInAccount({ username: holder.email.toUpperCase() })
+
+                const login = await store.findPasswordLogin(holder.email)
+
+                expect(login.account?.id).toBe(named.id)
+            })
+
+            it('looks up an Email Address only when the sign-in contains "@"', async () => {
+                const account = await createSignInAccount()
+                const local = account.email?.split('@')[0] ?? ''
+
+                expect((await store.findPasswordLogin(local)).account).toBeUndefined()
+            })
+
+            it('checks a password even when no Account or no Password Credential matches', async () => {
+                const compare = vi.spyOn(bcrypt, 'compare')
+                const passwordless = newAccount(UserStatus.Active)
+                await store.createUser({ ...passwordless, username: `Person${passwordless.id}` })
+
+                for (const login of [`nobody-${run}`, `nobody-${run}@example.test`]) {
+                    const missing = await store.findPasswordLogin(login)
+                    expect(missing.account).toBeUndefined()
+                    expect(await missing.verifyPassword(PASSWORD)).toBeUndefined()
+                }
+                const withoutPassword = await store.findPasswordLogin(`Person${passwordless.id}`)
+                expect(withoutPassword.account?.id).toBe(passwordless.id)
+                expect(await withoutPassword.verifyPassword(PASSWORD)).toBeUndefined()
+
+                expect(compare).toHaveBeenCalledTimes(3)
+            })
         })
     }
 )

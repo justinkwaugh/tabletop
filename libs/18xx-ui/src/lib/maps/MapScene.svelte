@@ -7,9 +7,11 @@
     import MapTrackJoins from './MapTrackJoins.svelte'
     import MapRoutes from './MapRoutes.svelte'
     import MapBonusArrows from './MapBonusArrows.svelte'
+    import TokenInitials from '../tokens/TokenInitials.svelte'
     import CompanyToken from '../tokens/CompanyToken.svelte'
     import type { StationAppearance } from './stationPresentation.js'
     import type { StationReservation } from '@tabletop/18xx'
+    import type { ShownReservation } from './shownReservations.js'
     import type { BoundingBox, Point } from '@tabletop/common'
     import TileArtwork from '../tiles/TileArtwork.svelte'
     import TileSymbol from '../tiles/TileSymbol.svelte'
@@ -33,6 +35,7 @@
         mapBorderCosts,
         terrainRowWidths,
         type MapDrawing,
+        type MapDrawnLocation,
         type MapSelection,
         type MapToken,
         type MapRoute,
@@ -50,11 +53,14 @@
         highlightedLocationIds = legalLocationIds,
         outlinedLocationIds = [],
         maskUnavailableLocations = false,
+        selectableLocationIds,
         previewLocationId,
         translucentLocationId,
         selection,
         tokens = [],
         reservations,
+        placementPreviews = [],
+        reservationInitials = false,
         stationAppearances = {},
         routes = [],
         appearance = ClassicTileAppearance,
@@ -72,13 +78,19 @@
         /** Hexes outlined as a selected hex is, without selecting them. */
         outlinedLocationIds?: readonly string[]
         maskUnavailableLocations?: boolean
+        /** The hexes a tap may select, where only some may: taps on the rest reach the board. */
+        selectableLocationIds?: readonly string[]
         previewLocationId?: string
         /** Hexes one tile covers together, highlighted as one piece. */
         tileGroups?: readonly (readonly string[])[]
         translucentLocationId?: string
         selection?: MapSelection
         tokens?: readonly MapToken[]
-        reservations?: readonly StationReservation[]
+        reservations?: readonly ShownReservation[]
+        /** Tokens showing where a placement will put them, in their colours as a home's are. */
+        placementPreviews?: readonly StationReservation[]
+        /** Reservations other than placement previews drawn as the company's initials in black. */
+        reservationInitials?: boolean
         stationAppearances?: Readonly<Record<string, StationAppearance>>
         routes?: readonly MapRoute[]
         revenueStageColors?: RevenueStageColors
@@ -92,8 +104,9 @@
     } = $props()
     const viewport = $derived(mapViewport(scene, hexDiameter, artwork, extents))
     const sceneId = $props.id()
-    const currentReservations = $derived([
+    const currentReservations: readonly ShownReservation[] = $derived([
         ...(reservations ?? printedMapReservations(scene)),
+        ...placementPreviews,
         // A printed space stays held until any token stands in its city.
         ...scene.printedReservations.filter(
             (reservation) =>
@@ -104,7 +117,22 @@
                 )
         )
     ])
+    // Homes and previewed placements keep their colours where other reservations grey.
+    const colouredReservations = $derived([...printedMapReservations(scene), ...placementPreviews])
+    function companyIdsAt(
+        held: readonly StationReservation[],
+        locationId: string,
+        nodeId: string
+    ): string[] {
+        return held
+            .filter(
+                (reservation) =>
+                    reservation.locationId === locationId && reservation.nodeId === nodeId
+            )
+            .map((reservation) => reservation.companyId)
+    }
     const TokenOutlineWidth = 2.1
+    const ReservationInk = '#000000'
     // A token's tab tucks behind its right side and reaches out to the room kept for it.
     const TabTuck = 3
     const TabHeight = 13
@@ -156,6 +184,16 @@
     })
     const selectedPath = $derived(selection?.kind === 'path' ? selection.pathId : undefined)
 
+    /** The colour a hex prints its ground in: the board's tint for its region, or its tile's. */
+    function groundColor(entry: MapDrawnLocation): string {
+        return entry.tint ?? appearance.colors[entry.face.color]
+    }
+    function printedAppearance(entry: MapDrawnLocation): TileAppearance {
+        const ground = entry.tint
+            ? { ...appearance, colors: { ...appearance.colors, [entry.face.color]: entry.tint } }
+            : appearance
+        return entry.outline.length < 6 ? { ...ground, edge: { color: 'none', width: 0 } } : ground
+    }
     function borderColor(kind: string): string {
         return kind === 'water'
             ? '#226db5'
@@ -163,7 +201,9 @@
               ? '#875e36'
               : kind === 'province'
                 ? '#8a6a3f'
-                : '#b02235'
+                : kind === 'political'
+                  ? '#e8c22e'
+                  : '#b02235'
     }
     const borderCosts = $derived(
         mapBorderCosts(scene).map((cost) => ({
@@ -223,16 +263,11 @@
     {/if}
     {#each entries as entry (entry.location.id)}
         {@const id = entry.location.id}
-        {@const yellowUpgradeLabels = (entry.location.upgradeLabels ?? []).filter(
-            (label) =>
-                ['yellow', 'green'].includes(label.color) && ['X', 'T'].includes(label.label ?? '')
-        )}
-        {@const overlayLabels = yellowUpgradeLabels.filter(
-            (label) => !entry.face.labels.includes(label.label ?? '')
-        )}
 
         {@const available =
-            !!onselect && (!maskUnavailableLocations || legalLocationIds.includes(id))}
+            !!onselect &&
+            (!maskUnavailableLocations || legalLocationIds.includes(id)) &&
+            (!selectableLocationIds || selectableLocationIds.includes(id))}
         {@const selected = selection?.locationId === id}
         {@const target: MapSelection = { kind: 'hex', locationId: id }}
         {#if entry.hidden}
@@ -271,9 +306,7 @@
                     <TileArtwork
                         face={entry.face}
                         drawing={entry.drawing}
-                        appearance={entry.outline.length < 6
-                            ? { ...appearance, edge: { color: 'none', width: 0 } }
-                            : appearance}
+                        appearance={printedAppearance(entry)}
                         {revenueStageColors}
                         showZeroRevenue={false}
                         joints={entry.joints}
@@ -287,12 +320,11 @@
                     {@render selectedTrack()}
                 {/if}
                 {#each entry.drawing.nodes as node (node.node.id)}
-                    {@const reservedCompanyIds = currentReservations
-                        .filter(
-                            (reservation) =>
-                                reservation.locationId === id && reservation.nodeId === node.node.id
-                        )
-                        .map((reservation) => reservation.companyId)}
+                    {@const reservedCompanyIds = companyIdsAt(
+                        currentReservations,
+                        id,
+                        node.node.id
+                    )}
                     <!-- A reservation holds a space, not a particular one: show it in the free spaces. -->
                     {@const reservedBySlot = node.slots
                         .map((_, slot) => slot)
@@ -314,6 +346,17 @@
                             {}
                         )}
                     {@const tokenSize = 2 * node.slotRadius}
+                    {@const colouredCompanyIds = scene.greyNonHomeReservations
+                        ? companyIdsAt(colouredReservations, id, node.node.id)
+                        : []}
+                    {@const unreservedCompanyIds = companyIdsAt(
+                        currentReservations.filter((reservation) => reservation.unreserved),
+                        id,
+                        node.node.id
+                    )}
+                    {@const previewedCompanyIds = reservationInitials
+                        ? companyIdsAt(placementPreviews, id, node.node.id)
+                        : []}
                     {#each node.slots as point, slot (slot)}
                         {@const token = tokens.find(
                             (token) =>
@@ -338,14 +381,58 @@
                         {/if}
                         {@const reservedAppearance = reservedAppearances[reservedBySlot[slot]]}
                         {#if !token && reservedAppearance}
-                            <g class="reserved-token" data-map-reservation={reservedBySlot[slot]}>
-                                <title>{`Reserved for ${reservedAppearance.label}`}</title>
-                                <CompanyToken
-                                    appearance={reservedAppearance}
-                                    size={tokenSize}
-                                    x={point.x - tokenSize / 2}
-                                    y={point.y - tokenSize / 2}
-                                />
+                            {@const companyId = reservedBySlot[slot]}
+                            {@const x = point.x - tokenSize / 2}
+                            {@const y = point.y - tokenSize / 2}
+                            {@const subdued =
+                                scene.greyNonHomeReservations &&
+                                !colouredCompanyIds.includes(companyId)}
+                            {@const asInitials =
+                                reservationInitials &&
+                                !reservedAppearance.solid &&
+                                !previewedCompanyIds.includes(companyId)}
+                            {@const greyed = subdued && !asInitials}
+                            {@const greyId = `${sceneId}-grey-${id}-${node.node.id}-${slot}`}
+                            {#if greyed}<filter
+                                    id={greyId}
+                                    filterUnits="userSpaceOnUse"
+                                    {x}
+                                    {y}
+                                    width={tokenSize}
+                                    height={tokenSize}
+                                    color-interpolation-filters="sRGB"
+                                    ><feColorMatrix type="saturate" values="0"
+                                    ></feColorMatrix></filter
+                                >{/if}
+                            <g
+                                class:faded={asInitials ? subdued : !subdued}
+                                filter={greyed ? `url(#${greyId})` : undefined}
+                                data-map-reservation={companyId}
+                            >
+                                <title
+                                    >{`${unreservedCompanyIds.includes(companyId) ? 'Home of' : 'Reserved for'} ${reservedAppearance.label}`}</title
+                                >
+                                {#if asInitials}
+                                    <svg
+                                        {x}
+                                        {y}
+                                        width={tokenSize}
+                                        height={tokenSize}
+                                        viewBox="0 0 40 40"
+                                        aria-hidden="true"
+                                        ><TokenInitials
+                                            label={reservedAppearance.label}
+                                            fill={ReservationInk}
+                                        /></svg
+                                    >
+                                {:else}
+                                    <CompanyToken
+                                        appearance={reservedAppearance}
+                                        size={tokenSize}
+                                        {x}
+                                        {y}
+                                    />
+                                {/if}
                             </g>
                         {:else if slot === 0 && reservedCompanyIds.length && !token && !reservedAppearances[reservedCompanyIds[0]]}
                             <text
@@ -391,7 +478,7 @@
                         fill="#202c31"
                         text-anchor="middle"
                         paint-order="stroke"
-                        stroke={appearance.colors[entry.face.color]}
+                        stroke={groundColor(entry)}
                         stroke-width="1.7"
                     >
                         {#if entry.terrainShown && entry.location.terrain}
@@ -472,14 +559,14 @@
                                 >
                             {/each}
                         {/if}
-                        {#if (!entry.placed || entry.face.color === 'yellow') && overlayLabels.length}
-                            {@const text = overlayLabels.map((label) => label.label).join(' ')}
+                        {#if entry.upgradeLabels.length}
+                            {@const text = entry.upgradeLabels.join(' ')}
                             {@const font = appearance.labelFont ?? DefaultLabelFont}
                             {@const size = labelFontSize(text, font.size, font.longSize)}
                             <g
                                 data-map-upgrade-label
-                                transform="translate(-30 0)"
-                                aria-label={`${overlayLabels.map((label) => label.label).join(' ')} upgrade location`}
+                                transform={`translate(${entry.upgradeLabelPosition.x} ${entry.upgradeLabelPosition.y})`}
+                                aria-label={`${text} upgrade location`}
                                 fill={appearance.ink}
                                 stroke="none"
                             >
@@ -853,7 +940,9 @@
                     {#each entry.borders as { start, end, border } (border.edge)}
                         {@const width = scene.borderWidths[border.kind] ?? 3}
                         {@const dash =
-                            border.kind === 'province' ? borderDash(start, end) : undefined}
+                            border.kind === 'province' || border.kind === 'political'
+                                ? borderDash(start, end)
+                                : undefined}
                         {#if dash}
                             <line
                                 x1={start.x}
@@ -902,7 +991,7 @@
                         transform={`translate(${entry.center.x + arc.center.x} ${entry.center.y + arc.center.y})`}
                         fill={appearance.ink}
                         paint-order="stroke"
-                        stroke={appearance.colors[entry.face.color]}
+                        stroke={groundColor(entry)}
                         stroke-width="1.4"
                     >
                         <path
@@ -932,7 +1021,7 @@
                     fill={style?.color ?? (curved ? appearance.ink : '#202c31')}
                     text-anchor="middle"
                     paint-order="stroke"
-                    stroke={appearance.colors[entry.face.color]}
+                    stroke={groundColor(entry)}
                     stroke-width={style ? 1 : curved ? 1.4 : 1.7}
                 >
                     <text
@@ -1043,7 +1132,7 @@
                             font-size="8"
                             font-weight="850"
                             paint-order="stroke"
-                            stroke={appearance.colors[entry.face.color]}
+                            stroke={groundColor(entry)}
                             stroke-width="2.4"
                             stroke-linejoin="round">{marker.label}</text
                         >
@@ -1075,7 +1164,8 @@
             pointer-events="none"
             aria-hidden="true"
         >
-            {#each entries.filter((entry) => !highlightedLocationIds.includes(entry.location.id)) as entry (entry.location.id)}
+            <!-- A hex the board does not have stays undrawn, its mask too. -->
+            {#each entries.filter((entry) => !entry.outOfPlay && !highlightedLocationIds.includes(entry.location.id)) as entry (entry.location.id)}
                 <polygon
                     data-map-masked={entry.location.id}
                     transform={`translate(${entry.center.x} ${entry.center.y})`}
@@ -1131,9 +1221,9 @@
 </svg>
 
 <style>
-    /* No grayscale: WebKit ignores CSS filter functions on SVG elements, and players
-       preferred the faded colours it shows. */
-    .reserved-token {
+    /* Opacity, not a CSS grayscale: WebKit ignores CSS filter functions on SVG elements, and
+       players preferred faded colours for homes. */
+    .faded {
         opacity: 0.4;
     }
     .map-scene {

@@ -24,7 +24,9 @@ export const TrainRoute = Type.Object(
         /** Track beyond the route's end, counting no stops, that earns an interconnection. */
         extension: Type.Optional(Type.Array(RoutePath, { minItems: 1 })),
         /** Rolling stock attached to the train for this run, such as a Pullman carriage. */
-        attachmentIds: Type.Optional(Type.Array(Id, { minItems: 1, uniqueItems: true }))
+        attachmentIds: Type.Optional(Type.Array(Id, { minItems: 1, uniqueItems: true })),
+        /** Stops along the route the train runs by without calling, as 1860's halts (RT-2). */
+        passedStops: Type.Optional(Type.Array(RevenueCenter, { minItems: 1, uniqueItems: true }))
     },
     { additionalProperties: false }
 )
@@ -51,6 +53,8 @@ export const RouteResult = Type.Object(
     {
         ...TrainRoute.properties,
         definitionId: Type.String(),
+        /** The kind of each piece of rolling stock attached, in the order of ``attachmentIds``. */
+        attachedDefinitionIds: Type.Optional(Type.Array(Type.String(), { minItems: 1 })),
         visits: Type.Array(RevenueCenter),
         payments: Type.Array(RoutePayment),
         bonuses: Type.Optional(Type.Array(RouteBonus, { minItems: 1 })),
@@ -76,13 +80,16 @@ export const OperatingResult = Type.Object(
 )
 export type OperatingResult = Type.Static<typeof OperatingResult>
 export function trainRoutesOf(result: OperatingResult): TrainRoute[] {
-    return result.routes.map(({ trainId, start, paths, extension, attachmentIds }) => ({
-        trainId,
-        start,
-        paths,
-        ...(extension ? { extension } : {}),
-        ...(attachmentIds ? { attachmentIds } : {})
-    }))
+    return result.routes.map(
+        ({ trainId, start, paths, extension, attachmentIds, passedStops }) => ({
+            trainId,
+            start,
+            paths,
+            ...(extension ? { extension } : {}),
+            ...(attachmentIds ? { attachmentIds } : {}),
+            ...(passedStops ? { passedStops } : {})
+        })
+    )
 }
 export const RouteStep = Type.Object(
     { companyId: Id, result: Type.Optional(OperatingResult) },

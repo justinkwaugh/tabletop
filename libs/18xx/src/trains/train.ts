@@ -14,6 +14,11 @@ export const TrainDistance = Type.Object(
         /** Towns a revenue-centre train may visit beyond its maximum, such as a 5+1's one. */
         extraTowns: Type.Optional(Type.Integer({ minimum: 1 })),
         /**
+         * Counted hex sides a train may cross beyond its maximum, as an 1848 plus train's one
+         * gauge change (§8.2.3); see `RouteRules.countedCrossings`.
+         */
+        extraCrossings: Type.Optional(Type.Integer({ minimum: 1 })),
+        /**
          * What a hex-edge train counts for each hex side it crosses on standard or narrow track,
          * where the two differ; track that is dual from one stop to the next counts the lesser.
          * Without them every hex side counts one.
@@ -33,7 +38,12 @@ export const TrainDistance = Type.Object(
          * It runs from a station of its company and may run there alone, on no track at all; no
          * two such trains of a company run from the same station, as 1822's L trains (§5.5.3).
          */
-        stationRun: Type.Optional(Type.Literal(true))
+        stationRun: Type.Optional(Type.Literal(true)),
+        /**
+         * It calls only at the two ends of its route, passing every stop between them uncounted
+         * and unpaid, as 1848's 2E (§8.2.5); `RouteRules.endsRoutes` says where those may be.
+         */
+        endsOnly: Type.Optional(Type.Literal(true))
     },
     { additionalProperties: false }
 )

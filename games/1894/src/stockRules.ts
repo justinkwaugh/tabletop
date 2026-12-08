@@ -69,14 +69,9 @@ export const EighteenNinetyFourStockRules: StockRules = {
     // A gray-area company's president may buy two of its shares in one turn, from the IPO or
     // the bank pool (§6.1, §6.4).
     multipleBuys: {
-        allowsAnother(state, certificate, earlier) {
-            const buyer = state.activePlayerIds[0]
-            return (
-                earlier.length < 2 &&
-                inGrayZone(state, certificate.companyId) &&
-                !!buyer &&
-                presides(state, certificate.companyId, { kind: 'player', playerId: buyer })
-            )
-        }
+        allowsAnother: (state, certificate, earlier, buyer) =>
+            earlier.length < 2 &&
+            inGrayZone(state, certificate.companyId) &&
+            presides(state, certificate.companyId, buyer)
     }
 }

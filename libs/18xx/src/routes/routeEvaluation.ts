@@ -19,10 +19,11 @@ import { cityIsBlocked, companyStationCenters, sameCenter, usesStationAt } from 
 import type { RailwayMap } from '../map/map.js'
 import type { TileSet } from '../tiles/inventory.js'
 import type { TrainDefinition, Train } from '../trains/train.js'
-import { isHalt, type TileNode } from '../tiles/tile.js'
+import { countsWithTowns, isHalt, type TileEdge, type TileNode } from '../tiles/tile.js'
 import type { TrainDepot } from '../trains/trainDepot.js'
 import {
     RouteNetwork,
+    type CrossedSide,
     type RouteTrace,
     type RouteVisit,
     type TrackStretch
@@ -93,6 +94,11 @@ export interface RouteRules {
      * fill it, as 18RoyalGorge's Hanging Bridge Lease runs through the gorge (G3).
      */
     passesStations?(state: TrainRunningState, companyId: string, center: RevenueCenter): boolean
+    /**
+     * The locations one of which every route of the train must call at, as 1848's 2E runs to
+     * Alice Springs (§8.2.5); none unless given.
+     */
+    requiredLocations?(train: TrainDefinition): readonly string[] | undefined
     /** Why a complete route may not run as traced, such as one ending at a town, if it may not. */
     routeAllowed?(
         state: TrainRunningState,
@@ -103,8 +109,7 @@ export interface RouteRules {
     /**
      * Whether the train stops at a revenue center on its route. It passes one it does not stop
      * at, uncounted and unpaid, and cannot end there, as 1822's E trains stop only at their
-     * company's stations (§5.5.8). A train stops everywhere unless the title says otherwise;
-     * such a train shares track, so that its route is found apart from the others'.
+     * company's stations (§5.5.8). A train stops everywhere unless the title says otherwise.
      */
     stopsAt?(
         state: TrainRunningState,
@@ -146,6 +151,12 @@ export interface RouteRules {
     /** Trains whose routes are valued and checked together rather than one by one. */
     fleet?: FleetRules
     /**
+     * Hex sides whose crossing counts toward a train's distance as a stop worth nothing, as
+     * 1848's gauge changes (§7.6), for the trains that count them; a train's `extraCrossings`
+     * may cross that many more. A route may not end at one, nor skip one.
+     */
+    countedCrossings?: CountedCrossings
+    /**
      * Stops one route must run between, ending at both, before the rest of the fleet may run, as a
      * connection run from a company's home to its destination; other trains run as usual.
      */
@@ -156,10 +167,27 @@ export interface RouteRules {
     /** A route may visit only one revenue center in each hex. */
     oneStopPerHex?: true
     /**
+     * The most of a company's routes in one run that may stop in a stop group, as no more than
+     * two of 18USA's trains run to Mexico (§12.4.1).
+     */
+    stopGroupRouteLimits?: Readonly<Record<string, number>>
+    /**
+     * Whether the train's route may begin or end at the revenue center, which it may otherwise
+     * pass through, as never at 18USA's rural junctions (P26) and 1848's 2E only at its
+     * company's stations and Alice Springs (§8.2.5); everywhere unless given. Without a train, it
+     * answers whether any of the company's trains' routes may.
+     */
+    endsRoutes?(
+        state: TrainRunningState,
+        companyId: string,
+        center: RevenueCenter,
+        train?: TrainDefinition
+    ): boolean
+    /**
      * Whether the train may pass the stop without calling at it, as 1860's trains pass small
      * stations and halts. A stop passed by neither counts toward the train's distance nor pays,
-     * and no route ends at one; a route calls at the optional stops worth most to it, revenue
-     * and subsidy together, while its distance allows.
+     * and no route ends at one; a route calls at the optional stops its director does not pass
+     * that are worth most to it, revenue and subsidy together, while its distance allows.
      */
     stopOptional?(
         state: TrainRunningState,
@@ -177,8 +205,11 @@ export interface RouteRules {
         center: RevenueCenter,
         train: TrainDefinition
     ): number
-    /** Whether a route may not enter a hex again once it has left it, as in 1860. */
-    forbidsHexReentry?(state: TrainRunningState): boolean
+    /**
+     * Whether a route may not enter this hex again once it has left it, as 1860 forbids for every
+     * hex and 18USA for resource tiles (RB 13).
+     */
+    forbidsHexReentry?(state: TrainRunningState, locationId: string): boolean
     /**
      * How many tokened-out cities the company's trains may run through in one run, all its
      * routes together, as 1860 lets one train pass one (Running Trains); none unless given.
@@ -229,15 +260,37 @@ export function stopValue(
     const printed = routeRevenue(node.revenue, rules.revenueStage(state, train))
     return rules.stopRevenue?.(state, companyId, center, printed, train) ?? printed
 }
+/** A route's first and last stops, or its one stop. */
+function routeEnds<T>(visits: readonly T[]): T[] {
+    return visits.length > 1 ? [visits[0], visits[visits.length - 1]] : [...visits]
+}
 function endsWithin(visits: readonly RevenueCenter[], ends: readonly RevenueCenter[]): boolean {
     const within = (stop: RevenueCenter | undefined) =>
         !!stop && ends.some((end) => sameCenter(end, stop))
     return visits.length >= 2 && within(visits[0]) && within(visits[visits.length - 1])
 }
+export type CountedCrossings = {
+    side(locationId: string, edge: TileEdge): boolean
+    counts(train: TrainDefinition): boolean
+}
 type MeasuredTrace = {
     visits: readonly RouteVisit[]
     crossings: number
     stretches: readonly TrackStretch[]
+    /** The hex sides crossed that count toward the train's distance. */
+    countedCrossings?: number
+}
+/** A route's trace with the counted hex sides it crosses for its train. */
+type CountedTrace = RouteTrace & { countedCrossings?: number }
+/** The counted hex sides a route crosses, for its train. */
+export function countedCrossings(
+    rules: Pick<RouteRules, 'countedCrossings'>,
+    train: TrainDefinition,
+    sides: readonly CrossedSide[]
+): number {
+    const counted = rules.countedCrossings
+    if (!counted?.counts(train)) return 0
+    return sides.filter((side) => counted.side(side.locationId, side.edge)).length
 }
 /**
  * How far a route runs by the train's measure of distance. A stretch of track still unfinished
@@ -252,35 +305,43 @@ export function routeDistance(train: TrainDefinition, trace: MeasuredTrace): num
                   0
               )
             : trace.crossings
-    return trace.visits.filter(
-        (visit) =>
-            !visit.node.uncounted &&
-            (train.distance.measure === 'revenue-centers' || visit.node.kind !== 'town')
-    ).length
+    return (
+        trace.visits.filter(
+            (visit) =>
+                !visit.node.uncounted &&
+                (train.distance.measure === 'revenue-centers' || visit.node.kind !== 'town')
+        ).length + (trace.countedCrossings ?? 0)
+    )
 }
 /** What the routes' stops pay the treasury beside their revenue. */
 function routeSubsidies(routes: readonly RouteResult[]): number {
     return routes.reduce((sum, route) => sum + (route.subsidy ?? 0), 0)
 }
 
-/** Whether the route leaves a hex and later enters it again. */
-function reentersHex(route: TrainRoute): boolean {
+/** Whether the route leaves one of these hexes and later enters it again. */
+function reentersHex(route: TrainRoute, forbidden: (locationId: string) => boolean): boolean {
     const hexes = [route.start.locationId]
     for (const { locationId } of route.paths)
         if (hexes.at(-1) !== locationId) hexes.push(locationId)
-    return new Set(hexes).size !== hexes.length
+    return hexes.some(
+        (locationId, index) => forbidden(locationId) && hexes.indexOf(locationId) !== index
+    )
 }
 
 export function exceedsRouteDistance(train: TrainDefinition, trace: MeasuredTrace): boolean {
-    const { maximum, extraTowns = 0 } = train.distance
+    const { maximum, extraTowns = 0, extraCrossings = 0 } = train.distance
     if (maximum === 'unlimited') return false
     const distance = routeDistance(train, trace)
+    if (extraCrossings)
+        return distance > maximum + Math.min(extraCrossings, trace.countedCrossings ?? 0)
     if (!extraTowns) return distance > maximum
     const towns = trace.visits.filter(
-        (visit) => visit.node.kind === 'town' && !visit.node.uncounted
+        (visit) => countsWithTowns(visit.node) && !visit.node.uncounted
     ).length
     return distance > maximum + extraTowns || distance - towns > maximum
 }
+/** A stop along a route its director may choose to pass, and whether the train calls there. */
+export type OptionalStop = { visit: RouteVisit; called: boolean }
 export type RouteEvaluationResult =
     { result: RouteResult; reason?: never } | { result?: never; reason: string }
 export type FleetRouteEvaluation =
@@ -383,6 +444,18 @@ export class RouteEvaluation {
         if (!definition) return { reason: 'This train carries no attached rolling stock.' }
         return typeof definition === 'string' ? { reason: definition } : { definition }
     }
+    /**
+     * The stops along a drawn route its director may choose to pass, and whether the train calls
+     * at each as drawn; a stop worth nothing to the train is not a choice.
+     */
+    optionalStops(companyId: string, route: TrainRoute): OptionalStop[] {
+        const evaluated = this.evaluateTraced(companyId, route, false)
+        if (!evaluated.result) return []
+        const { passable, stops, train } = evaluated
+        return passable
+            .filter((visit) => this.worth(companyId, visit, train).total > 0)
+            .map((visit) => ({ visit, called: stops.includes(visit) }))
+    }
     evaluateRoute(companyId: string, route: TrainRoute, complete = true): RouteEvaluationResult {
         const evaluated = this.evaluateTraced(companyId, route, complete)
         return evaluated.result ? { result: evaluated.result } : { reason: evaluated.reason }
@@ -415,6 +488,7 @@ export class RouteEvaluation {
               train: TrainDefinition
               /** The stops the train calls at, the optional stops it passes left out. */
               stops: readonly RouteVisit[]
+              passable: readonly RouteVisit[]
               /** The tokened-out cities the route runs through. */
               blockedPasses: number
               reason?: never
@@ -443,11 +517,21 @@ export class RouteEvaluation {
         const stopsAt = (visit: RevenueCenter) =>
             this.rules.stopsAt?.(this.state, companyId, visit, definition) ?? true
         // What the train counts and is paid for: the stops it makes, not those it passes.
-        const stopped = this.rules.stopsAt
-            ? { ...trace, visits: trace.visits.filter(stopsAt) }
-            : trace
+        const counted = countedCrossings(this.rules, definition, trace.sides)
+        const stopped = {
+            ...trace,
+            ...(definition.distance.endsOnly
+                ? { visits: routeEnds(trace.visits) }
+                : this.rules.stopsAt
+                  ? { visits: trace.visits.filter(stopsAt) }
+                  : {}),
+            ...(counted ? { countedCrossings: counted } : {})
+        }
         const seen = new Set<string>()
         const passableBlocks = this.rules.blockedCityPasses?.(this.state, companyId) ?? 0
+        const policy = this.rules.revenuePolicy?.(definition, this.state, companyId) ?? {}
+        // A city the train runs through on its own allowance, which pays it nothing.
+        const ownPasses = new Set<string>()
         let blockedPasses = 0
         for (const [index, visit] of trace.visits.entries()) {
             const key = JSON.stringify([visit.locationId, visit.nodeId])
@@ -460,11 +544,18 @@ export class RouteEvaluation {
                 trace.end.locationId === visit.locationId &&
                 trace.end.endpoint.nodeId === visit.nodeId
             if (index > 0 && !isEnd && this.passageBlocked(companyId, visit, visit.node)) {
-                if (visit.node.kind === 'offboard' || ++blockedPasses > passableBlocks)
+                if (visit.node.kind === 'offboard')
+                    return { reason: 'The route cannot pass through a blocked city or offboard.' }
+                if (policy.passesBlockedCity && !ownPasses.size) ownPasses.add(key)
+                else if (++blockedPasses > passableBlocks)
                     return { reason: 'The route cannot pass through a blocked city or offboard.' }
             }
         }
-        if (this.rules.forbidsHexReentry?.(this.state) && reentersHex(route))
+        const { forbidsHexReentry } = this.rules
+        if (
+            forbidsHexReentry &&
+            reentersHex(route, (locationId) => forbidsHexReentry(this.state, locationId))
+        )
             return { reason: 'A route may not enter a hex again once it has left it.' }
         const repeatedGroup = this.repeatedStopGroup(trace)
         if (repeatedGroup) return { reason: `A route may visit ${repeatedGroup} only once.` }
@@ -473,7 +564,13 @@ export class RouteEvaluation {
             if (new Set(locations).size !== locations.length)
                 return { reason: 'A route may stop only once in each hex.' }
         }
-        const called = this.calledStops(companyId, definition, stopped)
+        const passable = stopped.visits.filter((visit, index) =>
+            this.mayPass(companyId, definition, stopped.visits, index)
+        )
+        const passed = route.passedStops ?? []
+        if (!passed.every((stop) => passable.some((visit) => sameCenter(visit, stop))))
+            return { reason: 'The train may pass only the stops along its route it may run by.' }
+        const called = this.calledStops(companyId, definition, stopped, passable, passed)
         if (!called)
             return { reason: `The route exceeds the ${definition.name} train’s distance limit.` }
         const distance = routeDistance(definition, called)
@@ -503,6 +600,11 @@ export class RouteEvaluation {
                 return { reason: `The ${definition.name} train starts and ends where it stops.` }
             if (isHalt(first.node) || isHalt(last.node))
                 return { reason: 'A route neither begins nor ends at a halt.' }
+            if (
+                this.rules.endsRoutes?.(this.state, companyId, first, definition) === false ||
+                this.rules.endsRoutes?.(this.state, companyId, last, definition) === false
+            )
+                return { reason: 'A route may not begin or end there.' }
             const minimumCitiesAndTowns = this.rules.minimumCitiesAndTowns ?? 0
             if (
                 !atStation &&
@@ -517,8 +619,11 @@ export class RouteEvaluation {
                 !trace.visits.some((visit) => visit.node.kind === 'city')
             )
                 return { reason: 'This train must visit a city.' }
+            // A train that calls only at its ends needs its company's station at one of them, as
+            // 1848's 2E starts at one (§8.2.5).
+            const stationStops = definition.distance.endsOnly ? called.visits : trace.visits
             if (
-                !trace.visits.some((visit) =>
+                !stationStops.some((visit) =>
                     usesStationAt(this.state, companyId, visit.locationId, visit.nodeId)
                 )
             )
@@ -527,6 +632,8 @@ export class RouteEvaluation {
                 return {
                     reason: 'A route runs on along terminus track only after a station of this company.'
                 }
+            if (this.lacksRequiredStop(definition, called.visits))
+                return { reason: `The ${definition.name} train must run to its destination.` }
             const fleetReason = this.rules.fleet && fleetRouteReason(this.rules.fleet, trace.visits)
             if (fleetReason) return { reason: fleetReason }
             const shapeReason = this.rules.routeAllowed?.(
@@ -546,10 +653,13 @@ export class RouteEvaluation {
                 amount: this.revenue(companyId, visit, definition),
                 bonus: this.rules.stopBonus?.(this.state, definition, companyId, visit) ?? 0,
                 ...(bonusSourceIds.length ? { bonusSourceIds } : {}),
+                ...(visit.node.uncounted ? { uncounted: true } : {}),
+                ...(ownPasses.has(JSON.stringify([visit.locationId, visit.nodeId]))
+                    ? { blockedPass: true }
+                    : {}),
                 companyStation: usesStationAt(this.state, companyId, visit.locationId, visit.nodeId)
             }
         })
-        const policy = this.rules.revenuePolicy?.(definition, this.state, companyId) ?? {}
         const extension = route.extension ? this.extension(companyId, route, definition) : undefined
         if (extension?.reason) return { reason: extension.reason }
         const shape: RouteShape = {
@@ -579,10 +689,16 @@ export class RouteEvaluation {
             (sum, visit) => sum + this.subsidy(companyId, visit, definition),
             0
         )
+        const attachedDefinitionIds = (route.attachmentIds ?? []).map((id) => {
+            const stock = this.attachments(companyId).find((entry) => entry.id === id)
+            assertExists(stock, 'An attached piece of rolling stock is the company’s')
+            return stock.definitionId
+        })
         return {
             result: {
                 ...route,
                 definitionId: train.definitionId,
+                ...(attachedDefinitionIds.length ? { attachedDefinitionIds } : {}),
                 visits: trace.visits.map(({ locationId, nodeId }) => ({ locationId, nodeId })),
                 payments,
                 ...(bonuses.length ? { bonuses } : {}),
@@ -593,37 +709,53 @@ export class RouteEvaluation {
             trace,
             train: definition,
             stops: called.visits,
+            passable,
             blockedPasses
         }
+    }
+    /** Whether the train must call at a place its route leaves out. */
+    private lacksRequiredStop(train: TrainDefinition, stops: readonly RevenueCenter[]): boolean {
+        const required = this.rules.requiredLocations?.(train) ?? []
+        return !!required.length && !stops.some((stop) => required.includes(stop.locationId))
     }
     private subsidy(companyId: string, visit: RevenueCenter, train: TrainDefinition): number {
         return this.rules.stopSubsidy?.(this.state, companyId, visit, train) ?? 0
     }
+    private worth(companyId: string, visit: RouteVisit, train: TrainDefinition) {
+        const revenue = this.revenue(companyId, visit, train)
+        return { revenue, total: revenue + this.subsidy(companyId, visit, train) }
+    }
+    private mayPass(
+        companyId: string,
+        train: TrainDefinition,
+        visits: readonly RouteVisit[],
+        index: number
+    ): boolean {
+        return (
+            index > 0 &&
+            index < visits.length - 1 &&
+            !!this.rules.stopOptional?.(this.state, companyId, visits[index], train)
+        )
+    }
     /**
      * The stops the train calls at: every stop it may not pass, its two ends, and the optional
-     * stops worth most to it, revenue and subsidy together, while its distance allows; none if
-     * its required stops alone exceed it.
+     * stops its director does not pass that are worth most to it, revenue and subsidy together,
+     * while its distance allows; none if its required stops alone exceed it.
      */
     private calledStops(
         companyId: string,
         train: TrainDefinition,
-        trace: RouteTrace
-    ): RouteTrace | undefined {
+        trace: CountedTrace,
+        passable: readonly RouteVisit[],
+        passed: readonly RevenueCenter[]
+    ): CountedTrace | undefined {
         const { visits } = trace
-        const optional = (visit: RouteVisit, index: number) =>
-            index > 0 &&
-            index < visits.length - 1 &&
-            !!this.rules.stopOptional?.(this.state, companyId, visit, train)
-        const required = visits.filter((visit, index) => !optional(visit, index))
+        const required = visits.filter((visit) => !passable.includes(visit))
         if (exceedsRouteDistance(train, { ...trace, visits: required })) return undefined
         if (required.length === visits.length) return trace
-        const worth = (visit: RouteVisit) => ({
-            revenue: this.revenue(companyId, visit, train),
-            total: this.revenue(companyId, visit, train) + this.subsidy(companyId, visit, train)
-        })
-        const candidates = visits
-            .filter(optional)
-            .map((visit) => ({ visit, ...worth(visit) }))
+        const candidates = passable
+            .filter((visit) => !passed.some((stop) => sameCenter(stop, visit)))
+            .map((visit) => ({ visit, ...this.worth(companyId, visit, train) }))
             .filter((candidate) => candidate.total > 0)
             .sort((a, b) => b.total - a.total || b.revenue - a.revenue)
         const chosen = new Set<RouteVisit>(required)
@@ -651,6 +783,19 @@ export class RouteEvaluation {
                 bonus
             }
         }
+    }
+    /** The stop group more of the run's routes stop in than the title allows, if any. */
+    overStopGroupLimit(routes: readonly Pick<RouteResult, 'visits'>[]): string | undefined {
+        const limits = this.rules.stopGroupRouteLimits ?? {}
+        return Object.keys(limits).find(
+            (group) =>
+                routes.filter((route) =>
+                    route.visits.some(
+                        (visit) =>
+                            this.network.mapState.location(visit.locationId).stopGroup === group
+                    )
+                ).length > limits[group]
+        )
     }
     private evaluateRoutes(companyId: string, routes: readonly TrainRoute[]): OperatingEvaluation {
         if (this.state.routeStep?.companyId !== companyId || this.state.routeStep.result)
@@ -691,6 +836,8 @@ export class RouteEvaluation {
                 }
             evaluated.push(evaluation.route)
         }
+        const overGroup = this.overStopGroupLimit(evaluated.map((route) => route.result))
+        if (overGroup) return { reason: `Too many of the company’s trains run to ${overGroup}.` }
         const results = this.oncePerRun(
             companyId,
             evaluated.map((route) => route.result),
@@ -860,7 +1007,7 @@ export class RouteEvaluation {
     }
     private repeatedStopGroup(trace: RouteTrace): string | undefined {
         const groups = trace.visits.flatMap(
-            (visit) => this.rules.map.location(visit.locationId).stopGroup ?? []
+            (visit) => this.network.mapState.location(visit.locationId).stopGroup ?? []
         )
         return groups.find((group, index) => groups.indexOf(group) !== index)
     }

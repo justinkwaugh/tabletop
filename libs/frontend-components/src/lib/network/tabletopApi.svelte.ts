@@ -19,6 +19,9 @@ import {
     CanonicalActionReplay,
     ProcessedActionReplay,
     Game,
+    TimeOffsets,
+    TimeDifferenceNoticeQueueing,
+    TimeDifferenceNoticeStatus,
     PublicGamePreview,
     GameAction,
     GameChat,
@@ -29,6 +32,14 @@ import {
     GameHistoryPage,
     TitleActivity,
     SeriesActivity,
+    LOBBY_PAGE_PATHS,
+    LobbyPage,
+    lobbyPageQuery,
+    lobbyPath,
+    LobbySummary,
+    type LobbyPageOptions,
+    type LobbyScope,
+    type PagedLobbyList,
     ACTIVITY_UNAVAILABLE,
     UserGameStats,
     SiteStatsNow,
@@ -37,6 +48,9 @@ import {
     type UtcDayRange,
     type SensitiveChangeRequest,
     type PendingEmailChange,
+    type DiscordWebhookConnectResult,
+    type UserTopicRegistrations,
+    type AdminTopicRegistrations,
     User,
     UserPreferences,
     Visibility,
@@ -61,7 +75,14 @@ import {
     type TournamentScheduleRequest,
     type TournamentDraft,
     type TournamentListQuery,
-    UndoVotePreview
+    UndoVotePreview,
+    type UndoVoteTarget,
+    type LocaleTag,
+    type PlayerReplayState,
+    type PlayerReplayUpdate,
+    type ActionReplayContext,
+    type ReplayEdit,
+    type ReplayEditResult
 } from '@tabletop/common'
 import type {
     AblyTokenRequest,
@@ -75,14 +96,21 @@ import type {
     GameChatResponse,
     GameResponse,
     GamesResponse,
+    GameList,
+    LobbyPageList,
+    LobbySummaryList,
+    SeriesActivityList,
+    TitleActivityList,
     GameWithActionsResponse,
     HasActiveGamesResponse,
     TokenResponse,
     UndoActionResponse,
+    ReplayEditResponse,
     UndoVotePreviewResponse,
     UsernameSearchResponse,
     UserResponse,
     ChallengeIssuedResponse,
+    PasswordSetResponse,
     PendingEmailChangeResponse,
     EmailChangeRequestedResponse,
     DiscordAuthorizationPurpose,
@@ -91,6 +119,7 @@ import type {
     UsersResponse
 } from './responseTypes.js'
 import { APIError } from './errors.js'
+import { playerReplayStateFromWire, playerReplayUpdateFromWire } from './replayWire.js'
 import type { Credentials } from './requestTypes.js'
 import { checkVersion, resolveVersionChange, VersionChange } from './versionChecker.js'
 import { toast } from 'svelte-sonner'
@@ -102,7 +131,10 @@ export type GameLoadResult = {
     game?: Game
     actions: GameAction[]
     historyComplete?: boolean
+    hostReplay?: HostReplayLoad
 }
+
+export type HostReplayLoad = { revision: number; state?: PlayerReplayState }
 
 export type GetGameOptions = {
     includeActions?: boolean
@@ -114,6 +146,7 @@ export type RealtimeTokenOptions = { relayStats?: boolean }
 export class TabletopApi {
     readonly supportsReproductionSeed?: boolean = true
     readonly supportsHostView?: boolean = true
+    readonly supportsHostReplay?: boolean = true
     private static readonly API_PREFIX = '/api/v1'
     private readonly host: string
     private readonly sseHost: string
@@ -431,6 +464,16 @@ export class TabletopApi {
         return response.payload.user
     }
 
+    async updateUserSeenLocale(locale: LocaleTag): Promise<User> {
+        const response = await this.wretch
+            .post({ locale }, '/user/updateSeenLocale')
+            .unauthorized(this.on401)
+            .badRequest(this.handleError)
+            .json<UserResponse>()
+
+        return response.payload.user
+    }
+
     async unlinkExternalAccount(externalId: string): Promise<User> {
         const response = await this.wretch
             .post({ externalId }, '/user/unlinkExternalAccount')
@@ -448,11 +491,12 @@ export class TabletopApi {
     }: {
         password: string
         challenge: string
-    }): Promise<void> {
-        await this.wretch
+    }): Promise<string | undefined> {
+        const response = await this.wretch
             .post({ password, challenge }, '/user/setPassword')
             .badRequest(this.handleError)
-            .json<void>()
+            .json<PasswordSetResponse>()
+        return response.payload.username
     }
 
     async sendVerificationEmail(): Promise<Date> {
@@ -502,13 +546,43 @@ export class TabletopApi {
     }
 
     async getMyGames(scope?: 'current'): Promise<Game[]> {
+        return (await this.getMyGameList(scope)).games
+    }
+
+    async getMyGameList(scope?: 'current'): Promise<GameList> {
         const response = await this.wretch
             .get(scope ? `/games/mine?scope=${scope}` : '/games/mine')
             .unauthorized(this.on401)
             .badRequest(this.handleError)
             .json<GamesResponse>()
 
+        return this.gameList(response)
+    }
+
+    async getFollowedGames(): Promise<Game[]> {
+        const response = await this.wretch
+            .get('/games/followed')
+            .unauthorized(this.on401)
+            .badRequest(this.handleError)
+            .json<GamesResponse>()
+
         return response.payload.games.map((game) => this.validateGame(game))
+    }
+
+    async followGame(gameId: string): Promise<void> {
+        await this.wretch
+            .post({ gameId }, '/game/follow')
+            .unauthorized(this.on401)
+            .badRequest(this.handleError)
+            .json<void>()
+    }
+
+    async unfollowGame(gameId: string): Promise<void> {
+        await this.wretch
+            .post({ gameId }, '/game/unfollow')
+            .unauthorized(this.on401)
+            .badRequest(this.handleError)
+            .json<void>()
     }
 
     async getMyGameHistory(before?: string): Promise<GameHistoryPage> {
@@ -536,36 +610,92 @@ export class TabletopApi {
     }
 
     async getOpenGames(titleId: string): Promise<Game[]> {
+        return (await this.getOpenGameList(titleId)).games
+    }
+
+    async getOpenGameList(titleId: string): Promise<GameList> {
         const response = await this.wretch
             .get(`/games/open/${titleId}`)
             .unauthorized(this.on401)
             .badRequest(this.handleError)
             .json<GamesResponse>()
 
-        return response.payload.games.map((game) => this.validateGame(game))
+        return this.gameList(response)
     }
 
-    getTitleActivity(titleId: string): Promise<TitleActivity> {
-        return this.requestActivity(
+    async getTitleActivity(titleId: string): Promise<TitleActivity> {
+        return (await this.getTitleActivityList(titleId)).activity
+    }
+
+    async getTitleActivityList(titleId: string): Promise<TitleActivityList> {
+        const { value, timeOffsets } = await this.requestActivity(
             `/games/activity/${encodeURIComponent(titleId)}`,
+            'activity',
             TitleActivity,
             'Games of this title are temporarily unavailable'
         )
+        return { activity: value, timeOffsets }
     }
 
-    getSeriesActivity(seriesId: string): Promise<SeriesActivity> {
-        return this.requestActivity(
+    async getSeriesActivity(seriesId: string): Promise<SeriesActivity> {
+        return (await this.getSeriesActivityList(seriesId)).activity
+    }
+
+    async getSeriesActivityList(seriesId: string): Promise<SeriesActivityList> {
+        const { value, timeOffsets } = await this.requestActivity(
             `/games/series-activity/${encodeURIComponent(seriesId)}`,
+            'activity',
             SeriesActivity,
             'Games of this series are temporarily unavailable'
         )
+        return { activity: value, timeOffsets }
+    }
+
+    async getLobbySummary(scope: LobbyScope): Promise<LobbySummaryList> {
+        const { value, timeOffsets } = await this.requestActivity(
+            `/games${lobbyPath(scope)}/summary`,
+            'summary',
+            LobbySummary,
+            'Games are temporarily unavailable'
+        )
+        return { summary: value, timeOffsets }
+    }
+
+    async getLobbyPage(
+        scope: LobbyScope,
+        list: PagedLobbyList,
+        options: LobbyPageOptions
+    ): Promise<LobbyPageList> {
+        const query = new URLSearchParams(lobbyPageQuery(options)).toString()
+        const { value, timeOffsets } = await this.requestActivity(
+            `/games${lobbyPath(scope)}/${LOBBY_PAGE_PATHS[list]}${query ? `?${query}` : ''}`,
+            'page',
+            LobbyPage,
+            'Games are temporarily unavailable'
+        )
+        return { page: value, timeOffsets }
+    }
+
+    private gameList(response: GamesResponse): GameList {
+        return {
+            games: response.payload.games.map((game) => this.validateGame(game)),
+            timeOffsets: this.timeOffsets(response.payload.timeOffsets)
+        }
+    }
+
+    // A backend that doesn't show time differences sends no offsets.
+    private timeOffsets(offsets: unknown): TimeOffsets {
+        if (offsets === undefined) return {}
+        Value.Assert(TimeOffsets, offsets)
+        return offsets
     }
 
     private async requestActivity<T extends TSchema>(
         path: string,
+        key: 'activity' | 'summary' | 'page',
         schema: T,
         unavailableMessage: string
-    ): Promise<Static<T>> {
+    ): Promise<{ value: Static<T>; timeOffsets: TimeOffsets }> {
         const request = new AbortController()
         const timeout = setTimeout(() => request.abort(), ACTIVITY_TIMEOUT_MS)
         try {
@@ -577,12 +707,12 @@ export class TabletopApi {
                 .error(503, this.handleError)
                 .json<unknown>()
             Value.Assert(
-                Type.Object({ payload: Type.Object({ activity: Type.Unknown() }) }),
+                Type.Object({ payload: Type.Record(Type.String(), Type.Unknown()) }),
                 response
             )
-            const activity = Value.Default(schema, Value.Convert(schema, response.payload.activity))
-            Value.Assert(schema, activity)
-            return activity
+            const value = Value.Default(schema, Value.Convert(schema, response.payload[key]))
+            Value.Assert(schema, value)
+            return { value, timeOffsets: this.timeOffsets(response.payload.timeOffsets) }
         } catch (error) {
             if (request.signal.aborted)
                 throw new APIError({
@@ -782,8 +912,21 @@ export class TabletopApi {
         }
         const game = this.validateGame(response.payload.game)
         const actions = this.convertGameActions(response.payload.actions)
+        const { hostReplaySupported, replayState, replayRevision } = response.payload
 
-        return { game: game, actions, historyComplete: response.payload.historyComplete }
+        return {
+            game: game,
+            actions,
+            historyComplete: response.payload.historyComplete,
+            ...(hostReplaySupported === true && replayRevision !== undefined
+                ? {
+                      hostReplay: {
+                          revision: replayRevision,
+                          ...(replayState ? { state: playerReplayStateFromWire(replayState) } : {})
+                      }
+                  }
+                : {})
+        }
     }
 
     async updateGame(game: Partial<Game>): Promise<Game> {
@@ -913,10 +1056,19 @@ export class TabletopApi {
 
     async applyAction(
         game: Game,
-        action: GameAction
-    ): Promise<{ actions: GameAction[]; game: Game; missingActions?: GameAction[] }> {
+        action: GameAction,
+        replayContext?: ActionReplayContext
+    ): Promise<{
+        actions: GameAction[]
+        game: Game
+        missingActions?: GameAction[]
+        replayUpdate?: PlayerReplayUpdate
+    }> {
         const response = await this.titleRequest(game.typeId!)
-            .post({ gameId: game.id, action }, `/game/${game.typeId}/action/${action.type}`)
+            .post(
+                { gameId: game.id, action, ...(replayContext ? { replayContext } : {}) },
+                `/game/${game.typeId}/action/${action.type}`
+            )
             .unauthorized(this.on401)
             .badRequest(this.handleError)
             .json<ApplyActionResponse>()
@@ -930,7 +1082,8 @@ export class TabletopApi {
         return {
             actions,
             game: responseGame,
-            missingActions
+            missingActions,
+            ...this.replayUpdateIn(response.payload)
         }
     }
 
@@ -945,6 +1098,7 @@ export class TabletopApi {
         undoneActions?: GameAction[]
         redoneActions?: GameAction[]
         perspective?: Visibility.Perspective
+        replayUpdate?: PlayerReplayUpdate
     }> {
         const response = await this.titleRequest(game.typeId!)
             .post({ gameId: game.id, actionId }, `/game/${game.typeId}/undo`)
@@ -983,15 +1137,34 @@ export class TabletopApi {
             checksum: response.payload.checksum,
             undoneActions,
             redoneActions,
-            perspective
+            perspective,
+            ...this.replayUpdateIn(response.payload)
+        }
+    }
+
+    async editReplay(
+        gameId: string,
+        expectedRevision: number,
+        { kind, ...change }: ReplayEdit
+    ): Promise<ReplayEditResult> {
+        const response = await this.wretch
+            .post({ expectedRevision, ...change }, `/game/${gameId}/replay/${kind}`)
+            .unauthorized(this.on401)
+            .badRequest(this.handleError)
+            .json<ReplayEditResponse>()
+
+        return {
+            replayUpdate: playerReplayUpdateFromWire(response.payload.replayUpdate),
+            conflict: response.payload.conflict === true
         }
     }
 
     /** End of Game Specific Endpoints */
 
-    async previewUndoVote(game: Game, actionIndex: number): Promise<UndoVotePreview> {
+    async previewUndoVote(game: Game, target: UndoVoteTarget | number): Promise<UndoVotePreview> {
+        const named = typeof target === 'number' ? { actionIndex: target } : target
         const response = await this.titleRequest(game.typeId)
-            .post({ gameId: game.id, actionIndex }, `/game/${game.typeId}/vote/undo/preview`)
+            .post({ gameId: game.id, ...named }, `/game/${game.typeId}/vote/undo/preview`)
             .unauthorized(this.on401)
             .badRequest(this.handleError)
             .json<UndoVotePreviewResponse>()
@@ -1048,17 +1221,36 @@ export class TabletopApi {
     async checkSync(
         gameId: string,
         checksum: number,
-        index: number
-    ): Promise<{ status: GameSyncStatus; actions: GameAction[]; checksum: number }> {
+        index: number,
+        replayRevision?: number
+    ): Promise<{
+        status: GameSyncStatus
+        actions: GameAction[]
+        checksum: number
+        replayUpdate?: PlayerReplayUpdate
+    }> {
         const response = await this.wretch
-            .post({ gameId, checksum, index }, `/game/checkSync`)
+            .post(
+                {
+                    gameId,
+                    checksum,
+                    index,
+                    ...(replayRevision === undefined ? {} : { replayRevision })
+                },
+                `/game/checkSync`
+            )
             .unauthorized(this.on401)
             .badRequest(this.handleError)
             .json<CheckSyncResponse>()
 
         const actions = this.convertGameActions(response.payload.actions)
 
-        return { status: response.payload.status, actions, checksum: response.payload.checksum }
+        return {
+            status: response.payload.status,
+            actions,
+            checksum: response.payload.checksum,
+            ...this.replayUpdateIn(response.payload)
+        }
     }
 
     async getGameChat(gameId: string): Promise<GameChat> {
@@ -1175,6 +1367,58 @@ export class TabletopApi {
             .res()
     }
 
+    async getTopicRegistrations(): Promise<UserTopicRegistrations> {
+        const response = await this.wretch
+            .get('/notification/registrations')
+            .unauthorized(this.on401)
+            .badRequest(this.handleError)
+            .json<{ payload: { registrations: UserTopicRegistrations } }>()
+        return response.payload.registrations
+    }
+
+    async disconnectDiscordBot(): Promise<void> {
+        await this.wretch
+            .post({}, '/notification/discord/disconnect')
+            .unauthorized(this.on401)
+            .badRequest(this.handleError)
+            .res()
+    }
+
+    /** A one-time t.me link that connects the chat which opens it; it works for an hour. */
+    async createTelegramLink(): Promise<string> {
+        const response = await this.wretch
+            .post({}, '/notification/telegram/link')
+            .unauthorized(this.on401)
+            .badRequest(this.handleError)
+            .json<{ payload: { url: string } }>()
+        return response.payload.url
+    }
+
+    async disconnectTelegram(): Promise<void> {
+        await this.wretch
+            .post({}, '/notification/telegram/disconnect')
+            .unauthorized(this.on401)
+            .badRequest(this.handleError)
+            .res()
+    }
+
+    async connectDiscordWebhook(url: string): Promise<DiscordWebhookConnectResult> {
+        const response = await this.wretch
+            .post({ url }, '/notification/discord-webhook/connect')
+            .unauthorized(this.on401)
+            .badRequest(this.handleError)
+            .json<{ payload: { result: DiscordWebhookConnectResult } }>()
+        return response.payload.result
+    }
+
+    async disconnectDiscordWebhook(): Promise<void> {
+        await this.wretch
+            .post({}, '/notification/discord-webhook/disconnect')
+            .unauthorized(this.on401)
+            .badRequest(this.handleError)
+            .res()
+    }
+
     async searchUsers(query: string): Promise<User[]> {
         const response = await this.wretch
             .get(`/admin/users/search?query=${encodeURIComponent(query.trim())}`)
@@ -1183,6 +1427,51 @@ export class TabletopApi {
             .json<UsersResponse>()
 
         return response.payload.users
+    }
+
+    async getUserNotificationsAsAdministrator(userId: string): Promise<AdminTopicRegistrations> {
+        const response = await this.wretch
+            .get(`/admin/users/${encodeURIComponent(userId)}/notifications`)
+            .unauthorized(this.on401)
+            .badRequest(this.handleError)
+            .json<{ payload: { registrations: AdminTopicRegistrations } }>()
+
+        return response.payload.registrations
+    }
+
+    async getUserGamesAsAdministrator(userId: string): Promise<Game[]> {
+        const response = await this.wretch
+            .get(`/admin/users/${encodeURIComponent(userId)}/games`)
+            .unauthorized(this.on401)
+            .badRequest(this.handleError)
+            .json<GamesResponse>()
+
+        return response.payload.games.map((game) => this.validateGame(game))
+    }
+
+    async getTimeDifferenceNotice(): Promise<TimeDifferenceNoticeStatus> {
+        const response = await this.wretch
+            .get('/admin/users/time-difference-notice')
+            .unauthorized(this.on401)
+            .badRequest(this.handleError)
+            .json<unknown>()
+        return this.validPayload(TimeDifferenceNoticeStatus, response)
+    }
+
+    async queueTimeDifferenceNotice(): Promise<TimeDifferenceNoticeQueueing> {
+        const response = await this.wretch
+            .post({}, '/admin/users/time-difference-notice')
+            .unauthorized(this.on401)
+            .badRequest(this.handleError)
+            .json<unknown>()
+        return this.validPayload(TimeDifferenceNoticeQueueing, response)
+    }
+
+    private validPayload<T extends TSchema>(schema: T, response: unknown): Static<T> {
+        Value.Assert(Type.Object({ payload: Type.Unknown() }), response)
+        const payload = Value.Convert(schema, response.payload)
+        Value.Assert(schema, payload)
+        return payload
     }
 
     async assignUserRoles(userId: string, roles: AdminAssignableRole[]): Promise<User> {
@@ -1247,6 +1536,21 @@ export class TabletopApi {
             .json<GameResponse>()
 
         return this.validateGame(response.payload.game)
+    }
+
+    async emailUserAsAdministrator(
+        userId: string,
+        message: string,
+        gameId: string | undefined
+    ): Promise<void> {
+        await this.wretch
+            .post(
+                { message, ...(gameId ? { gameId } : {}) },
+                `/admin/users/${encodeURIComponent(userId)}/email`
+            )
+            .unauthorized(this.on401)
+            .badRequest(this.handleError)
+            .json<void>()
     }
 
     private async moderateUser(userId: string, operation: string, body: object): Promise<User> {
@@ -1457,6 +1761,14 @@ export class TabletopApi {
             Value.Assert(GameAction, convertedAction)
             return convertedAction
         })
+    }
+
+    private replayUpdateIn(payload: { replayUpdate?: PlayerReplayUpdate }): {
+        replayUpdate?: PlayerReplayUpdate
+    } {
+        return payload.replayUpdate
+            ? { replayUpdate: playerReplayUpdateFromWire(payload.replayUpdate) }
+            : {}
     }
 }
 

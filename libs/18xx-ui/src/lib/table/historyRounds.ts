@@ -11,6 +11,7 @@ import {
     isDeclareBankruptcy,
     isResolveAuction,
     isResolveSelectionAuction,
+    isResolveDescendingSale,
     isStartOperatingRound,
     isSetPrivatePowerRequest,
     isDropPrivatePowerRequest,
@@ -148,7 +149,8 @@ export function historyRounds(
                   isPayInterest(action) ||
                   !!title.isEvent?.(action) ||
                   (isResolveAuction(action) && !state.offerAuction) ||
-                  isResolveSelectionAuction(action)
+                  isResolveSelectionAuction(action) ||
+                  isResolveDescendingSale(action)
                       ? { kind: 'action' as const, id: action.id, action }
                       : undefined))
         if (entry) section.entries.push(entry)

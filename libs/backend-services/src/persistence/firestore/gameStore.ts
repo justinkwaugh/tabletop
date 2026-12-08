@@ -27,6 +27,7 @@ import {
     MasterSeed,
     turnStartsAfter,
     ActionSource,
+    type ActionReplayContext,
     GameAction,
     Game,
     GameState,
@@ -57,10 +58,14 @@ import {
     type TimeWindow,
     type TitleActivity,
     type SeriesActivity,
+    type LobbyList,
+    type LobbyScope,
     summarizeUserGames,
     sameGameProgress,
     playersWithDeletedAccount,
-    playersWithRenamedSeat
+    playersWithRenamedSeat,
+    type ReplayEdit,
+    type ReplayEditResult
 } from '@tabletop/common'
 import {
     AlreadyExistsError,
@@ -79,6 +84,8 @@ import {
     GameData,
     GameInitialization,
     GameDataReader,
+    PlayerReplayRead,
+    ReplayReversal,
     UndoActionWindow
 } from '../stores/gameStore.js'
 import {
@@ -93,13 +100,30 @@ import { ActionChunk } from '../model/storedActionChunk.js'
 import {
     GAME_STORAGE_ENCODING,
     storedActions,
+    storedReplay,
     storedState,
     type StoredJsonEncoding
 } from './storedJson.js'
+import { detachReplayMetadata, replayMetadataOf, withReplayFields } from './gameReplayMetadata.js'
+import {
+    playerReplayState,
+    replayPlanForActions,
+    replayPlanForEdit,
+    replayPlanForSupersede,
+    replayPlanForUndo,
+    validHolder,
+    type ReplayDocuments,
+    type ReplayLedgerChange,
+    type ReplayLedgerPlan,
+    type ReplayPlayerUpdate,
+    type UserIdByPlayerId
+} from '../../games/replayLedger.js'
+import type { GameReplayMetadata, StoredPlayerReplay } from '../model/storedReplay.js'
 import * as Value from 'typebox/value'
 import {
     assertUndoActionStorageSupported,
-    scanUndoActionPrefix
+    scanUndoActionPrefix,
+    undoScansPrefix
 } from '../stores/undoActionWindow.js'
 
 import {
@@ -120,6 +144,10 @@ import type {
 import { gameAutoStartChange } from '../../games/gameAutoStart.js'
 import {
     ActivityUnavailableError,
+    SITE_ACTIVITY_ID,
+    type ActivityRevision,
+    type LobbyListings,
+    type LobbyListingsRequest,
     type ActivityCache,
     type ActivityScope,
     type ActivitySource
@@ -128,6 +156,7 @@ import {
     StoredTournamentSchedule,
     loadTournamentSchedule
 } from '../model/storedTournamentSchedule.js'
+import type { GameChangeListener } from '../../games/gameChangeListener.js'
 
 const ACTION_CHUNK_SIZE = 200
 // Production Redis uses volatile-lru, which evicts only expiring keys; without an expiry, large
@@ -142,9 +171,12 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
     private readonly tournamentCacheKeys: TournamentCacheKeys
     private readonly stateConverter: FirestoreDataConverter<GameState>
     private readonly actionChunkConverter: FirestoreDataConverter<ActionChunk>
-    // Without them, as in most specs, no Game Title's or Series' activity is listed or maintained.
+    private readonly encoding: StoredJsonEncoding
+    // Without them, as in most specs, no Game Title's, Series' or site activity is listed or maintained.
     private readonly titleActivity: ActivityCache | undefined
     private readonly seriesActivity: ActivityCache | undefined
+    private readonly siteActivity: ActivityCache | undefined
+    private readonly gameChanges: GameChangeListener | undefined
 
     constructor(
         private readonly cacheService: RedisCacheService,
@@ -153,20 +185,27 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
             tournamentCachePrefix = 'tournaments:v1',
             encoding = GAME_STORAGE_ENCODING,
             titleActivity,
-            seriesActivity
+            seriesActivity,
+            siteActivity,
+            gameChanges
         }: {
             tournamentCachePrefix?: string
             encoding?: StoredJsonEncoding
             titleActivity?: ActivityCache
             seriesActivity?: ActivityCache
+            siteActivity?: ActivityCache
+            gameChanges?: GameChangeListener
         } = {}
     ) {
         this.games = firestore.collection('games').withConverter(gameConverter)
         this.titleActivity = titleActivity
         this.seriesActivity = seriesActivity
+        this.siteActivity = siteActivity
+        this.gameChanges = gameChanges
         this.tournamentCacheKeys = new TournamentCacheKeys(tournamentCachePrefix)
         this.stateConverter = stateConverter(encoding)
         this.actionChunkConverter = actionChunkConverter(encoding)
+        this.encoding = encoding
     }
 
     async createGame(game: Game, initialization?: GameInitialization): Promise<Game> {
@@ -252,7 +291,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                     return state ? { ...storedGame, state } : storedGame
                 })
             )
-            this.recordActivity(undefined, created)
+            await this.recordActivity(undefined, created)
             return created
         } catch (error) {
             this.handleError(error, game.id)
@@ -439,7 +478,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                     return existing
                 }
             )
-            this.recordActivity(deleted, undefined)
+            await this.recordActivity(deleted, undefined)
         } catch (error) {
             this.handleError(error, gameId)
         }
@@ -499,7 +538,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                         return { storedGame, storedGameState: stateToUpdate, storedActions }
                     })
             )
-            this.recordActivity(undefined, written.storedGame)
+            await this.recordActivity(undefined, written.storedGame)
             return written
         } catch (error) {
             this.handleError(error, game.id)
@@ -611,7 +650,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                 async (locks) =>
                     this.runTransaction((transaction) => transactionBody(transaction, locks))
             )
-            if (updatedFields.length) this.recordActivity(existingGame, updatedGame)
+            if (updatedFields.length) await this.recordActivity(existingGame, updatedGame)
 
             return [updatedGame, updatedFields, existingGame]
         } catch (error) {
@@ -651,6 +690,13 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
             if (state) game.state = state
             return read({
                 game,
+                playerReplay: (playerId, knownRevision) =>
+                    this.readPlayerReplay(
+                        game,
+                        playerId,
+                        { actionCount: state?.actionCount ?? 0, knownRevision },
+                        transaction
+                    ),
                 actions: () => this.findActionsForGame(game, transaction),
                 actionRange: (startIndex, endIndex) =>
                     this.findActionRangeForGame({ game, startIndex, endIndex }, transaction),
@@ -680,9 +726,9 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
         const getGame = async () => {
             const doc = this.games.doc(gameId)
             try {
-                const game = (await this.readDocument(doc)).data() as Game
+                const game = (await this.readDocument(doc)).data()
                 this.recordRead('game')
-                return game
+                return game && withReplayFields(game)
             } catch (error) {
                 this.handleError(error, gameId)
             }
@@ -705,13 +751,16 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
             idsForKeys.set(cacheKeys[index], id)
         })
 
-        const getGames = async (cacheKeys: string[]): Promise<Game[]> => {
+        const getGames = async (cacheKeys: string[]): Promise<(Game | undefined)[]> => {
             try {
                 const docIds = cacheKeys.map((key) => this.games.doc(idsForKeys.get(key)!))
                 const querySnapshot = await this.readAll(docIds)
                 this.recordRead('game', querySnapshot.length)
 
-                return querySnapshot.map((doc) => doc.data()) as Game[]
+                return querySnapshot.map((doc) => {
+                    const game = doc.data()
+                    return game && withReplayFields(game)
+                })
             } catch (error) {
                 this.handleError(error, ids.join(','))
             }
@@ -930,10 +979,39 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
         return this.seriesActivity.read(seriesId, this.activitySource(this.seriesActivity.scope))
     }
 
+    async findLobbyRevision(scope: LobbyScope): Promise<ActivityRevision> {
+        const { cache, scopeId, source } = this.lobbyCache(scope)
+        return cache.revision(scopeId, source)
+    }
+
+    async findLobbyListings(
+        scope: LobbyScope,
+        options: LobbyListingsRequest
+    ): Promise<LobbyListings> {
+        const { cache, scopeId, source } = this.lobbyCache(scope)
+        return cache.listings(scopeId, source, options)
+    }
+
+    async findLobbyCards(
+        scope: LobbyScope,
+        list: LobbyList,
+        gameIds: string[],
+        build: string
+    ): Promise<Game[]> {
+        const { cache, scopeId, source } = this.lobbyCache(scope)
+        return cache.cards(scopeId, source, list, gameIds, build)
+    }
+
+    private lobbyCache(scope: LobbyScope) {
+        const cache = scope.kind === 'site' ? this.siteActivity : this.seriesActivity
+        const scopeId = scope.kind === 'site' ? SITE_ACTIVITY_ID : scope.seriesId
+        if (!cache) throw new ActivityUnavailableError(scopeId)
+        return { cache, scopeId, source: this.activitySource(cache.scope) }
+    }
+
     private activitySource({ name: label, gameField }: ActivityScope): ActivitySource {
         const publicGames = (value: string, status: GameStatus) =>
-            this.games
-                .where(gameField, '==', value)
+            (gameField ? this.games.where(gameField, '==', value) : this.games)
                 .where('isPublic', '==', true)
                 .where('status', '==', status)
         return {
@@ -1181,7 +1259,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                     })
             )
             if (!updated) return false
-            this.recordActivity(updated.existingGame, updated.updatedGame)
+            await this.recordActivity(updated.existingGame, updated.updatedGame)
             return true
         } catch (error) {
             this.handleError(error, gameId)
@@ -1193,23 +1271,25 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
         game,
         actions,
         state,
-        validator
+        validator,
+        replayContext
     }: {
         game: Game
         actions: GameAction[]
         state: GameState
         validator: ActionUpdateValidator
+        replayContext?: ActionReplayContext
     }): Promise<{
         storedActions: GameAction[]
         updatedGame: Game
         relatedActions: GameAction[]
         priorState: GameState
+        replayUpdates: ReplayPlayerUpdate[]
     }> {
         const gameId = game.id
 
         const actionCollection = this.getActionCollection(gameId)
         const actionChunkCollection = this.getActionChunkCollection(gameId)
-        const stateCollection = this.getStateCollection(gameId)
 
         const transactionBody = async (
             transaction: Transaction,
@@ -1219,6 +1299,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
             updatedGame: Game
             relatedActions: GameAction[]
             priorState: GameState
+            replayUpdates: ReplayPlayerUpdate[]
             existingGame: Game
         }> => {
             const storedActions = actions.map((action) => structuredClone(action)) as StoredAction[]
@@ -1253,6 +1334,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                             updatedGame: existingGame,
                             relatedActions,
                             priorState: existingState,
+                            replayUpdates: [],
                             existingGame
                         }
                 }
@@ -1270,6 +1352,19 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
             }
 
             const updateDate = new Date()
+            const replayChange = await this.planReplayChange(
+                existingGame,
+                transaction,
+                (metadata, seats) =>
+                    replayPlanForActions({
+                        metadata,
+                        seats,
+                        actions: storedActions,
+                        context: replayContext,
+                        gameEnded: state.result !== undefined,
+                        moment: { actionCount: state.actionCount, now: updateDate }
+                    })
+            )
 
             const updatedGame = structuredClone(existingGame)
             gameUpdates.updatedAt = updateDate
@@ -1333,17 +1428,19 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                 }
             }
 
-            transaction.update(
-                this.games.doc(gameId),
-                this.createGameUpdateDocument(gameUpdates, updatedGame)
-            )
-            transaction.set(stateCollection.doc(gameId), state)
+            const replayUpdates = this.writeGameAndState(transaction, {
+                gameUpdates,
+                updatedGame,
+                replayChange,
+                state
+            })
 
             return {
                 storedActions,
                 updatedGame,
                 relatedActions,
                 priorState: existingState,
+                replayUpdates,
                 existingGame
             }
         }
@@ -1355,7 +1452,8 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                 async (locks) =>
                     this.runTransaction((transaction) => transactionBody(transaction, locks))
             )
-            if (added.storedActions.length) this.recordActivity(existingGame, added.updatedGame)
+            if (added.storedActions.length)
+                await this.recordActivity(existingGame, added.updatedGame)
             return added
         } catch (error) {
             this.handleError(error, gameId)
@@ -1444,7 +1542,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                     })
             )
             if (!voided.updated) return voided.game
-            this.recordActivity(voided.game, voided.updated)
+            await this.recordActivity(voided.game, voided.updated)
             return voided.updated
         } catch (error) {
             this.handleError(error, gameId)
@@ -1528,7 +1626,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                     })
             )
             if (!rewritten.updated) return rewritten.game
-            this.recordActivity(rewritten.game, rewritten.updated)
+            await this.recordActivity(rewritten.game, rewritten.updated)
             return rewritten.updated
         } catch (error) {
             this.handleError(error, gameId)
@@ -1739,18 +1837,21 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
         actions,
         redoneActions,
         state,
-        validator
+        validator,
+        replay
     }: {
         gameId: string
         actions: GameAction[]
         redoneActions: GameAction[]
         state: GameState
         validator: ActionUndoValidator
+        replay?: ReplayReversal
     }): Promise<{
         undoneActions: GameAction[]
         updatedGame: Game
         redoneActions: GameAction[]
         priorState: GameState
+        replayUpdates: ReplayPlayerUpdate[]
     }> {
         const storedActions = actions.map((action) => structuredClone(action)) as StoredAction[]
         const storedRedoneActions = redoneActions.map((action) =>
@@ -1758,7 +1859,6 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
         ) as StoredAction[]
 
         const actionChunkCollection = this.getActionChunkCollection(gameId)
-        const stateCollection = this.getStateCollection(gameId)
 
         const transactionBody = async (
             transaction: Transaction,
@@ -1768,6 +1868,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
             updatedGame: Game
             redoneActions: GameAction[]
             priorState: GameState
+            replayUpdates: ReplayPlayerUpdate[]
             existingGame: Game
         }> => {
             const [storedGame, existingState] = await this.readGameAndState(gameId, transaction)
@@ -1816,10 +1917,32 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                             updatedGame: existingGame,
                             redoneActions: [],
                             priorState: existingState,
+                            replayUpdates: [],
                             existingGame
                         }
                 }
             }
+
+            const moment = { actionCount: state.actionCount, now: new Date() }
+            const replayChange =
+                replay &&
+                (await this.planReplayChange(existingGame, transaction, (metadata, seats) =>
+                    replay.kind === 'supersede'
+                        ? replayPlanForSupersede({
+                              metadata,
+                              seats,
+                              firstRemovedIndex: replay.firstRemovedIndex,
+                              removedCount: replay.removedCount,
+                              moment
+                          })
+                        : replayPlanForUndo({
+                              metadata,
+                              seats,
+                              capture: replay.capture,
+                              rollback: replay.rollback,
+                              moment
+                          })
+                ))
 
             const updatedGame = structuredClone(existingGame) as Game
             gameUpdates.updatedAt = new Date()
@@ -1851,17 +1974,19 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                 }
             }
 
-            transaction.update(
-                this.games.doc(gameId),
-                this.createGameUpdateDocument(gameUpdates, updatedGame)
-            )
-            transaction.set(stateCollection.doc(gameId), state)
+            const replayUpdates = this.writeGameAndState(transaction, {
+                gameUpdates,
+                updatedGame,
+                replayChange,
+                state
+            })
 
             return {
                 undoneActions: existingActions,
                 updatedGame,
                 redoneActions,
                 priorState: existingState,
+                replayUpdates,
                 existingGame
             }
         }
@@ -1873,11 +1998,194 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                 async (locks) =>
                     this.runTransaction((transaction) => transactionBody(transaction, locks))
             )
-            if (undone.undoneActions.length) this.recordActivity(existingGame, undone.updatedGame)
+            if (undone.undoneActions.length)
+                await this.recordActivity(existingGame, undone.updatedGame)
             return undone
         } catch (error) {
             this.handleError(error, gameId)
         }
+    }
+
+    @Timed('store.editPlayerReplay')
+    async editPlayerReplay({
+        gameId,
+        playerId,
+        userId,
+        expectedRevision,
+        edit
+    }: {
+        gameId: string
+        playerId: string
+        userId: string
+        expectedRevision: number
+        edit: ReplayEdit
+    }): Promise<ReplayEditResult> {
+        try {
+            return await this.writeGame(
+                gameId,
+                [GameCacheKeys.game(gameId), GameCacheKeys.revision(gameId)],
+                async () =>
+                    this.runTransaction(async (transaction) => {
+                        const existingGame = (
+                            await this.readDocument(this.games.doc(gameId), transaction)
+                        ).data()
+                        this.recordRead('game')
+                        if (!existingGame) throw new NotFoundError({ type: 'Game', id: gameId })
+                        const plan = replayPlanForEdit({
+                            metadata: replayMetadataOf(existingGame),
+                            seats: this.replaySeats(existingGame),
+                            playerId,
+                            userId,
+                            expectedRevision,
+                            edit,
+                            now: new Date()
+                        })
+                        const { change, ...result } = plan.finish(
+                            await this.readReplayDocuments(gameId, plan.reads, transaction)
+                        )
+                        if (change) {
+                            const gameDocument: DocumentData = {}
+                            this.writeReplayChange(transaction, gameId, change, gameDocument)
+                            transaction.update(this.games.doc(gameId), gameDocument)
+                        }
+                        return result
+                    })
+            )
+        } catch (error) {
+            this.handleError(error, gameId)
+        }
+    }
+
+    private async readPlayerReplay(
+        game: Game,
+        playerId: string,
+        known: { actionCount: number; knownRevision?: number },
+        transaction?: Transaction
+    ): Promise<PlayerReplayRead> {
+        const metadata = replayMetadataOf(game)
+        const holder = game.hotseat
+            ? undefined
+            : validHolder(metadata, this.replaySeats(game), playerId, {
+                  actionCount: known.actionCount,
+                  now: new Date()
+              })
+        if (!holder) return { revision: metadata.epoch }
+        if (known.knownRevision !== undefined && holder.revision <= known.knownRevision) {
+            return { revision: holder.revision }
+        }
+        const document = (await this.readReplayDocuments(game.id, [playerId], transaction)).get(
+            playerId
+        )
+        const state = playerReplayState(playerId, holder, document)
+        if (state && document && document.revision <= holder.revision) {
+            return { state, revision: holder.revision }
+        }
+        if (transaction) return { revision: holder.revision }
+        // The cached game and the replay document were read either side of a write.
+        return this.runTransaction(
+            async (consistent) => {
+                const current = (
+                    await this.readDocument(this.games.doc(game.id), consistent)
+                ).data()
+                this.recordRead('game')
+                if (!current) return { revision: metadata.epoch }
+                return this.readPlayerReplay(current, playerId, known, consistent)
+            },
+            { readOnly: true }
+        )
+    }
+
+    private async planReplayChange(
+        game: Game,
+        transaction: Transaction,
+        plan: (
+            metadata: GameReplayMetadata,
+            seats: UserIdByPlayerId
+        ) => ReplayLedgerPlan | undefined
+    ): Promise<ReplayLedgerChange | undefined> {
+        if (game.hotseat) return undefined
+        const planned = plan(replayMetadataOf(game), this.replaySeats(game))
+        if (!planned) return undefined
+        return planned.finish(await this.readReplayDocuments(game.id, planned.reads, transaction))
+    }
+
+    private async readReplayDocuments(
+        gameId: string,
+        playerIds: readonly string[],
+        transaction?: Transaction
+    ): Promise<ReplayDocuments> {
+        const documents = new Map<string, StoredPlayerReplay | undefined>()
+        if (playerIds.length === 0) return documents
+        const replays = this.getReplayCollection(gameId)
+        const snapshots = await this.readAll(
+            playerIds.map((playerId) => replays.doc(playerId)),
+            transaction
+        )
+        this.recordRead('replay', snapshots.length)
+        snapshots.forEach((snapshot, position) => {
+            const data = snapshot.data()
+            documents.set(playerIds[position], data ? storedReplay.decode(data) : undefined)
+        })
+        return documents
+    }
+
+    private writeGameAndState(
+        transaction: Transaction,
+        {
+            gameUpdates,
+            updatedGame,
+            replayChange,
+            state
+        }: {
+            gameUpdates: Partial<Game>
+            updatedGame: Game
+            replayChange: ReplayLedgerChange | undefined
+            state: GameState
+        }
+    ): ReplayPlayerUpdate[] {
+        const gameId = updatedGame.id
+        const gameDocument = this.createGameUpdateDocument(gameUpdates, updatedGame)
+        const replayUpdates = this.writeReplayChange(
+            transaction,
+            gameId,
+            replayChange,
+            gameDocument
+        )
+        transaction.update(this.games.doc(gameId), gameDocument)
+        transaction.set(this.getStateCollection(gameId).doc(gameId), state)
+        return replayUpdates
+    }
+
+    private writeReplayChange(
+        transaction: Transaction,
+        gameId: string,
+        change: ReplayLedgerChange | undefined,
+        gameDocument: DocumentData
+    ): ReplayPlayerUpdate[] {
+        if (!change) return []
+        const replays = this.getReplayCollection(gameId)
+        for (const [playerId, stored] of change.documents) {
+            if (stored === null) transaction.delete(replays.doc(playerId))
+            else transaction.set(replays.doc(playerId), storedReplay.encode(stored, this.encoding))
+        }
+        gameDocument.replayEpoch = change.metadata.epoch
+        gameDocument.replayHolders =
+            Object.keys(change.metadata.holders).length > 0
+                ? structuredClone(change.metadata.holders)
+                : FieldValue.delete()
+        return change.updates
+    }
+
+    private replaySeats(game: Pick<Game, 'players'>): UserIdByPlayerId {
+        const seats = new Map<string, string>()
+        for (const player of game.players) {
+            if (player.userId !== undefined) seats.set(player.id, player.userId)
+        }
+        return seats
+    }
+
+    private getReplayCollection(gameId: string): CollectionReference {
+        return this.firestore.collection('games').doc(gameId).collection('replay')
     }
 
     // Needs game to know if chunks or not
@@ -1983,7 +2291,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
 
         const loadedChunks = new Map<string, ActionChunk>([[targetChunk.id, targetChunk]])
         let startIndex = targetAction.index
-        if (targetAction.simultaneousGroupId !== undefined) {
+        if (undoScansPrefix(targetAction)) {
             let scanChunk = targetChunk
             let upperIndex = targetAction.index
             let foundBoundary = false
@@ -2250,6 +2558,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
     }
 
     private normalizeGame(game: Game): Game {
+        detachReplayMetadata(game)
         Value.Convert(Game, game)
         Value.Default(Game, game)
         return game
@@ -2409,9 +2718,14 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
     }
 
     // Discovery lists may lag a committed write; updating them never delays or fails the write.
-    private recordActivity(before: Game | undefined, after: Game | undefined): void {
-        void this.titleActivity?.applyChange(before, after)
-        void this.seriesActivity?.applyChange(before, after)
+    // Awaited so a player's next read sees their own change; failures are handled inside.
+    private async recordActivity(before: Game | undefined, after: Game | undefined): Promise<void> {
+        void this.gameChanges?.applyChange(before, after)
+        await Promise.all([
+            this.titleActivity?.applyChange(before, after),
+            this.seriesActivity?.applyChange(before, after),
+            this.siteActivity?.applyChange(before, after)
+        ])
     }
 
     private reopenedGameFields(): Partial<Game> {
@@ -2456,7 +2770,7 @@ function storedDate(value: unknown): Date {
     return value.toDate()
 }
 
-const gameConverter = {
+export const gameConverter = {
     toFirestore(game: Game): PartialWithFieldValue<StoredGame> {
         const docData = game as StoredGame
 
@@ -2469,6 +2783,7 @@ const gameConverter = {
     },
     fromFirestore(snapshot: QueryDocumentSnapshot): Game {
         const data = snapshot.data() as Partial<StoredGame>
+        detachReplayMetadata(data)
         // remove flattened userIds
         delete data.userIds
 

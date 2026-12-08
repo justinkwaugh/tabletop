@@ -28,10 +28,16 @@ import {
     isSellForFine,
     isSellTreasuryShares,
     isStartParliamentRound,
-    isTakeMergeTurn
+    isTakeMergeTurn,
+    Market1862
 } from '@tabletop/1862'
 import type { GameAction } from '@tabletop/common'
-import type { HistoryDescription, MoneyFormat, TitleHistoryNames } from '@tabletop/18xx-ui'
+import {
+    marketMoveText,
+    type HistoryDescription,
+    type MoneyFormat,
+    type TitleHistoryNames
+} from '@tabletop/18xx-ui'
 
 type Names = {
     getPlayerName(playerId: string): string
@@ -118,11 +124,17 @@ export function describe1862Action(
             routine: !rusted
         }
     }
-    if (isSellTreasuryShares(action))
+    if (isSellTreasuryShares(action)) {
+        const { fromMarketSpaceId, toMarketSpaceId, marketSteps } = action.metadata ?? {}
         return {
             text: `sold ${action.shares} of ${company(action.companyId)}’s own shares`,
-            value: money(action.metadata?.proceeds ?? 0)
+            value: money(action.metadata?.proceeds ?? 0),
+            detail:
+                fromMarketSpaceId && toMarketSpaceId && fromMarketSpaceId !== toMarketSpaceId
+                    ? `Market ${marketMoveText(Market1862, { fromMarketSpaceId, toMarketSpaceId, steps: marketSteps })}`
+                    : undefined
         }
+    }
     if (isRefinance(action))
         return { text: `refinanced ${company(action.companyId)}`, important: true }
     if (isRedeemShare(action))

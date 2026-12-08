@@ -282,7 +282,8 @@ that updating the frontend also updates the layout bundled into each game.
 Run `node --test tests/legacy-layout.test.mjs` from `apps/frontend` to verify old
 layout markup against the current generated CSS at desktop and mobile sizes.
 The test checks actual board height, since a collapsed board produces no console
-error.
+error, and that the phone table still overflows sideways so the side column can scroll
+away. Sol, Estates and Kaivai ship no Tailwind of their own and depend on these utilities.
 
 ## Practical Interpretation
 

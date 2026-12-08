@@ -191,7 +191,7 @@ export const TransferRules1828: TransferRules = {
         }
         if (offer.asset.kind !== 'private') return
         erieKalamazooPurchased(state, offer)
-        cobourgPurchased(state, offer)
+        return cobourgPurchased(state, offer)
     }
 }
 

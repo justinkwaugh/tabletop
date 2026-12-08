@@ -178,7 +178,8 @@
         ></line>
     {/if}
     {#if moved}
-        <circle cx={MOVED_DOT_AT} cy={-EDGE / 2} r="3.2" fill={paint.ink} opacity="0.85"></circle>
+        <!-- Full ink even on a dimmed block, so what has moved still reads through an attack. -->
+        <circle cx={MOVED_DOT_AT} cy={-EDGE / 2} r="3.2" fill={colors.ink} opacity="0.85"></circle>
     {/if}
 </g>
 

@@ -39,10 +39,10 @@ shorter-distance train's routes, sorted by revenue, then streams the other's
 routes through a partner search. A tighter major-stop limit breaks distance ties;
 input order breaks remaining ties. This is a candidate-count heuristic, including
 when the trains use different distance measures; the choice does not affect
-exactness. The stored profile gets half the remaining time, and streaming gets
-the rest, including time the first train did not use. Only an improving streamed
-route is copied. Either train may run alone. Resource conflicts include extension
-track, and bounds account for the longest-route bonus once for the fleet.
+exactness. The listing and the stream take turns in slices of search steps, as
+described below. Only an improving streamed route is copied. Either train may
+run alone. Resource conflicts include extension track, and bounds account for
+the longest-route bonus once for the fleet.
 
 Identical-profile pairs and fleets of three or more keep candidate enumeration
 followed by branch-and-bound selection: enumeration may use three quarters of
@@ -77,14 +77,44 @@ reported with
 `metrics.memoryLimited` and `exhaustive: false`. Streaming alone does not make a
 completed enumeration non-exhaustive.
 
+One train's best route is searched with a bound on what the rest of a route can
+still earn, and without connections that differ from one already walked only in
+track nothing after it needed. A fleet without a fleet policy is first listed
+outright as above, for a fiftieth of the time, which settles nearly every fleet.
+One it does not settle is outlined: each train's best route alone, and a first
+operation found by routing one train after another. Its routes are then listed
+only above what a better operation needs of each train, and two trains are also
+settled without lists, by closing a piece of track both run on to each in turn.
+The [design review](../../research/18xx/autorouter-design.md#route-bound-alike-connections-and-two-trains-kept-apart)
+gives the bounds and the order of these steps.
+
+Two trains without a fleet policy run these stages in slices (`rust/src/pair.rs`).
+The listing, the stream through the whole list, a stream through the most
+valuable routes of a list not yet whole, and keeping the trains apart take
+turns; each slice is twice the last, and every search goes on from where its
+last slice stopped. A stage ends on a count of search steps, not on the clock.
+The same problem under the same time limit therefore takes the same course on
+any machine and returns the same operation, until the limit itself cuts the
+last stage short. `pace_ms` is the time the step counts are sized for: the
+`Autorouter` passes each search its part of the request's whole limit, so one
+way of attaching rolling stock is searched the same way whatever time the ways
+before it left. A list that fills its memory waits for a better operation to
+raise its floor; with none to come it discards duplicates and then keeps its
+more valuable half, or cuts at once when too little time is left for the list
+to be finished. The
+[design review](../../research/18xx/autorouter-design.md#two-trains-in-slices-of-steps)
+describes the slices.
+
 A two-train fleet cut for memory, with time left, is solved again exactly above
 what its first answer proves. A better pair needs a route worth more than half
 the first answer when the trains are alike, or a stored route worth more than the
 first answer less the other train's best route (known once its streaming pass
 finished). Only those routes are stored, and every route of the other train is
 streamed through them; route values include the longest-route bonus, so the
-bound holds with it. When that pass completes, the result is exhaustive and not
-memory-limited; if it is cut or interrupted, the first answer stands.
+bound holds with it. Two alike trains with an outline are solved this way from
+the start. When that pass completes, the result is exhaustive and not
+memory-limited; if it is cut or interrupted, the best operation either pass
+found stands.
 The WebAssembly instance is built with a 64 MiB memory maximum, so an
 allocation beyond it traps instead of growing the tab. WebAssembly memory never
 shrinks, so after a solve that left the instance above 32 MiB, or one that
@@ -112,6 +142,14 @@ discarded immediately by streaming.
   TypeScript checks exact revenue and subsidy against family settlement.
 - N+s trains (`extraTowns`): at most N+s stops, of which at most N are not towns.
   Only revenue-center trains may carry extra towns.
+- Trains that stop only at some stops (`RouteRules.stopsAt`, 1822's E trains): the stops they
+  pass cost and pay nothing.
+- Route ends by train: where a route may end is the stop's rules (`RouteRules.endsRoutes`
+  without a train, halts, a fleet's end kinds) and the train's own (`endsRoutes` with the train,
+  and only where it stops), so trains that end in different places share one search.
+- Trains that call only at their route's ends (`distance.endsOnly`, 1848's 2E): every stop
+  between is passed at no cost and pays nothing, and the company's station and any required
+  stop must be among the ends. They are routed with the company's other trains.
 - Revenue policies chosen from the state and operating company, and connection
   bonuses whose destination pays only at a route's first or last stop
   (`destinationAtEnd`).
@@ -130,9 +168,7 @@ discarded immediately by streaming.
     - station-run trains (`distance.stationRun`, 1822's L trains): their few runs from the
       company's stations, one of them at a station on no track, are listed and the other trains
       routed beside each choice that could still beat the best found;
-    - trains that share track (`sharesTrack`) are routed alone, and a train that stops only at some
-      stops (`RouteRules.stopsAt`, 1822's E trains) must be one of them: the stops it passes cost and
-      pay nothing and it may end only where it stops;
+    - trains that share track (`sharesTrack`, 1822's E trains) are routed alone;
     - attached rolling stock (`attachment`, 1822's Pullman): each distinct attachment is tried;
     - a bonus one route of a run earns (`oncePerRun`): every train is first routed with it, and if
       more than one route earns it each train in turn is routed as its only earner.
@@ -144,20 +180,57 @@ discarded immediately by streaming.
 These mechanisms come from `RouteRules`, `TrainDefinition`, `RouteNetwork` and
 station state. The encoder does not maintain a second title configuration.
 Map locations that share a `stopGroup` (1830's Canada) are encoded as the native
-core's exclusive stop groups, so a route visits one of them. The core's additive
+core's exclusive stop groups, so a route visits one of them. A title's limit on
+how many of a run's routes may stop in a group (`RouteRules.stopGroupRouteLimits`,
+18USA's two routes to Mexico) goes to the core as `group_route_limits`, and the
+one search holds the run to it: `exhaustive` is proved under the limits. They
+are counted among trains routed together, so they are rejected beside a fleet
+policy, a required route, or station-run or track-sharing trains. The core's additive
 traversal/first-stop bonuses have no consumer in the current repository models and
 are not invented as title policies here.
 
-The internal wire format is version 9; workers and WASM must be rebuilt together. It is private to this package; callers use
+The internal wire format is version 12; workers and WASM must be rebuilt together. It is private to this package; callers use
 the shared game models. Other distance, gauge, payment-selection or fleet-coupled
 rules need explicit encoding support before another title can use this solver.
 Fleet policies are optional family data, not settlement callbacks. The native
 fleet selector grows connected partial fleets, uses matching for paid stops and
 branch-and-bound coverage/chain bounds, and permits idle trains. It optimizes
-revenue plus treasury subsidy and reports both separately. Fleet policies cannot
+revenue plus treasury subsidy and reports both separately; of fleets earning the
+same in all, it keeps the one paying more revenue, counting each pound of subsidy
+a little below a pound of revenue, unless the weighed amounts could overflow. Fleet policies cannot
 yet combine with required-route enumeration, legacy connection/interconnection
 bonuses or a longest-route bonus; these combinations are rejected.
 See the [design review](../../research/18xx/autorouter-design.md).
+
+`subsidyLevels(state, rules, companyId, options)` lists the run's subsidy levels: the run
+earning most revenue, then each earning most revenue with more subsidy than the last, until no
+run pays more. Each is a `RouteEvaluation` result checked as the game pays it, its routes
+naming the stops they pass in `passedStops`, with whether it is proved; `complete` says no run
+pays more subsidy than the last. It needs an additive fleet policy (below) whose passable stops
+each take one place of a train's distance, as 1860's towns and halts do, and returns no levels
+where no stop pays a subsidy or the run's trains are routed in searches of their own. The
+worker answers a request with `subsidyLevels: true` with `{ levels }`.
+
+A fleet policy under which a fleet earns what its routes earn each alone is an
+additive one: every stop pays each train that calls there, and nothing is paid for
+hexes or to chains, as in 1860. The policy then only keeps routes from running
+together, and the search is shorter:
+
+- A lone train's one best route through the fleet's root is searched for with the
+  bound and the alike-connection rule above. For a train that chooses its calls
+  the bound counts a stop it ran through without calling there among those it may
+  yet call at, and a stop's subsidy with what it pays the train.
+- Several trains' routes are listed whole. The selector then takes each train's
+  most valuable routes only as far as a better fleet could need them: those worth
+  more than the best fleet found less the other trains' best routes.
+- A listing cut for memory keeps its more valuable routes. Where those reach below
+  what a better fleet could need, the fleet is proved and is not reported as
+  memory-limited.
+
+Where routes keep to their own track, a route is held against those that reach the
+same stops only when the selector drops the routes another covers. The
+[design review](../../research/18xx/autorouter-design.md#additive-fleets-the-best-route-alone-and-leading-routes)
+gives the reasons and the recorded play behind them.
 
 ## Build and verification
 
@@ -183,5 +256,11 @@ executable and `CARGO_TARGET_DIR` selects a build-output directory.
 
 Tests exercise the public interface, compare with exhaustive enumeration on
 small maps, and use both titles' actual maps and every train definition. The
-native suite includes a separate unpruned permutation oracle. Build the package
-before running title tests so they use the current WASM artifact.
+native suite includes a separate unpruned permutation oracle, and generated
+networks that hold the pruned searches to a listing of every route
+(`PRUNING_CASES=20000 cargo test --locked --lib pruning` runs more of them;
+`PASSING_CASES=6000 cargo test --release --locked --test correctness lone_trains`
+runs more fleets under 1860's route rules against the oracle, and `PASSING_SEED`
+draws others).
+Build the package before running title tests so they use the current WASM
+artifact.

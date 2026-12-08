@@ -84,6 +84,28 @@ describe('user time zone', () => {
     })
 })
 
+describe('user seen locale', () => {
+    it('stores the language the site showed when it changes', async () => {
+        const { service, updateUser } = fixture({ ...user, seenLocale: 'en' })
+        await expect(service.updateUserSeenLocale('a', 'de')).resolves.toEqual(
+            expect.objectContaining({ seenLocale: 'de' })
+        )
+        expect(updateUser).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({ userId: 'a', fields: { seenLocale: 'de' } })
+        )
+    })
+
+    it('cancels the write when the language is the one already stored', async () => {
+        const stored = { ...user, seenLocale: 'de' }
+        const { service, updateUser } = fixture(stored)
+        await expect(service.updateUserSeenLocale('a', 'de')).resolves.toEqual(stored)
+        const [{ validator, fields }] = updateUser.mock.calls[0]
+        expect(validator?.({ ...stored, createdAt: undefined, updatedAt: undefined }, fields)).toBe(
+            UpdateValidationResult.Cancel
+        )
+    })
+})
+
 describe('external provider authentication', () => {
     function providerFixture(linked?: User, byEmail?: User) {
         const addExternalId = vi.fn<UserStore['addExternalId']>(async ({ userId, externalId }) => ({
@@ -393,6 +415,25 @@ describe('account moderation', () => {
             ).rejects.toThrow(UsernameNotAllowedError)
             expect(createUser).not.toHaveBeenCalled()
         })
+
+        it('refuses a username that could be taken for an email address at sign-in', async () => {
+            const createUser = vi.fn<UserStore['createUser']>()
+            const store: UserStore = Object.create(null)
+            store.createUser = createUser
+            const service = new UserService(
+                store,
+                TokenService.prototype,
+                LocalTaskService.prototype
+            )
+
+            await expect(
+                service.createUser(
+                    { ...user, username: 'someone@example.test' },
+                    'a long enough password'
+                )
+            ).rejects.toThrow(UsernameNotAllowedError)
+            expect(createUser).not.toHaveBeenCalled()
+        })
     })
 
     describe('renameAccount', () => {
@@ -429,6 +470,7 @@ describe('account moderation', () => {
 
             expect(renamed.username).toBe('Fuckface')
             expect(notifications).toHaveBeenCalledExactlyOnceWith({
+                locale: 'en',
                 email: 'a@example.test',
                 changeType: AccountChangeType.Username,
                 timestamp: new Date(5),
@@ -439,6 +481,13 @@ describe('account moderation', () => {
         it('refuses a deleted account', async () => {
             const { service } = renameFixture({ ...user, status: UserStatus.Deleted })
             await expect(service.renameAccount('a', 'New')).rejects.toThrow(AccountModerationError)
+        })
+
+        it('refuses a username containing "@"', async () => {
+            const { service } = renameFixture({ ...user, username: 'Old' })
+            await expect(service.renameAccount('a', 'new@example.test')).rejects.toThrow(
+                UsernameNotAllowedError
+            )
         })
     })
 

@@ -38,7 +38,8 @@
         "@tabletop/18xx": "workspace:*",
         "@tabletop/18xx-autorouter": "workspace:*",
         "@tabletop/common": "workspace:*",
-        "@tabletop/frontend-components": "workspace:*"
+        "@tabletop/frontend-components": "workspace:*",
+        "nanoid": "5.1.6"
     },
     "devDependencies": {
         "@sveltejs/kit": "^2.70.3",

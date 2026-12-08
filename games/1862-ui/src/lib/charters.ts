@@ -3,12 +3,20 @@ import {
     Companies1862,
     Phases1862,
     outOfPlayCompanyIds,
+    permitsOf,
     type Availability,
-    type State1862
+    type State1862,
+    type TrainKind
 } from '@tabletop/1862'
 
-/** A dealt charter: its company, that company's home, and whether it has started. */
-export type Charter = { companyId: string; name: string; home: string; started: boolean }
+/** A charter: its company, that company's home and permits, and whether it has started. */
+export type Charter = {
+    companyId: string
+    name: string
+    home: string
+    permits: readonly TrainKind[]
+    started: boolean
+}
 export type CharterRow = {
     label: string
     note?: string
@@ -49,6 +57,7 @@ function charter(state: State1862, companyId: string): Charter {
         companyId,
         name: company.name,
         home: company.home,
+        permits: permitsOf(state, companyId),
         started: !!played && (played.started || !!played.closed)
     }
 }

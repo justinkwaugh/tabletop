@@ -14,7 +14,7 @@ import {
 } from './train.js'
 import type { TrainDepot } from './trainDepot.js'
 import type { DeparturePayment, TrainDeparture } from './trainDepartures.js'
-import type { AutomaticBorrowing } from '../loans/automaticBorrowing.js'
+import type { AutomaticBorrowing, BorrowingForecast } from '../loans/automaticBorrowing.js'
 export interface TrainRules {
     depot: TrainDepot
     exchangePrice(
@@ -70,6 +70,16 @@ export interface TrainRules {
         definitionId: string
     ): string | undefined
     marketDefinitions?(state: TrainPurchaseState, train: Train): readonly string[]
+    /**
+     * What the company pays the bank for a train from the depot or the market, where the title
+     * discounts it from its printed price, as 18USA's American Locomotive's 10% (P25).
+     */
+    bankPrice?(
+        state: TrainPurchaseState,
+        companyId: string,
+        definitionId: string,
+        printed: number
+    ): number
     purchaseLimit(state: TrainPurchaseState, companyId: string): number | 'unlimited'
     /**
      * Where a train given in exchange goes: the open market unless the title removes it, or back
@@ -86,6 +96,13 @@ export interface TrainRules {
     borrowing?: {
         loans: AutomaticBorrowing
         allowed(state: TrainPurchaseState, request: TrainPurchaseRequest): boolean
+        /**
+         * Where the company may choose a train its loans may not raise: it borrows until it can
+         * pay, its loans run out or its price reaches zero, and in the last two cases the train
+         * is not bought and this records the title's consequence, as 1848's company enters
+         * receivership (§8.4.2, §8.4.4).
+         */
+        fallsShort?(state: TrainPurchaseState, companyId: string): void
     }
     /**
      * Whether the company finishing its train step without buying now declines the trains on
@@ -106,6 +123,24 @@ export interface TrainRules {
         departures: readonly TrainDeparture[]
     ): DeparturePayment[]
 }
+/**
+ * Where the loans for a train the company may borrow for would leave it, and whether they fall
+ * short: end, where the title allows that, before raising its price, leaving the train unbought.
+ */
+export type TrainBorrowing = BorrowingForecast & { fallsShort: boolean }
+
+/** The borrowing for this purchase, where the title lets the company borrow for it. */
+export function trainBorrowing(
+    state: TrainPurchaseState,
+    rules: Pick<TrainRules, 'borrowing'>,
+    details: TrainPurchaseRequest & { price: number }
+): TrainBorrowing | undefined {
+    const borrowing = rules.borrowing
+    if (!borrowing?.allowed(state, details)) return undefined
+    const forecast = borrowing.loans.forecast(state, details.companyId, details.price)
+    return { ...forecast, fallsShort: !!borrowing.fallsShort && !forecast.funded }
+}
+
 /** Whether the company owns a train of the kind it is required to own. */
 export function ownsRequiredTrain(
     state: TrainPurchaseState,
@@ -195,12 +230,13 @@ export class TrainPurchase {
     }
     /**
      * What borrowing would add to the buying company's cash toward a train from the bank, where
-     * the title lets it borrow for one, as an 1861 company without a train may (§10.2).
+     * the title lets it borrow for one, as an 1861 company without a train may (§10.2). Borrowing
+     * that may fall short has no such figure: each train's forecast says what it raises.
      */
     depotBorrowing(): number {
         const companyId = this.state.trainPurchaseStep?.companyId
         const borrowing = this.rules.borrowing
-        if (!companyId || !borrowing) return 0
+        if (!companyId || !borrowing || borrowing.fallsShort) return 0
         const request = this.rules.availableDefinitions(this.state).flatMap((definitionId) => {
             const train = this.rules.depot.nextTrain(this.state.trainInventory, definitionId)
             return train ? [{ companyId, trainId: train.id, definitionId }] : []
@@ -298,11 +334,18 @@ export class TrainPurchase {
         )
         if (purchaseLimit !== 'unlimited' && step.purchasedTrainIds.length >= purchaseLimit)
             return { reason: 'The company has used its depot purchase allowance.' }
-        const price = exchangePrice ?? this.rules.depot.trainDefinition(definitionId).price
+        const printed = this.rules.depot.trainDefinition(definitionId).price
+        const price =
+            exchangePrice ??
+            this.rules.bankPrice?.(this.state, companyId, definitionId, printed) ??
+            printed
         const cash = cashOwnedBy(this.state, { kind: 'company', companyId })
-        const borrowable = this.rules.borrowing?.allowed(this.state, request)
-            ? this.rules.borrowing.loans.capacity(this.state, companyId)
-            : 0
+        const borrowing = this.rules.borrowing?.allowed(this.state, request)
+            ? this.rules.borrowing
+            : undefined
+        const borrowable = borrowing?.fallsShort
+            ? Infinity
+            : (borrowing?.loans.capacity(this.state, companyId) ?? 0)
         if (cash === undefined || (cash !== 'unlimited' && cash + borrowable < price))
             return { reason: 'The company cannot afford this train.' }
         return {

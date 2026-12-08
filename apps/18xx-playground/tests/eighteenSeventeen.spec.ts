@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test'
+import { startInEarlierPanes } from './earlierPanes.js'
+
+test.beforeEach(({ page }) => startInEarlierPanes(page))
 
 test('1817 opens with a selection auction and starts companies by auction', async ({ page }) => {
     await page.goto('/table')
@@ -137,9 +140,9 @@ test('1817 companies borrow during their turn and settle interest in a Loans ste
     const steps = page.getByRole('navigation', { name: 'Operating steps' })
     await expect(steps.getByRole('button', { name: 'Loans' })).toBeVisible()
     const loans = steps.getByLabel('Loans', { exact: true })
-    await expect(loans).toContainText('Loans 0/5 · 5%')
+    await expect(loans).toContainText('Loans 0/5 · $5 each')
     await loans.getByRole('button', { name: 'Take loan ($100)' }).click()
-    await expect(loans).toContainText('Loans 1/5')
+    await expect(loans).toContainText('Loans 1/5 · $5 each · $5 interest')
 
     await steps.getByRole('button', { name: 'Station' }).click()
     const trains = page.getByRole('region', { name: 'Train purchases' })
@@ -147,7 +150,7 @@ test('1817 companies borrow during their turn and settle interest in a Loans ste
     await trains.getByRole('button', { name: 'finish', exact: true }).click()
 
     const repayment = page.getByRole('region', { name: 'Loans' })
-    await expect(repayment).toContainText('Paid $5 interest at 5%')
+    await expect(repayment).toContainText('Paid $5 interest at $5 a loan')
     await expect(repayment.getByRole('button', { name: 'Repay a loan ($100)' })).toBeEnabled()
     await repayment.getByRole('button', { name: 'Repay a loan ($100)' }).click()
     await expect(repayment).toContainText('Loans 0/5')
@@ -321,7 +324,7 @@ test('1817 shows shorts, company sizes and loans, the interest rate and market z
     await page.getByLabel('Game', { exact: true }).selectOption('1817')
     await page.getByLabel('Position', { exact: true }).selectOption('shorts')
     const information = page.getByRole('button', { name: 'Open phase chart' }).first()
-    await expect(information).toContainText(/Interest 5%\s*next \d+%/)
+    await expect(information).toContainText(/Interest \$5\s*next \$\d+/)
     await expect(information).toContainText(/Loans \d+ left/)
     await page.getByRole('tab', { name: 'Spreadsheet', exact: true }).click()
     const sheet = page.getByRole('table', { name: 'Company share ownership' })

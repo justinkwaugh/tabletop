@@ -1,125 +1,128 @@
 <script lang="ts">
-    import { Timeline, TimelineItem } from 'flowbite-svelte'
-    import type { BridgesGameSession } from '$lib/model/BridgesGameSession.svelte'
-    import {
-        isPlaceMaster,
-        isRecruitStudents,
-        isBeginJourney
-    } from '@tabletop/bridges-of-shangri-la'
-    import type { GameAction } from '@tabletop/common'
-    import { fade } from 'svelte/transition'
-    import { flip } from 'svelte/animate'
-    import { quartIn } from 'svelte/easing'
-    import { createTimeAgo, PlayerName } from '@tabletop/frontend-components'
-    import { getDescriptionForAction } from '$lib/utils/actionDescriptions.js'
-    import { getGameSession } from '$lib/model/gameSessionContext.svelte.js'
+    import { isCallGameAction } from '@tabletop/common'
+    import { CalledGameDescription, createTimeAgo, PlayerName } from '@tabletop/frontend-components'
+    import { getGameSession } from '$lib/model/sessionContext.svelte'
+    import { marksOf } from '$lib/utils/boardMarks.js'
+    import { historyTurns, type HistoryTurn } from '$lib/utils/historyEntries.js'
+    import ActionLine from './ActionLine.svelte'
 
+    const session = getGameSession()
     const timeAgo = createTimeAgo()
 
-    let gameSession = getGameSession() as BridgesGameSession
-    let unhighlightTimeout: ReturnType<typeof setTimeout>
+    const actions = $derived(session.actions.toSorted((a, b) => (a.index ?? 0) - (b.index ?? 0)))
+    const callAction = $derived(actions.find(isCallGameAction))
+    const turns = $derived(
+        historyTurns(actions, session.gameState.deploymentPlacements(), (playerId) =>
+            session.getPlayerName(playerId)
+        ).toReversed()
+    )
+    const firstDeployment = $derived(turns.findIndex((turn) => turn.deployment))
+    const finishedAt = $derived(session.isViewingHistory ? undefined : session.game.finishedAt)
 
-    let reversedActions = $derived.by(() => {
-        const reversed = gameSession.actions
-            .toReversed()
-            .toSorted(
-                (a, b) =>
-                    (b.createdAt?.getTime() ?? Date.now()) - (a.createdAt?.getTime() ?? Date.now())
-            )
-        return reversed
-    })
-
-    function highlight(action: GameAction) {
-        if (isPlaceMaster(action) || isRecruitStudents(action)) {
-            if (unhighlightTimeout) {
-                clearTimeout(unhighlightTimeout)
-            }
-
-            gameSession.highlightVillages([action.placement.village], action.placement.masterType)
-        } else if (isBeginJourney(action)) {
-            if (unhighlightTimeout) {
-                clearTimeout(unhighlightTimeout)
-            }
-
-            gameSession.highlightVillages([action.from, action.to])
+    function highlight(turn: HistoryTurn) {
+        if (!session.isViewingHistory) {
+            session.highlight(marksOf(turn.lines.map(({ action }) => action)))
         }
-    }
-
-    function unhighlight() {
-        if (unhighlightTimeout) {
-            clearTimeout(unhighlightTimeout)
-        }
-        unhighlightTimeout = setTimeout(() => {
-            gameSession.clearHighlightedVillages()
-        }, 150)
     }
 </script>
 
-<div
-    class="rounded-lg border border-gray-700 text-center p-2 h-full flex flex-col justify-start items-start overflow-hidden min-h-[300px]"
->
-    <div class="overflow-auto h-full">
-        <Timeline class="ms-1">
-            {#if gameSession.game.finishedAt && !gameSession.isViewingHistory}
-                <div
-                    class="absolute w-3 h-3 bg-gray-200 rounded-full mt-1.5 -start-1.5 border border-white dark:border-gray-900 dark:bg-gray-700"
-                ></div>
-                <TimelineItem
-                    defaultDivClass="hidden"
-                    title=""
-                    class="mb-5 text-left"
-                    date={timeAgo.format(gameSession.game.finishedAt)}
-                >
-                    <p class="mt-1 text-left text-sm text-base font-normal text-gray-200">
-                        The game has ended.
-                    </p>
-                </TimelineItem>
+<div class="history">
+    {#if finishedAt}
+        <div class="milestone">
+            <span>Game over</span>
+            {#if !callAction}
+                <span>
+                    {#each session.gameState.winningPlayerIds as playerId (playerId)}
+                        <PlayerName {playerId} />
+                    {/each}
+                </span>
             {/if}
-            {#each reversedActions as action, i (action.id)}
-                <div
-                    role="button"
-                    tabindex={-1}
-                    onfocus={() => {}}
-                    onkeypress={() => {}}
-                    in:fade={{ duration: 200, easing: quartIn }}
-                    out:fade={{ duration: 50 }}
-                    animate:flip={{ duration: 100 }}
-                    onmouseover={() => highlight(action)}
-                    onmouseleave={() => unhighlight()}
-                >
-                    <div
-                        class="absolute w-3 h-3 bg-gray-200 rounded-full mt-1.5 -start-1.5 border border-white dark:border-gray-900 dark:bg-gray-700"
-                    ></div>
-                    <TimelineItem
-                        defaultDivClass="hidden"
-                        title=""
-                        class="mb-5 text-left"
-                        date={action.createdAt ? timeAgo.format(action.createdAt) : 'sometime'}
-                    >
-                        <p class="mt-1 text-left text-sm text-base font-normal text-gray-200">
-                            {#if action.playerId}
-                                <PlayerName playerId={action.playerId} />
-                            {/if}
-                            {getDescriptionForAction(action, (playerId) =>
-                                gameSession.getPlayerName(playerId)
-                            )}
-                        </p>
-                    </TimelineItem>
-                </div>
+            <span class="when">{timeAgo.format(finishedAt)}</span>
+        </div>
+    {/if}
+    {#if callAction}
+        <div class="milestone"><CalledGameDescription action={callAction} /></div>
+    {/if}
+    {#each turns as turn, index (turn.key)}
+        {#if index === firstDeployment}
+            <div class="milestone">Deployment</div>
+        {/if}
+        <article
+            class="turn"
+            onpointerenter={(event) => event.pointerType === 'mouse' && highlight(turn)}
+            onpointerleave={() => session.highlight(undefined)}
+        >
+            <div class="head">
+                <PlayerName playerId={turn.playerId} />
+                {#if turn.lastAt}<span class="when">{timeAgo.format(turn.lastAt)}</span>{/if}
+            </div>
+            {#each turn.lines as { action, line } (action.id)}
+                <ActionLine {line} />
             {/each}
-            <div
-                class="absolute w-3 h-3 bg-gray-200 rounded-full mt-1.5 -start-1.5 border border-white dark:border-gray-900 dark:bg-gray-700"
-            ></div>
-            <TimelineItem
-                defaultDivClass="hidden"
-                title=""
-                class="mb-5 text-left"
-                date={timeAgo.format(gameSession.game.createdAt)}
-            >
-                <p class="mt-1 text-left text-sm text-base font-normal text-gray-200">
-                    The game was started
-                </p>
-            </TimelineItem>
-        </Timeline>
+        </article>
+    {/each}
+    <div class="milestone">
+        <span>Game started</span>
+        <span class="when">{timeAgo.format(session.game.createdAt)}</span>
     </div>
 </div>
+
+<style>
+    .history {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        height: 100%;
+        overflow: auto;
+        padding: 8px;
+        border-radius: 8px;
+        background: #fde3b4;
+        color: #1b1712;
+    }
+
+    .turn {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 5px 6px 7px;
+        border-bottom: 1px solid rgb(27 23 18 / 0.25);
+    }
+
+    .turn:hover {
+        background: #fff4dc;
+    }
+
+    .head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font:
+            18px/1.3 'Bridges Display',
+            Georgia,
+            serif;
+    }
+
+    .when {
+        font:
+            400 14px/1 'Bridges Body',
+            system-ui,
+            sans-serif;
+        opacity: 0.75;
+    }
+
+    .milestone {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 8px;
+        border-radius: 5px;
+        background: #0a7fc2;
+        color: #ffffff;
+        font:
+            19px/1.2 'Bridges Display',
+            Georgia,
+            serif;
+    }
+</style>

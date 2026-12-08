@@ -140,6 +140,20 @@ const PrintedNewYork = twoCities(towardTileEdge(0, 22), towardTileEdge(3, 15), {
     }
 })
 
+/** Altoona's through track bows below the PRR's station, its value above, as the board prints it. */
+const AltoonaBowDepth = 23
+const PrintedAltoona: TileLayout = {
+    pathControls: {
+        bypass: {
+            first: [onDrawnHex({ x: -19.3, y: 0 }), onDrawnHex({ x: -24, y: AltoonaBowDepth })],
+            middle: onDrawnHex({ x: 0, y: AltoonaBowDepth }),
+            second: [onDrawnHex({ x: 24, y: AltoonaBowDepth }), onDrawnHex({ x: 19.3, y: 0 })]
+        }
+    },
+    revenuePositions: { city: onDrawnHex({ x: 0, y: -32 }) },
+    revenueStack: 'row'
+}
+
 const OffboardNameAbove: Point = { x: 0, y: -11 }
 const OffboardNameBelow: Point = { x: 0, y: 17 }
 
@@ -227,6 +241,8 @@ export const MapView1828: MapViewDefinition = {
         G23: { x: 19, y: 16 }
     },
     terrainSymbolsBelow: ['G23'],
+    namesBelow: ['H16'],
+    nameClearances: { H16: AltoonaBowDepth + 7.5 },
     nameTurns: { [PeterboroughLocationId]: 0 },
     layouts: {
         ...StandardTileLayouts,
@@ -235,6 +251,7 @@ export const MapView1828: MapViewDefinition = {
         E15: PrintedOO,
         H22: PrintedOO,
         G23: PrintedNewYork,
+        H16: PrintedAltoona,
         // Canada prints spikes, not track: a route may only start or end there (§11).
         A13: { printedPaths: CanadaWestSpikes },
         A15: { printedPaths: { 'edge-0': 'spike', 'edge-1': 'hidden', 'edge-5': 'spike' } },

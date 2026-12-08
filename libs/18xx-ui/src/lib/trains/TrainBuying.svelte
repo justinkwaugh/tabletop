@@ -11,6 +11,7 @@
     import SlidingToggle from '../table/SlidingToggle.svelte'
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     import type { Snippet } from 'svelte'
+    import { counted } from '../presentation/count.js'
     let {
         session,
         trainColors,
@@ -84,6 +85,20 @@
                 : `${remaining} remaining`}</small
         >
         {#if reason}<small class="reason">{reason}</small>{/if}
+        {#if !market && !funding && details}
+            {@const borrowing = session.trainBuying.borrowing(details)}
+            {#if borrowing?.fallsShort}<small class="help short"
+                    >{borrowing.priceAfter === 0
+                        ? `${counted(borrowing.loans, 'loan')} take the price to ${money(0)}: no train`
+                        : 'The loans run out before the price: no train'}</small
+                >{:else if borrowing?.loans}<small class="help"
+                    >Borrows {counted(
+                        borrowing.loans,
+                        'loan'
+                    )}{#if borrowing.priceAfter !== undefined}, price
+                        {money(borrowing.priceAfter)}{/if}</small
+                >{/if}
+        {/if}
         {#if funding}
             {@const plan = details && session.trainFunding.planFor(details)}
             {#if plan?.treasuryProceeds}<small class="help"
@@ -319,6 +334,9 @@
         max-width: 140px;
         text-align: right;
         font-weight: 600;
+    }
+    .short {
+        color: var(--rail-danger, #b3413a);
     }
     .traded {
         display: flex;

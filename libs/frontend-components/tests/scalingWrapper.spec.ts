@@ -275,6 +275,45 @@ test.describe('touch', () => {
         expect(await table.evaluate((element) => element.scrollLeft)).toBe(250)
     })
 
+    test('a mostly upright drag on a fitted board scrolls the page only upright, and a diagonal one both ways', async ({
+        page
+    }) => {
+        await mountWrapper(page, { scrollable: true, verticalBody: true })
+        const board = page.getByTestId('board')
+        const table = page.getByTestId('table-scroll')
+        const body = page.getByTestId('body-scroll')
+        await expect.poll(async () => (await board.boundingBox())?.width).toBe(375)
+        await table.evaluate((element) => {
+            element.scrollLeft = 400
+        })
+        await touchDrag(board, { x: 200, y: 200 }, { x: 210, y: 180 }, { x: 230, y: 120 })
+        expect(await body.evaluate((element) => element.scrollTop)).toBe(80)
+        expect(await table.evaluate((element) => element.scrollLeft)).toBe(400)
+        await touchDrag(board, { x: 200, y: 200 }, { x: 240, y: 160 })
+        expect(await body.evaluate((element) => element.scrollTop)).toBe(120)
+        expect(await table.evaluate((element) => element.scrollLeft)).toBe(360)
+    })
+
+    test('a zoomed drag that pans sideways and then meets the map edge scrolls the page upright', async ({
+        page
+    }) => {
+        await mountWrapper(page, { scrollable: true, verticalBody: true })
+        const board = page.getByTestId('board')
+        const table = page.getByTestId('table-scroll')
+        const body = page.getByTestId('body-scroll')
+        await expect.poll(async () => (await board.boundingBox())?.width).toBe(375)
+        await table.evaluate((element) => {
+            element.scrollLeft = 400
+        })
+        await board.dispatchEvent('wheel', { deltaY: -200, clientX: 200, clientY: 150 })
+        await expect
+            .poll(async () => (await board.boundingBox())?.width)
+            .toBeCloseTo(375 * Math.exp(0.6), 1)
+        await touchDrag(board, { x: 200, y: 250 }, { x: 240, y: 250 }, { x: 240, y: -350 })
+        expect(await body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
+        expect(await table.evaluate((element) => element.scrollLeft)).toBe(400)
+    })
+
     test('a drag that has handed off to the table keeps scrolling the table when it reverses', async ({
         page
     }) => {

@@ -9,6 +9,7 @@ import { mountDynamicComponent } from '@tabletop/frontend-components/utils/dynam
 import { EstatesGameColorizer } from './gameColorizer.js'
 import Table from '../components/Table.svelte'
 import { EstatesGameSession } from '$lib/model/EstatesGameSession.svelte.js'
+import '../../app.css'
 
 const estatesPlayerColorPalette: PlayerColorPalette = {
     [Color.Blue]: {

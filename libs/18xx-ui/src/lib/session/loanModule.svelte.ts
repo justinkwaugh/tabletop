@@ -3,23 +3,32 @@ import {
     RepayLoan,
     TakeLoan,
     companyLoans,
+    interestAtRate,
     isPayInterest,
+    loanInterest,
     loanRate,
+    loanRateTable,
     loansOutstanding,
     loansRemaining,
     nextOperatingCompany,
+    turnInterestOwed,
     type EighteenXXState,
-    type EighteenXXTitleRules
+    type EighteenXXTitleRules,
+    type LoanState
 } from '@tabletop/18xx'
 import type { ModuleSession } from './moduleSession.js'
 import { loanRateTableView } from '../loans/loanRateTable.js'
 
-export type LoanSession = ModuleSession<EighteenXXState, Pick<EighteenXXTitleRules, 'loanRules'>>
+export type LoanSession = ModuleSession<
+    LoanState & Pick<EighteenXXState, 'machineState' | 'operatingSet'>,
+    Pick<EighteenXXTitleRules, 'loanRules'>
+>
 
 export class LoanModule {
     constructor(
         private readonly session: LoanSession,
-        private readonly operatingRoundInProgress: () => boolean
+        private readonly operatingRoundInProgress: () => boolean,
+        private readonly fixedTerms: () => boolean
     ) {}
 
     /** The title's loans, where they are in this game. */
@@ -27,29 +36,35 @@ export class LoanModule {
         const rules = this.session.rules.loanRules
         return rules && (rules.inPlay?.(this.session.state) ?? true) ? rules : undefined
     })
-    /** The rate fixed for the operating round, or the rate the next round would fix. */
-    rate = $derived.by(() => {
+    /**
+     * What one loan pays this operating round, or would pay in the next between rounds, and what it
+     * would pay in the next from the loans now outstanding, where the amount changes with play.
+     */
+    interestPerLoan = $derived.by(() => {
         const rules = this.rules
-        return rules
-            ? (this.session.state.interestRate ?? loanRate(this.session.state, rules))
+        if (!rules || this.fixedTerms()) return undefined
+        const state = this.session.state
+        return {
+            current: loanInterest(state, rules),
+            next: interestAtRate(rules.value, loanRate(state, rules))
+        }
+    })
+    /** The loans the bank has left to lend, where they are the bank's and they run out. */
+    remaining = $derived.by(() => {
+        const rules = this.rules
+        return rules && !rules.lender && Number.isFinite(rules.supply)
+            ? loansRemaining(this.session.state, rules)
             : undefined
     })
-    /** The rate the next operating round would fix, from the loans now outstanding. */
-    nextRate = $derived.by(() =>
-        this.rules ? loanRate(this.session.state, this.rules) : undefined
-    )
     /** The title's printed rate table, where its rate rises with the loans outstanding. */
     rateTable = $derived.by(() => {
-        const table = this.rules?.rate
-        if (!table || typeof table === 'function') return undefined
         const state = this.session.state
+        const rules = this.rules
+        const table = rules && loanRateTable(state, rules)
+        if (!table) return undefined
         const roundRate = this.operatingRoundInProgress() ? state.interestRate : undefined
-        return loanRateTableView(table, loansOutstanding(state), roundRate)
+        return loanRateTableView(table, rules.value, loansOutstanding(state), roundRate)
     })
-    /** Loans the bank can still lend. */
-    remaining = $derived.by(() =>
-        this.rules ? loansRemaining(this.session.state, this.rules) : undefined
-    )
     operatingCompanyId = $derived.by(() =>
         this.rules && this.session.state.machineState !== 'StockRound'
             ? nextOperatingCompany(this.session.state)
@@ -68,10 +83,22 @@ export class LoanModule {
             .find((action) => isPayInterest(action) && action.companyId === companyId)
         return payment && isPayInterest(payment) ? payment.metadata : undefined
     })
+    /** The interest the operating company will owe this turn on its loans now, until it pays. */
+    interestDue = $derived.by(() => {
+        const rules = this.rules
+        const companyId = this.operatingCompanyId
+        if (!rules || rules.automatic || !companyId || this.interestPaid) return undefined
+        return turnInterestOwed(this.session.state, rules, companyId) || undefined
+    })
     canRepay = $derived.by(
         () => this.session.interactive && this.session.validActionTypes.includes('RepayLoan')
     )
 
+    /** Whether a company holds loans: any but a lending company, as 1848's Bank of England. */
+    borrows(companyId: string): boolean {
+        const lender = this.rules?.lender
+        return !!this.rules && !(lender?.kind === 'company' && lender.companyId === companyId)
+    }
     loans(companyId: string): number {
         return companyLoans(this.session.state, companyId)
     }

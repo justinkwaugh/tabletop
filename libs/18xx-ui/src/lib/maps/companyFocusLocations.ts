@@ -1,6 +1,16 @@
-import { TrackNetwork, type RailwayMapState, type StationState } from '@tabletop/18xx'
+import {
+    TrackNetwork,
+    type RailwayMapState,
+    type StationReservation,
+    type StationState
+} from '@tabletop/18xx'
 
-export function companyFocusLocations(state: StationState, companyId: string): string[] {
+/** The company's placed stations, or where ``homes`` places it before it has any. */
+export function companyFocusLocations(
+    state: Pick<StationState, 'stations'>,
+    companyId: string,
+    homes: readonly StationReservation[]
+): string[] {
     const placed = state.stations
         .filter((station) => station.status === 'placed')
         .filter((station) => station.companyId === companyId)
@@ -9,7 +19,7 @@ export function companyFocusLocations(state: StationState, companyId: string): s
         ...new Set(
             placed.length
                 ? placed
-                : state.stationReservations
+                : homes
                       .filter((reservation) => reservation.companyId === companyId)
                       .map((reservation) => reservation.locationId)
         )
@@ -19,11 +29,12 @@ export function companyFocusLocations(state: StationState, companyId: string): s
 export function companyNetworkFocusLocations(
     map: RailwayMapState,
     state: StationState,
-    companyId: string
+    companyId: string,
+    homes: readonly StationReservation[]
 ): string[] {
     const network = new TrackNetwork(map, state, companyId)
     const locations = map.map.definition.locations
         .filter(({ id }) => map.tile(id).face.paths.some((path) => network.usesPath(id, path.id)))
         .map(({ id }) => id)
-    return [...new Set([...companyFocusLocations(state, companyId), ...locations])]
+    return [...new Set([...companyFocusLocations(state, companyId, homes), ...locations])]
 }

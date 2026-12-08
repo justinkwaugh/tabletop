@@ -82,7 +82,7 @@ test('signup and sign-in switch within the same modal on a narrow screen', async
     await expect(signup.getByLabel('Username', { exact: true })).toBeFocused()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
     await signup.getByRole('link', { name: 'Sign in' }).click()
-    await expect(dialog.getByLabel('Username', { exact: true })).toBeFocused()
+    await expect(dialog.getByLabel('Username or email', { exact: true })).toBeFocused()
     await dialog.getByRole('button', { name: 'Close' }).click()
     await expect(dialog).toHaveCount(0)
 })
@@ -167,7 +167,7 @@ test('username login stays in the modal through an error and signs in successful
     await expect(dialog.getByRole('link', { name: 'Sign up' })).toBeVisible()
     await expect(dialog.getByRole('heading', { name: 'Welcome!' })).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Close' })).toHaveCount(0)
-    await dialog.getByLabel('Username', { exact: true }).fill('player')
+    await dialog.getByLabel('Username or email', { exact: true }).fill('player')
     await dialog.getByLabel('Password', { exact: true }).fill('incorrect-password')
     await dialog.getByRole('button', { name: 'Sign in', exact: true }).click()
     await expect(dialog.getByRole('alert')).toContainText('Unable to sign in')
@@ -208,7 +208,7 @@ test('password recovery stays in the modal through a failed send, confirmation, 
     await expect(dialog.getByLabel('Email address')).toBeFocused()
     await dialog.getByRole('button', { name: 'Back to sign in' }).click()
     await expect(page.getByRole('heading', { name: 'Welcome!' })).toBeVisible()
-    await expect(page.getByLabel('Username', { exact: true })).toBeFocused()
+    await expect(page.getByLabel('Username or email', { exact: true })).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(opener).toBeFocused()
     await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -219,7 +219,7 @@ test('password recovery stays in the modal through a failed send, confirmation, 
 test('direct recovery links work and fit a mobile viewport', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 740 })
     await page.goto('/login/username')
-    await expect(page.getByLabel('Username', { exact: true })).toBeVisible()
+    await expect(page.getByLabel('Username or email', { exact: true })).toBeVisible()
     await page.getByRole('link', { name: 'Forgot password?' }).click()
     await expect(page).toHaveURL(/\/forgot\/password$/)
     const dialog = page.getByRole('dialog', { name: 'Reset password' })
@@ -265,14 +265,15 @@ test('emailed links reset the password without signing in, with validation and r
                       status: 500,
                       json: { status: 'error', error: { name: 'Error', message: 'Unavailable' } }
                   }
-                : { json: { status: 'ok', payload: {} } }
+                : { json: { status: 'ok', payload: { username: 'Landing Player' } } }
         )
     })
     await page.setViewportSize({ width: 320, height: 740 })
-    await page.goto('/email/passwordReset/landing-player.reset-test-secret')
+    await page.goto('/email/passwordReset/landing-player.reset-test-secret?username=Landing+Player')
     const dialog = page.getByRole('dialog', { name: 'Reset password' })
     await expect(dialog).toBeInViewport()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+    await expect(dialog.locator('input[autocomplete="username"]')).toHaveValue('Landing Player')
     await dialog.getByLabel('New password', { exact: true }).fill('short')
     await dialog.getByRole('button', { name: 'Set new password' }).click()
     expect(attempts).toBe(0)
@@ -285,13 +286,52 @@ test('emailed links reset the password without signing in, with validation and r
     await expect(dialog.getByRole('status')).toContainText('Your password has been updated')
     await expect(dialog.getByRole('status')).toBeFocused()
     await expect(dialog.getByLabel('New password', { exact: true })).toHaveCount(0)
-    await expect(page).toHaveURL(/\/email\/passwordReset\/landing-player\.reset-test-secret$/)
+    await expect(dialog).toContainText('Your username')
+    await expect(dialog).toContainText('Landing Player')
+    await expect(page).toHaveURL(
+        /\/email\/passwordReset\/landing-player\.reset-test-secret\?username=Landing\+Player$/
+    )
     expect(attempts).toBe(2)
     await dialog.getByRole('button', { name: 'Sign in' }).click()
-    await expect(page).toHaveURL(/\/login\/username$/)
-    await expect(page.getByLabel('Username', { exact: true })).toBeVisible()
+    await expect(page).toHaveURL(/\/login\/username\?username=Landing\+Player$/)
+    await expect(page.getByLabel('Username or email', { exact: true })).toHaveValue(
+        'Landing Player'
+    )
+    await expect(page.getByLabel('Password', { exact: true })).toBeFocused()
     await expect(dialog).toHaveCount(0)
     expect(requested).toEqual(['/api/v1/user/setPassword', '/api/v1/user/setPassword'])
+})
+
+test('a reset for an account without a username points to email sign-in', async ({ page }) => {
+    await page.route('**/api/v1/user/setPassword', (route) =>
+        route.fulfill({ json: { status: 'ok', payload: {} } })
+    )
+    await page.goto('/email/passwordReset/landing-player.reset-test-secret')
+    const dialog = page.getByRole('dialog', { name: 'Reset password' })
+    await expect(dialog.locator('input[autocomplete="username"]')).toHaveCount(0)
+    await dialog.getByLabel('New password', { exact: true }).fill('a-new-password')
+    await dialog.getByRole('button', { name: 'Set new password' }).click()
+    await expect(dialog).toContainText('Sign in with your email address and your new password.')
+    await expect(dialog).not.toContainText('Your username')
+    await dialog.getByRole('button', { name: 'Sign in' }).click()
+    await expect(page).toHaveURL(/\/login\/username$/)
+    await expect(page.getByLabel('Username or email', { exact: true })).toBeFocused()
+})
+
+test('signup refuses a username containing @ before sending it', async ({ page }) => {
+    let attempts = 0
+    await page.route('**/api/v1/user/create', async (route) => {
+        attempts += 1
+        await route.fulfill({ status: 500 })
+    })
+    await page.goto('/signup')
+    await page.getByLabel('Username', { exact: true }).fill('player@example.com')
+    await page.getByLabel('Password', { exact: true }).fill('a-long-password')
+    await page.getByLabel('Email', { exact: true }).fill('player@example.com')
+    await page.getByRole('checkbox').check()
+    await page.getByRole('button', { name: 'Sign up', exact: true }).click()
+    await expect(page.getByRole('alert')).toContainText('Usernames can’t contain @.')
+    expect(attempts).toBe(0)
 })
 
 test('an unusable reset link is refused on submission and offers another email in the modal', async ({
@@ -414,7 +454,7 @@ test('signup remains directly accessible', async ({ page }) => {
     await expect(page.getByLabel('Email', { exact: true })).toBeVisible()
     await page.getByRole('link', { name: 'Sign in', exact: true }).click()
     await expect(page).toHaveURL(/\/login$/)
-    await expect(page.getByLabel('Username', { exact: true })).toBeVisible()
+    await expect(page.getByLabel('Username or email', { exact: true })).toBeVisible()
 })
 
 test('the background stays still while a short-screen signup dialog can scroll', async ({

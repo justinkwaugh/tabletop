@@ -13,6 +13,8 @@ import {
 import { assertExists, type GameAction } from '@tabletop/common'
 import { recordedRunRoutes, runLocationIds } from '../routes/routePresentation.js'
 import { companyFocusLocations } from './companyFocusLocations.js'
+import { shownReservations } from './shownReservations.js'
+import type { MapViewDefinition } from './stationPresentation.js'
 
 function historyRunRoutes(
     state: EighteenXXState,
@@ -25,7 +27,11 @@ function historyRunRoutes(
     return state.routeStep.result.routes
 }
 
-export function historyMapFocus(state: EighteenXXState, action?: GameAction) {
+export function historyMapFocus(
+    state: EighteenXXState,
+    view: Pick<MapViewDefinition, 'unreservedHomes'>,
+    action?: GameAction
+) {
     const routes = historyRunRoutes(state, action)
     if (routes.length) {
         return {
@@ -50,5 +56,12 @@ export function historyMapFocus(state: EighteenXXState, action?: GameAction) {
     }
     const companyId =
         state.stockRound.completed && !state.result ? nextOperatingCompany(state) : undefined
-    return { locations: companyId ? companyFocusLocations(state, companyId) : [], routes }
+    const locations = companyId
+        ? companyFocusLocations(
+              state,
+              companyId,
+              shownReservations(state.stationReservations, view, state)
+          )
+        : []
+    return { locations, routes }
 }

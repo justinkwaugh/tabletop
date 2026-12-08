@@ -1,15 +1,15 @@
 # 1860 — title design
 
 Rules authority: the second-edition rulebook (JKLM/Z-Man 2010), saved as text in
-`/workspace/artassets/1860/rules-2nd-edition-rulespal.txt`, which All-Aboard Games reprinted in
-2022 as the third edition "with the minimum number of changes" and a handful of clarifications
-(the designer, Mike Hutton, on BoardGameGeek). The third edition's text is known through forum
-quotations and the 18xx.guide player aid (`18xx-guide-player-aid.txt`). The BoardGameGeek
-rulings for thing 12750 (257 threads, 2,233 posts) are digested, with links, in
-`/workspace/artassets/1860/rulings.md`; ids below (AU-3, TR-6, …) are that digest's. Section
-names in the code (Running Trains, Insolvency, …) are the rulebook's. The research engine
-(`g_1860`) supplied the hex coordinates and the tile manifest's track layouts, checked against the
-rulebook and the player aid's manifest; its procedures are evidence only.
+`/workspace/artassets/1860/rules-2nd-edition-rulespal.txt`, which was reprinted in 2022 as the third
+edition "with the minimum number of changes" and a handful of clarifications (the designer, Mike
+Hutton, on BoardGameGeek). The third edition's text is known through forum quotations and the
+18xx.guide player aid (`18xx-guide-player-aid.txt`). The BoardGameGeek rulings for thing 12750 (257
+threads, 2,233 posts) are digested, with links, in `/workspace/artassets/1860/rulings.md`; ids below
+(AU-3, TR-6, …) are that digest's. Section names in the code (Running Trains, Insolvency, …) are the
+rulebook's. The research engine (`g_1860`) supplied the hex coordinates and the tile manifest's
+track layouts, checked against the rulebook and the player aid's manifest; its procedures are
+evidence only.
 
 Scope: the second/third edition game for 2–4 players on the extended (3–4 player) map, with
 these optional rules as game options: simplified insolvency revenue, no passing small stations
@@ -48,8 +48,9 @@ anticipated consumers of 1862's fleet rules and track stops.
   stations alike (TR-5); titles without halts are unchanged.
 - **Optional stops and stop subsidies** (`RouteRules.stopOptional`, `stopSubsidy`;
   `RouteResult.subsidy`): a train may pass an optional stop without counting it toward its
-  distance or being paid for it; a route calls at the optional stops worth most to it, revenue and
-  subsidy together, while its distance allows. Route subsidies add to the operating result's
+  distance or being paid for it; a route calls at the optional stops its director does not name
+  in `TrainRoute.passedStops` that are worth most to it, revenue and subsidy together, while its
+  distance allows. Route subsidies add to the operating result's
   subsidy, which the family pays to the treasury. 1862's Express trains, which visit and then
   choose paid stops, keep their own policy.
 - **No hex re-entry** (`RouteRules.forbidsHexReentry`), **blocked city passes**
@@ -58,7 +59,22 @@ anticipated consumers of 1862's fleet rules and track stops.
   kinds** (`FleetRules.connectivity.at` as a list; `FleetRoute.stops`).
 - **Inter-company price steps** (`TransferRules.priceRange` `multipleOf`): 1860's trains change
   hands for multiples of £10.
+- **Restacking a price token** (`restackStockMarker`): a company's marker goes under the others
+  on its space as though it had just arrived. 1860 restacks as a company floats, since its
+  token enters the market then (Flotation), and after every payout, moved or not (DV-3); 1862
+  restacks after every payout and a merger's survivor. The family still places the marker at
+  par, which only floated companies' operating order reads; a title whose token enters the
+  market at flotation (also 18India) restacks it there. The table draws a started, unfloated
+  company beside its par instead, in a row above the market or below it for a lower-tier
+  restart (UI `waitingCompanies`), so the market shows only floated companies.
 - **Tile #115** joins the standard catalogue (a yellow city with one exit; also 1825's).
+- **Exchanges before the turn's purchase** (`PrivateExchangeTerms.timing`
+  `own-stock-turn-before-purchase`): an exchange in the owner's stock turn that the turn's purchase
+  ends, so the purchase can end the turn. Among the implemented titles, only 1860 and TOP exchange
+  in the owner's stock turn alone (1828, 1830 and 1889 exchange in any turn); TOP keeps
+  `own-stock-turn`, its exchange open after the purchase. In the research catalogue, only 1860 has
+  an exchange that a purchase can make newly worthwhile: the one waiting on a Fishbourne Ferry
+  sale (Readings 9).
 
 `RouteResult.subsidy` is an optional field in the canonical state, so every 18xx title's
 runtime-contract snapshot gains it, and each needs a logic major at its next release.
@@ -83,9 +99,12 @@ Where the rules and rulings leave a choice, this is what the code does.
 1. **Insolvency after a refloat** (BK-7, OQ-2): a bankrupt company that floats again starts
    solvent, becoming insolvent only at the end of its first turn, as the rulebook's bankruptcy
    section says and the designer's 2015 answer confirmed. 18xx.games keeps the marker.
-2. **Run choice**: a route calls at the optional stops worth most to it, revenue plus subsidy, ties
-   to revenue. A director cannot choose to call at a halt in place of a better-paying small
-   station (RT-4 allows it); see Limits.
+2. **Run choice**: a director names the small stations and halts a route passes
+   (`TrainRoute.passedStops`; RT-2, RT-4); the route calls at the others worth most to it,
+   revenue plus subsidy, ties to revenue, while the train's numbers allow. The best routes found
+   pass none; a director may instead choose a halt level from the run panel, each the run
+   earning most revenue with at least so much halt subsidy, whose routes pass the stops it
+   leaves out.
 3. **The bank breaks** when the players' money reaches £10,000, its last note gone (MI-2, OQ-12).
 4. **Nationalisation blocks** on every started, unbankrupt company with a director and no train,
    floated or not (OQ-5), as 18xx.games does.
@@ -98,6 +117,12 @@ Where the rules and rulings leave a choice, this is what the code does.
    (AU-6, OQ-14).
 8. **The leased train's £40** is paid at the home station its run must include, so that a run is
    needed to earn it (IN-6).
+9. **A purchase ends the stock turn** (PV-4, PV-5): the rules let a private be exchanged at any
+   point in its owner's stock turn, but one exchanged after the turn's purchase could as well have
+   gone before it, so the purchase ends the turn without waiting on the exchange. An exchange the
+   purchase opened (its company just started or restarted, or the private just bought back from
+   the bank) stays open from phase 6, while a Fishbourne Ferry sale could close the private before
+   the owner's next turn.
 
 ## Limits
 
@@ -106,7 +131,5 @@ Where the rules and rulings leave a choice, this is what the code does.
   subsidies) is not built: it rounds over a whole run, which the per-stop revenue model cannot
   express. The destinations and historical-order variants and the Locomotives expansion are not
   built.
-- A director's run calls at the best-paying optional stops; choosing subsidy over revenue stop by
-  stop is not offered.
 - Several companies sold in one sale action are checked for bankruptcy after the action, not
   share by share (SR-5); a bankruptcy still ends the stock round at once.

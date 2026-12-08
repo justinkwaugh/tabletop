@@ -8,6 +8,9 @@ import type {
     GameHistoryPage,
     TitleActivity,
     SeriesActivity,
+    LobbyPageOptions,
+    LobbyScope,
+    PagedLobbyList,
     UserGameStats,
     CanonicalActionReplay,
     Game,
@@ -29,6 +32,7 @@ import type {
     TournamentTitles,
     TournamentSchedule,
     UndoVotePreview,
+    UndoVoteTarget,
     League,
     LeagueAllocationPreview,
     LeagueList,
@@ -38,7 +42,15 @@ import type {
     PendingEmailChange,
     SiteStatsNow,
     SiteStatsReport,
-    UtcDayRange
+    UtcDayRange,
+    DiscordWebhookConnectResult,
+    UserTopicRegistrations,
+    AdminTopicRegistrations,
+    LocaleTag,
+    TimeDifferenceNoticeQueueing,
+    TimeDifferenceNoticeStatus,
+    ReplayEdit,
+    ReplayEditResult
 } from '@tabletop/common'
 import type {
     GameVersionProvider,
@@ -50,7 +62,12 @@ import type {
     AblyTokenRequest,
     DiscordAuthorizationPurpose,
     DiscordAuthorizationStart,
-    GameChatMessageResponsePayload
+    GameChatMessageResponsePayload,
+    GameList,
+    LobbyPageList,
+    LobbySummaryList,
+    SeriesActivityList,
+    TitleActivityList
 } from '$lib/network/responseTypes.js'
 import type { VersionChange } from '$lib/network/versionChecker.js'
 import type { RemoteApiService } from '$lib/services/remoteApiService.js'
@@ -61,6 +78,7 @@ export class DummyRemoteApiService implements RemoteApiService {
     }
 
     readonly supportsHostView?: boolean = true
+    readonly supportsHostReplay?: boolean = false
     private fail(method: string): never {
         throw new Error(`DummyRemoteApiService.${method} is not implemented`)
     }
@@ -266,6 +284,10 @@ export class DummyRemoteApiService implements RemoteApiService {
         return this.fail('updateUserTimeZone')
     }
 
+    async updateUserSeenLocale(_locale: LocaleTag): Promise<User> {
+        return this.fail('updateUserSeenLocale')
+    }
+
     async unlinkExternalAccount(_externalId: string): Promise<User> {
         return this.fail('unlinkExternalAccount')
     }
@@ -276,7 +298,7 @@ export class DummyRemoteApiService implements RemoteApiService {
     }: {
         password: string
         challenge: string
-    }): Promise<void> {
+    }): Promise<string | undefined> {
         return this.fail('setPassword')
     }
 
@@ -316,20 +338,68 @@ export class DummyRemoteApiService implements RemoteApiService {
         return this.fail('hasActiveGames')
     }
 
+    async getTimeDifferenceNotice(): Promise<TimeDifferenceNoticeStatus> {
+        return this.fail('getTimeDifferenceNotice')
+    }
+
+    async queueTimeDifferenceNotice(): Promise<TimeDifferenceNoticeQueueing> {
+        return this.fail('queueTimeDifferenceNotice')
+    }
+
     async getMyGames(): Promise<Game[]> {
         return this.fail('getMyGames')
+    }
+
+    async getFollowedGames(): Promise<Game[]> {
+        return this.fail('getFollowedGames')
+    }
+
+    async followGame(_gameId: string): Promise<void> {
+        return this.fail('followGame')
+    }
+
+    async unfollowGame(_gameId: string): Promise<void> {
+        return this.fail('unfollowGame')
+    }
+
+    async getMyGameList(): Promise<GameList> {
+        return this.fail('getMyGameList')
     }
 
     async getOpenGames(_titleId: string): Promise<Game[]> {
         return this.fail('getOpenGames')
     }
 
+    async getOpenGameList(_titleId: string): Promise<GameList> {
+        return this.fail('getOpenGameList')
+    }
+
     async getTitleActivity(_titleId: string): Promise<TitleActivity> {
         return this.fail('getTitleActivity')
     }
 
+    async getTitleActivityList(_titleId: string): Promise<TitleActivityList> {
+        return this.fail('getTitleActivityList')
+    }
+
     async getSeriesActivity(_seriesId: string): Promise<SeriesActivity> {
         return this.fail('getSeriesActivity')
+    }
+
+    async getSeriesActivityList(_seriesId: string): Promise<SeriesActivityList> {
+        return this.fail('getSeriesActivityList')
+    }
+
+    async getLobbySummary(_scope: LobbyScope): Promise<LobbySummaryList> {
+        return this.fail('getLobbySummary')
+    }
+
+    async getLobbyPage(
+        _scope: LobbyScope,
+        _list: PagedLobbyList,
+        _options: LobbyPageOptions
+    ): Promise<LobbyPageList> {
+        return this.fail('getLobbyPage')
     }
 
     async getGame(
@@ -399,7 +469,7 @@ export class DummyRemoteApiService implements RemoteApiService {
         return this.fail('undoAction')
     }
 
-    async previewUndoVote(_game: Game, _actionIndex: number): Promise<UndoVotePreview> {
+    async previewUndoVote(_game: Game, _target: UndoVoteTarget | number): Promise<UndoVotePreview> {
         return this.fail('previewUndoVote')
     }
 
@@ -429,6 +499,14 @@ export class DummyRemoteApiService implements RemoteApiService {
         _index: number
     ): Promise<{ status: GameSyncStatus; actions: GameAction[]; checksum: number }> {
         return this.fail('checkSync')
+    }
+
+    async editReplay(
+        _gameId: string,
+        _expectedRevision: number,
+        _edit: ReplayEdit
+    ): Promise<ReplayEditResult> {
+        return this.fail('editReplay')
     }
 
     async getGameChat(_gameId: string): Promise<GameChat> {
@@ -471,8 +549,40 @@ export class DummyRemoteApiService implements RemoteApiService {
         return this.fail('unsubscribeFromPushNotifications')
     }
 
+    async getTopicRegistrations(): Promise<UserTopicRegistrations> {
+        return this.fail('getTopicRegistrations')
+    }
+
+    async disconnectDiscordBot(): Promise<void> {
+        return this.fail('disconnectDiscordBot')
+    }
+
+    async createTelegramLink(): Promise<string> {
+        return this.fail('createTelegramLink')
+    }
+
+    async disconnectTelegram(): Promise<void> {
+        return this.fail('disconnectTelegram')
+    }
+
+    async connectDiscordWebhook(_url: string): Promise<DiscordWebhookConnectResult> {
+        return this.fail('connectDiscordWebhook')
+    }
+
+    async disconnectDiscordWebhook(): Promise<void> {
+        return this.fail('disconnectDiscordWebhook')
+    }
+
     async searchUsers(_query: string): Promise<User[]> {
         return this.fail('searchUsers')
+    }
+
+    async getUserNotificationsAsAdministrator(_userId: string): Promise<AdminTopicRegistrations> {
+        return this.fail('getUserNotificationsAsAdministrator')
+    }
+
+    async getUserGamesAsAdministrator(_userId: string): Promise<Game[]> {
+        return this.fail('getUserGamesAsAdministrator')
     }
 
     async assignUserRoles(_userId: string, _roles: AdminAssignableRole[]): Promise<User> {
@@ -505,6 +615,14 @@ export class DummyRemoteApiService implements RemoteApiService {
         _username: string
     ): Promise<Game> {
         return this.fail('handOverSeatAsAdministrator')
+    }
+
+    async emailUserAsAdministrator(
+        _userId: string,
+        _message: string,
+        _gameId: string | undefined
+    ): Promise<void> {
+        return this.fail('emailUserAsAdministrator')
     }
 
     async unbanUser(_userId: string): Promise<User> {

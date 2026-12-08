@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+    assertExists,
     GameCallKind,
     GameEngine,
     GameResult,
@@ -9,8 +10,10 @@ import {
     type Notification
 } from '@tabletop/common'
 import { SyntheticDefinition as Definition } from './tests/syntheticGame.js'
-import { createSyntheticHost, syntheticUser } from './tests/syntheticHost.js'
+import { createSyntheticHost, recordTurnReminders, syntheticUser } from './tests/syntheticHost.js'
+import { DEFERRED_TURN_REMINDER_INDEX, FIRST_TURN_REMINDER_INDEX } from './turnReminders.js'
 import {
+    DisallowedActionError,
     DisallowedPlayerVoteError,
     DisallowedUndoError,
     GameUpdateCollisionError
@@ -27,15 +30,32 @@ function createHost(playerIds?: string[]) {
             actionIndex,
             user: syntheticUser(by)
         })
-    const request = async (actionIndex: number, by: string) => {
-        const { targetActionId } = await preview(actionIndex, by)
-        return host.service.openUndoVote({
+    const previewAction = (targetActionId: string, by: string) =>
+        host.service.previewUndoVote({
             definition: Definition,
             gameId: host.game.id,
-            actionIndex,
             targetActionId,
             user: syntheticUser(by)
         })
+    const open = (target: { targetActionId: string; actionIndex?: number }, by: string) =>
+        host.service.openUndoVote({
+            definition: Definition,
+            gameId: host.game.id,
+            ...target,
+            user: syntheticUser(by)
+        })
+    const beforeNextUpdate = (act: () => Promise<unknown>) => {
+        const update = vi.mocked(host.store.updateGame)
+        const write = update.getMockImplementation()
+        assertExists(write, 'The synthetic host updates games')
+        update.mockImplementationOnce(async (change) => {
+            await act()
+            return write(change)
+        })
+    }
+    const request = async (actionIndex: number, by: string) => {
+        const { targetActionId } = await preview(actionIndex, by)
+        return open({ targetActionId, actionIndex }, by)
     }
     const vote = (approve: boolean, by: string) => {
         const target = {
@@ -58,7 +78,17 @@ function createHost(playerIds?: string[]) {
             .mocked(host.notifications.sendNotification)
             .mock.calls.map(([{ notification }]) => notification)
             .filter((notification: Notification) => notification.type === 'user')
-    return { ...host, preview, request, vote, withdraw, sentUserNotifications }
+    return {
+        ...host,
+        preview,
+        previewAction,
+        open,
+        beforeNextUpdate,
+        request,
+        vote,
+        withdraw,
+        sentUserNotifications
+    }
 }
 
 describe('Undo votes', () => {
@@ -74,6 +104,14 @@ describe('Undo votes', () => {
             ownUndoReaches: false
         })
         expect((await host.preview(1, 'p2')).ownUndoReaches).toBe(true)
+    })
+
+    it('counts a player whose instruction played a turn it would undo', async () => {
+        const host = createHost()
+        await host.apply(host.note('n2', 'p2', 'auto step'))
+        await host.apply(host.step('s1', 'p1'))
+        const preview = await host.preview(2, 'p3')
+        expect(preview.affectedPlayerIds).toEqual(['p2'])
     })
 
     it('undoes once every player agrees and closes the vote', async () => {
@@ -108,17 +146,37 @@ describe('Undo votes', () => {
         expect(host.state().activePlayerIds).toEqual(['p1'])
     })
 
-    it('keeps play going while the vote is open and undoes the later moves too', async () => {
+    it('keeps play going for players who answered and undoes the later moves too', async () => {
         const host = createHost()
         await host.apply(host.step('s1', 'p1'))
         await host.apply(host.step('s2', 'p2'))
         await host.request(1, 'p1')
-        await host.apply(host.step('s3', 'p3'))
+        await expect(host.apply(host.step('s3', 'p3'))).rejects.toBeInstanceOf(
+            DisallowedActionError
+        )
 
-        await host.vote(true, 'p2')
         await host.vote(true, 'p3')
+        await host.apply(host.step('s3', 'p3'))
+        expect(host.summary()).toEqual(['0:s1', '1:s2', '2:s3'])
+        await host.vote(true, 'p2')
         expect(host.summary()).toEqual(['0:s1'])
         expect(host.state().activePlayerIds).toEqual(['p2'])
+    })
+
+    it('keeps a held-up player’s declaration when they try to replace it', async () => {
+        const host = createHost()
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.note('n1', 'p3', 'first'))
+        await host.apply(host.step('s2', 'p2'))
+        await host.request(0, 'p1')
+
+        const undo = vi.mocked(host.store.undoActionsFromGame)
+        undo.mockClear()
+        await expect(host.apply(host.note('n2', 'p3', 'second', 3, 'n1'))).rejects.toBeInstanceOf(
+            DisallowedActionError
+        )
+        expect(undo).not.toHaveBeenCalled()
+        expect(host.summary()).toEqual(['0:s1', '1:n1', '2:s2'])
     })
 
     it('goes back across an action that revealed information', async () => {
@@ -144,6 +202,44 @@ describe('Undo votes', () => {
         expect(host.summary()).toEqual(['0:s1', '1:s2'])
     })
 
+    it('tells the player who asked when their undo request is declined', async () => {
+        const host = createHost()
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.step('s2', 'p2'))
+        await host.request(0, 'p1')
+        vi.mocked(host.notifications.sendNotification).mockClear()
+
+        await host.vote(false, 'p3')
+        expect(host.sentUserNotifications()).toEqual([
+            expect.objectContaining({
+                action: UserNotificationAction.UndoVoteDeclined,
+                data: expect.objectContaining({
+                    user: { id: 'p1' },
+                    decliner: { id: 'p3', name: 'p3' }
+                })
+            })
+        ])
+
+        vi.mocked(host.notifications.sendNotification).mockClear()
+        await host.vote(false, 'p2')
+        expect(host.sentUserNotifications()).toEqual([])
+    })
+
+    it.each([
+        ['withdraws', (host: ReturnType<typeof createHost>) => host.withdraw('p1')],
+        ['declines', (host: ReturnType<typeof createHost>) => host.vote(false, 'p1')]
+    ])('tells nobody when the player who asked %s', async (_, close) => {
+        const host = createHost()
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.step('s2', 'p2'))
+        await host.request(0, 'p1')
+        vi.mocked(host.notifications.sendNotification).mockClear()
+
+        await close(host)
+        expect(host.game.vote).toBeUndefined()
+        expect(host.sentUserNotifications()).toEqual([])
+    })
+
     it('lets only the player who asked withdraw the vote', async () => {
         const host = createHost()
         await host.apply(host.step('s1', 'p1'))
@@ -165,19 +261,70 @@ describe('Undo votes', () => {
         await expect(host.request(1, 'p3')).rejects.toBeInstanceOf(DisallowedPlayerVoteError)
     })
 
-    it('refuses a request whose target is no longer at that position', async () => {
+    it('goes back to the named action wherever it has moved since it was seen', async () => {
+        const host = createHost()
+        await host.apply(host.note('n1', 'p3', 'first'))
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.step('s2', 'p2'))
+        await host.apply(host.note('n2', 'p3', 'second', 3, 'n1'))
+        expect(host.summary()).toEqual(['0:s1', '1:s2', '2:n2'])
+
+        expect(await host.previewAction('s1', 'p1')).toMatchObject({
+            targetActionId: 's1',
+            targetActionIndex: 0
+        })
+        await host.open({ targetActionId: 's1', actionIndex: 1 }, 'p1')
+        expect(host.game.vote).toMatchObject({ targetActionId: 's1', targetActionIndex: 0 })
+    })
+
+    it('looks for the target again when the history changes as the vote opens', async () => {
+        const host = createHost()
+        await host.apply(host.note('n1', 'p3', 'first'))
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.step('s2', 'p2'))
+        host.beforeNextUpdate(() => host.apply(host.note('n2', 'p3', 'second', 3, 'n1')))
+        await host.open({ targetActionId: 's1' }, 'p1')
+        expect(host.game.vote).toMatchObject({ targetActionId: 's1', targetActionIndex: 0 })
+    })
+
+    it('opens no vote on a target undone as the vote opens', async () => {
         const host = createHost()
         await host.apply(host.step('s1', 'p1'))
         await host.apply(host.step('s2', 'p2'))
-        await expect(
-            host.service.openUndoVote({
-                definition: Definition,
-                gameId: host.game.id,
-                actionIndex: 0,
-                targetActionId: 's2',
-                user: syntheticUser('p1')
-            })
-        ).rejects.toBeInstanceOf(DisallowedPlayerVoteError)
+        host.beforeNextUpdate(() => host.undo('s2', 'p2'))
+        await expect(host.open({ targetActionId: 's2' }, 'p1')).rejects.toBeInstanceOf(
+            DisallowedPlayerVoteError
+        )
+        expect(host.game.vote).toBeUndefined()
+    })
+
+    it('refuses a request whose target is gone', async () => {
+        const host = createHost()
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.step('s2', 'p2'))
+        await expect(host.previewAction('gone', 'p1')).rejects.toMatchObject({
+            metadata: { reason: 'the history has changed' }
+        })
+        await expect(host.open({ targetActionId: 'gone' }, 'p1')).rejects.toBeInstanceOf(
+            DisallowedPlayerVoteError
+        )
+    })
+
+    it('keeps the vote on its target when an earlier declaration is replaced', async () => {
+        const host = createHost()
+        await host.apply(host.note('n1', 'p3', 'first'))
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.step('s2', 'p2'))
+        await host.request(1, 'p3')
+        await host.apply(host.note('n2', 'p3', 'second', 3, 'n1'))
+
+        expect(host.summary()).toEqual(['0:s1', '1:s2', '2:n2'])
+        expect(host.game.vote).toMatchObject({ targetActionId: 's1', targetActionIndex: 0 })
+
+        await host.vote(true, 'p1')
+        await host.vote(true, 'p2')
+        expect(host.summary()).toEqual(['0:n2'])
+        expect(host.game.vote).toBeUndefined()
     })
 
     it('closes the vote when its target is undone another way', async () => {
@@ -223,6 +370,56 @@ describe('Undo votes', () => {
         await host.vote(true, 'p3')
         expect(host.summary()).toEqual([])
         expect(host.game.vote).toBeUndefined()
+    })
+
+    it('reminds the Player whose turn it becomes when the vote passes', async () => {
+        const host = createHost()
+        const reminders = recordTurnReminders(host)
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.step('s2', 'p2'))
+        await host.request(0, 'p1')
+        await host.vote(true, 'p2')
+        reminders.forgetReminders()
+
+        await host.vote(true, 'p3')
+        expect(host.state().activePlayerIds).toEqual(['p1'])
+        expect(reminders.reminderTimings()).toEqual([
+            { userId: 'p1', reminderIndex: FIRST_TURN_REMINDER_INDEX, delay: 60 }
+        ])
+    })
+
+    it('reminds the Player whose turn it was and stays when the vote passes', async () => {
+        const host = createHost()
+        const reminders = recordTurnReminders(host)
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.tally('t1', 'p2'))
+        await host.apply(host.tally('t2', 'p2'))
+        await host.request(1, 'p1')
+        await host.vote(true, 'p2')
+        reminders.forgetReminders()
+
+        await host.vote(true, 'p3')
+        expect(host.summary()).toEqual(['0:s1'])
+        expect(host.state().activePlayerIds).toEqual(['p2'])
+        expect(reminders.reminderTimings()).toEqual([
+            { userId: 'p2', reminderIndex: FIRST_TURN_REMINDER_INDEX, delay: 60 }
+        ])
+    })
+
+    it('reminds the last Player to agree later when the turn becomes theirs', async () => {
+        const host = createHost()
+        const reminders = recordTurnReminders(host)
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.step('s2', 'p2'))
+        await host.request(1, 'p1')
+        await host.vote(true, 'p3')
+        reminders.forgetReminders()
+
+        await host.vote(true, 'p2')
+        expect(host.state().activePlayerIds).toEqual(['p2'])
+        expect(reminders.reminderTimings()).toEqual([
+            { userId: 'p2', reminderIndex: DEFERRED_TURN_REMINDER_INDEX, delay: 4 * 60 * 60 }
+        ])
     })
 
     it('needs only the players with accounts to agree', async () => {
@@ -298,9 +495,11 @@ describe('Call votes', () => {
         expect(
             host.game.vote?.kind === PlayerVoteKind.Call && host.game.vote.decliningPlayerIds
         ).toEqual(['p2'])
+        vi.mocked(host.notifications.sendNotification).mockClear()
         await host.vote(false, 'p3')
         expect(host.game.vote).toBeUndefined()
         expect(host.state().result).toBeUndefined()
+        expect(host.sentUserNotifications()).toEqual([])
         await host.apply(host.step('s1', 'p1'))
     })
 

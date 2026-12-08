@@ -21,6 +21,11 @@ import { HydratedBidForCompany } from './bidForCompany.js'
 import { HydratedPassCompanyAuction } from './passCompanyAuction.js'
 import { FormCompany, HydratedFormCompany } from './formCompany.js'
 import { OrdinaryStockRoundHandler } from './ordinaryStockRoundHandler.js'
+import {
+    HydratedRepeatStockRound,
+    RepeatStockRound,
+    stockRoundRepeats
+} from './repeatStockRound.js'
 type State = HydratedGameState & CompanyAuctionState
 type Action =
     | HydratedAuctionCompany
@@ -33,6 +38,7 @@ type Action =
     | HydratedStartCompany
     | HydratedFloatCompany
     | HydratedCompleteStockRound
+    | HydratedRepeatStockRound
 export class StockRoundHandler implements MachineStateHandler<Action, State> {
     constructor(
         private readonly rules: StockRules,
@@ -44,7 +50,11 @@ export class StockRoundHandler implements MachineStateHandler<Action, State> {
     private readonly ordinary: OrdinaryStockRoundHandler
     isValidAction(action: HydratedAction, context: MachineContext<State>): boolean {
         const state = context.gameState
-        if (state.stockRound.completed) return false
+        if (state.stockRound.completed)
+            return (
+                action instanceof HydratedRepeatStockRound &&
+                stockRoundRepeats(state, this.rules.round)
+            )
         if (state.companyAuction)
             return (
                 (action instanceof HydratedBidForCompany ||
@@ -78,11 +88,18 @@ export class StockRoundHandler implements MachineStateHandler<Action, State> {
         return actions
     }
     enter(context: MachineContext<State>): void {
+        if (stockRoundRepeats(context.gameState, this.rules.round)) {
+            context.addSystemAction(RepeatStockRound, {})
+            return
+        }
         if (context.gameState.companyAuction) this.enterAuction(context)
         else this.ordinary.enter(context)
     }
     onAction(action: Action, context: MachineContext<State>): string {
-        return isCompleteStockRound(action) ? this.nextState : context.gameState.machineState
+        const state = context.gameState
+        if (isCompleteStockRound(action))
+            return stockRoundRepeats(state, this.rules.round) ? state.machineState : this.nextState
+        return state.machineState
     }
     private auctionActions(state: State, playerId: string): string[] {
         const model = new CompanyAuctionModel(state, this.rules)

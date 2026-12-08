@@ -15,50 +15,39 @@ import {
     validatePendingPar,
     validateSelectionAuction,
     type EighteenXXStateHandler,
-    type HydratedEighteenXXState
+    type HydratedEighteenXXState,
+    ChoosingInvestorsState,
+    ExchangingRocketState,
+    ForeignInvestorFields,
+    PermitCompanyFields,
+    TrainMarkerFields,
+    TrainPrivateFields
 } from '@tabletop/18xx'
 import { assert } from '@tabletop/common'
 import * as Type from 'typebox'
 
-const Id = Type.String({ minLength: 1 })
-
-/** The players choosing their foreign investors after the private auction (§VII). */
-export const ChoosingInvestorsState = 'ChoosingInvestors'
-/** The Rocket of China's owner choosing which company takes the second 4-train (§VI). */
-export const ExchangingRocketState = 'ExchangingRocket'
-
 /**
- * A foreign investor joined to its company's network, awaiting its owner's choice of where its
- * treasury goes, then the company's choice whether its station replaces the investor's (§VII):
- * one choice when the owner directs the company, else the director's after the owner's.
+ * The players choosing their foreign investors after the private auction (§V, §VII), and the
+ * Rocket of China's owner choosing which company takes the second 4-train (§VI).
  */
-export const InvestorMerger1880 = Type.Object(
-    {
-        investorId: Id,
-        companyId: Id,
-        /** The company's director, choosing the station once the treasury is settled. */
-        stationChooser: Type.Optional(Id)
-    },
-    { additionalProperties: false }
-)
-export type InvestorMerger1880 = Type.Static<typeof InvestorMerger1880>
+export { ChoosingInvestorsState, ExchangingRocketState }
 
 export const TitleFields1880 = {
     /** Each started major's par slot, 0 the top of its par price's four (§XII). */
-    parSlots: Type.Record(Id, Type.Integer({ minimum: 0, maximum: 3 })),
+    parSlots: PermitCompanyFields.parSlots,
     /** Each started major's building permits: the phase letters it builds in (§VIII). */
-    permits: Type.Record(Id, Type.String({ pattern: '^A?B?C?D?$', minLength: 1 })),
+    permits: PermitCompanyFields.permits,
     /** The operating round in which the last 8-train left the bank, ending the game (§XV). */
     lastEightRound: Type.Optional(Type.Integer({ minimum: 1 })),
     /** The company that last bought a new train from the bank (§X Purchase of Trains). */
-    trainMarker: Type.Optional(Id),
+    trainMarker: TrainMarkerFields.trainMarker,
     /** The majors that have received the second half of their capital (§XII). */
-    fullyCapitalized: Type.Array(Id, { uniqueItems: true }),
-    investorMerger: Type.Optional(InvestorMerger1880),
+    fullyCapitalized: PermitCompanyFields.fullyCapitalized,
+    investorMerger: ForeignInvestorFields.investorMerger,
     /** The foreign investors the random investors variant left out of the game at setup. */
-    removedInvestorIds: Type.Optional(Type.Array(Id, { minItems: 1, uniqueItems: true })),
+    removedInvestorIds: ForeignInvestorFields.removedInvestorIds,
     /** The Rocket of China's owner, choosing where the second 4-train goes (§VI). */
-    rocketExchanger: Type.Optional(Id)
+    rocketExchanger: TrainPrivateFields.rocketExchanger
 }
 
 export const State1880 = composeEighteenXXState(

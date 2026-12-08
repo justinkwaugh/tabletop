@@ -1,4 +1,4 @@
-import { PhaseTable, TrainDepot, type TrainDefinition } from '@tabletop/18xx'
+import { PhaseTable, TrainDepot, type PhaseState, type TrainDefinition } from '@tabletop/18xx'
 
 /**
  * An M+N train: up to M large stations, and N small stations or halts besides, with any unused
@@ -74,4 +74,9 @@ export const Phases1860 = new PhaseTable(
 export function largeStationAllowance(definitionId: string): number {
     const { maximum } = TrainDepot1860.trainDefinition(definitionId).distance
     return maximum === 'unlimited' ? 0 : maximum
+}
+
+/** Whether the bank offers the Fishbourne Ferry, from the first 6+3 train (Phase 6). */
+export function fishbourneForSale(state: Pick<PhaseState, 'phaseId'>): boolean {
+    return Phases1860.isAtLeast(state.phaseId, FishbournePhaseId)
 }

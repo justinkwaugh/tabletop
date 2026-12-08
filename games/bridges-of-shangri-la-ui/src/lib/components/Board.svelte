@@ -1,159 +1,207 @@
 <script lang="ts">
-    import type { BridgesGameSession } from '$lib/model/BridgesGameSession.svelte'
-    import Village from '$lib/components/Village.svelte'
-    import Bridge from '$lib/components/Bridge.svelte'
-    import boardImg from '$lib/images/board.jpg'
-    import { getGameSession } from '$lib/model/gameSessionContext.svelte.js'
-    let gameSession = getGameSession() as BridgesGameSession
+    import { ActionType, type Placement } from '@tabletop/bridges-of-shangri-la'
+    import boardArt from '$lib/images/board.webp'
+    import peaceArt from '$lib/images/peace.webp'
+    import { BridgeImages } from '$lib/art/bridges.js'
+    import { BoardAnimator } from '$lib/animators/boardAnimator.svelte.js'
+    import {
+        BOARD_SIZE,
+        PEACE_MARKER,
+        peaceMarkerFoot,
+        spanBetween,
+        TOKEN_HEIGHT,
+        TOKEN_RADIUS,
+        tokenFoot,
+        villageCenter
+    } from '$lib/board/geometry.js'
+    import { scholarsOutline } from '$lib/board/peaceDim.js'
+    import { BRIDGE_IMAGE_SIZE, spanCenter } from '$lib/board/spans.js'
+    import { getGameSession } from '$lib/model/sessionContext.svelte'
+    import CrossingArrow from './board/CrossingArrow.svelte'
+    import MigrationPreview from './board/MigrationPreview.svelte'
+    import Scholars from './board/Scholars.svelte'
+    import SlotTargets from './board/SlotTargets.svelte'
+    import StrengthTag from './board/StrengthTag.svelte'
+    import Token from './board/Token.svelte'
+    import VillageTargets from './board/VillageTargets.svelte'
 
-    const locationsForVillages: string[] = [
-        'top-[125px] left-[143px]',
-        'top-[117px] left-[628px]',
-        'top-[161px] left-[1009px]',
-        'top-[566px] left-[233px]',
-        'top-[380px] left-[485px]',
-        'top-[348px] left-[818px]',
-        'top-[932px] left-[143px]',
-        'top-[794px] left-[530px]',
-        'top-[605px] left-[789px]',
-        'top-[623px] left-[1060px]',
-        'top-[1117px] left-[432px]',
-        'top-[1099px] left-[820px]',
-        'top-[864px] left-[977px]'
-    ]
+    let { scale }: { scale: number } = $props()
 
-    function hasConnection(village: number, otherVillage: number) {
-        const board = gameSession.gameState.board
-        if (!board.hasVillage(village)) {
-            return false
-        }
+    const PEACE_DIM_RADIUS = 128
+    const PEACE_DIM_COLOR = '#141a3a'
+    const PEACE_DIM_OPACITY = 0.36
+    const MARK_RADIUS = 7.5
+    // At the upper right of a token's face.
+    const MARK_OFFSET = { x: 20, y: -20 }
 
-        return board.villages[village].neighbors.includes(otherVillage)
+    const session = getGameSession()
+    const animator = new BoardAnimator(session)
+
+    const shown = $derived(animator.shown)
+    const slotsByVillage = $derived(session.slotsByVillage)
+    const targetsShown = $derived(!session.updatingVisibleState)
+    const slotVillages = $derived(
+        slotsByVillage ? [...new Set(session.slotTargets.map(({ village }) => village))] : []
+    )
+
+    function markCenter({ village, masterType }: Placement) {
+        const student = shown.board.villages[village].spaces[masterType]?.student
+        const foot = tokenFoot(village, masterType, student ? 'student' : 'master')
+        return { x: foot.x + MARK_OFFSET.x, y: foot.y - TOKEN_HEIGHT + MARK_OFFSET.y }
     }
+
+    const marks = $derived(session.marks)
 </script>
 
-<div class="relative w-[1280px] h-[1322px]">
-    <div class="absolute top left w-[1280px] h-[1322px]">
-        <img src={boardImg} alt="game board" />
-    </div>
-    {#each gameSession.gameState.board.villages as village, i (i)}
-        <div class="absolute {locationsForVillages[i]}">
-            <Village {village} index={i} />
-        </div>
+<svg
+    class="board"
+    width={BOARD_SIZE}
+    height={BOARD_SIZE}
+    viewBox="0 0 {BOARD_SIZE} {BOARD_SIZE}"
+    {@attach animator.attach}
+>
+    <defs>
+        <radialGradient id="bridges-peace-dim">
+            <stop offset="0.72" stop-color={PEACE_DIM_COLOR} stop-opacity={PEACE_DIM_OPACITY}
+            ></stop>
+            <stop offset="1" stop-color={PEACE_DIM_COLOR} stop-opacity="0"></stop>
+        </radialGradient>
+    </defs>
+    <image href={boardArt} width={BOARD_SIZE} height={BOARD_SIZE}></image>
+
+    {#each animator.peaceful as village (village)}
+        {@const center = villageCenter(village)}
+        <circle
+            data-peace-dim={village}
+            cx={center.x}
+            cy={center.y}
+            r={PEACE_DIM_RADIUS}
+            fill="url(#bridges-peace-dim)"
+        ></circle>
     {/each}
-    <Bridge
-        location="top-[511px] left-[46px]"
-        rotation="rotate-[20deg]"
-        visible={hasConnection(0, 6)}
-    />
-    <Bridge
-        location="top-[403px] left-[193px]"
-        rotation="rotate-[-15deg]"
-        visible={hasConnection(0, 3)}
-    />
-    <Bridge
-        location="top-[272px] left-[360px]"
-        rotation="rotate-[105deg]"
-        visible={hasConnection(0, 4)}
-    />
-    <Bridge
-        location="top-[80px] left-[420px]"
-        rotation="rotate-[60deg]"
-        visible={hasConnection(0, 1)}
-    />
-    <Bridge
-        location="top-[225px] left-[838px]"
-        rotation="rotate-[0deg]"
-        visible={hasConnection(1, 5)}
-    />
-    <Bridge
-        location="top-[50px] left-[892px]"
-        rotation="rotate-[70deg]"
-        visible={hasConnection(1, 2)}
-    />
-    <Bridge
-        location="top-[398px] left-[1070px]"
-        rotation="rotate-[52deg]"
-        visible={hasConnection(2, 5)}
-    />
-    <Bridge
-        location="top-[432px] left-[1173px]"
-        rotation="rotate-[-10deg]"
-        visible={hasConnection(2, 9)}
-    />
-    <Bridge
-        location="top-[812px] left-[219px]"
-        rotation="rotate-[63deg]"
-        visible={hasConnection(3, 6)}
-    />
-    <Bridge
-        location="top-[880px] left-[358px]"
-        rotation="rotate-[12deg]"
-        visible={hasConnection(3, 10)}
-    />
-    <Bridge
-        location="top-[620px] left-[517px]"
-        rotation="rotate-[20deg]"
-        visible={hasConnection(3, 4)}
-    />
-    <Bridge
-        location="top-[634px] left-[600px]"
-        rotation="rotate-[-13deg]"
-        visible={hasConnection(4, 7)}
-    />
-    <Bridge
-        location="top-[323px] left-[705px]"
-        rotation="rotate-[61deg]"
-        visible={hasConnection(4, 5)}
-    />
-    <Bridge
-        location="top-[528px] left-[767px]"
-        rotation="rotate-[7deg]"
-        visible={hasConnection(5, 8)}
-    />
-    <Bridge
-        location="top-[1208px] left-[179px]"
-        rotation="rotate-[-38deg]"
-        visible={hasConnection(6, 10)}
-    />
-    <Bridge
-        location="top-[990px] left-[490px]"
-        rotation="rotate-[8deg]"
-        visible={hasConnection(7, 10)}
-    />
-    <Bridge
-        location="top-[992px] left-[732px]"
-        rotation="rotate-[-49deg]"
-        visible={hasConnection(7, 11)}
-    />
-    <Bridge
-        location="top-[815px] left-[770px]"
-        rotation="rotate-[55deg]"
-        visible={hasConnection(7, 8)}
-    />
-    <Bridge
-        location="top-[785px] left-[912px]"
-        rotation="rotate-[20deg]"
-        visible={hasConnection(8, 12)}
-    />
-    <Bridge
-        location="top-[528px] left-[990px]"
-        rotation="rotate-[63deg]"
-        visible={hasConnection(8, 9)}
-    />
-    <Bridge
-        location="top-[820px] left-[1217px]"
-        rotation="rotate-[0deg]"
-        visible={hasConnection(9, 12)}
-    />
-    <Bridge
-        location="top-[1207px] left-[675px]"
-        rotation="rotate-[108deg]"
-        visible={hasConnection(10, 11)}
-    />
-    <Bridge
-        location="top-[1140px] left-[1098px]"
-        rotation="rotate-[15deg]"
-        visible={hasConnection(11, 12)}
-    />
-</div>
+
+    {#each animator.peaceful as village (village)}
+        {@const foot = peaceMarkerFoot(village)}
+        <g transform="translate({foot.x} {foot.y})">
+            <g data-peace={village}>
+                <image
+                    href={peaceArt}
+                    x={-PEACE_MARKER.width / 2}
+                    y={-PEACE_MARKER.height}
+                    width={PEACE_MARKER.width}
+                    height={PEACE_MARKER.height}
+                ></image>
+            </g>
+        </g>
+    {/each}
+
+    {#each animator.bridges as { key, span } (key)}
+        {@const center = spanCenter(span)}
+        <g transform="translate({center.x} {center.y})">
+            <g data-bridge={key}>
+                <image
+                    href={BridgeImages[key]}
+                    x={-BRIDGE_IMAGE_SIZE / 2}
+                    y={-BRIDGE_IMAGE_SIZE / 2}
+                    width={BRIDGE_IMAGE_SIZE}
+                    height={BRIDGE_IMAGE_SIZE}
+                ></image>
+            </g>
+        </g>
+    {/each}
+
+    {#if targetsShown && (session.activeAction === ActionType.BeginJourney || slotsByVillage)}
+        <VillageTargets {slotVillages} />
+    {/if}
+
+    <g
+        class="pieces"
+        class:passive={slotsByVillage || session.activeAction === ActionType.BeginJourney}
+    >
+        {#each animator.scholars as piece (piece.key)}
+            {@const foot = tokenFoot(piece.village, piece.discipline, 'master')}
+            <g transform="translate({foot.x} {foot.y})">
+                <g data-scholars={piece.key}>
+                    <Scholars
+                        discipline={piece.discipline}
+                        tone={session.toneOf(piece.playerId)}
+                        student={piece.student}
+                        studentKey={piece.key}
+                    />
+                </g>
+            </g>
+        {/each}
+    </g>
+
+    {#each animator.peaceful as village (village)}
+        <path
+            class="peace-dim"
+            data-peace-dim={village}
+            d={scholarsOutline(animator.scholars, village)}
+            fill={PEACE_DIM_COLOR}
+            fill-opacity={PEACE_DIM_OPACITY}
+        ></path>
+    {/each}
+
+    {#if targetsShown}
+        {#each marks.slots as mark (`${mark.village}-${mark.masterType}`)}
+            {@const center = markCenter(mark)}
+            <circle class="mark" cx={center.x} cy={center.y} r={MARK_RADIUS}></circle>
+        {/each}
+        {#each marks.crossings as { from, to, playerId } (`${from}-${to}`)}
+            <CrossingArrow
+                span={spanBetween(from, to)}
+                reversed={from > to}
+                color={session.colors.getPlayerUiColor(playerId)}
+            />
+        {/each}
+    {/if}
+
+    {#each shown.board.villages as village, index (index)}
+        {@const strength = village.strength()}
+        {@const villageStanding = session.standingOf(index)}
+        {#if !village.stone && (strength > 0 || villageStanding)}
+            <StrengthTag village={index} {strength} standing={villageStanding} boardScale={scale} />
+        {/if}
+    {/each}
+
+    {#if targetsShown}
+        {#if !slotsByVillage}
+            <SlotTargets targets={session.slotTargets} />
+        {/if}
+        <MigrationPreview />
+    {/if}
+
+    {#each animator.fliers as flier (flier.key)}
+        <g data-flier={flier.key}>
+            <Token
+                discipline={flier.discipline}
+                tone={session.toneOf(flier.playerId)}
+                rank={flier.rank}
+            />
+        </g>
+    {/each}
+</svg>
+
+<style>
+    .board {
+        display: block;
+        border-radius: 14px;
+        user-select: none;
+    }
+
+    .passive {
+        pointer-events: none;
+    }
+
+    .peace-dim {
+        pointer-events: none;
+    }
+
+    .mark {
+        fill: #ffe94a;
+        stroke: #1b1712;
+        stroke-width: 2.5;
+        pointer-events: none;
+    }
+</style>

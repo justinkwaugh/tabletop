@@ -4,15 +4,19 @@ import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.
 import {
     historyDescription,
     type HistoryDescription,
+    type HistoryDescriptionOptions,
     type TitleActionDescription
 } from './historyDescription.js'
-import { auctionLotName } from './auctionHistory.js'
+import { sessionHistoryOptions } from './sessionHistoryOptions.js'
 
 export function describeLastAction(
     session: EighteenXXSessionView,
     action: GameAction,
     describeAction?: TitleActionDescription,
-    companyName: (id: string) => string = (id) => session.companyName(id)
+    {
+        companyName = (id) => session.companyName(id),
+        companyChanges
+    }: Pick<HistoryDescriptionOptions, 'companyName' | 'companyChanges'> = {}
 ): HistoryDescription {
     const gameState = session.gameState
     const money = session.presentation.money
@@ -24,22 +28,11 @@ export function describeLastAction(
             : { text: `Bid ${money(action.amount)} for ${session.lotName(lot)}` }
     }
     if (isPassAuction(action)) return { text: 'Passed' }
+    const titleNames = { companyName, place: placeReference }
     const shared = () =>
-        historyDescription(
-            action,
-            gameState,
-            session.stockMarketChart,
-            companyName,
-            (id) => session.getPlayerName(id),
-            undefined,
-            money,
-            (id) => auctionLotName(id, gameState, session.auctionLotsFor(gameState), companyName),
-            (id) => session.names.routeBonus(id),
-            placeReference,
-            (id) => session.poolName(id),
-            { charters: session.charters, multiShare: session.presentation.multiShareCertificate },
-            session.presentation.runSubsidyName,
-            session.historyWording
-        )
-    return describeAction?.(action, { companyName, place: placeReference }, shared) ?? shared()
+        historyDescription(action, gameState, session.stockMarketChart, {
+            ...sessionHistoryOptions(session, gameState, titleNames),
+            companyChanges
+        })
+    return describeAction?.(action, titleNames, shared) ?? shared()
 }

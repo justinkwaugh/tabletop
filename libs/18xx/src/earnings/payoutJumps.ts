@@ -46,18 +46,14 @@ export function payoutJumpMarketEffect(
 ): { move?: StockMarketMove; bonusPerShare: number } {
     const steps = payoutJumpSteps(jumps, state, companyId, distribution)
     if (!steps) return { bonusPerShare: 0 }
-    const from = jumps.market.companySpace(state.stockMarket, companyId)
     return {
         bonusPerShare: 0,
-        move: {
+        move: jumps.market.companyMove(
+            state.stockMarket,
             companyId,
-            fromMarketSpaceId: from.id,
-            toMarketSpaceId: jumps.market.move(
-                from.id,
-                steps < 0 ? 'left' : 'right',
-                Math.abs(steps)
-            ).id
-        }
+            steps < 0 ? 'left' : 'right',
+            Math.abs(steps)
+        )
     }
 }
 

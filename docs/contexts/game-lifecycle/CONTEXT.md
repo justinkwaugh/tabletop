@@ -62,6 +62,10 @@ A Game Instance with Open Players that eligible Users may claim. It is listed fo
 A Public Game absent from public discovery, whose Open Players any User holding its link may claim. Any User may create one, for a Game Title of any catalog visibility.
 _Avoid_: Hidden public game, private game
 
+**Followed Game**:
+A Game Instance a User keeps in their own games list without holding a seat in it. Any hosted Game Instance other than a Hotseat Game or an Exploration can be followed, finished ones included, including a Tournament or League table by the Administrator who organises it. It stays listed until the User unfollows it, and leaves the list when the User takes a seat or the Game Instance is deleted. A follow the User can no longer keep, such as one of an archived Game Instance, is removed the next time the User's list loads or the User reaches the limit of 50. Following is private to the User. The list updates live, but following sends no turn reminders, emails or push notifications.
+_Avoid_: Watched game (Watch opens a Game Instance as a spectator), subscribed game
+
 **Offensive Game Name**:
 A name containing a slur or offensive language, by the word list in `libs/backend-services/src/moderation/offensiveLanguage.ts`, which a Public Game listed for public discovery may not take. Unlisted and Invite-Only Games are not checked. The check runs when a Player or owner creates or forks a Game Instance, or changes its name or Public setting, so a game already named is not caught by a later change to the list. An Administrator is exempt, which is how a false match gets resolved, and Tournament and League tables are named after their Administrator-created competitions, so they are not checked.
 _Avoid_: Bad name, banned name
@@ -86,6 +90,13 @@ The pre-play state in which every configured Player is Joined. Readiness is deri
 
 **Automatic Start**:
 A Game Instance starts one minute after it becomes Ready. The countdown is cancelled if the game first stops being Ready, and restarts in full if it becomes Ready again. The Game Owner may start it sooner. Changing Game Configuration does not affect the countdown.
+
+**Listed Player Counts**:
+The several player counts a Game Owner lists for a Hosted Game when creating or editing it, such as 3 or 5. They are for display: the Game has as many Players as the largest count, becomes Ready and starts automatically only when that many have Joined, and the Game Owner is notified once, the first time the smallest count has Joined while seats remain. A Game with one count lists none. Hotseat and Tournament Games list none.
+_Avoid_: Player range, min/max players
+
+**Early Start**:
+The Game Owner, or an Administrator, starting a Recruiting Game that has Listed Player Counts once at least the Game Title's minimum number of Players have Joined, at any count, listed or not. The Players who have not Joined are removed, and a User whose Game Invitation was still unanswered is told the Game started without them. A Game without Listed Player Counts cannot start early.
 
 **In Progress**:
 The lifecycle state of a Game Instance after it starts and before its Game State contains a result.

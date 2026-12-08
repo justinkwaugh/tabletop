@@ -67,6 +67,11 @@ export const GameAction = Type.Object({
     skipOptimisticExecution: Type.Optional(Type.Literal(true)),
     outOfTurn: Type.Optional(Type.Literal(true)),
     sequenced: Type.Optional(Type.Literal(true)),
+    /**
+     * Marks an Instructed Action. The title's key names the declaration and the turn it played,
+     * so Undo takes that turn back together (ADR 0007).
+     */
+    instructedBy: Type.Optional(Type.String({ minLength: 1 })),
     supersedesActionId: Type.Optional(Type.String()),
     createdAt: Type.Optional(DateType()),
     updatedAt: Type.Optional(DateType())
@@ -126,6 +131,7 @@ export abstract class HydratableAction<T extends Type.TSchema>
     declare skipOptimisticExecution?: true
     declare outOfTurn?: true
     declare sequenced?: true
+    declare instructedBy?: string
     declare supersedesActionId?: string
     declare createdAt?: Date
     declare updatedAt?: Date

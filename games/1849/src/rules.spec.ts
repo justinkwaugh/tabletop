@@ -795,6 +795,16 @@ describe('the Electric Dreams variant (§14.3)', () => {
         expect(TrainRules1849.availableDefinitions?.(state)).toContain(ElectricTrainId)
     })
 
+    it('lists E tokens with the bank from the first 12H, in its games only', () => {
+        const state = kit.table(4, 1, { electricDreams: true }).hydrated
+        expect(AccessRightRules1849.bankSale(state, ETokenId)).toBeUndefined()
+        state.phaseId = '12H'
+        expect(AccessRightRules1849.bankSale(state, ETokenId)).toEqual({ count: 6, price: 1100 })
+        const plain = kit.table(4, 1).hydrated
+        plain.phaseId = '12H'
+        expect(AccessRightRules1849.bankSale(plain, ETokenId)).toBeUndefined()
+    })
+
     it('sells an E train only to a corporation with an E token', () => {
         const state = kit.table(4, 1, { electricDreams: true }).hydrated
         expect(TrainRules1849.limitReason?.(state, 'RCS', ElectricTrainId)).toBe(

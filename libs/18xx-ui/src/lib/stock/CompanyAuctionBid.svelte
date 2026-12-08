@@ -5,10 +5,13 @@
 
     let {
         session,
-        named = true
+        named = true,
+        inline = false
     }: {
         session: EighteenXXSessionView
         named?: boolean
+        /** The amount and Bid on one line. */
+        inline?: boolean
     } = $props()
     const money = $derived(session.presentation.money)
     const auction = $derived(session.companyAuction)
@@ -26,9 +29,15 @@
             {#if home}Home <PlaceLink locationId={home.locationId} />{:else}Choose a highlighted
                 city on the map for its home{/if}
         </p>
+        {#if home}{#each session.presentation.homeNotes?.(session.gameState, home.locationId) ?? [] as note (note)}<p
+                    class="home-note"
+                >
+                    {note}
+                </p>{/each}{/if}
         {#if home && amount !== undefined}
             <AuctionBidControl
                 {money}
+                {inline}
                 {amount}
                 increment={terms.increment}
                 canBid={allowed(amount)}
@@ -52,5 +61,11 @@
         margin: 0;
         font-size: 13px;
         color: var(--rail-text, #514536);
+    }
+    .home-note {
+        max-width: 30em;
+        font-size: 12px;
+        text-align: center;
+        color: var(--rail-text, #786550);
     }
 </style>

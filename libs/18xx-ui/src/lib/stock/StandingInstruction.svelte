@@ -67,9 +67,7 @@
         }
     })
     const warningStop = $derived(instructions.warning && ignorableStop(instructions.warning))
-    const resumableStop = $derived(
-        instructions.lastStop && ignorableStop(instructions.lastStop.stopReason)
-    )
+    const resumption = $derived(instructions.resumption)
     const modeIndex = $derived(mode === 'pass' ? 0 : mode === 'buy' ? 1 : -1)
     const choice = $derived(
         instructions.buyChoices.find((choice) => choice.company.id === draft.companyId)
@@ -180,12 +178,9 @@
                             session.presentation.instructionStopText
                         )
                     )}
-                    keepGoing={resumableStop
-                        ? {
-                              ignoring: session.terms.reword(ignorableStopNoun[resumableStop]),
-                              resume: () => void instructions.keepGoing()
-                          }
-                        : undefined}
+                    ignoring={resumption?.ignoring &&
+                        session.terms.reword(ignorableStopNoun[resumption.ignoring])}
+                    resume={resumption && (() => void instructions.keepGoing())}
                     {disabled}
                 /></span
             >

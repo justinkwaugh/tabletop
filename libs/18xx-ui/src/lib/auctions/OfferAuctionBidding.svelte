@@ -3,6 +3,7 @@
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     import AuctionBiddingCard from './AuctionBiddingCard.svelte'
     import { auctionLotDetails } from './auctionLotDetails.js'
+    import { auctionSummaryPlayers } from './auctionSummary.js'
 
     let {
         session,
@@ -31,25 +32,12 @@
         assertExists(bidder, 'High bid requires a bidder')
         return bidder.playerId
     })
-    const amount = $derived(session.offers.selection?.amount ?? model.minimumBid)
+    const amount = $derived.by(() => {
+        assertExists(session.offers.bidAmount, 'Bidding requires an offered lot')
+        return session.offers.bidAmount
+    })
     function canBid(amount: number) {
-        return (
-            session.offers.canAct &&
-            !!session.myPlayer &&
-            model.canBid(session.myPlayer.id, bidding.lotId, amount)
-        )
-    }
-    function changeBid(amount: number) {
-        if (!session.offers.selection) session.offers.select(bidding.lotId)
-        session.offers.setBid(amount)
-    }
-    function bid() {
-        changeBid(amount)
-        void session.offers.confirm()
-    }
-    function pass() {
-        session.offers.choice.clear()
-        void session.offers.pass()
+        return !!session.myPlayer && session.offers.canBid(session.myPlayer.id, amount)
     }
 </script>
 
@@ -62,11 +50,14 @@
     }}
     summary={bidding.auction.highBid === undefined
         ? [
-              { label: 'Offered by', value: session.getPlayerName(highBidderId) },
+              { label: 'Offered by', players: auctionSummaryPlayers(session, [highBidderId]) },
               { label: 'Initial value', value: money(lot.price) }
           ]
         : [
-              { label: 'Current bidder', value: session.getPlayerName(highBidderId) },
+              {
+                  label: 'Current bidder',
+                  players: auctionSummaryPlayers(session, [highBidderId])
+              },
               { label: 'High bid', value: money(bidding.auction.highBid) }
           ]}
     {amount}
@@ -74,7 +65,7 @@
     ownTurn={session.offers.ownTurn}
     {canBid}
     canPass={session.offers.canAct}
-    onChange={changeBid}
-    onBid={bid}
-    onPass={pass}
+    onChange={(value) => session.offers.changeBid(value)}
+    onBid={() => session.offers.bid()}
+    onPass={() => session.offers.passBidding()}
 />

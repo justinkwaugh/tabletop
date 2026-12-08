@@ -1,4 +1,5 @@
 import type { PhaseTable, TrainDepot, TrainInventory } from '@tabletop/18xx'
+import { facesByPrice } from '../trains/trainOrder.js'
 
 export type PhaseChartDepotState = {
     depot: TrainDepot
@@ -82,13 +83,6 @@ export type TrainRosterRow = {
     faces: ChartTrain[]
     remainingRowSpan: number
     rustRowSpan: number
-}
-
-function facesByPrice(depot: TrainDepot, definitionId: string) {
-    return depot
-        .certificateDefinitions(definitionId)
-        .map((id) => depot.trainDefinition(id))
-        .toSorted((first, second) => first.price - second.price)
 }
 
 export function currentDepotCertificates({
@@ -199,7 +193,7 @@ export function createPhaseChart({
     /** What starts each phase that shares its name with others, such as a deck's event card. */
     phaseEvents?: Readonly<Record<string, string>>
     notes?: readonly string[]
-    /** Phases and trains a variant leaves out, and trains it makes permanent. */
+    /** Phases and trains (whole supplies or single faces) a variant leaves out, and trains it makes permanent. */
     omittedPhaseIds?: readonly string[]
     omittedTrainIds?: readonly string[]
     permanentTrainIds?: readonly string[]
@@ -223,23 +217,25 @@ export function createPhaseChart({
         trains: depot.definition.supply.flatMap(({ definitionId }) =>
             omittedTrainIds.includes(definitionId)
                 ? []
-                : facesByPrice(depot, definitionId).map((train) => {
-                      const rustPhaseId = permanentTrainIds.includes(train.id)
-                          ? undefined
-                          : (rustPhases[train.id] ?? phases.rustPhaseId(train.id))
-                      return {
-                          id: train.id,
-                          name: train.name,
-                          price: train.price,
-                          supplyId: definitionId,
-                          rustPhaseId,
-                          rustTrainIds: rustPhaseId
-                              ? (rustTrainIds[train.id] ?? phases.phase(rustPhaseId).startedBy)
-                              : [],
-                          rustNote: rustNotes[train.id],
-                          upgrades: trainUpgrades?.(train.id)
-                      }
-                  })
+                : facesByPrice(depot, definitionId)
+                      .filter((train) => !omittedTrainIds.includes(train.id))
+                      .map((train) => {
+                          const rustPhaseId = permanentTrainIds.includes(train.id)
+                              ? undefined
+                              : (rustPhases[train.id] ?? phases.rustPhaseId(train.id))
+                          return {
+                              id: train.id,
+                              name: train.name,
+                              price: train.price,
+                              supplyId: definitionId,
+                              rustPhaseId,
+                              rustTrainIds: rustPhaseId
+                                  ? (rustTrainIds[train.id] ?? phases.phase(rustPhaseId).startedBy)
+                                  : [],
+                              rustNote: rustNotes[train.id],
+                              upgrades: trainUpgrades?.(train.id)
+                          }
+                      })
         ),
         notes,
         ...(operatingRoundsHidden ? { operatingRoundsHidden } : {})

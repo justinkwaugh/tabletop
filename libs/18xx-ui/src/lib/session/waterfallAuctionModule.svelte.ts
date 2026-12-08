@@ -58,6 +58,15 @@ export class WaterfallAuctionModule {
     priceRows = $derived(this.model?.priceRows() ?? [])
     /** The lots the player on turn could only buy, never bid on. */
     buyOnlyLotIds = $derived(this.model?.buyOnlyLotIds() ?? [])
+    /** A remaining lot takes bids unless it can only be bought at its price. */
+    takesBids(lotId: string): boolean {
+        const model = this.active ? this.model : undefined
+        return (
+            !!model &&
+            model.auction.remainingLotIds.includes(lotId) &&
+            !this.buyOnlyLotIds.includes(lotId)
+        )
+    }
     contest = $derived.by(() => {
         const bidding = this.model?.auction.bidding
         if (!bidding) return undefined

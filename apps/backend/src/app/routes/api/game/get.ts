@@ -1,6 +1,8 @@
 import { FastifyInstance } from 'fastify'
 import { setTimeout as delay } from 'node:timers/promises'
 import { EnvService } from '@tabletop/backend-services'
+import { GameClientCapability } from '@tabletop/common'
+import { publishedUiSupports } from '../../../lib/publishedUi.js'
 import { Type, type Static } from 'typebox'
 import { countTiming, measure } from '@tabletop/backend-services/diagnostics'
 
@@ -20,7 +22,7 @@ export default async function (fastify: FastifyInstance) {
         '/get/:gameId',
         {
             config: { requestTiming: true },
-            schema: { querystring: QueryType },
+            schema: { params: ParamsType, querystring: QueryType },
             onRequest: fastify.auth([fastify.verifyActiveUser, fastify.verifyRoleUser], {
                 relation: 'and'
             })
@@ -39,8 +41,15 @@ export default async function (fastify: FastifyInstance) {
             }
 
             const user = request.user
+            const publishedUiSupportsReplay = (titleId: string) =>
+                publishedUiSupports(fastify, titleId, GameClientCapability.Replay)
             const gameEtag = await measure('game.load.etag', () =>
-                fastify.gameService.getGameEtagForUser({ gameId, hostView, user })
+                fastify.gameService.getGameEtagForUser({
+                    gameId,
+                    hostView,
+                    publishedUiSupportsReplay,
+                    user
+                })
             )
 
             if (gameEtag === undefined) {
@@ -67,7 +76,13 @@ export default async function (fastify: FastifyInstance) {
             }
 
             const representation = await measure('game.load.representation', () =>
-                fastify.gameService.getGameForUser({ gameId, hostView, user, includeActions })
+                fastify.gameService.getGameForUser({
+                    gameId,
+                    hostView,
+                    user,
+                    includeActions,
+                    publishedUiSupportsReplay
+                })
             )
 
             if (representation === undefined) {

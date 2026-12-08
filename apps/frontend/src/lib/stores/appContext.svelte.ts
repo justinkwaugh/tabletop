@@ -9,6 +9,8 @@ import {
 import { AuthorizationService } from '$lib/services/authorizationService.svelte'
 import { NotificationService } from '$lib/services/notificationService.svelte'
 import { GameService } from '$lib/services/gameService.svelte'
+import { FollowedGames } from '$lib/services/followedGames.svelte'
+import TimeDifferenceNote from '$lib/components/TimeDifferenceNote.svelte'
 import { LibraryService } from '$lib/services/libraryService.svelte'
 import { ManifestService } from '$lib/services/manifestService'
 import { CatalogService } from '$lib/services/catalogService.svelte'
@@ -20,11 +22,13 @@ import { RelayConnection } from '$lib/network/relayConnection'
 import { closedWhileHidden, type RealtimeConnection } from '$lib/network/realtimeConnection'
 import { UserPreferencesEditor } from '$lib/services/userPreferencesEditor.svelte'
 import { toast } from 'svelte-sonner'
+import { m } from '$lib/paraglide/messages'
+import { carryDeviceLocaleToAccount } from '$lib/i18n/locale'
 const api = new TabletopApi(
     PUBLIC_API_HOST,
     PUBLIC_SSE_HOST,
     FRONTEND_VERSION,
-    () => authorizationService.clearSessionUser(),
+    () => authorizationService.endExpiredSession(),
     (): boolean => authorizationService.getSessionUser() !== undefined
 )
 console.log('Initialized API with frontend version:', FRONTEND_VERSION)
@@ -36,7 +40,15 @@ const authorizationService = new AuthorizationService(
     () => {
         void libraryService.whenReady()
     },
-    () => gameService.clear()
+    () => {
+        gameService.clear()
+        followedGames.clear()
+    },
+    (user) =>
+        carryDeviceLocaleToAccount(
+            user,
+            (locale) => void userPreferencesEditor.updateNow({ locale })
+        )
 )
 
 const visibilityService = new VisibilityService()
@@ -58,11 +70,12 @@ const notificationService = new NotificationService(
 )
 const chatService = new ChatService(authorizationService, notificationService, api)
 const gameService = new GameService(libraryService, authorizationService, notificationService, api)
+const followedGames = new FollowedGames(authorizationService, notificationService, api)
 const userPreferencesEditor = new UserPreferencesEditor(
     () => authorizationService.getSessionUser(),
     api,
     (user) => authorizationService.setSessionUser(user),
-    () => toast.error('Could not save your preferences. Please try again.')
+    () => toast.error(m.preferences_save_failed())
 )
 
 const appContext: AppContext & {
@@ -70,6 +83,7 @@ const appContext: AppContext & {
     authorizationService: AuthorizationService
     notificationService: NotificationService
     gameService: GameService
+    followedGames: FollowedGames
     userPreferencesEditor: UserPreferencesEditor
 } = {
     catalogService: new CatalogService(api),
@@ -78,9 +92,11 @@ const appContext: AppContext & {
     authorizationService,
     notificationService,
     gameService,
+    followedGames,
     chatService: chatService,
     visibilityService,
     userPreferencesEditor,
+    gamePaceNote: TimeDifferenceNote,
     api
 }
 

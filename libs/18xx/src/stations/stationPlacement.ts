@@ -54,7 +54,16 @@ export const StationPlacementDetails = Type.Object(
     { additionalProperties: false }
 )
 export type StationPlacementDetails = Type.Static<typeof StationPlacementDetails>
-export type HomeStation = { stationId: string; locationId: string; nodeId: string }
+export type HomeStation = {
+    stationId: string
+    locationId: string
+    nodeId: string
+    /**
+     * With no space open, the home goes beside the city, as 1848's COM home beside a full
+     * Sydney or Adelaide (§5.3.6); it fills a space once an upgrade adds one.
+     */
+    besideWhenFull?: true
+}
 export type HomePosition = Pick<StationPosition, 'locationId' | 'nodeId'>
 export type HomeStationChoice = {
     companyId: string
@@ -76,11 +85,21 @@ export interface StationRules {
     placementLimit(state: StationPlacementState, companyId: string): number
     /** Whether the company's network may continue through a revenue center, as its routes may. */
     stopAllowed?(state: StationPlacementState, companyId: string, center: RevenueCenter): boolean
+    /**
+     * Whether the company's network may continue through this city though other companies'
+     * stations fill it, as it may for track, such as 18USA's Company Town (P27).
+     */
+    passesStations?(state: StationPlacementState, companyId: string, center: RevenueCenter): boolean
     /** Whether a title placement, such as a private's token, keeps the station step open. */
     holdsStationStep?(state: StationPlacementState, companyId: string): boolean
     pendingHomes(state: OperatingStationState): HomeStation[]
     /** Titles whose presidents choose a home city return the next operating company's choice. */
     homeChoice?(state: OperatingStationState): HomeStationChoice | undefined
+    /**
+     * Who chooses the home city of a company without a president, such as the player placing
+     * the stations of one of 1880 Romania's Amira's companies (§XI.3).
+     */
+    homeChooser?(state: OperatingStationState, companyId: string): string | undefined
     reservationOccupant?(reservation: StationReservation): string | undefined
     /**
      * Whether the hex's cities are places of their own, each open to a station of the same
@@ -166,7 +185,9 @@ export class StationPlacement {
             undefined,
             undefined,
             (locationId, nodeId) =>
-                this.rules.stopAllowed?.(this.state, companyId, { locationId, nodeId }) === false
+                this.rules.stopAllowed?.(this.state, companyId, { locationId, nodeId }) === false,
+            (locationId, nodeId) =>
+                this.rules.passesStations?.(this.state, companyId, { locationId, nodeId }) ?? false
         )
         const connected = network.reaches(position.locationId, {
             kind: 'node',
@@ -182,7 +203,10 @@ export class StationPlacement {
         return { details: { companyId, stationId, position: { ...position }, cost } }
     }
     openSlots(companyId: string, locationId: string, nodeId: string): number[] {
-        if (!this.rules.map.definition.locations.some((location) => location.id === locationId))
+        if (
+            !this.rules.map.definition.locations.some((location) => location.id === locationId) ||
+            !this.mapState.inPlay(locationId)
+        )
             return []
         const node = this.mapState.tile(locationId).face.nodes.find((node) => node.id === nodeId)
         if (node?.kind !== 'city') return []
@@ -287,6 +311,21 @@ export class StationPlacement {
             )
         }, 0)
     }
+    /** The space beside a home's city, if no station stands there yet. */
+    private besideSlot(state: StationPlacementState, home: HomeStation): number | undefined {
+        const node = this.mapState
+            .tile(home.locationId)
+            .face.nodes.find((entry) => entry.id === home.nodeId)
+        assert(node?.kind === 'city', 'A home is a city')
+        const taken = state.stations.some(
+            (station) =>
+                station.status === 'placed' &&
+                station.position.locationId === home.locationId &&
+                station.position.nodeId === home.nodeId &&
+                station.position.slot === node.stationSlots
+        )
+        return taken ? undefined : node.stationSlots
+    }
     homePlacements(): StationPlacementDetails[] {
         const planned = stateWith(this.state, {
             stations: [...this.state.stations],
@@ -296,11 +335,12 @@ export class StationPlacement {
         for (const home of this.rules.pendingHomes(this.state)) {
             const station = planned.stations.find((station) => station.id === home.stationId)
             assert(station?.status === 'available', 'Home requires an available station')
-            const slot = new StationPlacement(planned, this.rules).openSlots(
-                station.companyId,
-                home.locationId,
-                home.nodeId
-            )[0]
+            const slot =
+                new StationPlacement(planned, this.rules).openSlots(
+                    station.companyId,
+                    home.locationId,
+                    home.nodeId
+                )[0] ?? (home.besideWhenFull ? this.besideSlot(planned, home) : undefined)
             assert(slot !== undefined, 'Reserved home requires an available city slot')
             const details = {
                 companyId: station.companyId,

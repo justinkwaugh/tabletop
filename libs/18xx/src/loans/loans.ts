@@ -1,9 +1,10 @@
 import * as Type from 'typebox'
 import { assert, assertExists } from '@tabletop/common'
 import { CashPayment, settleCashPayments } from '../finance/cashPayments.js'
-import { finiteCashOwnedBy, getCompany } from '../finance/finance.js'
+import { finiteCashOwnedBy, getCompany, type Owner } from '../finance/finance.js'
 import { StockMarketMove, type StockMarketChart } from '../stock/stockMarket.js'
 import type { StockState } from '../stock/stockState.js'
+import { nextOperatingCompany, type OperatingSet } from '../operating/operatingSet.js'
 
 export const LoanStep = Type.Object(
     {
@@ -34,8 +35,11 @@ export const LoanFields = {
     turnLoans: Type.Optional(TurnLoans),
     turnInterest: Type.Optional(TurnInterest)
 }
-/** The company's run, where a title's interest falls due after it. */
-type RunState = { routeStep?: { result?: { companyId: string } } }
+/** The company's run, where a title's interest falls due after it, and the round's turns. */
+type RunState = {
+    routeStep?: { result?: { companyId: string } }
+    operatingSet?: OperatingSet
+}
 export type LoanState = StockState & RunState & Type.Static<Type.TObject<typeof LoanFields>>
 
 export type LoanMarketMove = { direction: string; steps: number }
@@ -44,7 +48,9 @@ export const LoanRecord = Type.Object(
         payment: CashPayment,
         /** The interest paid as the loan was taken, where the title charges it then. */
         interest: Type.Optional(CashPayment),
-        marketMove: Type.Optional(StockMarketMove)
+        marketMove: Type.Optional(StockMarketMove),
+        /** The lending company's move, as the Bank of England's price rises with each loan. */
+        lenderMarketMove: Type.Optional(StockMarketMove)
     },
     { additionalProperties: false }
 )
@@ -68,28 +74,53 @@ export const InterestDefault = Type.Object(
 export type InterestDefault = Type.Static<typeof InterestDefault>
 
 /**
- * A printed interest table: its rows lend ``loansPerRow`` loans each, in order, at the rows'
- * ``rates``, and the rate is the row the loans outstanding have reached (1817).
+ * A printed interest table: its rows lend ``loansPerRow`` loans each, or each row its own number,
+ * in order, at the rows' ``rates``, and the rate is the row the loans outstanding have reached
+ * (1817; 18USA's mat for five or more players lends four at 5% and six on every other row).
  */
-export type LoanRateTable = { loansPerRow: number; rates: readonly number[] }
+export type LoanRateTable = { loansPerRow: number | readonly number[]; rates: readonly number[] }
+
+/** A title's printed table that depends on the game, as the side of 18USA's mat by player count. */
+export type LoanRateTables = { tableFor(state: LoanState): LoanRateTable }
+
+/** The loans the table's row lends. */
+export function loanRateTableRowLoans(table: LoanRateTable, row: number): number {
+    return typeof table.loansPerRow === 'number' ? table.loansPerRow : table.loansPerRow[row]
+}
+
+/** The loans the rows before this one lend. */
+export function loanRateTableRowStart(table: LoanRateTable, row: number): number {
+    let start = 0
+    for (let earlier = 0; earlier < row; earlier++) start += loanRateTableRowLoans(table, earlier)
+    return start
+}
 
 /** The table's row the loans outstanding have reached; its first row before any are taken. */
 export function loanRateTableRow(table: LoanRateTable, outstanding: number): number {
-    return Math.min(
-        table.rates.length - 1,
-        Math.max(0, Math.ceil(outstanding / table.loansPerRow) - 1)
+    let row = 0
+    while (
+        row < table.rates.length - 1 &&
+        outstanding > loanRateTableRowStart(table, row) + loanRateTableRowLoans(table, row)
     )
+        row++
+    return row
 }
 
 export function loanRateTableRate(table: LoanRateTable, outstanding: number): number {
     return table.rates[loanRateTableRow(table, outstanding)]
 }
 
+/** The printed table the rate follows, where it follows one. */
+export function loanRateTable(state: LoanState, rules: LoanRules): LoanRateTable | undefined {
+    if (typeof rules.rate === 'function') return undefined
+    return 'tableFor' in rules.rate ? rules.rate.tableFor(state) : rules.rate
+}
+
 /** The percentage rate the operating round about to start would fix. */
 export function loanRate(state: LoanState, rules: LoanRules): number {
-    return typeof rules.rate === 'function'
-        ? rules.rate(state)
-        : loanRateTableRate(rules.rate, loansOutstanding(state))
+    if (typeof rules.rate === 'function') return rules.rate(state)
+    const table = 'tableFor' in rules.rate ? rules.rate.tableFor(state) : rules.rate
+    return loanRateTableRate(table, loansOutstanding(state))
 }
 
 export interface LoanRules {
@@ -107,9 +138,25 @@ export interface LoanRules {
      * The percentage rate fixed for the operating round about to start, or the printed table it
      * follows, where it rises with the loans outstanding (1817).
      */
-    rate: ((state: LoanState) => number) | LoanRateTable
-    takeMove?: LoanMarketMove
+    rate: ((state: LoanState) => number) | LoanRateTable | LoanRateTables
+    /**
+     * How a loan moves the borrower's price, by the loans it has already taken in this turn, as
+     * 1848's two spaces left and three for each further loan of the turn (§5.6.2).
+     */
+    takeMove?: LoanMarketMove | ((earlierLoansThisTurn: number) => LoanMarketMove)
     repayMove?: LoanMarketMove
+    /**
+     * Who lends the money: the bank unless a company does, as 1848's Bank of England, whose loan
+     * markers the companies take (§5.6.1).
+     */
+    lender?: Owner
+    /** How a loan moves the lending company's price, as the Bank of England's (§5.6.1). */
+    lenderMove?: LoanMarketMove
+    /**
+     * Loans are never repaid and charge no interest, as 1848's (§5.6.1): companies borrow at any
+     * point of their turn, and the family's loan step and its repayment are left out.
+     */
+    neverRepaid?: true
     /** The title's consequence when a company cannot pay interest after borrowing all it can. */
     interestDefault(state: LoanState, companyId: string, owed: number): InterestDefault
     /** Interest a company owes each operating round beyond its loans'. */
@@ -140,6 +187,33 @@ export interface LoanRules {
     interestBeforeEarnings?: true
     /** The most loans a company takes in one operating turn, as 1856's one. */
     loansPerTurn?: number
+    /**
+     * A company repays no loan in an operating turn in which it took one, and takes none once
+     * its interest is paid (18USA §12.8–§12.9).
+     */
+    noRepaymentAfterBorrowing?: true
+}
+
+/** How a loan moves its borrower's price, after the loans it has already taken this turn. */
+export function loanTakeMove(
+    rules: Pick<LoanRules, 'takeMove'>,
+    earlierLoansThisTurn: number
+): LoanMarketMove | undefined {
+    const { takeMove } = rules
+    return typeof takeMove === 'function' ? takeMove(earlierLoansThisTurn) : takeMove
+}
+
+/**
+ * Whether a loan's effects depend on the loans taken earlier in the turn, so that each turn's
+ * loans are counted as they are taken.
+ */
+function countsTurnLoans(rules: LoanRules, state: LoanState, companyId: string): boolean {
+    return (
+        interestOnTaking(state, rules, companyId) ||
+        rules.loansPerTurn !== undefined ||
+        typeof rules.takeMove === 'function' ||
+        (!!rules.noRepaymentAfterBorrowing && nextOperatingCompany(state) === companyId)
+    )
 }
 
 export function companyLoans(state: LoanState, companyId: string): number {
@@ -191,11 +265,17 @@ function interestOnTaking(state: LoanState, rules: LoanRules, companyId: string)
     )
 }
 
+/** Whether the company has borrowed in its operating turn under way. */
+export function borrowedThisTurn(state: LoanState, companyId: string): boolean {
+    return state.turnLoans?.companyId === companyId
+}
+
 export function repayLoanReason(
     state: LoanState,
     rules: LoanRules,
     companyId: string
 ): string | undefined {
+    if (rules.neverRepaid) return 'Loans are never repaid.'
     if (!companyLoans(state, companyId)) return 'The company has no loans.'
     if (finiteCashOwnedBy(state, { kind: 'company', companyId }) < rules.value)
         return 'The company cannot afford to repay a loan.'
@@ -206,22 +286,28 @@ export function takeLoan(state: LoanState, rules: LoanRules, companyId: string):
     const reason = takeLoanReason(state, rules, companyId)
     assert(!reason, reason ?? 'Invalid loan')
     const payment: CashPayment = {
-        from: { kind: 'bank' },
+        from: rules.lender ?? { kind: 'bank' },
         to: { kind: 'company', companyId },
         amount: rules.value
     }
     settleCashPayments(state, [payment])
     const company = getCompany(state, companyId)
     company.loans = (company.loans ?? 0) + 1
-    const record = withMarketMove(
-        state,
-        rules.marketFor?.(state) ?? rules.market,
-        companyId,
-        payment,
-        rules.takeMove
-    )
+    const earlier = state.turnLoans?.companyId === companyId ? state.turnLoans.loans : 0
+    const market = rules.marketFor?.(state) ?? rules.market
+    const borrowed = withMarketMove(state, market, companyId, payment, loanTakeMove(rules, earlier))
+    const lenderMarketMove =
+        rules.lender?.kind === 'company' && rules.lenderMove
+            ? market.moveCompanyMarker(
+                  state.stockMarket,
+                  rules.lender.companyId,
+                  rules.lenderMove.direction,
+                  rules.lenderMove.steps
+              )
+            : undefined
+    const record = lenderMarketMove ? { ...borrowed, lenderMarketMove } : borrowed
     const charged = interestOnTaking(state, rules, companyId)
-    if (charged || rules.loansPerTurn !== undefined)
+    if (countsTurnLoans(rules, state, companyId))
         state.turnLoans =
             state.turnLoans?.companyId === companyId
                 ? { companyId, loans: state.turnLoans.loans + 1 }
@@ -238,7 +324,11 @@ export function takeLoan(state: LoanState, rules: LoanRules, companyId: string):
 
 /** The interest one loan pays in a round. */
 export function loanInterest(state: LoanState, rules: LoanRules): number {
-    return ((state.interestRate ?? loanRate(state, rules)) * rules.value) / 100
+    return interestAtRate(rules.value, state.interestRate ?? loanRate(state, rules))
+}
+
+export function interestAtRate(loanValue: number, rate: number): number {
+    return (rate * loanValue) / 100
 }
 
 /**
@@ -261,7 +351,7 @@ export function repayLoan(state: LoanState, rules: LoanRules, companyId: string)
     assert(!reason, reason ?? 'Invalid repayment')
     const payment: CashPayment = {
         from: { kind: 'company', companyId },
-        to: { kind: 'bank' },
+        to: rules.lender ?? { kind: 'bank' },
         amount: rules.value
     }
     settleCashPayments(state, [payment])

@@ -155,6 +155,22 @@ If local replay fails, the displayed state stays unchanged while the host proces
 
 Browser regression scenarios in `tests/privateHandSession.spec.ts` hold acceptance pending and verify visible reversal, retained-action ordering, equal-checksum state correction, replay failure, rejection, canonical Admin Undo of a reveal, acting-player privacy, perspective changes, queued notifications, subsequent history navigation, v2 public games, and a response arriving during an optimistic animation.
 
+## Redo
+
+[User interaction patterns](../../../docs/user-interactions.md#redo) state when Redo is offered and what a press does. This section records the state a turn header renders it from.
+
+`redoableAction` is the Action the next Redo press would submit, unset when there is none. The Game Session produces it and a title's turn header is its only consumer; it may drive nothing but whether Redo is enabled. It is set by the player's own Undo and follows the Action History of the Game Context being played, so it needs no clearing by a title. It is unset in History View and returns with the live game, an Exploration holds its own, and it is unset in the Host View. A list the host keeps ([host-side Redo and Replay](../../../docs/host-side-replay.md)) comes back with a reload; a list the session keeps for itself, as in a local or hotseat game or an Exploration, starts a reload with none.
+
+A Redo press is presented as the player's own Action (`own-action`), so it animates as that Action first did and clears the staged selections the title does not keep. Undo and Redo keep their places in the header while either is available, the unavailable one disabled.
+
+When a player diverges after undoing more than one Action, linear `redoableAction` clears and `GameSession` exposes `replayPlan` (with `replayThrough`, `dismissReplayAction`, and `clearReplay`), derived from simulating the remaining undone Actions from the first one accepted in the current `machineState`. Like `redoableAction`, `replayPlan` is per-game (separate for Explorations), unset in History View and Host View, and unset while `redoableAction` is active. It outlasts other players' Actions, reveals and the player's own different moves; [User interaction patterns](../../../docs/user-interactions.md#redo) lists what ends it. A queue the host keeps comes back with a reload, and a session-kept one does not. Multi-step `replayThrough` keeps the session `busy` across its sequence and stops if a step is rejected or blocked.
+
+A Redo of several Actions can be listed before the player diverges. `redoPlan` is that list, present while the Redo holds more than one Action its player may redo: one runnable step per recorded Action, in order, built without simulating anything, because a Redo plays its Actions as they were recorded from the position they were played in. A header draws one button for Redo and Replay with `createReplayListTrigger` (a press redoes one Action or opens the Replay list; a long press, right-click or ArrowDown opens the list of a Redo), which sets `replayListShown`, the one open state of the Redo and Replay list: a writable value the session resets when there is no longer any list to show and on entering or leaving History View, and keeps when a Redo list turns into a Replay queue. `replayThrough` acts on whichever of the two plans there is. On a `redoPlan` it submits the Redo's head as a redo, once per step, so it does what that many presses of Redo do and leaves the rest to redo; no step resolver or bridge runs. `dismissReplayAction` on a step of a Redo turns what is left into the Replay queue, whose steps are then planned against the position as any queue's are.
+
+`GameSession` also exposes `undoableTargets`: up to 10 recent undoable committed Actions in newest-first order, following the same Player, reveal, hotseat, Exploration, Administrator, and History View rules as `undoableAction` (which is `undoableTargets[0]`). Titles may present it in an Undo picker to call `undoCommittedAction(target)` directly. Adding `undoableTargets` and `undoCommittedAction` to `GameSessionView` requires no host-bridge change; each consuming Game UI Artifact adopts them on republish.
+
+`gameRedo.spec.ts` covers which Actions an Undo leaves to redo, what ends Redo, and diverged replay queue settling and simulation. `redo.client.svelte.spec.ts` covers a hosted Player: redoing in order after several Undos and after one Undo of several Actions, another Player's standing and replaced declarations, a sequenced Action that is later undone, history undone below the Undo, a rejected Redo, the undo-vote hold, an Administrator's seat, History View, and diverged multi-step replay (including step dismissal, misclick undo recovery, waiting disabled state, and host rejection), a listed Redo (its steps, skipping a step, redoing through a step by naming each undone Action, closing on History View, and a skip on the host), plus `undoableTargets` (stopping at another Player, stopping at a reveal, and capping at 10 for both hosted Players and Administrators). Browser scenarios in `tests/privateHandSession.spec.ts` cover an Action arriving in the same simultaneous group, a Redo the game rejects, Exploration beside the live game, a dropped draft and the Host View. `redo.client.svelte.spec.ts` covers a session that plays every seat through an Administrator: one Undo through several players' Actions redone one press at a time, through the list, and replayed after a skip; a different move for the first seat or for a seat that is not next; and the queue waiting for the seat whose step was skipped. `gameRedo.spec.ts` covers a queue that spans several seats, and the rule spec the run such an Undo captures. Instructed turns and local hotseat play are covered by the rule spec only.
+
 ## Local hotseat Undo after the last decision
 
 Local hotseat Undo remains available when a terminal Game State has no active
@@ -268,15 +284,25 @@ This changes bundled rendering only, with no host-bridge change. Hosts that opt 
 must republish their Game UI Artifacts; other artifacts pick up only the blank-margin
 zoom anchor when next republished.
 
+## Chat messages
+
+`GameChat` shows each message as a `ChatLine` where there is a fine pointer that hovers: its
+time, a dot in the player's color (a star for an Administrative Message), the name, and the
+text. Touch screens keep the large messages and composer. `ChatComposer` is the message box of
+either. Every title that renders `GameChat` takes these up with its next UI Artifact; the host API and
+stored messages are unchanged. Report shows on a message's hover, or after a tap on the message.
+
 ## Tab workspace
 
 `TabWorkspace` takes stable tab definitions (`id`, `label`, optional `shortLabel`),
-a content snippet receiving the tab ID and whether it is active in its own pane, and an optional bound selected tab ID.
+a content snippet receiving the tab ID, whether it is active in its own pane, and whether that
+pane is a strip, and an optional bound selected tab ID.
 An optional `initialSplit` supplies an axis and the tab IDs for the first pane;
 remaining tabs start in the second pane, with a 50/50 divider. Without it the
 workspace starts as one pane.
 It owns a local binary split tree, permitting repeated splits in either direction
-with a global limit of eight panes. Deleting a pane restores split capacity. Splits start at 50%, have draggable
+with a global limit of sixteen panes, and none made under 100px wide or high. A control that
+cannot add a pane is disabled and says why. Deleting a pane restores split capacity. Splits start at 50%, have draggable
 dividers that keep each side at least 100px (5–95% for restored or keyboard ratios), and create empty drop targets. Each tab belongs to exactly one
 pane and each nonempty pane has an active tab. Drag/drop or Alt+Shift+Left/Right
 moves tabs; standard tab arrow/Home/End navigation selects within a pane. Splitter
@@ -297,6 +323,21 @@ tabs to its sibling (the first surviving leaf if that sibling is split), then
 collapses the split. The selected tab remains visible.
 The surviving subtree retains its contents and divider positions, and split-button
 availability follows the total pane count. The last pane cannot be deleted. Pane headers are 35px high.
+
+A pane can be put in whole along a divider or an outer edge, taking its room from both sides:
+by the + beside a divider's Swap sides, or by dropping a tab on the divider or edge, which
+previews the room. A pane whose only tab is moved this way closes; other drops leave an emptied
+pane. A divider along a strip puts the pane on the side that is not the strip, and dividers
+between strips take none. A drop area is live only where the pane would fit. `insertPane`
+changes the tree, and `workspaceGeometry` decides what fits and where drops land.
+
+A tab with `strip` alone in a pane above or below another can be shown as a strip: no tab row,
+as tall as its content, with its menu offering Show as pane and Close strip. Being a strip is
+the pane's own state in the tree, and ends when the pane gains a tab or stands above and below
+no other. Switching between a strip and a pane mounts the content anew. Strips take their
+pixels from the panes beside them, refuse dropped tabs, and have a divider that swaps sides but
+does not resize. `tabOptions` supplies choices about a tab's content, shown at the top of its
+pane's menu while it is the active tab.
 
 Native tab drops record a pending move and commit it at `dragend`, keeping the
 source tab mounted through the browser's drag lifecycle. Removing it during `drop`

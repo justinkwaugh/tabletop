@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import {
     ActionSource,
     assertExists,
+    isUndoTargetAt,
     latestPlayerUndoTarget,
     replaceSupersededAction,
     unnamedDuplicateReason,
@@ -177,6 +178,74 @@ describe('Run instructions', () => {
         for (const action of finished.processedActions.toReversed())
             undone = position.engine.undoProcessedAction({ state: undone, action })
         expect(undone.runInstructions).toEqual(declared.updatedState.runInstructions)
+    })
+
+    it('lets the president undo the turn it played in another player’s cascade, stopping it there', () => {
+        const position = exampleGame(Shikoku1889Scenarios, 'operations')
+        const { game, engine, state } = position
+        const declared = execute(
+            position,
+            state,
+            declare(game, 'alex', 'AR', solvedRun(state, 'AR'))
+        )
+        const finished = finishIrTurn(position, declared.updatedState)
+        const recorded = finished.processedActions
+        const target = latestPlayerUndoTarget(recorded, 'alex')
+        assertExists(target, 'Alex may undo the turn AR played')
+        expect(target.type).toBe('FinishTrack')
+        expect(target.instructedBy).toMatch(/^run-instruction:AR@\d+$/)
+        const turn = recorded.filter((action) => action.instructedBy === target.instructedBy)
+        expect(turn.map((action) => isUndoTargetAt(recorded, recorded.indexOf(action)))).toEqual(
+            turn.map((action) => action === target)
+        )
+
+        let undone = finished.updatedState
+        for (const action of recorded.slice(recorded.indexOf(target)).toReversed())
+            undone = engine.undoProcessedAction({ state: undone, action })
+        const [stop] = engine.actionsAfterUndo({
+            undone: target,
+            state: undone,
+            game,
+            reapplied: []
+        })
+        const stopped = execute(position, undone, stop)
+        expect(summarize(stopped.processedActions)).toEqual(['system:StopRunInstruction'])
+        expect(stopped.updatedState.activePlayerIds).toEqual(['alex'])
+        expect(stopped.updatedState.machineState).toBe('LayingTrack')
+        expect(declaredRunInstructionFor(stopped.updatedState, 'AR')?.stopReason).toBe('undone')
+
+        const changedStops = execute(
+            position,
+            stopped.updatedState,
+            userAction(game, 'SetRunInstructionStops', 'alex', {
+                ...declaration,
+                companyId: 'AR',
+                ignoredStops: ['run-lowered']
+            })
+        )
+        expect(summarize(changedStops.processedActions)).toEqual(['user:SetRunInstructionStops'])
+        expect(declaredRunInstructionFor(changedStops.updatedState, 'AR')?.stopReason).toBe(
+            'undone'
+        )
+        const resumed = execute(
+            position,
+            stopped.updatedState,
+            declare(game, 'alex', 'AR', solvedRun(stopped.updatedState, 'AR'))
+        )
+        expect(summarize(resumed.processedActions).slice(0, 2)).toEqual([
+            'user:SetRunInstruction',
+            'system:FinishTrack'
+        ])
+
+        const byHand = execute(
+            position,
+            stopped.updatedState,
+            userAction(game, 'FinishTrack', 'alex', { companyId: 'AR' })
+        )
+        expect(summarize(byHand.processedActions)[0]).toBe('user:FinishTrack')
+        expect(byHand.processedActions.map((action) => action.instructedBy)).toEqual(
+            byHand.processedActions.map(() => undefined)
+        )
     })
 
     it('rejects a declaration by anyone but the president, or with an illegal run', () => {

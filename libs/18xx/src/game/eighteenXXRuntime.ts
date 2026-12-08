@@ -6,6 +6,7 @@ import { auctionActions } from '../auctions/auctionActions.js'
 import { BidBoxStockRoundHandler, bidBoxActions } from '../auctions/bidBoxes.js'
 import { OfferAuctionHandler } from '../auctions/offerAuctionHandler.js'
 import { SelectionAuctionHandler } from '../auctions/selectionAuctionHandler.js'
+import { DescendingSaleHandler, descendingSaleActions } from '../auctions/descendingSaleActions.js'
 import { WaterfallAuctionHandler } from '../auctions/waterfallAuctionHandler.js'
 import { companyActions } from '../company/companyActions.js'
 import { PendingParHandler } from '../company/pendingPar.js'
@@ -16,7 +17,7 @@ import {
     isChoosePresidencyExchange
 } from '../stock/presidencyExchangeChoice.js'
 import { AutomaticTrackCompletionHandler } from '../construction/automaticTrackCompletionHandler.js'
-import { LayingTrackHandler } from '../construction/layingTrackHandler.js'
+import { LayingTrackHandler, startTrackStep } from '../construction/layingTrackHandler.js'
 import { trackActions } from '../construction/trackActions.js'
 import { DistributingEarningsHandler } from '../earnings/distributingEarningsHandler.js'
 import { earningsActions } from '../earnings/earningsActions.js'
@@ -67,18 +68,20 @@ import { privateActions } from '../privates/privateActions.js'
 import { PrivateExchangeHandler } from '../privates/privateExchangeHandler.js'
 import { PrivatePowerRequestHandler } from '../privates/privatePowerRequestHandler.js'
 import { routeActions } from '../routes/routeActions.js'
-import { RunningTrainsHandler } from '../routes/runningTrainsHandler.js'
+import { RunningTrainsHandler, startRouteStep } from '../routes/runningTrainsHandler.js'
 import { InstructedRunsHandler } from '../routes/instructedRunsHandler.js'
 import { runInstructionActions } from '../routes/runInstructionActions.js'
 import { RunInstructionHandler } from '../routes/runInstructionHandler.js'
 import type { RunInstructionStep } from '../routes/runInstructionEvaluation.js'
 import { HomeStationChoiceHandler } from '../stations/chooseHomeStation.js'
-import { PlacingStationHandler } from '../stations/placingStationHandler.js'
+import { PlacingStationHandler, startStationStep } from '../stations/placingStationHandler.js'
 import { StationsWithTrackHandler } from '../stations/stationsWithTrackHandler.js'
 import { stationActions } from '../stations/stationActions.js'
 import { AutomaticStockTurnHandler } from '../stock/automaticStockTurnHandler.js'
 import { stockActions } from '../stock/stockActions.js'
 import { StockInstructionHandler } from '../stock/stockInstructionHandler.js'
+import { stockRoundRepeats } from '../stock/repeatStockRound.js'
+import { stopUndoneInstruction } from './undoneInstructions.js'
 import { recordsTurnPurchases } from '../stock/turnPurchases.js'
 import { StockRoundHandler } from '../stock/stockRoundHandler.js'
 import {
@@ -118,6 +121,7 @@ import {
 } from './eighteenXXState.js'
 import type { EighteenXXStateHandler, EighteenXXTitleRules } from './eighteenXXTitleRules.js'
 import { titleComponents } from './titleComponents.js'
+import { startsStep } from './startsStep.js'
 function validateStateComposition(
     schema: Type.TObject,
     options: Pick<
@@ -125,6 +129,7 @@ function validateStateComposition(
         | 'offerAuctionRules'
         | 'auctionRules'
         | 'selectionAuctionRules'
+        | 'descendingSaleRules'
         | 'bidBoxRules'
         | 'loanRules'
         | 'cashCrisisRules'
@@ -146,6 +151,7 @@ function validateStateComposition(
         ['offerAuction', !!options.offerAuctionRules],
         ['openingAuction', !!options.auctionRules],
         ['selectionAuction', !!options.selectionAuctionRules],
+        ['descendingSale', !!options.descendingSaleRules],
         ['bidBoxes', !!options.bidBoxRules],
         ['pendingPar', !!options.companyRules.parAfterAward],
         ['presidencyExchanges', !!options.stockRules.presidencyExchange?.choice],
@@ -261,9 +267,12 @@ export function createEighteenXXRuntime<
         corporateFinanceRules && financeTiming === timing
             ? new CorporateFinanceHandler(handler, corporateFinanceRules)
             : handler
-    // Issuing after buying trains can take the operating company's price to zero.
-    const closesOwnTurnAtZeroAfterFinance = (handler: Handler): Handler =>
-        financeTiming === 'after-trains' ? closesOwnTurnAtZero(handler) : handler
+    // Issuing after buying trains, or loans for a train that fall short of its price, can take
+    // the operating company's price to zero.
+    const buyingTrainsReachesZero =
+        financeTiming === 'after-trains' || !!options.trainRules.borrowing?.fallsShort
+    const closesOwnTurnAtZeroWhileBuying = (handler: Handler): Handler =>
+        buyingTrainsReachesZero ? closesOwnTurnAtZero(handler) : handler
     const endsFinanceStep = (handler: Handler): Handler =>
         corporateFinanceRules
             ? {
@@ -295,7 +304,8 @@ export function createEighteenXXRuntime<
             ? new PresidencyClaimsHandler(handler, { stockRules: rules, receivershipRules })
             : handler
     const familySteps = options.operatingSteps ?? OperatingStepStates
-    const loanStep = !!loanRules && !loanRules.automatic
+    const loanStep = !!loanRules && !loanRules.automatic && !loanRules.neverRepaid
+    const borrowsInTurn = !!loanRules && !loanRules.automatic && !loanRules.borrowsInLoanStepOnly
     const operatingSteps = loanStep ? [...familySteps, 'RepayingLoans'] : familySteps
     const after = (step: string) => stateAfterOperatingStep(step, operatingSteps)
     assert(
@@ -306,9 +316,14 @@ export function createEighteenXXRuntime<
         options.stationsWithTrack
             ? new StationsWithTrackHandler(handler, options.stationRules, after('LayingTrack'))
             : handler
+    // A loan's move left can take the company's price to zero; it closes then.
     const allowsLoans = (handler: Handler): Handler =>
-        loanRules && loanStep && !loanRules.borrowsInLoanStepOnly
-            ? new LoanTakingHandler(handler, loanRules)
+        loanRules && borrowsInTurn
+            ? new LoanTakingHandler(handler, loanRules, (state) =>
+                  zeroPriceClosure && corporationAwaitingClosure(state, zeroPriceClosure.market)
+                      ? ClosingOperatingCorporationState
+                      : undefined
+              )
             : handler
     // Where interest falls due after the run, it is paid before anything else on earnings.
     const paysInterestFirst = (handler: Handler): Handler =>
@@ -387,6 +402,16 @@ export function createEighteenXXRuntime<
                   )
               }
             : {}),
+        ...(options.descendingSaleRules
+            ? {
+                  DescendingSale: endsGame(
+                      decides(
+                          'DescendingSale',
+                          new DescendingSaleHandler(options.descendingSaleRules)
+                      )
+                  )
+              }
+            : {}),
         ...(trainFundingRules
             ? {
                   FundingTrain: endsGame(
@@ -447,7 +472,10 @@ export function createEighteenXXRuntime<
                                                     companyRules
                                                 ),
                                                 (state) => {
-                                                    if (!state.stockRound.completed)
+                                                    if (
+                                                        !state.stockRound.completed ||
+                                                        stockRoundRepeats(state, rules.round)
+                                                    )
                                                         return 'StockRound'
                                                     state.activePlayerIds = []
                                                     return 'StartingOperatingSet'
@@ -459,7 +487,8 @@ export function createEighteenXXRuntime<
                             )
                         )
                     ),
-                    rules
+                    rules,
+                    options.privateRules
                 )
             )
         ),
@@ -572,7 +601,7 @@ export function createEighteenXXRuntime<
                         'BuyingTrains',
                         decides(
                             'BuyingTrains',
-                            closesOwnTurnAtZeroAfterFinance(
+                            closesOwnTurnAtZeroWhileBuying(
                                 allowsCorporateFinance(
                                     trainFundingRules
                                         ? new BuyingTrainsHandler(
@@ -676,6 +705,15 @@ export function createEighteenXXRuntime<
             }
         }
     }
+    const stepStarts: Partial<Record<string, (state: State) => void>> = {
+        LayingTrack: startTrackStep,
+        PlacingStation: startStationStep,
+        RunningTrains: startRouteStep
+    } satisfies Partial<Record<EighteenXXMachineState, (state: State) => void>>
+    const startsOwnStep = (machineState: string, handler: Handler): Handler => {
+        const start = stepStarts[machineState]
+        return start ? startsStep(handler, start) : handler
+    }
     const stateHandlers: Record<string, Handler> = Object.fromEntries(
         Object.entries({
             ...familyStateHandlers,
@@ -683,11 +721,14 @@ export function createEighteenXXRuntime<
             ...options.titleStateHandlers
         }).map(([machineState, handler]) => [
             machineState,
-            observesActions(
+            startsOwnStep(
                 machineState,
-                interrupts(
+                observesActions(
                     machineState,
-                    awaitsExchange(new InstructedRunsHandler(handler, instructedRunRules))
+                    interrupts(
+                        machineState,
+                        awaitsExchange(new InstructedRunsHandler(handler, instructedRunRules))
+                    )
                 )
             )
         ])
@@ -779,6 +820,9 @@ export function createEighteenXXRuntime<
             ? stockRoundInterruptionActions(operatingRules, receivershipRules)
             : []),
         ...bidBoxActions(options.bidBoxRules),
+        ...(options.descendingSaleRules
+            ? descendingSaleActions(options.descendingSaleRules, options.endingRules)
+            : []),
         ...(options.titleActions ?? [])
     ])
     validateStateComposition(stateDefinition.schema, options, stateHandlers)
@@ -824,8 +868,10 @@ export function createEighteenXXRuntime<
         apiActions: actions.schemas,
         exploration: new EighteenXXGameExploration<Type.Static<Schema>>(
             (state) => stateDefinition.hydrate(state, components),
-            options.canonicalState?.populate
+            options.canonicalState?.populate,
+            options.canonicalState?.isCompleteProjection
         ),
+        stopUndoneDeclaration: stopUndoneInstruction,
         stateHandlers
     }
 }

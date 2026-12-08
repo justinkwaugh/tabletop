@@ -73,6 +73,8 @@
         <div class="mb-2">
             <TravelWays row={travelWaysOpen} upright={layout.upright} />
         </div>
+    {:else if action === ActionType.PlayFacedownAdviser && gameSession.adviserConspiracyStepOpen}
+        <!-- R-5.1.4.IV — the Conspiracy's take step heads the panel with its own strip. -->
     {:else}
         <div class="mb-2 rounded bg-oath-accent-soft px-2 py-1.5">
             <span class="text-sm"

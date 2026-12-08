@@ -3,6 +3,7 @@ import { BaseError, Player, User } from '@tabletop/common'
 enum GameServiceError {
     GameNotFound = 'GameNotFoundError',
     GamePlayerCountInvalid = 'GamePlayerCountInvalidError',
+    GamePlayerCountsInvalid = 'GamePlayerCountsInvalidError',
     GamePropertyIsRequired = 'GamePropertyIsRequiredError',
     GameNotWaitingForPlayers = 'GameNotWaitingForPlayersError',
     GameNotWaitingToStart = 'GameNotWaitingToStartError',
@@ -27,7 +28,9 @@ enum GameServiceError {
     DisallowedAction = 'DisallowedActionError',
     RacedAction = 'RacedActionError',
     HotseatSeatHandover = 'HotseatSeatHandoverError',
-    SeatHolderUnavailable = 'SeatHolderUnavailableError'
+    SeatHolderUnavailable = 'SeatHolderUnavailableError',
+    GameNotFollowable = 'GameNotFollowableError',
+    GameFollowLimitReached = 'GameFollowLimitReachedError'
 }
 
 export class GamePlayerCountInvalidError extends BaseError {
@@ -46,6 +49,16 @@ export class GamePlayerCountInvalidError extends BaseError {
             name: GameServiceError.GamePlayerCountInvalid,
             message: `The game with id ${id} must have a player count between ${minPlayers} and ${maxPlayers}`,
             metadata: { id, playerCount, minPlayers, maxPlayers }
+        })
+    }
+}
+
+export class GamePlayerCountsInvalidError extends BaseError {
+    constructor({ id, playerCounts }: { id: string; playerCounts: number[] }) {
+        super({
+            name: GameServiceError.GamePlayerCountsInvalid,
+            message: `The game with id ${id} lists player counts ${playerCounts.join(', ')} that are outside the title's range or do not end at its seat count`,
+            metadata: { id, playerCounts }
         })
     }
 }
@@ -331,6 +344,26 @@ export class SeatHolderUnavailableError extends BaseError {
             name: GameServiceError.SeatHolderUnavailable,
             message: `${username} is not an active account`,
             metadata: { username }
+        })
+    }
+}
+
+export class GameNotFollowableError extends BaseError {
+    constructor({ id }: { id: string }) {
+        super({
+            name: GameServiceError.GameNotFollowable,
+            message: `The game with id ${id} cannot be followed`,
+            metadata: { id }
+        })
+    }
+}
+
+export class GameFollowLimitReachedError extends BaseError {
+    constructor({ limit }: { limit: number }) {
+        super({
+            name: GameServiceError.GameFollowLimitReached,
+            message: `You can follow at most ${limit} games`,
+            metadata: { limit }
         })
     }
 }

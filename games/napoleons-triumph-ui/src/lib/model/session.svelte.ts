@@ -1970,11 +1970,7 @@ export class NapoleonsTriumphGameSession extends GameSession<
     }
 
     private hasCommanded(group: PieceGroup): boolean {
-        return (
-            !this.isViewingHistory &&
-            group.playerId === this.myPlayerId &&
-            group.commander?.commandsThisTurn !== undefined
-        )
+        return !this.isViewingHistory && group.commander?.commandsThisTurn !== undefined
     }
 
     private commandableIds(group: PieceGroup): string[] {

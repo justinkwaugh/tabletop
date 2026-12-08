@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { assertExists, ActionSource } from '@tabletop/common'
 import {
     TrackConstruction,
+    closePrivate,
     finiteCashOwnedBy,
     getCompany,
     placeStockMarker,
@@ -11,7 +12,8 @@ import {
 import { Charters1846 } from './charters.js'
 import { stockGame, start } from '../test/testSupport.js'
 import { TrackRules1846 } from './track.js'
-import { EighteenFortySixMap } from './map.js'
+import { EighteenFortySixMap, PrivateTrackBlocks } from './map.js'
+import { PrivateRules1846, privateInGame } from './privateRules.js'
 import { EighteenFortySixTileSet } from './tiles.js'
 import { OperatingRules1846 } from './operating.js'
 
@@ -156,9 +158,9 @@ describe('1846 phase-I construction', () => {
     it('blocks private-reserved track until ownership permits it', () => {
         const table = constructionGame()
         const request = choose(table, 'C13')
-        expect(
-            TrackRules1846.restriction(table.hydrated, { ...request, locationId: 'F14' })
-        ).toBeDefined()
+        expect(TrackRules1846.restriction(table.hydrated, { ...request, locationId: 'F14' })).toBe(
+            'This hex is reserved for the Ohio & Indiana until a corporation buys it.'
+        )
         const certificate = table.state.certificates.find(
             (certificate) => certificate.companyId === 'O&I'
         )
@@ -170,6 +172,24 @@ describe('1846 phase-I construction', () => {
         expect(
             TrackRules1846.restriction(table.hydrated, { ...request, locationId: 'B10' })
         ).toBeUndefined()
+    })
+    // §6.45: the reserved hexes are closed to tiles until the private is bought by a corporation
+    // or removed, so the reservation, and the map marker showing it, stand from setup.
+    it('reserves private hexes from setup, before the draft sells the private', () => {
+        const { state } = start(4)
+        expect(state.draft).toBeDefined()
+        const inGame = Object.keys(PrivateTrackBlocks).filter((privateId) =>
+            privateInGame(state, privateId)
+        )
+        expect(inGame).not.toHaveLength(0)
+        for (const privateId of inGame)
+            expect(PrivateRules1846.blocking!(state, privateId), privateId).toBe(true)
+    })
+    it('lifts a private reservation once the private closes', () => {
+        const table = constructionGame()
+        expect(PrivateRules1846.blocking!(table.state, 'O&I')).toBe(true)
+        closePrivate(table.state, 'O&I')
+        expect(PrivateRules1846.blocking!(table.state, 'O&I')).toBe(false)
     })
     it('replays and reverses construction plus operating-start consequences', () => {
         const table = constructionGame()

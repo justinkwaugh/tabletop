@@ -68,6 +68,10 @@
         "packageId": "south-african-railroads"
     },
     {
+        "gameId": "locomotive-werks",
+        "packageId": "locomotive-werks"
+    },
+    {
         "gameId": "reef-encounter",
         "packageId": "reef-encounter"
     },
@@ -134,6 +138,10 @@
     {
         "gameId": "1880",
         "packageId": "1880"
+    },
+    {
+        "gameId": "1880-romania",
+        "packageId": "1880-romania"
     },
     {
         "gameId": "1856",
@@ -208,6 +216,10 @@
         "packageId": "punct"
     },
     {
+        "gameId": "game-of-y",
+        "packageId": "game-of-y"
+    },
+    {
         "gameId": "18royalgorge",
         "packageId": "18royalgorge"
     },
@@ -222,5 +234,29 @@
     {
         "gameId": "1860",
         "packageId": "1860"
+    },
+    {
+        "gameId": "18usa",
+        "packageId": "18usa"
+    },
+    {
+        "gameId": "feudum",
+        "packageId": "feudum"
+    },
+    {
+        "gameId": "1848",
+        "packageId": "1848"
+    },
+    {
+        "gameId": "prairie-railroads",
+        "packageId": "prairie-railroads"
+    },
+    {
+        "gameId": "wabash-cannonball",
+        "packageId": "wabash-cannonball"
+    },
+    {
+        "gameId": "homeworlds",
+        "packageId": "homeworlds"
     }
 ]

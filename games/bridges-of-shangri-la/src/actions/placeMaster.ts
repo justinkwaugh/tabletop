@@ -3,7 +3,11 @@ import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction } from '@tabletop/common'
 import { HydratedBridgesGameState } from '../model/gameState.js'
 import { ActionType } from '../definition/actions.js'
+import { SCHOLARS_PER_DISCIPLINE } from '../definition/discipline.js'
 import { Placement } from '../components/gameBoard.js'
+
+const FEW_PLAYERS_LIMITS = { perPlayer: 1, perVillage: 2 }
+const FOUR_PLAYERS_LIMITS = { perPlayer: 2, perVillage: 3 }
 
 export type PlaceMaster = Type.Static<typeof PlaceMaster>
 export const PlaceMaster = Type.Evaluate(
@@ -64,8 +68,8 @@ export class HydratedPlaceMaster
         }
 
         if (
-            state.turnManager.turnCount(playerId) < 7 &&
-            playerState.pieces[placement.masterType] < 6
+            state.isDeploying(playerId) &&
+            playerState.pieces[placement.masterType] < SCHOLARS_PER_DISCIPLINE
         ) {
             return {
                 valid: false,
@@ -90,11 +94,11 @@ export class HydratedPlaceMaster
             }
         }
 
+        const limits = state.players.length <= 3 ? FEW_PLAYERS_LIMITS : FOUR_PLAYERS_LIMITS
         if (
-            state.turnManager.turnCount(playerId) < 7 &&
-            (selectedVillage.numberOfMastersForPlayer(playerId) >=
-                (state.players.length === 3 ? 1 : 2) ||
-                selectedVillage.numberOfMasters() >= (state.players.length === 3 ? 2 : 3))
+            state.isDeploying(playerId) &&
+            (selectedVillage.numberOfMastersForPlayer(playerId) >= limits.perPlayer ||
+                selectedVillage.numberOfMasters() >= limits.perVillage)
         ) {
             return {
                 valid: false,
@@ -103,12 +107,12 @@ export class HydratedPlaceMaster
         }
 
         if (
-            state.turnManager.turnCount(playerId) >= 7 &&
-            selectedVillage.numberOfMastersForPlayer(playerId) == 0
+            !state.isDeploying(playerId) &&
+            selectedVillage.numberOfMastersForPlayer(playerId) === 0
         ) {
             return {
                 valid: false,
-                reason: `Player ${playerId} has no exiting masters in this village`
+                reason: `Player ${playerId} has no existing masters in this village`
             }
         }
 

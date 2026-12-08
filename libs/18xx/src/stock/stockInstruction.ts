@@ -116,6 +116,7 @@ const PoolReason = <Code extends string>(code: Code) =>
 export const StockInstructionStopReason = Type.Union([
     Type.Object({ code: Type.Literal('limits') }, { additionalProperties: false }),
     Type.Object({ code: Type.Literal('cannot-finish') }, { additionalProperties: false }),
+    Type.Object({ code: Type.Literal('undone') }, { additionalProperties: false }),
     CompanyReason('company-started'),
     CompanyReason('president-changed'),
     CompanyReason('shares-sold'),

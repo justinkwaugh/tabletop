@@ -2,10 +2,15 @@ import { Type, type TSchema } from 'typebox'
 import { Game } from '../model/game.js'
 import { ToAPIAction } from '../engine/gameAction.js'
 import { GameCreationOptions } from '../../util/gameSeeds.js'
+import { ActionReplayContext } from '../model/playerReplay.js'
 
 export function actionRequestSchema(action: TSchema) {
     return Type.Object(
-        { gameId: Type.String(), action: ToAPIAction(action) },
+        {
+            gameId: Type.String(),
+            action: ToAPIAction(action),
+            replayContext: Type.Optional(ActionReplayContext)
+        },
         { additionalProperties: false }
     )
 }
@@ -20,6 +25,7 @@ export function createGameRequestSchema(config: TSchema = Type.Object({})) {
                         'id',
                         'name',
                         'players',
+                        'playerCounts',
                         'isPublic',
                         'unlisted',
                         'paceMinutes',

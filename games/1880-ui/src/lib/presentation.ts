@@ -15,22 +15,22 @@ import {
     TitleRules1880,
     communist,
     floatPercent,
-    associatedCompany,
-    isInvestor,
+    Investors1880,
     requireState1880,
     type HydratedState1880,
     type State1880
 } from '@tabletop/1880'
-import { getCompany, playerLoan, presidentOf, privateOwner, sameOwner } from '@tabletop/18xx'
 import {
     moneyFormat,
+    parSlotChoices,
+    permitCompanyPresentation,
     type PhaseNotice,
     type TitlePresentation,
     type UnstartedCompanies
 } from '@tabletop/18xx-ui'
 import { CompanyNames1880 } from './companyPresentation.js'
 import { investorFlag } from './investorFlags.js'
-import { operatingOrderList } from './operatingOrder.js'
+import { operatingOrderList1880 } from './operatingOrder.js'
 import { PhaseChart1880 } from './phaseChart.js'
 import { PhaseColors1880, TrainColors1880 } from './trainPresentation.js'
 
@@ -47,30 +47,23 @@ const Unstarted1880: UnstartedCompanies<State1880> = {
     home: (_state, companyId) => ({ locationIds: [MajorHomes1880[companyId]] })
 }
 
-const permitsOf = (state: State1880, companyId: string) =>
-    requireState1880(state).permits[companyId]
-
 /**
  * The privates whose powers serve all their owner's companies (§VI): foreign investors use all
  * but P5's permit and P7's exchange, which are for majors alone.
  */
-const MajorPowerIds: readonly string[] = [P2Id, P3Id, P4Id, P5Id, P7Id]
-const InvestorPowerIds: readonly string[] = [P2Id, P3Id, P4Id]
-
-/** The open privates of a company's director that give the company a power. */
-function directorPowers(state: HydratedState1880, companyId: string): string[] {
-    const director = presidentOf(state, companyId)
-    if (!director) return []
-    const powerIds = isInvestor(companyId) ? InvestorPowerIds : MajorPowerIds
-    return powerIds.filter((privateId) => {
-        const owner = privateOwner(state, privateId)
-        return (
-            !getCompany(state, privateId).closed &&
-            owner?.kind === 'player' &&
-            sameOwner(owner, director)
-        )
-    })
-}
+const Permits1880 = permitCompanyPresentation<HydratedState1880>({
+    requireState: requireState1880,
+    investors: Investors1880,
+    investorNames: Object.fromEntries(
+        ForeignInvestors1880.map((investor) => [investor.id, investor.name])
+    ),
+    investorFlag,
+    companyPowerIds: [P2Id, P3Id, P4Id, P5Id, P7Id],
+    investorPowerIds: [P2Id, P3Id, P4Id],
+    initials: (companyId) => CompanyNames1880[companyId]?.initials ?? companyId,
+    money,
+    floatPercent
+})
 
 /** The Communist Takeover's rules, from the first 4-train to the first 6-train (§XIV; R55, R56). */
 const CommunistTakeover: PhaseNotice = {
@@ -97,6 +90,8 @@ export const Presentation1880: TitlePresentation<State1880> = {
     companyNames: CompanyNames1880,
     unstartedCompanies: Unstarted1880,
     privatePurchaseHeading: 'Privates',
+    // A major on a bonus space adds ten times the space's bonus to its run (§X).
+    runBonusName: 'share price bonus',
     marketZones: [
         { color: 'pink', name: 'Par', description: 'A starting price: ¥100, 90, 80 or 70.' },
         {
@@ -137,48 +132,13 @@ export const Presentation1880: TitlePresentation<State1880> = {
             marks: ['+40']
         }
     ],
-    companyColumns: [
-        {
-            id: 'permits',
-            label: 'Permits',
-            beforeLastRun: true,
-            text: (state, companyId) => permitsOf(state, companyId) ?? ''
-        }
-    ],
-    companyFacts(state, companyId) {
-        if (isInvestor(companyId)) {
-            const companyIdOf = associatedCompany(requireState1880(state), companyId)
-            return companyIdOf
-                ? [
-                      {
-                          label: 'Joins',
-                          value: CompanyNames1880[companyIdOf]?.initials ?? companyIdOf
-                      }
-                  ]
-                : []
-        }
-        const company = getCompany(state, companyId)
-        const titleState = requireState1880(state)
-        const permits = permitsOf(state, companyId)
-        if (!company.started || !permits) return []
-        // The par slot shows on the board's operating order list.
-        return [
-            { label: 'Permits', value: [...permits].join(' '), below: true },
-            ...(company.floated
-                ? [
-                      {
-                          label: 'Capital',
-                          value: titleState.fullyCapitalized.includes(companyId) ? 'Full' : 'Half'
-                      }
-                  ]
-                : [])
-        ]
-    },
+    companyColumns: Permits1880.companyColumns,
+    companyFacts: Permits1880.companyFacts,
     // A major's director's certificate is 20, 30 or 40% (§XII), so the mark gives its shares:
     // P2, P3, P4. An investor's owner holds it whole, with a plain P.
-    presidentMarkShowsShares: (_state, companyId) => !isInvestor(companyId),
+    presidentMarkShowsShares: Permits1880.presidentMarkShowsShares,
     // The share a director must hold for a major to float, by phase (§XII).
-    gameFacts: (state) => [{ label: 'Float', value: `${floatPercent(state.phaseId)}%` }],
+    gameFacts: Permits1880.gameFacts,
     phaseNotice: (state) => (communist(state) ? CommunistTakeover : undefined),
     // The action panel names companies by their initials, as players call them.
     actionCompanyInitials: true,
@@ -187,54 +147,25 @@ export const Presentation1880: TitlePresentation<State1880> = {
     // P4 takes ¥20 off river hexes for its owner's companies, investors too (§VI), so the map
     // shows the operating company the costs it pays.
     terrainDiscounts(state, companyId): Readonly<Record<string, number>> {
-        return directorPowers(requireState1880(state), companyId).includes(P4Id)
+        return Permits1880.directorPowers(requireState1880(state), companyId).includes(P4Id)
             ? { water: 20 }
             : {}
     },
     // A start's par slot is picked from its row of the board's operating order list (§XII).
     startChoiceSpaces(state, choiceId, marketSpaceId) {
         if (choiceId !== 'slot') return undefined
-        const price = Market1880.space(marketSpaceId).price
-        const row = operatingOrderList(state).rows.find((entry) => entry.price === price)
-        return row?.slots.map((slot, index) => {
-            const place = `${slot.place}`
-            if (slot.companyId) {
-                const name = CompanyNames1880[slot.companyId]?.initials ?? slot.companyId
-                return {
-                    label: place,
-                    companyId: slot.companyId,
-                    description: `${place}. ${money(price)}: ${name}`
-                }
-            }
-            return {
-                label: place,
-                optionId: String(index),
-                description: `${place}. ${money(price)}: free`
-            }
-        })
+        return parSlotChoices(
+            operatingOrderList1880(state),
+            Market1880.space(marketSpaceId).price,
+            money,
+            (companyId) => CompanyNames1880[companyId]?.initials ?? companyId
+        )
     },
     // A company's card lists the powers its director's privates give it (§VI).
-    companyPowers: {
-        heading: 'Powers',
-        privateIds: (state, companyId) => directorPowers(requireState1880(state), companyId)
-    },
+    companyPowers: Permits1880.companyPowers,
     // A major's card carries the flag of each investor that will join it (§VII).
-    companyTokenBadges(state, companyId) {
-        if (isInvestor(companyId)) return []
-        const titleState = requireState1880(state)
-        return ForeignInvestors1880.filter(
-            (investor) =>
-                !getCompany(state, investor.id).closed &&
-                associatedCompany(titleState, investor.id) === companyId
-        ).map((investor) => ({
-            imageUrl: investorFlag(investor.id),
-            description: `The ${investor.name} joins this company`
-        }))
-    },
-    playerFacts(state, playerId) {
-        const debt = playerLoan(requireState1880(state), playerId)
-        return debt ? [{ label: 'Debt', value: money(debt) }] : []
-    },
+    companyTokenBadges: Permits1880.companyTokenBadges,
+    playerFacts: Permits1880.playerFacts,
     startNotes: (_state, companyId) =>
         Map1880.location(MajorHomes1880[companyId] ?? 'F8').name
             ? [`Home: ${Map1880.location(MajorHomes1880[companyId] ?? 'F8').name}`]

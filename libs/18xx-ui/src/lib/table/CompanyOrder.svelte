@@ -2,7 +2,7 @@
     import type { MoneyFormat } from '../presentation/money.js'
     import { flip } from 'svelte/animate'
     import { prefersReducedMotion } from 'svelte/motion'
-    import type { Snippet } from 'svelte'
+    import { tick, type Snippet } from 'svelte'
     import { assertExists } from '@tabletop/common'
     import { chainSidewaysScroll } from '@tabletop/frontend-components'
     import {
@@ -21,6 +21,7 @@
     import type { TrainTokens } from '../session/titlePresentation.js'
     import type { StationAppearance } from '../maps/stationPresentation.js'
     import TrainBadge from '../trains/TrainBadge.svelte'
+    import { inDepotOrder } from '../trains/trainOrder.js'
     import CompanyToken from '../tokens/CompanyToken.svelte'
     import CompanyOrderOverview from './CompanyOrderOverview.svelte'
     let {
@@ -41,6 +42,7 @@
         completedCompanyIds = [],
         companyDetails,
         overview = true,
+        overlay = false,
         overflowing = $bindable(false),
         firstVisible = $bindable(-1),
         lastVisible = $bindable(-1)
@@ -62,6 +64,8 @@
         restoredSilently?: boolean
         completedCompanyIds?: readonly string[]
         companyDetails: Snippet<[Company]>
+        /** Whether an opened company's card lies over the table, following the mouse from chip to chip. */
+        overlay?: boolean
         /** Whether the overflow overview renders here; off when the host shows it elsewhere. */
         overview?: boolean
         overflowing?: boolean
@@ -135,6 +139,46 @@
     }
     const detailsId = $props.id()
     let expandedCompanyId = $state<string>()
+    let expandedLeft = $state(0)
+    let expandedAbove = $state(false)
+    let section: HTMLElement | undefined = $state()
+    let panel: HTMLElement | undefined = $state()
+    const WindowMargin = 8
+    /** Opens the panel under its chip, or as near as leaves the whole of it in the window. */
+    async function placePanel(pill: HTMLElement) {
+        if (!overlay || !section) return
+        const strip = section.getBoundingClientRect()
+        const chipLeft = pill.getBoundingClientRect().left - strip.left
+        expandedAbove = strip.top > window.innerHeight - strip.bottom
+        await tick()
+        if (!panel) return
+        const room = window.innerWidth - WindowMargin - strip.left - panel.offsetWidth
+        expandedLeft = Math.max(WindowMargin - strip.left, Math.min(chipLeft, room))
+    }
+    function hoverCompany(event: PointerEvent & { currentTarget: HTMLElement }, companyId: string) {
+        if (!overlay || !expandedCompanyId || event.pointerType !== 'mouse') return
+        // A trade being made on the open card keeps that card.
+        if (panel?.querySelector(':popover-open')) return
+        expandedCompanyId = companyId
+        void placePanel(event.currentTarget)
+    }
+    function closeFromOutside(event: PointerEvent) {
+        if (
+            overlay &&
+            expandedCompanyId &&
+            event.target instanceof Node &&
+            !section?.contains(event.target)
+        )
+            expandedCompanyId = undefined
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+        if (!overlay || !expandedCompanyId || event.key !== 'Escape' || event.defaultPrevented)
+            return
+        if (panel?.querySelector(':popover-open')) return
+        if (panel?.contains(document.activeElement))
+            document.getElementById(`${detailsId}-${expandedCompanyId}`)?.focus()
+        expandedCompanyId = undefined
+    }
     const expandedCompany = $derived(companies.find((company) => company.id === expandedCompanyId))
     const entries = $derived(
         companies.map((company) => {
@@ -144,10 +188,10 @@
                 company,
                 appearance,
                 amount: cashOwnedBy(gameState, { kind: 'company', companyId: company.id }),
-                trains: trainsOwnedBy(gameState, {
-                    kind: 'company',
-                    companyId: company.id
-                }).map((train) => ({
+                trains: inDepotOrder(
+                    trainDepot,
+                    trainsOwnedBy(gameState, { kind: 'company', companyId: company.id })
+                ).map((train) => ({
                     id: train.id,
                     color: trainColors[train.definitionId],
                     name: trainDepot.trainDefinition(train.definitionId).name,
@@ -160,10 +204,19 @@
     )
 </script>
 
-<section aria-label="Company order" class="company-order">
+<svelte:window onpointerdown={closeFromOutside} onkeydown={closeOnEscape} />
+
+<section aria-label="Company order" class="company-order" bind:this={section}>
     {#if overview && overflowing}
         <div class="order-heading">
-            <CompanyOrderOverview {companies} {appearances} {firstVisible} {lastVisible} />
+            <CompanyOrderOverview
+                {companies}
+                {appearances}
+                {firstVisible}
+                {lastVisible}
+                {completedCompanyIds}
+                {currentCompanyId}
+            />
         </div>
     {/if}
     <ol
@@ -192,9 +245,12 @@
                     aria-label={companyName(company.id)}
                     aria-expanded={expandedCompanyId === company.id}
                     aria-controls={`${detailsId}-panel`}
-                    onclick={() =>
-                        (expandedCompanyId =
-                            expandedCompanyId === company.id ? undefined : company.id)}
+                    onpointerenter={(event) => hoverCompany(event, company.id)}
+                    onclick={(event) => {
+                        expandedCompanyId =
+                            expandedCompanyId === company.id ? undefined : company.id
+                        void placePanel(event.currentTarget)
+                    }}
                 >
                     <span class="pill-token"><CompanyToken {appearance} size={38} /></span>
                     {#if detailed}<div class="details">
@@ -238,7 +294,13 @@
             </li>
         {/each}
     </ol>
-    <div id={`${detailsId}-panel`} class="expanded-panel">
+    <div
+        id={`${detailsId}-panel`}
+        class="expanded-panel"
+        class:above={expandedAbove}
+        bind:this={panel}
+        style:--expanded-left={`${expandedLeft}px`}
+    >
         {#if expandedCompany}{@render companyDetails(expandedCompany)}{/if}
     </div>
     {#if !companies.length}<span class="empty">No operating companies</span>{/if}

@@ -1,4 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
+import { startInEarlierPanes } from './earlierPanes.js'
+
+test.beforeEach(({ page }) => startInEarlierPanes(page))
 
 async function withholdThroughOperatingTurn(page: Page) {
     const action = page.getByRole('region', { name: 'Current action', exact: true })

@@ -1,6 +1,15 @@
 import { assert } from '@tabletop/common'
-import type { RouteBonus, RouteResult, RunTrains, TrainRoute } from '@tabletop/18xx'
+import {
+    isHalt,
+    type RevenueCenter,
+    type RouteBonus,
+    type RouteResult,
+    type RunTrains,
+    type TrainRoute
+} from '@tabletop/18xx'
 import type { MapRoute } from '../maps/mapDrawing.js'
+import type { TitlePresentation } from '../session/titlePresentation.js'
+import type { DraftOptionalStop } from '../session/routeEditor.svelte.js'
 
 export const DefaultRouteColors: readonly string[] = [
     '#b24bce',
@@ -40,6 +49,23 @@ export function recordedRunRoutes(run: RunTrains): readonly (TrainRoute | RouteR
 
 /** What a run's payment to the treasury beside its revenue is called where a title names nothing. */
 export const DefaultRunSubsidyName = 'subsidy to the treasury'
+/** What a run earns beside its routes is called where a title names nothing. */
+export const DefaultRunBonusName = 'run bonus'
+
+/** What a title calls the parts of a run's income that no route earned. */
+export interface RunNames {
+    subsidy: string
+    bonus: string
+}
+
+export function titleRunNames(
+    presentation: Pick<TitlePresentation, 'runSubsidyName' | 'runBonusName'>
+): RunNames {
+    return {
+        subsidy: presentation.runSubsidyName ?? DefaultRunSubsidyName,
+        bonus: presentation.runBonusName ?? DefaultRunBonusName
+    }
+}
 
 /** The hexes the trains' runs stand on: each start and its track, a run at one station having no track. */
 export function runLocationIds(routes: readonly Pick<TrainRoute, 'start' | 'paths'>[]): string[] {
@@ -73,4 +99,24 @@ export function trainRouteOverlays(
             ...routeBonusArrows(route.bonuses)
         }
     })
+}
+
+export type PassableStop = {
+    stop: RevenueCenter
+    label: string
+    passed: boolean
+    /** A stop it does not pass may still find no room in the train's numbers. */
+    called: boolean
+}
+export function passableStops(
+    stops: readonly DraftOptionalStop[],
+    placeName: (locationId: string) => string,
+    townWord: string
+): PassableStop[] {
+    return stops.map(({ visit, passed, called }) => ({
+        stop: visit,
+        label: `${placeName(visit.locationId)} ${isHalt(visit.node) ? 'halt' : townWord}`,
+        passed,
+        called
+    }))
 }

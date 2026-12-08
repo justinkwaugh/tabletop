@@ -1,5 +1,10 @@
 import { Type, type Static } from 'typebox'
 import {
+    TimeOffsets,
+    TitleActivity,
+    SeriesActivity,
+    LobbyPage,
+    LobbySummary,
     Bookmark,
     CanonicalActionReplay,
     ProcessedActionReplay,
@@ -9,6 +14,8 @@ import {
     GameChat,
     GameChatMessage,
     GameSyncStatus,
+    PlayerReplayState,
+    PlayerReplayUpdate,
     PendingEmailChange,
     User,
     Visibility
@@ -65,6 +72,16 @@ export const ChallengeIssuedResponse = Type.Evaluate(
         Type.Omit(ApiResponse, ['payload']),
         Type.Object({
             payload: Type.Object({ expiresAt: Type.String() })
+        })
+    ])
+)
+
+export type PasswordSetResponse = Static<typeof PasswordSetResponse>
+export const PasswordSetResponse = Type.Evaluate(
+    Type.Intersect([
+        Type.Omit(ApiResponse, ['payload']),
+        Type.Object({
+            payload: Type.Object({ username: Type.Optional(Type.String()) })
         })
     ])
 )
@@ -128,7 +145,10 @@ export const GameWithActionsResponse = Type.Evaluate(
                 game: Game,
                 actions: Type.Array(GameAction),
                 historyComplete: Type.Optional(Type.Boolean()),
-                perspective: Type.Optional(Visibility.Perspective)
+                perspective: Type.Optional(Visibility.Perspective),
+                hostReplaySupported: Type.Optional(Type.Literal(true)),
+                replayState: Type.Optional(PlayerReplayState),
+                replayRevision: Type.Optional(Type.Integer())
             })
         })
     ])
@@ -149,10 +169,23 @@ export const GamesResponse = Type.Evaluate(
     Type.Intersect([
         Type.Omit(ApiResponse, ['payload']),
         Type.Object({
-            payload: Type.Object({ games: Type.Array(Game) })
+            payload: Type.Object({
+                games: Type.Array(Game),
+                timeOffsets: Type.Optional(TimeOffsets)
+            })
         })
     ])
 )
+
+export type GameList = { games: Game[]; timeOffsets: TimeOffsets }
+
+export type TitleActivityList = { activity: TitleActivity; timeOffsets: TimeOffsets }
+
+export type SeriesActivityList = { activity: SeriesActivity; timeOffsets: TimeOffsets }
+
+export type LobbySummaryList = { summary: LobbySummary; timeOffsets: TimeOffsets }
+
+export type LobbyPageList = { page: LobbyPage; timeOffsets: TimeOffsets }
 
 export type ActionsResponse = Static<typeof ActionsResponse>
 export const ActionsResponse = Type.Evaluate(
@@ -173,7 +206,8 @@ export const ApplyActionResponse = Type.Evaluate(
                 actions: Type.Array(GameAction),
                 game: Game,
                 missingActions: Type.Optional(Type.Array(GameAction)),
-                perspective: Type.Optional(Visibility.Perspective)
+                perspective: Type.Optional(Visibility.Perspective),
+                replayUpdate: Type.Optional(PlayerReplayUpdate)
             })
         })
     ])
@@ -257,7 +291,8 @@ export const CheckSyncResponse = Type.Evaluate(
             payload: Type.Object({
                 status: Type.Enum(GameSyncStatus),
                 actions: Type.Array(GameAction),
-                checksum: Type.Number()
+                checksum: Type.Number(),
+                replayUpdate: Type.Optional(PlayerReplayUpdate)
             })
         })
     ])
@@ -276,7 +311,21 @@ export const UndoActionResponse = Type.Evaluate(
                 actionReplay: Type.Optional(ProcessedActionReplay),
                 canonicalReplay: CanonicalActionReplay,
                 checksum: Type.Number(),
-                perspective: Type.Optional(Visibility.Perspective)
+                perspective: Type.Optional(Visibility.Perspective),
+                replayUpdate: Type.Optional(PlayerReplayUpdate)
+            })
+        })
+    ])
+)
+
+export type ReplayEditResponse = Static<typeof ReplayEditResponse>
+export const ReplayEditResponse = Type.Evaluate(
+    Type.Intersect([
+        Type.Omit(ApiResponse, ['payload']),
+        Type.Object({
+            payload: Type.Object({
+                replayUpdate: PlayerReplayUpdate,
+                conflict: Type.Optional(Type.Literal(true))
             })
         })
     ])

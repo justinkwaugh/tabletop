@@ -1,62 +1,62 @@
 {
   "actionSchemaDigests": {
-    "AdvancePhase": "013a149f604147b529e1bc9ee94806b4697070f2d18e1e1a15c0a4d9c2fbc0c6",
-    "BuyAccessRight": "ebff194357973bd55a587eef05e6c68bafd6fb9a71373803e4b27b49c906c49e",
-    "BuyAuctionLot": "1440b6718a7bc89aa8447af3f5706bdfc69a8a7a7cfd0a5644e7c69a0322b370",
-    "BuyPrivateTrain": "5503f5798779014361787ca5030024baba656e809ac733b7a8e60e4fb6b13784",
-    "BuyShares": "63e04d2a9881660b40a328e8fc8754e2345a811ec3573bdfe0d0aaf3f8fb30fb",
-    "BuyTrain": "f807dc352dd8f2fb8d0b9f26822ef60cbc0f0cadddad2c6788e8216ed853b256",
-    "ChooseHomeStation": "b79432ececb4ab9f55da8ffaccda7e2b41da039fcc7d0b768653d90b26fa1dd9",
-    "CompleteStockRound": "612936ae4c03965571f07d451d3d418d0b6bae3ddd2e0ea2ae898239e3245712",
-    "ContinueOperatingRound": "d78dd0a2fd39c56435caeace07fa60d5aca2a6ee1ec0f757c5cfb15d65661387",
-    "ContributeTrainFunds": "51c7dbd36365f00b3d86b1fc95c424206c0620e047360ddae9e3e3e232b77238",
-    "CorporateFinance": "4ba42a999746730b84ff45429b21fd71eb04c189f44ad5ca6103bcefa62b2835",
-    "DeclareBankruptcy": "d3819b6be8466b2bc128c65eddd6ade2e065301cbfe54c2ed694e1bfbcf9b9d6",
-    "DeclinePrivateStation": "d1bb5d55e3839aa09af7a3304b877f21840205dbdbd525b77e5a685537168a1b",
-    "DeclinePrivateTile": "2cef2760461c0464e3a0f2444ff442679ac4d31e7393f1ce945e8ad930610bfc",
-    "DiscardTrain": "1688951d57f56a1aa6d073d8f7ba9cfb83bdcc0051164603485ae7924c042daf",
-    "DistributeEarnings": "0c47ff62c92db9e8ad5ab11c840d99493acc2c2e9124f0cfad972847fd2e940a",
-    "EndGame": "238dcf7a19fbab27e738c27d9ebf77b8e048aefc539a5514fe186ac32889e49e",
-    "ExchangePrivate": "a4b5a2cf280a4172bdeb3881fa449898b22cd9159c4420ba42ef036a99aa8fc8",
-    "FinishOperatingTurn": "8b877c97f7e7d336e3fe5d99af046a16cf84183008ccd527f7c9807d620645c3",
-    "FinishStations": "5e5293d6e1888ee220cd52cceaf9eec41f2dd5fe0873329e252668f03ff0c9fd",
-    "FinishStockTurn": "53a06c7d65e723d95555124849208f43baf1ad4e46d4b2dfe0996950080e7d1a",
-    "FinishTrack": "1a6e9a2521c6c145584a778d9cceb6e8d4fa8ddf810c4aad80322f2fb0f90373",
-    "FloatCompany": "fe40eddcc820c104eac6d3cb5441d5c814542f3e3cbf6dc503dfd14beaec0634",
-    "FundTrain": "c13d6806abfe285b8dd92ec09c4f940bf0778e185162f4db823d6a00e3cf1b5a",
-    "IssueTreasuryShares": "58e94c77d2a0bb59b0ee57a789085aa00d3723496da581f538d10cf2096da10f",
-    "LayPrivateTile": "211402caf2ebd81400106d9b2f43208ada7ea8717489b1468db11d1d75abf2f0",
-    "LayTile": "a85decb4c77850f7fffdddbe40b752e0636e3e0320140ae79691d08dd1aaf698",
-    "OfferPurchase": "ada2ef3b1e215a94eee8ce5de40283d1dbe277e72a95c29469b2a1a8c19d6fd3",
-    "ParCompany": "b824785f275fc6282d36c7fcc92a747d81e10600f75bab252d8f0ce08a2a56ee",
-    "PassAuction": "c7cb2411d885af5399264c923cf2621915712cccacfaaaf19697dc5d0990fc56",
-    "PlaceHomeStations": "bdbe821f15683c4ed63a6f6f385accb49beee48d2727d3df382533750fec7d0a",
-    "PlacePrivateStation": "6be565e2d189d47436fbc247693afcab59dff332d60f4dc22f3fd2c8aba822ef",
-    "PlacePrivateToken": "13da8d39fe544edf60cb7c113d61ff1538ddecc9757a8b776083c50953d3bd14",
-    "PlaceStation": "f38560fc6ce5509a3b5541bd3557eae71649d015b5bda4329d6ff719afaf1523",
-    "RaiseAuctionBid": "575276cabb6c9add6ddef99569d8e0fce0c0090a9b2dbd4e456c8516a6b04dd4",
-    "RequestTrackConsent": "0a9aaaa6b0083fd3a924bfc51cd85aeb68148877f936108132e35e2f21e34aee",
-    "ReserveBid": "06260fa2484e9ffb2bb5880cb8d5dc8978ee8fc00cfa25aec4cf79fb84b63b57",
-    "ResolveAuction": "2c4630c0ec9edb2e14a6c59a95b8d31a875b29cbd631b50c73310ef22eb068f8",
-    "RespondToPurchaseOffer": "5f9d4ac8e5391f5a717975c58108b70d97d845db16185e8477e83fcf9a258060",
-    "RespondToTrackConsent": "ba4ab8b4f9266ce8a64f31905685b556a03e9d45aedaccab53bd0642cecf9ce6",
-    "ReturnStation": "be6fd5b04e79055d8239c86840e7375cc651a6de928fbd5ad5ba3c8bfeb089af",
-    "RunTrains": "2fe2b2ead2f259153217cd6779773d1a823106ef8a08ba17cb1c77950d37c2e9",
-    "RustTrains": "04877126159679eab415b42c62724c9a3f1ce24f2765a37d077ab2f791101d64",
-    "ScheduleGameEnd": "2f3dadebf2c64a055cd16d371337d9dfb90afc5f2c41f5aad20c5346275c9b8c",
-    "SellFundingShares": "33e82acef995c8c92add06b895003343abd3acb8ff5b2aaf596f477cc83037ce",
-    "SellShares": "51101d7f2d888cfcc203ef9a6461a77138f1a34c550f4ee658ac5a8dfb40db52",
-    "SetRunInstruction": "6d851b2bc8c8acd485bfabe3815e527a1e189d957efe09f639d7852572e9ed69",
-    "SetRunInstructionStops": "5b3208940e191c8df4445273e0026429e3d4a503cb7bb5d6734d3535f096d72d",
-    "SetStockInstruction": "83b7cfb9ce2c22f836925a999f485aa2822b409854cc66ca1648bb25cb0c083e",
-    "SetStockInstructionStops": "651b850b0d8e06bd7bc16b152c4889c9fddf724544844a9f55876f43aca7165f",
-    "StartCompany": "de0af40e1a40c7f14acbd6f488355bd438b6ccc9c6db786e3779197e95394e09",
-    "StartOperatingRound": "17640c1551852b6887c632497a3de19d8dfbd054a621263450947c404f977788",
-    "StartOperatingSet": "628261b49bf546939213b809e27fca112cf2095fc7215680de3ed68a882d97c3",
-    "StartOperatingTurn": "2c0369d55c9a242e6070110252b785b930f6f3d539978be515b5d84d4a47a710",
-    "StartStockRound": "34c29c0862740d39c48906e26c643428eba3c9bd284795e5322a156118e878d5",
-    "StopRunInstruction": "7dcf5bbf14792352693bd5f3a98620696252e9bd57da315c4dea3595e33f4fd2",
-    "StopStockInstruction": "7a2a73571b68d944ddf87b95277681317bd8e70b026177e767cf5d45ceff8e8e"
+    "AdvancePhase": "fe707ae84c476780487fa526a9a61a93e49c976510c6bf9046799f68c63faf98",
+    "BuyAccessRight": "46cb1dca72cff02a5f51cf11a51e2611dc9797b236ad8e077f804a30989df03c",
+    "BuyAuctionLot": "4f268090d47b8f3e9ae3a4738fc0ea1d5a383f4987ead678ffeb4ecfb92527a2",
+    "BuyPrivateTrain": "dfb805d0b13858a3e1fb20b913cdfa45a27dbbd1dcbb00d5875f8bb0be0727f5",
+    "BuyShares": "69ab428519bebb2d706e18ba4f40e93052e0cf1ba1bdf82dda21bfc5702a293b",
+    "BuyTrain": "0d21f7ada14c7a5998794dbae8625ca8193e90db62f0c083a55ec493de4fcf89",
+    "ChooseHomeStation": "ffef38c4642c805734cdf920b2ad663b026f083d2919cecf66d0e6e60c8ec57f",
+    "CompleteStockRound": "e78b00bf94af72bae2102ebd5f003e262ef57651832f16a50701d1e488779971",
+    "ContinueOperatingRound": "9b8e668b0f54411769aa7a44861814f6d24870b8f98412e900ee68140e742efc",
+    "ContributeTrainFunds": "8f05b9463d9915992172bb681bcc7d875694111812d7497aeeb5b5696a9185cb",
+    "CorporateFinance": "b950cabdcef2474bdd6e8716c845cd5664dac17714cac74d518b2fa9b746e620",
+    "DeclareBankruptcy": "79c9bee6cde285e5be26ebc492fd7a32eb683383d73de22cd3a2d96682e8f2ba",
+    "DeclinePrivateStation": "b972e9a96535f96b463be49bb848a7bc48be974edf9659229ab63257c9eba5da",
+    "DeclinePrivateTile": "40db3301866c79a962ddbb2f96385786995b57723ae660c4c949151c5764f1c3",
+    "DiscardTrain": "d88d6fa6b91838feddeb183da5761b8969f841905dd8c6d685c018e2f8511e18",
+    "DistributeEarnings": "b7ef43e54f1a31e4540058d46a9449cf2529da411c24f483e5a795cf46bcb8a5",
+    "EndGame": "75ce0080150b3ab67dd3739cfef722ac7338987e1b164968ede8fc3853feb72f",
+    "ExchangePrivate": "e17adb193a9c14f8b66f7eb1cb1c30e24b402eae234e7de69949289fc173b3b1",
+    "FinishOperatingTurn": "6281b1119b1b55d8c8dec51714c9f58f80c888b6f8d5dd9b13c8baf97380169f",
+    "FinishStations": "77f3a73cea1f77e612dd615f4e7201f3cf448a0200301d1345887bce4d6b21db",
+    "FinishStockTurn": "ddcdc824f3c0655907f3746c4758e4fafebb1f0f497094724bbffcb72c4f7612",
+    "FinishTrack": "d8569ca691daa67f83d5cec140e70d08c017f4fc7b0d765e251ebe8f70121622",
+    "FloatCompany": "ac089eebf722d344e823cdf4affd08c0f6feff21e5ac78f2007a962bb3fa792f",
+    "FundTrain": "4b449d8554597bfe862c673e11ba8b784f6c695d02f3f58a17479c8e82ea8a41",
+    "IssueTreasuryShares": "829af350c8ec3e38b4fdff1cbfb35ffafb4570ccb5928aa6aad02adefa141e65",
+    "LayPrivateTile": "aa6594930505c9c07f7df3dfbbc2ef3ab64b3705360db32676b8eaa22389671d",
+    "LayTile": "7712781fd235c0d7344fb851e0ecde3bcaa1de33e8f472e55b9b9c5c4ea27823",
+    "OfferPurchase": "15b1c19ae188d67086d17ca8854f9a39b9642ff4664f36d2a438ff03610a6bc1",
+    "ParCompany": "19af7d63b9a16bf70edb2712ef29f1f1d3b2795fb9b2082438b1b76d2c20abec",
+    "PassAuction": "ef6e0a63a488cf2eeb64d55b413bab1a62bfbefb42624a18dd289673f0977270",
+    "PlaceHomeStations": "76a4bb6033e35dc0eead26301712ebbfede4e4bc2908901664aad0991800c7ae",
+    "PlacePrivateStation": "6aeae4934b46d71cbc6424808272900b42cc69a97b60ac737b5bdaf021d7983d",
+    "PlacePrivateToken": "40cee0713eb186b15b73fb8ab7d9e2601b5fda4d9933ad50efbd94f594d2dc7f",
+    "PlaceStation": "dc410fc5c73fb56c57a6dae2559d104b82eaa67eeecdef975e4e2e88993ea135",
+    "RaiseAuctionBid": "b7c014ece85c911dfd69a2cfeaee3d44f7f50780d15287c924bf0dab4f44b96d",
+    "RequestTrackConsent": "0f67002d5d2cc2c5478a3c7df4a1f15f7c21244e2b1ccc5727848330ad17da16",
+    "ReserveBid": "6a257b48fe7ac19a25ca555dad379453936a8a7e7fbb0fd19a8bc6e04588ed8b",
+    "ResolveAuction": "aca19102f98fe45d4fcd55bf7bc3916e202164aef831b99388f4e40a7f3dd27b",
+    "RespondToPurchaseOffer": "5c33ebe6e29fd990329210b046e90cebd0c34d88b0a750e3d4b33422f189539d",
+    "RespondToTrackConsent": "be0e7cb2bc6e71b511be632c30e865acf3a8a36ab8d9086fb8b62ec2eda066cd",
+    "ReturnStation": "d2f3737bdbf2c0b38e1e17c0b4b19cb25ba5ff9430c6c3f67a30172ccaa1b3d6",
+    "RunTrains": "bbb3aab10caf1f8f7aeb59a528472cc4123dd6341b34adaf13d1a8c0d726404e",
+    "RustTrains": "114b19d13ea41bd5472df5975daccf0da61b57d477fc8de10a78133225c570d7",
+    "ScheduleGameEnd": "c0e337c95d3d9d5a47c517b3a0de0739cad5ccba4b90b2f52368b4bcda515ccd",
+    "SellFundingShares": "92b836b4f66852a33df3d13422029f204b0ecd27f48b4297a2faa857767f5778",
+    "SellShares": "7457af322f3215777ba8cafd3dc1fb749bfebbc1a40822904c81eb973c1ccac3",
+    "SetRunInstruction": "c19fd15522b0f6b28c043218820b74d2f0358a80ff0a37116f9b7a5d9dd6a9eb",
+    "SetRunInstructionStops": "32bec0042d254e7d6f3db00d4afd85892f7590b3438423cbaef5dc2aae940e65",
+    "SetStockInstruction": "d6cc5448a3560b069c578b40efbd3ecf4cb754172f9755a3ac242abbcf483fa2",
+    "SetStockInstructionStops": "8e3fb578992b0f453fedfba4e216408923c33a94c511ec87fbea1eed551849bb",
+    "StartCompany": "91cdbddba46dbd22b49d33d77e63b7e9af31026ddb7834eba8eee97c3f050c8e",
+    "StartOperatingRound": "75727fca9db21787f030b8a2bceed74f78e95a70bd139f3067af8af780820991",
+    "StartOperatingSet": "408ada78d59a3f77ddcd430094940e94054a6641e4c2f805a22bb49ba93f6a6e",
+    "StartOperatingTurn": "2ba587209506857878b627bdba1beb7d9faae6751b20cc766a405fc8d1fcb4dd",
+    "StartStockRound": "a68798c1d92f85a09fb8c62514f296c8bdf7d823849792cebc35c76b7ca845dd",
+    "StopRunInstruction": "ee80c519b9818b18c1a1a699fa3e57159c016d040c7f1e4b6263d33246b13ead",
+    "StopStockInstruction": "b4215fd1801385ad46dc3f3448938ad7bd205333e749901c0f66c5e3071f99d6"
   },
   "canonicalState": {
     "additionalProperties": false,
@@ -754,6 +754,10 @@
               },
               "fromMarketSpaceId": {
                 "type": "string"
+              },
+              "steps": {
+                "minimum": 0,
+                "type": "integer"
               },
               "toMarketSpaceId": {
                 "type": "string"
@@ -2285,6 +2289,13 @@
                 "items": {
                   "additionalProperties": false,
                   "properties": {
+                    "attachedDefinitionIds": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
                     "attachmentIds": {
                       "items": {
                         "minLength": 1,
@@ -2361,6 +2372,29 @@
                       },
                       "minItems": 1,
                       "type": "array"
+                    },
+                    "passedStops": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "locationId": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "nodeId": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "locationId",
+                          "nodeId"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array",
+                      "uniqueItems": true
                     },
                     "paths": {
                       "items": {
@@ -2590,6 +2624,29 @@
                               "minItems": 1,
                               "type": "array"
                             },
+                            "passedStops": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "locationId": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "nodeId": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "locationId",
+                                  "nodeId"
+                                ],
+                                "type": "object"
+                              },
+                              "minItems": 1,
+                              "type": "array",
+                              "uniqueItems": true
+                            },
                             "paths": {
                               "items": {
                                 "additionalProperties": false,
@@ -2681,7 +2738,8 @@
                 "routes-stale",
                 "payout-unavailable",
                 "must-buy-train",
-                "president-changed"
+                "president-changed",
+                "undone"
               ]
             }
           },
@@ -3157,6 +3215,19 @@
                       "properties": {
                         "code": {
                           "const": "cannot-finish",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "const": "undone",
                           "type": "string"
                         }
                       },
@@ -3716,6 +3787,69 @@
       "tileInventory": {
         "additionalProperties": false,
         "properties": {
+          "dealtRevenues": {
+            "patternProperties": {
+              "^.*$": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "amount": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "kind": {
+                        "const": "fixed",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "amount",
+                      "kind"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "staged",
+                        "type": "string"
+                      },
+                      "values": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "amount": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "stage": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "amount",
+                            "stage"
+                          ],
+                          "type": "object"
+                        },
+                        "minItems": 1,
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "values"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            },
+            "type": "object"
+          },
           "placements": {
             "patternProperties": {
               "^.*$": {
@@ -3919,6 +4053,9 @@
                 },
                 "locationId": {
                   "type": "string"
+                },
+                "upgrade": {
+                  "type": "boolean"
                 }
               },
               "required": [

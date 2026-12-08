@@ -24,6 +24,7 @@ import {
 import type { CashPayment } from '@tabletop/18xx'
 import {
     counted,
+    marketMoveText,
     ownerName,
     type HistoryDescription,
     type HistoryMapPlacement,
@@ -56,9 +57,7 @@ function payoutLine(payout: MetalPayout, names: HistoryNamesRoyalGorge, money: M
     const move = payout.marketMove
     return [
         `${names.companyName(payout.companyId)} paid ${money(payout.revenue)}, ${money(payout.perShare)} a share`,
-        ...(move
-            ? [`${money(price(move.fromMarketSpaceId))} → ${money(price(move.toMarketSpaceId))}`]
-            : [])
+        ...(move ? [marketMoveText(MarketRoyalGorge, move, money)] : [])
     ].join(', ')
 }
 

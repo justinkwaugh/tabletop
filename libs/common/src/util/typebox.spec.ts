@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as Value from 'typebox/value'
 import * as Type from 'typebox'
-import { DateType } from './typebox.js'
+import { DateType, jsonDateReviver } from './typebox.js'
 
 describe('Chat Message Data Object Tests', () => {
     it('converts dates', () => {
@@ -43,5 +43,48 @@ describe('Chat Message Data Object Tests', () => {
 
         const converted = Value.Convert(CompositeDate, data) as CompositeDate
         expect(converted.timestamp instanceof Date).toBe(true)
+    })
+})
+
+describe('jsonDateReviver', () => {
+    const Schema = Type.Object({
+        name: Type.String(),
+        createdAt: DateType(),
+        finishedAt: Type.Optional(DateType()),
+        turns: Type.Record(Type.String(), DateType()),
+        moves: Type.Array(Type.Object({ at: DateType(), note: Type.String() }))
+    })
+    const revive = jsonDateReviver(Schema)
+
+    it("turns the strings at the schema's Date fields back into Dates", () => {
+        const at = new Date('2026-12-05T10:00:00.000Z')
+        const value: unknown = JSON.parse(
+            JSON.stringify({
+                name: '2026-12-05T10:00:00.000Z',
+                createdAt: at,
+                turns: { p1: at },
+                moves: [{ at, note: 'x' }]
+            })
+        )
+        revive(value)
+        expect(value).toEqual({
+            name: '2026-12-05T10:00:00.000Z',
+            createdAt: at,
+            turns: { p1: at },
+            moves: [{ at, note: 'x' }]
+        })
+        expect(value).not.toHaveProperty('finishedAt')
+    })
+
+    it('leaves values of the wrong shape for a check to refuse', () => {
+        const value = { createdAt: 5, turns: 'none', moves: {} }
+        revive(value)
+        expect(value).toEqual({ createdAt: 5, turns: 'none', moves: {} })
+    })
+
+    it('refuses a schema with a Date inside a union', () => {
+        expect(() =>
+            jsonDateReviver(Type.Object({ at: Type.Union([DateType(), Type.Null()]) }))
+        ).toThrow('Dates inside anyOf')
     })
 })

@@ -442,12 +442,24 @@ describe('R-6.1, R-5.1.4.IV — turning the Conspiracy faceup offers its take', 
         return { session, sent }
     }
 
-    it('waits for the take, then sends it with the play', async () => {
+    it('rings the one player and chooses nothing, so "Take it" has nothing to send', async () => {
         const { session, sent } = await openTake()
-        expect(sent).not.toHaveBeenCalled()
         expect(session.adviserConspiracyTargets).toEqual(['ann'])
-        session.setAdviserConspiracyPick({ targetPlayerId: 'ann', prizeIndex: 0 })
+        expect(session.adviserConspiracyTarget).toBe('ann')
+        expect(session.adviserConspiracyPrizes.map((option) => option.label)).toEqual([
+            'Cup of Plenty'
+        ])
+        expect(session.adviserConspiracyPrizeIndex).toBeUndefined()
         expect(session.adviserPlayComplete).toBe(true)
+        await session.confirmAdviserPlay()
+        expect(sent).not.toHaveBeenCalled()
+    })
+
+    it('"Take it" sends the tapped tile with the play', async () => {
+        const { session, sent } = await openTake()
+        session.chooseAdviserConspiracyPrize(0)
+        expect(session.adviserConspiracyPrizeIndex).toBe(0)
+        expect(session.adviserPlayReason).toBeUndefined()
         await session.confirmAdviserPlay()
         const action = sent.mock.calls[0][0]
         assert(isPlayFacedownAdviser(action), 'the flip is sent')
@@ -457,19 +469,11 @@ describe('R-6.1, R-5.1.4.IV — turning the Conspiracy faceup offers its take', 
         })
     })
 
-    it('Play is ready with nobody picked, not with a player alone, and again once the player is dropped', async () => {
+    it('"Take nothing" sends the play with no take, even with a tile chosen', async () => {
         const { session, sent } = await openTake()
-        expect(session.adviserPlayComplete).toBe(true)
-
-        session.setAdviserConspiracyPick({ targetPlayerId: 'ann' })
-        expect(session.adviserPlayComplete).toBe(false)
-        expect(session.adviserPlayReason).toBeUndefined()
-        await session.confirmAdviserPlay()
-        expect(sent).not.toHaveBeenCalled()
-
-        session.setAdviserConspiracyPick({})
-        expect(session.adviserPlayComplete).toBe(true)
-        await session.confirmAdviserPlay()
+        session.chooseAdviserConspiracyPrize(0)
+        expect(session.adviserPlayWithoutTakeReason).toBeUndefined()
+        await session.confirmAdviserPlayWithoutTake()
         const action = sent.mock.calls[0][0]
         assert(isPlayFacedownAdviser(action), 'the flip is sent')
         expect(action.play).toBe(SearchPlay.Conspiracy)
@@ -516,15 +520,14 @@ describe('R-6.1, R-5.1.4.IV — turning the Conspiracy faceup with no one to tak
             {
                 kind: 'words',
                 parts: [
-                    { kind: 'text', text: 'Needs 2 advisers matching ' },
-                    { kind: 'seat', playerId: 'ann', possessive: true },
-                    { kind: 'text', text: '; you have 1.' }
+                    { kind: 'seat', playerId: 'ann', possessive: false },
+                    { kind: 'text', text: ': you need 2 advisers matching theirs; you have 1.' }
                 ]
             }
         ])
         expect(session.adviserPlayComplete).toBe(true)
-        expect(session.adviserPlayReason).toBeUndefined()
-        await session.confirmAdviserPlay()
+        expect(session.adviserPlayWithoutTakeReason).toBeUndefined()
+        await session.confirmAdviserPlayWithoutTake()
         const action = sent.mock.calls[0][0]
         assert(isPlayFacedownAdviser(action), 'the flip is sent')
         expect(action.play).toBe(SearchPlay.Conspiracy)

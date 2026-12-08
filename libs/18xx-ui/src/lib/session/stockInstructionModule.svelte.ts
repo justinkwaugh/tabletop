@@ -22,6 +22,7 @@ import {
     type StoppedStockInstruction,
     companyShareCount
 } from '@tabletop/18xx'
+import type { InstructionResumption } from '../table/instructionResumption.js'
 import type { ModuleSession } from './moduleSession.js'
 
 type InstructionState = Parameters<typeof stockPositionChange>[0] &
@@ -29,7 +30,7 @@ type InstructionState = Parameters<typeof stockPositionChange>[0] &
 
 export type StockInstructionSession = ModuleSession<
     InstructionState,
-    Pick<EighteenXXTitleRules, 'stockRules'>
+    Pick<EighteenXXTitleRules, 'stockRules' | 'privateRules'>
 >
 
 export type BuyInstructionTerms = Omit<BuyStockInstruction, 'kind' | 'ignoredStops'>
@@ -61,13 +62,27 @@ export class StockInstructionModule {
     shown = $derived(!!this.mine || this.available)
     warning = $derived.by(() =>
         this.mine
-            ? stockPositionChange(this.session.state, this.mine, this.session.rules.stockRules)
+            ? stockPositionChange(
+                  this.session.state,
+                  this.mine,
+                  this.session.rules.stockRules,
+                  this.session.rules.privateRules
+              )
             : undefined
     )
     lastStop = $derived.by((): StoppedStockInstruction | undefined =>
         this.open && this.session.playerId
             ? stoppedStockInstructionFor(this.session.state, this.session.playerId)
             : undefined
+    )
+    resumption = $derived.by(
+        (): InstructionResumption<IgnorableStockInstructionStop> | undefined => {
+            const stopped = this.lastStop
+            if (!stopped) return undefined
+            if (stopped.stopReason.code === 'undone') return {}
+            const ignoring = ignorableStop(stopped.stopReason)
+            return ignoring ? { ignoring } : undefined
+        }
     )
     buyChoices = $derived.by((): BuyInstructionChoice[] => {
         const { state, rules, playerId } = this.session
@@ -177,10 +192,14 @@ export class StockInstructionModule {
     }
     async keepGoing() {
         const stopped = this.lastStop
+        const resumption = this.resumption
         assertExists(stopped, 'No instruction has stopped')
-        const stop = ignorableStop(stopped.stopReason)
-        assertExists(stop, 'The instruction stopped for a reason that cannot be ignored')
-        await this.sendIgnoredStops(addIgnoredStop(stopped.instruction, stop))
+        assertExists(resumption, 'The instruction stopped for a reason that cannot be ignored')
+        await this.sendIgnoredStops(
+            resumption.ignoring
+                ? addIgnoredStop(stopped.instruction, resumption.ignoring)
+                : (stopped.instruction.ignoredStops ?? [])
+        )
     }
 
     async clear() {

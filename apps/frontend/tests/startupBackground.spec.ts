@@ -51,7 +51,7 @@ test('every iOS launch image fits its device and matches the loaded page backgro
         sample.fillStyle = getComputedStyle(document.body).backgroundColor
         sample.fillRect(0, 0, 1, 1)
         const background = [...sample.getImageData(0, 0, 1, 1).data].join()
-        async function launchImageProblem(link: Element) {
+        const launchImageProblem = async (link: Element) => {
             const media = link.getAttribute('media') ?? ''
             const href = link.getAttribute('href') ?? ''
             const query = media.match(

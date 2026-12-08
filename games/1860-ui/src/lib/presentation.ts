@@ -2,6 +2,7 @@ import {
     BankruptcyPrice,
     ChoiceAuctionState,
     GameEndPrice,
+    HaltSubsidy,
     IpoPoolId,
     LayerParRanges,
     Map1860,
@@ -10,8 +11,11 @@ import {
     TitleRules1860,
     canStart,
     company1860,
+    isCompany1860,
     isLayHomeTile,
+    lotCost,
     openLayer,
+    privatesOnSale,
     startPrices,
     type State1860
 } from '@tabletop/1860'
@@ -111,13 +115,20 @@ export const Presentation1860: TitlePresentation<State1860> = {
         presidency: 'Directorship',
         marketPool: 'Bank Pool',
         stationTokensHeading: 'Bases',
-        stationToken: 'base'
+        stationToken: 'base',
+        town: 'small station'
     },
     openingRound: {
         name: 'Initial auction',
         abbreviation: 'Auction',
         inProgress: (state) => state.machineState === ChoiceAuctionState
     },
+    bankLots: (state) =>
+        (state.choiceAuction?.lotIds ?? privatesOnSale(state)).map((id) => ({
+            id,
+            price: lotCost(id)
+        })),
+    bankLotHeading: (lotId) => (isCompany1860(lotId) ? 'Director’s shares' : undefined),
     unstartedCompanies: {
         onOffer: (state, companyId) => canStart(state, companyId),
         home: printedHomes.home
@@ -136,12 +147,26 @@ export const Presentation1860: TitlePresentation<State1860> = {
     // Before British Rail forms a director need not run for the most; a receiver must (Running
     // Trains; Companies In Receivership; Railway Nationalisation).
     manualRoutes: (state, companyId) => !state.nationalisation && !inReceivership(state, companyId),
+    // A director may call at more halts for the treasury and earn less revenue (Running Trains):
+    // each level calls at more of them, at the least revenue it costs.
+    subsidyLevels: { heading: 'Halts', count: (subsidy) => subsidy / HaltSubsidy },
     historyMapPlacement: (action) =>
         isLayHomeTile(action)
             ? { kind: 'home tile', companyId: action.companyId, locationIds: [action.locationId] }
             : undefined,
     // Fifty-five narrow spaces zig-zagging between two tiers, each half a space on from the last.
     marketCell: { width: 32, height: 72, step: 16 },
+    // A started company's price token enters the market only as it floats (Flotation); until
+    // then it waits beside its par, above the upper tier's pars and below a restart's lower-tier
+    // price (Bankrupt Companies).
+    waitingCompanies: {
+        label: 'Not floated',
+        sides: ['above', 'below'],
+        companyIds: (state) =>
+            state.companies
+                .filter((company) => company.started && !company.floated && !company.closed)
+                .map((company) => company.id)
+    },
     // Share Price Movement; Bankrupt Companies; The End of the Game.
     marketZones: [
         {

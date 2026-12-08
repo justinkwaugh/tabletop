@@ -6,12 +6,11 @@
     import './playerTint.css'
     import type { GameAction } from '@tabletop/common'
     import type { Snippet } from 'svelte'
-    import { PlayerName } from '@tabletop/frontend-components'
+    import { getGameSession } from '@tabletop/frontend-components'
     import {
         isStartOperatingRound,
         isSellFundingShares,
         sameOwner,
-        isDistributeEarnings,
         isFloatCompany,
         isAdvancePhase,
         isExportTrains
@@ -25,8 +24,8 @@
     import type { HistoryCash } from './historyCash.js'
     import type { HistoryOperatingOrder } from './historyOperatingOrder.js'
     import type { HistoryBankBreak } from './historyStates.js'
-    import { pricedValue } from './lastAction.js'
-    import TrainBadge from '../trains/TrainBadge.svelte'
+    import { ledgerValue } from './lastAction.js'
+    import TrainBadgeList from '../trains/TrainBadgeList.svelte'
     import { historyPhaseChange, type PhaseChangePalette } from './historyPhaseChange.js'
     import CompanyToken from '../tokens/CompanyToken.svelte'
     import HistoryCallout from './HistoryCallout.svelte'
@@ -83,6 +82,7 @@
         companyName: (id: string) => string
         companyLabels: readonly string[]
     } = $props()
+    const gameSession = getGameSession()
     const startingCash = $derived(
         group.kind === 'operation' && group.companyId
             ? cash.get(group.actions[0].id)?.before.get(group.companyId)
@@ -130,11 +130,7 @@
                 order: orderChanges.get(action.id),
                 delta,
                 ledgerValue:
-                    startingCash !== undefined &&
-                    description.value &&
-                    (!delta || isDistributeEarnings(action))
-                        ? pricedValue(action, description)
-                        : undefined
+                    startingCash !== undefined ? ledgerValue(action, description, delta) : undefined
             }
         })
     )
@@ -154,6 +150,15 @@
             aria-pressed={previewActionId === action.id}
             onclick={() => onPreviewMap(action)}>{@render summary()}</button
         >{:else}{@render summary()}{/if}
+{/snippet}
+
+{#snippet stockPlayer(playerId: string)}
+    <span class="stock-player-name"
+        ><span class="player-dot" style:background={playerColor(playerId)} aria-hidden="true"
+        ></span><strong
+            >{playerId === gameSession.myPlayer?.id ? 'You' : playerName(playerId)}</strong
+        ></span
+    >
 {/snippet}
 
 {#snippet leadToken(companyId: string | undefined)}
@@ -177,11 +182,7 @@
             {#each newestFirst ? group.actions.toReversed() : group.actions as action (action.id)}<div
                     class="history-entry stock-action"
                 >
-                    {#if action.playerId}<PlayerName
-                            playerId={action.playerId}
-                            backgroundOpacity={0.45}
-                            additionalClasses="stock-player-name"
-                        />{' '}{/if}passed
+                    {#if action.playerId}{@render stockPlayer(action.playerId)}{' '}{/if}passed
                 </div>{/each}
         </div>
     {:else if group.kind === 'turn'}
@@ -199,20 +200,18 @@
                     class:routine={row.routine}
                 >
                     {@render leadToken(row.companyToken)}
-                    {#if row.stockPlayerId}<PlayerName
-                            playerId={row.stockPlayerId}
-                            backgroundOpacity={0.45}
-                            additionalClasses="stock-player-name"
-                        />{' '}{/if}
+                    {#if row.stockPlayerId}{@render stockPlayer(row.stockPlayerId)}{' '}{/if}
                     <span
                         >{#snippet stockSummary()}{row.stockPlayerId
                                 ? afterPlayerName(row.text, companyLabels)
                                 : row.text}{#if row.trainDefinitionIds?.length}<span
                                     class="run-trains"
-                                    >{#each row.trainDefinitionIds as id, index (index)}<TrainBadge
-                                            name={trainName(id)}
-                                            color={trainColors[id]}
-                                        />{/each}</span
+                                    ><TrainBadgeList
+                                        definitionIds={row.trainDefinitionIds}
+                                        attachments={row.trainAttachments}
+                                        name={trainName}
+                                        colors={trainColors}
+                                    /></span
                                 >{/if}{#if row.phase}<span class="phase-colors"
                                     >{row.phase.label}</span
                                 >{/if}{#if row.value}{' '}for
@@ -309,10 +308,12 @@
                                 ? (row.ledgerText ?? row.text)
                                 : row.text}{#if row.trainDefinitionIds?.length}<span
                                     class="run-trains"
-                                    >{#each row.trainDefinitionIds as id, index (index)}<TrainBadge
-                                            name={trainName(id)}
-                                            color={trainColors[id]}
-                                        />{/each}</span
+                                    ><TrainBadgeList
+                                        definitionIds={row.trainDefinitionIds}
+                                        attachments={row.trainAttachments}
+                                        name={trainName}
+                                        colors={trainColors}
+                                    /></span
                                 >{/if}{#if row.phase}<span class="phase-colors"
                                     >{row.phase.label}</span
                                 >{/if}{#if row.ledgerValue}<span class="ledger-note"
@@ -361,14 +362,14 @@
         display: flex;
         align-items: start;
         position: relative;
-        margin: 0.167em 0;
+        margin: 0.083em 0;
     }
     .stock-action {
         display: block;
         min-width: 0;
         overflow-wrap: anywhere;
         width: 100%;
-        padding: 0.333em 0.5em;
+        padding: 0.167em 0.5em;
         line-height: 1.333em;
     }
     .stock-action.led {
@@ -376,6 +377,20 @@
         grid-template-columns: 1.917em minmax(0, 1fr);
         column-gap: 0.5em;
         align-items: center;
+    }
+    .stock-player-name {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 0.4em;
+    }
+    .stock-player-name strong {
+        font-weight: 650;
+    }
+    .player-dot {
+        flex: none;
+        width: 0.8em;
+        height: 0.8em;
+        border-radius: 50%;
     }
     .lead-token {
         grid-row: 1 / span 2;
@@ -412,7 +427,7 @@
 
     .passes {
         display: grid;
-        gap: 0.167em;
+        gap: 0.083em;
     }
     .passes .history-entry {
         display: block;

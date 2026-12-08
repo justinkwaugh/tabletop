@@ -5,10 +5,10 @@
     import { widthAtHeight } from '$lib/images/cardShape.js'
     import DiscardOrderCards from '$lib/components/DiscardOrderCards.svelte'
     import CardChoiceRow from '$lib/components/CardChoiceRow.svelte'
+    import AnswerButton from '$lib/components/AnswerButton.svelte'
     import { cardChoices, toggleSingle } from '$lib/model/cardChoice.js'
     import PowerChoicePicker from '$lib/components/PowerChoicePicker.svelte'
-    import ConspiracyTakePicker from '$lib/components/ConspiracyTakePicker.svelte'
-    import ConspiracyNoTake from '$lib/components/ConspiracyNoTake.svelte'
+    import ConspiracyTakeStep from '$lib/components/ConspiracyTakeStep.svelte'
     import PlayToSites from '$lib/components/PlayToSites.svelte'
     import SiteGain from '$lib/components/SiteGain.svelte'
     import { ActionType, SearchPlay } from '@tabletop/oath'
@@ -27,6 +27,7 @@
     const swapWidth = new ChoiceWidth()
     // Land Warden — the second card's buttons share the widest one's width.
     const secondWidth = new ChoiceWidth()
+    const noSecondWidth = new ChoiceWidth()
     // Rule 4 — an enlarged drawn card pages through the cards drawn, in draw order.
     const drawnGroup = () => drawnPreviewGroup(search.drawn)
 
@@ -37,9 +38,9 @@
     let step = $derived.by(() => {
         if (search.swapping) return 'Great Spire: swap which?'
         if (!search.kept) return 'Keep one.'
+        if (search.needsSecondAnswer) return 'Land Warden: also play a second card?'
         if (!search.placement) return 'How do you play it?'
         if (search.needsDisplaced) return discardLine(search.room.needed)
-        if (search.needsConspiracy) return 'The Conspiracy: take a relic or banner?'
         if (search.needsWhenPlayed) return `${cardName(search.kept)}: choose.`
         // Land Warden — the second card's adviser play, after the kept card's.
         if (search.needsSecondDisplaced) return discardLine(search.secondRoom.needed)
@@ -73,11 +74,14 @@
 {/snippet}
 
 <div>
-    <!-- The staged actions' bar names the action over every step. -->
-    <div class="mb-2 rounded bg-oath-accent-soft px-2 py-1.5">
-        <span class="text-sm">{actionName(ActionType.Search)}</span>
-    </div>
-    <p class="mb-2 text-sm font-semibold">{step}</p>
+    <!-- The staged actions' bar names the action over every step but the Conspiracy's take, whose
+         own heading takes its place. -->
+    {#if !search.needsConspiracy}
+        <div class="mb-2 rounded bg-oath-accent-soft px-2 py-1.5">
+            <span class="text-sm">{actionName(ActionType.Search)}</span>
+        </div>
+        <p class="mb-2 text-sm font-semibold">{step}</p>
+    {/if}
 
     {#if search.swapping}
         <!-- Great Spire: tap the drawn denizens to swap (gold ring), up to the Dispossessed's
@@ -165,39 +169,52 @@
                 <PlayToSites playTo={gameSession.playTo} />
             </div>
         {/if}
-        <!-- Land Warden — shown only when a drawn card can be the second; no label over an empty row. -->
-        {#if search.secondAllowed && search.secondCandidates.length > 0}
+        <!-- Land Warden — shown only when a drawn card can be the second; no label over an empty row. Both cards
+             go in one play, so the second is answered before the kept card's plays are shown. -->
+        {#if search.secondCandidates.length > 0}
             {@const second = search.second}
             <div class="mb-2 text-xs">
-                <span class="text-oath-text-muted">Also play:</span>
-                <CardChoiceRow
-                    choices={cardChoices(search.secondCandidates)}
-                    picked={second ? [second.cardId] : []}
-                    onpick={(cardId) => search.tapSecondCard(cardId)}
-                    {busy}
-                    height={80}
-                >
-                    {#snippet under(choice)}
-                        {#each search.secondPlays.filter((o) => o.cardId === choice.cardId) as option (option.key)}
-                            {@const on = second?.key === option.key}
-                            <button
-                                type="button"
-                                class="rounded border px-1 text-[10px] max-sm:min-h-11 {on
-                                    ? 'border-oath-accent bg-oath-accent-soft'
-                                    : 'border-oath-divider hover:border-oath-accent'}"
-                                style:min-width="{secondWidth.widest}px"
-                                aria-pressed={on}
-                                disabled={busy}
-                                onclick={() =>
-                                    search.setSecondPlay(toggleSingle(second?.key, option.key))}
-                            >
-                                <span class="inline-block w-max" {@attach secondWidth.measure}
-                                    >{option.mode}</span
+                {#if !search.needsSecondAnswer}
+                    <span class="text-oath-text-muted">Also play:</span>
+                {/if}
+                <div data-second-plays>
+                    <CardChoiceRow
+                        choices={cardChoices(search.secondCandidates)}
+                        picked={second ? [second.cardId] : []}
+                        onpick={(cardId) => search.tapSecondCard(cardId)}
+                        {busy}
+                        height={80}
+                    >
+                        {#snippet under(choice)}
+                            {#each search.secondPlays.filter((o) => o.cardId === choice.cardId) as option (option.key)}
+                                {@const on = second?.key === option.key}
+                                <button
+                                    type="button"
+                                    class="rounded border px-1 text-[10px] max-sm:min-h-11 {on
+                                        ? 'border-oath-accent bg-oath-accent-soft'
+                                        : 'border-oath-divider hover:border-oath-accent'}"
+                                    style:min-width="{secondWidth.widest}px"
+                                    aria-pressed={on}
+                                    disabled={busy}
+                                    onclick={() =>
+                                        search.setSecondPlay(toggleSingle(second?.key, option.key))}
                                 >
-                            </button>
-                        {/each}
-                    {/snippet}
-                </CardChoiceRow>
+                                    <span class="inline-block w-max" {@attach secondWidth.measure}
+                                        >{option.mode}</span
+                                    >
+                                </button>
+                            {/each}
+                        {/snippet}
+                    </CardChoiceRow>
+                </div>
+                <div class="mt-1">
+                    <AnswerButton
+                        picked={search.secondDeclined}
+                        width={noSecondWidth}
+                        disabled={busy}
+                        onclick={() => search.declineSecond()}>No second card</AnswerButton
+                    >
+                </div>
             </div>
         {/if}
         {#if search.discardFirstOptions.length > 0}
@@ -225,7 +242,7 @@
                     label={cardName(search.kept)}
                 />
             </span>
-            <div>
+            <div class:hidden={search.needsSecondAnswer}>
                 <!-- One width, the widest label's: a row on a wide screen, a column below it. -->
                 <div class="inline-grid auto-cols-fr gap-1 lg:grid-flow-col">
                     {#each search.placements as option (option.label)}
@@ -261,34 +278,20 @@
             search.chooseDisplaced(cardId)
         )}
     {:else if search.needsConspiracy}
-        {@const reason = search.whenPlayedReason}
-        {#if search.conspiracyTargets.length > 0}
-            <ConspiracyTakePicker
-                targets={search.conspiracyTargets}
-                prizesOf={(target) => search.conspiracyPrizesOf(target)}
-                pick={search.conspiracyPick}
-                onchange={(pick) => search.setConspiracyPick(pick)}
-            />
-        {:else}
-            <!-- No one here can be taken from: why, in the take's place; "Play" takes nothing. -->
-            <ConspiracyNoTake lines={search.conspiracyNoTake} />
-        {/if}
-        <!-- "Play" once the take is picked whole; a complete pick refused shows its red line instead. -->
-        {#if search.conspiracyComplete}
-            {#if reason}
-                <p class="text-[11px] text-oath-danger">
-                    <TokenText text={gameSession.humanizeReason(reason) ?? ''} />
-                </p>
-            {:else}
-                <button
-                    class="mt-1 rounded border-[1.5px] border-oath-primary-border bg-oath-primary text-oath-primary-text hover:bg-oath-primary-hover disabled:opacity-40 px-2 py-0.5 text-xs max-sm:min-h-11 max-sm:px-3 max-sm:text-sm"
-                    disabled={busy}
-                    onclick={() => search.confirmConspiracy()}
-                >
-                    Play
-                </button>
-            {/if}
-        {/if}
+        <!-- R-5.1.4.IV — the take, or why there is none; its answers send the play. -->
+        <ConspiracyTakeStep
+            targets={search.conspiracyTargets}
+            target={search.conspiracyTarget}
+            prizes={search.conspiracyPrizes}
+            prizeIndex={search.conspiracyPrizeIndex}
+            noTake={search.conspiracyNoTake}
+            takeReason={search.whenPlayedReason}
+            withoutTakeReason={search.conspiracyWithoutTakeReason}
+            ontarget={(id) => search.chooseConspiracyTarget(id)}
+            onprize={(index) => search.chooseConspiracyPrize(index)}
+            ontake={() => search.confirmConspiracy()}
+            onwithout={() => search.confirmConspiracyWithoutTake()}
+        />
     {:else if search.needsWhenPlayed}
         {@const reason = search.whenPlayedReason}
         <PowerChoicePicker

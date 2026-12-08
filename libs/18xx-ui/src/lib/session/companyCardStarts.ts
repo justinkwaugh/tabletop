@@ -37,6 +37,11 @@ export class CompanyCardStarts {
     get stagedCompanyId(): string | undefined {
         return this.stock.selectedStartCompany?.companyId ?? this.auction.selectedCompanyId
     }
+    /** What is being started, which its controls show until the start is sent or dropped. */
+    get stagedKind(): CompanyCardStartKind | undefined {
+        if (this.stock.selectedStartCompany) return 'start'
+        return this.auction.selectedCompanyId ? 'auction' : undefined
+    }
     selected(companyId: string): boolean {
         return this.stagedCompanyId === companyId
     }
@@ -69,6 +74,12 @@ export class CompanyCardStarts {
     close(companyId: string): void {
         if (this.stock.selectedStartCompany?.companyId === companyId) this.stock.start.clear()
         if (this.auction.selectedCompanyId === companyId) this.auction.clearOpening()
+    }
+    /** Drops a start made elsewhere than the menus, which would hold up the end of the turn. */
+    dropOutsideMenus(): void {
+        const menu = this.stock.openMenu
+        if (menu === 'start' || menu === 'auction') return
+        if (this.stagedCompanyId) this.close(this.stagedCompanyId)
     }
     private startBy(companyId: string, buyer: Owner) {
         const choice = this.stock

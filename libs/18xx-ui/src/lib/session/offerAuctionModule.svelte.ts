@@ -37,6 +37,10 @@ export class OfferAuctionModule {
             : this.choice.value('choice')
     )
     canAct = $derived.by(() => this.session.interactive && this.ownTurn)
+    /** Only the lot on offer takes bids. */
+    takesBids(lotId: string): boolean {
+        return this.active && this.model?.auction.bidding?.lotId === lotId
+    }
 
     select(lotId: string) {
         assert(this.canAct && this.model, 'Auction selection is unavailable')
@@ -49,6 +53,27 @@ export class OfferAuctionModule {
         const offer = this.choice.value('choice')
         assert(offer && this.canAct, 'Select a bid')
         this.choice.choose('choice', { ...offer, amount })
+    }
+    /** The bid on the lot offered, at its minimum until changed. */
+    get bidAmount(): number | undefined {
+        return this.model?.auction.bidding
+            ? (this.selection?.amount ?? this.model.minimumBid)
+            : undefined
+    }
+    canBid(playerId: string, amount: number): boolean {
+        const lotId = this.model?.auction.bidding?.lotId
+        return this.canAct && !!lotId && !!this.model?.canBid(playerId, lotId, amount)
+    }
+    changeBid(amount: number) {
+        const lotId = this.model?.auction.bidding?.lotId
+        assert(lotId, 'No lot is offered')
+        if (!this.selection) this.select(lotId)
+        this.setBid(amount)
+    }
+    async bid() {
+        assert(this.bidAmount !== undefined, 'No lot is offered')
+        this.changeBid(this.bidAmount)
+        await this.confirm()
     }
     async offerLot(lotId: string) {
         this.select(lotId)
@@ -69,6 +94,10 @@ export class OfferAuctionModule {
             await this.session.applyAction(
                 this.session.createPlayerAction(OfferAuctionLot, { lotId: selection.lotId })
             )
+    }
+    async passBidding() {
+        this.choice.clear()
+        await this.pass()
     }
     async pass() {
         assert(this.canAct && !this.selection, 'Finish the auction selection')

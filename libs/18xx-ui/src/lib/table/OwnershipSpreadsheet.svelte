@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { untrack } from 'svelte'
     import { holdsReceiverPresidentCertificate } from '../finance/companyOwnership.js'
     import { multiShareMark, type MultiShareMark } from '../finance/multiShareCertificates.js'
     import { chainSidewaysScroll } from '@tabletop/frontend-components'
@@ -6,6 +7,8 @@
     import { cashText, optionalMoney } from '../presentation/money.js'
     import './playerTint.css'
     import '../stock/tradePopover.css'
+    import './cardOpener.css'
+    import ViewSwitch from './ViewSwitch.svelte'
     import {
         companyMarketSpace,
         DefaultCompanyPricePresentation,
@@ -25,7 +28,6 @@
         sameOwner,
         playersWithBankruptLast,
         sharesOwned,
-        trainsOwnedBy,
         type Company,
         type Station,
         type Owner,
@@ -37,7 +39,12 @@
     import type { NumberedShareNames } from './companyPresentation.js'
     import PlayerName from './PlayerName.svelte'
     import IncomeHistory from './IncomeHistory.svelte'
-    import { spreadsheetCompanies } from './spreadsheetCompanies.js'
+    import { heldUnstartedCompanies, spreadsheetCompanies } from './spreadsheetCompanies.js'
+    import {
+        spreadsheetPrivates,
+        type PrivateHolderSide,
+        type SpreadsheetPrivateHolder
+    } from './spreadsheetPrivates.js'
     import { marketValueMark } from '../stock/marketColors.js'
     import '../stock/marketZoneTint.css'
     import { numberedSharesOwned } from './numberedShares.js'
@@ -70,7 +77,11 @@
         numberedShareNames = {},
         includedCompanyIds = [],
         includedPortfolioCompanyIds = [],
-        portfolioCompanyIds = []
+        portfolioCompanyIds = [],
+        companyRowsView = false,
+        unstarted,
+        startingCompanyId,
+        onToggleStart
     }: {
         pricePresentation?: CompanyPricePresentation
         fillWidth?: boolean
@@ -85,6 +96,11 @@
         includedCompanyIds?: readonly string[]
         portfolioCompanyIds?: readonly string[]
         includedPortfolioCompanyIds?: readonly string[]
+        companyRowsView?: boolean
+        /** Companies on offer that no one has started, listed where they are shown. */
+        unstarted?: { companies: readonly Company[]; shown: boolean; toggle: () => void }
+        startingCompanyId?: string
+        onToggleStart?: (companyId: string, opener: HTMLElement) => void
     } = $props()
     type PendingShareTrade =
         | { kind: 'buy'; request: PurchaseRequest }
@@ -140,16 +156,28 @@
             operatingCompanyId ? [] : session.gameState.activePlayerIds.map((id) => `player:${id}`)
         )
     )
-    const companies = $derived(
-        spreadsheetCompanies(
+    const heldUnstarted = $derived.by(() => {
+        const held = heldUnstartedCompanies(session.gameState, session.charters, includedCompanyIds)
+        const offered = unstarted?.shown ? unstarted.companies : []
+        return [
+            ...held,
+            ...offered.filter(
+                ({ id }) =>
+                    !includedCompanyIds.includes(id) && held.every((company) => company.id !== id)
+            )
+        ]
+    })
+    const companies = $derived([
+        ...spreadsheetCompanies(
             session.gameState,
             session.charters,
             session.actions,
             session.gameState.actionCount,
             companyOrder,
             includedCompanyIds
-        )
-    )
+        ),
+        ...heldUnstarted
+    ])
     const periods = ['Current', 'Player income', 'Company payouts'] as const
     let period = $state<(typeof periods)[number]>('Current')
     $effect(() => {
@@ -165,9 +193,7 @@
     let scrollViewportWidth = $state(0)
     let labelColumnWidth = $state(0)
     const pinLabelColumn = $derived(labelColumnWidth <= scrollViewportWidth * maxPinnedLabelShare)
-    const view = $derived(
-        session.preferences.values.spreadsheetView === 'company' ? 'Company' : 'Player'
-    )
+    const view = $derived(companyRowsView ? 'Company' : 'Player')
     function soldThisRound(ownerId: string, companyId: string): boolean {
         const gameState = session.gameState
         return (
@@ -294,6 +320,7 @@
     )
     type OwnerStatistics = {
         turnOrder?: number
+        passOrder?: number
         cash: number
         /** The cash a player's bids hold back, shown under it. */
         reserved?: number
@@ -311,18 +338,29 @@
         assertExists(first, 'A sortable column needs a sort direction')
         return first.direction
     }
-    const OwnerStatisticKeys = ['cash', 'shares', 'certs', 'netWorth'] as const
+    const passOrderShown = $derived(session.passing === 'pass-order')
+    const OwnerStatisticKeys = ['passOrder', 'cash', 'shares', 'certs', 'netWorth'] as const
     type OwnerStatistic = (typeof OwnerStatisticKeys)[number]
     const ownerStatisticKeys: readonly OwnerStatistic[] = $derived(
-        session.noCertificateLimit
-            ? OwnerStatisticKeys.filter((key) => key !== 'certs')
-            : OwnerStatisticKeys
+        OwnerStatisticKeys.filter(
+            (key) =>
+                (key !== 'certs' || !session.noCertificateLimit) &&
+                (key !== 'passOrder' || passOrderShown)
+        )
     )
     type OwnerStatisticColumn = SpreadsheetSortColumn<OwnerStatistics> & {
         label: string
+        ariaLabel?: string
         text: (values: OwnerStatistics) => string
     }
     const ownerStatisticColumns: Record<OwnerStatistic, OwnerStatisticColumn> = {
+        passOrder: {
+            label: 'Pass',
+            ariaLabel: 'Pass order',
+            value: (values) => values.passOrder,
+            text: (values) => (values.passOrder === undefined ? '' : String(values.passOrder)),
+            directions: ['ascending', 'descending']
+        },
         cash: {
             label: 'Cash',
             value: (values) => values.cash,
@@ -368,19 +406,34 @@
         ...lateTitleColumns.map((column) => column.label)
     ])
     const companyStatisticCount = $derived(companyStatisticHeadings.length)
-    let playerSort = $state<SpreadsheetSort<PlayerSortKey>>()
+    const defaultPlayerSort: SpreadsheetSort<PlayerSortKey> | undefined =
+        untrack(() => session.passing) === 'pass-order'
+            ? { key: 'turnOrder', direction: 'ascending' }
+            : undefined
+    let playerSort = $state(defaultPlayerSort)
+    function cyclePlayerSort(key: PlayerSortKey) {
+        const next = nextSpreadsheetSort(playerSort, key, playerSortColumns[key].directions)
+        playerSort = next ?? (key === 'turnOrder' ? undefined : defaultPlayerSort)
+    }
+    const passedPlayerIds = $derived(
+        session.gameState.machineState === 'StockRound' && !session.gameState.stockRound.completed
+            ? session.gameState.stockRound.passedPlayerIds
+            : []
+    )
     let companySort = $state<SpreadsheetSort<CompanyStatistic>>()
     const seatedPlayers = $derived(
         seatOrder.map((playerId) => {
             const turn = playersWithBankruptLast(session.gameState).indexOf(playerId)
             assert(turn >= 0, 'Every seated player has a turn position')
+            const passIndex = passedPlayerIds.indexOf(playerId)
             return {
                 playerId,
                 ...ownerStatisticsFor(
                     { kind: 'player', playerId },
                     session.playerCertificates(playerId)
                 ),
-                turnOrder: turn
+                turnOrder: turn,
+                ...(passIndex >= 0 ? { passOrder: passIndex + 1 } : {})
             }
         })
     )
@@ -396,6 +449,9 @@
                     id: `player:${playerId}`,
                     name: session.getPlayerName(playerId),
                     count: (companyId: string) => session.playerShares(companyId, playerId),
+                    sells: (certificate: PurchaseCertificate) =>
+                        certificate.owner.kind === 'player' &&
+                        certificate.owner.playerId === playerId,
                     holder: (): CertificateHolder => ({ owner: { kind: 'player', playerId } })
                 },
                 ...portfolioOwners.filter((owner) => owner.controllerId === playerId)
@@ -505,6 +561,7 @@
     const companyRows = $derived(
         companies.map((company) => ({
             company,
+            notStarted: heldUnstarted.some(({ id }) => id === company.id),
             value: marketSpaces.get(company.id)?.price,
             valueMark: marketValueMark(
                 marketSpaces.get(company.id),
@@ -524,7 +581,7 @@
             ),
             cash: cashOwnedBy(session.gameState, { kind: 'company', companyId: company.id }),
             loans:
-                session.loans.rules && company.started && company.kind !== 'private'
+                session.loans.borrows(company.id) && company.started && company.kind !== 'private'
                     ? session.loans.loans(company.id)
                     : undefined,
             lastRun: companyLastRun(session.actions, session.gameState.actionCount, company.id),
@@ -572,7 +629,15 @@
             }
         }
     )
-    const rows = $derived(sortedForSpreadsheet(companyRows, companySort, companySortColumns))
+    const notStartedRows = $derived(companyRows.filter((row) => row.notStarted))
+    const statisticRows = $derived(
+        sortedForSpreadsheet(
+            companyRows.filter((row) => !row.notStarted),
+            companySort,
+            companySortColumns
+        )
+    )
+    const rows = $derived([...statisticRows, ...notStartedRows])
     const statistics = $derived(
         new Map([
             ...seatedPlayers.map((player): [string, OwnerStatistics] => [
@@ -606,6 +671,57 @@
             (controllerId ? session.playerColorValue(controllerId) : undefined)
         )
     }
+    const privateHolders = $derived<SpreadsheetPrivateHolder[]>([
+        ...playerOrder.map((playerId) => ({
+            id: `player:${playerId}`,
+            owner: { kind: 'player', playerId } as const,
+            side: 'owner' as const
+        })),
+        ...portfolioCompanyIds.map((companyId) => ({
+            id: `company:${companyId}`,
+            owner: { kind: 'company', companyId } as const,
+            side: 'owner' as const
+        })),
+        ...companies
+            .filter((company) => !portfolioCompanyIds.includes(company.id))
+            .map((company) => ({
+                id: `company:${company.id}`,
+                owner: { kind: 'company', companyId: company.id } as const,
+                side: 'company' as const
+            }))
+    ])
+    const heldPrivates = $derived(
+        spreadsheetPrivates(
+            privateHolders,
+            (owner) => session.portfolio(owner).privates,
+            session.privates.companies.map((company) => company.id)
+        )
+    )
+    const legendPrivates = $derived(
+        heldPrivates.toSorted((a, b) =>
+            privateName(a.company.id).localeCompare(privateName(b.company.id))
+        )
+    )
+    const showLegend = $derived(heldPrivates.length > 0)
+    const showOwnerPrivates = $derived(heldPrivates.some((held) => held.side === 'owner'))
+    const showCompanyPrivates = $derived(heldPrivates.some((held) => held.side === 'company'))
+    function privatesHeldBy(holderId: string, side: PrivateHolderSide) {
+        return heldPrivates.filter((held) => held.holderId === holderId && held.side === side)
+    }
+    function privateInitials(companyId: string) {
+        return session.lotInitials(getCompany(session.gameState, companyId))
+    }
+    function privateName(companyId: string) {
+        return session.lotName({ id: companyId, name: session.companyName(companyId) })
+    }
+    const firstPoolOwnerId = $derived(owners.find((owner) => owner.id in poolColumnLabels)?.id)
+    const notchPoolSpan = $derived(
+        owners.filter((owner) => owner.id in poolColumnLabels).length +
+            (owners.some((owner) => parBefore(owner.id)) ? 1 : 0)
+    )
+    const companyStatisticSpan = $derived(companyStatisticCount + (showCompanyPrivates ? 1 : 0))
+    const notchCompanySpan = $derived(notchPoolSpan + companyStatisticSpan)
+    const notchOwnerSpan = $derived(ownerStatisticKeys.length + (showOwnerPrivates ? 1 : 0))
     /** A company's stations left of all it has, or a dash for one that has none. */
     function stationCount(stations: readonly Station[]): string {
         if (!stations.length) return '—'
@@ -651,12 +767,7 @@
         'Player',
         spreadsheetSortDirection(playerSort, 'turnOrder'),
         'ascending',
-        () =>
-            (playerSort = nextSpreadsheetSort(
-                playerSort,
-                'turnOrder',
-                playerSortColumns.turnOrder.directions
-            )),
+        () => cyclePlayerSort('turnOrder'),
         { title: 'Sort players by turn order', toggle: true }
     )}
 {/snippet}
@@ -675,9 +786,18 @@
     direction: SpreadsheetSortDirection | undefined,
     firstDirection: SpreadsheetSortDirection,
     onclick: () => void,
-    { title, toggle = false }: { title?: string; toggle?: boolean } = {}
+    {
+        title,
+        toggle = false,
+        ariaLabel
+    }: { title?: string; toggle?: boolean; ariaLabel?: string } = {}
 )}
-    <button class="sort-header" {title} aria-pressed={toggle ? !!direction : undefined} {onclick}
+    <button
+        class="sort-header"
+        {title}
+        aria-label={ariaLabel}
+        aria-pressed={toggle ? !!direction : undefined}
+        {onclick}
         ><span class="sort-label">{label}</span>{#if direction}{@render sortArrow(
                 direction
             )}{:else}{@render sortArrow(firstDirection, true)}{/if}</button
@@ -716,12 +836,8 @@
             ownerStatisticColumns[key].label,
             direction,
             firstSortDirection(playerSortColumns[key]),
-            () =>
-                (playerSort = nextSpreadsheetSort(
-                    playerSort,
-                    key,
-                    playerSortColumns[key].directions
-                ))
+            () => cyclePlayerSort(key),
+            { ariaLabel: ownerStatisticColumns[key].ariaLabel }
         )}</th
     >
 {/snippet}
@@ -751,7 +867,7 @@
 {#snippet lastRunCell(row: CompanyRow)}
     {@const company = row.company}
     {#if company.lastRunRevenue === undefined}<span class="empty">—</span>
-    {:else if row.lastRun}
+    {:else if row.lastRun && session.previewsHistoryMap(row.lastRun.run)}
         {@const { run, withheld } = row.lastRun}
         <button
             class="last-run"
@@ -760,21 +876,74 @@
             aria-label={`View ${session.companyName(company.id)}'s last run for ${money(company.lastRunRevenue)}${withheld ? ', withheld' : ''}`}
             onclick={() => onPreviewMap(run)}>{money(company.lastRunRevenue)}</button
         >
-    {:else}<span class="last-run-revenue">{money(company.lastRunRevenue)}</span>{/if}
+    {:else}<span class="last-run-revenue" class:withheld={row.lastRun?.withheld}
+            >{money(company.lastRunRevenue)}</span
+        >{/if}
 {/snippet}
 
 {#snippet titleRow(column: (typeof titleColumns)[number])}
     <tr class="company-stat-start financial-row">
         {@render titleHeader('row', column)}
-        {#each rows as row (row.company.id)}<td
+        {#each statisticRows as row (row.company.id)}<td
                 class:operating-column={row.company.id === operatingCompanyId}
                 class="bright-cell">{@render titleCell(column, row.company.id)}</td
             >{/each}
-        {#each ownerStatisticKeys as _, index (index)}<td
+        {@render ownerStatisticVoids()}
+    </tr>
+{/snippet}
+
+{#snippet ownerStatisticVoids()}
+    {#if !showLegend}{#each ownerStatisticKeys as _, index (index)}<td
                 class:stat-start={index === 0}
                 class="void"
-            ></td>{/each}
-    </tr>
+            ></td>{/each}{/if}
+{/snippet}
+
+{#snippet privateMarks(holderId: string, side: PrivateHolderSide)}
+    {@const held = privatesHeldBy(holderId, side)}
+    {#if held.length}<span class="private-marks"
+            >{#each held as entry (entry.company.id)}<span
+                    class="private-mark"
+                    title={privateName(entry.company.id)}>{privateInitials(entry.company.id)}</span
+                >{/each}</span
+        >{:else}<span class="empty">—</span>{/if}
+{/snippet}
+
+{#snippet privateLegend(colspan: number, rowspan: number)}
+    {@const showIncome = !session.presentation.privatesWithoutIncome}
+    {@const showValue = !session.presentation.privatesWithoutValue}
+    <td class="void private-legend" {colspan} {rowspan}>
+        <div class="private-legend-frame">
+            <div
+                class="private-legend-grid"
+                style:--legend-numbers={Number(showIncome) + Number(showValue)}
+                role="table"
+                aria-label="Privates held"
+            >
+                <div class="legend-row legend-head" role="row">
+                    <span role="columnheader">Privates</span>
+                    <span role="columnheader"><span class="sr-only">Name</span></span>
+                    {#if showIncome}<span role="columnheader" class="legend-number">Income</span
+                        >{/if}
+                    {#if showValue}<span role="columnheader" class="legend-number">Value</span>{/if}
+                </div>
+                {#each legendPrivates as entry (entry.company.id)}
+                    <div class="legend-row" role="row">
+                        <span role="cell" class="private-mark"
+                            >{privateInitials(entry.company.id)}</span
+                        >
+                        <span role="cell" class="legend-name">{privateName(entry.company.id)}</span>
+                        {#if showIncome}<span role="cell" class="legend-number"
+                                >{money(entry.income)}</span
+                            >{/if}
+                        {#if showValue}<span role="cell" class="legend-number"
+                                >{money(entry.value)}</span
+                            >{/if}
+                    </div>
+                {/each}
+            </div>
+        </div>
+    </td>
 {/snippet}
 
 {#snippet titleCell(column: (typeof titleColumns)[number], companyId: string)}
@@ -792,7 +961,7 @@
 
 {#snippet companyTrains(companyId: string)}
     <span class="company-trains">
-        {#each trainsOwnedBy(session.gameState, { kind: 'company', companyId }) as train (train.id)}
+        {#each session.ownedTrains({ kind: 'company', companyId }) as train (train.id)}
             <TrainBadge
                 name={session.trainDepot.trainDefinition(train.definitionId).name}
                 color={trainColors[train.definitionId]}
@@ -861,9 +1030,9 @@
     </td>
 {/snippet}
 
-{#snippet parCell(par: number | undefined, operating: boolean)}
+{#snippet parCell(row: CompanyRow, operating: boolean)}
     <td class="pool-start value-cell" class:operating-column={operating}
-        >{par?.toLocaleString('en-US') ?? '—'}</td
+        >{row.par?.toLocaleString('en-US') ?? (row.notStarted ? '' : '—')}</td
     >
 {/snippet}
 
@@ -896,10 +1065,37 @@
     {/if}
 {/snippet}
 
+{#snippet notStarted(companyId: string)}
+    {@const kind = onToggleStart && session.cardStarts.kind(companyId)}
+    <span class="not-started-cell"
+        >{#if kind}<button
+                type="button"
+                class="card-opener start-opener"
+                aria-haspopup="dialog"
+                aria-expanded={startingCompanyId === companyId}
+                aria-label={`${kind === 'auction' ? 'Auction' : 'Start'} ${session.companyName(companyId)}`}
+                onclick={(event) => onToggleStart?.(companyId, event.currentTarget)}
+                >{kind === 'auction' ? 'Auction' : 'Start'}</button
+            >{/if}<span class="not-started-label">Not started</span></span
+    >
+{/snippet}
+
+{#snippet companyHeader(scope: 'col' | 'row', row: CompanyRow)}
+    <th
+        {scope}
+        class:operating-column={scope === 'col' && row.company.id === operatingCompanyId}
+        class:not-started={row.notStarted}
+        aria-label={`${session.companyName(row.company.id)}${row.notStarted ? ', not started' : ''}`}
+        >{@render companyLabel(row.company)}</th
+    >
+{/snippet}
+
 {#snippet companyLabel(company: Company)}
     <span class="company">
         {#if session.mapView.stations[company.id]}
-            <CompanyToken appearance={session.mapView.stations[company.id]} size={22} />
+            <span class="company-token"
+                ><CompanyToken appearance={session.mapView.stations[company.id]} size={22} /></span
+            >
         {/if}
         <span title={session.companyName(company.id)}>{session.companyInitials(company.id)}</span>
     </span>
@@ -908,7 +1104,7 @@
 <div class="spreadsheet" class:fill-width={fillWidth}>
     <div class="toolbar" role="group" aria-label="Spreadsheet controls">
         <div
-            class="view-toggle axis-toggle period-toggle"
+            class="view-toggle period-toggle"
             role="group"
             aria-label="Spreadsheet period"
             style:--segments={periods.length}
@@ -925,21 +1121,16 @@
                 >
             {/each}
         </div>
-        {#if period === 'Current'}<div
-                class="view-toggle axis-toggle"
-                role="group"
-                aria-label="Spreadsheet view"
-            >
-                <button
-                    class="swap-axes"
-                    aria-label="Swap rows and columns"
-                    title={view === 'Company' ? 'Show players as rows' : 'Show companies as rows'}
-                    onclick={() =>
-                        session.preferences.set(
-                            { spreadsheetView: view === 'Company' ? 'player' : 'company' },
-                            'family'
-                        )}>X ↔ Y</button
-                >
+        {#if period === 'Current' && unstarted?.companies.length}<div class="unstarted-switch">
+                <ViewSwitch
+                    small
+                    enabled={unstarted.shown}
+                    onToggle={unstarted.toggle}
+                    label="Unstarted"
+                    title={unstarted.shown
+                        ? 'Companies not yet started are listed. Click to hide them.'
+                        : 'Only started companies are listed. Click to list the rest.'}
+                />
             </div>{/if}
     </div>
     <div class="sheet-spacing" aria-hidden="true"></div>
@@ -980,10 +1171,10 @@
                                     {#if parBefore(owner.id)}<col class="pool-section" />{/if}
                                     <col class:pool-section={owner.id in poolColumnLabels} />
                                 {/each}
-                                <col span={companyStatisticCount} class="financial-section" />
+                                <col span={companyStatisticSpan} class="financial-section" />
                             {:else}
                                 {#each companies as company (company.id)}<col />{/each}
-                                <col span={ownerStatisticKeys.length} class="financial-section" />
+                                <col span={notchOwnerSpan} class="financial-section" />
                             {/if}
                         </colgroup>
                         <thead>
@@ -1031,6 +1222,10 @@
                                         pricePresentation.label,
                                         'value'
                                     )}
+                                    {#if showCompanyPrivates}<th
+                                            scope="col"
+                                            class="company-stat-start">Privates</th
+                                        >{/if}
                                     {@render companySortHeader('col', 'Cash', 'cash')}
                                     <th scope="col">Trains</th>
                                     <th scope="col">{session.terms.stationTokensHeading}</th>
@@ -1050,18 +1245,15 @@
                                         )}{/each}
                                 {:else}
                                     {#each rows as row (row.company.id)}
-                                        <th
-                                            scope="col"
-                                            class:operating-column={row.company.id ===
-                                                operatingCompanyId}
-                                            aria-label={session.companyName(row.company.id)}
-                                            >{@render companyLabel(row.company)}</th
-                                        >
+                                        {@render companyHeader('col', row)}
                                     {/each}
+                                    {#if showOwnerPrivates}<th scope="col" class="stat-start"
+                                            >Privates</th
+                                        >{/if}
                                     {#each ownerStatisticKeys as key, index (key)}{@render playerSortHeader(
                                             'col',
                                             key,
-                                            index === 0
+                                            index === 0 && !showOwnerPrivates
                                         )}{/each}
                                 {/if}
                             </tr>
@@ -1073,13 +1265,9 @@
                                         class:operating-company={row.company.id ===
                                             operatingCompanyId}
                                     >
-                                        <th
-                                            scope="row"
-                                            aria-label={session.companyName(row.company.id)}
-                                            >{@render companyLabel(row.company)}</th
-                                        >
+                                        {@render companyHeader('row', row)}
                                         {#each row.shares as shares, index (index)}{#if parBefore(owners[index].id)}{@render parCell(
-                                                    row.par,
+                                                    row,
                                                     false
                                                 )}{/if}{@render shareCell(
                                                 shares,
@@ -1093,57 +1281,95 @@
                                                 poolAlternate(owners[index].id),
                                                 row.shareNumbers[index]
                                             )}{/each}
-                                        {@render companyValueCell(row, true, false)}
-                                        <td class="company-stat-start bright-cell"
-                                            >{@render companyCash(row.cash)}</td
-                                        >
-                                        <td class="bright-cell"
-                                            >{@render companyTrains(row.company.id)}</td
-                                        >
-                                        <td class="bright-cell token-cell"
-                                            >{stationCount(row.stations)}</td
-                                        >
-                                        {#if loansLabel}<td class="company-stat-start bright-cell"
-                                                >{@render loansCell(row)}</td
-                                            >{/if}
-                                        {#each earlyTitleColumns as column (column.id)}<td
-                                                class="company-stat-start bright-cell"
-                                                >{@render titleCell(column, row.company.id)}</td
-                                            >{/each}
-                                        <td class="company-stat-start"
-                                            >{@render lastRunCell(row)}</td
-                                        >
-                                        {#each lateTitleColumns as column (column.id)}<td
-                                                class="company-stat-start bright-cell"
-                                                >{@render titleCell(column, row.company.id)}</td
-                                            >{/each}
+                                        {#if row.notStarted}<td
+                                                class="company-stat-start not-started"
+                                                colspan={companyStatisticSpan}
+                                                >{@render notStarted(row.company.id)}</td
+                                            >{:else}
+                                            {@render companyValueCell(row, true, false)}
+                                            {#if showCompanyPrivates}<td
+                                                    class="company-stat-start bright-cell"
+                                                    >{@render privateMarks(
+                                                        `company:${row.company.id}`,
+                                                        'company'
+                                                    )}</td
+                                                >{/if}
+                                            <td class="company-stat-start bright-cell"
+                                                >{@render companyCash(row.cash)}</td
+                                            >
+                                            <td class="bright-cell"
+                                                >{@render companyTrains(row.company.id)}</td
+                                            >
+                                            <td class="bright-cell token-cell"
+                                                >{stationCount(row.stations)}</td
+                                            >
+                                            {#if loansLabel}<td
+                                                    class="company-stat-start bright-cell"
+                                                    >{@render loansCell(row)}</td
+                                                >{/if}
+                                            {#each earlyTitleColumns as column (column.id)}<td
+                                                    class="company-stat-start bright-cell"
+                                                    >{@render titleCell(column, row.company.id)}</td
+                                                >{/each}
+                                            <td class="company-stat-start"
+                                                >{@render lastRunCell(row)}</td
+                                            >
+                                            {#each lateTitleColumns as column (column.id)}<td
+                                                    class="company-stat-start bright-cell"
+                                                    >{@render titleCell(column, row.company.id)}</td
+                                                >{/each}
+                                        {/if}
                                     </tr>
                                 {/each}
-                                {#each ownerStatisticKeys as key, index (key)}
-                                    <tr class="financial-row" class:stat-start={index === 0}>
-                                        {@render playerSortHeader('row', key)}
-                                        {#each owners as owner (owner.id)}
-                                            {#if parBefore(owner.id)}<td class="pool-start void"
-                                                ></td>{/if}
+                                {#if showOwnerPrivates}
+                                    <tr class="financial-row stat-start">
+                                        <th scope="row">Privates</th>
+                                        {#each owners.filter((owner) => !(owner.id in poolColumnLabels)) as owner (owner.id)}
                                             <td
-                                                class:pool-start={owner.id === firstPoolId &&
-                                                    !parBefore(owner.id)}
                                                 class:bright-cell={statistics.has(owner.id)}
                                                 class:player-financial={!!ownerTintColor(owner.id)}
                                                 style:--player-color={ownerTintColor(owner.id)}
-                                                class:token-cell={key === 'shares' &&
-                                                    statistics.has(owner.id)}
-                                                class:empty={!statistics.has(owner.id)}
-                                                class:void={owner.id in poolColumnLabels}
-                                                >{#if !(owner.id in poolColumnLabels)}{@render financialValue(
-                                                        owner.id,
-                                                        key
-                                                    )}{/if}</td
+                                                >{@render privateMarks(owner.id, 'owner')}</td
                                             >
                                         {/each}
-                                        {#each { length: companyStatisticCount } as _, column (column)}<td
-                                                class="void"
-                                            ></td>{/each}
+                                        {@render privateLegend(notchCompanySpan, notchOwnerSpan)}
+                                    </tr>
+                                {/if}
+                                {#each ownerStatisticKeys as key, index (key)}
+                                    <tr
+                                        class="financial-row"
+                                        class:stat-start={index === 0 && !showOwnerPrivates}
+                                    >
+                                        {@render playerSortHeader('row', key)}
+                                        {#each owners as owner (owner.id)}
+                                            {#if showLegend && owner.id in poolColumnLabels}{:else}
+                                                {#if parBefore(owner.id)}<td class="pool-start void"
+                                                    ></td>{/if}
+                                                <td
+                                                    class:pool-start={owner.id === firstPoolId &&
+                                                        !parBefore(owner.id)}
+                                                    class:bright-cell={statistics.has(owner.id)}
+                                                    class:player-financial={!!ownerTintColor(
+                                                        owner.id
+                                                    )}
+                                                    style:--player-color={ownerTintColor(owner.id)}
+                                                    class:token-cell={key === 'shares' &&
+                                                        statistics.has(owner.id)}
+                                                    class:empty={!statistics.has(owner.id)}
+                                                    class:void={owner.id in poolColumnLabels}
+                                                    >{#if !(owner.id in poolColumnLabels)}{@render financialValue(
+                                                            owner.id,
+                                                            key
+                                                        )}{/if}</td
+                                                >{/if}
+                                        {/each}
+                                        {#if !showLegend}{#each { length: companyStatisticCount } as _, column (column)}<td
+                                                    class="void"
+
+                                                ></td>{/each}{:else if index === 0 && !showOwnerPrivates}{@render privateLegend(
+                                                notchCompanySpan,
+                                                notchOwnerSpan
+                                            )}{/if}
                                     </tr>
                                 {/each}
                             {:else}
@@ -1152,13 +1378,16 @@
                                         <tr class="pool-start pool-row">
                                             <th scope="row" class="non-player-owner">Par</th>
                                             {#each rows as row (row.company.id)}{@render parCell(
-                                                    row.par,
+                                                    row,
                                                     row.company.id === operatingCompanyId
                                                 )}{/each}
-                                            {#each ownerStatisticKeys as _, statIndex (statIndex)}<td
-                                                    class:stat-start={statIndex === 0}
-                                                    class="void"
-                                                ></td>{/each}
+                                            {#if showLegend}{@render privateLegend(
+                                                    notchOwnerSpan,
+                                                    notchCompanySpan
+                                                )}{:else}{#each ownerStatisticKeys as _, statIndex (statIndex)}<td
+                                                        class:stat-start={statIndex === 0}
+                                                        class="void"
+                                                    ></td>{/each}{/if}
                                         </tr>
                                     {/if}
                                     <tr
@@ -1191,22 +1420,38 @@
                                                 poolAlternate(owner.id),
                                                 row.shareNumbers[index]
                                             )}{/each}
-                                        {#each ownerStatisticKeys as key, statIndex (key)}
-                                            <td
-                                                class:stat-start={statIndex === 0}
-                                                class:bright-cell={statistics.has(owner.id)}
-                                                class:player-financial={!!ownerTintColor(owner.id)}
-                                                style:--player-color={ownerTintColor(owner.id)}
-                                                class:token-cell={key === 'shares' &&
-                                                    statistics.has(owner.id)}
-                                                class:empty={!statistics.has(owner.id)}
-                                                class:void={owner.id in poolColumnLabels}
-                                                >{#if !(owner.id in poolColumnLabels)}{@render financialValue(
-                                                        owner.id,
-                                                        key
-                                                    )}{/if}</td
-                                            >
-                                        {/each}
+                                        {#if showLegend && owner.id in poolColumnLabels}{#if owner.id === firstPoolOwnerId && !parBefore(owner.id)}{@render privateLegend(
+                                                    notchOwnerSpan,
+                                                    notchCompanySpan
+                                                )}{/if}{:else}
+                                            {#if showOwnerPrivates}<td
+                                                    class="stat-start"
+                                                    class:bright-cell={statistics.has(owner.id)}
+                                                    class:player-financial={!!ownerTintColor(
+                                                        owner.id
+                                                    )}
+                                                    style:--player-color={ownerTintColor(owner.id)}
+                                                    >{@render privateMarks(owner.id, 'owner')}</td
+                                                >{/if}
+                                            {#each ownerStatisticKeys as key, statIndex (key)}
+                                                <td
+                                                    class:stat-start={statIndex === 0 &&
+                                                        !showOwnerPrivates}
+                                                    class:bright-cell={statistics.has(owner.id)}
+                                                    class:player-financial={!!ownerTintColor(
+                                                        owner.id
+                                                    )}
+                                                    style:--player-color={ownerTintColor(owner.id)}
+                                                    class:token-cell={key === 'shares' &&
+                                                        statistics.has(owner.id)}
+                                                    class:empty={!statistics.has(owner.id)}
+                                                    class:void={owner.id in poolColumnLabels}
+                                                    >{#if !(owner.id in poolColumnLabels)}{@render financialValue(
+                                                            owner.id,
+                                                            key
+                                                        )}{/if}</td
+                                                >
+                                            {/each}{/if}
                                     </tr>
                                 {/each}
                                 <tr class="company-stat-start financial-row">
@@ -1215,44 +1460,53 @@
                                         pricePresentation.label,
                                         'value'
                                     )}
-                                    {#each rows as row (row.company.id)}{@render companyValueCell(
+                                    {#each statisticRows as row (row.company.id)}{@render companyValueCell(
                                             row,
                                             false,
                                             row.company.id === operatingCompanyId
-                                        )}{/each}
-                                    {#each ownerStatisticKeys as _, index (index)}<td
-                                            class:stat-start={index === 0}
-                                            class="void"
-                                        ></td>{/each}
+                                        )}{/each}{#each notStartedRows as row (row.company.id)}<td
+                                            class="not-started"
+                                            rowspan={companyStatisticSpan}
+                                            >{@render notStarted(row.company.id)}</td
+                                        >{/each}
+                                    {@render ownerStatisticVoids()}
                                 </tr>
+                                {#if showCompanyPrivates}
+                                    <tr class="company-stat-start financial-row">
+                                        <th scope="row">Privates</th>
+                                        {#each statisticRows as row (row.company.id)}<td
+                                                class:operating-column={row.company.id ===
+                                                    operatingCompanyId}
+                                                class="bright-cell"
+                                                >{@render privateMarks(
+                                                    `company:${row.company.id}`,
+                                                    'company'
+                                                )}</td
+                                            >{/each}
+                                    </tr>
+                                {/if}
                                 <tr class="company-stat-start financial-row">
                                     {@render companySortHeader('row', 'Cash', 'cash')}
-                                    {#each rows as row (row.company.id)}<td
+                                    {#each statisticRows as row (row.company.id)}<td
                                             class:operating-column={row.company.id ===
                                                 operatingCompanyId}
                                             class="bright-cell">{@render companyCash(row.cash)}</td
                                         >{/each}
-                                    {#each ownerStatisticKeys as _, index (index)}<td
-                                            class:stat-start={index === 0}
-                                            class="void"
-                                        ></td>{/each}
+                                    {@render ownerStatisticVoids()}
                                 </tr>
                                 <tr class="financial-row">
                                     <th scope="row">Trains</th>
-                                    {#each rows as row (row.company.id)}<td
+                                    {#each statisticRows as row (row.company.id)}<td
                                             class:operating-column={row.company.id ===
                                                 operatingCompanyId}
                                             class="bright-cell"
                                             >{@render companyTrains(row.company.id)}</td
                                         >{/each}
-                                    {#each ownerStatisticKeys as _, index (index)}<td
-                                            class:stat-start={index === 0}
-                                            class="void"
-                                        ></td>{/each}
+                                    {@render ownerStatisticVoids()}
                                 </tr>
                                 <tr class="financial-row">
                                     <th scope="row">{session.terms.stationTokensHeading}</th>
-                                    {#each rows as row (row.company.id)}
+                                    {#each statisticRows as row (row.company.id)}
                                         <td
                                             class:operating-column={row.company.id ===
                                                 operatingCompanyId}
@@ -1260,23 +1514,17 @@
                                             >{stationCount(row.stations)}</td
                                         >
                                     {/each}
-                                    {#each ownerStatisticKeys as _, index (index)}<td
-                                            class:stat-start={index === 0}
-                                            class="void"
-                                        ></td>{/each}
+                                    {@render ownerStatisticVoids()}
                                 </tr>
                                 {#if loansLabel}
                                     <tr class="company-stat-start financial-row">
                                         {@render companySortHeader('row', loansLabel, 'loans')}
-                                        {#each rows as row (row.company.id)}<td
+                                        {#each statisticRows as row (row.company.id)}<td
                                                 class:operating-column={row.company.id ===
                                                     operatingCompanyId}
                                                 class="bright-cell">{@render loansCell(row)}</td
                                             >{/each}
-                                        {#each ownerStatisticKeys as _, index (index)}<td
-                                                class:stat-start={index === 0}
-                                                class="void"
-                                            ></td>{/each}
+                                        {@render ownerStatisticVoids()}
                                     </tr>
                                 {/if}
                                 {#each earlyTitleColumns as column (column.id)}{@render titleRow(
@@ -1284,14 +1532,11 @@
                                     )}{/each}
                                 <tr class="company-stat-start financial-row">
                                     {@render companySortHeader('row', 'Last run', 'lastRun')}
-                                    {#each rows as row (row.company.id)}<td
+                                    {#each statisticRows as row (row.company.id)}<td
                                             class:operating-column={row.company.id ===
                                                 operatingCompanyId}>{@render lastRunCell(row)}</td
                                         >{/each}
-                                    {#each ownerStatisticKeys as _, index (index)}<td
-                                            class:stat-start={index === 0}
-                                            class="void"
-                                        ></td>{/each}
+                                    {@render ownerStatisticVoids()}
                                 </tr>
                                 {#each lateTitleColumns as column (column.id)}{@render titleRow(
                                         column
@@ -1821,13 +2066,14 @@
         width: 100%;
     }
     .toolbar {
-        display: flex;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
         flex-shrink: 0;
-        justify-content: center;
         align-items: center;
-        gap: 12px;
+        gap: 8px;
         width: 100%;
-        padding-block: 8px;
+        box-sizing: border-box;
+        padding: 8px;
         background: var(--rail-table-background, #18212b);
     }
     .table-scroll {
@@ -1899,9 +2145,6 @@
     .view-toggle button:focus-visible {
         outline: 2px solid var(--rail-focus, #b8cddd);
         outline-offset: 1px;
-    }
-    .swap-axes {
-        color: var(--rail-text, #e3e9ef);
     }
     .transposed .company {
         justify-content: center;
@@ -2014,6 +2257,9 @@
         text-align: center;
         font-variant-numeric: tabular-nums;
     }
+    .company-token {
+        display: flex;
+    }
     .company {
         display: flex;
         align-items: center;
@@ -2051,6 +2297,50 @@
         background: var(--rail-table-background, #18212b);
         border: 0;
     }
+    .not-started {
+        color: var(--rail-muted, #a79888);
+    }
+    th.not-started .company-token {
+        opacity: 0.5;
+    }
+    td.not-started {
+        --cell-fill: var(--sheet-financial);
+    }
+    .transposed tbody tr:hover td.not-started {
+        background: var(--sheet-financial);
+    }
+    .transposed td.not-started {
+        border-bottom: 2px solid var(--sheet-divider);
+    }
+    .not-started-cell {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+    }
+    .transposed .not-started-cell {
+        flex-direction: column;
+    }
+    .start-opener {
+        font-size: 12px;
+    }
+    .period-toggle {
+        grid-column: 2;
+    }
+    .unstarted-switch {
+        justify-self: end;
+    }
+    .not-started-label {
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+    .transposed .not-started-label {
+        display: inline-block;
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+    }
     tbody tr:hover td.void {
         background: var(--rail-table-background, #18212b);
     }
@@ -2063,6 +2353,59 @@
     }
     tbody tr:last-child > :not(.void) {
         border-bottom: 2px solid var(--sheet-divider);
+    }
+    .private-marks {
+        display: inline-flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0 0.5em;
+        max-inline-size: 6.5em;
+        font-size: 0.85em;
+        line-height: 1.25;
+        vertical-align: middle;
+    }
+    .private-mark {
+        font-weight: 500;
+        letter-spacing: 0.02em;
+    }
+    td.private-legend {
+        vertical-align: top;
+        text-align: left;
+        padding: 7px 4px 4px 14px;
+    }
+    .private-legend-frame {
+        width: 0;
+        min-width: 100%;
+    }
+    .private-legend-grid {
+        display: grid;
+        grid-template-columns: auto minmax(0, max-content) repeat(var(--legend-numbers), auto);
+        justify-content: start;
+        row-gap: 1px;
+        font-size: 12px;
+        line-height: 1.5;
+    }
+    .legend-row {
+        display: contents;
+    }
+    .legend-row > span {
+        padding-inline: 4px;
+    }
+    .legend-row > .legend-name {
+        padding-inline-end: 10px;
+    }
+    .legend-head > span {
+        color: var(--rail-muted, #a79888);
+        font-size: 11px;
+    }
+    .legend-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .legend-number {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
     }
     @container (max-width: 800px) {
         table {

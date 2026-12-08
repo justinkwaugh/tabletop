@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { chooseTabOption } from './tabOptions.js'
 
 const returnToCurrent = (page: Page) =>
     page.getByRole('button', { name: 'Return to current game', exact: true })
@@ -15,12 +16,7 @@ test('round interstitials jump across their full surface and return to the curre
     await page.getByRole('tab', { name: 'History', exact: true }).click()
     const history = page.getByRole('list', { name: 'Action history', exact: true })
     for (const newestFirst of [false, true]) {
-        await page
-            .getByRole('button', {
-                name: newestFirst ? 'Newest first' : 'Newest last',
-                exact: true
-            })
-            .click()
+        await chooseTabOption(page, 'History', newestFirst ? 'Newest first' : 'Newest last')
         const round = history.locator('.round-section[data-round-id="OR 1.1"]')
         const contents = await round.locator('ol').innerText()
         const roundIds = await history
@@ -69,12 +65,7 @@ test('company headers retain the full operation and exclude the following compan
     })
     await page.getByRole('tab', { name: 'History', exact: true }).click()
     for (const newestFirst of [false, true]) {
-        await page
-            .getByRole('button', {
-                name: newestFirst ? 'Newest first' : 'Newest last',
-                exact: true
-            })
-            .click()
+        await chooseTabOption(page, 'History', newestFirst ? 'Newest first' : 'Newest last')
         const round = page.locator('.round-section[data-round-id="OR 1.1"]')
         const companies = round.locator('article.operation')
         expect(await companies.count()).toBeGreaterThan(1)

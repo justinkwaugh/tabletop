@@ -1,9 +1,21 @@
 <script lang="ts">
     import type { MoneyFormat } from '../presentation/money.js'
-    import { isObsoleteTrain, type OperatingResult, type Train } from '@tabletop/18xx'
+    import {
+        isObsoleteTrain,
+        type OperatingResult,
+        type RevenueCenter,
+        type Train
+    } from '@tabletop/18xx'
     import TrainBadge from '../trains/TrainBadge.svelte'
+    import { attachedStockPrefix } from '../trains/trainGroups.js'
+    import SwitchTrack from '../table/SwitchTrack.svelte'
     import { capitalized } from '../presentation/words.js'
-    import { DefaultRunSubsidyName, routeColor } from './routePresentation.js'
+    import {
+        routeColor,
+        titleRunNames,
+        type PassableStop,
+        type RunNames
+    } from './routePresentation.js'
 
     let {
         money,
@@ -19,7 +31,9 @@
         attachments = [],
         movableAttachments = [],
         onAttach,
-        subsidyName = DefaultRunSubsidyName,
+        passableStops = [],
+        onTogglePass,
+        runNames = titleRunNames({}),
         bonusName,
         colorOffset = 0
     }: {
@@ -39,8 +53,10 @@
         /** The rolling stock the chosen train could take over, offered under its row. */
         movableAttachments?: readonly Train[]
         onAttach?: (attachmentId: string) => void
-        /** What the run's payment to the treasury beside its revenue is called. */
-        subsidyName?: string
+        passableStops?: readonly PassableStop[]
+        onTogglePass?: (stop: RevenueCenter) => void
+        /** What the run's subsidy and its bonus beside its routes are called. */
+        runNames?: RunNames
         /** Names what earned a route's bonus, so that each train's bonuses are listed under it. */
         bonusName?: (sourceId: string) => string
         /** Where the routes' colours start, for a table beside another's. */
@@ -95,7 +111,7 @@
                                 >{/if}{#each attached(route?.attachmentIds) as stock (stock.id)}<span
                                     class="attached"
                                     title={`${trainName(stock.definitionId)} attached`}
-                                    >+<TrainBadge
+                                    >{attachedStockPrefix(trainName(stock.definitionId))}<TrainBadge
                                         name={trainName(stock.definitionId)}
                                         color={trainColors[stock.definitionId]}
                                     /></span
@@ -123,17 +139,40 @@
                     </tr>
                 {/each}
             {/if}
+            {#if onTogglePass && chosenTrainId === train.id}
+                {#each passableStops as { stop, label, passed, called } (`${stop.locationId}:${stop.nodeId}`)}
+                    <tr class="passable">
+                        <td colspan="2"
+                            ><button
+                                class="pass"
+                                role="switch"
+                                aria-checked={!passed}
+                                aria-label={`Call at ${label}`}
+                                onclick={() => onTogglePass(stop)}
+                                ><SwitchTrack on={!passed} /><span>{label}</span
+                                >{#if !passed && !called}<span class="no-room">no room</span
+                                    >{/if}</button
+                            ></td
+                        >
+                    </tr>
+                {/each}
+            {/if}
             {#each bonuses(route) as bonus (bonus.label)}
                 <tr class="bonus">
                     <td>{bonus.label}</td><td class="income">incl. {money(bonus.amount)}</td>
                 </tr>
             {/each}
         {:else}<tr><td colspan="2">No trains</td></tr>{/each}
+        {#if result.bonus}<tr class="run-bonus"
+                ><th scope="row">{capitalized(runNames.bonus)}</th><td class="income"
+                    >{money(result.bonus)}</td
+                ></tr
+            >{/if}
     </tbody>
     <tfoot
         ><tr><th scope="row">Total</th><td class="income">{money(result.revenue)}</td></tr
         >{#if result.subsidy}<tr class="subsidy"
-                ><th scope="row">{capitalized(subsidyName)}</th><td class="income"
+                ><th scope="row">{capitalized(runNames.subsidy)}</th><td class="income"
                     >{money(result.subsidy)}</td
                 ></tr
             >{/if}</tfoot
@@ -184,6 +223,9 @@
         color: var(--rail-muted, #817565);
         font-weight: 600;
     }
+    .run-bonus th {
+        font-weight: inherit;
+    }
     .bonus td {
         padding: 0 0 2px 14px;
         color: var(--rail-muted, #817565);
@@ -228,6 +270,26 @@
     }
     .attach:hover {
         border-color: var(--rail-focus, #443e35);
+    }
+    .pass {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 1px 0 1px 18px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-size: 11px;
+        cursor: pointer;
+    }
+    .pass:focus-visible {
+        outline: 2px solid #bd865e;
+        outline-offset: 1px;
+    }
+    .no-room {
+        color: var(--rail-muted, #817565);
     }
     .clear {
         position: absolute;

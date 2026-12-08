@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { RouteEvaluation, type TrainRoute } from '@tabletop/18xx'
 import { position, type Placement } from '../test/position.js'
 import { rotationFor, route } from '../test/flow.js'
-import { ferryValue } from './ferries.js'
+import { Ferries1833NE, ferriesForSale, ferryValue } from './ferries.js'
 import { Names1833NE } from './operating.js'
 import { RouteRules1833NE, routeBonusPolicy } from './routes.js'
 import { Phases1833NE } from './trains.js'
@@ -267,4 +267,13 @@ describe('ferry bonus (§6.56–6.57)', () => {
             'Luxury Ferry Service'
         ])
     })
+})
+
+it('sells the ferries no corporation owns, none once phase IV removes them', () => {
+    const [first] = Ferries1833NE
+    const ferries = [{ locationId: first.locationId, companyId: 'B&M' }]
+    expect(ferriesForSale({ phaseId: 'I', ferries }).map((ferry) => ferry.locationId)).toEqual(
+        Ferries1833NE.slice(1).map((ferry) => ferry.locationId)
+    )
+    expect(ferriesForSale({ phaseId: 'IV', ferries: [] })).toEqual([])
 })

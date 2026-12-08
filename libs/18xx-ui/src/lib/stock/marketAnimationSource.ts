@@ -2,12 +2,14 @@ import type { HydratedGameState } from '@tabletop/common'
 import type { StockMarket } from '@tabletop/18xx'
 import type { GameStateChangeListener } from '@tabletop/frontend-components'
 
+/** The market as drawn: its stacks, and the companies waiting beside their space. */
+export type DisplayedMarket = { stockMarket: StockMarket; waiting: readonly string[] }
 export type MarketStateChange = Omit<
     Parameters<GameStateChangeListener<HydratedGameState>>[0],
     'from' | 'to'
 > & {
-    from?: StockMarket
-    to: StockMarket
+    from?: DisplayedMarket
+    to: DisplayedMarket
 }
 export interface MarketAnimationSource {
     readonly updatingVisibleState: boolean
@@ -19,7 +21,7 @@ export function createMarketAnimationSource<State extends HydratedGameState>(
         addGameStateChangeListener(listener: GameStateChangeListener<State>): void
         removeGameStateChangeListener(listener: GameStateChangeListener<State>): void
     },
-    project: (state: State) => StockMarket
+    project: (state: State) => DisplayedMarket
 ): MarketAnimationSource {
     return {
         get updatingVisibleState() {

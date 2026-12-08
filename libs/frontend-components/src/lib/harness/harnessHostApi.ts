@@ -1,5 +1,6 @@
 import {
     ActionSource,
+    isUndoTargetAt,
     assert,
     assertExists,
     GameEngine,
@@ -79,7 +80,7 @@ export class HarnessHostApi extends DummyRemoteApiService {
         const targetIndex = actions.findIndex((action) => action.id === actionId)
         const target = actions[targetIndex]
         assertExists(target, 'Undo action is unavailable')
-        assert(target.source === ActionSource.User, 'Only player actions may be undone')
+        assert(isUndoTargetAt(actions, targetIndex), 'Undo cannot start partway through a turn')
         const suffix = actions.slice(targetIndex)
         const sameGroup = (action: GameAction) =>
             target.simultaneousGroupId !== undefined &&
@@ -106,16 +107,27 @@ export class HarnessHostApi extends DummyRemoteApiService {
         }
         this.engine.validateCanonicalState(restored)
         const retained = actions.slice(0, targetIndex)
-        for (const action of suffix.slice(1)) {
-            if (
-                action.source !== ActionSource.User ||
-                action.playerId === target.playerId ||
-                !sameGroup(action)
+        const reapplied = suffix
+            .slice(1)
+            .filter(
+                (action) =>
+                    action.source === ActionSource.User &&
+                    action.playerId !== target.playerId &&
+                    sameGroup(action)
             )
-                continue
-            const redo = structuredClone(action)
-            delete redo.index
-            delete redo.undoPatch
+            .map((action) => {
+                const redo = structuredClone(action)
+                delete redo.index
+                delete redo.undoPatch
+                return redo
+            })
+        const afterUndo = this.engine.actionsAfterUndo({
+            undone: target,
+            state: restored,
+            game,
+            reapplied
+        })
+        for (const redo of afterUndo) {
             const result = this.engine.executeCanonicalAction({
                 game,
                 state: restored,

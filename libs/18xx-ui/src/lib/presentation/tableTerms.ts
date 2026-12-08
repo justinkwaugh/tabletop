@@ -10,6 +10,8 @@ export type TableTerms = {
     stationTokensHeading: string
     stationToken: string
     depot: string
+    /** A small revenue center, such as 1860's small station. */
+    town: string
 }
 
 export type ResolvedTableTerms = TableTerms & {
@@ -28,7 +30,8 @@ const FamilyTerms: TableTerms = {
     marketPool: 'Market',
     stationTokensHeading: 'Tokens',
     stationToken: 'station token',
-    depot: 'Depot'
+    depot: 'Depot',
+    town: 'town'
 }
 
 export function tableTerms(overrides: Partial<TableTerms> = {}): ResolvedTableTerms {

@@ -1,14 +1,18 @@
 import { EighteenSeventeenTitleRules, type EighteenSeventeenState } from '@tabletop/1817'
-import { moneyFormat, type TitlePresentation } from '@tabletop/18xx-ui'
 import {
-    MarketPoolId,
+    moneyFormat,
+    NoParCompanyPricePresentation,
+    type TitlePresentation
+} from '@tabletop/18xx-ui'
+import { MarketPoolId } from '@tabletop/1817'
+import {
     activeAcquisitionRound,
-    activeMergerRound,
+    activeConversionRound,
     isEndAcquisitionRound,
-    isEndMergerRound,
+    isEndConversionRound,
     isStartAcquisitionRound,
-    isStartMergerRound
-} from '@tabletop/1817'
+    isStartConversionRound
+} from '@tabletop/18xx'
 import { EighteenSeventeenCompanyNames } from './companyPresentation.js'
 import { EighteenSeventeenPhaseChart } from './phaseChart.js'
 import {
@@ -25,6 +29,9 @@ export const EighteenSeventeenPresentation: TitlePresentation<EighteenSeventeenS
     trainColors: EighteenSeventeenTrainColors,
     phaseColors: EighteenSeventeenTrainColors,
     marketPoolId: MarketPoolId,
+    // 1817 has no par: shares always trade at the share price, and the rulebook keeps
+    // "market value" for the share price times the shares issued.
+    companyPricePresentation: { ...NoParCompanyPricePresentation, label: 'Price' },
     companyNames: EighteenSeventeenCompanyNames,
     gameFacts: eighteenSeventeenGameFacts,
     companyColumns: EighteenSeventeenCompanyColumns,
@@ -36,9 +43,9 @@ export const EighteenSeventeenPresentation: TitlePresentation<EighteenSeventeenS
         {
             name: 'Merger round',
             abbreviation: 'MR',
-            inProgress: (state) => !!activeMergerRound(state),
-            starts: isStartMergerRound,
-            ends: isEndMergerRound
+            inProgress: (state) => !!activeConversionRound(state),
+            starts: isStartConversionRound,
+            ends: isEndConversionRound
         },
         {
             name: 'Acquisition round',

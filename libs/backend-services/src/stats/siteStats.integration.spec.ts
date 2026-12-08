@@ -111,7 +111,7 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
             service = new SiteStatsService(
                 {
                     games,
-                    users: new FirestoreUserStore(live.cache, db),
+                    users: new FirestoreUserStore(live.cache, db, { bump: async () => undefined }),
                     subscriptions: new FirestoreNotificationStore(live.cache, db)
                 },
                 new FirestoreSiteStatsStore(db),
@@ -269,7 +269,12 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
                     data: '{}'
                 })
             const first = await service.getNow()
-            expect(first.notificationClients).toEqual({ webPush: 1, discord: 0 })
+            expect(first.notificationClients).toEqual({
+                webPush: 1,
+                discord: 0,
+                telegram: 0,
+                discordWebhook: 0
+            })
             await vi.waitFor(async () =>
                 expect((await live.cache.cacheGet('site-stats-now')).cached).toBe(true)
             )

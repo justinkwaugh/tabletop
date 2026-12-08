@@ -194,7 +194,6 @@ describe('PrivatesModule', () => {
 
         it('leaves the family’s exchange controls empty', () => {
             const { module } = titleExchanges()
-            expect(module.hasExchanges).toBe(false)
             expect(module.exchangeOffers).toEqual([])
             expect(module.allExchangeOptions).toEqual([])
         })

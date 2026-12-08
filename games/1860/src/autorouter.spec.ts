@@ -9,7 +9,7 @@ import {
     type TrainRunningState
 } from '@tabletop/18xx'
 import { Autorouter } from '@tabletop/18xx-autorouter'
-import { exhaustiveSeparateFleetValue } from '@tabletop/18xx-autorouter/testing'
+import { exhaustiveSeparateFleetBest } from '@tabletop/18xx-autorouter/testing'
 import { RouteRules1860 } from './routes.js'
 import { largeStationAllowance } from './trains.js'
 import { Random, botMove } from '../test/bot.js'
@@ -23,7 +23,14 @@ const autorouter = await Autorouter.create(
     ).buffer
 )
 
-type Seen = { halts: number; passed: number; blocked: number; fleets: number; leased: number }
+type Seen = {
+    halts: number
+    passed: number
+    blocked: number
+    fleets: number
+    leased: number
+    levels: number
+}
 
 // Every run is checked against 1860's own evaluation. Trying every combination of routes takes
 // seconds a position for the networks of 4+ trains and minutes for 6+, so only a sample of the
@@ -44,7 +51,8 @@ function largestTrain(state: TrainRunningState, companyId: string): number {
 
 /**
  * Solves the company's run and checks that 1860's evaluation accepts it at the value the
- * autorouter found, and, where asked, that no combination of routes does better.
+ * autorouter found, and, where asked, that no combination of routes does better, nor as well
+ * with more of it revenue.
  */
 function check(
     state: TrainRunningState,
@@ -61,7 +69,9 @@ function check(
     expect(evaluated.reason, label).toBeUndefined()
     expect((evaluated.result?.revenue ?? 0) + (evaluated.result?.subsidy ?? 0), label).toBe(found)
     if (tryEvery)
-        expect(found, label).toBe(exhaustiveSeparateFleetValue(state, RouteRules1860, companyId))
+        expect({ value: found, subsidy: solved.result.subsidy ?? 0 }, label).toEqual(
+            exhaustiveSeparateFleetBest(state, RouteRules1860, companyId)
+        )
     const routes = trainRoutesOf(solved.result).map((route) =>
         evaluation.evaluateFleetRoute(companyId, route)
     )
@@ -71,11 +81,48 @@ function check(
     if (routes.some((entry) => (entry.blockedPasses ?? 0) > 0)) seen.blocked++
     if (routes.length > 1) seen.fleets++
     if (RouteRules1860.leasedTrain?.(state, companyId)) seen.leased++
+    checkLevels(state, companyId, found, seen, label)
+}
+
+/**
+ * Finds the run's halt levels and checks that each is proved and 1860 accepts it at its value,
+ * that each pays more subsidy and less revenue than the last, and that the best run is the one
+ * earning most in all.
+ */
+function checkLevels(
+    state: TrainRunningState,
+    companyId: string,
+    best: number,
+    seen: Seen,
+    label: string
+): void {
+    const { levels, complete } = autorouter.subsidyLevels(state, RouteRules1860, companyId, {
+        timeLimitMs: 30_000
+    })
+    if (!levels.length) return
+    expect(complete, label).toBe(true)
+    const evaluation = new RouteEvaluation(state, RouteRules1860)
+    const values = levels.map(({ result, exhaustive }) => {
+        expect(exhaustive, label).toBe(true)
+        const evaluated = evaluation.evaluate(companyId, trainRoutesOf(result))
+        expect(evaluated.reason, label).toBeUndefined()
+        expect([evaluated.result?.revenue, evaluated.result?.subsidy ?? 0], label).toEqual([
+            result.revenue,
+            result.subsidy ?? 0
+        ])
+        return [result.revenue, result.subsidy ?? 0]
+    })
+    for (const [index, [revenue, subsidy]] of values.entries().drop(1)) {
+        expect(subsidy, label).toBeGreaterThan(values[index - 1][1])
+        expect(revenue, label).toBeLessThan(values[index - 1][0])
+    }
+    expect(Math.max(...values.map(([revenue, subsidy]) => revenue + subsidy)), label).toBe(best)
+    if (levels.length > 1) seen.levels++
 }
 
 describe('the autorouter on 1860 runs', () => {
     it('finds runs 1860 accepts at their value, the best of every combination where tried', () => {
-        const seen: Seen = { halts: 0, passed: 0, blocked: 0, fleets: 0, leased: 0 }
+        const seen: Seen = { halts: 0, passed: 0, blocked: 0, fleets: 0, leased: 0, levels: 0 }
         let small = 0
         let tried = 0
         for (const [players, seed] of [
@@ -106,5 +153,6 @@ describe('the autorouter on 1860 runs', () => {
         expect(seen.blocked).toBeGreaterThan(0)
         expect(seen.fleets).toBeGreaterThan(0)
         expect(seen.leased).toBeGreaterThan(0)
+        expect(seen.levels).toBeGreaterThan(0)
     }, 120_000)
 })

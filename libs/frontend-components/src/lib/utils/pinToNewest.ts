@@ -6,7 +6,8 @@ export interface HistoryPin {
     historyComplete: boolean
 }
 
-const NEAR_THE_END = 8
+/** How near its newest end, in pixels, a reader counts as being there. */
+export const NearTheEnd = 8
 
 /** Keeps a scrolling history list at its newest end while the reader is there, as lines are added; the element's children are the list. */
 export function pinToNewest(element: HTMLElement, pin: HistoryPin) {
@@ -17,8 +18,8 @@ export function pinToNewest(element: HTMLElement, pin: HistoryPin) {
     }
     const noteWhereTheReaderIs = () => {
         atNewest = current.newestFirst
-            ? element.scrollTop <= NEAR_THE_END
-            : element.scrollHeight - element.scrollTop - element.clientHeight <= NEAR_THE_END
+            ? element.scrollTop <= NearTheEnd
+            : element.scrollHeight - element.scrollTop - element.clientHeight <= NearTheEnd
     }
     const goToNewest = (next: HistoryPin) => {
         current = next

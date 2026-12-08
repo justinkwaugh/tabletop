@@ -18,11 +18,11 @@ const user: User = {
     }
 }
 
-function createColors(hotseat: boolean) {
+function createColors(hotseat: boolean, { viewer = user, ownColor = Color.Red } = {}) {
     const actAsAdmin = writable(false)
     const colors = new GameColors<GameState>(
         {
-            user: writable(user),
+            user: writable(viewer),
             actAsAdmin
         },
         {
@@ -50,7 +50,7 @@ function createColors(hotseat: boolean) {
             },
             state: {
                 players: [
-                    { playerId: 'one', color: Color.Red },
+                    { playerId: 'one', color: ownColor },
                     { playerId: 'two', color: Color.Blue }
                 ]
             }
@@ -58,6 +58,33 @@ function createColors(hotseat: boolean) {
     )
     return { colors, actAsAdmin }
 }
+
+describe('GameColors preferred colors', () => {
+    const preferring = (...preferredColors: Color[]): User => ({
+        ...user,
+        preferences: {
+            preventWebNotificationPrompt: false,
+            preferredColorsEnabled: true,
+            preferredColors,
+            colorBlindPalette: false
+        }
+    })
+
+    test('keeps an assigned color the title no longer deals when it is preferred', () => {
+        const { colors } = createColors(false, {
+            viewer: preferring(Color.Yellow, Color.Red),
+            ownColor: Color.Yellow
+        })
+
+        expect(colors.getPlayerColor('one')).toBe(Color.Yellow)
+    })
+
+    test('never offers a color the title no longer deals to anyone else', () => {
+        const { colors } = createColors(false, { viewer: preferring(Color.Yellow, Color.Blue) })
+
+        expect(colors.getPlayerColor('one')).toBe(Color.Blue)
+    })
+})
 
 describe('GameColors preference preview', () => {
     test('preserves production hotseat preference suppression', () => {

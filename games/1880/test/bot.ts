@@ -35,7 +35,7 @@ import { TrackRules1880 } from '../src/track.js'
 import { TrainRules1880 } from '../src/trainRules.js'
 import type { Table } from './kit.js'
 
-const autorouter = await Autorouter.create(
+export const autorouter = await Autorouter.create(
     new Uint8Array(
         await readFile(
             createRequire(import.meta.url).resolve('@tabletop/18xx-autorouter/solver.wasm')
@@ -333,7 +333,11 @@ export function botMove(game: Table, random: Random, steering: BotSteering = {})
             if (
                 offers.length &&
                 valid.includes('BuyTrain') &&
-                (!owned.length || steering.buysEagerly?.(companyId) || random.randInt(3) === 0)
+                (!owned.length ||
+                    steering.buysEagerly?.(companyId) ||
+                    random.randInt(3) === 0 ||
+                    // A restored 2-train alone does not meet the train requirement (R46).
+                    !mayFinish)
             ) {
                 const offer = pick(offers)
                 return move('BuyTrain', {

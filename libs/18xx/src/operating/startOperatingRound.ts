@@ -30,6 +30,8 @@ const Fields = Type.Object({
             {
                 operatingSet: OperatingSet,
                 payments: Type.Array(CashPayment),
+                /** The title's payments after the privates', as 1848's Bank of England dividend. */
+                roundPayments: Type.Optional(Type.Array(CashPayment)),
                 snapshot: OperatingRoundSnapshot
             },
             { additionalProperties: false }
@@ -89,6 +91,8 @@ export class HydratedStartOperatingRound
         const set = state.operatingSet!
         const payments = privateIncomePayments(state, this.#rules)
         settleCashPayments(state, payments)
+        const roundPayments = this.#rules.roundStartPayments?.(state) ?? []
+        settleCashPayments(state, roundPayments)
         if (set.privateIncomePaid) set.roundNumber++
         set.companyOrder = this.#rules.companyOrder(state)
         set.completedCompanyIds = []
@@ -98,6 +102,7 @@ export class HydratedStartOperatingRound
         this.metadata = {
             operatingSet: structuredClone(set),
             payments,
+            ...(roundPayments.length ? { roundPayments } : {}),
             snapshot: operatingRoundSnapshot(state, this.#valuationRules)
         }
     }

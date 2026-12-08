@@ -12,8 +12,11 @@ export enum UserNotificationAction {
     GameStarted = 'gameStarted',
     IsYourTurn = 'isYourTurn',
     PlayerVoteRequested = 'playerVoteRequested',
+    UndoVoteDeclined = 'undoVoteDeclined',
     TookOverSeat = 'tookOverSeat',
-    LostSeat = 'lostSeat'
+    LostSeat = 'lostSeat',
+    GameStartable = 'gameStartable',
+    StartedWithoutYou = 'startedWithoutYou'
 }
 
 export type PlayerJoinedNotification = Type.Static<typeof PlayerJoinedNotification>
@@ -111,6 +114,22 @@ export const PlayerVoteRequestedNotification = Type.Evaluate(
     ])
 )
 
+export type UndoVoteDeclinedNotification = Type.Static<typeof UndoVoteDeclinedNotification>
+export const UndoVoteDeclinedNotification = Type.Evaluate(
+    Type.Intersect([
+        Type.Omit(Notification, ['type', 'action', 'data']),
+        Type.Object({
+            type: Type.Literal(NotificationCategory.User),
+            action: Type.Literal(UserNotificationAction.UndoVoteDeclined),
+            data: Type.Object({
+                user: Type.Pick(User, ['id']),
+                game: Type.Pick(Game, ['id', 'typeId', 'name']),
+                decliner: Type.Pick(Player, ['id', 'name'])
+            })
+        })
+    ])
+)
+
 export type TookOverSeatNotification = Type.Static<typeof TookOverSeatNotification>
 export const TookOverSeatNotification = Type.Evaluate(
     Type.Intersect([
@@ -143,6 +162,41 @@ export const LostSeatNotification = Type.Evaluate(
     ])
 )
 
+export type GameStartableNotification = Type.Static<typeof GameStartableNotification>
+export const GameStartableNotification = Type.Evaluate(
+    Type.Intersect([
+        Type.Omit(Notification, ['type', 'action', 'data']),
+        Type.Object({
+            type: Type.Literal(NotificationCategory.User),
+            action: Type.Literal(UserNotificationAction.GameStartable),
+            data: Type.Object({
+                user: Type.Pick(User, ['id']),
+                game: Type.Pick(Game, ['id', 'typeId', 'name']),
+                joined: Type.Integer({ minimum: 1 })
+            })
+        })
+    ])
+)
+
+export type StartedWithoutYouNotification = Type.Static<typeof StartedWithoutYouNotification>
+export const StartedWithoutYouNotification = Type.Evaluate(
+    Type.Intersect([
+        Type.Omit(Notification, ['type', 'action', 'data']),
+        Type.Object({
+            type: Type.Literal(NotificationCategory.User),
+            action: Type.Literal(UserNotificationAction.StartedWithoutYou),
+            data: Type.Object({
+                user: Type.Pick(User, ['id']),
+                game: Type.Pick(Game, ['id', 'typeId', 'name'])
+            })
+        })
+    ])
+)
+
+export function isUserNotification(notification: Notification): notification is UserNotification {
+    return notification.type === NotificationCategory.User
+}
+
 export function isYourTurnNotification(
     notification: Notification
 ): notification is IsYourTurnNotification {
@@ -159,5 +213,8 @@ export type UserNotification =
     | GameStartedNotification
     | IsYourTurnNotification
     | PlayerVoteRequestedNotification
+    | UndoVoteDeclinedNotification
     | TookOverSeatNotification
     | LostSeatNotification
+    | GameStartableNotification
+    | StartedWithoutYouNotification

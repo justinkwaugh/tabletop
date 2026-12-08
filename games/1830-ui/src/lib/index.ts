@@ -7,6 +7,10 @@ import {
 import type { EighteenThirtyState, HydratedEighteenThirtyState } from '@tabletop/1830'
 
 export const UiDefinition: GameUiDefinition<EighteenThirtyState, HydratedEighteenThirtyState> = {
-    info: { ...EighteenThirtyInfo, thumbnailUrl, clientCapabilities: gameClientCapabilities() },
+    info: {
+        ...EighteenThirtyInfo,
+        thumbnailUrl,
+        clientCapabilities: gameClientCapabilities({ replay: true })
+    },
     runtime: async () => (await import('./runtime.js')).UiRuntime
 }

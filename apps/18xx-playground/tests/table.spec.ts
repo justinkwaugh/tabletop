@@ -1,5 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { Point } from '@tabletop/common'
+import { chooseTabOption, swapSpreadsheet } from './tabOptions.js'
+import { startInEarlierPanes } from './earlierPanes.js'
+
+test.beforeEach(({ page }) => startInEarlierPanes(page))
 
 for (const title of ['TOP', '1889']) {
     test(`${title} table keeps the sidebar and actions above an unframed scaling map`, async ({
@@ -97,19 +101,13 @@ for (const title of ['TOP', '1889']) {
                     [...row.querySelectorAll('td')].map((cell) => cell.textContent?.trim())
                 )
             )
-        await page
-            .getByRole('group', { name: 'Spreadsheet view' })
-            .getByRole('button', { name: 'Swap rows and columns', exact: true })
-            .click()
+        await swapSpreadsheet(page)
         for (let index = 0; index < matrix[0].length; index++) {
             await expect(spreadsheet.locator('tbody tr').nth(index).getByRole('cell')).toHaveText(
                 matrix.map((row) => row[index] ?? '')
             )
         }
-        await page
-            .getByRole('group', { name: 'Spreadsheet view' })
-            .getByRole('button', { name: 'Swap rows and columns', exact: true })
-            .click()
+        await swapSpreadsheet(page)
         await boardPane.getByRole('tab', { name: 'Market', exact: true }).press('ArrowRight')
         await expect(boardPane.getByRole('tab', { name: 'Board', exact: true })).toBeFocused()
         await boardPane.getByRole('tab', { name: 'Board', exact: true }).press('ArrowRight')
@@ -333,6 +331,28 @@ test.describe('sidebar tabs on a phone', () => {
         }
     })
 
+    test('view tabs hold their own scroll until the table has scrolled them fully on screen', async ({
+        page
+    }) => {
+        await page.goto('/table')
+        await page
+            .locator('.stacked-workspace')
+            .getByRole('tab', { name: 'Sheet', exact: true })
+            .click()
+        const body = page.locator('.stacked-body')
+        const view = page.locator('.stacked-workspace .workspace-view:visible').first()
+        const overflowY = () => view.evaluate((element) => getComputedStyle(element).overflowY)
+        await body.evaluate((element) => element.scrollTo({ top: 0, behavior: 'instant' }))
+        await expect.poll(overflowY).toBe('hidden')
+        await body.evaluate((element) =>
+            element.scrollTo({ top: element.scrollHeight, behavior: 'instant' })
+        )
+        await expect.poll(overflowY).toBe('auto')
+        await page.setViewportSize({ width: 800, height: 844 })
+        await body.evaluate((element) => element.scrollTo({ top: 0, behavior: 'instant' }))
+        await expect.poll(overflowY).toBe('auto')
+    })
+
     test('the History tab opens at the newest entry', async ({ page }) => {
         await openFinishedGame(page)
         await page.getByRole('tab', { name: 'History', exact: true }).click()
@@ -467,19 +487,22 @@ test.describe('sideways scrollers on a phone', () => {
         expect(await sheet.scrollerLeft()).toBe(restingLift)
     })
 
-    test('touching the table stops a fling handed to it', async ({ page }) => {
+    test('a swipe the sheet hands to the table glides to the next column, and a touch lands it there', async ({
+        page
+    }) => {
         const sheet = await openSheet(page, 0)
         const above = await page.getByRole('tab', { name: 'Sheet', exact: true }).boundingBox()
         if (!above) throw new Error('Missing Sheet tab')
+        const start = await sheet.tableLeft()
         const swipe = await touchDown(page, { x: 100, y: sheet.y })
-        await swipe.moveTo({ x: 150, y: sheet.y }, 10)
-        const lifted = await sheet.tableLeft()
+        await swipe.moveTo({ x: 300, y: sheet.y }, 10)
         await swipe.lift()
-        await expect.poll(() => sheet.tableLeft()).toBeLessThan(lifted)
         const hold = await touchDown(page, { x: 20, y: above.y + above.height + 8 })
-        const held = await sheet.tableLeft()
+        const landed = await sheet.tableLeft()
         await sheet.settled()
-        expect(await sheet.tableLeft()).toBe(held)
+        expect(landed).toBe(0)
+        expect(start).toBeGreaterThan(0)
+        expect(await sheet.tableLeft()).toBe(landed)
         await hold.lift()
     })
 
@@ -554,7 +577,7 @@ test.describe('player cards below the pane layout', () => {
         await page.keyboard.press('Escape')
         await expect(card).toHaveCount(0)
 
-        await alex.getByRole('button', { name: 'Compact Alex card' }).tap()
+        await chooseTabOption(page, 'Players', 'Compact')
         await alex.locator('.compact-holding .holding-amount').first().tap()
         await expect(card).toBeVisible()
         await page.touchscreen.tap(8, 8)

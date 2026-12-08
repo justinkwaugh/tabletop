@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { assert } from '@tabletop/common'
 import {
+    FinishStockTurn,
     companyCharters,
     createOrdinaryShareCertificates,
     recordTurnPurchase
@@ -85,16 +86,11 @@ describe('StockModule', () => {
         })
     })
     it('leaves a sole menu closed until the player chooses it', async () => {
-        const { session, applied } = trading(['FinishStockTurn'])
-        const module = new StockModule(
-            session,
-            () => {},
-            () => true
-        )
-        expect(module.availableMenus.map((choice) => choice.menu)).toEqual(['exchange'])
+        const { module, applied } = trading(['FinishStockTurn', 'AuctionCompany'])
+        expect(module.availableMenus.map((choice) => choice.menu)).toEqual(['auction'])
         expect(module.openMenu).toBeUndefined()
-        module.chooseMenu('exchange')
-        expect(module.openMenu).toBe('exchange')
+        module.chooseMenu('auction')
+        expect(module.openMenu).toBe('auction')
         expect(module.hasManual()).toBe(true)
         expect(module.undo()).toBe(true)
         expect(module.openMenu).toBeUndefined()
@@ -433,6 +429,67 @@ describe('StockModule', () => {
             await buyFirst(module)
             expect(module.menu.entry('action')).toBeUndefined()
         })
+    })
+})
+
+describe("a title's private trades", () => {
+    function privateTrades(availability = {}) {
+        const harness = trading([], availability)
+        const purchases = $state([{ privateCompanyId: 'ferry', price: 100 }])
+        const sales = $state([
+            { privateCompanyId: 'pier', price: 70 },
+            { privateCompanyId: 'harbour', price: 0 }
+        ])
+        const trade = (type: string) => (offer: { privateCompanyId: string; price: number }) => ({
+            ...offer,
+            action: () => {
+                const list = type === 'buy' ? purchases : sales
+                list.splice(
+                    list.findIndex((entry) => entry.privateCompanyId === offer.privateCompanyId),
+                    1
+                )
+                return harness.session.createPlayerAction(FinishStockTurn, {})
+            }
+        })
+        harness.module.offerPrivateTrades({
+            purchases: () => purchases.map(trade('buy')),
+            sales: () => sales.map(trade('sell'))
+        })
+        return harness
+    }
+
+    it('opens Buy and Sell for privates alone, with no shares to trade', () => {
+        const { module } = privateTrades()
+        expect(module.availableMenus).toEqual([{ menu: 'buy', buyer: player }, { menu: 'sell' }])
+        expect(module.privatePurchases.map((trade) => trade.privateCompanyId)).toEqual(['ferry'])
+        expect(module.privateSales.map((trade) => trade.privateCompanyId)).toEqual([
+            'pier',
+            'harbour'
+        ])
+    })
+
+    it('offers none while the player cannot trade', () => {
+        const { module } = privateTrades({ selectionsVisible: false })
+        expect(module.availableMenus).toEqual([])
+        expect(module.privatePurchases).toEqual([])
+        expect(module.privateSales).toEqual([])
+    })
+
+    it('sells with one press and reopens Sell while privates remain to sell', async () => {
+        const { module, applied } = privateTrades()
+        module.chooseMenu('sell')
+        await module.tradePrivate(module.privateSales[0])
+        expect(applied).toHaveLength(1)
+        expect(module.openMenu).toBe('sell')
+        expect(module.menu.entry('action')?.source).toBe('auto')
+    })
+
+    it('buys with one press', async () => {
+        const { module, applied } = privateTrades()
+        module.chooseMenu('buy', player)
+        await module.tradePrivate(module.privatePurchases[0])
+        expect(applied).toHaveLength(1)
+        expect(module.privatePurchases).toEqual([])
     })
 })
 

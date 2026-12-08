@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { cashOwnedBy, getCompany, trainsOwnedBy, isObsoleteTrain } from '@tabletop/18xx'
+    import { cashOwnedBy, getCompany, isObsoleteTrain } from '@tabletop/18xx'
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     import PrivateCard from '../privates/PrivateCard.svelte'
     import CompanyToken from '../tokens/CompanyToken.svelte'
@@ -26,7 +26,9 @@
         tokens={session.privateCardTokens[company.id]}
         name={session.companyFullName(company.id)}
         description=""
-        income={session.privateIncome(company.id)}
+        income={session.presentation.privatesWithoutIncome
+            ? undefined
+            : session.privateIncome(company.id)}
         {purchaseRange}
     />
 {:else}
@@ -40,7 +42,7 @@
         <div class="assets">
             <span>Treasury {cashText(money, cashOwnedBy(session.gameState, owner))}</span>
             <span class="trains" aria-label="Trains"
-                >Trains {#each trainsOwnedBy(session.gameState, owner) as train (train.id)}<TrainBadge
+                >Trains {#each session.ownedTrains(owner) as train (train.id)}<TrainBadge
                         name={session.trainDepot.trainDefinition(train.definitionId).name}
                         color={session.presentation.trainColors[train.definitionId]}
                         obsolete={isObsoleteTrain(train)}

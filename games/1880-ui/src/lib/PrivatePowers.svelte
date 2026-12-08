@@ -4,7 +4,7 @@
     const money = $derived(session.presentation.money)
 </script>
 
-{#if session.woosongPayment || session.engineerCompany || session.rocketCompany}
+{#if session.woosongPayment || session.engineerCompany || session.rocket.voluntaryCompany}
     <div class="powers" aria-label="Private powers">
         {#if session.woosongPayment}
             <button
@@ -22,11 +22,11 @@
                 >P5: give {session.actionCompanyName(session.engineerCompany)} a D permit</button
             >
         {/if}
-        {#if session.rocketCompany}
+        {#if session.rocket.voluntaryCompany}
             <button
                 class="action-button"
                 disabled={session.busy}
-                onclick={() => session.exchangeRocket(session.rocketCompany ?? '')}
+                onclick={() => session.rocket.exchange(session.rocket.voluntaryCompany ?? '')}
                 >P7: exchange the Rocket of China for the train on sale</button
             >
         {/if}

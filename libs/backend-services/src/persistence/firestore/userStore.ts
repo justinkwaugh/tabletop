@@ -8,6 +8,7 @@ import {
     ExternalAuthService,
     Role,
     nextSessionGeneration,
+    sharesTimeDifference,
     User,
     UserStatus,
     type TimeWindow
@@ -24,6 +25,7 @@ import {
 } from '@google-cloud/firestore'
 import { StoredUser } from '../model/storedUser.js'
 import bcrypt from 'bcrypt'
+import { randomBytes } from 'node:crypto'
 import {
     AlreadyExistsError,
     AuthenticationVerificationFailedError,
@@ -34,6 +36,7 @@ import {
 
 import {
     UserStore,
+    type PasswordLogin,
     type AbandonedSignUpDeletion,
     type PasswordUpdateOptions
 } from '../stores/userStore.js'
@@ -43,18 +46,22 @@ import { UpdateValidationResult, UpdateValidator } from '../stores/validator.js'
 import { TransactionParticipant } from '../stores/transaction.js'
 import { RedisCacheService } from '../../cache/cacheService.js'
 import type { CacheWriteLocks } from '../../cache/cacheWriteScope.js'
+import type { TimeDifferenceVersion } from '../../users/timeDifferenceVersion.js'
 
 const AGE_CONFIRMATION_INTRODUCED_AT = new Date('2026-11-12T00:00:00Z')
+const PASSWORD_HASH_ROUNDS = 10
 
 export class FirestoreUserStore implements UserStore, SiteStatsUserSource {
     readonly users: CollectionReference<StoredUser>
     readonly userUsernames: CollectionReference
     readonly userExternalIds: CollectionReference
     readonly userEmails: CollectionReference
+    private unmatchableHash?: Promise<string>
 
     constructor(
         private cacheService: RedisCacheService,
         private firestore: Firestore,
+        private timeDifferenceVersion: Pick<TimeDifferenceVersion, 'bump'>,
         private local: boolean = false
     ) {
         this.users = firestore.collection('users').withConverter<StoredUser>(userConverter)
@@ -75,14 +82,40 @@ export class FirestoreUserStore implements UserStore, SiteStatsUserSource {
     }
 
     async findByEmail(email: string): Promise<User | undefined> {
-        const cleanEmail = email.trim().toLowerCase()
+        return this.sanitize(await this.findByEmailIncludingPasswordHash(email))
+    }
+
+    private async findByEmailIncludingPasswordHash(email: string): Promise<StoredUser | undefined> {
+        const cleanEmail = this.trimLowerString(email)
         try {
             const userDocs = await this.users.where('email', '==', cleanEmail).get()
-            const user = this.onlyOne<StoredUser>(userDocs.docs, 'email')
             this.recordRead()
-            return this.sanitize(user)
+            return this.onlyOne<StoredUser>(userDocs.docs, 'email')
         } catch (error) {
             this.handleError(error, email)
+        }
+    }
+
+    // A Username is matched before an Email Address, so an existing Username containing "@" keeps
+    // signing in to its own Account.
+    async findPasswordLogin(login: string): Promise<PasswordLogin> {
+        const cleanLogin = this.trimLowerString(login)
+        const byUsername = await this.findByUsernameIncludingPasswordHash(cleanLogin)
+        if (byUsername || !cleanLogin.includes('@')) return this.passwordLogin(byUsername)
+        return this.passwordLogin(await this.findByEmailIncludingPasswordHash(cleanLogin))
+    }
+
+    async findPasswordLoginById(userId: string): Promise<PasswordLogin> {
+        return this.passwordLogin(await this.readUserIncludingPasswordHash(userId))
+    }
+
+    private passwordLogin(stored: StoredUser | undefined): PasswordLogin {
+        const passwordHash = stored?.passwordHash
+        const account = this.sanitize(stored)
+        return {
+            account,
+            verifyPassword: async (password) =>
+                (await this.validatePassword(password, passwordHash)) ? account : undefined
         }
     }
 
@@ -175,28 +208,18 @@ export class FirestoreUserStore implements UserStore, SiteStatsUserSource {
     }
 
     private async readUser(id: string): Promise<User | undefined> {
+        return this.sanitize(await this.readUserIncludingPasswordHash(id))
+    }
+
+    private async readUserIncludingPasswordHash(id: string): Promise<StoredUser | undefined> {
         try {
             const doc = this.users.doc(id)
-            const user = (await measure('firestore.user.get', () => doc.get())).data() as StoredUser
+            const user = (await measure('firestore.user.get', () => doc.get())).data()
             this.recordRead()
-            return this.sanitize(user)
+            return user
         } catch (error) {
             this.handleError(error, id)
         }
-    }
-
-    async findByUsernameAndPassword(username: string, password: string): Promise<User | undefined> {
-        const cleanUsername = this.trimLowerString(username)
-        const user = await this.findByUsernameIncludingPasswordHash(cleanUsername)
-        if (!user) {
-            return undefined
-        }
-
-        if (await this.validatePassword(password, user.passwordHash)) {
-            return this.sanitize(user)
-        }
-
-        return undefined
     }
 
     async findAllUsernames(): Promise<string[]> {
@@ -461,6 +484,14 @@ export class FirestoreUserStore implements UserStore, SiteStatsUserSource {
             }
 
             if (
+                fieldsToUpdate.seenLocale &&
+                existingUser.seenLocale !== fieldsToUpdate.seenLocale
+            ) {
+                updatedUser.seenLocale = fieldsToUpdate.seenLocale
+                updatedFields.push('seenLocale')
+            }
+
+            if (
                 fieldsToUpdate.roles &&
                 (fieldsToUpdate.roles.length !== existingUser.roles.length ||
                     fieldsToUpdate.roles.some((role, index) => role !== existingUser.roles[index]))
@@ -562,6 +593,14 @@ export class FirestoreUserStore implements UserStore, SiteStatsUserSource {
                     )
                 )
 
+            const sharedBefore = sharesTimeDifference(existingUser.preferences)
+            const sharedAfter = sharesTimeDifference(updatedUser.preferences)
+            if (
+                sharedBefore !== sharedAfter ||
+                (updatedFields.includes('timeZone') && sharedAfter)
+            ) {
+                await this.timeDifferenceChanged(userId)
+            }
             return [this.sanitize(updatedUser), updatedFields, this.sanitize(existingUser)]
         } catch (error) {
             this.handleError(error, userId)
@@ -761,9 +800,19 @@ export class FirestoreUserStore implements UserStore, SiteStatsUserSource {
                 [this.makeUserCacheKey(userId)],
                 async () => this.users.firestore.runTransaction(transactionBody)
             )
+            if (sharesTimeDifference(existing.preferences)) await this.timeDifferenceChanged(userId)
             return [this.sanitize(tombstone), this.sanitize(existing)]
         } catch (error) {
             this.handleError(error, userId)
+        }
+    }
+
+    // Lists that show time differences revalidate on the hour anyway, so a lost bump only delays.
+    private async timeDifferenceChanged(userId: string): Promise<void> {
+        try {
+            await this.timeDifferenceVersion.bump()
+        } catch (error) {
+            console.warn('Could not bump the time difference version', { userId, error })
         }
     }
 
@@ -774,6 +823,19 @@ export class FirestoreUserStore implements UserStore, SiteStatsUserSource {
             return snapshot.docs.map((document) => this.sanitize(document.data()))
         } catch (error) {
             this.handleError(error, UserStatus.Incomplete)
+        }
+    }
+
+    async findActiveUserIds(): Promise<string[]> {
+        try {
+            const snapshot = await this.users
+                .where('status', '==', UserStatus.Active)
+                .select()
+                .get()
+            this.recordRead(Math.max(1, snapshot.size))
+            return snapshot.docs.map((document) => document.id)
+        } catch (error) {
+            this.handleError(error, UserStatus.Active)
         }
     }
 
@@ -828,20 +890,27 @@ export class FirestoreUserStore implements UserStore, SiteStatsUserSource {
 
     async hashPassword(password: string) {
         const trimmed = password.trim()
-        return await bcrypt.hash(trimmed, 10)
+        return await bcrypt.hash(trimmed, PASSWORD_HASH_ROUNDS)
     }
 
+    // A missing account or password is checked against an unmatchable hash so that the refusal
+    // takes as long as a wrong password and does not reveal which usernames or emails exist.
     async validatePassword(password: string, passwordHash?: string) {
-        if (!passwordHash) {
-            return false
-        }
-
         const trimmed = password.trim()
         try {
-            return await bcrypt.compare(trimmed, passwordHash)
+            const matches = await bcrypt.compare(
+                trimmed,
+                passwordHash ?? (await this.unmatchablePasswordHash())
+            )
+            return Boolean(passwordHash) && matches
         } catch {
             return false
         }
+    }
+
+    private unmatchablePasswordHash(): Promise<string> {
+        this.unmatchableHash ??= bcrypt.hash(randomBytes(32).toString('hex'), PASSWORD_HASH_ROUNDS)
+        return this.unmatchableHash
     }
 
     private handleError(error: unknown, id: string): never {

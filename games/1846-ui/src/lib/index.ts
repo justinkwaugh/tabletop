@@ -12,6 +12,10 @@ export const UiDefinition: GameUiDefinition<
     EighteenFortySixProjectedState,
     HydratedEighteenFortySixState
 > = {
-    info: { ...EighteenFortySixInfo, thumbnailUrl, clientCapabilities: gameClientCapabilities() },
+    info: {
+        ...EighteenFortySixInfo,
+        thumbnailUrl,
+        clientCapabilities: gameClientCapabilities({ replay: true })
+    },
     runtime: async () => (await import('./runtime.js')).UiRuntime
 }

@@ -35,6 +35,21 @@ describe('the rows’ words (seats by id, each drawn as its chip; the viewer is 
         )
     })
 
+    it('a relic taken with the Conspiracy: the row a banner taken with it gets', () => {
+        const relic: NewsRow = {
+            kind: 'relic',
+            actionId: 'a',
+            cardId: 'relic.grand-scepter',
+            toId: 'rhys',
+            fromId: 'dana',
+            how: { kind: 'conspiracy' }
+        }
+        expect(say(relic)).toBe('rhys took *Grand Scepter* from dana / Taken with the Conspiracy')
+        expect(say({ ...relic, cardId: 'relic.cup-of-plenty' })).toBe(
+            'rhys took *Cup of Plenty* from dana / Taken with the Conspiracy'
+        )
+    })
+
     it('a banner: seized to its Mob side, recovered, taken, given, or taken when nobody held it', () => {
         const banner = (fields: Partial<Extract<NewsRow, { kind: 'banner' }>>): NewsRow => ({
             kind: 'banner',

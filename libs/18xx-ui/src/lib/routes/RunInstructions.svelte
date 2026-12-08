@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { isIgnorableRunStop } from '@tabletop/18xx'
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     import CompanyToken from '../tokens/CompanyToken.svelte'
     import HelpPopover from '../table/HelpPopover.svelte'
@@ -41,16 +40,14 @@
         {/if}
         {#each runs.stopped as { companyId, stopReason } (companyId)}
             {#if stopReason}
+                {@const resumption = runs.resumption(companyId)}
                 <span class="notice" role="status"
                     ><StopNotice
                         subject={session.actionCompanyName(companyId)}
                         reason={session.terms.reword(runStopText[stopReason])}
-                        keepGoing={isIgnorableRunStop(stopReason)
-                            ? {
-                                  ignoring: ignorableRunStops[stopReason].noun,
-                                  resume: () => void runs.keepGoing(companyId)
-                              }
-                            : undefined}
+                        ignoring={resumption?.ignoring &&
+                            ignorableRunStops[resumption.ignoring].noun}
+                        resume={resumption && (() => void runs.keepGoing(companyId))}
                         dismiss={() => void runs.cancel(companyId)}
                         {disabled}
                     /></span

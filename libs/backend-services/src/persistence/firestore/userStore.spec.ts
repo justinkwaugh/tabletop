@@ -23,7 +23,7 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
             })
             await client.connect()
             live = cacheFixture(client)
-            users = new FirestoreUserStore(live.cache, db)
+            users = new FirestoreUserStore(live.cache, db, { bump: async () => undefined })
         })
 
         afterEach(async () => {
@@ -84,6 +84,48 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
             expect(updated.roles).toEqual([Role.User, Role.BetaTester])
             expect(updatedFields).toContain('roles')
             expect((await users.findById(userId))?.roles).toEqual([Role.User, Role.BetaTester])
+        })
+
+        it('bumps the time difference version only when a shown difference may change', async () => {
+            let bumps = 0
+            const counted = new FirestoreUserStore(live.cache, db, {
+                bump: async () => {
+                    bumps += 1
+                }
+            })
+            await counted.createUser({
+                id: userId,
+                status: UserStatus.Active,
+                roles: [Role.User],
+                externalIds: [],
+                timeZone: 'Europe/London'
+            })
+            const preferences = {
+                preventWebNotificationPrompt: false,
+                preferredColorsEnabled: false,
+                preferredColors: []
+            }
+
+            await counted.updateUser({ userId, fields: { preferences } })
+            expect(bumps).toBe(0)
+            await counted.updateUser({
+                userId,
+                fields: { preferences: { ...preferences, shareTimeDifference: false } }
+            })
+            expect(bumps).toBe(1)
+            await counted.updateUser({ userId, fields: { timeZone: 'Europe/London' } })
+            expect(bumps).toBe(1)
+            await counted.updateUser({ userId, fields: { timeZone: 'Asia/Tokyo' } })
+            expect(bumps).toBe(1)
+            await counted.updateUser({
+                userId,
+                fields: { preferences: { ...preferences, shareTimeDifference: true } }
+            })
+            expect(bumps).toBe(2)
+            await counted.updateUser({ userId, fields: { timeZone: 'America/New_York' } })
+            expect(bumps).toBe(3)
+            await counted.deleteUser(userId)
+            expect(bumps).toBe(4)
         })
 
         it('does not report roles as updated when they are unchanged', async () => {

@@ -5,20 +5,22 @@ import {
     ParliamentState,
     permitsOf,
     TitleRules1862,
+    canStart,
+    company1862,
     trainWarranties,
     type State1862
 } from '@tabletop/1862'
 import { controllingOwner } from '@tabletop/18xx'
 import { moneyFormat, type CompanyMark, type TitlePresentation } from '@tabletop/18xx-ui'
 import { CompanyNames1862 } from './companyPresentation.js'
-import { PermitNames, permitImage } from './permits.js'
+import { PermitNames, permitImage, permitLabel } from './permits.js'
 import { PhaseChart1862 } from './phaseChart.js'
 import { PhaseColors1862, TrainColors1862 } from './trainPresentation.js'
 
 // A company's train permits, which say which of its trains run (§6.5.4.3).
 function permitMarks(state: State1862, companyId: string): CompanyMark[] {
     return permitsOf(state, companyId).map((kind) => ({
-        label: `${PermitNames[kind]} permit`,
+        label: permitLabel(kind),
         description: `${PermitNames[kind]} trains run for this company.`,
         imageUrl: permitImage(kind),
         compact: true
@@ -39,6 +41,12 @@ export const Presentation1862: TitlePresentation<State1862> = {
         name: 'Parliament round',
         abbreviation: 'Parliament',
         inProgress: (state) => state.machineState === ParliamentState
+    },
+    // The companies available now, with room for a home or an upgrade that would add it (§3.2).
+    // A stock-round start wants the room already there (§6.5.3).
+    unstartedCompanies: {
+        onOffer: canStart,
+        home: (_state, companyId) => ({ locationIds: [company1862(companyId).home] })
     },
     companyMarks: permitMarks,
     // A director chooses each train's route and need not run for the most (§7.8); a company in

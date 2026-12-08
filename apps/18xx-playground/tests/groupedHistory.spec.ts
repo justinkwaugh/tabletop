@@ -24,13 +24,12 @@ test('compact stock rows and operating groups retain details and action navigati
             .filter({ hasText: /bought 1/ })
             .first()
     ).toContainText(/Player \d+\s+bought 1/)
-    await expect(firstLine.locator('.color-dot')).toHaveCount(0)
     const typography = await firstLine.evaluate((line) => {
         const name = line.querySelector('.stock-player-name')
         const description = name?.nextElementSibling
         return {
             nameSize: name && getComputedStyle(name).fontSize,
-            nameWeight: name && getComputedStyle(name).fontWeight,
+            nameWeight: name && getComputedStyle(name.querySelector('strong') ?? name).fontWeight,
             nameBackground: name && getComputedStyle(name).backgroundColor,
             descriptionSize: description && getComputedStyle(description).fontSize,
             descriptionWeight: description && getComputedStyle(description).fontWeight,
@@ -38,15 +37,13 @@ test('compact stock rows and operating groups retain details and action navigati
         }
     })
     expect(typography.nameSize).toBe(typography.descriptionSize)
-    expect(typography.nameWeight).toBe('500')
+    expect(Number(typography.nameWeight)).toBeGreaterThanOrEqual(600)
     expect(typography.descriptionWeight).toBe('400')
-    expect(typography.nameBackground).not.toBe('rgba(0, 0, 0, 0)')
+    expect(typography.nameBackground).toBe('rgba(0, 0, 0, 0)')
     expect(typography.lineBackground).toBe('rgba(0, 0, 0, 0)')
-    await expect(stockRound.locator('.stock-action strong')).toHaveCount(0)
     const passes = stockRound.locator('.passes .stock-action:has(.stock-player-name)')
     expect(await passes.count()).toBeGreaterThan(0)
     await expect(passes.first()).toHaveText(/^Player \d+ passed$/)
-    await expect(passes.first().locator('.color-dot')).toHaveCount(0)
     const flotation = page
         .getByRole('list', { name: 'Action history', exact: true })
         .locator('.stock-action')

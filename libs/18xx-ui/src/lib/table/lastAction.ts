@@ -19,7 +19,6 @@ import {
     isRunTrains,
     isSellFundingShares,
     isStartOperatingTurn,
-    isStartStockRound,
     type DistributeEarnings,
     type FloatCompany,
     type Owner
@@ -33,6 +32,7 @@ import {
     type HistoryDescription
 } from './historyDescription.js'
 import { isAutomaticStockDecision, isHistoryBookkeeping } from './historyNavigation.js'
+import { startsStockRound } from './roundProgress.js'
 
 export type LastActionCredit =
     { kind: 'company'; companyId: string } | { kind: 'player'; playerId: string }
@@ -76,7 +76,7 @@ export function turnRecap(
     playerId: string,
     routine: (action: GameAction) => boolean
 ): TurnRecapLine[] {
-    const roundStart = actions.findLastIndex(isStartStockRound)
+    const roundStart = actions.findLastIndex(startsStockRound)
     const previousTurnEnd = actions.findLastIndex(
         (action) => isFinishStockTurn(action) && action.playerId === playerId
     )
@@ -135,9 +135,17 @@ export function lastActionCredit(
     action: GameAction,
     description: HistoryDescription
 ): LastActionCredit | undefined {
+    return actionCredit(action, description, operatingTurnCompany(actions, action))
+}
+
+/** Whom an action is credited to, given the company whose operating turn it was taken in. */
+export function actionCredit(
+    action: GameAction,
+    description: HistoryDescription,
+    turnCompanyId: string | undefined
+): LastActionCredit | undefined {
     const companyId = companyActedFor(action)
-    if (companyId && companyId === operatingTurnCompany(actions, action))
-        return { kind: 'company', companyId }
+    if (companyId && companyId === turnCompanyId) return { kind: 'company', companyId }
     const decidedByPlayer = action.source === ActionSource.User || isAutomaticStockDecision(action)
     return action.playerId && decidedByPlayer && !description.omitActor
         ? { kind: 'player', playerId: action.playerId }
@@ -187,6 +195,17 @@ export function pricedValue(
 ): string | undefined {
     const price = lastActionPrice(action, description)
     return price?.connective === 'for' ? `for ${price.amount}` : description.value
+}
+
+export function ledgerValue(
+    action: GameAction,
+    description: HistoryDescription,
+    delta: number
+): string | undefined {
+    if (!description.value) return undefined
+    return !delta || description.cashBeyondValue || isDistributeEarnings(action)
+        ? pricedValue(action, description)
+        : undefined
 }
 
 export function payoutRecipients(

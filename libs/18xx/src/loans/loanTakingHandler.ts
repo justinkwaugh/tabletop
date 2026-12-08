@@ -15,7 +15,9 @@ type State = HydratedGameState & OperatingState & LoanState
 export class LoanTakingHandler<S extends State> implements MachineStateHandler<HydratedAction, S> {
     constructor(
         private readonly handler: MachineStateHandler<HydratedAction, S>,
-        private readonly rules: LoanRules
+        private readonly rules: LoanRules,
+        /** Where a loan takes the turn instead of back to its step, as to the company's closure. */
+        private readonly after: (state: S) => string | undefined = () => undefined
     ) {}
 
     private canBorrow(state: S, playerId: string): boolean {
@@ -50,7 +52,7 @@ export class LoanTakingHandler<S extends State> implements MachineStateHandler<H
 
     onAction(action: HydratedAction, context: MachineContext<S>): string {
         return isTakeLoan(action)
-            ? context.gameState.machineState
+            ? (this.after(context.gameState) ?? context.gameState.machineState)
             : this.handler.onAction(action, context)
     }
 }

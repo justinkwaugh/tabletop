@@ -5,7 +5,9 @@ import {
     markTurnPurchase,
     mustSellShares,
     recordStockAction,
+    recordTurnPurchase,
     recordStockRoundSale,
+    sameOwner,
     soldThisStockRound,
     settleCashPayments,
     stepAction,
@@ -21,14 +23,14 @@ import {
     PrivateSaleCommission
 } from './companies.js'
 import { BankPrivatesPoolId } from './names.js'
-import type { HydratedState1860 } from './state.js'
+import type { HydratedState1860, State1860 } from './state.js'
 import { StockRules1860 } from './stock.js'
-import { FishbournePhaseId, Phases1860 } from './trains.js'
+import { fishbourneForSale } from './trains.js'
 
 const Id = Type.String({ minLength: 1 })
 const player = (playerId: string) => ({ kind: 'player' as const, playerId })
 
-function privateCertificate(state: HydratedState1860, privateId: string) {
+function privateCertificate(state: Pick<State1860, 'certificates'>, privateId: string) {
     return state.certificates.find(
         (certificate) => certificate.kind === 'private' && certificate.companyId === privateId
     )
@@ -43,41 +45,66 @@ function inStockTurn(state: HydratedState1860, playerId: string): boolean {
     )
 }
 
-/**
- * The privates the player may sell to the bank for face value less £30: from the second stock
- * round, in their turn, before they buy (Selling Private Companies).
- */
-export function sellablePrivates(state: HydratedState1860, playerId: string): string[] {
-    if (!inStockTurn(state, playerId) || state.stockRound.number < 2) return []
-    if (state.stockRound.turn.bought) return []
+/** What the bank pays for a private: face value less £30 (Selling Private Companies). */
+export function bankSalePrice(privateId: string): number {
+    return PrivateCatalog1860.faceValue(privateId) - PrivateSaleCommission
+}
+
+function privatesForBankSale(state: HydratedState1860, playerId: string): string[] {
     return PrivateIds1860.filter((privateId) => {
-        const certificate = privateCertificate(state, privateId)
-        return (
-            certificate?.owner.kind === 'player' &&
-            certificate.owner.playerId === playerId &&
-            PrivateCatalog1860.faceValue(privateId) >= PrivateSaleCommission
-        )
+        const owner = privateCertificate(state, privateId)?.owner
+        return !!owner && sameOwner(owner, player(playerId)) && bankSalePrice(privateId) >= 0
     })
 }
 
 /**
- * The privates the player may buy from the bank at face value as the turn's purchase: those sold
- * to it and not closed, and the Fishbourne Ferry from the first 6+3 train (Selling Private
- * Companies; The Fishbourne Ferry Company).
+ * The privates the player may sell to the bank: from the second stock round, in their turn,
+ * before they buy (Selling Private Companies).
  */
+export function sellablePrivates(state: HydratedState1860, playerId: string): string[] {
+    if (!inStockTurn(state, playerId) || state.stockRound.number < 2) return []
+    if (state.stockRound.turn.bought) return []
+    return privatesForBankSale(state, playerId)
+}
+
+/**
+ * What selling the player's privates to the bank would raise. Liquidity looks ahead to the
+ * player's next stock turn, so it counts them once the first stock round is over.
+ */
+export function privateSaleProceeds(state: HydratedState1860, playerId: string): number {
+    const { number, completed } = state.stockRound
+    if (number < 2 && !completed) return 0
+    return privatesForBankSale(state, playerId).reduce(
+        (total, privateId) => total + bankSalePrice(privateId),
+        0
+    )
+}
+
+/**
+ * The privates the bank sells at face value: those sold to it and not closed, and the Fishbourne
+ * Ferry from the first 6+3 train (Selling Private Companies; The Fishbourne Ferry Company).
+ */
+export function privatesOnSale(state: Pick<State1860, 'certificates' | 'phaseId'>): string[] {
+    return PrivateIds1860.filter((privateId) => {
+        const certificate = privateCertificate(state, privateId)
+        return (
+            certificate?.owner.kind === 'bank' &&
+            (certificate.poolId === BankPrivatesPoolId ||
+                (privateId === FishbourneId && fishbourneForSale(state)))
+        )
+    })
+}
+
+/** The privates on sale the player may buy as the turn's purchase. */
 export function buyablePrivates(state: HydratedState1860, playerId: string): string[] {
     if (!inStockTurn(state, playerId) || state.stockRound.turn.bought) return []
     if (mustSellShares(state, playerId, StockRules1860)) return []
     const buyer = player(playerId)
-    return PrivateIds1860.filter((privateId) => {
+    return privatesOnSale(state).filter((privateId) => {
         const certificate = privateCertificate(state, privateId)
-        if (!certificate || certificate.owner.kind !== 'bank') return false
-        const forSale =
-            certificate.poolId === BankPrivatesPoolId ||
-            (privateId === FishbourneId && Phases1860.isAtLeast(state.phaseId, FishbournePhaseId))
+        assertExists(certificate, 'A private on sale has its certificate')
         // No buying back a private sold to the bank this round (SR-13).
         return (
-            forSale &&
             !soldThisStockRound(state.stockRound, buyer, privateId) &&
             finiteCashOwnedBy(state, buyer) >= PrivateCatalog1860.faceValue(privateId) &&
             certificateLimitAllows(state, buyer, certificate, StockRules1860)
@@ -108,7 +135,7 @@ export class HydratedSellPrivateToBank extends SellAction.Base {
         assert(this.isValid(state), 'The owner sells a private to the bank')
         const certificate = privateCertificate(state, this.privateCompanyId)
         assertExists(certificate, 'The private has its certificate')
-        const proceeds = PrivateCatalog1860.faceValue(this.privateCompanyId) - PrivateSaleCommission
+        const proceeds = bankSalePrice(this.privateCompanyId)
         if (proceeds)
             settleCashPayments(state, [
                 { from: { kind: 'bank' }, to: player(this.playerId), amount: proceeds }
@@ -167,6 +194,10 @@ export class HydratedBuyPrivateFromBank extends BuyAction.Base {
                 : []
         for (const privateId of closedPrivateIds) closePrivate(state, privateId)
         markTurnPurchase(state)
+        recordTurnPurchase(state, StockRules1860, {
+            kind: 'private',
+            companyId: this.privateCompanyId
+        })
         recordStockAction(state, this.playerId, StockRules1860.round)
         this.metadata = { price, closedPrivateIds }
     }

@@ -16,16 +16,22 @@ covers what 1860 adds. The map is the generic presentation.
   affordable certificates become pressable cards: a private is one ChooseCertificate Action; a
   director's share is a manual local selection (`chosenLot`) that opens one button per par, each
   one ChooseCertificate Action. Other players see who the auction waits on.
-- **Bank privates.** In a stock turn with a private to sell to the bank or to buy from it, the
-  stock menu offers a Privates panel beside Buy and Sell. Each offer is one SellPrivateToBank or
-  BuyPrivateFromBank Action, named with its price; the Fishbourne Ferry's purchase states that it
-  closes the other privates.
+- **Bank privates.** A private the player may buy from the bank is offered in the Buy menu beside
+  the shares, and one they may sell to it in the Sell menu, as the rules make either an ordinary
+  stock action. Each offer is one BuyPrivateFromBank or SellPrivateToBank Action, named with its
+  price; the Fishbourne Ferry's purchase states that it closes the other privates.
 - **Home tile.** While a floating company's director lays its home tile (`LayingHomeTile`), the
   action area names the company and its home, and the map offers that hex alone through the
   shared track selection: tiles arc round the hex, rotate and confirm as any lay does, and the
   confirmed lay is one LayHomeTile Action. Other players see who lays the tile.
 - **Train limit.** While a company is over its limit as its turn begins, its director sees one
   button per train it may return, each one ReturnTrain Action.
+- **Unfloated companies.** A started company that has not floated waits beside the market,
+  labelled "Not floated", above its par on the upper tier, or below the market for a restart
+  at a lower-tier price (Flotation; Bankrupt Companies). Companies waiting at one price stack
+  in one column, the first to take its par on top. As a company floats its token moves onto
+  its space, under any already there. The board's market area holds both rows, so the market
+  keeps TOP's scale, and every waiting token stays 12 map units clear of the island.
 - **Halts.** A halt prints as a grey stop outlined in ink, with a £ in a value badge in place of
   a value. A run's halt subsidies show under its income as "Halt subsidy".
 - **Leased train.** An insolvent company's leased train is listed in the run panel with a

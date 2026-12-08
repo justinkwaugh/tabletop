@@ -44,6 +44,8 @@ export const ShareSaleSettlement = Type.Object(
         /** The company's place in its space's stack before the sale, from the top. */
         fromStackIndex: Type.Optional(Type.Integer({ minimum: 0 })),
         toMarketSpaceId: Type.String(),
+        /** Absent from sales recorded before it was kept. */
+        marketSteps: Type.Optional(Type.Integer({ minimum: 0 })),
         presidency: Type.Optional(PresidencyChange),
         /** The president's certificate went to the pool with no successor (1862 §6.3). */
         lapse: Type.Optional(PresidencyLapse)
@@ -303,7 +305,7 @@ export function evaluateShareDisposal(
             }
         const from = rules.market.companySpace(projected.stockMarket, company.id)
         const fromStackIndex = stockMarkerStackIndex(projected.stockMarket, company.id)
-        const to = rules.market.move(from.id, terms.direction, terms.movement)
+        const fell = rules.market.walk(from.id, terms.direction, terms.movement)
         const proceeds = terms.proceeds ?? terms.price * sale.shares
         const settlement: ShareSaleSettlement = {
             ...sale,
@@ -313,13 +315,16 @@ export function evaluateShareDisposal(
             proceeds,
             fromMarketSpaceId: from.id,
             fromStackIndex,
-            toMarketSpaceId: to.id,
+            toMarketSpaceId: fell.space.id,
+            marketSteps: fell.steps,
             ...(presidency.change ? { presidency: presidency.change } : {}),
             ...(lapsed ? { lapse: lapsed.lapse } : {})
         }
         transferSaleCertificates(projected, settlement)
-        if (rules.holdsMarketMove?.(projected, settlement, seller))
+        if (rules.holdsMarketMove?.(projected, settlement, seller)) {
             settlement.toMarketSpaceId = from.id
+            settlement.marketSteps = 0
+        }
         placeStockMarker(projected.stockMarket, company.id, settlement.toMarketSpaceId)
         settlements.push(settlement)
         payments.push({ from: terms.payer, to: seller, amount: proceeds })

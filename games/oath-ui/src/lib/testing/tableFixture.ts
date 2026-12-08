@@ -101,6 +101,7 @@ import { landWardenSecondAdviser, landWardenVisionKept } from './landWardenTable
 import { landWardenStackTable, plainStackTable } from './questionStackTable.js'
 import { riotsTieFacedownTable, riotsTieSearchTable } from './riotsTieTables.js'
 import { searchFullSiteTable } from './searchFullSiteTable.js'
+import { DISCARD_SCENES, discardVisionsTable } from './discardVisionsTables.js'
 import { useOnEveryCardTable } from './useOnEveryCardTables.js'
 import { zoomPagingSearchTable } from './zoomPagingTables.js'
 import { greatSlumPowers } from './greatSlumPowersTable.js'
@@ -255,6 +256,11 @@ export type TableName =
     | 'searchPlayTo'
     | 'searchFullSite'
     | 'searchFullSiteRoom'
+    | 'discardVisions'
+    | 'discardVisionsOlderGame'
+    | 'discardVisionsThreeAndTwo'
+    | 'discardVisionsFiveInOne'
+    | 'discardVisionsOne'
     | 'useOnEveryCard'
     | 'useOnEveryCardScepter'
     | 'useOnEveryCardPair'
@@ -263,6 +269,20 @@ export type TableName =
     | 'zoomPagingSearch'
     | 'flipConspiracy'
     | 'flipConspiracyNoTake'
+    | 'conspiracyTiles'
+    | 'conspiracyTilesTwo'
+    | 'conspiracyTilesNone'
+    | 'searchConspiracyTiles'
+    | 'searchConspiracyTilesTwo'
+    | 'searchConspiracyTilesNone'
+    | 'askInquisitorTiles'
+    | 'askInquisitorTilesTwo'
+    | 'askInquisitorTilesNone'
+    | 'conspiracyLongNames'
+    | 'conspiracyLongNamesShort'
+    | 'conspiracyLongNamesTwo'
+    | 'searchConspiracyLongNamesTwo'
+    | 'askInquisitorLongNamesTwo'
     | 'campaignTwoDefenders'
     | 'heldAttack'
     | 'heldAttackKept'
@@ -4472,6 +4492,129 @@ function flipConspiracyTable(): PlayedTable {
     )
 }
 
+/** Where the Conspiracy's take step opens: a facedown adviser played (R-6.1), a Search keep, Inquisitor's find. */
+type TakeEntry = 'facedown' | 'search' | 'inquisitor'
+
+/**
+ * R-5.1.4.IV: Dana plays the Conspiracy with 1 secret and a Nomad and an Order adviser faceup:
+ * turned faceup from her advisers (`facedown`), kept from a Search beside Tutor (`search`), or found
+ * by her Inquisitor among Rhys's advisers (`inquisitor`). Rhys, an Exile with Nomad and Order
+ * advisers, stands at her site holding the Grand Scepter, the People's Favor (3 favor) and the
+ * Darkest Secret (3 secrets). Scene `two`: Ann, the Chancellor, stands there too with advisers
+ * matching two of Dana's, holding the Brass Horse. Scene `none`: Dana's second adviser is a Hearth
+ * card, so only one matches Rhys's, and Ann stands there matching two but holding nothing.
+ * Prizes `long`: Rhys holds the Dragonskin Drum, the Cursed Cauldron and the People's Favor
+ * instead, names too wide for one line of a tile; `longShort` adds the Ivory Eye, a short one;
+ * `longPair`: Rhys holds only the Dragonskin Drum and the Cursed Cauldron, no banner held.
+ */
+function conspiracyTilesTable(
+    scene: 'one' | 'two' | 'none',
+    entry: TakeEntry,
+    prizes: 'standard' | 'long' | 'longShort' | 'longPair' = 'standard'
+): PlayedTable {
+    const [home] = mapSlotsFor(Region.Cradle)
+    const none = scene === 'none'
+    const conspiracy = { cardId: 'vision.conspiracy', faceUp: false }
+    const danaAdvisers = [
+        faceup('denizen.nomad.elders'),
+        faceup(none ? 'denizen.hearth.wayside-inn' : 'denizen.order.longbows')
+    ]
+    const state = testState(
+        [
+            testPlayer({
+                playerId: 'dana',
+                color: Color.Red,
+                siteId: home,
+                secrets: 1,
+                advisers: entry === 'facedown' ? [conspiracy, ...danaAdvisers] : danaAdvisers,
+                ...(entry === 'search'
+                    ? { handIds: ['vision.conspiracy', 'denizen.arcane.tutor'] }
+                    : {})
+            }),
+            testPlayer({
+                playerId: 'rhys',
+                color: Color.Blue,
+                siteId: home,
+                relicIds:
+                    prizes === 'standard'
+                        ? ['relic.grand-scepter']
+                        : [
+                              'relic.dragonskin-drum',
+                              'relic.cursed-cauldron',
+                              ...(prizes === 'longShort' ? ['relic.ivory-eye'] : [])
+                          ],
+                advisers: [
+                    ...(entry === 'inquisitor' ? [conspiracy] : []),
+                    faceup('denizen.nomad.lancers'),
+                    faceup('denizen.order.captains')
+                ]
+            }),
+            testPlayer({
+                playerId: 'ann',
+                color: Color.Purple,
+                status: PlayerStatus.Chancellor,
+                siteId: scene === 'one' ? mapSlotId(Region.Provinces, 0) : home,
+                relicIds: none ? [] : ['relic.brass-horse'],
+                advisers: [
+                    faceup('denizen.nomad.convoys'),
+                    faceup(none ? 'denizen.hearth.awaited-return' : 'denizen.order.wrestlers')
+                ]
+            })
+        ],
+        {
+            machineState:
+                entry === 'facedown'
+                    ? MachineState.ActPhase
+                    : entry === 'search'
+                      ? MachineState.Searching
+                      : MachineState.PowerQuestion,
+            chancellorPlayerId: 'ann',
+            map: allMapSlots(),
+            siteCards: fixtureSitesOnTheBoard(),
+            denizensBySite: { [home]: [] },
+            banners: testBanners(
+                prizes === 'standard'
+                    ? { [Banner.PeoplesFavor]: 'rhys', [Banner.DarkestSecret]: 'rhys' }
+                    : prizes === 'longPair'
+                      ? {}
+                      : { [Banner.PeoplesFavor]: 'rhys' },
+                3
+            ),
+            ...(entry === 'inquisitor'
+                ? {
+                      pendingQuestions: {
+                          queue: [
+                              {
+                                  kind: PowerQuestionKind.PlayOrDiscardConspiracy,
+                                  cardId: INQUISITOR,
+                                  askedPlayerId: 'dana',
+                                  holderPlayerId: 'rhys',
+                                  index: 0
+                              }
+                          ],
+                          askingPlayerId: 'dana',
+                          resumeMachineState: MachineState.ActPhase
+                      }
+                  }
+                : {}),
+            // R-6.6 — the Reliquary's facedown relics, which the Grand Scepter's holder may peek at.
+            vault: testVaultWithRelics(
+                Object.fromEntries(
+                    [
+                        'relic.book-of-records',
+                        'relic.cracked-horn',
+                        'relic.grand-mask',
+                        'relic.cup-of-plenty'
+                    ].map((relicId, index) => [reliquarySlotId(index), relicId])
+                )
+            )
+        }
+    )
+    openTurn(state, 'dana')
+    state.activePlayerIds = ['dana']
+    return { ...tableOf(state), names: { dana: 'Dana', rhys: 'Rhys', ann: 'Ann' } }
+}
+
 /**
  * R-5.1.4.IV: the Conspiracy in this seat's play, with Rhys at its site holding a relic, and the
  * People's Favor too when `rhysBanner`.
@@ -5871,10 +6014,30 @@ const TABLES: Record<TableName, () => PlayedTable | Promise<PlayedTable>> = {
     searchTollByRhys: searchTollByRhysTable,
     searchConspiracy: searchConspiracyTable,
     searchConspiracyNoTake: searchConspiracyNoTakeTable,
+    conspiracyTiles: () => conspiracyTilesTable('one', 'facedown'),
+    conspiracyTilesTwo: () => conspiracyTilesTable('two', 'facedown'),
+    conspiracyTilesNone: () => conspiracyTilesTable('none', 'facedown'),
+    searchConspiracyTiles: () => conspiracyTilesTable('one', 'search'),
+    searchConspiracyTilesTwo: () => conspiracyTilesTable('two', 'search'),
+    searchConspiracyTilesNone: () => conspiracyTilesTable('none', 'search'),
+    askInquisitorTiles: () => conspiracyTilesTable('one', 'inquisitor'),
+    askInquisitorTilesTwo: () => conspiracyTilesTable('two', 'inquisitor'),
+    askInquisitorTilesNone: () => conspiracyTilesTable('none', 'inquisitor'),
+    conspiracyLongNames: () => conspiracyTilesTable('one', 'facedown', 'long'),
+    conspiracyLongNamesShort: () => conspiracyTilesTable('one', 'facedown', 'longShort'),
+    conspiracyLongNamesTwo: () => conspiracyTilesTable('two', 'facedown', 'longPair'),
+    searchConspiracyLongNamesTwo: () => conspiracyTilesTable('two', 'search', 'longPair'),
+    askInquisitorLongNamesTwo: () => conspiracyTilesTable('two', 'inquisitor', 'longPair'),
     searchPlayTo: searchPlayToTable,
     // R-5.1.4.I, Crop Rotation — Dana searched with Crop Rotation at the full Plains, holding the People's Favor.
     searchFullSite: () => searchFullSiteTable(),
     searchFullSiteRoom: () => searchFullSiteTable(true),
+    // R-9.4 — each discard pile's pills: its count, and where its Visions lie from the top.
+    discardVisions: () => discardVisionsTable(),
+    discardVisionsOlderGame: () => discardVisionsTable(true),
+    discardVisionsThreeAndTwo: () => discardVisionsTable(false, DISCARD_SCENES.threeAndTwo),
+    discardVisionsFiveInOne: () => discardVisionsTable(false, DISCARD_SCENES.fiveInOne),
+    discardVisionsOne: () => discardVisionsTable(false, DISCARD_SCENES.one),
     useOnEveryCard: () => useOnEveryCardTable('envoy'),
     useOnEveryCardScepter: () => useOnEveryCardTable('scepter'),
     useOnEveryCardPair: () => useOnEveryCardTable('pair'),
@@ -6081,9 +6244,21 @@ async function settled(): Promise<void> {
 }
 
 export async function open(name: TableName): Promise<{ seatId: string | undefined }> {
+    return openTableAs(name, false)
+}
+
+/** The table as a spectator sees it: the harness's user holds no seat. */
+export async function openAsSpectator(name: TableName): Promise<{ seatId: string | undefined }> {
+    return openTableAs(name, true)
+}
+
+async function openTableAs(
+    name: TableName,
+    spectator: boolean
+): Promise<{ seatId: string | undefined }> {
     if (component) await unmount(component)
     disposeSessions()
-    session = await openSessionOn(await TABLES[name]())
+    session = await openSessionOn({ ...(await TABLES[name]()), spectator })
     const target = document.createElement('div')
     target.style.height = '100vh'
     document.body.replaceChildren(target)
@@ -6316,6 +6491,23 @@ export function tableFacts(): {
         relicsOf: Object.fromEntries(
             state.players.map((player) => [player.playerId, player.relicIds])
         )
+    }
+}
+
+/** R-2.5.3, R-10.23 — each banner's holder, its tokens and the side it lies on. */
+export function bannerFacts(): Record<
+    Banner,
+    { holder: string | undefined; value: number; mobSide: boolean }
+> {
+    const state = current().gameState
+    const fact = (banner: Banner) => ({
+        holder: state.banners[banner].holderPlayerId,
+        value: state.banners[banner].value,
+        mobSide: state.isOnMobSide(banner)
+    })
+    return {
+        [Banner.PeoplesFavor]: fact(Banner.PeoplesFavor),
+        [Banner.DarkestSecret]: fact(Banner.DarkestSecret)
     }
 }
 

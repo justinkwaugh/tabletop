@@ -1,4 +1,4 @@
-import { assert } from '@tabletop/common'
+import { assert, assertExists } from '@tabletop/common'
 import {
     getStagedSelectionValue,
     hasManualStagedSelection,
@@ -10,6 +10,7 @@ import {
     RouteEvaluation,
     sameCenter,
     type OperatingResult,
+    type OptionalStop,
     type RevenueCenter,
     type RouteResult,
     type RoutePath,
@@ -31,6 +32,7 @@ export type RouteDraft = {
     /** The train each piece of attached rolling stock runs with, by the stock's id. */
     attachedTo?: Readonly<Record<string, string>>
 }
+export type DraftOptionalStop = OptionalStop & { passed: boolean }
 type Stages = { draft: RouteDraft }
 const Order: readonly 'draft'[] = ['draft']
 /** The most hexes one tap may add to a route. */
@@ -75,8 +77,7 @@ export class RouteEditor {
                 .map(([attachmentId]) => attachmentId)
             return [
                 {
-                    ...route,
-                    paths: [...route.paths],
+                    ...this.asTrainRoute(route),
                     ...(attachmentIds.length ? { attachmentIds } : {})
                 }
             ]
@@ -127,6 +128,10 @@ export class RouteEditor {
             ...(draft.trainId === trainId ? {} : { trainId })
         })
     }
+    /** Draws a whole run in place of the drawing, with no train chosen. */
+    useRun(routes: readonly TrainRoute[]) {
+        this.push(this.drafted(routes))
+    }
     /** The rolling stock the chosen train could take over from the train that carries it now. */
     get movableAttachments() {
         const draft = this.draft
@@ -159,11 +164,12 @@ export class RouteEditor {
             )
         )
         return {
-            routes: base.map(({ trainId, start, paths, extension }) => ({
+            routes: base.map(({ trainId, start, paths, extension, passedStops }) => ({
                 trainId,
                 start,
                 paths,
-                ...(extension ? { extension } : {})
+                ...(extension ? { extension } : {}),
+                ...(passedStops ? { passedStops } : {})
             })),
             ...(Object.keys(attachedTo).length ? { attachedTo } : {})
         }
@@ -178,9 +184,64 @@ export class RouteEditor {
                 ? route && this.alongTrack(route, selection)
                 : this.toStop(trainId, route, this.stopAt(selection))
         if (next === undefined) return false
+        this.replaceRoute(draft, trainId, next && this.keepingPasses(route, next))
+        return true
+    }
+    get optionalStops(): DraftOptionalStop[] {
+        const companyId = this.companyId
+        const route = this.chosenRoute
+        if (!companyId || !route) return []
+        return this.evaluation
+            .optionalStops(companyId, this.asTrainRoute(route))
+            .map(({ visit, called }) => ({
+                visit,
+                called,
+                passed: !!route.passedStops?.some((stop) => sameCenter(stop, visit))
+            }))
+    }
+    togglePass(stop: RevenueCenter) {
+        const draft = this.draft
+        const route = this.chosenRoute
+        assert(
+            draft?.trainId &&
+                route &&
+                this.optionalStops.some(({ visit }) => sameCenter(visit, stop)),
+            'The chosen train may not run by this stop'
+        )
+        const passing = route.passedStops ?? []
+        const passedStops = passing.some((passed) => sameCenter(passed, stop))
+            ? passing.filter((passed) => !sameCenter(passed, stop))
+            : [...passing, { locationId: stop.locationId, nodeId: stop.nodeId }]
+        const { passedStops: _passing, ...rest } = route
+        this.replaceRoute(draft, draft.trainId, {
+            ...rest,
+            ...(passedStops.length ? { passedStops } : {})
+        })
+    }
+    private get chosenRoute(): DraftRoute | undefined {
+        const draft = this.draft
+        return draft?.routes.find((route) => route.trainId === draft.trainId)
+    }
+    private keepingPasses(previous: DraftRoute | undefined, next: DraftRoute): DraftRoute {
+        const passes = previous?.passedStops ?? []
+        if (!passes.length) return next
+        const companyId = this.companyId
+        assertExists(companyId, 'A drawn route runs for the operating company')
+        const passable = this.evaluation
+            .optionalStops(companyId, this.asTrainRoute(next))
+            .map(({ visit }) => visit)
+        const passedStops = passes.filter((stop) =>
+            passable.some((visit) => sameCenter(visit, stop))
+        )
+        return passedStops.length ? { ...next, passedStops } : next
+    }
+    private asTrainRoute(route: DraftRoute): TrainRoute {
+        return { ...route, paths: [...route.paths] }
+    }
+    private replaceRoute(draft: RouteDraft, trainId: string, route: DraftRoute | null) {
         const routes = [
             ...draft.routes.filter((candidate) => candidate.trainId !== trainId),
-            ...(next ? [next] : [])
+            ...(route ? [route] : [])
         ]
         const order = this.trains.map((train) => train.id)
         this.push({
@@ -190,7 +251,6 @@ export class RouteEditor {
                 (first, second) => order.indexOf(first.trainId) - order.indexOf(second.trainId)
             )
         })
-        return true
     }
     /** Empties the chosen train's route, keeping the train chosen so the next tap starts it again. */
     clearTrain() {

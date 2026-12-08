@@ -10,4 +10,5 @@ president keeps stations and trains where there is a choice.
 `pnpm --filter @tabletop/1856-ui dev` serves the standalone harness on port 4230.
 
 The company logos in `src/lib/images/logos` are 18xx.games's 1856 logos, as other titles' are.
-The cover is the Mayfair box art (BGG image 159311).
+The cover is drawn by `tools/cover-art` from Charles Parsons's 1856 Currier & Ives print of the
+Niagara railway suspension bridge.

@@ -78,16 +78,6 @@ export class PrivatesModule {
     description(companyId: string): string {
         return this.session.rules.privateRules.description(this.session.state, companyId)
     }
-    hasExchanges = $derived.by(() => {
-        const { state, rules } = this.session
-        if (this.titleListsExchanges) return false
-        return state.companies.some(
-            (company) =>
-                company.kind === 'private' &&
-                !company.closed &&
-                rules.privateRules.exchangeTerms(state, company.id) !== undefined
-        )
-    })
     private exchangesBlocked = $derived.by(() => {
         const { state, rules } = this.session
         return (

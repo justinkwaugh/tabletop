@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { swapSpreadsheet } from './tabOptions.js'
 
 for (const title of ['TOP', '1889']) {
     test(`${title} buys a market share from the spreadsheet after confirmation`, async ({
@@ -46,10 +47,7 @@ test('TOP treasury share is buyable in the flipped spreadsheet', async ({ page }
     await page.getByLabel('Game', { exact: true }).selectOption('TOP')
     await page.getByLabel('Position', { exact: true }).selectOption('trading')
     await page.getByRole('tab', { name: 'Spreadsheet', exact: true }).click()
-    await page
-        .getByRole('group', { name: 'Spreadsheet view' })
-        .getByRole('button', { name: 'Swap rows and columns' })
-        .click()
+    await swapSpreadsheet(page)
 
     const spreadsheet = page.getByRole('table', { name: 'Company share ownership' })
     const treasury = spreadsheet.getByRole('button', {

@@ -112,7 +112,7 @@ test('shows players and non-default options before login and returns after login
     await page.reload()
     await page.getByRole('button', { name: 'Join', exact: true }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
-    await page.getByLabel('Username', { exact: true }).fill('Bob')
+    await page.getByLabel('Username or email', { exact: true }).fill('Bob')
     await page.getByLabel('Password', { exact: true }).fill('correct-password')
     await page.getByRole('button', { name: 'Sign in', exact: true }).last().click()
     await expect(page).toHaveURL(/\/join\/public-table$/)
@@ -240,7 +240,7 @@ for (const scenario of [
             await page.route('**/api/v1/auth/login', (route) =>
                 route.fulfill({ json: { payload: { user: visitor } } })
             )
-            await page.getByLabel('Username', { exact: true }).fill('Bob')
+            await page.getByLabel('Username or email', { exact: true }).fill('Bob')
             await page.getByLabel('Password', { exact: true }).fill('correct-password')
             await page.getByRole('button', { name: 'Sign in', exact: true }).last().click()
         }

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { swapSpreadsheet } from './tabOptions.js'
 
 test('TOP groups Union Bank under its controller without merging their holdings', async ({
     page
@@ -10,13 +11,13 @@ test('TOP groups Union Bank under its controller without merging their holdings'
     await expect(bank.locator('xpath=preceding-sibling::tr[1]').getByRole('rowheader')).toHaveText(
         'Alex'
     )
-    await expect(bank.getByRole('cell')).toHaveText(['1', '3P', '', '$40', '4', '—', '$390*'])
+    await expect(bank.getByRole('cell')).toHaveText(['1', '3P', '', '', '$40', '4', '—', '$390*'])
     await expect(
         sheet
             .getByRole('row')
             .filter({ has: page.getByRole('rowheader', { name: 'Alex', exact: true }) })
             .getByRole('cell')
-    ).toHaveText(['3P', '1', '1 (2)', '$240', '5', '5/20', '$1,072'])
+    ).toHaveText(['3P', '1', '1 (2)', '', '$240', '5', '5/20', '$1,072'])
     await expect(bank.getByRole('rowheader')).toHaveClass(/controlled-owner/)
     await expect(bank.locator('.included-net-worth')).toHaveCSS('color', 'rgb(127, 142, 158)')
     await expect(
@@ -41,7 +42,7 @@ test('TOP groups Union Bank under its controller without merging their holdings'
         expect(branch.left).toBeGreaterThan(label.x)
         expect(branch.left).toBeLessThan(label.x + 12)
         expect(branch.padding).toBe('36px')
-        await page.getByRole('button', { name: 'Swap rows and columns' }).click()
+        await swapSpreadsheet(page)
         const headers = sheet.getByRole('columnheader')
         await expect(headers.nth(1)).toHaveText('Alex')
         await expect(headers.nth(2)).toHaveAttribute('title', 'Union Bank')
@@ -57,8 +58,17 @@ test('TOP groups Union Bank under its controller without merging their holdings'
         expect(playerLabel.y).toBe(bankLabel.y)
         expect(playerLabel.height).toBe(bankLabel.height)
         await expect(sheet.locator('.included-net-worth')).toHaveText('$390*')
-        await page.getByRole('button', { name: 'Swap rows and columns' }).click()
-        await expect(bank.getByRole('cell')).toHaveText(['1', '3P', '', '$40', '4', '—', '$390*'])
+        await swapSpreadsheet(page)
+        await expect(bank.getByRole('cell')).toHaveText([
+            '1',
+            '3P',
+            '',
+            '',
+            '$40',
+            '4',
+            '—',
+            '$390*'
+        ])
     }
 })
 
@@ -84,7 +94,7 @@ test('TOP lists PEIR last with player-held share numbers and no market value', a
         await expect(value).toHaveAttribute('aria-sort', direction)
         await expect(companies.last()).toHaveText('PEIR')
     }
-    await page.getByRole('button', { name: 'Swap rows and columns' }).click()
+    await swapSpreadsheet(page)
     await expect(
         sheet
             .getByRole('row')

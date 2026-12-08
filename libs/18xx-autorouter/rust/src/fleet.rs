@@ -91,6 +91,152 @@ pub(super) fn validate(problem: &Problem) -> Result<(), String> {
     Ok(())
 }
 
+/// Room left under `i32::MAX` for the search's sums of bounds over its units.
+const WEIGHED_AMOUNT_LIMIT: i64 = (i32::MAX / 16) as i64;
+
+/// What the search counts a pound of revenue and a pound of subsidy as.
+pub(super) struct Weights {
+    revenue: i32,
+    subsidy: i32,
+}
+
+impl Weights {
+    pub(super) fn unweigh(&self, solution: Solution) -> Solution {
+        let unweigh = |revenue: i32, subsidy: i32| {
+            debug_assert!(revenue % self.revenue == 0 && subsidy % self.subsidy == 0);
+            (revenue / self.revenue, subsidy / self.subsidy)
+        };
+        let (revenue, subsidy) = unweigh(solution.revenue, solution.subsidy);
+        Solution {
+            revenue,
+            subsidy,
+            levels: solution
+                .levels
+                .into_iter()
+                .map(|level| {
+                    let (revenue, subsidy) = unweigh(level.revenue, level.subsidy);
+                    Level {
+                        revenue,
+                        subsidy,
+                        ..level
+                    }
+                })
+                .collect(),
+            ..solution
+        }
+    }
+}
+
+/// Of fleets earning the same in all, the search is to keep the one paying more revenue, as a
+/// train's own choice of stops does. A pound of subsidy counts one less than a pound of revenue,
+/// which counts one more than the most subsidy a fleet can earn, so the best total still wins.
+/// Where subsidy levels are asked for, revenue comes first: a pound of subsidy counts one, so it
+/// only settles ties, and the floor on a level's subsidy is in pounds.
+/// Scales every amount `validate` lets a fleet problem carry. None where nothing pays a subsidy,
+/// or where the weighed amounts could overflow.
+pub(super) fn weigh_revenue_over_subsidy(problem: &mut Problem) -> Option<Weights> {
+    let hexes = problem.hex_bonuses.len() as i64;
+    let policy = problem.fleet.as_mut()?;
+    let sum = |amounts: &[i32]| amounts.iter().map(|&amount| i64::from(amount)).sum::<i64>();
+    let hex_subsidy = problem
+        .trains
+        .iter()
+        .filter_map(|train| train.fleet.as_ref())
+        .map(|fleet| i64::from(fleet.hex_subsidy))
+        .max()
+        .unwrap_or(0);
+    let subsidy = problem
+        .trains
+        .iter()
+        .map(|train| sum(&train.subsidies))
+        .sum::<i64>()
+        + hex_subsidy * hexes;
+    if subsidy == 0 {
+        return None;
+    }
+    let revenue = problem
+        .trains
+        .iter()
+        .map(|train| sum(&train.revenues))
+        .sum::<i64>()
+        + problem.trains.len() as i64 * policy.most_chain_bonus();
+    let weight = subsidy + 1;
+    if (revenue + subsidy).saturating_mul(weight) > WEIGHED_AMOUNT_LIMIT {
+        return None;
+    }
+    let weights = Weights {
+        revenue: weight as i32,
+        subsidy: if problem.subsidy_levels {
+            1
+        } else {
+            subsidy as i32
+        },
+    };
+    policy.bonus_per_hex *= weights.revenue;
+    for rate in &mut policy.end_rates {
+        *rate *= weights.revenue;
+    }
+    for train in &mut problem.trains {
+        for amount in &mut train.revenues {
+            *amount *= weights.revenue;
+        }
+        for amount in &mut train.subsidies {
+            *amount *= weights.subsidy;
+        }
+        if let Some(fleet) = &mut train.fleet {
+            fleet.hex_subsidy *= weights.subsidy;
+        }
+    }
+    Some(weights)
+}
+
+impl Policy {
+    /// At least what `Fleet::bonus` pays one chain between any two ends.
+    fn most_chain_bonus(&self) -> i64 {
+        let rate = self
+            .end_rates
+            .iter()
+            .copied()
+            .fold(self.bonus_per_hex, i32::max);
+        let span = |axis: fn(&Coordinates) -> i32| {
+            let values = self.coordinates.iter().map(axis);
+            values.clone().max().unwrap_or(0) - values.min().unwrap_or(0)
+        };
+        let distance = span(|at| at.q)
+            .max(span(|at| at.r))
+            .max(span(|at| at.q + at.r));
+        i64::from(rate) * i64::from(distance + 1)
+    }
+}
+
+/// Whether a fleet earns what its routes earn each alone, a route what the search for it found:
+/// every stop pays each train that calls there, and nothing is paid for hexes or to chains. The
+/// fleet policy then only keeps routes from running together.
+pub(super) fn additive(problem: &Problem) -> bool {
+    let Some(policy) = &problem.fleet else {
+        return false;
+    };
+    let mut groups = policy.payment_groups.clone();
+    groups.sort_unstable();
+    groups.dedup();
+    !policy.pay_once
+        && groups.len() == policy.payment_groups.len()
+        && problem.trains.iter().all(|train| {
+            train.revenues.iter().all(|&amount| amount >= 0)
+                && train.fleet.as_ref().is_some_and(|fleet| {
+                    fleet.freight.is_none()
+                        && fleet.hex_subsidy == 0
+                        && fleet.paying_limit.is_none()
+                        && fleet.paying.iter().all(|&paying| paying)
+                })
+        })
+}
+
+/// The stop a lone train's route must run through to stand as a fleet.
+pub(super) fn root(problem: &Problem) -> Option<usize> {
+    problem.fleet.as_ref()?.connectivity.as_ref()?.root
+}
+
 pub(super) fn allowed_shape(network: Network<'_>, walking: &[usize], start: usize) -> bool {
     let Some(policy) = &network.problem.fleet else {
         return true;
@@ -187,6 +333,21 @@ struct Choice {
     members: Vec<(usize, usize)>,
 }
 
+/// One way of calling at a route's passable stops, where subsidy levels are asked for: what it
+/// adds and pays the treasury, the route's choice in its class, and the passable stops it passes
+/// (bit `i` for the `i`th of `Train::passable`). The route's own choice is kept once for all its
+/// ways, which is what lets a long listing's ways fit the memory.
+#[derive(Clone, Copy)]
+pub(super) struct Way {
+    pub(super) add: i32,
+    pub(super) subsidy: i32,
+    pub(super) choice: u32,
+    pub(super) passed: u64,
+}
+
+/// The memory a way takes beside its route's choice.
+const WAY_BYTES: usize = std::mem::size_of::<Way>();
+
 impl Choice {
     fn weight(&self) -> i32 {
         self.add
@@ -225,19 +386,64 @@ impl Choice {
     }
 }
 
-/// Drops every choice another one covers.
-fn prune(mut choices: Vec<Choice>) -> Vec<Choice> {
+/// One choice covers another only from before it, so the order that lets the most be dropped
+/// has those worth most first, and of those the ones that reach most.
+fn ranked(mut choices: Vec<Choice>) -> Vec<Choice> {
     choices.sort_by_cached_key(|choice| {
         let reach: u32 = choice.reach.iter().map(|word| word.count_ones()).sum();
         std::cmp::Reverse((choice.weight(), reach))
     });
+    choices
+}
+
+/// Drops the choices another one covers. A covered choice left in costs the search time, never
+/// its answer, so past the deadline the rest are kept as they are.
+fn prune(choices: Vec<Choice>, deadline: f64) -> Vec<Choice> {
     let mut kept: Vec<Choice> = vec![];
-    for choice in choices {
+    let mut choices = ranked(choices).into_iter();
+    for (rank, choice) in choices.by_ref().enumerate() {
         if !kept.iter().any(|other| other.covers(&choice)) {
             kept.push(choice);
         }
+        if rank.is_multiple_of(64) && milliseconds() >= deadline {
+            break;
+        }
     }
+    kept.extend(choices);
     kept
+}
+
+/// Drops the choices another one that reaches the same stops covers, for routes that keep to
+/// their own track: one that reaches more on no more track is too rare to look for among them
+/// all, and a covered choice left in costs the search time, never its answer.
+fn prune_alike(choices: Vec<Choice>, deadline: f64) -> Vec<Choice> {
+    let choices = ranked(choices);
+    let mut alike: Vec<(u64, usize)> = choices
+        .iter()
+        .enumerate()
+        .map(|(rank, choice)| {
+            let mut hash = std::collections::hash_map::DefaultHasher::new();
+            (&choice.reach, &choice.ends).hash(&mut hash);
+            (hash.finish(), rank)
+        })
+        .collect();
+    alike.sort_unstable();
+    let mut covered = vec![false; choices.len()];
+    for (index, group) in alike.chunk_by(|a, b| a.0 == b.0).enumerate() {
+        if index.is_multiple_of(64) && milliseconds() >= deadline {
+            break;
+        }
+        for (place, &(_, rank)) in group.iter().enumerate() {
+            covered[rank] = group[..place]
+                .iter()
+                .any(|&(_, other)| !covered[other] && choices[other].covers(&choices[rank]));
+        }
+    }
+    choices
+        .into_iter()
+        .zip(covered)
+        .filter_map(|(choice, covered)| (!covered).then_some(choice))
+        .collect()
 }
 
 /// The ways a route can spend its train's paying limit, each a choice with nothing left to settle.
@@ -315,7 +521,14 @@ struct Fleet<'a> {
     pairs: RefCell<HashMap<[usize; 2], usize>>,
     /// The connectivity stops, as bits.
     flagged: Bits,
+    /// Where subsidy levels are asked for, the least subsidy the fleet's stops must pay; each
+    /// route is then a choice for each way of calling at its passable stops.
+    minimum: Option<i32>,
+    /// Where subsidy levels are asked for, the ways of each profile's class, by class.
+    ways: Vec<Vec<Way>>,
     best: Vec<(usize, usize)>,
+    /// The passable stops each route of `best` passes, as its way names them, in the same order.
+    best_passed: Vec<u64>,
     score: Score,
     deadline: f64,
     expansions: u64,
@@ -336,13 +549,22 @@ impl Score {
     }
 }
 
+/// The candidates a fleet may run.
+#[derive(Clone, Copy)]
+enum Runnable<'r> {
+    /// By train, so many of its first candidates; all of a train's where none is given.
+    Leading(&'r [usize]),
+    /// Just these (profile, source candidate) routes.
+    Only(&'r [(usize, usize)]),
+}
+
 impl<'a> Fleet<'a> {
-    /// The fleet that may run every candidate, or with `only` named, just those (profile, source
-    /// candidate) routes.
     fn new(
         network: Network<'a>,
         sources: &[Rc<Candidates>],
-        only: &[(usize, usize)],
+        runnable: Runnable<'_>,
+        minimum: Option<i32>,
+        subsidy_floors: &[i32],
         deadline: f64,
         budget: usize,
     ) -> Self {
@@ -378,7 +600,10 @@ impl<'a> Fleet<'a> {
             outlines: HashMap::new(),
             pairs: RefCell::new(HashMap::new()),
             flagged,
+            minimum,
+            ways: vec![],
             best: vec![],
+            best_passed: vec![],
             score: Score::default(),
             deadline,
             expansions: 0,
@@ -387,15 +612,58 @@ impl<'a> Fleet<'a> {
             budget,
             profiles,
         };
-        let path_hex: HashMap<usize, usize> =
-            problem.arcs.iter().map(|arc| (arc.path, arc.hex)).collect();
+        let paths = problem.arcs.iter().map(|arc| arc.path + 1).max();
+        let mut path_hex = vec![0; paths.unwrap_or(0)];
+        for arc in &problem.arcs {
+            path_hex[arc.path] = arc.hex;
+        }
         for profile in 0..fleet.profiles.len() {
             let source = &sources[fleet.profiles[profile][0]];
             // Every candidate becomes a choice before the covered ones are dropped, so those
             // only borrow the memory the kept ones then take.
-            let (routes, cut) = fleet.routes(profile, source, only, &path_hex);
+            let subsidy_floor = subsidy_floors
+                .get(fleet.profiles[profile][0])
+                .copied()
+                .unwrap_or(i32::MIN);
+            let (routes, ways, cut) =
+                fleet.routes(profile, source, runnable, subsidy_floor, &path_hex);
             fleet.limited |= cut;
-            let mut routes = prune(routes);
+            if fleet.minimum.is_some() {
+                // The routes of an additive fleet each pay their own stops and settle nothing:
+                // each keeps its ways, the most valuable routes first within an even share of the
+                // memory. A route covering another is not looked for: it would have to cover each
+                // of the other's ways, and leaving one in costs the search time, never its answer.
+                let rest = fleet.budget - fleet.budget / (fleet.profiles.len() - profile);
+                let mut count = vec![0; routes.len()];
+                for way in &ways {
+                    count[way.choice as usize] += 1;
+                }
+                let fits = (0..routes.len())
+                    .find(|&route| {
+                        !fleet.spend(1, routes[route].bytes() + count[route] * WAY_BYTES, rest)
+                    })
+                    .unwrap_or(routes.len());
+                let mut routes = routes;
+                routes.truncate(fits);
+                fleet.ways.push(
+                    ways.into_iter()
+                        .filter(|way| (way.choice as usize) < fits)
+                        .collect(),
+                );
+                fleet.classes.push(routes);
+                continue;
+            }
+            fleet.ways.push(vec![]);
+            // A lone train runs the best route that holds as a fleet, covered by another or not.
+            let lone = problem.trains.len() == 1;
+            let uncovered = |fleet: &Self, choices| {
+                if lone {
+                    ranked(choices)
+                } else {
+                    fleet.uncovered(choices)
+                }
+            };
+            let mut routes = uncovered(&fleet, routes);
             let policy = fleet.train_policy(profile);
             let ways = |route: &Choice| match policy.freight {
                 // A freight route is kept as a link for chains and as a run of its own.
@@ -442,15 +710,19 @@ impl<'a> Fleet<'a> {
                 fleet.sketches[profile] = sketches;
                 fleet.ending[profile] = ends_at(&routes, problem.stops.len());
                 fleet.runs[profile] = routes;
-                singles
+                uncovered(&fleet, singles)
+            } else if routes.iter().all(|route| route.offers.is_empty()) {
+                // With nothing to settle these are the routes as they stand, the covered ones
+                // already dropped.
+                routes
             } else {
                 let mut singles = vec![];
                 for route in &routes {
                     settled(route, policy.paying_limit, &mut singles);
                 }
-                singles
+                uncovered(&fleet, singles)
             };
-            fleet.classes.push(prune(singles));
+            fleet.classes.push(singles);
         }
         fleet
     }
@@ -475,44 +747,69 @@ impl<'a> Fleet<'a> {
         true
     }
 
-    /// What each source candidate of a profile offers the fleet, and whether the memory left ran
-    /// out before the last of them.
+    /// Searches again for the best fleet of the same choices, paying at least `minimum`.
+    fn restart(&mut self, minimum: Option<i32>) {
+        self.minimum = minimum;
+        self.score = Score::default();
+        self.best.clear();
+        self.best_passed.clear();
+    }
+
+    /// What each source candidate of a profile offers the fleet: its choice, and where subsidy
+    /// levels are asked for, its ways of calling that pay at least `subsidy_floor` (a route with
+    /// none left out); and whether the memory left ran out before the last of them.
     fn routes(
         &self,
         profile: usize,
         source: &Candidates,
-        only: &[(usize, usize)],
-        path_hex: &HashMap<usize, usize>,
-    ) -> (Vec<Choice>, bool) {
+        runnable: Runnable<'_>,
+        subsidy_floor: i32,
+        path_hex: &[usize],
+    ) -> (Vec<Choice>, Vec<Way>, bool) {
         let network = self.network;
         let problem = network.problem;
         let policy = self.policy;
         let train = self.train(profile);
         let fleet = self.train_policy(profile);
         let n = problem.stops.len();
-        let root = policy
-            .connectivity
-            .as_ref()
-            .and_then(|connectivity| connectivity.root);
+        let root = root(problem);
+        // Only a hex subsidy and a freight route's offboard ends look at the hexes run through.
+        let reads_hexes =
+            fleet.hex_subsidy > 0 || fleet.freight.is_some() && policy.offboard_distance;
         let mut routes = vec![];
+        let mut ways = vec![];
         let mut left = self.budget;
-        for (source_id, candidate) in source.iter().enumerate() {
-            if !only.is_empty() && !only.contains(&(profile, source_id)) {
+        // A route with more paying passable stops than its ways of calling can be told apart by
+        // runs as the game would call it, and the levels found are then not proved.
+        let mut unweighed = false;
+        let mut stops: Vec<usize> = vec![];
+        let mut hexes: Vec<usize> = vec![];
+        let (leading, only) = match runnable {
+            Runnable::Leading(by_train) => (by_train.get(self.profiles[profile][0]).copied(), None),
+            Runnable::Only(routes) => (None, Some(routes)),
+        };
+        for (source_id, candidate) in source
+            .iter()
+            .enumerate()
+            .take(leading.unwrap_or(source.len()))
+        {
+            if only.is_some_and(|only| !only.contains(&(profile, source_id))) {
                 continue;
             }
-            let connections: Vec<_> = source
-                .connection_ids(candidate)
-                .map(|id| &network.connections[id])
-                .collect();
-            let stops: Vec<_> = std::iter::once(connections[0].from)
-                .chain(connections.iter().map(|edge| edge.to))
-                .collect();
+            let connections = || {
+                source
+                    .connection_ids(candidate)
+                    .map(|id| &network.connections[id])
+            };
+            stops.clear();
+            stops.extend(connections().take(1).map(|edge| edge.from));
+            stops.extend(connections().map(|edge| edge.to));
+            let mut levels = None;
             let called: Vec<usize> = if train.calls_selectively() {
                 let required = |(index, &stop): (usize, &usize)| {
                     index == 0 || index == stops.len() - 1 || !train.optional(stop)
                 };
-                let cost = connections
-                    .iter()
+                let cost = connections()
                     .map(|edge| train.crossing_cost(edge))
                     .sum::<u32>()
                     + stops
@@ -528,6 +825,10 @@ impl<'a> Fleet<'a> {
                     .map(|(_, &stop)| train.majors(&problem.stops[stop]))
                     .sum();
                 let calls = train.called(problem, &stops, cost, majors);
+                if self.minimum.is_some() {
+                    levels = train.call_levels(&stops, cost);
+                    unweighed |= levels.is_none();
+                }
                 stops
                     .iter()
                     .zip(calls)
@@ -541,11 +842,14 @@ impl<'a> Fleet<'a> {
                 .iter()
                 .filter(|&&stop| problem.stops[stop].blocked)
                 .count() as u32;
-            let hexes: Vec<_> = connections
-                .iter()
-                .flat_map(|edge| &edge.paths)
-                .map(|path| path_hex[path])
-                .collect();
+            hexes.clear();
+            if reads_hexes {
+                hexes.extend(
+                    connections()
+                        .flat_map(|edge| &edge.paths)
+                        .map(|&path| path_hex[path]),
+                );
+            }
             let end = |stop: usize, first: bool| {
                 let node = &problem.stops[stop];
                 let offboard = policy.offboard_distance && !node.city && !node.town;
@@ -565,8 +869,11 @@ impl<'a> Fleet<'a> {
                     offboard,
                 }
             };
-            let mut ends = [end(stops[0], true), end(*stops.last().unwrap(), false)];
-            ends.sort_unstable();
+            let ends = fleet.freight.map(|_| {
+                let mut ends = [end(stops[0], true), end(*stops.last().unwrap(), false)];
+                ends.sort_unstable();
+                ends
+            });
             let mut reach = bits(n);
             for &stop in &stops {
                 if bit(&self.flagged, stop) {
@@ -579,9 +886,9 @@ impl<'a> Fleet<'a> {
                 problem.resource_count
             });
             if !policy.shared_track {
-                for resource in source.resources(candidate, network) {
-                    mark(&mut resources, resource);
-                }
+                source
+                    .resources(candidate, network)
+                    .for_each(|resource| mark(&mut resources, resource));
             }
             let mut cover = vec![];
             if fleet.hex_subsidy > 0 {
@@ -631,7 +938,7 @@ impl<'a> Fleet<'a> {
                 add: add + subsidy,
                 cover,
                 offers,
-                ends: fleet.freight.map(|_| ends),
+                ends,
                 reach,
                 root: root.is_some_and(|root| stops.contains(&root)),
                 parts: vec![],
@@ -640,13 +947,70 @@ impl<'a> Fleet<'a> {
                 passes,
                 members: vec![(profile, source_id)],
             };
-            if route.bytes() > left {
-                return (routes, true);
+            debug_assert!(!additive(problem) || route.add == candidate.revenue);
+            let Some(levels) = levels else {
+                if route.subsidy < subsidy_floor {
+                    continue;
+                }
+                if route.bytes() > left {
+                    return (routes, ways, true);
+                }
+                left -= route.bytes();
+                routes.push(route);
+                continue;
+            };
+            // Each way of calling at the passable stops is a way of the one choice, on the same
+            // track; what the stops it must call at pay is the same in each.
+            let passable = |stop: &usize| {
+                stops[1..stops.len() - 1].contains(stop) && train.calls_by_choice(*stop)
+            };
+            let (required_add, required_subsidy) = called
+                .iter()
+                .filter(|stop| !passable(stop))
+                .fold((0, 0), |(add, subsidy), &stop| {
+                    let paid = train.subsidy(stop);
+                    (add + train.revenues[stop] + paid, subsidy + paid)
+                });
+            debug_assert_eq!(
+                levels
+                    .iter()
+                    .map(|way| way.add)
+                    .max()
+                    .map(|most| required_add + most),
+                Some(route.add)
+            );
+            let index = routes.len() as u32;
+            let kept: Vec<Way> = levels
+                .into_iter()
+                .map(|way| Way {
+                    add: required_add + way.add,
+                    subsidy: required_subsidy + way.subsidy,
+                    choice: index,
+                    ..way
+                })
+                .filter(|way| way.subsidy >= subsidy_floor)
+                .collect();
+            if kept.is_empty() {
+                continue;
             }
-            left -= route.bytes();
-            routes.push(route);
+            let bytes = route.bytes() + kept.len() * WAY_BYTES;
+            if bytes > left {
+                return (routes, ways, true);
+            }
+            left -= bytes;
+            // The choice stands for its ways: worth and paying the most any of them does.
+            routes.push(Choice {
+                add: kept.iter().map(|way| way.add).max().unwrap_or(route.add),
+                subsidy: kept
+                    .iter()
+                    .map(|way| way.subsidy)
+                    .max()
+                    .unwrap_or(route.subsidy),
+                ..route
+            });
+            ways.extend(kept);
         }
-        (routes, false)
+        (routes, ways, unweighed)
     }
 
     /// The item that pays for the distance between the payment groups `a` and `z`.
@@ -782,7 +1146,7 @@ impl<'a> Fleet<'a> {
         } = chaining;
         self.limited |= cut && !late;
         self.exhausted |= late;
-        let found = prune(found);
+        let found = self.uncovered(found);
         self.budget -= found
             .iter()
             .map(Choice::bytes)
@@ -792,6 +1156,14 @@ impl<'a> Fleet<'a> {
         self.classes.push(found);
         self.chains.insert(block.clone(), class);
         class
+    }
+
+    fn uncovered(&self, choices: Vec<Choice>) -> Vec<Choice> {
+        if self.policy.shared_track {
+            prune(choices, self.deadline)
+        } else {
+            prune_alike(choices, self.deadline)
+        }
     }
 
     /// Extends the chain by one route in every way its remaining trains allow.
@@ -811,7 +1183,7 @@ impl<'a> Fleet<'a> {
                 }
                 if chaining.found.len() >= chaining.room || chaining.bytes > chaining.budget {
                     // Most chains are covered by better ones, which frees their memory.
-                    chaining.found = prune(std::mem::take(&mut chaining.found));
+                    chaining.found = self.uncovered(std::mem::take(&mut chaining.found));
                     chaining.room = (2 * chaining.found.len()).max(CHAIN_BATCH);
                     chaining.bytes = chaining.found.iter().map(Choice::bytes).sum();
                     chaining.cut |= chaining.bytes > chaining.budget / 2;
@@ -1082,9 +1454,10 @@ impl<'a> Fleet<'a> {
         } = search;
         self.expansions += expansions;
         self.exhausted |= exhausted;
-        if let Some((score, best)) = found {
-            self.score = score;
-            self.best = best;
+        if let Some(found) = found {
+            self.score = found.score;
+            self.best = found.members;
+            self.best_passed = found.passed;
         }
     }
 }
@@ -1140,7 +1513,10 @@ fn partitions(rest: &[usize], blocks: &mut Vec<Vec<usize>>, visit: &mut impl FnM
 /// keeps, per class, the choices that could still be part of a better fleet with their gains then,
 /// best first; deeper levels look only at those.
 struct Search<'s> {
-    classes: &'s [Vec<Choice>],
+    /// By slot, its class's choices, and its ways where it has them, which are then its options
+    /// in place of its choices.
+    slot_choices: Vec<&'s [Choice]>,
+    slot_ways: Vec<&'s [Way]>,
     connected: bool,
     rooted: bool,
     /// Where the hexes start among the items, and where they end.
@@ -1174,7 +1550,21 @@ struct Search<'s> {
     barred: Vec<Vec<bool>>,
     /// The score to beat.
     total: i32,
-    found: Option<(Score, Vec<(usize, usize)>)>,
+    /// The least subsidy a fleet's stops must pay, what the choices taken pay, and the most any
+    /// choice of each slot does.
+    need: i32,
+    subsidy: i32,
+    most: Vec<i32>,
+    /// Where a floor asks for subsidy, by depth and by the subsidy still wanted, the most the
+    /// units from that depth on could add while paying it: each unit's best choice paying each
+    /// amount, or none, their track and blocked passes left out. `i32::MIN` where they cannot
+    /// pay it; empty where the floor is too high to tabulate.
+    paying: Vec<Vec<i32>>,
+    /// Where a floor asks for subsidy, by slot, its choices by what they pay, the most first,
+    /// each as (worth, choice) the most valuable first: the last unit looks only at those paying
+    /// what is still wanted.
+    by_subsidy: Vec<Groups>,
+    found: Option<Found>,
     deadline: f64,
     expansions: u64,
     exhausted: bool,
@@ -1182,6 +1572,65 @@ struct Search<'s> {
     /// exist, and whether one could.
     relaxed: bool,
     beaten: bool,
+}
+
+/// The most subsidy floor tabulated, past which the search bounds a fleet's subsidy by each
+/// unit's most alone.
+const PAYING_TABLE_LIMIT: i32 = 4096;
+
+/// A class's options by what they pay the treasury, the most first, each as (worth, option) the
+/// most valuable first.
+type Groups = Vec<(i32, Vec<(i32, u32)>)>;
+
+/// One option of a slot: a choice, or one of its ways, with what it adds and pays the treasury
+/// and the passable stops it passes.
+#[derive(Clone, Copy)]
+struct Pick<'s> {
+    choice: &'s Choice,
+    add: i32,
+    subsidy: i32,
+    passed: u64,
+}
+
+impl Pick<'_> {
+    fn weight(&self) -> i32 {
+        self.add
+            + self
+                .choice
+                .cover
+                .iter()
+                .chain(&self.choice.offers)
+                .map(|&(_, amount)| amount)
+                .sum::<i32>()
+    }
+}
+
+/// The option of a slot with these choices and ways: a choice, or where there are ways, a way.
+#[inline]
+fn picked<'s>(choices: &'s [Choice], ways: &[Way], option: usize) -> Pick<'s> {
+    if ways.is_empty() {
+        let choice = &choices[option];
+        return Pick {
+            choice,
+            add: choice.add,
+            subsidy: choice.subsidy,
+            passed: 0,
+        };
+    }
+    let way = ways[option];
+    Pick {
+        choice: &choices[way.choice as usize],
+        add: way.add,
+        subsidy: way.subsidy,
+        passed: way.passed,
+    }
+}
+
+/// A fleet a search found: its score, its routes, and the passable stops each passes.
+struct Found {
+    score: Score,
+    members: Vec<(usize, usize)>,
+    passed: Vec<u64>,
 }
 
 impl<'s> Search<'s> {
@@ -1220,8 +1669,15 @@ impl<'s> Search<'s> {
                 }
             }
         }
-        Self {
-            classes: &fleet.classes,
+        let mut search = Self {
+            slot_choices: slots
+                .iter()
+                .map(|&class| fleet.classes[class].as_slice())
+                .collect(),
+            slot_ways: slots
+                .iter()
+                .map(|&class| fleet.ways.get(class).map_or(&[][..], Vec::as_slice))
+                .collect(),
             connected: policy.connectivity.is_some(),
             rooted: policy
                 .connectivity
@@ -1250,11 +1706,13 @@ impl<'s> Search<'s> {
             chosen: vec![None; units.len()],
             lists: vec![vec![vec![]; slots.len()]; units.len()],
             tops: vec![vec![0; slots.len()]; units.len()],
-            barred: slots
-                .iter()
-                .map(|&class| vec![false; fleet.classes[class].len()])
-                .collect(),
+            barred: vec![],
             total: fleet.score.total(),
+            need: fleet.minimum.unwrap_or(0),
+            subsidy: 0,
+            most: vec![],
+            paying: vec![],
+            by_subsidy: vec![],
             found: None,
             deadline: fleet.deadline,
             expansions: 0,
@@ -1263,12 +1721,129 @@ impl<'s> Search<'s> {
             beaten: false,
             units,
             slots,
+        };
+        let slots = 0..search.slots.len();
+        search.barred = slots
+            .clone()
+            .map(|slot| vec![false; search.options(slot)])
+            .collect();
+        search.most = slots
+            .clone()
+            .map(|slot| {
+                search
+                    .picks(slot)
+                    .map(|pick| pick.subsidy)
+                    .max()
+                    .unwrap_or(0)
+            })
+            .collect();
+        if search.need > 0 {
+            search.paying = search.paying_table();
+            search.by_subsidy = slots.map(|slot| search.by_subsidy(slot)).collect();
+        }
+        search
+    }
+
+    /// How many options the slot has: its class's ways where it has them, else its choices.
+    fn options(&self, slot: usize) -> usize {
+        match self.slot_ways[slot] {
+            [] => self.slot_choices[slot].len(),
+            ways => ways.len(),
         }
     }
 
-    /// At most what `choice` adds to the choices taken, short of the amounts `slack` holds.
-    fn gain(&self, choice: &Choice) -> i32 {
-        let mut gain = choice.add;
+    #[inline]
+    fn pick(&self, slot: usize, option: usize) -> Pick<'s> {
+        picked(self.slot_choices[slot], self.slot_ways[slot], option)
+    }
+
+    fn picks(&self, slot: usize) -> impl Iterator<Item = Pick<'s>> + '_ {
+        (0..self.options(slot)).map(move |option| self.pick(slot, option))
+    }
+
+    /// By depth and by the subsidy still wanted up to the floor, the most the units from that
+    /// depth on could add while paying it, their track and blocked passes left out: each takes
+    /// the best option paying each amount it can, or none. Empty with a floor too high to
+    /// tabulate.
+    fn paying_table(&self) -> Vec<Vec<i32>> {
+        if self.need > PAYING_TABLE_LIMIT {
+            return vec![];
+        }
+        let need = self.need as usize;
+        let units = &self.units;
+        let mut table = vec![vec![i32::MIN; need + 1]; units.len() + 1];
+        table[units.len()][0] = 0;
+        for depth in (0..units.len()).rev() {
+            // The most an option paying each amount is worth.
+            let mut by_subsidy: Vec<(usize, i32)> = vec![];
+            for pick in self.picks(units[depth]) {
+                let paid = pick.subsidy.max(0) as usize;
+                match by_subsidy.iter_mut().find(|(amount, _)| *amount == paid) {
+                    Some((_, worth)) => *worth = (*worth).max(pick.weight()),
+                    None => by_subsidy.push((paid, pick.weight())),
+                }
+            }
+            for wanted in 0..=need {
+                let mut most = table[depth + 1][wanted];
+                for &(paid, worth) in &by_subsidy {
+                    let rest = table[depth + 1][wanted.saturating_sub(paid)];
+                    if rest != i32::MIN {
+                        most = most.max(worth.saturating_add(rest));
+                    }
+                }
+                table[depth][wanted] = most;
+            }
+        }
+        table
+    }
+
+    fn by_subsidy(&self, slot: usize) -> Groups {
+        let mut groups: Groups = vec![];
+        for (option, pick) in self.picks(slot).enumerate() {
+            let entry = (pick.weight(), option as u32);
+            match groups.iter_mut().find(|(paid, _)| *paid == pick.subsidy) {
+                Some((_, options)) => options.push(entry),
+                None => groups.push((pick.subsidy, vec![entry])),
+            }
+        }
+        groups.sort_unstable_by_key(|&(paid, _)| std::cmp::Reverse(paid));
+        for (_, options) in &mut groups {
+            options.sort_unstable_by(|a, b| b.cmp(a));
+        }
+        groups
+    }
+
+    /// The most the units from `depth` on could add once the choices taken pay `subsidy`:
+    /// `i32::MIN` where they cannot make up the floor, and `i32::MAX` where it is not tabulated.
+    fn paying(&self, depth: usize, subsidy: i32) -> i32 {
+        if self.paying.is_empty() {
+            return i32::MAX;
+        }
+        self.paying[depth][(self.need - subsidy).max(0) as usize]
+    }
+
+    /// Whether the units from `depth` on could pay what the floor still asks and lift the fleet
+    /// above the score to beat, its value being `value` once the choices taken pay `subsidy`.
+    fn could_pay(&self, depth: usize, value: i32, subsidy: i32) -> bool {
+        match self.paying(depth, subsidy) {
+            i32::MIN => false,
+            i32::MAX => true,
+            rest => {
+                i64::from(value) + i64::from(self.slack) + i64::from(rest) > i64::from(self.total)
+            }
+        }
+    }
+
+    /// At most what `pick` adds to the choices taken, short of the amounts `slack` holds.
+    #[inline]
+    fn gain(&self, pick: Pick<'_>) -> i32 {
+        self.gain_of(pick.choice, pick.add)
+    }
+
+    /// At most what the choice adds to those taken when it adds `add` beside its cover.
+    #[inline]
+    fn gain_of(&self, choice: &Choice, add: i32) -> i32 {
+        let mut gain = add;
         for &(item, amount) in &choice.cover {
             let more = amount - self.paid[item];
             if more > 0 {
@@ -1290,8 +1865,10 @@ impl<'s> Search<'s> {
         !meet(&self.used, &choice.resources) && self.passes + choice.passes <= self.pass_limit
     }
 
-    fn take(&mut self, choice: &Choice) {
-        self.value += choice.add;
+    fn take(&mut self, pick: Pick<'_>) {
+        let choice = pick.choice;
+        self.value += pick.add;
+        self.subsidy += pick.subsidy;
         self.passes += choice.passes;
         for &(item, amount) in &choice.cover {
             let paid = self.paid[item];
@@ -1305,7 +1882,8 @@ impl<'s> Search<'s> {
         join(&mut self.used, &choice.resources);
     }
 
-    fn release(&mut self, choice: &Choice, mark: usize, value: i32, slack: i32) {
+    fn release(&mut self, pick: Pick<'_>, mark: usize, value: i32, slack: i32) {
+        let choice = pick.choice;
         for (item, paid) in self.trail.drain(mark..).rev() {
             self.paid[item] = paid;
         }
@@ -1313,6 +1891,7 @@ impl<'s> Search<'s> {
             *used &= !resources;
         }
         self.passes -= choice.passes;
+        self.subsidy -= pick.subsidy;
         self.value = value;
         self.slack = slack;
     }
@@ -1320,24 +1899,39 @@ impl<'s> Search<'s> {
     /// Lists, for `depth`, the choices of each slot that could still be part of a better fleet;
     /// false when none of them can be.
     fn refresh(&mut self, depth: usize) -> bool {
-        let classes = self.classes;
         for slot in 0..self.slots.len() {
             if self.until[slot] < depth {
                 continue;
             }
-            let class = &classes[self.slots[slot]];
             let mut list = std::mem::take(&mut self.lists[depth][slot]);
             list.clear();
-            if depth == 0 {
-                list.extend(
-                    (0..class.len()).map(|option| (self.gain(&class[option]), option as u32)),
-                );
-            } else {
-                list.extend(
+            // Apart for a slot with ways and one without: a branch inside the loop made 1860's
+            // heaviest searches a third slower.
+            let (choices, ways) = (self.slot_choices[slot], self.slot_ways[slot]);
+            let gain = |option: usize| match ways {
+                [] => self.gain_of(&choices[option], choices[option].add),
+                _ => {
+                    let way = ways[option];
+                    self.gain_of(&choices[way.choice as usize], way.add)
+                }
+            };
+            match (depth, ways) {
+                (0, []) => list.extend(
+                    choices
+                        .iter()
+                        .enumerate()
+                        .map(|(option, choice)| (self.gain_of(choice, choice.add), option as u32)),
+                ),
+                (0, _) => list.extend((0..ways.len()).map(|option| (gain(option), option as u32))),
+                (_, []) => list.extend(self.lists[depth - 1][slot].iter().map(|&(_, option)| {
+                    let choice = &choices[option as usize];
+                    (self.gain_of(choice, choice.add), option)
+                })),
+                _ => list.extend(
                     self.lists[depth - 1][slot]
                         .iter()
-                        .map(|&(_, option)| (self.gain(&class[option as usize]), option)),
-                );
+                        .map(|&(_, option)| (gain(option as usize), option)),
+                ),
             }
             self.tops[depth][slot] = list.iter().map(|&(gain, _)| gain).max().unwrap_or(0);
             self.lists[depth][slot] = list;
@@ -1369,16 +1963,14 @@ impl<'s> Search<'s> {
     /// of it once in `slack` is still a bound for any λ: it is the Lagrangian relaxation of the
     /// cover, and subgradient steps on λ bring it down to near the best fleet.
     fn tune(&mut self) {
-        let classes = self.classes;
         // A fleet to aim at: each unit in turn takes what gains most.
         for unit in 0..self.units.len() {
             let slot = self.units[unit];
-            let class = &classes[self.slots[slot]];
-            let best = (0..class.len())
-                .filter(|&option| self.fits(&class[option]))
-                .max_by_key(|&option| self.gain(&class[option]));
+            let best = (0..self.options(slot))
+                .filter(|&option| self.fits(self.pick(slot, option).choice))
+                .max_by_key(|&option| self.gain(self.pick(slot, option)));
             if let Some(option) = best {
-                self.take(&class[option]);
+                self.take(self.pick(slot, option));
                 self.chosen[unit] = Some(option);
             }
         }
@@ -1387,6 +1979,7 @@ impl<'s> Search<'s> {
         self.paid.fill(0);
         self.used.fill(0);
         self.passes = 0;
+        self.subsidy = 0;
         self.trail.clear();
         self.chosen.fill(None);
         self.value = 0;
@@ -1408,15 +2001,14 @@ impl<'s> Search<'s> {
             // The bound under these caps, and which way each cap would lower it.
             let mut bound: i32 = (0..caps.len()).map(|item| self.spare(item, 0)).sum();
             let mut slope = vec![-1; caps.len()];
-            for slot in 0..self.slots.len() {
-                let class = &classes[self.slots[slot]];
-                let Some(top) = class.iter().max_by_key(|choice| self.gain(choice)) else {
+            for (slot, &weight) in weights.iter().enumerate() {
+                let Some(top) = self.picks(slot).max_by_key(|&pick| self.gain(pick)) else {
                     continue;
                 };
-                bound += weights[slot] * self.gain(top);
-                for &(item, amount) in &top.cover {
+                bound += weight * self.gain(top);
+                for &(item, amount) in &top.choice.cover {
                     if self.cap[item] <= amount {
-                        slope[item] += weights[slot];
+                        slope[item] += weight;
                     }
                 }
             }
@@ -1468,41 +2060,71 @@ impl<'s> Search<'s> {
         // The last unit takes its choices from the list above it: those gains are from before the
         // unit above chose, so they only overstate, and most are never looked at.
         let last = depth + 1 == count;
-        let from = if last && depth > 0 {
+        // Under a subsidy floor the last unit looks only at the choices paying what is wanted.
+        let grouped = last && !self.by_subsidy.is_empty();
+        let from = if grouped {
+            depth
+        } else if last && depth > 0 {
             depth - 1
         } else if self.refresh(depth) {
             depth
         } else {
             return;
         };
-        let classes = self.classes;
         let slot = self.units[depth];
-        let class = &classes[self.slots[slot]];
         let after: i32 = self.units[depth + 1..]
             .iter()
             .map(|&slot| self.tops[depth][slot])
             .sum();
+        // The most subsidy the units after this one could add, where a floor asks for some.
+        let subsidy_after: i32 = if self.need > 0 {
+            self.units[depth + 1..]
+                .iter()
+                .map(|&slot| self.most[slot])
+                .sum()
+        } else {
+            0
+        };
+        if self.subsidy + self.most[slot] + subsidy_after < self.need
+            || !self.could_pay(depth, self.value, self.subsidy)
+        {
+            return;
+        }
         let mut tried = vec![];
         let mut explored = false;
-        for index in 0..self.lists[from][slot].len() {
+        // Loaded before the loop, which changes the search and would have them loaded again for
+        // each option.
+        let (choices, ways) = (self.slot_choices[slot], self.slot_ways[slot]);
+        if grouped {
+            explored = self.walk_paying(depth, slot);
+        }
+        for index in 0..if grouped {
+            0
+        } else {
+            self.lists[from][slot].len()
+        } {
             let (gain, option) = self.lists[from][slot][index];
             if self.value + self.slack + gain + after <= self.total {
                 break;
             }
             let option = option as usize;
-            let choice = &class[option];
-            if self.barred[slot][option] || !self.fits(choice) {
+            let pick = picked(choices, ways, option);
+            if self.barred[slot][option]
+                || !self.fits(pick.choice)
+                || self.subsidy + pick.subsidy + subsidy_after < self.need
+                || !self.could_pay(depth + 1, self.value + gain, self.subsidy + pick.subsidy)
+            {
                 continue;
             }
             let (mark, value, slack) = (self.trail.len(), self.value, self.slack);
-            self.take(choice);
+            self.take(pick);
             if !last || self.value > self.total {
                 self.chosen[depth] = Some(option);
                 self.walk(depth + 1);
                 self.chosen[depth] = None;
                 explored = true;
             }
-            self.release(choice, mark, value, slack);
+            self.release(pick, mark, value, slack);
             // A later unit of the same class taking this choice would only swap the two.
             if self.until[slot] > depth {
                 self.barred[slot][option] = true;
@@ -1518,12 +2140,53 @@ impl<'s> Search<'s> {
         if (!explored || self.contended)
             && !self.exhausted
             && self.value + self.slack + after > self.total
+            && self.subsidy + subsidy_after >= self.need
+            && self.could_pay(depth + 1, self.value, self.subsidy)
         {
             self.walk(depth + 1);
         }
         for option in tried {
             self.barred[slot][option] = false;
         }
+    }
+
+    /// Takes, as the last unit, each choice of the slot that pays what the floor still wants
+    /// and could lift the fleet above the score to beat; whether any was taken.
+    fn walk_paying(&mut self, depth: usize, slot: usize) -> bool {
+        let groups = std::mem::take(&mut self.by_subsidy[slot]);
+        let (choices, ways) = (self.slot_choices[slot], self.slot_ways[slot]);
+        let wanted = self.need - self.subsidy;
+        let mut explored = false;
+        'groups: for (paid, options) in &groups {
+            if *paid < wanted {
+                break;
+            }
+            for &(worth, option) in options {
+                // A choice's worth is at least what it adds, and the rest are worth less.
+                if self.value + self.slack + worth <= self.total {
+                    break;
+                }
+                let option = option as usize;
+                let pick = picked(choices, ways, option);
+                if self.barred[slot][option] || !self.fits(pick.choice) {
+                    continue;
+                }
+                let (mark, value, slack) = (self.trail.len(), self.value, self.slack);
+                self.take(pick);
+                if self.value > self.total {
+                    self.chosen[depth] = Some(option);
+                    self.walk(depth + 1);
+                    self.chosen[depth] = None;
+                    explored = true;
+                }
+                self.release(pick, mark, value, slack);
+                if self.exhausted {
+                    break 'groups;
+                }
+            }
+        }
+        self.by_subsidy[slot] = groups;
+        explored
     }
 
     /// Scores the choices taken as a fleet, or the parts of them that hold together as one.
@@ -1536,9 +2199,8 @@ impl<'s> Search<'s> {
             self.exhausted = true;
             return;
         }
-        let classes = self.classes;
-        let picked: Vec<&Choice> = (0..self.units.len())
-            .filter_map(|unit| Some(&classes[self.slots[self.units[unit]]][self.chosen[unit]?]))
+        let picked: Vec<Pick<'_>> = (0..self.units.len())
+            .filter_map(|unit| Some(self.pick(self.units[unit], self.chosen[unit]?)))
             .collect();
         if !self.connected {
             self.keep(&picked);
@@ -1546,7 +2208,8 @@ impl<'s> Search<'s> {
         }
         // Each route is a node, and routes that share a connectivity stop are joined.
         let mut nodes: Vec<(&[u64], bool, usize)> = vec![];
-        for (index, choice) in picked.iter().enumerate() {
+        for (index, pick) in picked.iter().enumerate() {
+            let choice = pick.choice;
             if choice.parts.is_empty() {
                 nodes.push((&choice.reach, choice.root, index));
             }
@@ -1589,7 +2252,7 @@ impl<'s> Search<'s> {
             }
             // A chain only partly inside is dropped whole: the pattern that splits it keeps the
             // routes that are inside.
-            let kept: Vec<&Choice> = (0..picked.len())
+            let kept: Vec<Pick<'_>> = (0..picked.len())
                 .filter(|&index| inside(index))
                 .map(|index| picked[index])
                 .collect();
@@ -1598,92 +2261,486 @@ impl<'s> Search<'s> {
     }
 
     /// Records `kept` as the best fleet if it scores more than the best so far.
-    fn keep(&mut self, kept: &[&Choice]) {
+    fn keep(&mut self, kept: &[Pick<'_>]) {
         let mut paid = vec![0; self.paid.len()];
         let mut total = 0;
         let mut stop_subsidy = 0;
-        for choice in kept {
-            total += choice.add;
-            stop_subsidy += choice.subsidy;
-            for &(item, amount) in &choice.cover {
+        for pick in kept {
+            total += pick.add;
+            stop_subsidy += pick.subsidy;
+            for &(item, amount) in &pick.choice.cover {
                 if amount > paid[item] {
                     total += amount - paid[item];
                     paid[item] = amount;
                 }
             }
         }
+        if stop_subsidy < self.need {
+            return;
+        }
         if total > self.total {
             let subsidy = paid[self.hexes..self.pairs].iter().sum::<i32>() + stop_subsidy;
             self.total = total;
-            self.found = Some((
-                Score {
+            self.found = Some(Found {
+                score: Score {
                     revenue: total - subsidy,
                     subsidy,
                 },
-                kept.iter()
-                    .flat_map(|choice| choice.members.iter().copied())
+                members: kept
+                    .iter()
+                    .flat_map(|pick| pick.choice.members.iter().copied())
                     .collect(),
-            ));
+                passed: kept
+                    .iter()
+                    .flat_map(|pick| pick.choice.members.iter().map(|_| pick.passed))
+                    .collect(),
+            });
         }
     }
 }
 
+/// How many of each train's most valuable routes an additive fleet is first searched among, and
+/// how many times as many when a better fleet could need more. All it could need are taken at
+/// once when they are no more than so many times those searched: the search then ends there.
+const FIRST_LEADING: usize = 4;
+const LEADING_GROWTH: usize = 4;
+const LEADING_REACH: usize = 16;
+
+/// A fleet's best run: what it earns, its routes, whether the search for it finished, whether
+/// memory cut it or the listings short of what a better fleet could run, the search's expansions
+/// and each train's count of choices.
+pub(super) struct Run {
+    pub(super) revenue: i32,
+    pub(super) subsidy: i32,
+    pub(super) routes: Vec<Route>,
+    pub(super) finished: bool,
+    pub(super) limited: bool,
+    pub(super) expansions: u64,
+    pub(super) counts: Vec<usize>,
+}
+
+/// The best fleet of the trains' candidates, each train's listed the most valuable first.
+/// `kept_above` is, by train, what its listing kept only the routes worth more than, if memory
+/// made it drop any: whether a better fleet could need those decides whether the answer stands.
 pub(super) fn solve(
     network: Network<'_>,
     candidates: &[Rc<Candidates>],
+    kept_above: &[Option<i32>],
     deadline: f64,
     memory_budget: usize,
-) -> (i32, i32, Vec<Route>, bool, bool, u64, Vec<usize>) {
-    let mut fleet = Fleet::new(network, candidates, &[], deadline, memory_budget);
-    fleet.run();
-    // A search cut short scored its routes the way it came to them, and the same routes can be
-    // worth more paid at other stops or chained another way. They are few, so a search of those
-    // alone runs to its end, and the fleet is then worth what the game will pay for it.
-    if (fleet.exhausted || fleet.limited) && !fleet.best.is_empty() {
-        let mut settled = Fleet::new(
+) -> Run {
+    Selector::new(
+        network,
+        candidates,
+        kept_above,
+        false,
+        deadline,
+        memory_budget,
+    )
+    .best(None)
+}
+
+/// Every subsidy level of an additive fleet: the run earning most revenue, then each earning
+/// most revenue with more subsidy than the last, the ε-constraint method on revenue and subsidy.
+/// The listings are made once and each level is a selection among them, from choices kept from
+/// one level to the next. Ends where no run has more subsidy, or once a level's search does not
+/// finish; the second is then reported as unfinished.
+pub(super) fn levels(
+    network: Network<'_>,
+    candidates: &[Rc<Candidates>],
+    kept_above: &[Option<i32>],
+    deadline: f64,
+    memory_budget: usize,
+) -> (Vec<Run>, bool) {
+    let mut selector = Selector::new(
+        network,
+        candidates,
+        kept_above,
+        true,
+        deadline,
+        memory_budget,
+    );
+    let mut runs: Vec<Run> = vec![];
+    let mut need = 0;
+    loop {
+        // No fleet pays more than its trains' best-paying routes together.
+        if need > 0 && selector.subsidies.iter().sum::<i32>() < need {
+            return (runs, true);
+        }
+        let run = selector.best(Some(need));
+        let settled = run.finished && !run.limited;
+        if need > 0 && run.routes.is_empty() {
+            return (runs, settled);
+        }
+        assert!(
+            run.subsidy >= need,
+            "a level's run pays the subsidy asked for"
+        );
+        need = run.subsidy + 1;
+        runs.push(run);
+        if !settled {
+            return (runs, false);
+        }
+    }
+}
+
+/// The selection of a fleet among the trains' candidates. An additive fleet's is first made
+/// among each train's most valuable routes, and among more of them only as a better fleet could
+/// need them; asked for subsidy levels, among those too that pay enough, and the choices made are
+/// kept for the next level while it needs no more routes.
+struct Selector<'a, 'c> {
+    network: Network<'a>,
+    candidates: &'c [Rc<Candidates>],
+    kept_above: &'c [Option<i32>],
+    deadline: f64,
+    memory_budget: usize,
+    additive: bool,
+    /// By train, how many of its routes the selection is made among, where the fleet is additive.
+    leading: Vec<usize>,
+    /// By train, at least the most subsidy any of its routes pays, where levels are asked for.
+    subsidies: Vec<i32>,
+    fleet: Option<Fleet<'a>>,
+    expansions: u64,
+}
+
+impl<'a, 'c> Selector<'a, 'c> {
+    fn new(
+        network: Network<'a>,
+        candidates: &'c [Rc<Candidates>],
+        kept_above: &'c [Option<i32>],
+        levels: bool,
+        deadline: f64,
+        memory_budget: usize,
+    ) -> Self {
+        let additive = additive(network.problem);
+        debug_assert!(candidates.iter().all(|list| {
+            !additive || list.is_sorted_by(|better, lesser| better.revenue >= lesser.revenue)
+        }));
+        let leading = if additive {
+            candidates
+                .iter()
+                .map(|list| list.len().min(FIRST_LEADING))
+                .collect()
+        } else {
+            vec![]
+        };
+        let subsidies = if levels {
+            (0..candidates.len())
+                .map(|train| most_subsidy(network, train, &candidates[train]))
+                .collect()
+        } else {
+            vec![]
+        };
+        Self {
             network,
             candidates,
-            &fleet.best,
-            f64::INFINITY,
+            kept_above,
+            deadline,
             memory_budget,
-        );
-        settled.run();
-        fleet.expansions += settled.expansions;
-        if settled.score.total() > fleet.score.total() {
-            fleet.best = settled.best;
-            fleet.score = settled.score;
+            additive,
+            leading,
+            subsidies,
+            fleet: None,
+            expansions: 0,
         }
     }
-    let mut assigned = vec![0; fleet.profiles.len()];
-    let mut routes = vec![];
-    fleet.best.sort_unstable();
-    for &(profile, source) in &fleet.best {
-        let trains = &fleet.profiles[profile];
-        let train = trains[assigned[profile]];
-        assigned[profile] += 1;
-        routes.push(candidates[trains[0]].route(source, train, network));
+
+    /// What the train's best route is worth, or nothing when it has none.
+    fn best_route(&self, train: usize) -> i64 {
+        self.candidates[train]
+            .first()
+            .map_or(0, |best| i64::from(best.revenue.max(0)))
     }
-    routes.sort_unstable_by_key(|route| route.train);
-    let mut counts = vec![0; candidates.len()];
-    for (profile, trains) in fleet.profiles.iter().enumerate() {
-        for &train in trains {
-            counts[train] = fleet.classes[profile].len();
+
+    /// An additive fleet better than `score` needs of the train a route worth more than that
+    /// fleet less the other trains' best routes.
+    fn floor(&self, train: usize, score: i32) -> i64 {
+        let most: i64 = (0..self.candidates.len())
+            .map(|train| self.best_route(train))
+            .sum();
+        i64::from(score) - (most - self.best_route(train))
+    }
+
+    /// By train, the least subsidy a route of a fleet paying `need` pays: `need` less what the
+    /// other trains' routes could pay at most.
+    fn subsidy_floors(&self, need: i32) -> Vec<i32> {
+        let most: i32 = self.subsidies.iter().sum();
+        self.subsidies
+            .iter()
+            .map(|&own| need - (most - own))
+            .collect()
+    }
+
+    /// The best fleet, or the best paying at least `minimum` in subsidy.
+    fn best(&mut self, minimum: Option<i32>) -> Run {
+        let network = self.network;
+        let floors = minimum.map_or(vec![], |need| self.subsidy_floors(need));
+        let fleet = loop {
+            let mut fleet = match self.fleet.take() {
+                Some(mut fleet) => {
+                    fleet.restart(minimum);
+                    fleet
+                }
+                None => Fleet::new(
+                    network,
+                    self.candidates,
+                    Runnable::Leading(&self.leading),
+                    minimum,
+                    &floors,
+                    self.deadline,
+                    self.memory_budget,
+                ),
+            };
+            fleet.run();
+            self.expansions += fleet.expansions;
+            fleet.expansions = 0;
+            let score = fleet.score.total();
+            let needed: Vec<usize> = (0..self.leading.len())
+                .map(|train| {
+                    let floor = self.floor(train, score);
+                    self.candidates[train]
+                        .partition_point(|candidate| i64::from(candidate.revenue) > floor)
+                })
+                .collect();
+            let searched = needed
+                .iter()
+                .zip(&self.leading)
+                .all(|(needed, leading)| needed <= leading);
+            if fleet.exhausted || fleet.limited || searched {
+                break fleet;
+            }
+            let within_reach =
+                needed.iter().sum::<usize>() <= LEADING_REACH * self.leading.iter().sum::<usize>();
+            for (leading, needed) in self.leading.iter_mut().zip(needed) {
+                *leading = if within_reach {
+                    needed.max(*leading)
+                } else {
+                    *leading * LEADING_GROWTH
+                };
+            }
+        };
+        // A listing that kept only its better routes dropped none a better fleet could run when
+        // those begin above what it kept.
+        let score = fleet.score.total();
+        let mut limited = fleet.limited;
+        if self.additive {
+            limited |= (0..self.candidates.len()).any(|train| {
+                self.kept_above[train]
+                    .is_some_and(|kept| self.floor(train, score) < i64::from(kept))
+            });
+        } else {
+            limited |= self.kept_above.iter().any(Option::is_some);
         }
+        // A search cut short scored its routes the way it came to them, and the same routes can be
+        // worth more paid at other stops or chained another way. They are few, so a search of those
+        // alone runs to its end, and the fleet is then worth what the game will pay for it.
+        let (mut score, mut best, mut best_passed) =
+            (fleet.score, fleet.best.clone(), fleet.best_passed.clone());
+        if (fleet.exhausted || limited) && !best.is_empty() {
+            let mut settled = Fleet::new(
+                network,
+                self.candidates,
+                Runnable::Only(&best),
+                minimum,
+                &[],
+                f64::INFINITY,
+                self.memory_budget,
+            );
+            settled.run();
+            self.expansions += settled.expansions;
+            if settled.score.total() > score.total() {
+                (score, best, best_passed) = (settled.score, settled.best, settled.best_passed);
+            }
+        }
+        let mut assigned = vec![0; fleet.profiles.len()];
+        let mut routes = vec![];
+        let mut members: Vec<_> = best.into_iter().zip(best_passed).collect();
+        members.sort_unstable();
+        for ((profile, source), passed) in members {
+            let trains = &fleet.profiles[profile];
+            let train = trains[assigned[profile]];
+            assigned[profile] += 1;
+            let list = &self.candidates[trains[0]];
+            routes.push(Route {
+                passed: passed_stops(network, list, source, train, passed),
+                ..list.route(source, train, network)
+            });
+        }
+        routes.sort_unstable_by_key(|route| route.train);
+        let mut counts = vec![0; self.candidates.len()];
+        for (profile, trains) in fleet.profiles.iter().enumerate() {
+            for &train in trains {
+                counts[train] = fleet.classes[profile].len();
+            }
+        }
+        let run = Run {
+            revenue: score.revenue,
+            subsidy: score.subsidy,
+            routes,
+            finished: !fleet.exhausted,
+            limited,
+            expansions: std::mem::take(&mut self.expansions),
+            counts,
+        };
+        // The next level asks the same of more routes or of the same ones, and takes these
+        // choices up again unless more routes are needed.
+        if minimum.is_some() && !fleet.exhausted {
+            self.fleet = Some(fleet);
+        }
+        run
     }
-    (
-        fleet.score.revenue,
-        fleet.score.subsidy,
-        routes,
-        !fleet.exhausted,
-        fleet.limited,
-        fleet.expansions,
-        counts,
-    )
+}
+
+/// The passable stops of the train's candidate that a way passes, by the bits it names them by:
+/// the candidate's stops in the order `Fleet::routes` takes them.
+fn passed_stops(
+    network: Network<'_>,
+    list: &Candidates,
+    source: usize,
+    train: usize,
+    passed: u64,
+) -> Vec<usize> {
+    if passed == 0 {
+        return vec![];
+    }
+    let candidate = &list[source];
+    let connections = || {
+        list.connection_ids(candidate)
+            .map(|id| &network.connections[id])
+    };
+    let stops: Vec<usize> = connections()
+        .take(1)
+        .map(|edge| edge.from)
+        .chain(connections().map(|edge| edge.to))
+        .collect();
+    network.problem.trains[train]
+        .passable(&stops)
+        .into_iter()
+        .enumerate()
+        .filter(|&(bit, _)| passed >> bit & 1 == 1)
+        .map(|(_, stop)| stop)
+        .collect()
+}
+
+/// At least the most subsidy any of the train's candidates pays: what the stops it must call at
+/// pay, and the best-paying of its passable stops for which its distance leaves room.
+fn most_subsidy(network: Network<'_>, train: usize, source: &Candidates) -> i32 {
+    let problem = network.problem;
+    let train = &problem.trains[train];
+    let mut stops: Vec<usize> = vec![];
+    let mut passable: Vec<i32> = vec![];
+    let mut most = 0;
+    for candidate in source.iter() {
+        let connections = || {
+            source
+                .connection_ids(candidate)
+                .map(|id| &network.connections[id])
+        };
+        stops.clear();
+        stops.extend(connections().take(1).map(|edge| edge.from));
+        stops.extend(connections().map(|edge| edge.to));
+        let last = stops.len() - 1;
+        let mut cost: u32 = connections().map(|edge| train.crossing_cost(edge)).sum();
+        let mut subsidy = 0;
+        passable.clear();
+        for (index, &stop) in stops.iter().enumerate() {
+            if index == 0 || index == last || !train.optional(stop) {
+                cost += train.visit_costs[stop];
+                subsidy += train.subsidy(stop);
+            } else if train.subsidy(stop) > 0 {
+                passable.push(train.subsidy(stop));
+            }
+        }
+        passable.sort_unstable_by(|a, b| b.cmp(a));
+        let room = train.distance.saturating_sub(cost) as usize;
+        subsidy += passable.iter().take(room).sum::<i32>();
+        most = most.max(subsidy);
+    }
+    most
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A train that pays at the stops named, at so many of them where a limit is given.
+    fn train(stops: usize, pays: &[(usize, i32)], limit: Option<usize>) -> serde_json::Value {
+        let mut revenues = vec![0; stops];
+        for &(stop, amount) in pays {
+            revenues[stop] = amount;
+        }
+        serde_json::json!({
+            "id": "", "distance": 2, "crossing_costs": [0, 0, 0], "requires_city": false,
+            "visit_costs": vec![1; stops], "revenues": revenues,
+            "first_bonus": vec![0; stops],
+            "fleet": {
+                "paying": vec![true; stops], "limited": vec![true; stops],
+                "paying_limit": limit, "hex_subsidy": 0, "freight": null,
+            },
+        })
+    }
+
+    /// So many lines of track apart from each other, line `l` between stops `2l` and `2l + 1`.
+    fn lines(count: usize, trains: Vec<serde_json::Value>, pay_once: bool) -> Problem {
+        let stops = 2 * count;
+        serde_json::from_value(serde_json::json!({
+            "version": 12, "junction_count": 0, "group_count": 0, "resource_count": count,
+            "hex_bonuses": vec![0; count], "budget_ms": 1, "memory_budget_bytes": 1,
+            "stops": (0..stops).map(|stop| serde_json::json!({
+                "token": true, "blocked": false, "endpoint": true, "allowed": true,
+                "city": true, "town": false, "hex": stop / 2, "groups": [],
+            })).collect::<Vec<_>>(),
+            "arcs": (0..count).map(|line| serde_json::json!({
+                "from": 2 * line, "to": 2 * line + 1, "next": [], "junctions": [],
+                "resources": [line], "path": line, "hex": line, "crossings": 0,
+                "terminal": false,
+            })).collect::<Vec<_>>(),
+            "trains": trains,
+            "fleet": {
+                "shared_track": pay_once, "pay_once": pay_once,
+                "payment_groups": (0..stops).collect::<Vec<_>>(),
+                "connectivity": null, "minimum_cities": 0,
+                "coordinates": (0..count).map(|q| serde_json::json!({"q": q, "r": 0}))
+                    .collect::<Vec<_>>(),
+                "bonus_per_hex": 0, "end_rates": vec![0; stops], "offboard_distance": false,
+            },
+        }))
+        .unwrap()
+    }
+
+    fn connections(count: usize) -> Vec<Connection> {
+        (0..count)
+            .map(|line| Connection {
+                from: 2 * line,
+                to: 2 * line + 1,
+                paths: vec![line],
+                resources: vec![line],
+                hexes: vec![],
+                first_terminal: false,
+                last_terminal: false,
+                departs_terminal: false,
+                crossings: 0,
+                counted_crossings: 0,
+                gauge: crate::Stretch::Standard,
+            })
+            .collect()
+    }
+
+    /// A train's routes, each along one line and worth so much to its listing.
+    fn listed(network: Network<'_>, routes: &[(usize, i32)]) -> Rc<Candidates> {
+        let mut list = Candidates::new(network);
+        for &(line, revenue) in routes {
+            list.push(CandidateView {
+                revenue,
+                visits: 2,
+                connections: &[line],
+                resources: &[],
+                reversed: false,
+                extension: &[],
+            });
+        }
+        Rc::new(list)
+    }
 
     #[test]
     fn a_search_cut_short_settles_the_routes_it_returns() {
@@ -1691,88 +2748,83 @@ mod tests {
         // more are searched first, so time runs out before the search comes back to the pair.
         let lone = 14;
         let stops = 2 * (lone + 1);
-        let train = |pays: &[(usize, i32)], limit: Option<usize>| {
-            let mut revenues = vec![0; stops];
-            for &(stop, amount) in pays {
-                revenues[stop] = amount;
-            }
-            serde_json::json!({
-                "id": "", "distance": 2, "crossing_costs": [0, 0, 0], "requires_city": false,
-                "visit_costs": vec![1; stops], "revenues": revenues,
-                "first_bonus": vec![0; stops],
-                "fleet": {
-                    "paying": vec![true; stops], "limited": vec![true; stops],
-                    "paying_limit": limit, "hex_subsidy": 0, "freight": null,
-                },
-            })
-        };
         let mut trains = vec![
-            train(&[(0, 50), (1, 40)], Some(1)),
-            train(&[(0, 50), (1, 10)], Some(1)),
+            train(stops, &[(0, 50), (1, 40)], Some(1)),
+            train(stops, &[(0, 50), (1, 10)], Some(1)),
         ];
-        trains
-            .extend((1..=lone).map(|route| train(&[(2 * route, 100), (2 * route + 1, 100)], None)));
-        let problem: Problem = serde_json::from_value(serde_json::json!({
-            "version": 11, "junction_count": 0, "group_count": 0, "resource_count": lone + 1,
-            "hex_bonuses": vec![0; lone + 1], "budget_ms": 1, "memory_budget_bytes": 1,
-            "stops": (0..stops).map(|stop| serde_json::json!({
-                "token": true, "blocked": false, "endpoint": true, "allowed": true,
-                "city": true, "town": false, "hex": stop / 2, "groups": [],
-            })).collect::<Vec<_>>(),
-            "arcs": (0..=lone).map(|route| serde_json::json!({
-                "from": 2 * route, "to": 2 * route + 1, "next": [], "junctions": [],
-                "resources": [route], "path": route, "hex": route, "crossings": 0,
-                "terminal": false,
-            })).collect::<Vec<_>>(),
-            "trains": trains,
-            "fleet": {
-                "shared_track": true, "pay_once": true,
-                "payment_groups": (0..stops).collect::<Vec<_>>(),
-                "connectivity": null, "minimum_cities": 0,
-                "coordinates": (0..=lone).map(|q| serde_json::json!({"q": q, "r": 0}))
-                    .collect::<Vec<_>>(),
-                "bonus_per_hex": 0, "end_rates": vec![0; stops], "offboard_distance": false,
-            },
-        }))
-        .unwrap();
-        let connections: Vec<_> = (0..=lone)
-            .map(|route| Connection {
-                from: 2 * route,
-                to: 2 * route + 1,
-                paths: vec![route],
-                resources: vec![route],
-                hexes: vec![],
-                first_terminal: false,
-                last_terminal: false,
-                departs_terminal: false,
-                crossings: 0,
-                gauge: crate::Stretch::Standard,
-            })
-            .collect();
+        trains.extend(
+            (1..=lone).map(|line| train(stops, &[(2 * line, 100), (2 * line + 1, 100)], None)),
+        );
+        let problem = lines(lone + 1, trains, true);
+        let connections = connections(lone + 1);
+        let taken = std::cell::Cell::new(0);
         let network = Network {
             problem: &problem,
             connections: &connections,
             stays: &[],
             adjacency: &[],
             departures: &[],
+            quotas: &[],
+            taken: &taken,
         };
         let candidates: Vec<_> = (0..lone + 2)
-            .map(|train| {
-                let mut routes = Candidates::new(network);
-                routes.push(CandidateView {
-                    revenue: 0,
-                    visits: 2,
-                    connections: &[train.saturating_sub(1)],
-                    resources: &[],
-                    reversed: false,
-                    extension: &[],
-                });
-                Rc::new(routes)
-            })
+            .map(|train| listed(network, &[(train.saturating_sub(1), 0)]))
             .collect();
-        let (revenue, subsidy, routes, proved, ..) = solve(network, &candidates, -1.0, usize::MAX);
-        assert!(!proved);
-        assert_eq!(routes.len(), lone + 2);
-        assert_eq!((revenue, subsidy), (lone as i32 * 200 + 90, 0));
+        let run = solve(
+            network,
+            &candidates,
+            &vec![None; lone + 2],
+            -1.0,
+            usize::MAX,
+        );
+        assert!(!run.finished);
+        assert_eq!(run.routes.len(), lone + 2);
+        assert_eq!((run.revenue, run.subsidy), (lone as i32 * 200 + 90, 0));
+    }
+
+    #[test]
+    fn a_listing_cut_for_memory_proves_a_fleet_no_dropped_route_could_better() {
+        // Both trains earn most on line 0, which only one can run: 100 + 50 or 60 + 90. A
+        // better fleet would need of the first train a route worth more than 150 - 90, and of
+        // the second one worth more than 150 - 100.
+        let trains = vec![
+            train(6, &[(0, 60), (1, 40), (2, 30), (3, 30)], None),
+            train(6, &[(0, 50), (1, 40), (4, 25), (5, 25)], None),
+        ];
+        let problem = lines(3, trains, false);
+        let connections = connections(3);
+        let taken = std::cell::Cell::new(0);
+        let network = Network {
+            problem: &problem,
+            connections: &connections,
+            stays: &[],
+            adjacency: &[],
+            departures: &[],
+            quotas: &[],
+            taken: &taken,
+        };
+        let candidates = [
+            listed(network, &[(0, 100), (1, 60)]),
+            listed(network, &[(0, 90), (2, 50)]),
+        ];
+        for (listed_above, cut) in [
+            ([None, None], false),
+            ([Some(60), Some(50)], false),
+            ([Some(61), None], true),
+            ([None, Some(51)], true),
+        ] {
+            let run = solve(
+                network,
+                &candidates,
+                &listed_above,
+                f64::INFINITY,
+                usize::MAX,
+            );
+            assert_eq!(
+                (run.revenue, run.routes.len(), run.finished),
+                (150, 2, true)
+            );
+            assert_eq!(run.limited, cut, "{listed_above:?}");
+        }
     }
 }

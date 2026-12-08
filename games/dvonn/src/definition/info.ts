@@ -1,4 +1,4 @@
-import { GameVisibility, type GameInfo } from '@tabletop/common'
+import { TitleTag, type GameInfo } from '@tabletop/common'
 import { GAME_VERSION } from './version.js'
 import { DvonnConfigurator } from './config.js'
 import { DvonnPreferenceDefinition } from './preferences.js'
@@ -18,8 +18,8 @@ export const DvonnInfo: GameInfo = {
         defaultPlayerCount: 2,
         version: GAME_VERSION,
         hasScores: false,
-        beta: true,
-        visibility: GameVisibility.Beta
+        tags: [TitleTag.Abstract],
+        beta: false
     },
     configurator: new DvonnConfigurator(),
     preferences: DvonnPreferenceDefinition

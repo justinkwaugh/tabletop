@@ -26,6 +26,7 @@ import { UserService } from '../users/userService.js'
 import { TokenService } from '../tokens/tokenService.js'
 import type { TaskService } from '../tasks/taskService.js'
 import type { NotificationService } from '../notifications/notificationService.js'
+import { noGameFollows } from './tests/noGameFollows.js'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -229,6 +230,7 @@ function createService(source: ReturnType<typeof createSource>) {
         if (!game) return undefined
         return read({
             game,
+            playerReplay: async () => ({ revision: 0 }),
             actions: () => store.findActionsForGame(game),
             actionRange: (startIndex, endIndex) =>
                 store.findActionRangeForGame({ game, startIndex, endIndex }),
@@ -275,7 +277,8 @@ function createService(source: ReturnType<typeof createSource>) {
         tasks,
         notifications,
         RedisCacheService.prototype,
-        { [Definition.info.id]: Definition }
+        { [Definition.info.id]: Definition },
+        noGameFollows
     )
     return { service, store, reads, writes, notifications }
 }

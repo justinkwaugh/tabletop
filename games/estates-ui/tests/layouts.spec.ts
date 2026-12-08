@@ -1,12 +1,11 @@
 import { expect, test } from '@playwright/test'
 import { MachineState, PieceType } from '@tabletop/estates'
-import { createGame, waitForFrames, inspectScene } from './helpers'
+import { collectPageErrors, createGame, inspectScene, waitForFrames } from './helpers'
 
 test('bidding and the preview recover when camera dragging interrupts entrance', async ({
     page
 }) => {
-    const errors: string[] = []
-    page.on('pageerror', (error) => errors.push(error.message))
+    const errors = collectPageErrors(page)
     await inspectScene(page)
     await createGame(page)
     await waitForFrames(page)
@@ -47,8 +46,7 @@ test('bidding and the preview recover when camera dragging interrupts entrance',
 test('loaded panels clear tall buildings and roof labels follow state-only jumps', async ({
     page
 }) => {
-    const errors: string[] = []
-    page.on('pageerror', (error) => errors.push(error.message))
+    const errors = collectPageErrors(page)
     await inspectScene(page)
     await createGame(page, 'Layout check')
     await page.evaluate(

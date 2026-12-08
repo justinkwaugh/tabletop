@@ -13,6 +13,7 @@ export default async function (fastify: FastifyInstance) {
     fastify.post<{ Body: SearchQueryType }>(
         '/usernameSearch',
         {
+            schema: { body: SearchQueryType },
             onRequest: fastify.auth([fastify.verifyActiveUser, fastify.verifyRoleUser], {
                 relation: 'and'
             })

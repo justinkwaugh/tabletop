@@ -18,6 +18,10 @@
     const RENDER_SCALE_SETTLE_MS = 250
     const RENDER_SCALE_TOLERANCE = 0.01
     const EPSILON = 0.001
+    /** How far the page's share of a drag goes before its direction is judged. */
+    const PAGE_AXIS_DISTANCE = 6
+    /** A drag this many times longer along one axis than the other scrolls the page along that axis only. */
+    const PAGE_AXIS_RATIO = 2
     const MOUSE_WHEEL_ZOOM_SENSITIVITY = 0.003
     const TRACKPAD_PINCH_ZOOM_SENSITIVITY = 0.006
     const PINCH_ZOOM_SENSITIVITY = 1
@@ -182,6 +186,10 @@
     let scrollFling: Fling | undefined
     // Reversing a drag that has scrolled the page keeps scrolling the page.
     let handedOffAxes: Record<ScrollAxis, boolean> = { x: false, y: false }
+    // A board that cannot pan passes the whole drag to the page. Keeping to the drag's main axis, as
+    // native scrolling does, stops an upward drag from also moving the table sideways.
+    let pageAxes: Record<ScrollAxis, boolean> | undefined
+    let unjudgedPageDelta: Point = { x: 0, y: 0 }
     let gestureStartScale: number | null = null
     const doubleTap = new DoubleTapDetector()
     let mouseStartPoint: Point | null = null
@@ -1157,6 +1165,7 @@
             scrollVelocityX = 0
             scrollVelocityY = 0
             handedOffAxes = { x: false, y: false }
+            resetPageAxes()
             const midpoint = getTouchMidpoint(event.touches)
             pinchDistance = getTouchDistance(event.touches)
             pinchStartDistance = pinchDistance
@@ -1181,6 +1190,7 @@
             scrollVelocityX = 0
             scrollVelocityY = 0
             handedOffAxes = { x: false, y: false }
+            resetPageAxes()
             if (expandable && !stopsFling && !isInteractiveTarget(event.target, scroller))
                 doubleTap.begin(panLastClientPoint, event.timeStamp)
             else doubleTap.reset()
@@ -1231,10 +1241,19 @@
         panVelocityX = didPanX ? fingerVelocity(panVelocityX, consumedPanDeltaX, deltaMs) : 0
         panVelocityY = didPanY ? fingerVelocity(panVelocityY, consumedPanDeltaY, deltaMs) : 0
 
-        const residualScrollDeltaX = deltaX - consumedPanDeltaX
-        const residualScrollDeltaY = deltaY - consumedPanDeltaY
-        const shouldScrollX = Math.abs(residualScrollDeltaX) > EPSILON
-        const shouldScrollY = Math.abs(residualScrollDeltaY) > EPSILON
+        const axes = judgePageAxes(deltaX - consumedPanDeltaX, deltaY - consumedPanDeltaY)
+        if (!axes) {
+            scrollVelocityX = 0
+            scrollVelocityY = 0
+            return
+        }
+        const residualScrollDeltaX = axes.x ? deltaX - consumedPanDeltaX : 0
+        const residualScrollDeltaY = axes.y ? deltaY - consumedPanDeltaY : 0
+        const heldX = axes.x ? unjudgedPageDelta.x : 0
+        const heldY = axes.y ? unjudgedPageDelta.y : 0
+        unjudgedPageDelta = { x: 0, y: 0 }
+        const shouldScrollX = Math.abs(residualScrollDeltaX + heldX) > EPSILON
+        const shouldScrollY = Math.abs(residualScrollDeltaY + heldY) > EPSILON
 
         if (!shouldScrollX && !shouldScrollY) {
             scrollVelocityX = 0
@@ -1242,7 +1261,10 @@
             return
         }
 
-        const movement = scrollAncestorBy(residualScrollDeltaX, residualScrollDeltaY)
+        const movement = scrollAncestorBy(
+            residualScrollDeltaX + heldX,
+            residualScrollDeltaY + heldY
+        )
         const didScrollX = Math.abs(movement.movedX) > EPSILON
         const didScrollY = Math.abs(movement.movedY) > EPSILON
         if (didScrollX) handedOffAxes.x = true
@@ -1260,6 +1282,31 @@
         scrollVelocityY = didScrollY
             ? fingerVelocity(scrollVelocityY, residualScrollDeltaY, deltaMs)
             : 0
+    }
+
+    function resetPageAxes() {
+        pageAxes = undefined
+        unjudgedPageDelta = { x: 0, y: 0 }
+    }
+
+    /**
+     * Judges the drag by what the board could not pan, so a drag that pans the map and then meets its
+     * edge hands on the way it is heading there. The page's share is held back until it is judged.
+     */
+    function judgePageAxes(pageDeltaX: number, pageDeltaY: number) {
+        if (pageAxes) return pageAxes
+        const held = { x: unjudgedPageDelta.x + pageDeltaX, y: unjudgedPageDelta.y + pageDeltaY }
+        const distanceX = Math.abs(held.x)
+        const distanceY = Math.abs(held.y)
+        if (Math.max(distanceX, distanceY) < PAGE_AXIS_DISTANCE) {
+            unjudgedPageDelta = held
+            return undefined
+        }
+        pageAxes = {
+            x: distanceX * PAGE_AXIS_RATIO > distanceY,
+            y: distanceY * PAGE_AXIS_RATIO > distanceX
+        }
+        return pageAxes
     }
 
     function clearPinchState() {
@@ -1282,6 +1329,7 @@
                 y: event.touches[0].clientY
             }
             panLastTimestamp = event.timeStamp
+            resetPageAxes()
             return
         }
 
@@ -1485,12 +1533,14 @@
         : 'margin: 0; border: 0; padding: 0; max-width: none; max-height: none; color: inherit; background: transparent;'}
 >
     {#if toolbar}<div bind:clientHeight={toolbarHeight}>{@render toolbar()}</div>{/if}
+    <!-- Clipped, never scrollable: focusing content, as showModal() does, would scroll a hidden-overflow
+         surface and shift the view without its transform knowing. -->
     <div
         bind:this={scroller}
-        class="scaling-surface overflow-hidden box-border"
+        class="scaling-surface box-border"
         class:w-full={!isExpanded}
         class:h-full={!isExpanded}
-        style={`${isExpanded ? 'width: 100%; padding: 8px;' : ''} height: calc(100% - ${toolbar ? toolbarHeight : 0}px); touch-action: none; user-select: none; cursor: ${mouseDragging ? 'grabbing' : 'grab'};`}
+        style={`overflow: clip; ${isExpanded ? 'width: 100%; padding: 8px;' : ''} height: calc(100% - ${toolbar ? toolbarHeight : 0}px); touch-action: none; user-select: none; cursor: ${mouseDragging ? 'grabbing' : 'grab'};`}
         onwheel={handleWheel}
     >
         <div

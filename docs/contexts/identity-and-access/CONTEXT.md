@@ -15,7 +15,7 @@ The permanent identity of a User Account. It is never reused, including after de
 The Account ID and Username published for an Active Account. Private Account details and non-Active Accounts are not discoverable.
 
 **Username**:
-The case-insensitively unique login name and public handle of a User Account. It is nonempty after trimming, preserves chosen display casing, and excludes control characters. A person choosing a Username cannot choose an Offensive Username.
+The case-insensitively unique login name and public handle of a User Account. It is nonempty after trimming, preserves chosen display casing, and excludes control characters. A person choosing a Username cannot choose an Offensive Username. No newly chosen Username, including an Administrative Rename, may contain "@", because password sign-in also accepts an Email Address; an existing Username containing "@" keeps working, since a sign-in is matched as a Username before it is tried as an Email Address.
 _Avoid_: Display name, login ID
 
 **Offensive Username**:
@@ -74,7 +74,7 @@ _Avoid_: Suspension, deactivation
 A means by which a User Account proves identity: a Password Credential or External Identity. An Account must retain at least one Authentication Method.
 
 **Password Credential**:
-A secret used to authenticate a User Account. Leading and trailing whitespace is ignored, interior whitespace and case are significant, and the minimum length is twelve characters after trimming.
+A secret used to authenticate a User Account. Leading and trailing whitespace is ignored, interior whitespace and case are significant, and the minimum length is twelve characters after trimming. A password sign-in names its Account by Username or Email Address; one naming no Account, or an Account without a Password Credential, is refused only after the same password check, so the refusal does not reveal which Usernames or Email Addresses exist. Password attempts are budgeted per Account, however the sign-in names it.
 _Avoid_: Password record
 
 **External Identity**:
@@ -147,7 +147,7 @@ An Active User Account assigned the Admin Role.
 An explicit, recently authenticated session mode in which an Administrator may exercise administrative bypasses. Outside Admin Mode, the Administrator behaves as an ordinary Active Account.
 
 **Beta Catalog Visibility Grant**:
-An additive grant that makes Beta Game Titles visible to an Active Account in catalog discovery. It does not authorize access to a Game or confer administrative authority.
+An additive grant that makes Beta Game Titles other than Public Beta titles visible to an Active Account in catalog discovery. It does not authorize access to a Game or confer administrative authority.
 _Avoid_: Beta entitlement, Beta access role
 
 **Alpha Catalog Visibility Grant**:

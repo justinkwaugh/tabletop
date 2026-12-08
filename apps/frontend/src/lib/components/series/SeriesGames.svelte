@@ -1,17 +1,32 @@
 <script lang="ts">
-    import { onMount } from 'svelte'
+    import { onMount, untrack } from 'svelte'
     import { CheckOutline, PlusOutline } from 'flowbite-svelte-icons'
-    import { isListedOpenGame, type Game, type GameCatalogEntry } from '@tabletop/common'
+    import {
+        isListedOpenGame,
+        LOBBY_PAGE_SIZE,
+        type Game,
+        type GameCatalogEntry,
+        mergeSeatChoices,
+        type LobbyFilter,
+        type LobbyPage,
+        type LobbyScope,
+        type LobbySummary,
+        type PagedLobbyList
+    } from '@tabletop/common'
     import { getAppContext } from '$lib/stores/appContext.svelte'
     import TitleSection from '$lib/components/TitleSection.svelte'
     import SeriesGameTable from './SeriesGameTable.svelte'
     import SeriesTitlePicker from './SeriesTitlePicker.svelte'
     import CreateGameModal from '$lib/components/CreateGameModal.svelte'
-    import type { LibrarySeries } from '$lib/utils/libraryTitles'
+    import RichMessage from '$lib/components/RichMessage.svelte'
+    import { m } from '$lib/paraglide/messages'
+    import type { SeriesGroup } from '$lib/utils/libraryTitles'
     import { activityLoadFailure } from '$lib/utils/activityLoad'
+    import { LatestRequest } from '$lib/utils/latestRequest'
     import {
         filterSeriesGames,
         gameMatchesFilter,
+        lobbyFilterOf,
         PACE_FILTERS,
         paceFilterOf,
         seatChoices,
@@ -20,28 +35,34 @@
         type SeriesFilter
     } from '$lib/utils/seriesLobby'
 
-    const PAGE_SIZE = 25
-
     type LoadState = 'loading' | 'ready' | 'error' | 'unavailable'
 
+    type ShownPage = LobbyPage & { list: PagedLobbyList }
+
     let {
-        series,
+        scope,
         titles,
+        seriesGroups,
         filter,
         onfilter
     }: {
-        series: LibrarySeries
+        scope: LobbyScope
         titles: GameCatalogEntry[]
+        seriesGroups?: SeriesGroup[]
         filter: SeriesFilter
         onfilter: (filter: SeriesFilter) => void
     } = $props()
     const { gameService, libraryService } = getAppContext()
 
-    let loadState = $state<LoadState>('loading')
+    let summaryState = $state<LoadState>('loading')
+    let summary = $state<LobbySummary>()
+    let pageState = $state<LoadState>('loading')
+    let page = $state<ShownPage>()
+    let moreState = $state<LoadState>('ready')
     let creating = $state(false)
     let createdGame = $state<Game>()
-    let inProgress = $state<Game[]>([])
-    let finished = $state<Game[]>([])
+    const summaryRequests = new LatestRequest()
+    const pageRequests = new LatestRequest()
 
     const titleIds = $derived(titles.map((title) => title.id))
     const titlesById = $derived(new Map(titles.map((title) => [title.id, title])))
@@ -50,20 +71,15 @@
             .flatMap((titleId) => gameService.openGamesByTitleId.get(titleId) ?? [])
             .toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
     )
-    const counts = $derived(titleGameCounts(open, inProgress))
-    const listKey = $derived(
-        `${filter.view}|${filter.titleIds.join(',')}|${filter.seats ?? ''}|${filter.pace ?? ''}`
-    )
-    let shown = $derived.by(() => {
-        void listKey
-        return PAGE_SIZE
-    })
+    const counts = $derived(titleGameCounts(open, summary?.inProgressCounts ?? {}))
+    const pagedList = $derived<PagedLobbyList>(filter.view === 'lobby' ? 'inProgress' : 'finished')
+    const lobbyFilter = $derived(lobbyFilterOf(filter))
     const seatOptions = $derived(
-        seatChoices(filter.view === 'lobby' ? [...open, ...inProgress] : finished)
+        filter.view === 'lobby'
+            ? mergeSeatChoices([seatChoices(open), summary?.seats.inProgress ?? []])
+            : (summary?.seats.finished ?? [])
     )
     const visibleOpen = $derived(filterSeriesGames(open, filter))
-    const visibleInProgress = $derived(filterSeriesGames(inProgress, filter))
-    const visibleFinished = $derived(filterSeriesGames(finished, filter))
     const creatableTitles = $derived(
         titles
             .map((entry) => libraryService.getTitle(entry.id))
@@ -74,23 +90,65 @@
         if (!isListedOpenGame(createdGame)) return 'unlisted'
         return visibleOpen.some((game) => game.id === createdGame?.id) ? 'listed' : undefined
     })
-    const paged = $derived(
-        (filter.view === 'lobby' ? visibleInProgress : visibleFinished).slice(0, shown)
-    )
-    const pagedTotal = $derived(
-        filter.view === 'lobby' ? visibleInProgress.length : visibleFinished.length
-    )
 
-    async function load() {
-        loadState = 'loading'
+    // A refresh that fails keeps the summary already shown.
+    async function loadSummary() {
+        const isLatest = summaryRequests.begin()
         try {
-            const activity = await gameService.loadSeriesActivity(series.id, titleIds)
-            inProgress = activity.inProgress
-            finished = activity.recentlyFinished
-            loadState = 'ready'
+            const loaded = await gameService.loadLobbySummary(scope, titleIds)
+            if (!isLatest()) return
+            summary = loaded
+            summaryState = 'ready'
         } catch (error) {
-            loadState = activityLoadFailure(error)
+            if (isLatest() && !summary) summaryState = activityLoadFailure(error)
         }
+    }
+
+    function fetchPage(list: PagedLobbyList, pageFilter: LobbyFilter, after?: string) {
+        return gameService.loadLobbyPage(scope, list, {
+            filter: pageFilter,
+            ...(after ? { after } : {}),
+            limit: LOBBY_PAGE_SIZE
+        })
+    }
+
+    async function loadPage(list: PagedLobbyList, pageFilter: LobbyFilter) {
+        const isLatest = pageRequests.begin()
+        pageState = 'loading'
+        moreState = 'ready'
+        try {
+            const loaded = await fetchPage(list, pageFilter)
+            if (!isLatest()) return
+            page = { list, ...loaded }
+            pageState = 'ready'
+        } catch (error) {
+            if (isLatest()) pageState = activityLoadFailure(error)
+        }
+    }
+
+    async function loadMore() {
+        const shown = page
+        if (!shown?.next || moreState === 'loading') return
+        const isLatest = pageRequests.begin()
+        moreState = 'loading'
+        try {
+            const loaded = await fetchPage(shown.list, lobbyFilter, shown.next)
+            if (!isLatest()) return
+            const shownIds = new Set(shown.games.map((game) => game.id))
+            page = {
+                ...loaded,
+                list: shown.list,
+                games: [...shown.games, ...loaded.games.filter((game) => !shownIds.has(game.id))]
+            }
+            moreState = 'ready'
+        } catch (error) {
+            if (isLatest()) moreState = activityLoadFailure(error)
+        }
+    }
+
+    function retry() {
+        if (summaryState !== 'ready') void loadSummary()
+        if (pageState !== 'ready') void loadPage(pagedList, lobbyFilter)
     }
 
     function changeFilter(next: Partial<SeriesFilter>) {
@@ -113,31 +171,62 @@
         }
     }
 
-    onMount(() => {
-        void load()
+    // Keyed by value, so a new filter object with the same choices loads nothing. The summary is
+    // asked for again too, so the picker's counts move with the lists; unchanged, it costs a 304.
+    const pageKey = $derived(JSON.stringify([pagedList, lobbyFilter]))
+    $effect(() => {
+        void pageKey
+        untrack(() => {
+            void loadPage(pagedList, lobbyFilter)
+            void loadSummary()
+        })
     })
+
+    onMount(() => () => {
+        summaryRequests.cancel()
+        pageRequests.cancel()
+    })
+
+    const loadState = $derived<LoadState>(
+        summaryState === 'ready' && page !== undefined
+            ? 'ready'
+            : ([summaryState, pageState].find(
+                  (state) => state === 'error' || state === 'unavailable'
+              ) ?? 'loading')
+    )
+    const current = $derived(page?.list === pagedList ? page : undefined)
+    const pageFailed = $derived(isFailure(pageState))
+    const moreFailed = $derived(isFailure(moreState))
+    const refreshing = $derived(pageState === 'loading' && current !== undefined)
+    const remaining = $derived(current ? current.total - current.games.length : 0)
+
+    function isFailure(state: LoadState): boolean {
+        return state === 'error' || state === 'unavailable'
+    }
 </script>
 
 <div class="filters">
     <SeriesTitlePicker
         {titles}
+        {seriesGroups}
         {counts}
-        selected={filter.titleIds}
-        onchange={(titleIds) => changeFilter({ titleIds })}
+        selection={filter}
+        onchange={(selection) => changeFilter(selection)}
     />
     <div class="filter-end">
         {#if seatOptions.length > 1 || filter.seats !== undefined}
-            <div class="players" role="group" aria-label="Players">
-                <span class="players-label" aria-hidden="true">Players</span>
+            <div class="players" role="group" aria-label={m.library_series_players()}>
+                <span class="players-label" aria-hidden="true">{m.library_series_players()}</span>
                 <div class="segments">
                     <button
                         aria-pressed={filter.seats === undefined}
-                        onclick={() => changeFilter({ seats: undefined })}>Any</button
+                        onclick={() => changeFilter({ seats: undefined })}
+                        >{m.library_series_any()}</button
                     >
                     {#each seatOptions as seats (seats)}
                         <button
                             aria-pressed={filter.seats === seats}
-                            aria-label={`${seats} players`}
+                            aria-label={m.player_count({ count: seats })}
                             onclick={() => changeFilter({ seats })}>{seats}</button
                         >
                     {/each}
@@ -146,21 +235,21 @@
         {/if}
         {#if filter.view === 'lobby'}
             <label class="pace">
-                <span class="players-label">Pace</span>
+                <span class="players-label">{m.library_series_pace()}</span>
                 <select
                     value={filter.pace ?? ''}
                     onchange={(event) => changePace(event.currentTarget.value)}
                 >
-                    <option value="">Any</option>
+                    <option value="">{m.library_series_any()}</option>
                     {#each PACE_FILTERS as option (option.pace)}
-                        <option value={option.pace}>{option.label}</option>
+                        <option value={option.pace}>{option.label()}</option>
                     {/each}
                 </select>
             </label>
         {/if}
         {#if filter.view === 'lobby'}
             <button class="start" onclick={startGame}
-                ><PlusOutline class="h-4 w-4" />Start a game</button
+                ><PlusOutline class="h-4 w-4" />{m.library_start_game()}</button
             >
         {/if}
     </div>
@@ -170,28 +259,56 @@
     bind:open={creating}
     titles={creatableTitles}
     {counts}
-    initialTitleId={filter.titleIds.length === 1 ? filter.titleIds[0] : undefined}
+    initialTitleId={filter.titleIds.length === 1 && filter.seriesIds.length === 0
+        ? filter.titleIds[0]
+        : undefined}
     oncreated={onCreated}
 />
 
-{#snippet pager()}
-    {#if pagedTotal > shown}
-        <button class="more" onclick={() => (shown += PAGE_SIZE)}
-            >Show more <span class="more-count">{pagedTotal - shown} left</span></button
-        >
+{#snippet moreCount(text: string)}<span class="more-count">{text}</span>{/snippet}
+{#snippet createdName(text: string)}<b>{text}</b>{/snippet}
+{#snippet dashboardLink(text: string)}<a href="/dashboard">{text}</a>{/snippet}
+
+{#snippet failureMessage(state: LoadState)}
+    {state === 'unavailable' ? m.library_games_unavailable() : m.library_games_load_failed()}
+{/snippet}
+
+{#snippet pagedGames(kind: PagedLobbyList, label: string, empty: string)}
+    {#if pageFailed}
+        <div class="empty compact" role="alert">
+            <p>{@render failureMessage(pageState)}</p>
+            <button onclick={retry}>{m.try_again()}</button>
+        </div>
+    {:else if !current}
+        <p class="empty compact" role="status">{m.library_loading_games()}</p>
+    {:else if current.games.length > 0}
+        <div class="paged" class:refreshing aria-busy={refreshing}>
+            <SeriesGameTable {kind} games={current.games} {titlesById} {label} />
+        </div>
+        {#if moreFailed}
+            <div class="empty compact more-failed" role="alert">
+                <p>{@render failureMessage(moreState)}</p>
+                <button onclick={loadMore}>{m.try_again()}</button>
+            </div>
+        {:else if current.next && remaining > 0}
+            <button class="more" disabled={moreState === 'loading' || refreshing} onclick={loadMore}
+                ><RichMessage
+                    parts={m.library_series_show_more.parts({ count: remaining })}
+                    markup={{ count: moreCount }}
+                /></button
+            >
+        {/if}
+    {:else}
+        <p class="empty compact">{empty}</p>
     {/if}
 {/snippet}
 
 {#if loadState === 'loading'}
-    <p class="empty" role="status">Loading games…</p>
+    <p class="empty" role="status">{m.library_loading_games()}</p>
 {:else if loadState !== 'ready'}
     <div class="empty" role="alert">
-        <p>
-            {loadState === 'unavailable'
-                ? 'These games are temporarily unavailable.'
-                : 'These games couldn’t load.'}
-        </p>
-        <button onclick={load}>Try again</button>
+        <p>{@render failureMessage(loadState)}</p>
+        <button onclick={retry}>{m.try_again()}</button>
     </div>
 {:else if filter.view === 'lobby'}
     {#if createdGame && createdNote}
@@ -199,58 +316,51 @@
             <CheckOutline class="h-4 w-4 shrink-0" />
             <span>
                 {#if createdNote === 'listed'}
-                    <b>{createdGame.name}</b> is open for players. It’s highlighted in Looking for players.
+                    <RichMessage
+                        parts={m.library_series_created_listed.parts({ name: createdGame.name })}
+                        markup={{ game: createdName }}
+                    />
                 {:else}
-                    <b>{createdGame.name}</b> is created. You’ll find it in
-                    <a href="/dashboard">My Games</a>.
+                    <RichMessage
+                        parts={m.library_series_created_unlisted.parts({ name: createdGame.name })}
+                        markup={{ game: createdName, dashboard: dashboardLink }}
+                    />
                 {/if}
             </span>
         </p>
     {/if}
     <div class="sections">
-        <TitleSection title="Looking for players" count={visibleOpen.length}>
+        <TitleSection title={m.library_series_looking_for_players()} count={visibleOpen.length}>
             {#if visibleOpen.length > 0}
                 <SeriesGameTable
                     kind="open"
                     games={visibleOpen}
                     {titlesById}
-                    label="Games looking for players"
+                    label={m.library_series_looking_for_players_label()}
                     highlightId={createdGame?.id}
                 />
             {:else}
                 <div class="empty compact">
-                    <p>No open tables match.</p>
-                    <button onclick={startGame}>Start a game →</button>
+                    <p>{m.library_series_no_open_match()}</p>
+                    <button onclick={startGame}>{m.library_start_game_arrow()}</button>
                 </div>
             {/if}
         </TitleSection>
-        <TitleSection title="In progress" count={visibleInProgress.length}>
-            {#if visibleInProgress.length > 0}
-                <SeriesGameTable
-                    kind="inProgress"
-                    games={paged}
-                    {titlesById}
-                    label="Games in progress"
-                />
-                {@render pager()}
-            {:else}
-                <p class="empty compact">No public games in progress match.</p>
-            {/if}
+        <TitleSection title={m.library_in_progress()} count={current?.total}>
+            {@render pagedGames(
+                'inProgress',
+                m.library_series_in_progress_label(),
+                m.library_series_no_in_progress_match()
+            )}
         </TitleSection>
     </div>
 {:else}
-    <TitleSection title="Recently finished" count={visibleFinished.length}>
-        {#if visibleFinished.length > 0}
-            <SeriesGameTable
-                kind="finished"
-                games={paged}
-                {titlesById}
-                label="Recently finished games"
-            />
-            {@render pager()}
-        {:else}
-            <p class="empty compact">No recently finished public games match.</p>
-        {/if}
+    <TitleSection title={m.library_recently_finished()} count={current?.total}>
+        {@render pagedGames(
+            'finished',
+            m.library_series_recently_finished_label(),
+            m.library_series_no_finished_match()
+        )}
     </TitleSection>
 {/if}
 
@@ -382,8 +492,20 @@
         font-size: 14px;
         font-weight: 500;
     }
-    .more:hover {
+    .more:hover:not(:disabled) {
         text-decoration: underline;
+    }
+    .more-failed {
+        margin-top: 14px;
+    }
+    .more:disabled {
+        opacity: 0.6;
+    }
+    .paged {
+        transition: opacity 150ms;
+    }
+    .paged.refreshing {
+        opacity: 0.55;
     }
     .more-count {
         margin-left: 4px;

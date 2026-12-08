@@ -180,11 +180,16 @@ export const EarningsRules1822: EarningsRules = {
         const paid = distribution.revenue - distribution.retained
         const { paying, steps } = dividendSteps(company.kind, paid, from.price)
         let to = from
-        for (let count = 0; count < steps; count++) to = step(to, paying)
+        let taken = 0
+        for (let count = 0; count < steps; count++) {
+            const next = step(to, paying)
+            if (next.id !== to.id) taken++
+            to = next
+        }
         const move: StockMarketMove | undefined =
             to.id === from.id
                 ? undefined
-                : { companyId, fromMarketSpaceId: from.id, toMarketSpaceId: to.id }
+                : { companyId, fromMarketSpaceId: from.id, toMarketSpaceId: to.id, steps: taken }
         return { ...(move ? { move } : {}), bonusPerShare: 0 }
     }
 }

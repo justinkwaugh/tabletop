@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
-import { companyCharters, type Company } from '@tabletop/18xx'
+import { companyCharters, type Certificate, type Company, type Owner } from '@tabletop/18xx'
 import { minimalPlayState } from '@tabletop/18xx/testing'
-import { spreadsheetCompanies } from './spreadsheetCompanies.js'
+import { heldUnstartedCompanies, spreadsheetCompanies } from './spreadsheetCompanies.js'
 
 function withCompanies(companies: readonly Omit<Company, 'kind'>[]) {
     return {
@@ -61,4 +61,45 @@ it('lists companies the operating order leaves out after it when it holds only i
     expect(
         ids(spreadsheetCompanies(state, charters, [], 0, ['MS', 'BIG4'], ['MS', 'BIG4']))
     ).toEqual(['MS', 'BIG4', 'B'])
+})
+
+const player: Owner = { kind: 'player', playerId: 'p1' }
+
+function share(companyId: string, owner: Owner): Certificate {
+    return { id: `${companyId}:share:1`, companyId, kind: 'share', shares: 1, owner }
+}
+
+it('finds the unstarted companies whose shares a player or another company holds', () => {
+    const state = {
+        ...withCompanies([
+            { id: 'A', started: true },
+            { id: 'B', started: false },
+            { id: 'C', started: false },
+            { id: 'S', started: false }
+        ]),
+        certificates: [
+            share('A', player),
+            share('B', player),
+            share('C', { kind: 'company', companyId: 'A' }),
+            share('S', { kind: 'bank' })
+        ]
+    }
+    expect(ids(heldUnstartedCompanies(state, charters))).toEqual(['B', 'C'])
+    expect(ids(spreadsheetCompanies(state, charters, [], 0, ['A']))).toEqual(['A'])
+})
+
+it('leaves out closed and included companies and shares in their own treasury', () => {
+    const state = {
+        ...withCompanies([
+            { id: 'A', started: false, closed: true },
+            { id: 'B', started: false },
+            { id: 'PEIR', started: false }
+        ]),
+        certificates: [
+            share('A', player),
+            share('B', { kind: 'company', companyId: 'B' }),
+            share('PEIR', player)
+        ]
+    }
+    expect(heldUnstartedCompanies(state, charters, ['PEIR'])).toEqual([])
 })

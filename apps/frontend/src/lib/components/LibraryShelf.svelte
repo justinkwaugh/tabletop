@@ -1,13 +1,13 @@
 <script lang="ts">
-    import { getTitleVisibility } from '@tabletop/common'
+    import { getTitleMaturity } from '@tabletop/common'
     import { UsersOutline } from 'flowbite-svelte-icons'
     import LibraryTile from '$lib/components/LibraryTile.svelte'
     import SeriesCoverCycle from '$lib/components/SeriesCoverCycle.svelte'
     import { getLoginModal } from '$lib/stores/loginModal'
+    import { m } from '$lib/paraglide/messages'
     import {
-        gameCount,
         playerCountText,
-        seriesUrl,
+        seriesShelfUrl,
         titleMaturityLabel,
         type LibraryShelfItem
     } from '$lib/utils/libraryTitles'
@@ -22,15 +22,18 @@
         <li>
             {#if item.kind === 'series'}
                 <LibraryTile
-                    action={{ href: seriesUrl(item.series) }}
-                    label={`View ${item.series.name}, ${gameCount(item.titles.length)}`}
+                    action={{ href: seriesShelfUrl(item.series, signedIn) }}
+                    label={m.library_shelf_view_series({
+                        name: item.series.name,
+                        count: item.titles.length
+                    })}
                     name={item.series.name}
                 >
                     {#snippet cover(engaged)}
                         <SeriesCoverCycle titles={item.titles} paused={engaged} />
                     {/snippet}
                     {#snippet caption()}
-                        {gameCount(item.titles.length)}
+                        {m.title_count({ count: item.titles.length })}
                     {/snippet}
                 </LibraryTile>
             {:else}
@@ -40,9 +43,14 @@
                     action={signedIn
                         ? { href: `/library/${title.id}` }
                         : { onclick: openLoginModal }}
-                    label={signedIn
-                        ? `View ${title.metadata.name}${maturityLabel ? `, ${maturityLabel}` : ''}`
-                        : `Sign in to play ${title.metadata.name}`}
+                    label={!signedIn
+                        ? m.library_shelf_sign_in_to_play({ name: title.metadata.name })
+                        : maturityLabel
+                          ? m.library_shelf_view_title_with_maturity({
+                                name: title.metadata.name,
+                                maturity: maturityLabel
+                            })
+                          : m.library_shelf_view_title({ name: title.metadata.name })}
                     name={title.metadata.name}
                 >
                     {#snippet cover()}
@@ -55,7 +63,7 @@
                         {#if maturityLabel}
                             <span
                                 class="maturity-label"
-                                data-visibility={getTitleVisibility(title.metadata)}
+                                data-maturity={getTitleMaturity(title.metadata)}
                                 >{maturityLabel}</span
                             >
                         {/if}
@@ -90,11 +98,11 @@
         text-align: center;
     }
 
-    .maturity-label[data-visibility='alpha'] {
+    .maturity-label[data-maturity='alpha'] {
         background: var(--color-orange-500);
     }
 
-    .maturity-label[data-visibility='beta'] {
+    .maturity-label[data-maturity='beta'] {
         background: var(--color-amber-400);
     }
 

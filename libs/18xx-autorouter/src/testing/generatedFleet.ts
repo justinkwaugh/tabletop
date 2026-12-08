@@ -29,7 +29,8 @@ export const Distances: Readonly<Record<string, TrainDistance>> = {
     C2: { measure: 'cities-and-offboards', maximum: 2 },
     L: { measure: 'revenue-centers', maximum: 3 },
     P21: { measure: 'revenue-centers', maximum: 2, extraTowns: 1 },
-    P32: { measure: 'revenue-centers', maximum: 3, extraTowns: 2 }
+    P32: { measure: 'revenue-centers', maximum: 3, extraTowns: 2 },
+    E2: { measure: 'revenue-centers', maximum: 2, endsOnly: true }
 }
 
 /** What the generated maps hold beside cities, towns, offboards and junctions. */

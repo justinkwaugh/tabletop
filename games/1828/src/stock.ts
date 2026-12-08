@@ -123,15 +123,13 @@ export const StockRules1828: StockRules = {
     // A gray-area company's director may buy two of its shares in one turn, from the IPO or the
     // bank pool (§7.3, §12.1). A turn spent on a merger or the M&H records no first share (§7.1).
     multipleBuys: {
-        allowsAnother(state, certificate, earlier) {
+        allowsAnother(state, certificate, earlier, buyer) {
             const president = presidentOf(state, certificate.companyId)
-            const buyer = state.activePlayerIds[0]
             return (
                 earlier.length === 1 &&
                 inGrayZone(state, certificate.companyId) &&
                 !!president &&
-                !!buyer &&
-                sameOwner(president, { kind: 'player', playerId: buyer })
+                sameOwner(president, buyer)
             )
         }
     }

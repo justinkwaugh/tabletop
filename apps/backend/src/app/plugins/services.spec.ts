@@ -31,7 +31,9 @@ vi.mock('@tabletop/backend-services', async () => {
                 'FirestoreCharityTallyStore',
                 'FirestoreChatStore',
                 'FirestoreGameStore',
+                'FirestoreGameFollowStore',
                 'FirestoreLeagueStore',
+                'FirestoreNoticeStore',
                 'FirestoreNotificationStore',
                 'FirestorePreferenceStore',
                 'FirestoreSessionStore',
@@ -40,6 +42,7 @@ vi.mock('@tabletop/backend-services', async () => {
                 'FirestoreTournamentStore',
                 'FirestoreUserStore',
                 'GameService',
+                'GameFollowService',
                 'ActivityCache',
                 'TitleLibrary',
                 'LeagueService',
@@ -56,7 +59,25 @@ vi.mock('@tabletop/backend-services', async () => {
                 'TournamentService',
                 'TournamentStallAlerts',
                 'UserService',
-                'DiscordTransport'
+                'DiscordTransport',
+                'TimeDifferenceNotice',
+                'TimeDifferences',
+                'TimeDifferenceVersion',
+                'BugReportService',
+                'LobbyPostQueue',
+                'LobbyPosts',
+                'PostedLobbies',
+                'DiscordBotApi',
+                'DiscordWebhookApi',
+                'DiscordWebhookService',
+                'DiscordWebhookTransport',
+                'TelegramBotApi',
+                'TelegramService',
+                'TelegramTransport',
+                'TopicRegistrationsService',
+                'FirestoreLobbyPostStore',
+                'TiltifyApi',
+                'AdministratorMessages'
             ].map((name) => [name, Empty])
         ),
         LocalTaskService: class {
@@ -68,6 +89,7 @@ vi.mock('@tabletop/backend-services', async () => {
         RedisRateLimitCounter,
         TitleActivityScope: {},
         SeriesActivityScope: {},
+        SiteActivityScope: {},
         LOCAL_WORKSPACE_ROOT: process.cwd(),
         STATIC_ROOT: process.cwd(),
         createLocalManifest: vi.fn(),
@@ -92,7 +114,8 @@ vi.mock('@tabletop/backend-services', async () => {
         WebPushTransport: { createWebPushTransport: async () => ({}) },
         AblyTransport: { createAblyTransport: async () => ({}) },
         AblyService: { createAblyService: async () => ({}) },
-        parseRealtimeSigningKey: () => ({})
+        parseRealtimeSigningKey: () => ({}),
+        parseLobbyChannels: () => []
     }
 })
 

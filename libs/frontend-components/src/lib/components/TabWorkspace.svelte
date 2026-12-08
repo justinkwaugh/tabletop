@@ -1,5 +1,10 @@
 <script lang="ts">
-    import type { WorkspaceTab, WorkspaceFixedPane, WorkspaceAttention } from './workspaceTypes.js'
+    import type {
+        WorkspaceTab,
+        WorkspaceFixedPane,
+        WorkspaceAttention,
+        WorkspaceTabOption
+    } from './workspaceTypes.js'
     import {
         initialSidebarTabs,
         restoreWorkspaceTabs,
@@ -17,9 +22,10 @@
         addTab,
         deletePane,
         mergeTabs,
+        paneOfLoneTab,
         maxSplitRatio,
         minSplitRatio,
-        moveTab,
+        moveTabAcross,
         orderPaneTabs,
         tabDragIndex,
         tabDragShift,
@@ -27,13 +33,26 @@
         type TabDrag,
         resizeSplit,
         splitPane,
+        insertPane,
+        MAX_WORKSPACE_PANES,
+        type InsertPlace,
+        showAsPane,
+        showAsStrip,
         swapSplit,
         workspaceLayout,
         type DividerLayout,
         type WorkspaceNode,
         type WorkspacePane,
-        type PaneLayout
+        type PaneLayout,
+        type WorkspaceRect
     } from './tabWorkspace.js'
+    import {
+        dividerLine,
+        insertedRect,
+        insertZones,
+        panesFit,
+        type InsertZone
+    } from './workspaceGeometry.js'
     let {
         tabs,
         children,
@@ -43,17 +62,23 @@
         initialSplit,
         initialLayout,
         fixedPane,
+        endPane,
         tabTitle,
+        tabOptions = () => [],
         attention,
         savedLayout,
         onLayoutChange,
-        fixedPaneDeleted = $bindable(false)
+        fixedPaneDeleted = $bindable(false),
+        endPaneShown = $bindable(false),
+        foldEndPane = false
     }: {
         tabs: readonly WorkspaceTab[]
-        children: Snippet<[string, boolean]>
+        children: Snippet<[string, boolean, boolean]>
         savedLayout?: unknown
         onLayoutChange?: (value: SavedWorkspace) => void
         tabTitle?: Snippet<[string]>
+        /** The choices a tab's content offers, shown at the top of its pane's menu. */
+        tabOptions?: (id: string) => readonly WorkspaceTabOption[]
         attention?: WorkspaceAttention
         selected?: string
         label?: string
@@ -62,6 +87,10 @@
         initialSplit?: WorkspaceInitialSplit
         initialLayout?: InitialWorkspace
         fixedPaneDeleted?: boolean
+        endPane?: WorkspaceFixedPane
+        endPaneShown?: boolean
+        /** Shows the end pane's tabs in the main pane while keeping the end pane saved. */
+        foldEndPane?: boolean
     } = $props()
     const instanceId = $props.id()
     const closableTabs = $derived(tabs.filter((tab) => tab.closable !== false).map((tab) => tab.id))
@@ -69,51 +98,141 @@
         closableTabs.filter((id) => !tabs.find((tab) => tab.id === id)?.optional)
     )
     const initial = untrack(() =>
-        restoreWorkspaceTabs(savedLayout, tabs, fixedPane?.tabs, initialSplit, initialLayout)
+        restoreWorkspaceTabs(savedLayout, tabs, {
+            sidebar: fixedPane?.tabs,
+            initialSplit,
+            initialLayout,
+            end: endPane?.tabs
+        })
     )
+    type SideId = 'fixed' | 'end'
+    const sideIds: readonly SideId[] = ['fixed', 'end']
+    function emptySide(id: SideId): WorkspacePane {
+        return { kind: 'pane', id, tabs: [], active: undefined }
+    }
     let root: WorkspaceNode = $state(initial.root)
-    let fixed: WorkspacePane = $state(initial.fixed)
+    let sides: Record<SideId, WorkspacePane> = $state({
+        fixed: initial.fixed,
+        end: initial.end ?? emptySide('end')
+    })
+    let foldedEndTabs: string[] | undefined = $state()
     fixedPaneDeleted = untrack(() => initial.fixedPaneDeleted && !!fixedPane?.deletable)
+    endPaneShown = untrack(() => !!initial.end && !!endPane)
+    const sideConfigs = $derived<Record<SideId, WorkspaceFixedPane | undefined>>({
+        fixed: fixedPane,
+        end: endPane
+    })
     let lastLayout = JSON.stringify(
         saveWorkspace(
             initial.root,
             fixedPaneDeleted ? undefined : initial.fixed,
-            recordedClosableTabs
+            untrack(() => recordedClosableTabs),
+            endPaneShown ? initial.end : undefined
         )
     )
     $effect(() => {
         if (resize) return
+        const unfolded = foldedEndTabs ? withdrawTabs(root, foldedEndTabs) : undefined
         const value = saveWorkspace(
-            root,
-            fixedPaneDeleted ? undefined : fixed,
-            recordedClosableTabs
+            unfolded?.root ?? root,
+            fixedPaneDeleted ? undefined : sides.fixed,
+            recordedClosableTabs,
+            !endPaneShown
+                ? undefined
+                : unfolded
+                  ? { ...emptySide('end'), tabs: unfolded.withdrawn }
+                  : sides.end
         )
         const serialized = JSON.stringify(value)
         if (serialized === lastLayout) return
         lastLayout = serialized
         untrack(() => onLayoutChange?.(value))
     })
-    const mainLayout = $derived(workspaceLayout(root))
-    const shownFixedPane = $derived(fixedPaneDeleted ? undefined : fixedPane)
+    $effect(() => {
+        const fold = foldEndPane && endPaneShown
+        untrack(() => {
+            if (fold && !foldedEndTabs) {
+                foldedEndTabs = sides.end.tabs
+                root = mergeTabs(root, sides.end)
+                sides.end = emptySide('end')
+            } else if (!fold && foldedEndTabs) {
+                const returning = withdrawTabs(root, foldedEndTabs)
+                root = returning.root
+                sides.end = {
+                    ...emptySide('end'),
+                    tabs: returning.withdrawn,
+                    active: returning.withdrawn[0]
+                }
+                foldedEndTabs = undefined
+            }
+        })
+    })
+    const DefaultStripHeight = 60
+    let stripHeights: Record<string, number> = $state({})
+    function stripHeight({ active }: WorkspacePane) {
+        return (active && stripHeights[active]) || DefaultStripHeight
+    }
+    /** Whether the pane's tab can be a strip, and what stands in the way of making it one now. */
+    function stripOffer({ pane }: PaneLayout) {
+        const tab = tabs.find((candidate) => candidate.id === pane.active)
+        if (!splittable || isSide(pane.id) || !tab?.strip) return undefined
+        if (pane.tabs.length > 1) return { blocked: 'A strip holds a single tab' }
+        const shown = workspaceLayout(showAsStrip(root, pane.id)).panes.find(
+            (item) => item.pane.id === pane.id
+        )
+        return shown?.strip ? {} : { blocked: 'A strip goes above or below another pane' }
+    }
+    function closeStrip(pane: string, tab: string) {
+        removeTab(tab)
+        root = deletePane(root, pane)
+    }
+    const mainLayout = $derived(workspaceLayout(root, stripHeight))
+    function sideShown(id: SideId) {
+        if (!sideConfigs[id]) return false
+        return id === 'fixed' ? !fixedPaneDeleted : endPaneShown && !foldedEndTabs
+    }
+    function sideAddable(id: SideId) {
+        if (!sideConfigs[id]) return false
+        return id === 'fixed' ? fixedPaneDeleted : !endPaneShown && !foldEndPane
+    }
+    function sidePane(pane: WorkspacePane): PaneLayout {
+        return { pane, x: 0, y: 0, width: 100, height: 100, yPx: 0, heightPx: 0, strip: false }
+    }
+    const shownSides = $derived(sideIds.filter(sideShown))
     const layout = $derived({
         ...mainLayout,
-        panes: shownFixedPane
-            ? [
-                  ...mainLayout.panes,
-                  { pane: fixed, x: 0, y: 0, width: 100, height: 100, available: [] }
-              ]
-            : mainLayout.panes
+        panes: [...mainLayout.panes, ...shownSides.map((id) => sidePane(sides[id]))]
     })
+    function isSide(pane: string): pane is SideId {
+        return (sideIds as readonly string[]).includes(pane)
+    }
+    function sideConfig(pane: string) {
+        return isSide(pane) ? sideConfigs[pane] : undefined
+    }
+    function paneTarget(pane: string) {
+        return sideConfig(pane)?.target
+    }
+    function updateSide(id: SideId, update: (pane: WorkspacePane) => WorkspaceNode) {
+        const next = update(sides[id])
+        if (next.kind === 'pane') sides[id] = next
+    }
+    function closeMenuThen(action: () => void) {
+        // Acting unmounts the pressed button before popovertargetaction would run, so close the menu first.
+        return (event: MouseEvent & { currentTarget: HTMLElement }) => {
+            event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover()
+            action()
+        }
+    }
     const attentionPane = $derived(
         attention ? layout.panes.find((item) => item.pane.active === attention.tab) : undefined
     )
     const attentionLabelId = `${instanceId}-attention`
-    function paneRect(item: PaneLayout) {
-        return `left: ${item.x}%; top: ${item.y}%; width: ${item.width}%; height: ${item.height}%`
+    function paneRect(item: WorkspaceRect) {
+        return `left: ${item.x}%; top: calc(${item.y}% + ${item.yPx}px); width: ${item.width}%; height: calc(${item.height}% + ${item.heightPx}px)`
     }
     function paneLabel(item: PaneLayout) {
-        return item.pane.id === 'fixed'
-            ? fixedPane?.label
+        return isSide(item.pane.id)
+            ? sideConfig(item.pane.id)?.label
             : `${label} pane ${layout.panes.indexOf(item) + 1}`
     }
     function mountPane(node: HTMLElement, target: HTMLElement | undefined) {
@@ -138,15 +257,31 @@
                 !layout.panes.some((item) => item.pane.tabs.includes(tab.id))
         )
     }
+    function holdsLastMainTab(item: PaneLayout) {
+        return !splittable && !isSide(item.pane.id) && item.pane.tabs.length === 1
+    }
+    function tabsInOtherPanes(pane: string) {
+        if (splittable) return []
+        return tabs.filter((tab) => {
+            const source = layout.panes.find(
+                (item) => item.pane.id !== pane && item.pane.tabs.includes(tab.id)
+            )
+            return !!source && !holdsLastMainTab(source) && accepts(tab.id, pane)
+        })
+    }
     function accepts(tab: string, pane: string) {
-        return pane !== 'fixed' || !!fixedPane?.tabs.includes(tab)
+        if (layout.panes.some((item) => item.strip && item.pane.id === pane)) return false
+        return !isSide(pane) || !!sideConfig(pane)?.tabs.includes(tab)
     }
     function activate(tab: string) {
         root = activateTab(root, tab)
-        if (fixed.tabs.includes(tab)) fixed = { ...fixed, active: tab }
+        for (const id of sideIds)
+            if (sides[id].tabs.includes(tab)) sides[id] = { ...sides[id], active: tab }
     }
     let element: HTMLDivElement
-    const menuWidth = 180
+    let workspaceWidth = $state(0)
+    let workspaceHeight = $state(0)
+    const menuWidth = 200
     const menuGap = 4
     const windowMargin = 8
     let menuButton: HTMLElement | undefined
@@ -172,8 +307,82 @@
     }
     let dragged: string | undefined = $state()
     let pendingDrop: { tab: string; pane: string; beforeTab?: string } | undefined
+    let pendingInsert: { tab: string; place: InsertPlace } | undefined
+    let insertTarget: string | undefined = $state()
+    const roomForPane = $derived(mainLayout.panes.length < MAX_WORKSPACE_PANES)
+    function changeFits(changed: WorkspaceNode) {
+        return panesFit(
+            mainLayout.panes,
+            workspaceLayout(changed, stripHeight).panes,
+            { width: workspaceWidth, height: workspaceHeight },
+            minPaneSize
+        )
+    }
+    function tooSmallTo(changed: WorkspaceNode) {
+        if (changed === root) return `A layout holds at most ${MAX_WORKSPACE_PANES} panes`
+        return changeFits(changed) ? undefined : 'There isn’t room for another pane here'
+    }
+    function insertObstacle(divider: DividerLayout) {
+        if (divider.betweenStrips) return 'Strips stay together'
+        return tooSmallTo(roomForPane ? insertPane(root, dividerPlace(divider)).root : root)
+    }
+    function dividerPlace(divider: DividerLayout): InsertPlace {
+        return { kind: 'divider', split: divider.split.id }
+    }
+    // Moving a pane's only tab closes that pane, so it makes no more panes.
+    function insertTakes(tab: string, place: InsertPlace) {
+        const closing = paneOfLoneTab(root, tab)
+        if (!roomForPane && !closing) return false
+        const inserted = insertPane(root, place).root
+        return changeFits(closing ? deletePane(inserted, closing) : inserted)
+    }
+    function moveToInsertedPane(tab: string, place: InsertPlace) {
+        const closing = paneOfLoneTab(root, tab)
+        const inserted = insertPane(root, place)
+        root = inserted.root
+        transfer(tab, inserted.pane)
+        if (closing) root = deletePane(root, closing)
+    }
+    const zones = $derived(
+        splittable
+            ? insertZones(mainLayout.dividers.filter((divider) => !divider.betweenStrips))
+            : []
+    )
+    const armedZones = $derived.by(() => {
+        const tab = dragged
+        return tab ? zones.filter((zone) => insertTakes(tab, zone.place)) : []
+    })
+    const targetZone = $derived(armedZones.find((zone) => zone.key === insertTarget))
+    function dragOverZone(event: DragEvent, zone: InsertZone) {
+        event.preventDefault()
+        event.stopPropagation()
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+        insertTarget = zone.key
+        dropTarget = undefined
+        insertBefore = undefined
+    }
+    function dropOnZone(event: DragEvent, zone: InsertZone) {
+        if (!dragged) return
+        event.preventDefault()
+        event.stopPropagation()
+        pendingInsert = { tab: dragged, place: zone.place }
+    }
     let insertBefore: string | undefined = $state()
     let dropTarget: string | undefined = $state()
+    let pressedTab: string | undefined
+    let pointerFocusedTab: string | undefined = $state()
+    function pressTab(id: string) {
+        pressedTab = id
+        setTimeout(() => (pressedTab = undefined))
+    }
+    function focusTab(id: string) {
+        // Focus coming back with the window keeps the mode it left with.
+        if (pressedTab === id) pointerFocusedTab = id
+        else if (pointerFocusedTab !== id) pointerFocusedTab = undefined
+    }
+    function blurTab(id: string) {
+        if (pointerFocusedTab === id && document.hasFocus()) pointerFocusedTab = undefined
+    }
     let resize:
         | {
               id: string
@@ -193,48 +402,45 @@
     }
     function transfer(tab: string, pane: string, beforeTab?: string) {
         if (!accepts(tab, pane)) return
-        const combined = moveTab(
-            {
-                kind: 'split',
-                id: 'transfer',
-                axis: 'vertical',
-                ratio: 50,
-                first: fixed,
-                second: root
-            },
+        const moved = moveTabAcross(
+            root,
+            sideIds.map((id) => sides[id]),
             tab,
             pane,
             beforeTab
         )
-        if (combined.kind === 'split' && combined.first.kind === 'pane') {
-            fixed = combined.first
-            root = combined.second
-        }
+        root = moved.root
+        sideIds.forEach((id, index) => (sides[id] = moved.sides[index]))
         selected = tab
         void tick().then(() =>
             document.getElementById(`${instanceId}-tab-${encodeURIComponent(tab)}`)?.focus()
         )
     }
-    function deleteFixedPane() {
-        root = mergeTabs(root, fixed)
-        fixed = { ...fixed, tabs: [], active: undefined }
-        fixedPaneDeleted = true
+    function deleteSidePane(id: SideId) {
+        root = mergeTabs(root, sides[id])
+        sides[id] = emptySide(id)
+        if (id === 'fixed') fixedPaneDeleted = true
+        else endPaneShown = false
     }
-    function restoreFixedPane(pane: WorkspaceFixedPane) {
-        const returning = withdrawTabs(
-            root,
-            initialSidebarTabs(pane.tabs, initialLayout).filter((tab) => accepts(tab, 'fixed'))
-        )
+    function addSidePane(id: SideId) {
+        const home =
+            id === 'fixed' && fixedPane
+                ? initialSidebarTabs(fixedPane.tabs, initialLayout).filter((tab) =>
+                      accepts(tab, 'fixed')
+                  )
+                : []
+        const returning = withdrawTabs(root, home)
         root = returning.root
-        fixed = { ...fixed, tabs: returning.withdrawn, active: returning.withdrawn[0] }
-        fixedPaneDeleted = false
+        sides[id] = { ...emptySide(id), tabs: returning.withdrawn, active: returning.withdrawn[0] }
+        if (id === 'fixed') fixedPaneDeleted = false
+        else endPaneShown = true
     }
     let drag: (TabDrag & { pane: string; startY: number }) | undefined = $state()
     function dragShift(pane: string, tab: string) {
         return drag?.pane === pane ? tabDragShift(drag, tab) : 0
     }
     function orderTabs(pane: string, order: readonly string[]) {
-        if (pane === 'fixed') fixed = { ...fixed, tabs: [...order] }
+        if (isSide(pane)) sides[pane] = { ...sides[pane], tabs: [...order] }
         else root = orderPaneTabs(root, pane, order)
     }
     function startDrag(event: PointerEvent, pane: WorkspacePane, tab: string) {
@@ -274,17 +480,14 @@
     function removeTab(tab: string) {
         if (!closableTabs.includes(tab)) return
         root = closeTab(root, tab)
-        const next = closeTab(fixed, tab)
-        if (next.kind === 'pane') fixed = next
+        for (const id of sideIds) updateSide(id, (pane) => closeTab(pane, tab))
         if (selected === tab) selected = undefined
     }
     function addWidget(tab: string, pane: string) {
         if (layout.panes.some((item) => item.pane.tabs.includes(tab))) transfer(tab, pane)
         else {
-            if (pane === 'fixed') {
-                const next = addTab(fixed, tab, pane)
-                if (next.kind === 'pane') fixed = next
-            } else root = addTab(root, tab, pane)
+            if (isSide(pane)) updateSide(pane, (side) => addTab(side, tab, pane))
+            else root = addTab(root, tab, pane)
             selected = tab
         }
     }
@@ -296,7 +499,10 @@
     }
     function finishDrag() {
         if (pendingDrop) transfer(pendingDrop.tab, pendingDrop.pane, pendingDrop.beforeTab)
+        if (pendingInsert) moveToInsertedPane(pendingInsert.tab, pendingInsert.place)
         pendingDrop = undefined
+        pendingInsert = undefined
+        insertTarget = undefined
         dragged = undefined
         dropTarget = undefined
         insertBefore = undefined
@@ -307,6 +513,7 @@
         if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
         event.stopPropagation()
         dropTarget = pane
+        insertTarget = undefined
         insertBefore = beforeTab
     }
     function tabKeys(event: KeyboardEvent, paneId: string, tabId: string) {
@@ -319,13 +526,16 @@
             ['ArrowLeft', 'ArrowRight'].includes(event.key)
         ) {
             event.preventDefault()
-            const index = layout.panes.findIndex((item) => item.pane.id === paneId)
+            const panes = layout.panes.filter((item) => accepts(tabId, item.pane.id))
+            const index = panes.findIndex((item) => item.pane.id === paneId)
             const next =
-                (index + (event.key === 'ArrowRight' ? 1 : -1) + layout.panes.length) %
-                layout.panes.length
-            transfer(tabId, layout.panes[next].pane.id)
+                (index + (event.key === 'ArrowRight' ? 1 : -1) + panes.length) % panes.length
+            transfer(tabId, panes[next].pane.id)
             return
         }
+        // Left/Right belong to the history keys on a clicked tab. :focus-visible can't
+        // tell a click from the keyboard: Chromium turns it on at the first key press.
+        if (pointerFocusedTab === tabId && ['ArrowLeft', 'ArrowRight'].includes(event.key)) return
         const index = pane.tabs.indexOf(tabId)
         const next =
             event.key === 'ArrowRight'
@@ -344,6 +554,7 @@
     }
     const minPaneSize = 100
     function startResize(event: MouseEvent, divider: DividerLayout) {
+        if (divider.fixedAt) return
         if (event.button !== 0 || !(event.currentTarget instanceof HTMLElement)) return
         event.preventDefault()
         const rect = element.getBoundingClientRect()
@@ -355,7 +566,7 @@
             start: vertical ? event.clientX : event.clientY,
             extent: vertical
                 ? (rect.width * divider.width) / 100
-                : (rect.height * divider.height) / 100
+                : (rect.height * divider.height) / 100 + divider.heightPx
         }
         if (event instanceof PointerEvent) event.currentTarget.setPointerCapture(event.pointerId)
     }
@@ -375,6 +586,7 @@
         resize = undefined
     }
     function resizeKeys(event: KeyboardEvent, divider: DividerLayout) {
+        if (divider.fixedAt) return
         const { axis, ratio, id } = divider.split
         const next =
             event.key === (axis === 'vertical' ? 'ArrowLeft' : 'ArrowUp')
@@ -399,75 +611,92 @@
     onresize={placeOpenMenu}
 />
 
-<div class="workspace" aria-label={label} bind:this={element}>
+<div
+    class="workspace"
+    aria-label={label}
+    bind:this={element}
+    bind:clientWidth={workspaceWidth}
+    bind:clientHeight={workspaceHeight}
+>
     {#snippet paneHeader(item: PaneLayout)}
         {@const menuId = `${instanceId}-menu-${item.pane.id}`}
-        {@const paneSplits = splittable && item.pane.id !== 'fixed'}
-        {@const restorableFixedPane =
-            fixedPaneDeleted && item.pane.id !== 'fixed' ? fixedPane : undefined}
-        {@const deletableFixedPane =
-            item.pane.id === 'fixed' && fixedPane?.deletable ? fixedPane : undefined}
-        {@const paneActions = paneSplits || !!restorableFixedPane}
+        {@const side = isSide(item.pane.id)}
+        {@const openTab = tabs.find((tab) => tab.id === item.pane.active)}
+        {@const openTabOptions = openTab ? tabOptions(openTab.id) : []}
+        {@const paneSplits = splittable && !side}
+        {@const addableSides = side ? [] : sideIds.filter(sideAddable)}
+        {@const deletableSide =
+            isSide(item.pane.id) && sideConfigs[item.pane.id]?.deletable ? item.pane.id : undefined}
+        {@const paneActions = paneSplits || addableSides.length > 0}
         <section
             class="pane"
-            class:fixed={item.pane.id === 'fixed'}
+            class:fixed={side}
+            class:strip={item.strip}
             class:drop-target={dropTarget === item.pane.id}
             class:attention={item === attentionPane}
             aria-label={paneLabel(item)}
-            use:mountPane={item.pane.id === 'fixed' ? fixedPane?.target : undefined}
+            use:mountPane={paneTarget(item.pane.id)}
             style={paneRect(item)}
             ondragover={(event) => dragOver(event, item.pane.id)}
             ondrop={(event) => drop(event, item.pane.id)}
         >
             <header>
-                <div
-                    class="tabs"
-                    role="tablist"
-                    {@attach chainSidewaysScroll}
-                    aria-label={item.pane.id === 'fixed'
-                        ? `${fixedPane?.label} tabs`
-                        : `${label} tabs ${layout.panes.indexOf(item) + 1}`}
-                >
-                    {#each item.pane.tabs as id (id)}
-                        {@const tab = tabs.find((tab) => tab.id === id)}
-                        <button
-                            class:insert-before={insertBefore === id && dragged !== id}
-                            class:attention={attention?.tab === id}
-                            aria-describedby={attention?.tab === id ? attentionLabelId : undefined}
-                            role="tab"
-                            id={`${instanceId}-tab-${encodeURIComponent(id)}`}
-                            aria-selected={item.pane.active === id}
-                            aria-controls={`${instanceId}-panel-${encodeURIComponent(id)}`}
-                            tabindex={item.pane.active === id ? 0 : -1}
-                            draggable={splittable}
-                            onclick={() => select(id)}
-                            onkeydown={(event) => tabKeys(event, item.pane.id, id)}
-                            title={splittable
-                                ? 'Drag to reorder or move to another pane; Alt+Shift+Left/Right moves between panes'
-                                : undefined}
-                            ondragover={(event) => dragOver(event, item.pane.id, id)}
-                            ondrop={(event) => drop(event, item.pane.id, id)}
-                            ondragstart={(event) => {
-                                dragged = id
-                                if (event.dataTransfer) {
-                                    event.dataTransfer.effectAllowed = 'move'
-                                    event.dataTransfer.setData('text/plain', id)
-                                }
-                            }}
-                            ondragend={finishDrag}
-                        >
-                            {#if tabTitle}{@render tabTitle(id)}{/if}<span
-                                class:has-short={!!tab?.shortLabel}>{tab?.label}</span
-                            >{#if tab?.shortLabel}<span class="short-label">{tab.shortLabel}</span
-                                >{/if}{#if attention?.tab === id}<span
-                                    class="attention-label"
-                                    aria-hidden="true"
-                                    >· <span id={attentionLabelId}>{attention.label}</span></span
-                                >{/if}
-                        </button>
-                    {/each}
-                </div>
-                {#if paneActions || deletableFixedPane || item.pane.tabs.length || availableTabs(item.pane.id).length}<div
+                {#if !item.strip}<div
+                        class="tabs"
+                        role="tablist"
+                        {@attach chainSidewaysScroll}
+                        aria-label={side
+                            ? `${sideConfig(item.pane.id)?.label} tabs`
+                            : `${label} tabs ${layout.panes.indexOf(item) + 1}`}
+                    >
+                        {#each item.pane.tabs as id (id)}
+                            {@const tab = tabs.find((tab) => tab.id === id)}
+                            <button
+                                class:insert-before={insertBefore === id && dragged !== id}
+                                class:attention={attention?.tab === id}
+                                aria-describedby={attention?.tab === id
+                                    ? attentionLabelId
+                                    : undefined}
+                                role="tab"
+                                id={`${instanceId}-tab-${encodeURIComponent(id)}`}
+                                aria-selected={item.pane.active === id}
+                                aria-controls={`${instanceId}-panel-${encodeURIComponent(id)}`}
+                                tabindex={item.pane.active === id ? 0 : -1}
+                                draggable={splittable}
+                                onclick={() => select(id)}
+                                onkeydown={(event) => tabKeys(event, item.pane.id, id)}
+                                onpointerdown={() => pressTab(id)}
+                                class:pointer-focused={pointerFocusedTab === id}
+                                onfocus={() => focusTab(id)}
+                                onblur={() => blurTab(id)}
+                                title={splittable
+                                    ? 'Drag to reorder or move to another pane; Alt+Shift+Left/Right moves between panes'
+                                    : undefined}
+                                ondragover={(event) => dragOver(event, item.pane.id, id)}
+                                ondrop={(event) => drop(event, item.pane.id, id)}
+                                ondragstart={(event) => {
+                                    dragged = id
+                                    if (event.dataTransfer) {
+                                        event.dataTransfer.effectAllowed = 'move'
+                                        event.dataTransfer.setData('text/plain', id)
+                                    }
+                                }}
+                                ondragend={finishDrag}
+                            >
+                                {#if tabTitle}{@render tabTitle(id)}{/if}<span
+                                    class:has-short={!!tab?.shortLabel}>{tab?.label}</span
+                                >{#if tab?.shortLabel}<span class="short-label"
+                                        >{tab.shortLabel}</span
+                                    >{/if}{#if attention?.tab === id}<span
+                                        class="attention-label"
+                                        aria-hidden="true"
+                                        >· <span id={attentionLabelId}>{attention.label}</span
+                                        ></span
+                                    >{/if}
+                            </button>
+                        {/each}
+                    </div>{/if}
+                {#if paneActions || deletableSide || item.pane.tabs.length || availableTabs(item.pane.id).length || tabsInOtherPanes(item.pane.id).length}<div
                         class="split-controls"
                     >
                         <button
@@ -499,149 +728,215 @@
                                 drag = undefined
                             }}
                         >
-                            {#if restorableFixedPane}
-                                <div class="pane-actions">
-                                    <!-- Adding unmounts this button before popovertargetaction would run, so close the menu first. -->
-                                    <button
-                                        aria-label={`Add ${restorableFixedPane.label} pane`}
-                                        title="Split left / right"
-                                        onclick={(event) => {
-                                            event.currentTarget
-                                                .closest<HTMLElement>('[popover]')
-                                                ?.hidePopover()
-                                            restoreFixedPane(restorableFixedPane)
-                                        }}
-                                    >
-                                        <svg
-                                            viewBox="0 0 20 20"
-                                            width="18"
-                                            height="18"
-                                            aria-hidden="true"
-                                            ><rect x="2" y="3" width="16" height="14" rx="1"
-                                            ></rect><path d="M10 3v14"></path></svg
-                                        >
-                                    </button>
-                                </div>
-                            {:else if paneSplits}
-                                <div class="pane-actions">
-                                    {#each ['horizontal', 'vertical'] as const as axis (axis)}
-                                        <button
-                                            aria-label={`Split pane ${layout.panes.indexOf(item) + 1} ${axis === 'horizontal' ? 'horizontally' : 'vertically'}`}
-                                            title={axis === 'horizontal'
-                                                ? 'Split top / bottom'
-                                                : 'Split left / right'}
-                                            disabled={!item.available.includes(axis)}
-                                            popovertarget={menuId}
-                                            popovertargetaction="hide"
-                                            onclick={() =>
-                                                (root = splitPane(root, item.pane.id, axis))}
-                                        >
-                                            <svg
-                                                viewBox="0 0 20 20"
-                                                width="18"
-                                                height="18"
-                                                aria-hidden="true"
-                                                ><rect x="2" y="3" width="16" height="14" rx="1"
-                                                ></rect>{#if axis === 'horizontal'}<path
-                                                        d="M2 10h16"
-                                                    ></path>{:else}<path d="M10 3v14"
-                                                    ></path>{/if}</svg
-                                            >
-                                        </button>
-                                    {/each}
-                                </div>
-                            {/if}
-                            {#if item.pane.tabs.length}{#if paneActions}<hr />{/if}
-                                <strong>Current tabs</strong>
-                                {#each item.pane.tabs as id (id)}
-                                    {@const tabLabel = tabs.find((tab) => tab.id === id)?.label}
-                                    <div
-                                        class="existing-tab"
-                                        class:dragging={drag?.pane === item.pane.id &&
-                                            drag.tab === id}
-                                        class:reordering={drag?.pane === item.pane.id}
-                                        style:transform={drag?.pane === item.pane.id
-                                            ? `translateY(${dragShift(item.pane.id, id)}px)`
-                                            : undefined}
-                                    >
-                                        {#if !splittable && item.pane.tabs.length > 1}<button
-                                                class="reorder-tab"
-                                                aria-label={`Move ${tabLabel} tab`}
-                                                title="Drag to reorder; Arrow Up/Down moves"
-                                                onpointerdown={(event) =>
-                                                    startDrag(event, item.pane, id)}
-                                                onpointermove={moveDrag}
-                                                onpointerup={dropDrag}
-                                                onpointercancel={() => (drag = undefined)}
-                                                onlostpointercapture={() => (drag = undefined)}
-                                                onkeydown={(event) =>
-                                                    reorderKeys(event, item.pane, id)}
-                                                ><svg
-                                                    viewBox="0 0 20 20"
-                                                    width="14"
-                                                    height="14"
-                                                    aria-hidden="true"
-                                                    ><path
-                                                        d="M7 5h.01M13 5h.01M7 10h.01M13 10h.01M7 15h.01M13 15h.01"
-                                                    ></path></svg
-                                                ></button
-                                            >{/if}
-                                        <span class="tab-label">{tabLabel}</span>
-                                        {#if closableTabs.includes(id)}<button
-                                                class="close-tab"
-                                                aria-label={`Close ${id} tab`}
-                                                title="Close tab"
-                                                onclick={() => removeTab(id)}
-                                                ><svg
-                                                    viewBox="0 0 20 20"
-                                                    width="14"
-                                                    height="14"
-                                                    aria-hidden="true"
-                                                    ><path d="m5 5 10 10M15 5 5 15"></path></svg
-                                                ></button
-                                            >{/if}
+                            {#if openTabOptions.length}
+                                <strong>{openTab?.label}</strong>
+                                {#each openTabOptions as option (option.label)}
+                                    <div class="tab-option" role="group" aria-label={option.label}>
+                                        <span>{option.label}</span>
+                                        <div class="tab-choices">
+                                            {#each option.choices as choice (choice.value)}<button
+                                                    aria-pressed={choice.value === option.value}
+                                                    onclick={() => option.onSelect(choice.value)}
+                                                    >{choice.label}</button
+                                                >{/each}
+                                        </div>
                                     </div>
                                 {/each}
+                                <hr />
                             {/if}
-                            {#if availableTabs(item.pane.id).length}{#if paneActions || item.pane.tabs.length}<hr
-                                    />{/if}
-                                <strong>Add tabs</strong>
-                                {#each availableTabs(item.pane.id) as tab (tab.id)}
-                                    <!-- Adding unmounts this button before popovertargetaction would run, so close the menu first. -->
+                            {#if item.strip && item.pane.active}
+                                {@const stripTab = item.pane.active}
+                                <button
+                                    class="add-tab"
+                                    onclick={closeMenuThen(
+                                        () => (root = showAsPane(root, item.pane.id))
+                                    )}>Show as pane</button
+                                >
+                                {#if closableTabs.includes(stripTab)}<button
+                                        class="delete-pane"
+                                        onclick={closeMenuThen(() =>
+                                            closeStrip(item.pane.id, stripTab)
+                                        )}>Close strip</button
+                                    >{/if}
+                            {:else}
+                                {#if openTabOptions.length && paneActions}<strong>Split pane</strong
+                                    >{/if}
+                                {#if addableSides.length}
+                                    <div class="pane-actions">
+                                        {#each addableSides as id (id)}
+                                            {@const edge = id === 'fixed' ? 2 : 12}
+                                            <button
+                                                aria-label={`Add ${sideConfigs[id]?.label} pane`}
+                                                title={id === 'fixed'
+                                                    ? 'Split left'
+                                                    : 'Split right'}
+                                                onclick={closeMenuThen(() => addSidePane(id))}
+                                            >
+                                                <svg
+                                                    viewBox="0 0 20 20"
+                                                    width="18"
+                                                    height="18"
+                                                    aria-hidden="true"
+                                                    ><rect x="2" y="3" width="16" height="14" rx="1"
+                                                    ></rect><rect
+                                                        class="split-side"
+                                                        x={edge}
+                                                        y="3"
+                                                        width="6"
+                                                        height="14"
+                                                    ></rect><path
+                                                        d={`M${id === 'fixed' ? 8 : 12} 3v14`}
+                                                    ></path></svg
+                                                >
+                                            </button>
+                                        {/each}
+                                    </div>
+                                {:else if paneSplits}
+                                    <div class="pane-actions">
+                                        {#each ['horizontal', 'vertical'] as const as axis (axis)}
+                                            {@const obstacle = tooSmallTo(
+                                                splitPane(root, item.pane.id, axis)
+                                            )}
+                                            <button
+                                                aria-label={`Split pane ${layout.panes.indexOf(item) + 1} ${axis === 'horizontal' ? 'horizontally' : 'vertically'}`}
+                                                title={obstacle ??
+                                                    (axis === 'horizontal'
+                                                        ? 'Split top / bottom'
+                                                        : 'Split left / right')}
+                                                disabled={!!obstacle}
+                                                onclick={closeMenuThen(
+                                                    () =>
+                                                        (root = splitPane(root, item.pane.id, axis))
+                                                )}
+                                            >
+                                                <svg
+                                                    viewBox="0 0 20 20"
+                                                    width="18"
+                                                    height="18"
+                                                    aria-hidden="true"
+                                                    ><rect x="2" y="3" width="16" height="14" rx="1"
+                                                    ></rect>{#if axis === 'horizontal'}<path
+                                                            d="M2 10h16"
+                                                        ></path>{:else}<path d="M10 3v14"
+                                                        ></path>{/if}</svg
+                                                >
+                                            </button>
+                                        {/each}
+                                    </div>
+                                {/if}
+                                {@const offer = stripOffer(item)}
+                                {#if offer}
                                     <button
                                         class="add-tab"
-                                        onclick={(event) => {
-                                            event.currentTarget
-                                                .closest<HTMLElement>('[popover]')
-                                                ?.hidePopover()
-                                            addWidget(tab.id, item.pane.id)
+                                        disabled={!!offer.blocked}
+                                        title={offer.blocked}
+                                        onclick={closeMenuThen(
+                                            () => (root = showAsStrip(root, item.pane.id))
+                                        )}>Show as strip</button
+                                    >
+                                {/if}
+                                {#if item.pane.tabs.length}{#if paneActions}<hr />{/if}
+                                    <strong>Current tabs</strong>
+                                    {#each item.pane.tabs as id (id)}
+                                        {@const tabLabel = tabs.find((tab) => tab.id === id)?.label}
+                                        <div
+                                            class="existing-tab"
+                                            class:dragging={drag?.pane === item.pane.id &&
+                                                drag.tab === id}
+                                            class:reordering={drag?.pane === item.pane.id}
+                                            style:transform={drag?.pane === item.pane.id
+                                                ? `translateY(${dragShift(item.pane.id, id)}px)`
+                                                : undefined}
+                                        >
+                                            {#if !splittable && item.pane.tabs.length > 1}<button
+                                                    class="reorder-tab"
+                                                    aria-label={`Move ${tabLabel} tab`}
+                                                    title="Drag to reorder; Arrow Up/Down moves"
+                                                    onpointerdown={(event) =>
+                                                        startDrag(event, item.pane, id)}
+                                                    onpointermove={moveDrag}
+                                                    onpointerup={dropDrag}
+                                                    onpointercancel={() => (drag = undefined)}
+                                                    onlostpointercapture={() => (drag = undefined)}
+                                                    onkeydown={(event) =>
+                                                        reorderKeys(event, item.pane, id)}
+                                                    ><svg
+                                                        viewBox="0 0 20 20"
+                                                        width="14"
+                                                        height="14"
+                                                        aria-hidden="true"
+                                                        ><path
+                                                            d="M7 5h.01M13 5h.01M7 10h.01M13 10h.01M7 15h.01M13 15h.01"
+                                                        ></path></svg
+                                                    ></button
+                                                >{/if}
+                                            <span class="tab-label">{tabLabel}</span>
+                                            {#if closableTabs.includes(id) && !holdsLastMainTab(item)}<button
+                                                    class="close-tab"
+                                                    aria-label={`Close ${id} tab`}
+                                                    title="Close tab"
+                                                    onclick={() => removeTab(id)}
+                                                    ><svg
+                                                        viewBox="0 0 20 20"
+                                                        width="14"
+                                                        height="14"
+                                                        aria-hidden="true"
+                                                        ><path d="m5 5 10 10M15 5 5 15"></path></svg
+                                                    ></button
+                                                >{/if}
+                                        </div>
+                                    {/each}
+                                {/if}
+                                {#if tabsInOtherPanes(item.pane.id).length}{#if paneActions || item.pane.tabs.length}<hr
+                                        />{/if}
+                                    <strong>Move here</strong>
+                                    {#each tabsInOtherPanes(item.pane.id) as tab (tab.id)}
+                                        <button
+                                            class="add-tab"
+                                            onclick={closeMenuThen(() =>
+                                                transfer(tab.id, item.pane.id)
+                                            )}
+                                        >
+                                            {tab.label}
+                                        </button>
+                                    {/each}
+                                {/if}
+                                {#if availableTabs(item.pane.id).length}{#if paneActions || item.pane.tabs.length || tabsInOtherPanes(item.pane.id).length}<hr
+                                        />{/if}
+                                    <strong>Add tabs</strong>
+                                    {#each availableTabs(item.pane.id) as tab (tab.id)}
+                                        <button
+                                            class="add-tab"
+                                            onclick={closeMenuThen(() =>
+                                                addWidget(tab.id, item.pane.id)
+                                            )}
+                                        >
+                                            {tab.label}
+                                        </button>
+                                    {/each}
+                                {/if}
+                                {#if deletableSide}{#if item.pane.tabs.length || availableTabs(item.pane.id).length || tabsInOtherPanes(item.pane.id).length}<hr
+                                        />{/if}
+                                    <button
+                                        class="delete-pane"
+                                        aria-label={`Delete ${sideConfigs[deletableSide]?.label} pane`}
+                                        onclick={() => deleteSidePane(deletableSide)}
+                                    >
+                                        Delete pane
+                                    </button>
+                                {/if}
+                                {#if paneSplits && mainLayout.panes.length > 1}<hr />
+                                    <button
+                                        class="delete-pane"
+                                        aria-label={`Delete pane ${layout.panes.indexOf(item) + 1}`}
+                                        onclick={() => {
+                                            root = deletePane(root, item.pane.id)
+                                            if (selected) root = activateTab(root, selected)
                                         }}
                                     >
-                                        {tab.label}
+                                        Delete pane
                                     </button>
-                                {/each}
-                            {/if}
-                            {#if deletableFixedPane}{#if item.pane.tabs.length || availableTabs(item.pane.id).length}<hr
-                                    />{/if}
-                                <button
-                                    class="delete-pane"
-                                    aria-label={`Delete ${deletableFixedPane.label} pane`}
-                                    onclick={deleteFixedPane}
-                                >
-                                    Delete pane
-                                </button>
-                            {/if}
-                            {#if paneSplits && mainLayout.panes.length > 1}<hr />
-                                <button
-                                    class="delete-pane"
-                                    aria-label={`Delete pane ${layout.panes.indexOf(item) + 1}`}
-                                    onclick={() => {
-                                        root = deletePane(root, item.pane.id)
-                                        if (selected) root = activateTab(root, selected)
-                                    }}
-                                >
-                                    Delete pane
-                                </button>
+                                {/if}
                             {/if}
                         </div>
                     </div>{/if}
@@ -652,42 +947,47 @@
         </section>
     {/snippet}
     {#each mainLayout.panes as item (item.pane.id)}{@render paneHeader(item)}{/each}
-    {#if shownFixedPane}{@render paneHeader({
-            pane: fixed,
-            x: 0,
-            y: 0,
-            width: 100,
-            height: 100,
-            available: []
-        })}{/if}
+    {#each shownSides as id (id)}{@render paneHeader(sidePane(sides[id]))}{/each}
     {#each tabs as tab (tab.id)}
         {@const item = layout.panes.find((item) => item.pane.tabs.includes(tab.id))}
         {#if item}
             <div
-                use:mountPane={item.pane.id === 'fixed' ? fixedPane?.target : undefined}
+                use:mountPane={paneTarget(item.pane.id)}
                 class="panel"
+                class:strip={item.strip}
                 class:inactive={item.pane.active !== tab.id}
                 class:drop-target={dropTarget === item.pane.id}
-                role="tabpanel"
+                role={item.strip ? 'region' : 'tabpanel'}
                 id={`${instanceId}-panel-${encodeURIComponent(tab.id)}`}
-                aria-labelledby={`${instanceId}-tab-${encodeURIComponent(tab.id)}`}
+                aria-label={item.strip ? tab.label : undefined}
+                aria-labelledby={item.strip
+                    ? undefined
+                    : `${instanceId}-tab-${encodeURIComponent(tab.id)}`}
                 aria-hidden={item.pane.active !== tab.id}
                 inert={item.pane.active !== tab.id}
                 tabindex="0"
-                style:left={`${item.x}%`}
-                style:top={`calc(${item.y}% + var(--workspace-header-height))`}
-                style:width={`${item.width}%`}
-                style:height={`calc(${item.height}% - var(--workspace-header-height))`}
+                style:left={item.strip ? `calc(${item.x}% + var(--strip-gap))` : `${item.x}%`}
+                style:top={item.strip
+                    ? `calc(${item.y}% + ${item.yPx}px)`
+                    : `calc(${item.y}% + ${item.yPx}px + var(--workspace-header-height))`}
+                style:width={item.strip
+                    ? `calc(${item.width}% - var(--strip-gap) - var(--strip-menu-width))`
+                    : `${item.width}%`}
+                style:height={item.strip
+                    ? `${item.heightPx}px`
+                    : `calc(${item.height}% + ${item.heightPx}px - var(--workspace-header-height))`}
                 ondragover={(event) => dragOver(event, item.pane.id)}
                 ondrop={(event) => drop(event, item.pane.id)}
             >
-                {@render children(tab.id, item.pane.active === tab.id)}
+                {#if item.strip}<div bind:clientHeight={stripHeights[tab.id]}>
+                        {@render children(tab.id, true, true)}
+                    </div>{:else}{@render children(tab.id, item.pane.active === tab.id, false)}{/if}
             </div>
         {/if}
     {/each}
     {#if attentionPane}
         <div
-            use:mountPane={attentionPane.pane.id === 'fixed' ? fixedPane?.target : undefined}
+            use:mountPane={paneTarget(attentionPane.pane.id)}
             class="attention-frame"
             aria-hidden="true"
             style={paneRect(attentionPane)}
@@ -695,24 +995,22 @@
     {/if}
     {#each layout.dividers as item (item.split.id)}
         {@const vertical = item.split.axis === 'vertical'}
+        {@const line = dividerLine(item)}
         <div
             class="divider"
             class:vertical
+            class:fixed-edge={!!item.fixedAt}
             role="separator"
-            tabindex="0"
-            aria-label={`Resize ${item.split.axis} split`}
+            tabindex={item.fixedAt ? -1 : 0}
+            aria-label={`${item.fixedAt ? 'Edge of' : 'Resize'} ${item.split.axis} split`}
             aria-orientation={item.split.axis}
-            aria-valuemin={minSplitRatio}
-            aria-valuemax={maxSplitRatio}
-            aria-valuenow={Math.round(item.split.ratio)}
-            style:left={vertical
-                ? `calc(${item.x + (item.width * item.split.ratio) / 100}% - 4px)`
-                : `${item.x}%`}
-            style:top={vertical
-                ? `${item.y}%`
-                : `calc(${item.y + (item.height * item.split.ratio) / 100}% - 4px)`}
+            aria-valuemin={item.fixedAt ? undefined : minSplitRatio}
+            aria-valuemax={item.fixedAt ? undefined : maxSplitRatio}
+            aria-valuenow={item.fixedAt ? undefined : Math.round(item.split.ratio)}
+            style:left={vertical ? `calc(${line.x}% - 4px)` : `${line.x}%`}
+            style:top={`calc(${line.y}% + ${line.yPx - (vertical ? 0 : 4)}px)`}
             style:width={vertical ? '8px' : `${item.width}%`}
-            style:height={vertical ? `${item.height}%` : '8px'}
+            style:height={vertical ? `calc(${item.height}% + ${item.heightPx}px)` : '8px'}
             onmousedown={(event) => startResize(event, item)}
             onpointerdown={(event) => {
                 if (event.pointerType !== 'mouse') startResize(event, item)
@@ -727,28 +1025,60 @@
             onlostpointercapture={cancelResize}
             onkeydown={(event) => resizeKeys(event, item)}
         ></div>
-        <button
-            class="swap-sides"
-            title="Swap sides"
-            aria-label={`Swap sides of ${item.split.axis} split`}
-            style:left={vertical
-                ? `calc(${item.x + (item.width * item.split.ratio) / 100}% - 12px)`
-                : `calc(${item.x + item.width / 2}% - 12px)`}
+        <div
+            class="divider-tools"
+            class:column={vertical}
+            style:left={`${vertical ? line.x : item.x + item.width / 2}%`}
             style:top={vertical
-                ? `calc(${item.y + item.height / 2}% - 12px)`
-                : `calc(${item.y + (item.height * item.split.ratio) / 100}% - 12px)`}
-            onclick={() => (root = swapSplit(root, item.split.id))}
+                ? `calc(${item.y + item.height / 2}% + ${item.yPx + item.heightPx / 2}px)`
+                : `calc(${line.y}% + ${line.yPx}px)`}
         >
-            <svg
-                viewBox="0 0 20 20"
-                width="16"
-                height="16"
-                aria-hidden="true"
-                style:transform={vertical ? undefined : 'rotate(90deg)'}
-                ><path d="M3 6h14m-4-4 4 4-4 4M17 14H3m4-4-4 4 4 4"></path></svg
+            <button
+                title="Swap sides"
+                aria-label={`Swap sides of ${item.split.axis} split`}
+                onclick={() => (root = swapSplit(root, item.split.id))}
             >
-        </button>
+                <svg
+                    viewBox="0 0 20 20"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    style:transform={vertical ? undefined : 'rotate(90deg)'}
+                    ><path d="M3 6h14m-4-4 4 4-4 4M17 14H3m4-4-4 4 4 4"></path></svg
+                >
+            </button>
+            {#if splittable}
+                {@const obstacle = insertObstacle(item)}
+                <button
+                    title={obstacle ?? 'Insert a pane along this divider'}
+                    aria-label={`Insert a pane along ${item.split.axis} split`}
+                    disabled={!!obstacle}
+                    onclick={() => (root = insertPane(root, dividerPlace(item)).root)}
+                    ><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"
+                        ><path d="M10 3v14M3 10h14"></path></svg
+                    ></button
+                >{/if}
+        </div>
     {/each}
+    {#each zones as zone (zone.key)}
+        <div
+            class="insert-zone"
+            class:armed={armedZones.includes(zone)}
+            style={zone.style}
+            aria-hidden="true"
+            ondragover={(event) => dragOverZone(event, zone)}
+            ondragenter={(event) => dragOverZone(event, zone)}
+            ondragleave={() => {
+                if (insertTarget === zone.key) insertTarget = undefined
+            }}
+            ondrop={(event) => dropOnZone(event, zone)}
+        ></div>
+    {/each}
+    {#if targetZone}<div
+            class="insert-preview"
+            style={paneRect(insertedRect(root, targetZone.place, stripHeight))}
+            aria-hidden="true"
+        ></div>{/if}
 </div>
 
 <style>
@@ -764,6 +1094,8 @@
     .pane,
     .panel {
         --workspace-header-height: 35px;
+        --strip-gap: 8px;
+        --strip-menu-width: 40px;
         position: absolute;
         box-sizing: border-box;
         min-width: 0;
@@ -858,6 +1190,19 @@
         z-index: 2;
         overflow: hidden;
     }
+    .panel.strip {
+        z-index: 6;
+        overflow: visible;
+    }
+    .strip > header {
+        height: 100%;
+        justify-content: flex-end;
+        border-bottom: 0;
+    }
+    .divider.fixed-edge {
+        z-index: 6;
+        cursor: default;
+    }
     .panel.inactive {
         visibility: hidden;
         pointer-events: none;
@@ -907,7 +1252,7 @@
     .widget-menu {
         margin: 0;
         left: auto;
-        width: 180px;
+        width: 200px;
         box-sizing: border-box;
         overflow: auto;
         padding: 4px;
@@ -915,6 +1260,36 @@
         border-radius: 6px;
         background: var(--workspace-surface, #ffffff);
         color: var(--workspace-text, #374151);
+    }
+    .tab-option {
+        padding: 2px 4px 6px;
+        font-size: 12px;
+    }
+    .tab-option > span {
+        display: block;
+        margin-bottom: 3px;
+    }
+    .tab-choices {
+        display: flex;
+        padding: 2px;
+        gap: 2px;
+        border: 1px solid var(--workspace-border, #d1d5db);
+        border-radius: 5px;
+    }
+    .widget-menu .tab-choices button {
+        flex: 1 1 auto;
+        justify-content: center;
+        width: auto;
+        padding: 2px 4px;
+        border-radius: 3px;
+        color: var(--workspace-muted, #6b7280);
+        font-size: 11px;
+        white-space: nowrap;
+    }
+    .widget-menu .tab-choices button[aria-pressed='true'] {
+        background: color-mix(in srgb, var(--workspace-text, #374151) 18%, transparent);
+        color: var(--workspace-text, #374151);
+        font-weight: 600;
     }
     .existing-tab {
         position: relative;
@@ -978,6 +1353,11 @@
         padding: 2px;
         border-radius: 3px;
     }
+    .widget-menu .pane-actions .split-side {
+        fill: currentColor;
+        fill-opacity: 0.3;
+        stroke: none;
+    }
     .widget-menu hr {
         border: 0;
         border-top: 1px solid var(--workspace-border, #d1d5db);
@@ -1016,27 +1396,55 @@
     .widget-menu button:hover {
         background: var(--workspace-hover, #0000000a);
     }
-    .swap-sides {
+    .divider-tools {
         opacity: 0;
         pointer-events: none;
         position: absolute;
-        z-index: 5;
-        display: grid;
-        place-items: center;
-        width: 24px;
-        height: 24px;
-        padding: 0;
+        z-index: 7;
+        display: flex;
+        transform: translate(-50%, -50%);
         border: 1px solid var(--workspace-border, #d1d5db);
         border-radius: 5px;
         background: var(--workspace-surface, #ffffff);
         color: var(--workspace-muted, #6b7280);
     }
-    .divider:hover + .swap-sides,
-    .divider:focus + .swap-sides,
-    .swap-sides:hover,
-    .swap-sides:focus-visible {
+    .divider-tools.column {
+        flex-direction: column;
+    }
+    .divider-tools button {
+        display: grid;
+        place-items: center;
+        width: 26px;
+        height: 24px;
+        padding: 0;
+        border: 0;
+    }
+    .divider-tools button:disabled {
+        opacity: 0.35;
+        cursor: default;
+    }
+    .divider:hover + .divider-tools,
+    .divider:focus + .divider-tools,
+    .divider-tools:hover,
+    .divider-tools:has(:focus-visible) {
         opacity: 1;
         pointer-events: auto;
+    }
+    .insert-zone {
+        position: absolute;
+        z-index: 8;
+        pointer-events: none;
+    }
+    .insert-zone.armed {
+        pointer-events: auto;
+    }
+    .insert-preview {
+        position: absolute;
+        z-index: 9;
+        box-sizing: border-box;
+        border: 2px dashed var(--workspace-focus, #2563eb);
+        background: color-mix(in srgb, var(--workspace-focus, #2563eb) 22%, transparent);
+        pointer-events: none;
     }
     .divider {
         position: absolute;
@@ -1066,6 +1474,10 @@
     .divider:hover::after,
     .divider:focus-visible::after {
         background: var(--workspace-focus, #2563eb);
+    }
+    /* Chromium turns :focus-visible on at the first key press after a click. */
+    button.pointer-focused:focus-visible {
+        outline: none;
     }
     button:focus-visible,
     .divider:focus-visible {

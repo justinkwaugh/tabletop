@@ -298,6 +298,28 @@ const game = Definition.runtime.initializer.initializeGame(
     Definition
 )
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function unrecordedStepCount(key: string, replayed: Record<string, unknown>): boolean {
+    return key === 'marketSteps' || (key === 'steps' && 'toMarketSpaceId' in replayed)
+}
+
+/** The game was recorded before market moves kept their step counts. */
+function withoutUnrecordedMarketSteps(replayed: unknown, recorded: unknown): unknown {
+    if (Array.isArray(replayed))
+        return Array.isArray(recorded)
+            ? replayed.map((item, index) => withoutUnrecordedMarketSteps(item, recorded[index]))
+            : replayed
+    if (!isRecord(replayed) || !isRecord(recorded)) return replayed
+    return Object.fromEntries(
+        Object.entries(replayed)
+            .filter(([key]) => key in recorded || !unrecordedStepCount(key, replayed))
+            .map(([key, value]) => [key, withoutUnrecordedMarketSteps(value, recorded[key])])
+    )
+}
+
 // These resolutions ran before a player's last lot was offered automatically, so
 // current logic also draws an identifier for the offer the player then made by hand.
 const recordedBeforeAutomaticLotOffers = [56, 61, 66, 71]
@@ -369,9 +391,12 @@ describe('the deployed game', () => {
                 earnings.bankAdjustment -= overpayment
             }
             expect(
-                recordedBeforeAutomaticLotOffers.includes(index)
-                    ? { ...updatedState, prng: recorded.prng }
-                    : updatedState,
+                withoutUnrecordedMarketSteps(
+                    recordedBeforeAutomaticLotOffers.includes(index)
+                        ? { ...updatedState, prng: recorded.prng }
+                        : updatedState,
+                    recorded
+                ),
                 `${index} ${action.type}`
             ).toEqual(recorded)
         }

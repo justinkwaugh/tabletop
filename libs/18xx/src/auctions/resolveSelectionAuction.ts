@@ -70,7 +70,7 @@ export class HydratedResolveSelectionAuction
     apply(state: HydratedGameState & SelectionAuctionState & StockState): void {
         assert(this.isValid(state), 'Invalid ResolveSelectionAuction action')
         const model = requireActiveSelectionAuction(state, this.#rules)
-        const resolution = model.resolve()
+        const resolution = model.resolve((count) => state.getPublicPrng().randInt(count))
         this.metadata = { resolution, completed: model.auction.completed }
         if (!model.auction.completed) return
         const order = this.#rules.firstStockOrder?.(state)

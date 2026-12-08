@@ -1,5 +1,6 @@
 import {
     CashCrisisMachineStates,
+    DescendingSaleMachineStates,
     LoanMachineStates,
     OfferAuctionMachineStates,
     RailwayMachineStates,
@@ -39,6 +40,7 @@ export function machineStateCoverageTests(
         ...OfferAuctionMachineStates,
         ...WaterfallAuctionMachineStates,
         ...SelectionAuctionMachineStates,
+        ...DescendingSaleMachineStates,
         ...LoanMachineStates,
         ...CashCrisisMachineStates
     ]

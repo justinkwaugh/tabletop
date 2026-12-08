@@ -17,6 +17,7 @@ import type { GameColorizer } from './gameColorizer'
 import type { ChatService } from '$lib/services/chatService'
 import type { GameService } from '$lib/services/gameService.js'
 import type { RemoteApiService } from '$lib/services/remoteApiService.js'
+import type { HostReplayLoad } from '$lib/network/tabletopApi.svelte.js'
 import type { DynamicComponent } from '$lib/utils/dynamicComponent.js'
 
 export type PlayerColorValueSet = {
@@ -56,11 +57,20 @@ export interface GameSessionConstructor<T extends GameState, U extends HydratedG
         historyComplete?: boolean
         debug?: boolean
         hostPerspective?: Visibility.Perspective
+        hostReplay?: HostReplayLoad
     }): GameSession<T, U>
 }
 
-export function gameClientCapabilities(): GameClientCapability[] {
-    return [GameClientCapability.CalledGames]
+/**
+ * What a UI Artifact built from this code tells the host its Game Client can do. A title whose
+ * table offers Redo and Replay passes `replay`, so the host keeps its players' lists.
+ */
+export function gameClientCapabilities({
+    replay = false
+}: { replay?: boolean } = {}): GameClientCapability[] {
+    return replay
+        ? [GameClientCapability.CalledGames, GameClientCapability.Replay]
+        : [GameClientCapability.CalledGames]
 }
 
 // Optional because the Site Frontend also loads UI Artifacts published before capabilities existed.

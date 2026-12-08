@@ -214,6 +214,31 @@ type RevenueCaption = Extract<RevenueAnnotation, { kind: 'caption' }>
 const RevenueRadius = 8.7
 const TokenRadius = 10.5
 const DefaultBorderWidths: Readonly<Record<string, number>> = { impassable: 5 }
+const DefaultPrintedUpgradeLabels: readonly string[] = ['X', 'T']
+/** Where a printed upgrade label stands, left of the hex's stops, wherever that is clear. */
+const UpgradeLabelHome: Point = { x: -30, y: 0 }
+const PrintedUpgradeLabelColors: readonly string[] = ['yellow', 'green']
+
+/**
+ * The upgrade labels a hex prints beside its stops while untiled or yellow, other than any its
+ * face prints already.
+ */
+function printedUpgradeLabelsOf(
+    location: MapLocation,
+    face: TileFace,
+    placed: boolean,
+    shown: readonly string[]
+): string[] {
+    if (placed && face.color !== 'yellow') return []
+    return (location.upgradeLabels ?? []).flatMap(({ color, label }) =>
+        label &&
+        PrintedUpgradeLabelColors.includes(color) &&
+        shown.includes(label) &&
+        !face.labels.includes(label)
+            ? [label]
+            : []
+    )
+}
 export const TokenTabReach = 18
 // Between a station circle and the baseline of the name curved over it.
 const NameArcGap = 2.2
@@ -230,9 +255,18 @@ export type MapDrawnLocation = {
     face: TileFace
     rotation: TileRotation
     placed: boolean
+    /** The ground the board prints the untiled hex in, in place of its tile colour. */
+    tint?: string
+    /** Upgrade labels printed beside the hex's stops until its green tile, such as X. */
+    upgradeLabels: readonly string[]
+    /** Where they print: left of the stops, or the nearest spot clear of the track laid there. */
+    upgradeLabelPosition: Point
     /** True for a presentation placement that hides the hex entirely. */
     hidden: boolean
-    /** A board tile marks the hex as taking no part in this game. */
+    /**
+     * The hex takes no part in this game: off the board a tile set variant prints, or marked by
+     * a board tile. It draws nothing, and the map's bounds leave it out.
+     */
     outOfPlay: boolean
     markerArt: Readonly<Record<string, MapMarkerArt>>
     /** Whether the hex's towns are ringed, as a medium city is printed. */
@@ -375,6 +409,7 @@ export type MapDrawing = {
     /** Hexside border widths by kind, where the view sets one. */
     borderWidths: Readonly<Record<string, number>>
     printedReservations: NonNullable<MapViewDefinition['printedReservations']>
+    greyNonHomeReservations?: true
     sharedStations: NonNullable<MapViewDefinition['sharedStations']>
 }
 
@@ -403,15 +438,6 @@ export function locationMarkerName(
     return name
 }
 
-/** How the private powers panel names placing a marker. */
-export function privateMarkerLabel(
-    view: Pick<MapViewDefinition, 'locationMarkerNames' | 'map'>,
-    kind: string,
-    locationId: string
-): string {
-    return `${locationMarkerName(view, kind).toLowerCase()} on ${view.map.placeName(locationId)}`
-}
-
 /** The cities holding more stations than they have spaces, as `locationId nodeId`. */
 export function overfullCityKeys(
     stations: readonly Station[],
@@ -425,6 +451,23 @@ export function overfullCityKeys(
     })
 }
 
+type DrawnLocationEntry = { key: string; entry: MapDrawnLocation }
+/** The locations of each drawing, with what each was drawn from, for a later drawing to reuse. */
+const drawnLocations = new WeakMap<
+    MapDrawing,
+    {
+        map: RailwayMap
+        view: object
+        tileSet: TileSet | undefined
+        variantId: string | undefined
+        entries: ReadonlyMap<string, DrawnLocationEntry>
+    }
+>()
+
+/**
+ * The map as drawn from its tiles and markers; given an earlier drawing of the same map and view,
+ * it redraws only the locations whose tiles, markers or cities changed.
+ */
 export function createMapDrawing(
     map: RailwayMap,
     supply?: {
@@ -434,46 +477,7 @@ export function createMapDrawing(
         liftedPrivateBlocks?: readonly string[]
         overfullCities?: readonly string[]
     },
-    {
-        layouts = {},
-        markerArt: sharedMarkerArt = {},
-        locationMarkerArt = {},
-        printedLines = {},
-        placements = {},
-        joinedEdges = {},
-        joinedTileEdges = {},
-        drawnLast = [],
-        splitHexes = {},
-        locationMarkerNames = {},
-        hideLocationNames,
-        boardTiles = {},
-        labelsReplaceNames,
-        drawingStyle,
-        revenueStageLabels,
-        revenueStageCaptions,
-        revenueStageCaptionColors,
-        revenueStack,
-        terrainCostPrefix = '',
-        terrainIcons = DefaultTerrainIcons,
-        borderWidths: viewBorderWidths = {},
-        printedReservations = [],
-        sharedStations = {},
-        namePositions = {},
-        nameOffsets = {},
-        cityNames = {},
-        namesBelow = [],
-        nameTurns = {},
-        symbolPositions = {},
-        nameLines = {},
-        offboardNames,
-        nameStyles = {},
-        sharedCityLayouts = {},
-        terrainPositions = {},
-        terrainCostsBelow = [],
-        terrainSymbolsBelow = [],
-        terrainKeptOnTiles = false,
-        bonusArrows = []
-    }: Pick<
+    view: Pick<
         MapViewDefinition,
         | 'layouts'
         | 'markerArt'
@@ -497,12 +501,14 @@ export function createMapDrawing(
         | 'terrainIcons'
         | 'borderWidths'
         | 'printedReservations'
+        | 'greyNonHomeReservations'
         | 'sharedStations'
         | 'namePositions'
         | 'nameOffsets'
         | 'cityNames'
         | 'namesBelow'
         | 'nameTurns'
+        | 'nameClearances'
         | 'symbolPositions'
         | 'nameLines'
         | 'offboardNames'
@@ -513,8 +519,55 @@ export function createMapDrawing(
         | 'terrainSymbolsBelow'
         | 'terrainKeptOnTiles'
         | 'bonusArrows'
-    > = {}
+        | 'locationTints'
+        | 'printedUpgradeLabels'
+    > = {},
+    previous?: MapDrawing
 ): MapDrawing {
+    const {
+        layouts = {},
+        markerArt: sharedMarkerArt = {},
+        locationMarkerArt = {},
+        printedLines = {},
+        placements = {},
+        joinedEdges = {},
+        joinedTileEdges = {},
+        drawnLast = [],
+        splitHexes = {},
+        locationMarkerNames = {},
+        hideLocationNames,
+        boardTiles = {},
+        labelsReplaceNames,
+        drawingStyle,
+        revenueStageLabels,
+        revenueStageCaptions,
+        revenueStageCaptionColors,
+        revenueStack,
+        terrainCostPrefix = '',
+        terrainIcons = DefaultTerrainIcons,
+        borderWidths: viewBorderWidths = {},
+        printedReservations = [],
+        greyNonHomeReservations,
+        sharedStations = {},
+        namePositions = {},
+        nameOffsets = {},
+        cityNames = {},
+        namesBelow = [],
+        nameTurns = {},
+        nameClearances = {},
+        symbolPositions = {},
+        nameLines = {},
+        offboardNames,
+        nameStyles = {},
+        sharedCityLayouts = {},
+        terrainPositions = {},
+        terrainCostsBelow = [],
+        terrainSymbolsBelow = [],
+        terrainKeptOnTiles = false,
+        bonusArrows = [],
+        locationTints = {},
+        printedUpgradeLabels = DefaultPrintedUpgradeLabels
+    } = view
     const mapState = supply ? new RailwayMapState(map, supply.tileSet, supply.inventory) : undefined
     const placedMarkers = (locationId: string) =>
         (supply?.markers ?? [])
@@ -526,11 +579,15 @@ export function createMapDrawing(
     const liftedPrivateBlocks = supply?.liftedPrivateBlocks ?? []
     const blockLifted = (marker: NonNullable<MapLocation['markers']>[number]) =>
         !!marker.privateCompanyId && liftedPrivateBlocks.includes(marker.privateCompanyId)
+    // Each hex as the game's board prints it, which a tile set variant may reprint.
+    const boardLocations = mapState
+        ? map.definition.locations.map((location) => mapState.location(location.id))
+        : map.definition.locations
     const drawingOrder = [
-        ...map.definition.locations.filter((location) => !drawnLast.includes(location.id)),
-        ...map.definition.locations.filter((location) => drawnLast.includes(location.id))
+        ...boardLocations.filter((location) => !drawnLast.includes(location.id)),
+        ...boardLocations.filter((location) => drawnLast.includes(location.id))
     ]
-    const locations = drawingOrder.map((printed): MapDrawnLocation => {
+    const drawLocation = (printed: MapLocation): MapDrawnLocation => {
         const markerArt = { ...sharedMarkerArt, ...locationMarkerArt[printed.id] }
         const placed = placedMarkers(printed.id)
         const marked =
@@ -548,7 +605,8 @@ export function createMapDrawing(
         const boardTile = placement ? boardTiles[placement.definitionId] : undefined
         const tileName = boardTile?.name
         const location = tileName ? { ...marked, name: tileName } : marked
-        const outOfPlay = !!boardTile?.outOfPlay
+        const namePosition = boardTile?.namePosition ?? namePositions[location.id]
+        const outOfPlay = !!boardTile?.outOfPlay || !(mapState?.inPlay(location.id) ?? true)
         const relocation = placement ? undefined : placements[location.id]
         const leads = revenueLeads(location.markers ?? [], markerArt)
         const printedFace = withRevenueLeads(
@@ -585,6 +643,7 @@ export function createMapDrawing(
                   }
                 : {})
         const nameShown =
+            !outOfPlay &&
             hideLocationNames !== true &&
             !hideLocationNames?.includes(location.id) &&
             !(labelsReplaceNames && face.labels.length) &&
@@ -598,7 +657,7 @@ export function createMapDrawing(
                 : undefined)
         const nameScale = (nameStyle?.fontSize ?? NameFontSize) / NameFontSize
         const nameOffset = nameOffsets[location.id]
-        const nameBaseline = namePositions[location.id] ?? {
+        const nameBaseline = namePosition ?? {
             x: nameOffset?.x ?? 0,
             y: -35 + (nameOffset?.y ?? 0)
         }
@@ -628,7 +687,9 @@ export function createMapDrawing(
         const arcAround = (text: string, center: Point, obstacles: readonly Point[] = []) =>
             arcAroundCity({
                 name: text,
-                clearance: (drawingStyle?.citySlotRadius ?? DefaultCitySlotRadius) + NameArcGap,
+                clearance:
+                    nameClearances[location.id] ??
+                    (drawingStyle?.citySlotRadius ?? DefaultCitySlotRadius) + NameArcGap,
                 below: namesBelow.includes(location.id),
                 fixedTurn: nameTurns[location.id],
                 paths: stopDrawing().paths,
@@ -637,10 +698,7 @@ export function createMapDrawing(
                 obstacles
             })
         const nameArcs =
-            !nameShown ||
-            !location.name ||
-            !drawingStyle?.cityNameArcs ||
-            namePositions[location.id]
+            !nameShown || !location.name || !drawingStyle?.cityNameArcs || namePosition
                 ? []
                 : ownCityNames
                   ? cityNameArcs(stopDrawing(), ownCityNames, arcAround)
@@ -748,36 +806,43 @@ export function createMapDrawing(
             y: point.y - geometry.center.y
         }))
         const terrainShown = !!location.terrain && (!placement || terrainKeptOnTiles)
+        // Marks keep clear of a smaller disc, but a cost or printed label must clear the tokens
+        // that fill each space as drawn, the tile's captions and its own label.
+        const laidMarks: Obstacle[] = [
+            ...drawing.nodes.flatMap(({ node, center, slots, slotRadius }) =>
+                node.kind !== 'city'
+                    ? []
+                    : slots.length
+                      ? slots.map((slot) => disc(slot, slotRadius))
+                      : [disc(center, slotRadius)]
+            ),
+            ...captions.map((caption) =>
+                box(
+                    caption,
+                    (caption.caption.length * CaptionCharacterWidth) / 2,
+                    CaptionFontSize / 2
+                )
+            ),
+            ...(face.labels.length
+                ? [box(drawing.labelPosition, face.labels.join(' ').length * 4.5, 7)]
+                : [])
+        ]
         // A laid tile keeps the cost in its own clear space, clear of its stops, values and label.
         const laidTerrain =
             placement && terrainShown && location.terrain
                 ? clearTerrainSpot(
-                      hexSpace(drawing, hexVertices, [
-                          // Marks keep clear of a smaller disc, but the cost must clear the
-                          // tokens that fill each space as drawn.
-                          ...drawing.nodes.flatMap(({ node, center, slots, slotRadius }) =>
-                              node.kind !== 'city'
-                                  ? []
-                                  : slots.length
-                                    ? slots.map((slot) => disc(slot, slotRadius))
-                                    : [disc(center, slotRadius)]
-                          ),
-                          ...captions.map((caption) =>
-                              box(
-                                  caption,
-                                  (caption.caption.length * CaptionCharacterWidth) / 2,
-                                  CaptionFontSize / 2
-                              )
-                          ),
-                          ...(face.labels.length
-                              ? [box(drawing.labelPosition, face.labels.join(' ').length * 4.5, 7)]
-                              : [])
-                      ]),
+                      hexSpace(drawing, hexVertices, laidMarks),
                       location.terrain,
                       terrainCostPrefix
                   )
                 : undefined
         const terrainRow = laidTerrain?.row ?? terrainRowOf(drawing)
+        const upgradeLabels = printedUpgradeLabelsOf(
+            location,
+            face,
+            !!placement,
+            printedUpgradeLabels
+        )
         const terrainCostBelow =
             (laidTerrain ? laidTerrain.costBelow : terrainCostsBelow.includes(location.id)) ||
             undefined
@@ -785,12 +850,33 @@ export function createMapDrawing(
             (!laidTerrain && terrainSymbolsBelow.includes(location.id)) || undefined
         const divides = (edge: TileEdge) =>
             isOffboard(location) && isOffboard(map.neighbor(location.id, edge))
+        const tint = placement ? undefined : locationTints[location.id]
         return {
             location,
             center: geometry.center,
             face,
             rotation,
             placed: !!placement,
+            ...(tint ? { tint } : {}),
+            upgradeLabels,
+            upgradeLabelPosition: upgradeLabels.length
+                ? clearUpgradeLabelSpot(
+                      hexSpace(drawing, hexVertices, [
+                          ...laidMarks,
+                          ...(laidTerrain && location.terrain
+                              ? [
+                                    terrainBox(
+                                        location.terrain,
+                                        terrainCostPrefix,
+                                        laidTerrain.row,
+                                        laidTerrain.costBelow
+                                    )
+                                ]
+                              : [])
+                      ]),
+                      upgradeLabels.join(' ')
+                  )
+                : UpgradeLabelHome,
             hidden: !!relocation?.hidden || outOfPlay,
             outOfPlay,
             drawing,
@@ -806,9 +892,7 @@ export function createMapDrawing(
             nameBaseline,
             nameRows,
             ...(nameStyle ? { nameStyle } : {}),
-            namePlaced:
-                !!namePositions[location.id] &&
-                !face.nodes.some((node) => node.kind === 'offboard'),
+            namePlaced: !!namePosition && !face.nodes.some((node) => node.kind === 'offboard'),
             nameArcs,
             terrainPosition: terrainRow,
             ...(terrainCostBelow ? { terrainCostBelow } : {}),
@@ -895,6 +979,32 @@ export function createMapDrawing(
                 ...splitLine(splitHexes[location.id], segment)
             ]
         }
+    }
+    // A location's drawing turns on its own tile, markers and cities alone, so one drawn before
+    // from the same map and view is reused while those stay the same.
+    const locationKey = (printed: MapLocation) =>
+        JSON.stringify([
+            mapState?.tile(printed.id).placement ?? null,
+            supply?.inventory.dealtRevenues?.[printed.id] ?? null,
+            placedMarkers(printed.id).map((marker) => marker.id),
+            (printed.markers ?? []).filter(blockLifted).map((marker) => marker.privateCompanyId),
+            (supply?.overfullCities ?? []).filter((city) => city.startsWith(`${printed.id} `))
+        ])
+    const earlier = previous ? drawnLocations.get(previous) : undefined
+    const reusable =
+        earlier?.map === map &&
+        earlier.view === view &&
+        earlier.tileSet === supply?.tileSet &&
+        earlier.variantId === supply?.inventory.variantId
+            ? earlier.entries
+            : undefined
+    const entries = new Map<string, DrawnLocationEntry>()
+    const locations = drawingOrder.map((printed) => {
+        const key = locationKey(printed)
+        const prior = reusable?.get(printed.id)
+        const entry = prior?.key === key ? prior.entry : drawLocation(printed)
+        entries.set(printed.id, { key, entry })
+        return entry
     })
     const vertices = locations
         .filter((entry) => !entry.outOfPlay)
@@ -908,7 +1018,7 @@ export function createMapDrawing(
     const x = Math.min(...vertices.map((point) => point.x)) - 26
     const y = Math.min(...vertices.map((point) => point.y)) - 26
     const drawnArrows = bonusArrows.map(drawBonusArrow)
-    return {
+    const drawing: MapDrawing = {
         map,
         locations,
         bonusArrows: drawnArrows,
@@ -916,6 +1026,7 @@ export function createMapDrawing(
         terrainIcons,
         borderWidths: { ...DefaultBorderWidths, ...viewBorderWidths },
         printedReservations,
+        ...(greyNonHomeReservations ? { greyNonHomeReservations } : {}),
         sharedStations,
         bounds: drawnArrows.map(bonusArrowBounds).reduce(enclosingBounds, {
             x,
@@ -924,6 +1035,14 @@ export function createMapDrawing(
             height: Math.max(...vertices.map((point) => point.y)) - y + 26
         })
     }
+    drawnLocations.set(drawing, {
+        map,
+        view,
+        tileSet: supply?.tileSet,
+        variantId: supply?.inventory.variantId,
+        entries
+    })
+    return drawing
 }
 
 function withSharedCities(face: TileFace, cityIds: readonly string[]): TileFace {
@@ -1624,6 +1743,18 @@ function laidTerrainLines(): readonly Point[] {
     return terrainLinesByNearness
 }
 
+/** A printed upgrade label at its home, or at the nearest spot clear of the hex's track and marks. */
+function clearUpgradeLabelSpot(space: HexSpace, text: string): Point {
+    const radius = Math.max(7, text.length * 4)
+    const spot = searchSpot(
+        space,
+        (at) => [at],
+        radius,
+        (at) => distanceBetween(at, UpgradeLabelHome)
+    )
+    return spot && fit(spot) > 0 ? spot.points[0] : UpgradeLabelHome
+}
+
 function isClearPoint(space: HexSpace, point: Point, radius: number): boolean {
     return space.obstacles.every((obstacle) => clearance(point, obstacle) >= radius)
 }
@@ -1960,9 +2091,10 @@ export function isMapSelectionValid(scene: MapDrawing, selection: MapSelection):
     const node = entry.drawing.nodes.find((node) => node.node.id === selection.nodeId)
     return !!node && (selection.kind === 'node' || !!node.slots[selection.slot])
 }
+/** The homes printed on the board drawn, none on hexes out of play. */
 export function printedMapReservations(scene: MapDrawing): StationReservation[] {
-    return scene.locations.flatMap(({ location }) =>
-        (location.reservations ?? []).map((reservation) => ({
+    return scene.locations.flatMap(({ location, outOfPlay }) =>
+        (outOfPlay ? [] : (location.reservations ?? [])).map((reservation) => ({
             ...reservation,
             locationId: location.id
         }))
@@ -1985,4 +2117,14 @@ export function mapSelectionRect(
         width: radius * 2 * scale,
         height: radius * 2 * scale
     }
+}
+
+/** The drawing of a hex the map draws. */
+export function drawnLocation(
+    scene: Pick<MapDrawing, 'locations'>,
+    locationId: string
+): MapDrawnLocation {
+    const entry = scene.locations.find((entry) => entry.location.id === locationId)
+    assertExists(entry, `The map draws ${locationId}`)
+    return entry
 }

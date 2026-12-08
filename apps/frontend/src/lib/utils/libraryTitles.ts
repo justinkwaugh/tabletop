@@ -1,7 +1,7 @@
 import {
     canDiscoverTitle,
-    GameVisibility,
-    getTitleVisibility,
+    getTitleMaturity,
+    TitleMaturity,
     type GameCatalogEntry,
     type GameMetadata,
     type GameState,
@@ -9,32 +9,32 @@ import {
     type User
 } from '@tabletop/common'
 import type { GameUiDefinition } from '@tabletop/frontend-components'
+import { m } from '$lib/paraglide/messages'
 
 export type LibrarySeries = {
     id: string
     name: string
-    description: string
+    description: () => string
     hasLobby: boolean
 }
 
+export type SeriesGroup = { series: LibrarySeries; titles: GameCatalogEntry[] }
+
 export type LibraryShelfItem =
-    | { kind: 'title'; title: GameCatalogEntry }
-    | { kind: 'series'; series: LibrarySeries; titles: GameCatalogEntry[] }
+    { kind: 'title'; title: GameCatalogEntry } | ({ kind: 'series' } & SeriesGroup)
 
 const librarySeries = new Map<string, LibrarySeries>(
     [
         {
             id: '18xx',
             name: '18xx',
-            description:
-                'Railroad games of share trading and track building. Run companies, buy into your rivals, and sell out before the next train rusts their fleet.',
+            description: m.library_series_18xx_description,
             hasLobby: true
         },
         {
             id: 'gipf-project',
             name: 'GIPF project',
-            description:
-                'Kris Burm’s two-player abstract games. Simple pieces, open information and no luck: every game turns on the board and the choices in front of you.',
+            description: m.library_series_gipf_project_description,
             hasLobby: false
         }
     ].map((series) => [series.id, series])
@@ -44,23 +44,37 @@ function titleSortName(name: string): string {
     return name.replace(/^(a|an|the)\s+/i, '')
 }
 
-export function titleMaturityLabel(metadata: GameMetadata): 'Alpha' | 'Beta' | undefined {
-    switch (getTitleVisibility(metadata)) {
-        case GameVisibility.Alpha:
-            return 'Alpha'
-        case GameVisibility.Beta:
-            return 'Beta'
-        case GameVisibility.Public:
-            return undefined
+type PrereleaseMaturity = Exclude<TitleMaturity, TitleMaturity.Released>
+
+const PRERELEASE_MESSAGES: Record<
+    PrereleaseMaturity,
+    { label: () => string; gameHeading: (inputs: { name: string }) => string }
+> = {
+    [TitleMaturity.Beta]: {
+        label: m.library_maturity_beta,
+        gameHeading: m.nav_game_heading_beta
+    },
+    [TitleMaturity.Alpha]: {
+        label: m.library_maturity_alpha,
+        gameHeading: m.nav_game_heading_alpha
     }
 }
 
+export function titleMaturityLabel(metadata: GameMetadata): string | undefined {
+    const maturity = getTitleMaturity(metadata)
+    return maturity === TitleMaturity.Released ? undefined : PRERELEASE_MESSAGES[maturity].label()
+}
+
+export function gameHeading(maturity: TitleMaturity, name: string): string {
+    return maturity === TitleMaturity.Released
+        ? name
+        : PRERELEASE_MESSAGES[maturity].gameHeading({ name })
+}
+
 export function playerCountText(metadata: GameMetadata): string {
-    const range =
-        metadata.maxPlayers === metadata.minPlayers
-            ? `${metadata.minPlayers}`
-            : `${metadata.minPlayers}–${metadata.maxPlayers}`
-    return `${range} players`
+    return metadata.maxPlayers === metadata.minPlayers
+        ? m.player_count({ count: metadata.minPlayers })
+        : m.player_count_range({ min: metadata.minPlayers, max: metadata.maxPlayers })
 }
 
 export function availableLibraryTitles(
@@ -96,6 +110,11 @@ export function seriesUrl(series: LibrarySeries): string {
     return `/library/series/${series.id}`
 }
 
+/** Where the library shelf's series tile leads: the lobby tab when the visitor can see it. */
+export function seriesShelfUrl(series: LibrarySeries, signedIn: boolean): string {
+    return signedIn && series.hasLobby ? `${seriesUrl(series)}?view=lobby` : seriesUrl(series)
+}
+
 function seriesCatalogEntries(
     entries: GameCatalogEntry[],
     series: LibrarySeries
@@ -119,11 +138,19 @@ function shelfItemName(item: LibraryShelfItem): string {
     return item.kind === 'series' ? item.series.name : item.title.metadata.name
 }
 
-export function libraryShelfItems(entries: GameCatalogEntry[]): LibraryShelfItem[] {
-    const seriesItems = [...librarySeries.values()].flatMap((series) => {
+/** The series shelved behind one tile: those with more than one of the given titles. */
+export function seriesGroups(entries: GameCatalogEntry[]): SeriesGroup[] {
+    return [...librarySeries.values()].flatMap((series) => {
         const titles = seriesCatalogEntries(entries, series)
-        return titles.length > 1 ? [{ kind: 'series' as const, series, titles }] : []
+        return titles.length > 1 ? [{ series, titles }] : []
     })
+}
+
+export function libraryShelfItems(entries: GameCatalogEntry[]): LibraryShelfItem[] {
+    const seriesItems = seriesGroups(entries).map((group) => ({
+        kind: 'series' as const,
+        ...group
+    }))
     const titlesInSeries = new Set(seriesItems.flatMap((item) => item.titles))
     const items = [
         ...seriesItems,
@@ -136,8 +163,4 @@ export function libraryShelfItems(entries: GameCatalogEntry[]): LibraryShelfItem
 
 export function libraryUrl(user?: User): string {
     return user ? '/library' : '/#games'
-}
-
-export function gameCount(count: number): string {
-    return `${count} ${count === 1 ? 'game' : 'games'}`
 }

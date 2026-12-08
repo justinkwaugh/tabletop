@@ -1,11 +1,20 @@
 <script lang="ts">
-    import { assert } from '@tabletop/common'
-    import { actingOperatingCompany } from '@tabletop/18xx'
+    import { onDestroy, type Snippet } from 'svelte'
+    import { assert, assertExists } from '@tabletop/common'
+    import {
+        createHoldPopoverTrigger,
+        createReplayListTrigger
+    } from '@tabletop/frontend-components'
     import { currentRoundHeading } from './roundHeading.js'
+    import { turnCompanyId } from './turnCompany.js'
     import { isHistoryBookkeeping } from './historyNavigation.js'
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     import CompanyToken from '../tokens/CompanyToken.svelte'
+    import type { TitleActionDescription } from './historyDescription.js'
+    import ReplayPopover from './ReplayPopover.svelte'
+    import UndoPopover from './UndoPopover.svelte'
     import RestartTurnConfirm from './RestartTurnConfirm.svelte'
+    import LayoutHint from './LayoutHint.svelte'
     import DisplaySettings from './DisplaySettings.svelte'
     import { PhoneLayoutQuery } from './displayChoices.js'
     import { MediaQuery } from 'svelte/reactivity'
@@ -13,11 +22,15 @@
         session,
         bordered = true,
         centered = false,
-        attention = false
+        attention = false,
+        layoutSettings,
+        describeAction
     }: {
         bordered?: boolean
         centered?: boolean
         attention?: boolean
+        layoutSettings?: Snippet
+        describeAction?: TitleActionDescription
         session: EighteenXXSessionView
     } = $props()
     let compact = $state(false)
@@ -60,28 +73,92 @@
             (gameState.selectionAuction && !gameState.selectionAuction.completed)
         )
     )
-    const companyId = $derived(
-        actingOperatingCompany(gameState) ??
-            gameState.operatingSet?.companyOrder.find(
-                (id) => !gameState.operatingSet?.completedCompanyIds.includes(id)
-            )
-    )
-    const company = $derived(gameState.companies.find((company) => company.id === companyId))
     const restart = $derived(session.turnRestart)
+    const replayPlan = $derived(session.replayPlan)
+    const listPlan = $derived(replayPlan ?? session.redoPlan)
+    const undoTargets = $derived(session.undoableTargets)
+    const canPickUndoTarget = $derived(!session.hasLocalSelection && undoTargets.length > 1)
+    const reversalBlocked = $derived(
+        session.busy || session.updatingVisibleState || session.isViewingHistory
+    )
+    const canOpenReplay = $derived(!reversalBlocked && !!replayPlan && replayPlan.runnableCount > 0)
+    const canListRedo = $derived(!reversalBlocked && !replayPlan && !!session.redoPlan)
     const headerId = $props.id()
+    const undoId = `${headerId}-undo`
+    const redoListId = `${headerId}-replay`
     const restartId = `${headerId}-restart`
+    let undoButton: HTMLButtonElement | undefined = $state()
+    let undoOpen = $derived.by(() => {
+        void canPickUndoTarget
+        void session.isViewingHistory
+        return false
+    })
+    let redoButton: HTMLButtonElement | undefined = $state()
+
+    const undoTrigger = createHoldPopoverTrigger({
+        canOpen: () => !reversalBlocked && canPickUndoTarget,
+        isOpen: () => undoOpen,
+        setOpen: (open) => {
+            undoOpen = open
+        },
+        onClick: () => {
+            void session.undo()
+        }
+    })
+    const redoTrigger = createReplayListTrigger(
+        () => session,
+        () => reversalBlocked
+    )
+
+    onDestroy(() => {
+        undoTrigger.destroy()
+        redoTrigger.destroy()
+    })
     let restartButton: HTMLButtonElement | undefined = $state()
     let restartOpen = $state(false)
     let displayButton: HTMLButtonElement | undefined = $state()
     let displayOpen = $state(false)
     let displayModalOpen = $state(false)
     const phone = new MediaQuery(PhoneLayoutQuery)
-    const turnPlayerIds = $derived.by(() => {
-        if (!session.isViewingHistory) return gameState.activePlayerIds
-        const actorId = session.actions
-            .slice(0, gameState.actionCount)
-            .findLast((action) => !isHistoryBookkeeping(action))?.playerId
-        return actorId ? [actorId] : gameState.activePlayerIds
+    // Shown only where having seen it can be kept.
+    const layoutHintShown = $derived(
+        !!layoutSettings &&
+            session.preferences.ready &&
+            !session.preferences.unavailable &&
+            !!session.preferences.storageKey('family') &&
+            !session.preferences.values.layoutHintSeen
+    )
+    function dismissLayoutHint() {
+        if (layoutHintShown) session.preferences.set({ layoutHintSeen: true }, 'family')
+    }
+    function leaveLayoutHint() {
+        displayButton?.focus({ preventScroll: true })
+        dismissLayoutHint()
+    }
+    function showLayouts() {
+        leaveLayoutHint()
+        displayButton?.click()
+    }
+    const viewedAction = $derived(
+        session.isViewingHistory && !session.shownMoveIsOver
+            ? session.actions
+                  .slice(0, gameState.actionCount)
+                  .findLast((action) => !isHistoryBookkeeping(action))
+            : undefined
+    )
+    const turnPlayerIds = $derived(
+        viewedAction?.playerId ? [viewedAction.playerId] : gameState.activePlayerIds
+    )
+    const companyId = $derived(turnCompanyId(gameState, session.presentation, viewedAction))
+    const company = $derived(gameState.companies.find((company) => company.id === companyId))
+    const companyToken = $derived.by(() => {
+        if (!company) return undefined
+        const token =
+            company.kind === 'private'
+                ? session.privateCompanyTokens[company.id]
+                : session.mapView.stations[company.id]
+        assertExists(token, `The turn header requires a token for ${company.id}`)
+        return token
     })
 </script>
 
@@ -128,25 +205,18 @@
                     >{/if}
             {/if}
         </strong>
-        {#if company && gameState.stockRound.completed && !gameState.result}<span
+        {#if company && companyToken && gameState.stockRound.completed && !gameState.result}<span
                 class="separator"
                 aria-hidden="true">/</span
             ><span class="company" title={session.companyName(company.id)}
-                ><CompanyToken appearance={session.mapView.stations[company.id]} size={22} /><span
-                    class="max-sm:hidden">{session.companyName(company.id)}</span
+                ><CompanyToken appearance={companyToken} size={22} /><span class="max-sm:hidden"
+                    >{session.companyName(company.id)}</span
                 ><span class="sm:hidden">{session.companyInitials(company.id)}</span></span
             >{/if}
         {#if centered && turnPlayerIds.length}<span class="separator" aria-hidden="true">/</span
             >{@render turnLabel()}{/if}
     </div>
     <div class="turn">
-        <button
-            onclick={() => session.undo()}
-            disabled={session.busy ||
-                session.updatingVisibleState ||
-                session.isViewingHistory ||
-                !(session.hasLocalSelection || session.undoableAction)}>Undo</button
-        >
         {#if restart}
             <button
                 class="restart"
@@ -172,40 +242,90 @@
             >
         {/if}
         <button
-            class="display-toggle"
-            bind:this={displayButton}
-            popovertarget={phone.current ? undefined : `${headerId}-display`}
-            onclick={phone.current ? () => (displayModalOpen = true) : undefined}
-            aria-haspopup="dialog"
-            aria-expanded={displayOpen || displayModalOpen}
-            aria-controls={phone.current ? undefined : `${headerId}-display`}
-            aria-label="Display"
-            title="Display"
+            class="undo"
+            bind:this={undoButton}
+            aria-haspopup={canPickUndoTarget ? 'dialog' : undefined}
+            aria-expanded={canPickUndoTarget ? undoOpen : undefined}
+            aria-controls={canPickUndoTarget && undoOpen ? undoId : undefined}
+            {...undoTrigger.handlers}
+            disabled={reversalBlocked || !(session.hasLocalSelection || session.undoableAction)}
+            >Undo</button
         >
-            <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.6"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-                ><path
-                    d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"
-                ></path><circle cx="12" cy="12" r="3"></circle></svg
+        <button
+            class="redo"
+            bind:this={redoButton}
+            aria-haspopup={replayPlan || canListRedo ? 'dialog' : undefined}
+            aria-expanded={replayPlan || canListRedo ? session.replayListShown : undefined}
+            aria-controls={session.replayListShown ? redoListId : undefined}
+            {...redoTrigger.handlers}
+            disabled={replayPlan ? !canOpenReplay : reversalBlocked || !session.redoableAction}
+            >{replayPlan ? 'Replay' : 'Redo'}</button
+        >
+        <div class="display-control" class:pointed-at={layoutHintShown}>
+            <button
+                class="display-toggle"
+                bind:this={displayButton}
+                popovertarget={phone.current ? undefined : `${headerId}-display`}
+                onclick={phone.current ? () => (displayModalOpen = true) : dismissLayoutHint}
+                aria-haspopup="dialog"
+                aria-expanded={displayOpen || displayModalOpen}
+                aria-controls={phone.current ? undefined : `${headerId}-display`}
+                aria-label="Display"
+                title="Display"
             >
-        </button>
+                <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    ><path
+                        d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"
+                    ></path><circle cx="12" cy="12" r="3"></circle></svg
+                >
+            </button>
+            {#if layoutHintShown}<LayoutHint
+                    onShow={showLayouts}
+                    onDismiss={leaveLayoutHint}
+                />{/if}
+        </div>
     </div>
 </header>
 <DisplaySettings
     {session}
     id="{headerId}-display"
     anchor={displayButton}
+    layout={layoutSettings}
     bind:open={displayOpen}
     bind:modalOpen={displayModalOpen}
 />
+{#if canPickUndoTarget && undoOpen}
+    <UndoPopover
+        {session}
+        targets={undoTargets}
+        {describeAction}
+        id={undoId}
+        anchor={undoButton}
+        disabled={reversalBlocked}
+        onclose={() => (undoOpen = false)}
+    />
+{/if}
+{#if listPlan && session.replayListShown}
+    <ReplayPopover
+        {session}
+        plan={listPlan}
+        list={replayPlan ? 'replay' : 'redo'}
+        {describeAction}
+        id={redoListId}
+        anchor={redoButton}
+        disabled={reversalBlocked}
+        onclose={() => (session.replayListShown = false)}
+    />
+{/if}
 {#if restart}
     <RestartTurnConfirm
         {session}
@@ -361,11 +481,28 @@
         opacity: 0.3;
         cursor: default;
     }
+    .undo,
+    .redo {
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+    }
+    .undo {
+        padding-right: 5px;
+    }
+    .redo {
+        margin-left: -12px;
+        padding-left: 5px;
+    }
+    .undo[aria-expanded='true'],
+    .redo[aria-expanded='true'] {
+        background: var(--rail-hover, #ffffff66);
+    }
     .restart {
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        margin-left: -8px;
+        margin-right: -8px;
     }
     .restart[aria-expanded='true'] {
         background: var(--rail-hover, #ffffff66);
@@ -378,8 +515,13 @@
             display: none;
         }
     }
-    .display-toggle {
+    .display-control {
+        position: relative;
+        display: flex;
+        flex-shrink: 0;
         margin-left: -8px;
+    }
+    .display-toggle {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -388,6 +530,10 @@
         height: 32px;
         padding: 6px;
         color: var(--rail-muted, #786550);
+    }
+    .pointed-at > .display-toggle {
+        outline: 2px solid var(--rail-focus, #9e7752);
+        outline-offset: -2px;
     }
     .display-toggle[aria-expanded='true'] {
         background: var(--rail-hover, #69554016);

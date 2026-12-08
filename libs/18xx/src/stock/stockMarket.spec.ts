@@ -3,6 +3,7 @@ import {
     createRectangularStockMarketSpaces,
     placeStockMarker,
     removeStockMarker,
+    restackStockMarker,
     stockMarkerStackIndex,
     StockMarketChart,
     type StockMarket
@@ -77,7 +78,8 @@ it('moves a company’s marker and records the move unless it stays put', () => 
     expect(chart.moveCompanyMarker(market, 'A', 'left', 1)).toEqual({
         companyId: 'A',
         fromMarketSpaceId: '0:1',
-        toMarketSpaceId: '0:0'
+        toMarketSpaceId: '0:0',
+        steps: 1
     })
     expect(chart.moveCompanyMarker(market, 'A', 'left', 1)).toBeUndefined()
 })
@@ -89,4 +91,45 @@ it('reports a marker’s place in its stack, from the top', () => {
     placeStockMarker(market, 'second', '0:1')
     placeStockMarker(market, 'second', '0:0')
     expect(stockMarkerStackIndex(market, 'second')).toBe(2)
+})
+
+it('restacks a marker under the others on its space, leaving other spaces alone', () => {
+    const market: StockMarket = { stacks: [] }
+    for (const id of ['first', 'second', 'third']) placeStockMarker(market, id, '0:0')
+    placeStockMarker(market, 'elsewhere', '0:1')
+    restackStockMarker(market, 'first')
+    expect(market.stacks).toEqual([
+        { spaceId: '0:0', companyIds: ['second', 'third', 'first'] },
+        { spaceId: '0:1', companyIds: ['elsewhere'] }
+    ])
+})
+
+it('records the steps a move took, stopping at the chart’s edge', () => {
+    const chart = new StockMarketChart(
+        createRectangularStockMarketSpaces(
+            [
+                [60, 70, 80],
+                [50, 60]
+            ],
+            () => 'white'
+        )
+    )
+    expect(chart.walk('0:0', 'right', 4)).toMatchObject({ space: { id: '0:2' }, steps: 2 })
+    const market: StockMarket = { stacks: [] }
+    chart.placeMarker(market, 'A', '0:0')
+    expect(chart.moveCompanyMarker(market, 'A', 'down', 3)).toEqual({
+        companyId: 'A',
+        fromMarketSpaceId: '0:0',
+        toMarketSpaceId: '1:0',
+        steps: 1
+    })
+    expect(chart.dividendMove(market, 'A', true)).toMatchObject({
+        toMarketSpaceId: '1:1',
+        steps: 1
+    })
+    chart.placeMarker(market, 'A', '0:2')
+    expect(chart.dividendMove(market, 'A', true)).toMatchObject({
+        toMarketSpaceId: '0:2',
+        steps: 0
+    })
 })

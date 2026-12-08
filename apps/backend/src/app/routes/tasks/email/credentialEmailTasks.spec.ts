@@ -1,6 +1,11 @@
 import Fastify, { type FastifyInstance } from 'fastify'
 import { Role, UserStatus, type User } from '@tabletop/common'
-import { UserService, type EmailService } from '@tabletop/backend-services'
+import {
+    UserService,
+    type EmailRecipient,
+    type EmailService,
+    type PasswordResetEmail
+} from '@tabletop/backend-services'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.hoisted(() => {
@@ -22,17 +27,19 @@ import sendEmailChangeVerification from './sendEmailChangeVerification.js'
 const SECRET = 'SYNTHETIC-AUDIT-SECRET-5d2e'
 const RESET_CHALLENGE = `account-1.${SECRET}`
 
-type Delivery = { kind: 'verification' | 'reset'; token: string; toEmail: string; url?: string }
+type Delivery =
+    | { kind: 'verification'; token: string; to: EmailRecipient }
+    | ({ kind: 'reset' } & PasswordResetEmail)
 
 class RecordingEmailService implements EmailService {
     readonly deliveries: Delivery[] = []
     failure?: Error
 
-    async sendVerificationEmail(token: string, toEmail: string): Promise<void> {
-        this.deliver({ kind: 'verification', token, toEmail })
+    async sendVerificationEmail(token: string, to: EmailRecipient): Promise<void> {
+        this.deliver({ kind: 'verification', token, to })
     }
-    async sendPasswordResetEmail(token: string, url: string, toEmail: string): Promise<void> {
-        this.deliver({ kind: 'reset', token, url, toEmail })
+    async sendPasswordResetEmail({ url, username, to }: PasswordResetEmail): Promise<void> {
+        this.deliver({ kind: 'reset', url, username, to })
     }
     async sendAccountChangedNotificationEmail(): Promise<void> {}
     async sendGameInvitationEmail(): Promise<void> {}
@@ -41,6 +48,9 @@ class RecordingEmailService implements EmailService {
     async sendLeagueSignUpEmail(): Promise<void> {}
     async sendLeagueSeasonStartEmail(): Promise<void> {}
     async sendLeagueSeasonResultsEmail(): Promise<void> {}
+    async sendTimeDifferenceNoticeEmail(): Promise<void> {}
+    async sendTurnStalledEmail(): Promise<void> {}
+    async sendAdminMessageEmail(): Promise<void> {}
 
     private deliver(delivery: Delivery) {
         if (this.failure) throw this.failure
@@ -54,6 +64,8 @@ function person(): User {
         username: 'Person',
         email: 'person@example.test',
         emailVerified: true,
+        seenLocale: 'de',
+        timeZone: 'Europe/Berlin',
         status: UserStatus.Active,
         roles: [Role.User],
         externalIds: []
@@ -114,7 +126,11 @@ describe('credential email tasks', () => {
         )
         expect(response.statusCode).toBe(200)
         expect(emails.deliveries).toEqual([
-            { kind: 'verification', token: SECRET, toEmail: 'pending@example.test' }
+            {
+                kind: 'verification',
+                token: SECRET,
+                to: { email: 'pending@example.test', locale: 'de', timeZone: 'Europe/Berlin' }
+            }
         ])
         expect(logged()).not.toContain(SECRET)
     })
@@ -125,7 +141,7 @@ describe('credential email tasks', () => {
         expect(response.statusCode).toBe(400)
         expect(emails.deliveries).toEqual([])
     })
-    it('deliver the Set Password link without writing the challenge to the log', async () => {
+    it('deliver the Set Password link, naming the username, without logging the challenge', async () => {
         const { run, emails, logged } = await taskServer()
 
         const response = await run('sendPasswordResetEmail', 'account-1', RESET_CHALLENGE)
@@ -134,9 +150,9 @@ describe('credential email tasks', () => {
         expect(emails.deliveries).toEqual([
             {
                 kind: 'reset',
-                token: RESET_CHALLENGE,
-                url: `https://site.test/email/passwordReset/${RESET_CHALLENGE}`,
-                toEmail: 'person@example.test'
+                url: `https://site.test/email/passwordReset/${RESET_CHALLENGE}?username=Person`,
+                to: { email: 'person@example.test', locale: 'de', timeZone: 'Europe/Berlin' },
+                username: 'Person'
             }
         ])
         expect(logged()).toContain('"userId":"account-1"')
@@ -151,7 +167,9 @@ describe('credential email tasks', () => {
         expect((await run('sendVerificationEmail', 'account-1', '123456')).statusCode).toBe(200)
         expect((await run('sendAuthVerificationEmail', 'account-1', '654321')).statusCode).toBe(200)
 
-        expect(emails.deliveries.map((delivery) => delivery.token)).toEqual(['123456', '654321'])
+        expect(
+            emails.deliveries.map((delivery) => delivery.kind === 'verification' && delivery.token)
+        ).toEqual(['123456', '654321'])
         expect(logged()).toContain('"kind":"email-verification"')
         expect(logged()).toContain('"kind":"sensitive-change"')
         expect(logged()).not.toContain('123456')

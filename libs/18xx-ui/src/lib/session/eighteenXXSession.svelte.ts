@@ -27,6 +27,7 @@ import {
     type PendingPurchaseOffer,
     type Portfolio,
     type TileFace,
+    type Train,
     type TileRotation
 } from '@tabletop/18xx'
 import type { Color, GameAction } from '@tabletop/common'
@@ -36,7 +37,13 @@ import { InstructedRunSolver } from './instructedRunSolver.js'
 import { turnRestart, type TurnRestart } from './turnRestart.js'
 import { RunInstructionModule } from './runInstructionModule.svelte.js'
 import type { PresentedTransition, TitlePreferences } from '@tabletop/frontend-components'
-import { GameSession, type GameSessionView } from '@tabletop/frontend-components'
+import {
+    GameSession,
+    type GameSessionView,
+    type ReplayStepResolution,
+    type UndoneAction
+} from '@tabletop/frontend-components'
+import { ReplayModule } from './replayModule.svelte.js'
 import {
     HistoricalMaps,
     type HistoricalMapState,
@@ -49,7 +56,10 @@ import {
     type TokenTiles
 } from '../maps/stationPresentation.js'
 import { createTileDrawing, type TileLayout } from '../tiles/tileDrawing.js'
+import type { BankPurchase, BankRight } from '../bank/bankPurchases.js'
+import { bankShares, type BankShareLot } from '../bank/bankShares.js'
 import { ownerPortfolio } from '../finance/ownerPortfolio.js'
+import { inDepotOrder } from '../trains/trainOrder.js'
 import {
     draftedCertificates,
     draftedCost,
@@ -66,8 +76,12 @@ import {
     type AwaitedDecision,
     type AwaitedDecisionNames
 } from '../table/awaitedDecision.js'
-import { shouldContinueHistoryStep } from '../table/historyNavigation.js'
-import { operatingRoundInProgress } from '../table/roundHeading.js'
+import {
+    shouldContinueHistoryStep,
+    shownMoveIsOver,
+    stopsHistoryBefore
+} from '../table/historyNavigation.js'
+import { operatingRoundInProgress, operatingSetUnderway } from '../table/roundHeading.js'
 import type { HistoryWording } from '../table/historyDescription.js'
 import { roundIncomeHistory } from '../table/roundIncomeHistory.js'
 import { wealthHistory } from '../table/wealthHistory.js'
@@ -87,6 +101,7 @@ import { BidBoxModule } from './bidBoxModule.svelte.js'
 import { CashCrisisModule } from './cashCrisisModule.svelte.js'
 import { CompanyAuctionModule } from './companyAuctionModule.svelte.js'
 import { CompanyDecisionsModule } from './companyDecisionsModule.svelte.js'
+import { DescendingSaleModule } from './descendingSaleModule.svelte.js'
 import { DiscardModule } from './discardModule.svelte.js'
 import { EarningsModule } from './earningsModule.svelte.js'
 import { LoanModule } from './loanModule.svelte.js'
@@ -110,8 +125,10 @@ import { StationsModule } from './stationsModule.svelte.js'
 import { StockInstructionModule } from './stockInstructionModule.svelte.js'
 import { StockModule } from './stockModule.svelte.js'
 import { CompanyCardStarts } from './companyCardStarts.js'
-import type { MapRoute } from '../maps/mapDrawing.js'
+import { locationMarkerName, type MapRoute } from '../maps/mapDrawing.js'
+import { privateLocationPowers } from './privateLocationPowers.js'
 import { TableNotices } from './tableNotices.svelte.js'
+import type { MarketWaiting } from '../stock/marketTokenLayout.js'
 import type {
     MarketMarker,
     TitlePrivateAction,
@@ -120,6 +137,7 @@ import type {
     TitlePresentation
 } from './titlePresentation.js'
 import { TrackModule, type TitleTrackLay } from './trackModule.svelte.js'
+import { TilePlanModule } from './tilePlanModule.svelte.js'
 import { TrainBuyingModule } from './trainBuyingModule.svelte.js'
 import { TrainFundingModule } from './trainFundingModule.svelte.js'
 import { CorporateFinanceModule } from './corporateFinanceModule.svelte.js'
@@ -238,7 +256,10 @@ export class EighteenXXSession<
             })
         })
     }
-    readonly marketAnimation = createMarketAnimationSource(this, (state) => state.stockMarket)
+    readonly marketAnimation = createMarketAnimationSource(this, (state) => ({
+        stockMarket: state.stockMarket,
+        waiting: this.presentation.waitingCompanies?.companyIds(state) ?? []
+    }))
     readonly preferences: TitlePreferences<typeof EighteenXXPreferences> = this.createPreferences(
         EighteenXXPreferenceDefinition
     )
@@ -314,11 +335,18 @@ export class EighteenXXSession<
     readonly offers = new OfferAuctionModule(this.moduleSession)
     readonly waterfall = new WaterfallAuctionModule(this.moduleSession)
     readonly selectionAuction = new SelectionAuctionModule(this.moduleSession)
+    /** The opening sale at falling prices, for titles that sell their privates so. */
+    readonly descendingSale = new DescendingSaleModule(this.moduleSession)
     readonly companyAuction = new CompanyAuctionModule(this.moduleSession)
     /** Bids in the boxes of a stock round, for titles with bid boxes. */
     readonly bidBoxes = new BidBoxModule(this.moduleSession)
     get privateAuctionActive(): boolean {
-        return this.offers.active || this.waterfall.active || this.selectionAuction.active
+        return (
+            this.offers.active ||
+            this.waterfall.active ||
+            this.selectionAuction.active ||
+            this.descendingSale.active
+        )
     }
     turnPlayerId(state: State = this.gameState): string | undefined {
         if (state.pendingPar) return state.pendingPar.playerId
@@ -348,8 +376,22 @@ export class EighteenXXSession<
             clear: () => this.track.stages.clear()
         },
         this.privates,
-        () => this.titlePrivatePowers,
+        () => [...this.titlePrivatePowers, ...this.privateLocationPowers],
         () => this.offeredPrivatePower
+    )
+    private privateLocationPowers = $derived.by(() =>
+        privateLocationPowers(
+            this.decisions.privateMarkerOptions,
+            this.decisions.privateTokenOptions,
+            {
+                company: (privateCompanyId) => this.actionCompanyName(privateCompanyId),
+                marker: (kind) => locationMarkerName(this.mapView, kind)
+            },
+            {
+                marker: (option) => this.decisions.placePrivateMarker(option),
+                token: (option) => this.decisions.placePrivateToken(option)
+            }
+        )
     )
     readonly track: TrackModule = new TrackModule(
         this.moduleSession,
@@ -399,20 +441,26 @@ export class EighteenXXSession<
             !!this.moduleSession.state.privateStation ||
             !!this.stations.homeChoice
     )
+    readonly tilePlan = new TilePlanModule(
+        this.moduleSession,
+        () => this.mapView,
+        () =>
+            !this.track.showChoices &&
+            !this.routes.editable &&
+            !this.stations.canPlace &&
+            !this.map.offeredCityLocationIds.length &&
+            !this.mapLocationChoice
+    )
     readonly routes = new RoutesModule(
         this.moduleSession,
         () => this.map.networkRoutes,
         (companyId) => this.presentation.manualRoutes?.(this.gameState, companyId) ?? false,
         () => this.presentation.drawnRunsEarnMost
     )
-    readonly stock = new StockModule(
-        this.moduleSession,
-        () => {
-            this.companyAuction.clearOpening()
-            this.onStockSelectionCancelled()
-        },
-        () => this.privates.exchangeOffers.length > 0
-    )
+    readonly stock = new StockModule(this.moduleSession, () => {
+        this.companyAuction.clearOpening()
+        this.onStockSelectionCancelled()
+    })
     readonly cardStarts = new CompanyCardStarts(this.stock, this.companyAuction)
     readonly map: MapModule = new MapModule(
         this.moduleSession,
@@ -421,6 +469,7 @@ export class EighteenXXSession<
         this.stations,
         this.routes,
         [this.companyAuction, this.stock],
+        this.tilePlan,
         () => this.mapDisplayState
     )
     readonly projectedRun = new ProjectedRunModule(
@@ -505,10 +554,31 @@ export class EighteenXXSession<
     protected override prepareAction(action: GameAction): GameAction | Promise<GameAction> {
         return this.instructedRuns?.withRuns(action, this.actionTarget) ?? action
     }
+    readonly replay = new ReplayModule(
+        () => this.rules,
+        () => !!this.createRouteWorker,
+        (state, companyId) => this.presentation.manualRoutes?.(state, companyId) ?? false,
+        () => this.replayPlan?.resolving
+    )
+    protected override resolveReplayBridge(context: {
+        state: EighteenXXState<Schema>
+        entry: UndoneAction
+        playerId: string
+    }): GameAction | undefined {
+        return this.replay.resolveBridge(context)
+    }
+    protected override resolveReplayStep(context: {
+        state: EighteenXXState<Schema>
+        entry: UndoneAction
+    }): ReplayStepResolution | undefined {
+        return this.replay.resolveStep(context)
+    }
     readonly earnings = new EarningsModule(this.moduleSession)
     readonly discard = new DiscardModule(this.moduleSession)
-    readonly loans = new LoanModule(this.moduleSession, () =>
-        operatingRoundInProgress<State>(this.gameState, this.presentation.titleRounds)
+    readonly loans = new LoanModule(
+        this.moduleSession,
+        () => operatingRoundInProgress<State>(this.gameState, this.presentation.titleRounds),
+        () => !!this.presentation.loanTerms?.fixedTerms
     )
     readonly accessRights = new AccessRightsModule(this.moduleSession)
     readonly stationReturn = new StationReturnModule(this.moduleSession)
@@ -584,6 +654,7 @@ export class EighteenXXSession<
         return this.displayPreview[key] ?? this.preferences.values[key]
     }
     private readonly shownTokenStyle = $derived(this.shown('tokenStyle'))
+    private readonly shownReservationStyle = $derived(this.shown('reservationStyle'))
     private readonly shownTileStyle = $derived(this.shown('tileStyle'))
     private readonly shownTableStyle = $derived(this.shown('tableStyle'))
     readonly playerTint: number = $derived(this.shown('playerTint'))
@@ -612,6 +683,7 @@ export class EighteenXXSession<
     get display(): EighteenXXDisplayPreferences {
         return {
             tokenStyle: this.shownTokenStyle,
+            reservationStyle: this.shownReservationStyle,
             tileStyle: this.shownTileStyle,
             tileColors: this.shownTileColors(),
             routeColors: this.shownRouteColors(),
@@ -656,6 +728,7 @@ export class EighteenXXSession<
         JSON.stringify(tileDrawingStyle(this.tileAppearance))
     )
     readonly tokenInitials: boolean = $derived(this.shownTokenStyle === 'initials')
+    readonly reservationInitials: boolean = $derived(this.shownReservationStyle === 'initials')
     readonly tablePresentation: TablePresentation = $derived.by(() =>
         tablePresentation(
             this.shownTableStyle,
@@ -740,6 +813,17 @@ export class EighteenXXSession<
     readonly marketMarkers: readonly MarketMarker[] = $derived(
         this.presentation.marketMarkers?.(this.gameState) ?? []
     )
+    /** The companies waiting beside their space, when the title draws them so. */
+    readonly waitingCompanies: MarketWaiting | undefined = $derived.by(() => {
+        const waiting = this.presentation.waitingCompanies
+        return waiting
+            ? {
+                  companyIds: waiting.companyIds(this.gameState),
+                  sides: waiting.sides,
+                  label: waiting.label
+              }
+            : undefined
+    })
     constructor(
         options: SessionOptions<Schema, State>,
         private readonly rules: EighteenXXSessionRules<Schema, State>,
@@ -786,6 +870,7 @@ export class EighteenXXSession<
             this.rules.offerAuctionRules?.lots(state) ??
             this.rules.auctionRules?.lots(state) ??
             this.rules.selectionAuctionRules?.lots(state) ??
+            this.rules.descendingSaleRules?.lots(state) ??
             []
         )
     }
@@ -859,6 +944,9 @@ export class EighteenXXSession<
             },
             money: this.presentation.money
         }
+    }
+    ownedTrains(owner: Owner): Train[] {
+        return inDepotOrder(this.trainDepot, trainsOwnedBy(this.gameState, owner))
     }
     private trainName(state: State, trainId: string) {
         const train = state.trainInventory.trains.find((train) => train.id === trainId)
@@ -942,10 +1030,7 @@ export class EighteenXXSession<
         this.gameState.companies
             .map((company) => ({
                 company,
-                trains: trainsOwnedBy(this.gameState, {
-                    kind: 'company',
-                    companyId: company.id
-                })
+                trains: this.ownedTrains({ kind: 'company', companyId: company.id })
             }))
             .filter((entry) => entry.trains.length)
     )
@@ -957,7 +1042,9 @@ export class EighteenXXSession<
     companyShareStatus(companyId: string): CompanyShareStatus | undefined {
         const company = getCompany(this.gameState, companyId)
         if (!company.started || company.closed) return undefined
-        if (!company.floated) return 'unfloated'
+        // A company without a president, as 1848's Bank of England, never floats.
+        if (!company.floated && !this.rules.stockRules.presidentless?.(this.gameState, companyId))
+            return 'unfloated'
         const soldOut =
             companySharePrice(this.stockMarketChart, this.gameState.stockMarket, companyId) !==
                 undefined && this.rules.stockRules.round.soldOut(this.gameState, companyId)
@@ -971,7 +1058,14 @@ export class EighteenXXSession<
         const uncommittedCash =
             (auction && !auction.auction.completed ? auction.availableCash(playerId) : cash) -
             draftedCost(this.#draftedBy(playerId))
-        return uncommittedCash + shareSaleValue(this.gameState, owner, this.rules.stockRules)
+        return (
+            uncommittedCash +
+            shareSaleValue(this.gameState, owner, this.rules.stockRules) +
+            this.titleSaleProceeds(playerId)
+        )
+    }
+    protected titleSaleProceeds(_playerId: string): number {
+        return 0
     }
     /** The companies this viewer has drafted but not yet paid for; a hidden draft's title supplies them. */
     protected get draftedCompanies(): readonly DraftedCompany[] {
@@ -1039,7 +1133,7 @@ export class EighteenXXSession<
         return this.rules.operatingRules
     }
     get operatingSetUnderway(): boolean {
-        return this.gameState.stockRound.completed && !!this.gameState.operatingSet
+        return operatingSetUnderway(this.gameState)
     }
     get operatingOrder(): readonly string[] {
         const state = this.gameState
@@ -1047,6 +1141,20 @@ export class EighteenXXSession<
             ? state.operatingSet.companyOrder
             : this.operatingRules.companyOrder(state)
     }
+    readonly bankShares: readonly BankShareLot[] = $derived.by(() =>
+        bankShares(this.gameState, this.rules.stockRules, this.presentation.marketPoolId)
+    )
+    /** Rights and tokens the bank sells that are the title's own, such as 1832's coal tokens. */
+    protected titleBankRights: readonly BankRight[] = $derived([])
+    readonly bankRights: readonly BankRight[] = $derived([
+        ...this.accessRights.bank,
+        ...this.titleBankRights
+    ])
+    /** Depot trains the title sells through an Action of its own, such as 18USA's Pullman. */
+    protected titleTrainPurchases: Readonly<Record<string, BankPurchase>> = $derived({})
+    readonly bankTrainPurchases: Readonly<Record<string, BankPurchase>> = $derived(
+        this.titleTrainPurchases
+    )
     get valuationRules() {
         return this.rules.endingRules
     }
@@ -1056,6 +1164,24 @@ export class EighteenXXSession<
     override shouldAutoStepAction(action: GameAction, next?: GameAction) {
         return shouldContinueHistoryStep(action, next)
     }
+    protected override stopsHistoryBefore(
+        actions: readonly GameAction[],
+        position: number,
+        playerId: string
+    ) {
+        return stopsHistoryBefore(actions, position, playerId)
+    }
+    /** Whether History View stands past the move it shows last, before the viewer's own. */
+    shownMoveIsOver: boolean = $derived.by(
+        () =>
+            this.isViewingHistory &&
+            this.undoVoteSeat !== undefined &&
+            shownMoveIsOver(
+                this.history.recordedActions,
+                this.gameState.actionCount,
+                this.undoVoteSeat.id
+            )
+    )
     get passing() {
         return this.rules.stockRules.round.passing
     }
@@ -1094,6 +1220,18 @@ export class EighteenXXSession<
     }
     sharesToFloat(companyId: string) {
         return this.rules.companyRules.sharesToFloat?.(this.gameState, companyId)
+    }
+    /**
+     * Whether the bank offers the unstarted company to start now: the title's own list, else
+     * the start prices its rules offer, narrowed where the title holds back more.
+     */
+    companyStartOnOffer(companyId: string): boolean {
+        const { unstartedCompanies, startOnOffer } = this.presentation
+        if (unstartedCompanies) return unstartedCompanies.onOffer(this.gameState, companyId)
+        return (
+            this.rules.companyRules.startMarketSpaces(this.gameState, companyId).length > 0 &&
+            (startOnOffer?.(this.gameState, companyId) ?? true)
+        )
     }
     get names() {
         return this.rules.names
@@ -1176,6 +1314,10 @@ export class EighteenXXSession<
     }
     stockCompanyName(companyId: string) {
         return this.companyName(companyId)
+    }
+    async finishStockTurn(): Promise<void> {
+        this.cardStarts.dropOutsideMenus()
+        await this.stock.finishTurn()
     }
     get stockMarketChart() {
         return this.rules.stockRules.market

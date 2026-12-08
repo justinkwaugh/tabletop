@@ -2,9 +2,10 @@ import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
 import { Clone } from 'typebox/value'
 import { assert, assertExists, deepFreeze } from '@tabletop/common'
-import { TileRotation, type ImmutableTileData, type TileDefinition } from './tile.js'
+import { TileRevenue, TileRotation, type ImmutableTileData, type TileDefinition } from './tile.js'
 import { TrackStop } from './trackStops.js'
 import type { TileCatalog } from './catalog.js'
+import type { MapBorderKind, MapTerrain } from '../map/map.js'
 
 const Identifier = Type.String({ minLength: 1 })
 
@@ -46,6 +47,11 @@ export const TileInventory = Type.Object(
         /** The set's variant chosen at setup, such as a scenario's board and smaller supply. */
         variantId: Type.Optional(Identifier),
         placements: Type.Record(Identifier, TilePlacement),
+        /**
+         * Revenue dealt at setup onto a location's printed stops, by location, such as 18USA's
+         * red-area value tokens (§2.6).
+         */
+        dealtRevenues: Type.Optional(Type.Record(Identifier, TileRevenue)),
         retiredPieceIds: Type.Array(Identifier, { uniqueItems: true })
     },
     { additionalProperties: false }
@@ -64,16 +70,44 @@ export type TileReplacement = {
     returnPrevious: boolean
 }
 
-/** A tile a set variant prints on the board from the start, standing until play replaces it. */
-export type BoardTile = { locationId: string; definitionId: string; rotation: TileRotation }
 /**
- * A variant of a tile set chosen at setup, as 1822's scenarios: tiles printed on the board from
- * the start, and the pieces of the supply it plays without, the last so many of each definition.
- * The inventory records only the variant's id, so neither is stored in a game.
+ * A tile a set variant prints on the board from the start. Its hex is fixed, as a red or gray
+ * hex is: no tile is laid there, and new track beside it must meet its track.
+ */
+export type BoardTile = {
+    locationId: string
+    definitionId: string
+    rotation: TileRotation
+    /**
+     * The stop group the board prints the tile's stops in, as one off-board area over two hexes:
+     * a route visits only one of the group's stops (``MapLocation.stopGroup``).
+     */
+    stopGroup?: string
+}
+/**
+ * A variant of a tile set chosen at setup: tiles printed on the board from the start, as 1822's
+ * scenario overlays, and the pieces of the supply it plays without, the last so many of each
+ * definition. A variant may play on a smaller board printed for it, as 1880 Romania's
+ * two-player variants: only some of the map's hexes, some printed with other terrain, and
+ * without a kind of border. The inventory records only the variant's id, so none of this is
+ * stored in a game; ``RailwayMapState`` reads the map as the variant's board prints it.
  */
 export type TileSetVariant = {
     board?: readonly BoardTile[]
     removed?: Readonly<Record<string, number>>
+    /**
+     * The map's hexes the variant's board prints, when it prints only some of them; its board
+     * tiles stand on them. The rest are off the board: no track runs to them, and they are not
+     * drawn. Absent, the board has every hex of the map.
+     */
+    locationIds?: readonly string[]
+    /** Terrain the variant's board prints in place of the map's, by hex: null for none. */
+    terrain?: Readonly<Record<string, MapTerrain | null>>
+    /**
+     * Kinds of border the variant's board does not print: they are not drawn and do not
+     * restrict or price track.
+     */
+    omittedBorderKinds?: readonly MapBorderKind[]
 }
 
 const ManifestValidator = Compile(TileManifest)
@@ -136,6 +170,15 @@ export class TileSet {
         deepFreeze(this.pieces)
         this.piecesById = new Map(this.pieces.map((piece) => [piece.id, piece]))
         assert(this.piecesById.size === this.pieces.length, 'Duplicate physical tile identity')
+        for (const [variantId, variant] of Object.entries(variants)) {
+            const locationIds = variant.locationIds && new Set(variant.locationIds)
+            if (!locationIds) continue
+            for (const tile of variant.board ?? [])
+                assert(
+                    locationIds.has(tile.locationId),
+                    `Variant ${variantId} prints a board tile off its board: ${tile.locationId}`
+                )
+        }
         this.variants = variants
         this.variantRemovedPieceIds = new Map(
             Object.entries(variants).map(([variantId, variant]) => [
@@ -158,7 +201,12 @@ export class TileSet {
 
     /** The tiles the inventory's variant prints on the board, by location. */
     boardTiles(inventory: TileInventory): readonly BoardTile[] {
-        return inventory.variantId ? (this.variants[inventory.variantId]?.board ?? []) : []
+        return this.variant(inventory).board ?? []
+    }
+
+    /** The inventory's variant of the set, or an empty one when it plays the set as it is. */
+    variant(inventory: Pick<TileInventory, 'variantId'>): TileSetVariant {
+        return (inventory.variantId && this.variants[inventory.variantId]) || {}
     }
 
     createInventory(
@@ -261,6 +309,7 @@ export class TileSet {
         placements.set(replacement.locationId, { ...next })
         return {
             ...(inventory.variantId ? { variantId: inventory.variantId } : {}),
+            ...(inventory.dealtRevenues ? { dealtRevenues: { ...inventory.dealtRevenues } } : {}),
             placements: Object.fromEntries(
                 [...placements].map(([id, placement]) => [id, { ...placement }])
             ),

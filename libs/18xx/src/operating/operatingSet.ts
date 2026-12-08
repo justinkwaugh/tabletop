@@ -2,6 +2,7 @@ import type { DestinationRunState } from '../destinations/destinationRuns.js'
 import * as Type from 'typebox'
 import { assert } from '@tabletop/common'
 import { getCompany, type Owner } from '../finance/finance.js'
+import type { CashPayment } from '../finance/cashPayments.js'
 import type { StockMarketChart } from '../stock/stockMarket.js'
 import type { CompanyCharters } from '../company/companyCharters.js'
 import type { StockState } from '../stock/stockState.js'
@@ -63,6 +64,9 @@ export function operatingRoundPart(
     return endlessOperatingSet(set) ? (set.resumptions ?? 0) + 1 : undefined
 }
 export type OperatingState = StockState & { operatingSet?: OperatingSet }
+/** A phase an operating round's end begins, named by the train kind whose phase it is. */
+export type RoundEndPhase = { phaseId: string; definitionId: string }
+
 export interface OperatingRules {
     charters: CompanyCharters
     /** The rounds of the set starting: a count, or `endless` (1880 §IX). */
@@ -71,6 +75,11 @@ export interface OperatingRules {
     /** The kinds of the depot trains exported, in order, when the current operating round ends. */
     trainsToExport?(state: OperatingState & TrainState): string[]
     /**
+     * The phase the current operating round's end begins though no train has, after its exports,
+     * as 18USA's phase 3 after the second operating round (§8).
+     */
+    phaseAtRoundEnd?(state: OperatingState & TrainState): RoundEndPhase | undefined
+    /**
      * What a private pays its owner as an operating round starts, when its state decides it,
      * such as its owner's kind or a hex's tile.
      */
@@ -78,6 +87,13 @@ export interface OperatingRules {
         state: OperatingState & TrainState & Pick<MapStateData, 'tileInventory'>,
         privateId: string
     ): number
+    /**
+     * What else the bank pays as an operating round starts, after the privates' income, as 1848's
+     * Bank of England dividend before any company operates (§7.2).
+     */
+    roundStartPayments?(
+        state: OperatingState & TrainState & Pick<MapStateData, 'tileInventory'>
+    ): CashPayment[]
     /** Who receives a private's income, when it is not simply the private's owner. */
     privateIncomeRecipient?(
         state: OperatingState & TrainState,

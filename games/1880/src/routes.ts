@@ -1,12 +1,10 @@
 import {
     companyMarketSpaceId,
-    controllingOwner,
+    directsWithPrivate,
     ownsNoTrain,
-    privateOwner,
     type RouteRevenuePolicy,
     type RouteRules,
-    type TrainDefinition,
-    type TrainRunningState
+    type TrainDefinition
 } from '@tabletop/18xx'
 import { P2Id, P3Id } from './companies.js'
 import {
@@ -29,13 +27,6 @@ export const TransSiberianBonus = 50
 export const FerryCharge = 10
 /** Taiwan is worth ¥20 more to the companies P3's owner directs (§VI). */
 export const TaiwanBonus = 20
-
-/** Whether the player owning the private directs the company, an investor included (§VI). */
-function directsWith(state: TrainRunningState, companyId: string, privateId: string): boolean {
-    const owner = privateOwner(state, privateId)
-    const director = controllingOwner(state, companyId)
-    return owner?.kind === 'player' && director?.playerId === owner.playerId
-}
 
 /**
  * E-trains count their best stations, one of them their company's, and pass the rest; a route
@@ -65,19 +56,19 @@ export const RouteRules1880: RouteRules = {
     requiresCity: () => false,
     revenuePolicy,
     stopBonus: (state, _train, companyId, center) =>
-        center.locationId === TaiwanLocationId && directsWith(state, companyId, P3Id)
+        center.locationId === TaiwanLocationId && directsWithPrivate(state, companyId, P3Id)
             ? TaiwanBonus
             : 0,
     stopBonusSourceIds: (state, _train, companyId, center) =>
-        center.locationId === TaiwanLocationId && directsWith(state, companyId, P3Id)
+        center.locationId === TaiwanLocationId && directsWithPrivate(state, companyId, P3Id)
             ? [TaiwanBonusId]
             : [],
     hexBonus: (state, locationId, companyId) =>
-        FerryLocationIds.includes(locationId) && !directsWith(state, companyId, P2Id)
+        FerryLocationIds.includes(locationId) && !directsWithPrivate(state, companyId, P2Id)
             ? -FerryCharge
             : 0,
     hexBonusSourceIds: (state, locationId, companyId) =>
-        FerryLocationIds.includes(locationId) && !directsWith(state, companyId, P2Id)
+        FerryLocationIds.includes(locationId) && !directsWithPrivate(state, companyId, P2Id)
             ? [FerryChargeId]
             : [],
     // A major whose price stands on a bonus space adds ten times its bonus to its income, if it

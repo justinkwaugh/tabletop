@@ -6,13 +6,13 @@ import {
     floatedCompaniesInMarketOrder,
     inReceivership,
     presidentOf,
+    restackStockMarker,
     trainsOwnedBy,
     type EarningsRules,
     type OperatingRules,
     type PhaseRules,
     type PrivatePowerRules,
     type ReceivershipRules,
-    type StockMarket,
     type StockState,
     type TrainPurchaseDetails,
     type TrainRules,
@@ -45,13 +45,6 @@ export const OperatingRules1860: OperatingRules = {
             : Phases1860.phase(state.phaseId).operatingRounds,
     // In descending order of price, a space's earliest arrival first (Operating Rounds).
     companyOrder: operatingCompanies
-}
-
-/** Moves a company's market marker to the bottom of its stack (Dividends and the Share Price). */
-export function restackAtBottom(market: StockMarket, companyId: string): void {
-    const stack = market.stacks.find((entry) => entry.companyIds.includes(companyId))
-    if (!stack) return
-    stack.companyIds = [...stack.companyIds.filter((id) => id !== companyId), companyId]
 }
 
 /**
@@ -97,18 +90,15 @@ export const EarningsRules1860: EarningsRules = {
         const paid = distribution.revenue - distribution.retained
         const steps = dividendSteps(paid, from.price)
         // Each space on the tier is two places along the zig-zag track.
-        const to =
+        const move =
             steps < 0
-                ? Market1860.move(from.id, 'left', 2)
-                : Market1860.move(from.id, 'right', 2 * steps)
-        return {
-            move: { companyId, fromMarketSpaceId: from.id, toMarketSpaceId: to.id },
-            bonusPerShare: 0
-        }
+                ? Market1860.companyMove(state.stockMarket, companyId, 'left', 2)
+                : Market1860.companyMove(state.stockMarket, companyId, 'right', 2 * steps)
+        return { move: { ...move, steps: Math.ceil(move.steps / 2) }, bonusPerShare: 0 }
     },
     // The marker goes beneath any others in its space, moved or not (Dividends and the Share
     // Price).
-    afterDistribution: (state, companyId) => restackAtBottom(state.stockMarket, companyId)
+    afterDistribution: (state, companyId) => restackStockMarker(state.stockMarket, companyId)
 }
 
 /** The players acting for a company: its director, or its largest holder in receivership. */

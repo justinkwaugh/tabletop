@@ -1,12 +1,12 @@
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
 import { Hydratable } from '@tabletop/common'
-import { MasterType } from '../definition/masterType.js'
+import { Discipline } from '../definition/discipline.js'
 import { HydratedVillage, Village } from './village.js'
 
 export type Placement = Type.Static<typeof Placement>
 export const Placement = Type.Object({
-    masterType: Type.Enum(MasterType),
+    masterType: Type.Enum(Discipline),
     village: Type.Number()
 })
 
@@ -40,6 +40,13 @@ export class HydratedBridgesGameBoard
     numMastersForPlayer(playerId: string) {
         return this.villages.reduce(
             (acc, village) => acc + village.numberOfMastersForPlayer(playerId),
+            0
+        )
+    }
+
+    numStudentsForPlayer(playerId: string) {
+        return this.villages.reduce(
+            (total, village) => total + village.numberOfStudentsForPlayer(playerId),
             0
         )
     }

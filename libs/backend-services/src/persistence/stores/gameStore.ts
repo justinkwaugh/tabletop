@@ -9,9 +9,23 @@ import {
     GameHistoryCursor,
     UserGameStats,
     TitleActivity,
-    SeriesActivity
+    SeriesActivity,
+    LobbyList,
+    LobbyScope,
+    type ActionReplayContext,
+    type PlayerReplayState,
+    type ReplayEdit,
+    type ReplayEditResult,
+    type ReplayRollback,
+    type UndoneReplayCapture
 } from '@tabletop/common'
 import { UpdateValidationResult, UpdateValidator } from './validator.js'
+import type { ReplayPlayerUpdate } from '../../games/replayLedger.js'
+import type {
+    ActivityRevision,
+    LobbyListings,
+    LobbyListingsRequest
+} from '../../games/activityCache.js'
 import type { TournamentSeatHandover, TournamentTableRelease } from '../../games/tournamentGames.js'
 
 export type ActionUpdateValidator = (
@@ -42,8 +56,19 @@ export type GameData = { game: Game; actions: GameAction[] }
 
 export type GameInitialization = { masterSeed?: string; continuation?: GameContinuation }
 
+export type PlayerReplayRead = {
+    state?: PlayerReplayState
+    revision: number
+}
+
+export type ReplayReversal =
+    | { kind: 'rollback'; capture: UndoneReplayCapture; rollback: ReplayRollback }
+    | { kind: 'supersede'; firstRemovedIndex: number; removedCount: number }
+
 export interface GameDataReader {
     readonly game: Game
+    /** The player's lists, unless the reader already holds them at `knownRevision`. */
+    playerReplay(playerId: string, knownRevision?: number): Promise<PlayerReplayRead>
     actions(): Promise<GameAction[]>
     actionRange(startIndex: number, endIndex: number): Promise<GameAction[]>
     undoWindow(actionId: string): Promise<UndoActionWindow | undefined>
@@ -78,6 +103,14 @@ export interface GameStore {
     findActiveGamesForTitle(titleId: string): Promise<Game[]>
     findTitleActivity(titleId: string): Promise<TitleActivity>
     findSeriesActivity(seriesId: string): Promise<SeriesActivity>
+    findLobbyRevision(scope: LobbyScope): Promise<ActivityRevision>
+    findLobbyListings(scope: LobbyScope, options: LobbyListingsRequest): Promise<LobbyListings>
+    findLobbyCards(
+        scope: LobbyScope,
+        list: LobbyList,
+        gameIds: string[],
+        build: string
+    ): Promise<Game[]>
     findTitleGames(titleId: string, afterGameId: string | undefined, limit: number): Promise<Game[]>
     recordGameSeries(gameId: string, series: string): Promise<boolean>
     findFinishedGames(afterGameId: string | undefined, limit: number): Promise<Game[]>
@@ -94,6 +127,7 @@ export interface GameStore {
         finalScores: Record<string, number>
     }): Promise<boolean>
     findGameById(gameId: string, includeState: boolean): Promise<Game | undefined>
+    findGamesById(ids: string[]): Promise<Game[]>
     findUndoActionWindow({
         game,
         actionId,
@@ -124,11 +158,13 @@ export interface GameStore {
         actions: GameAction[]
         state: GameState
         validator?: ActionUpdateValidator
+        replayContext?: ActionReplayContext
     }): Promise<{
         storedActions: GameAction[]
         updatedGame: Game
         relatedActions: GameAction[]
         priorState: GameState
+        replayUpdates: ReplayPlayerUpdate[]
     }>
 
     voidTournamentGame(gameId: string, outcome: TournamentTableRelease): Promise<Game>
@@ -147,12 +183,22 @@ export interface GameStore {
         redoneActions: GameAction[]
         state: GameState
         validator?: ActionUndoValidator
+        replay?: ReplayReversal
     }): Promise<{
         undoneActions: GameAction[]
         updatedGame: Game
         redoneActions: GameAction[]
         priorState: GameState
+        replayUpdates: ReplayPlayerUpdate[]
     }>
+
+    editPlayerReplay(edit: {
+        gameId: string
+        playerId: string
+        userId: string
+        expectedRevision: number
+        edit: ReplayEdit
+    }): Promise<ReplayEditResult>
 
     updateGame({
         game,

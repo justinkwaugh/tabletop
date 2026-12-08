@@ -10,6 +10,8 @@ import {
     type GameRuntime,
     type GameState,
     type GameWithoutState,
+    type PlayerReplayState,
+    type PlayerReplayUpdate,
     GameSyncStatus,
     GameEngine,
     omitGameState,
@@ -24,6 +26,10 @@ export interface GameRepresentation {
     readonly game: Game
     readonly actions: GameAction[]
     readonly perspective: Visibility.Perspective | undefined
+    /** Tells a Game Client this host keeps Redo and Replay lists. */
+    readonly hostReplaySupported?: true
+    readonly replayState?: PlayerReplayState
+    readonly replayRevision?: number
 }
 
 export interface ActionResultsRepresentation {
@@ -31,12 +37,14 @@ export interface ActionResultsRepresentation {
     readonly actions: GameAction[]
     readonly missingActions: GameAction[] | undefined
     readonly perspective: Visibility.Perspective | undefined
+    readonly replayUpdate?: PlayerReplayUpdate
 }
 
 export interface GameSyncRepresentation {
     readonly status: GameSyncStatus
     readonly actions: GameAction[]
     readonly checksum: number
+    readonly replayUpdate?: PlayerReplayUpdate
 }
 
 export interface UndoResultsRepresentation {
@@ -47,6 +55,7 @@ export interface UndoResultsRepresentation {
     readonly undoneActions?: GameAction[]
     readonly redoneActions?: GameAction[]
     readonly perspective: Visibility.Perspective | undefined
+    readonly replayUpdate?: PlayerReplayUpdate
 }
 
 export function historyProjection({
@@ -72,25 +81,29 @@ export function createGameRepresentationEtag({
     game,
     hostView = false,
     visibility: registeredVisibility,
+    replaySeatId,
     user
 }: {
     canonicalEtag: string
     game: Game
     hostView?: boolean
     visibility?: Visibility.GameVisibility<GameState>
+    /** The seat whose host-kept lists the representation carries, when it carries any. */
+    replaySeatId?: string
     user: User
 }): string {
     const projection = historyProjection({ game, hostView, visibility: registeredVisibility, user })
-    if (projection === undefined) return canonicalEtag
+    if (projection === undefined && replaySeatId === undefined) return canonicalEtag
 
-    const { perspective } = projection
-    const perspectiveKey =
-        perspective.kind === 'player' ? `player:${perspective.playerId}` : 'spectator'
-    return createHash('sha256')
-        .update(canonicalEtag)
-        .update('\0')
-        .update(perspectiveKey)
-        .digest('base64url')
+    const hash = createHash('sha256').update(canonicalEtag)
+    if (projection !== undefined) {
+        const { perspective } = projection
+        hash.update('\0').update(
+            perspective.kind === 'player' ? `player:${perspective.playerId}` : 'spectator'
+        )
+    }
+    if (replaySeatId !== undefined) hash.update('\0replay:').update(replaySeatId)
+    return hash.digest('base64url')
 }
 
 export function createGameRepresentation({

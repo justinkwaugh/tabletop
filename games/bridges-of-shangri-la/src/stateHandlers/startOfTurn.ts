@@ -5,7 +5,7 @@ import { HydratedPlaceMaster, isPlaceMaster } from '../actions/placeMaster.js'
 import { HydratedBeginJourney, isBeginJourney } from '..//actions/beginJourney.js'
 import { HydratedRecruitStudents, isRecruitStudents } from '../actions/recruitStudents.js'
 import { HydratedBridgesGameState } from '../model/gameState.js'
-import { MasterType } from '../definition/masterType.js'
+import { Discipline } from '../definition/discipline.js'
 import { Placement } from '../components/gameBoard.js'
 import { HydratedPass, isPass } from '../actions/pass.js'
 
@@ -96,7 +96,7 @@ export class StartOfTurnStateHandler implements MachineStateHandler<
         switch (actionType) {
             case ActionType.PlaceMaster: {
                 for (let village = 0; village < gameState.board.villages.length; village++) {
-                    for (const masterType of Object.values(MasterType)) {
+                    for (const masterType of Object.values(Discipline)) {
                         if (!playerState.hasPiece(masterType)) {
                             continue
                         }
@@ -114,11 +114,11 @@ export class StartOfTurnStateHandler implements MachineStateHandler<
                 return false
             }
             case ActionType.RecruitStudents: {
-                if (gameState.turnManager.turnCount(playerId) < 7) {
+                if (gameState.isDeploying(playerId)) {
                     return false
                 }
                 for (let village = 0; village < gameState.board.villages.length; village++) {
-                    for (const masterType of Object.values(MasterType)) {
+                    for (const masterType of Object.values(Discipline)) {
                         if (!playerState.hasPiece(masterType)) {
                             continue
                         }
@@ -136,7 +136,7 @@ export class StartOfTurnStateHandler implements MachineStateHandler<
                 return false
             }
             case ActionType.BeginJourney: {
-                if (gameState.turnManager.turnCount(playerId) < 7) {
+                if (gameState.isDeploying(playerId)) {
                     return false
                 }
                 for (

@@ -114,6 +114,19 @@ export function roundTitle(heading: RoundHeading): string {
     return heading.number ? `${heading.name} ${heading.number}` : heading.name
 }
 
+/**
+ * Whether the table follows the operating set: from its start until the next stock round, and
+ * after the game's end, which completes the last set.
+ */
+export function operatingSetUnderway(
+    state: Pick<EighteenXXState, 'stockRound' | 'operatingSet' | 'result'>
+): boolean {
+    return (
+        state.stockRound.completed &&
+        (roundPosition(state).setUnderWay || (!!state.operatingSet && !!state.result))
+    )
+}
+
 /** Whether an operating round is under way, rather than a stock round or a round of the title's own. */
 export function operatingRoundInProgress<
     State extends GameState & Pick<EighteenXXState, 'stockRound' | 'operatingSet'>
@@ -134,10 +147,13 @@ export function currentRoundHeading(
     if (!state.stockRound.completed) return stockRoundHeading(state.stockRound.number)
     const titleRound = titleRounds.find((round) => round.inProgress(state))
     const position = roundPosition(state)
+    if (!position.setUnderWay)
+        return titleRound
+            ? titleRoundHeading(titleRound, position)
+            : stockRoundHeading(position.stock)
     const heading = titleRound
         ? titleRoundHeading(titleRound, position)
         : operatingRoundHeading(position.set, position.round, undefined, position.part)
-    if (titleRound?.followsStockRound && !position.setUnderWay) return heading
     const set = state.operatingSet
     assertExists(set, 'An operating round belongs to a set')
     return set.roundCount !== undefined && set.roundCount > 1

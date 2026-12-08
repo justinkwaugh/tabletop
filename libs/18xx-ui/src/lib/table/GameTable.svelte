@@ -8,6 +8,7 @@
         defaultTableView,
         firstTabbedView,
         initialTableLayout,
+        openedPanes,
         tabbedTableLayout,
         restoreTableWorkspace,
         saveTableWorkspace
@@ -39,6 +40,7 @@
         getCompany,
         actingOperatingCompany,
         type Company,
+        type Train,
         type OperatingRules,
         type CertificatePool
     } from '@tabletop/18xx'
@@ -56,6 +58,8 @@
         DefaultTableLayout,
         GameToaster,
         TabWorkspace,
+        chainSidewaysScroll,
+        workspaceLayout,
         DebouncedLayout,
         HistoryControls,
         GameChat,
@@ -89,10 +93,10 @@
     import type { NumberedShareNames } from './companyPresentation.js'
     import { companiesOnOffer, spreadsheetCompanies } from './spreadsheetCompanies.js'
     import UnstartedCompanyCard from './UnstartedCompanyCard.svelte'
-    import CompanyStartPopover from '../stock/CompanyStartPopover.svelte'
     import CompanyStartContent from '../stock/CompanyStartContent.svelte'
     import OwnershipSpreadsheet from './OwnershipSpreadsheet.svelte'
     import TrackTilePicker from '../maps/TrackTilePicker.svelte'
+    import TilePlanPicker from '../maps/TilePlanPicker.svelte'
     import LocationFollowUpPicker from '../maps/LocationFollowUpPicker.svelte'
     import LocationTileChoice from '../maps/LocationTileChoice.svelte'
     import PlayersPanel from './PlayersPanel.svelte'
@@ -101,6 +105,28 @@
     import { assertExists, type BoundingBox, type GameAction } from '@tabletop/common'
     import type { TitleActionDescription } from './historyDescription.js'
     import History from './History.svelte'
+    import { tabOptions } from './tabOptions.js'
+    import { TableHistory } from './tableHistory.svelte.js'
+    import PrivateCards from './PrivateCards.svelte'
+    import BankCard from '../bank/BankCard.svelte'
+    import GameLog from './GameLog.svelte'
+    import {
+        resolveTabSettings,
+        sharedTabSettings,
+        withTabSetting,
+        type PlayerCardFormat,
+        type TabSettings
+    } from './tabSettings.js'
+    import { readsAsLines } from './historyLines.js'
+    import RoundTabSettings from './RoundTabSettings.svelte'
+    import { openRoundTab, roundKind, roundTabChoice } from './roundTabs.js'
+    import LayoutSettings from './LayoutSettings.svelte'
+    import { TableLayouts } from './tableLayouts.svelte.js'
+    import CompanyStartPopover from '../stock/CompanyStartPopover.svelte'
+    import { controlMiddleY } from './cardPress.js'
+    import { flip } from 'svelte/animate'
+    import { prefersReducedMotion } from 'svelte/motion'
+    import HistoryLines from './HistoryLines.svelte'
     import TableHeader from './TableHeader.svelte'
     import { inlineVariables, tablePaletteVariables } from '../colors/tablePalette.js'
     import { PhoneLayoutQuery } from './displayChoices.js'
@@ -138,7 +164,8 @@
         historySetup,
         privateOperationDescription,
         createRouteWorker,
-        boardPanel
+        boardPanel,
+        playerCardsExtra
     }: {
         session: EighteenXXSessionView
         additionalStockActions?: readonly StockMenuOption[]
@@ -159,6 +186,8 @@
         createRouteWorker: () => QueuedRouteWorker
         /** The title's own panel on the board, given a way to reveal a hex on the map. */
         boardPanel?: { label: string; content: Snippet<[(locationId: string) => void]> }
+        /** A title's card after the players', for a player its rules run, as 1880 Romania's Amira. */
+        playerCardsExtra?: Snippet
     } = $props()
     const money = $derived(session.presentation.money)
     const terms = $derived(session.terms)
@@ -233,6 +262,9 @@
             ...(boardWrapper ? [{ wrapper: boardWrapper, extents: boardExtents }] : [])
         ]
     }
+    function withinMap(node: Node) {
+        return node instanceof Element && !!node.closest('.map-area')
+    }
     function boardViewer() {
         return boardMode ? mapWrapper : boardWrapper
     }
@@ -262,6 +294,11 @@
     function showMap() {
         mapBroughtForward = true
         if (!boardWrapper?.isVisible()) selectedView = 'Map'
+        // Selecting the Map tab draws its view only once the update lands.
+        void tick().then(() => {
+            if (mapOffScreenInEndPane())
+                endPane?.scrollIntoView({ inline: 'end', block: 'nearest' })
+        })
     }
     let mapFocus = $derived.by((): MapFocus | undefined => {
         session.gameState
@@ -286,18 +323,10 @@
         return undefined
     })
     const outlinedLocationId = $derived(revealedLocationId ?? mapFocus?.outlinedLocationId)
-    /** Returns auto-zooming maps to how they stood before a place link focused them. */
-    let restoreBeforeReveal: ReturnType<typeof captureMaps> | undefined
+    /** Focuses a place link's place each time it is pressed, wherever the map has since moved. */
     async function revealLocation(locationId: string) {
         session.closeHistoricalMap()
         if (mapFocus?.outlinedLocationId) mapFocus = undefined
-        if (revealedLocationId === locationId) {
-            revealedLocationId = undefined
-            restoreBeforeReveal?.({ animate: true })
-            restoreBeforeReveal = undefined
-            return
-        }
-        if (!revealedLocationId) restoreBeforeReveal = captureMaps()
         revealedLocationId = locationId
         showMap()
         await tick()
@@ -312,11 +341,13 @@
                     animate: true
                 })
     }
-    function focusConnection({ from, to }: PlaceConnection) {
+    async function focusConnection({ from, to }: PlaceConnection) {
+        session.closeHistoricalMap()
         revealedLocationId = undefined
-        void toggleMapFocus({ key: `connection:${from}:${to}`, outlinedLocationId: to }, () =>
-            focusLocations([from, to], { radius: HexRadius })
-        )
+        mapFocus = { key: `connection:${from}:${to}`, outlinedLocationId: to }
+        showMap()
+        await tick()
+        focusLocations([from, to], { radius: HexRadius })
     }
     setPlaceLinks({
         name: (locationId) => session.placeName(locationId),
@@ -331,7 +362,8 @@
                     session.gameState.tileInventory
                 ),
                 session.stations.displayState,
-                companyId
+                companyId,
+                session.map.homes
             )
             if (locations.length) focusLocations(locations)
         })
@@ -354,24 +386,6 @@
     const paneStripStacking = new LabelStacking()
     const actionStripStacking = new LabelStacking()
     const phoneLayout = new MediaQuery(PhoneLayoutQuery)
-    const companyCardsWrapKey = $derived(
-        paneLayout.current ? 'companyCardsWrap' : 'companyCardsWrapTabbed'
-    )
-    const companyCardsWideKey = $derived(
-        paneLayout.current ? 'companyCardsWide' : 'companyCardsWideTabbed'
-    )
-    const companyCardsWrap = $derived(session.preferences.values[companyCardsWrapKey])
-    function toggleCompanyCardsWrap() {
-        session.preferences.set({ [companyCardsWrapKey]: !companyCardsWrap }, 'family')
-    }
-    const companyCardsUnstarted = $derived(session.preferences.values.companyCardsUnstarted)
-    function toggleCompanyCardsUnstarted() {
-        session.preferences.set({ companyCardsUnstarted: !companyCardsUnstarted }, 'family')
-    }
-    const companyCardsWide = $derived(session.preferences.values[companyCardsWideKey])
-    function toggleCompanyCardsWide() {
-        session.preferences.set({ [companyCardsWideKey]: !companyCardsWide }, 'family')
-    }
     let shownCompanyCardId: string | undefined = $derived.by(() => {
         paneLayout.current
         return undefined
@@ -382,8 +396,8 @@
     // Below the pane layout, drags may bring the map's edge 30% into the view; focusing a hex
     // still brings it to the centre.
     const MapGestureOverpanReach = 0.3
-    // The tabbed layout saves whether the chips are shown; the paned layout starts without them.
-    let orderChipsShownPaned = $state(false)
+    // The tabbed layout saves whether the chips are shown; the paned layout always starts with them.
+    let orderChipsShownPaned = $state(true)
     const orderChipsShown = $derived(
         paneLayout.current
             ? orderChipsShownPaned
@@ -397,7 +411,11 @@
     let orderFirstVisible = $state(-1)
     let orderLastVisible = $state(-1)
     const orderWindowShown = $derived(orderChipsShown && orderOverflowing)
-    const boardAreas = $derived(session.mapView.boardAreas)
+    const boardVariantId = $derived(session.gameState.tileInventory.variantId)
+    const boardAreas = $derived(
+        (boardVariantId ? session.mapView.variantBoardAreas?.[boardVariantId] : undefined) ??
+            session.mapView.boardAreas
+    )
     const bankCash = $derived.by(() => {
         const cash = cashOwnedBy(session.gameState, { kind: 'bank' })
         assertExists(cash, 'The board shows the bank, which requires a cash account')
@@ -516,7 +534,8 @@
                 session.stations.canPlace)
     )
     const mapTakesTaps = $derived(
-        !consentPreview && (maskPlacementLocations || session.routes.editable)
+        !consentPreview &&
+            (maskPlacementLocations || session.routes.editable || session.tilePlan.available)
     )
     const placementLocationIds = $derived(
         locationChoice
@@ -655,7 +674,8 @@
                 if (current !== request) return
                 const locations = companyFocusLocations(
                     session.stations.displayState,
-                    selected.companyId
+                    selected.companyId,
+                    session.map.homes
                 )
                 if (locations.length) autoFocusLocations(locations)
             })
@@ -671,7 +691,7 @@
 
     const historicalFocus = $derived.by(() => {
         if (!session.isViewingHistory) return undefined
-        return historyMapFocus(session.gameState, session.actions.at(-1))
+        return historyMapFocus(session.gameState, session.mapView, session.actions.at(-1))
     })
     const historyMapSettled = $derived(
         !session.updatingVisibleState &&
@@ -697,17 +717,26 @@
         return settledRoutes
     })
     const routeSolver = provideTableRouteSolver(() => createRouteWorker())
-    function projectRuns(_table: HTMLElement, request: typeof session.projectedRun.request) {
-        const solver = new LatestRouteSolver<NonNullable<typeof request>>(routeSolver, {
-            solved: (solved, solution) => session.projectedRun.setSolved(solved, solution),
-            failed: (failed) => session.projectedRun.setFailed(failed)
-        })
-        solver.solve(request)
-        return {
-            update: (next: typeof request) => solver.solve(next),
-            destroy: () => solver.destroy()
+    function latestRunAction<
+        Request extends { key?: string } & Parameters<typeof routeSolver.solve>[0]
+    >(events: ConstructorParameters<typeof LatestRouteSolver<Request>>[1]) {
+        return (_table: HTMLElement, request: Request | undefined) => {
+            const solver = new LatestRouteSolver<Request>(routeSolver, events)
+            solver.solve(request)
+            return {
+                update: (next: Request | undefined) => solver.solve(next),
+                destroy: () => solver.destroy()
+            }
         }
     }
+    const projectRuns = latestRunAction<NonNullable<typeof session.projectedRun.request>>({
+        solved: (solved, solution) => session.projectedRun.setSolved(solved, solution),
+        failed: (failed) => session.projectedRun.setFailed(failed)
+    })
+    const resolveReplayRuns = latestRunAction<NonNullable<typeof session.replay.runRequest>>({
+        solved: (solved, solution) => session.replay.setSolved(solved.key, solution),
+        failed: (failed) => session.replay.setFailed(failed.key)
+    })
     const mapMask = $derived.by(
         ():
             | { legalLocationIds: readonly string[]; highlightedLocationIds: readonly string[] }
@@ -723,6 +752,11 @@
                 return {
                     legalLocationIds: placementLocationIds,
                     highlightedLocationIds: highlightedPlacementLocationIds
+                }
+            if (session.tilePlan.locationId)
+                return {
+                    legalLocationIds: session.tilePlan.locationIds,
+                    highlightedLocationIds: session.tilePlan.pieceLocationIds
                 }
             if (
                 (session.titleMapRoutes.length ||
@@ -787,6 +821,10 @@
             : undefined
     )
     const companyOrder = $derived(session.operatingOrder.map((id) => getCompany(gameState, id)))
+    /** The order under way, or between operating rounds the one to come. */
+    const currentOrUpcomingOrder = $derived(
+        operating ? companyOrder : companyOrder.filter((company) => company.floated)
+    )
     // Company cards and the spreadsheet follow the operating order.
     const displayedCompanyOrder = $derived(companyOrder.map((company) => company.id))
     const startedCompanies = $derived(
@@ -801,22 +839,19 @@
     )
     const entities = $derived(entityColumns(gameState, startedCompanies, portfolioCompanyIds))
     const unstartedPresentation = $derived(session.presentation.unstartedCompanies)
-    const companiesToStart = $derived(
-        unstartedPresentation
-            ? companiesOnOffer(gameState, session.charters, (companyId) =>
-                  unstartedPresentation.onOffer(gameState, companyId)
-              )
-            : []
+    const bankCompaniesToStart = $derived(
+        companiesOnOffer(gameState, session.charters, (companyId) =>
+            session.companyStartOnOffer(companyId)
+        )
     )
-    type CardStartOpening = { number: number; companyId: string } & (
-        | {
-              place: 'popover'
-              card: HTMLElement
-              anchor: BoundingBox
-              pointerY: number
-              boardInView: boolean
-          }
-        | { place: 'action-area' }
+    const companiesToStart = $derived(unstartedPresentation ? bankCompaniesToStart : [])
+    const cardFlipDuration = $derived(
+        session.restoredSilently || prefersReducedMotion.current ? 0 : 200
+    )
+    /** Where a company card's start is shown: on the card, unless choosing a home hides the card. */
+    type CardStartOpening = { number: number; companyId: string; boardInView: boolean } & (
+        | { place: 'card' | 'action-area' }
+        | { place: 'popover'; opener: HTMLElement; anchor: BoundingBox; pointerY: number }
     )
     let cardStartOpenings = 0
     // Held here rather than on the card, as choosing a home may bring the map forward over it.
@@ -830,38 +865,51 @@
             ? cardStartOpening
             : undefined
     )
-    function toggleCardStart(companyId: string, card: HTMLElement, pointerY: number) {
+    function toggleCardStart(companyId: string, opener?: HTMLElement) {
         const reopening = shownCardStart?.companyId !== companyId
         closeCardStart()
         if (!reopening) return
+        openCardTrades = undefined
         session.cardStarts.open(companyId)
+        const boardInView =
+            mapViewers().some(({ wrapper }) => wrapper.isVisible()) && !mapOffScreenInEndPane()
         cardStartOpenings += 1
-        const boardInView = mapViewers().some(({ wrapper }) => wrapper.isVisible())
-        cardStartOpening =
-            session.cardStarts.awaitingHome && !boardInView
-                ? { number: cardStartOpenings, companyId, place: 'action-area' }
-                : {
-                      number: cardStartOpenings,
-                      companyId,
-                      place: 'popover',
-                      card,
-                      anchor: card.getBoundingClientRect(),
-                      pointerY,
-                      boardInView
-                  }
+        const opening = { number: cardStartOpenings, companyId, boardInView }
+        if (session.cardStarts.awaitingHome && !boardInView)
+            cardStartOpening = { ...opening, place: 'action-area' }
+        else if (opener)
+            cardStartOpening = {
+                ...opening,
+                place: 'popover',
+                opener,
+                anchor: opener.getBoundingClientRect(),
+                pointerY: controlMiddleY(opener)
+            }
+        else cardStartOpening = { ...opening, place: 'card' }
     }
     function closeCardStart() {
         if (shownCardStart) session.cardStarts.close(shownCardStart.companyId)
         cardStartOpening = undefined
     }
+    let openCardTrades = $derived.by((): string | undefined => {
+        session.updatingVisibleState
+        return undefined
+    })
+    function setOpenCardTrades(card: string | undefined) {
+        if (card) closeCardStart()
+        openCardTrades = card
+    }
     setGameSession(untrack(() => session))
-    const layoutPreference = new DebouncedLayout(
+    // Preferences that could not be loaded are neither saved over nor drafted.
+    const layoutStorageKey = () =>
+        session.preferences.unavailable ? undefined : session.preferences.storageKey('family')
+    const layoutPreference: DebouncedLayout = new DebouncedLayout(
         () => ({
             ready: session.preferences.ready,
-            key: session.preferences.storageKey('family'),
+            key: layoutStorageKey(),
             value: session.preferences.values.paneLayout
         }),
-        (value) => session.preferences.save({ paneLayout: value }, 'family')
+        (value) => layouts.persist(value)
     )
     const views = [
         'Map',
@@ -876,14 +924,43 @@
     let sidebarPane: HTMLDivElement | undefined = $state()
     let sidebarDeleted = $state(false)
     const tabbedSidebarShown = $derived(!paneLayout.current && !sidebarDeleted)
-    let chatShown = $state(false)
-    function trackChatShown(active: boolean) {
-        chatShown = active
+    let endPane: HTMLDivElement | undefined = $state()
+
+    // iOS gives a whole swipe to one scroller. A tab view that can scroll would take the swipe while
+    // its bottom is still below the screen, so on a phone the views hold still until the stacked
+    // body has scrolled to its end.
+    let stackedBodyShortOfEnd = $state(false)
+    function watchStackedBodyEnd(body: HTMLDivElement) {
+        const update = () => {
+            stackedBodyShortOfEnd = body.scrollHeight - body.clientHeight - body.scrollTop > 1
+        }
+        const resizes = new ResizeObserver(update)
+        resizes.observe(body)
+        for (const child of body.children) resizes.observe(child)
+        body.addEventListener('scroll', update, { passive: true })
+        update()
         return () => {
-            chatShown = false
+            resizes.disconnect()
+            body.removeEventListener('scroll', update)
         }
     }
-    onMount(() => toastNewChatMessages(session, () => paneLayout.current || chatShown))
+    let endPaneShown = $state(false)
+    const tabbedEndShown = $derived(phoneLayout.current && endPaneShown)
+    let mapView: HTMLDivElement | undefined = $state()
+    function mapOffScreenInEndPane() {
+        if (!endPane || !mapView || !endPane.contains(mapView)) return false
+        const rect = endPane.getBoundingClientRect()
+        return Math.round(rect.left) < 0 || Math.round(rect.right) > window.innerWidth
+    }
+    const shownChats = new Set<string>()
+    function trackChatShown(tab: string, active: boolean) {
+        if (!active) return
+        shownChats.add(tab)
+        return () => {
+            shownChats.delete(tab)
+        }
+    }
+    onMount(() => toastNewChatMessages(session, () => paneLayout.current || shownChats.size > 0))
     const initialView = 'Map'
     let selectedView = $state<string>(initialView)
     const view = $derived(selectedView)
@@ -898,12 +975,21 @@
     const paneTabs = [
         ...workspaceTabs,
         { id: 'Depot', label: tabTerms.depot, optional: true },
-        { id: 'Operating Order', label: 'Operating Order', optional: true },
+        { id: 'Bank', label: 'Bank', optional: true },
+        { id: 'Operating Order', label: 'Operating Order', optional: true, strip: true },
+        ...(untrack(() => session.privates.companies.length)
+            ? [{ id: 'Privates', label: 'Privates', optional: true }]
+            : []),
+        { id: 'Log', label: 'Log', optional: true },
         { id: 'Stats', label: 'Stats', optional: true },
         { id: 'Entities', label: 'Entities', optional: true },
         ...(boardAvailable ? [{ id: 'Board', label: 'Board', optional: true }] : []),
-        { id: 'Game info', label: 'Game info' },
-        ...sidebarViews.map((id) => ({ id, label: id }))
+        { id: 'Game info', label: 'Game info', strip: true },
+        ...sidebarViews.map((id) => ({
+            id,
+            label: id,
+            ...(id === 'Players' ? { strip: true } : {})
+        }))
     ]
     const tabbedLayout = untrack(() =>
         tabbedTableLayout({
@@ -911,10 +997,90 @@
             depotLabel: tabTerms.depot,
             board: boardAvailable,
             chat: session.chatAvailable,
-            gameInformation: !!gameInformation
+            gameInformation: !!gameInformation,
+            privates: session.privates.companies.length > 0
         })
     )
-    const savedTableLayout = $derived(restoreTableWorkspace(layoutPreference.value, paneTabs))
+    const layouts = new TableLayouts(
+        paneTabs,
+        untrack(() => session.preferences),
+        layoutPreference,
+        layoutStorageKey
+    )
+    const savedTableLayout = $derived(restoreTableWorkspace(layouts.shown, paneTabs))
+    const tabSettings = $derived(
+        paneLayout.current
+            ? layouts.settings
+            : resolveTabSettings(
+                  session.preferences.values.tabbedSettings,
+                  sharedTabSettings(session.preferences.values, true)
+              )
+    )
+    function setTabSetting(tab: keyof TabSettings, key: string, value: string) {
+        if (paneLayout.current) layouts.setTabSetting(tab, key, value)
+        else
+            session.preferences.set(
+                { tabbedSettings: withTabSetting(tabSettings, tab, key, value) },
+                'family'
+            )
+    }
+    const companyCardsWrap = $derived(tabSettings.Companies.rows === 'wrap')
+    const companyCardsWide = $derived(tabSettings.Companies.cards === 'wide')
+    const companyCardsUnstarted = $derived(tabSettings.Companies.unstarted === 'shown')
+    /** The Companies cards, those not started after the rest. A company keeps its card as it starts. */
+    const shownCompanyCards = $derived([
+        ...startedCompanies.map((company) => ({ company, started: true })),
+        ...(companyCardsUnstarted ? companiesToStart : [])
+            .filter((company) => !startedCompanies.some(({ id }) => id === company.id))
+            .map((company) => ({ company, started: false }))
+    ])
+    function toggleCompanyCardsUnstarted() {
+        // A start staged on a card would stay staged with nowhere to finish or drop it.
+        closeCardStart()
+        setTabSetting('Companies', 'unstarted', companyCardsUnstarted ? 'hidden' : 'shown')
+    }
+    const openTabs = $derived(
+        workspaceLayout(openedPanes(layouts.shown, paneTabs)).panes.flatMap(({ pane }) => pane.tabs)
+    )
+    const currentRoundKind = $derived(roundKind(session))
+    const roundChoice = $derived(
+        roundTabChoice(session.preferences.values.roundTabs, currentRoundKind, layouts.leavesTabs)
+    )
+    const roundTab = $derived(openRoundTab(roundChoice, openTabs))
+    /** Brings a round's tab forward as it begins, or as the player picks another for it. */
+    function followRound(_panes: HTMLElement, _round: string) {
+        // The panes a change of layout draws are there only once the update lands.
+        const bringForward = () =>
+            void tick().then(() => {
+                if (roundTab) selectedView = roundTab
+            })
+        // A decision on the map opened it before the panes were drawn.
+        if (!mapBroughtForward) bringForward()
+        return { update: bringForward }
+    }
+    const history = $derived(new TableHistory(session, () => historyDescription))
+    let historyWidth = $state(0)
+    let historyHeight = $state(0)
+    const historyNewestFirst = $derived(tabSettings.History.order === 'newestFirst')
+    const historyInLines = $derived(
+        readsAsLines(tabSettings.History.view, { width: historyWidth, height: historyHeight })
+    )
+    const companyOrderProps = $derived({
+        stationToken: terms.stationToken,
+        money,
+        showDetails: true,
+        companyName: (companyId: string) => session.companyName(companyId),
+        gameState,
+        neutral: session.mapView.map,
+        trainDepot: session.trainDepot,
+        trainColors,
+        trainTokens: (train: Train) => session.presentation.trainTokens?.(gameState, train),
+        requiresTrain: (companyId: string) => session.companyRequiresTrain(companyId),
+        appearances: session.mapView.stations,
+        completedCompanyIds: operatedCompanyIds,
+        currentCompanyId: operatingCompanyId,
+        restoredSilently: session.restoredSilently
+    })
     function preferBoard() {
         untrack(() => {
             if (selectedView !== initialView) return
@@ -965,8 +1131,9 @@
 
 <svelte:window onkeydown={navigateByShortcut} />
 
-{#snippet playerCards(holders?: EntityHolders)}<PlayersPanel
+{#snippet playerCards(format: PlayerCardFormat, holders?: EntityHolders)}<PlayersPanel
         {session}
+        {format}
         playerIds={holders?.playerIds}
         {auctionLotDescription}
         {numberedShareNames}
@@ -978,7 +1145,7 @@
             ? undefined
             : (companyId) => (shownCompanyCardId = companyId)}
         portfolioCompanyIds={holders?.portfolioCompanyIds ?? portfolioCompanyIds}
-    />{/snippet}
+    />{#if playerCardsExtra && !holders?.playerIds}{@render playerCardsExtra()}{/if}{/snippet}
 
 {#snippet companyCard(
     company: Company,
@@ -993,6 +1160,8 @@
     } = {}
 )}<CompanyDetails
         offersTrades={!readOnly}
+        openTrades={openCardTrades}
+        onOpenTrades={setOpenCardTrades}
         pricePresentation={companyPricePresentation}
         {layout}
         {company}
@@ -1002,8 +1171,13 @@
         {onFocusConnection}
     />{/snippet}
 
+{#snippet bankCard()}<BankCard
+        {session}
+        {depotState}
+        companiesToStart={bankCompaniesToStart}
+    />{/snippet}
 {#snippet sidebarTabIcon(id: string)}
-    {#if sidebarViews.includes(id)}
+    {#if sidebarViews.includes(id) || id === 'Log'}
         <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             {#if id === 'Players'}<path
                     d="M10 1a9 9 0 1 0 0 18 9 9 0 0 0 0-18m0 3a3 3 0 1 1 0 6 3 3 0 0 1 0-6m-5 11a5 5 0 0 1 10 0Z"
@@ -1016,17 +1190,29 @@
                 ></path>
             {:else}<path d="M2 2h16v12h-7l-5 4v-4H2Z"></path>{/if}
         </svg>
-        {#if id === 'Chat' && session.hasUnreadMessages}<span class="unread-chat" aria-hidden="true"
+        {#if (id === 'Chat' || id === 'Log') && session.hasUnreadMessages}<span
+                class="unread-chat"
+                aria-hidden="true"
             ></span>{/if}
     {/if}
 {/snippet}
+
+{#snippet orderCompanyDetails(company: Company)}<CompanyDetails
+        pricePresentation={companyPricePresentation}
+        onFocusConnection={focusConnection}
+        onPreviewMap={previewHistoryMap}
+        {trainColors}
+        {session}
+        {company}
+    />{/snippet}
 
 {#snippet historyPanel()}<History
         onPreviewMap={previewHistoryMap}
         {session}
         {trainColors}
-        describeAction={historyDescription}
+        {history}
         setup={historySetup}
+        newestFirst={historyNewestFirst}
     />{/snippet}
 
 {#snippet mapScene(interactive: boolean, extents: readonly BoundingBox[] = [])}
@@ -1036,7 +1222,9 @@
         artwork={boardArtwork}
         tokens={session.map.displayedTokens}
         stationAppearances={session.mapView.stations}
-        reservations={[...session.map.displayedReservations, ...powerReservations]}
+        reservations={session.map.displayedReservations}
+        placementPreviews={powerReservations}
+        reservationInitials={session.reservationInitials}
         routes={mapRoutes}
         selection={session.isViewingHistory
             ? historyMapSettled
@@ -1044,11 +1232,17 @@
                 : undefined
             : session.map.selection}
         maskUnavailableLocations={!!mapMask}
+        selectableLocationIds={session.tilePlan.available
+            ? session.tilePlan.locationIds
+            : undefined}
         legalLocationIds={mapMask?.legalLocationIds}
         highlightedLocationIds={mapMask?.highlightedLocationIds}
         previewLocationId={session.track.displayedPreview?.locationId ??
-            session.stations.preview?.position.locationId}
-        tileGroups={session.track.showChoices ? session.mapView.tileGroups : undefined}
+            session.stations.preview?.position.locationId ??
+            session.tilePlan.previewedLocationId}
+        tileGroups={session.track.showChoices || session.tilePlan.locationId
+            ? session.mapView.tileGroups
+            : undefined}
         translucentLocationId={consentPreview?.details.locationId}
         appearance={tileAppearance}
         hexDiameter={MapHexDiameter}
@@ -1064,6 +1258,16 @@
                         )
                       : session.map.select(selection, false)
             : undefined}
+    />
+{/snippet}
+
+{#snippet tilePlanPicker(viewport: HTMLDivElement)}
+    <TilePlanPicker
+        plan={session.tilePlan}
+        {viewport}
+        scene={session.map.scene}
+        mapView={session.mapView}
+        appearance={tileAppearance}
     />
 {/snippet}
 
@@ -1087,13 +1291,18 @@
                       marketGeometry(
                           session.stockMarketChart,
                           session.presentation.marketCell,
-                          session.presentation.marketZones
+                          session.presentation.marketZones,
+                          {
+                              wraps: session.presentation.marketWraps,
+                              waitingSides: session.presentation.waitingCompanies?.sides
+                          }
                       )
                   )
                 : undefined}
             <div class="board-market">
                 <StockMarketScene
                     cell={session.presentation.marketCell}
+                    wraps={session.presentation.marketWraps}
                     animation={session.marketAnimation}
                     appearances={session.mapView.stations}
                     chart={session.stockMarketChart}
@@ -1102,8 +1311,12 @@
                     zones={session.presentation.marketZones}
                     ledge={session.presentation.marketLedge}
                     markers={session.marketMarkers}
+                    waiting={session.waitingCompanies}
                 />
-                {#if session.loans.rateTable}<LoanRateTable view={session.loans.rateTable} />{/if}
+                {#if session.loans.rateTable}<LoanRateTable
+                        {money}
+                        view={session.loans.rateTable}
+                    />{/if}
                 {#if boardInformation && corner}<div
                         class="market-corner"
                         style:left={`${corner.x}px`}
@@ -1206,17 +1419,15 @@
                 {/each}
             </span>
         {/if}
-        {#if session.loans.rate !== undefined && !session.presentation.loanTerms?.fixedTerms}
+        {#if session.loans.interestPerLoan}
             <span class="game-information-item">
                 <span class="information-label">Interest</span>
                 <span
-                    >{session.loans.rate}%
-                    <span class="next-rate">next {session.loans.nextRate}%</span></span
+                    >{money(session.loans.interestPerLoan.current)}
+                    <span class="next-interest"
+                        >next {money(session.loans.interestPerLoan.next)}</span
+                    ></span
                 >
-            </span>
-            <span class="game-information-item">
-                <span class="information-label">Loans</span>
-                <span>{session.loans.remaining} left</span>
             </span>
         {/if}
         {#each session.presentation.gameFacts?.(session.gameState) ?? [] as fact (fact.label)}
@@ -1251,6 +1462,10 @@
 {/snippet}
 
 <GameToaster />
+{#snippet layoutSettings()}
+    <RoundTabSettings {session} hasBoard={boardAvailable} leavesTabs={layouts.leavesTabs} />
+    <LayoutSettings {layouts} tabs={paneTabs} />
+{/snippet}
 <div
     class="railway-table"
     class:published-artwork={publishedArtwork}
@@ -1260,11 +1475,14 @@
         preview: routePreview,
         titleRoutes: session.titleMapRoutes
     }}
-    use:frameStartCompany={shownCardStart?.place === 'popover' && !shownCardStart.boardInView
+    use:frameStartCompany={shownCardStart &&
+    shownCardStart.place !== 'action-area' &&
+    !shownCardStart.boardInView
         ? undefined
         : session.stock.selectedStartCompany}
     use:frameHistory={settledHistoricalFocus}
     use:projectRuns={session.projectedRun.request}
+    use:resolveReplayRuns={session.replay.runRequest}
     use:framePresentation={publishedArtwork}
     style={tableVariables}
     style:color-scheme={tableColors.scheme}
@@ -1279,6 +1497,8 @@
                 ? 0
                 : 8}
             showSidebar={tabbedSidebarShown}
+            showEndSidebar={tabbedEndShown}
+            phoneColumns={{ sidePeekVw: 5, paged: true, sideWidth: '90dvw' }}
         >
             {#snippet mobileControlsContent()}
                 {@render historyControls()}
@@ -1286,6 +1506,9 @@
             {#snippet sideContent()}
                 <div class="max-sm:hidden">{@render historyControls()}</div>
                 <div class="sidebar-pane" bind:this={sidebarPane}></div>
+            {/snippet}
+            {#snippet endContent()}
+                <div class="sidebar-pane" bind:this={endPane}></div>
             {/snippet}
             {#snippet gameContent()}
                 <div
@@ -1307,82 +1530,43 @@
                             bordered={!paneLayout.current}
                             centered={paneLayout.current}
                             attention={stackedTurnAttention}
+                            layoutSettings={paneLayout.current ? layoutSettings : undefined}
+                            describeAction={historyDescription}
                         />
                     </div>
                 </div>
-                {#if paneLayout.current && layoutPreference.status}
-                    <button
-                        class="layout-save"
-                        disabled={layoutPreference.status === 'saving' ||
-                            layoutPreference.status === 'saved'}
-                        onclick={() => layoutPreference.save()}
-                        title="Layout saves automatically after three seconds without changes. Click to save now."
-                    >
-                        {layoutPreference.status === 'unsaved'
-                            ? 'Layout unsaved'
-                            : layoutPreference.status === 'saving'
-                              ? 'Saving…'
-                              : layoutPreference.status === 'error'
-                                ? 'Layout not saved · Retry'
-                                : 'Saved'}
-                    </button>
-                {/if}
-                {#snippet operatingOrderContent()}
-                    {#if operating && !gameState.result && companyOrder.length}
-                        <div class="operating-order-footer">
-                            <div class="order-display">
-                                <button
-                                    class="order-overview-toggle"
-                                    aria-label="Operating order chips"
-                                    aria-expanded={orderChipsShown}
-                                    onclick={toggleOrderChips}
-                                >
-                                    <CompanyOrderOverview
-                                        companies={companyOrder}
-                                        appearances={session.mapView.stations}
-                                        firstVisible={orderWindowShown ? orderFirstVisible : -1}
-                                        lastVisible={orderWindowShown ? orderLastVisible : -1}
-                                        completedCompanyIds={operatedCompanyIds}
-                                        currentCompanyId={operatingCompanyId}
-                                    />
-                                </button>
-                            </div>
-                            {#if orderChipsShown}<CompanyOrder
-                                    stationToken={terms.stationToken}
-                                    overview={false}
-                                    bind:overflowing={orderOverflowing}
-                                    bind:firstVisible={orderFirstVisible}
-                                    bind:lastVisible={orderLastVisible}
-                                    {money}
-                                    showDetails
-                                    companies={companyOrder}
-                                    companyName={(companyId) => session.companyName(companyId)}
-                                    {gameState}
-                                    neutral={session.mapView.map}
-                                    trainDepot={session.trainDepot}
-                                    {trainColors}
-                                    trainTokens={(train) =>
-                                        session.presentation.trainTokens?.(gameState, train)}
-                                    requiresTrain={(companyId) =>
-                                        session.companyRequiresTrain(companyId)}
+                {#snippet operatingOrderContent(companies: readonly Company[])}
+                    <div class="operating-order-footer">
+                        <div class="order-display">
+                            <button
+                                class="order-overview-toggle"
+                                aria-label="Operating order chips"
+                                aria-expanded={orderChipsShown}
+                                onclick={toggleOrderChips}
+                            >
+                                <CompanyOrderOverview
+                                    {companies}
                                     appearances={session.mapView.stations}
+                                    firstVisible={orderWindowShown ? orderFirstVisible : -1}
+                                    lastVisible={orderWindowShown ? orderLastVisible : -1}
                                     completedCompanyIds={operatedCompanyIds}
                                     currentCompanyId={operatingCompanyId}
-                                    restoredSilently={session.restoredSilently}
-                                >
-                                    {#snippet companyDetails(company)}
-                                        <CompanyDetails
-                                            pricePresentation={companyPricePresentation}
-                                            onFocusConnection={focusConnection}
-                                            onPreviewMap={previewHistoryMap}
-                                            {trainColors}
-                                            {session}
-                                            {company}
-                                        />
-                                    {/snippet}
-                                </CompanyOrder>{/if}
+                                />
+                            </button>
                         </div>
-                    {/if}
+                        {#if orderChipsShown}<CompanyOrder
+                                overview={false}
+                                bind:overflowing={orderOverflowing}
+                                bind:firstVisible={orderFirstVisible}
+                                bind:lastVisible={orderLastVisible}
+                                {companies}
+                                {...companyOrderProps}
+                            >
+                                {#snippet companyDetails(company)}{@render orderCompanyDetails(
+                                        company
+                                    )}{/snippet}
+                            </CompanyOrder>{/if}
+                    </div>
                 {/snippet}
                 {#snippet actionContent()}
                     <div class="action-body" class:attention-frame={stackedTurnAttention}>
@@ -1439,10 +1623,16 @@
                             {#if !session.isViewingHistory}<InstructionBar {session} />{/if}
                         </section>
                     </div>
-                    {#if !paneLayout.current}{@render operatingOrderContent()}{/if}
+                    {#if !paneLayout.current && operating && !gameState.result && companyOrder.length}{@render operatingOrderContent(
+                            companyOrder
+                        )}{/if}
                 {/snippet}
-                {#snippet children(id: string, active: boolean)}
-                    {#if id === 'Game info'}<div class="workspace-view game-info-pane">
+                {#snippet children(id: string, active: boolean, strip: boolean)}
+                    {#if id === 'Game info' && strip}<div class="game-info-strip">
+                            {@render gameInformationStrip(paneStripStacking)}
+                            {@render phaseNotice()}
+                        </div>
+                    {:else if id === 'Game info'}<div class="workspace-view game-info-pane">
                             {@render sidebarInformation()}
                         </div>
                     {:else if id === 'Player Aid'}<div class="workspace-view">
@@ -1470,6 +1660,9 @@
                                 tileColorNames={tileAppearance.colorNames}
                             />
                         </div>
+                    {:else if id === 'Bank'}<div class="workspace-view bank-view">
+                            {@render bankCard()}
+                        </div>
                     {:else if id === 'Stats'}<div class="workspace-view">
                             {#if active}<WealthChart
                                     {money}
@@ -1478,36 +1671,90 @@
                                 />{/if}
                         </div>
                     {:else if id === 'Entities'}<div class="workspace-view">
-                            <EntityColumns columns={entities}>
-                                {#snippet holders(column)}{@render playerCards(column)}{/snippet}
+                            <EntityColumns
+                                columns={entities}
+                                settings={tabSettings.Entities}
+                                activePlayerIds={gameState.activePlayerIds}
+                                playerColor={(playerId) => session.playerColorValue(playerId)}
+                                flipDuration={cardFlipDuration}
+                            >
+                                {#snippet holders(column)}{@render playerCards(
+                                        tabSettings.Players.cards,
+                                        column
+                                    )}{/snippet}
                                 {#snippet company(controlled)}{@render companyCard(controlled, {
                                         layout: 'wide-fill',
                                         onFocusConnection: focusConnection
                                     })}{/snippet}
+                                {#snippet bank()}{@render bankCard()}{/snippet}
                             </EntityColumns>
                         </div>
-                    {:else if id === 'Players'}<div class="workspace-view players-pane">
-                            {@render playerCards()}
+                    {:else if id === 'Players' && strip}<div
+                            class="players-strip"
+                            {@attach chainSidewaysScroll}
+                        >
+                            {@render playerCards(tabSettings.Players.cards)}
                         </div>
-                    {:else if id === 'History'}<div class="workspace-view self-scrolling">
-                            {@render historyPanel()}
+                    {:else if id === 'Players'}<div class="workspace-view players-pane">
+                            {@render playerCards(tabSettings.Players.cards)}
+                        </div>
+                    {:else if id === 'History'}<div
+                            class="workspace-view self-scrolling"
+                            bind:clientWidth={historyWidth}
+                            bind:clientHeight={historyHeight}
+                        >
+                            {#if historyInLines}<HistoryLines
+                                    setup={historySetup}
+                                    newestFirst={historyNewestFirst}
+                                    onPreviewMap={previewHistoryMap}
+                                    {session}
+                                    {history}
+                                />{:else}{@render historyPanel()}{/if}
+                        </div>
+                    {:else if id === 'Log'}<div
+                            class="workspace-view self-scrolling"
+                            {@attach () => trackChatShown(id, active)}
+                        >
+                            {#if active}<GameLog
+                                    setup={historySetup}
+                                    {session}
+                                    {history}
+                                    onPreviewMap={previewHistoryMap}
+                                />{/if}
                         </div>
                     {:else if id === 'Chat'}<div
                             class="workspace-view"
-                            {@attach () => trackChatShown(active)}
+                            {@attach () => trackChatShown(id, active)}
                         >
                             {#if active}{@render chatPanel()}{/if}
                         </div>
+                    {:else if id === 'Operating Order' && strip}<div class="order-strip">
+                            <CompanyOrder
+                                overlay
+                                companies={currentOrUpcomingOrder}
+                                {...companyOrderProps}
+                            >
+                                {#snippet companyDetails(company)}{@render orderCompanyDetails(
+                                        company
+                                    )}{/snippet}
+                            </CompanyOrder>
+                        </div>
                     {:else if id === 'Operating Order'}<div class="workspace-view">
-                            {@render operatingOrderContent()}{#if !operating || gameState.result || !companyOrder.length}<p
-                                    class="widget-empty"
-                                >
-                                    No operating order this round.
-                                </p>{/if}
+                            {#if currentOrUpcomingOrder.length}{@render operatingOrderContent(
+                                    currentOrUpcomingOrder
+                                )}{:else}<p class="widget-empty">No operating companies</p>{/if}
+                        </div>
+                    {:else if id === 'Privates'}<div class="workspace-view">
+                            <PrivateCards
+                                {session}
+                                wrap={tabSettings.Privates.rows === 'wrap'}
+                                wide={tabSettings.Privates.cards === 'wide'}
+                            />
                         </div>
                     {:else if id === 'Actions'}<div class="workspace-view actions-area">
                             {@render actionContent()}
                         </div>{:else if id === 'Map'}<div
+                            bind:this={mapView}
                             class="workspace-view map-area"
                             class:board-area={boardMode}
                         >
@@ -1545,6 +1792,9 @@
                                             {viewport}
                                             appearance={tileAppearance}
                                         />
+                                    {/if}
+                                    {#if active && session.tilePlan.locationId}
+                                        {@render tilePlanPicker(viewport)}
                                     {/if}
                                     {#if active && locationChoice?.followUp}
                                         {@render followUpPicker(locationChoice.followUp, viewport)}
@@ -1588,6 +1838,9 @@
                                             appearance={tileAppearance}
                                         />
                                     {/if}
+                                    {#if active && session.tilePlan.locationId}
+                                        {@render tilePlanPicker(viewport)}
+                                    {/if}
                                     {#if active && locationChoice?.followUp}
                                         {@render followUpPicker(locationChoice.followUp, viewport)}
                                     {/if}
@@ -1604,6 +1857,7 @@
                                     <div class="market-with-loans">
                                         <StockMarketScene
                                             cell={session.presentation.marketCell}
+                                            wraps={session.presentation.marketWraps}
                                             animation={session.marketAnimation}
                                             appearances={session.mapView.stations}
                                             renderScale={2}
@@ -1614,8 +1868,10 @@
                                             zones={session.presentation.marketZones}
                                             ledge={session.presentation.marketLedge}
                                             markers={session.marketMarkers}
+                                            waiting={session.waitingCompanies}
                                         />
                                         {#if session.loans.rateTable}<LoanRateTable
+                                                {money}
                                                 view={session.loans.rateTable}
                                                 renderScale={2}
                                             />{/if}
@@ -1641,13 +1897,28 @@
                                 {ipoPoolId}
                                 {exchangePoolId}
                                 {portfolioCompanyIds}
+                                companyRowsView={tabSettings.Spreadsheet.rows === 'company'}
+                                unstarted={{
+                                    companies: companiesToStart,
+                                    shown: tabSettings.Spreadsheet.unstarted === 'shown',
+                                    toggle: () =>
+                                        setTabSetting(
+                                            'Spreadsheet',
+                                            'unstarted',
+                                            tabSettings.Spreadsheet.unstarted === 'shown'
+                                                ? 'hidden'
+                                                : 'shown'
+                                        )
+                                }}
+                                startingCompanyId={shownCardStart?.place === 'popover'
+                                    ? shownCardStart.companyId
+                                    : undefined}
+                                onToggleStart={toggleCardStart}
                             />
                         </div>{:else if id === 'Companies'}<div class="workspace-view">
                             <CompanyCardLayout
                                 wrap={companyCardsWrap}
-                                onToggleWrap={toggleCompanyCardsWrap}
                                 wide={companyCardsWide}
-                                onToggleWide={toggleCompanyCardsWide}
                                 unstartedSwitch={companiesToStart.length
                                     ? {
                                           enabled: companyCardsUnstarted,
@@ -1655,25 +1926,30 @@
                                       }
                                     : undefined}
                             >
-                                {#each startedCompanies as company (company.id)}
-                                    {@render companyCard(company, {
-                                        layout: companyCardsWide ? 'wide-fill' : 'vertical',
-                                        onFocusConnection: focusConnection
-                                    })}
-                                {:else}{#if !companyCardsUnstarted || !companiesToStart.length}<p
-                                            class="widget-empty"
-                                        >
-                                            No companies have started.
-                                        </p>{/if}{/each}
-                                {#if companyCardsUnstarted && unstartedPresentation}{#each companiesToStart as company (company.id)}<UnstartedCompanyCard
-                                            {session}
-                                            {company}
-                                            home={unstartedPresentation.home(gameState, company.id)}
-                                            wide={companyCardsWide}
-                                            starting={shownCardStart?.companyId === company.id}
-                                            onToggleStart={(card, pointerY) =>
-                                                toggleCardStart(company.id, card, pointerY)}
-                                        />{/each}{/if}
+                                {#each shownCompanyCards as { company, started } (company.id)}
+                                    <div
+                                        class="card-slot"
+                                        animate:flip={{ duration: cardFlipDuration }}
+                                    >
+                                        {#if started}{@render companyCard(company, {
+                                                layout: companyCardsWide ? 'wide-fill' : 'vertical',
+                                                onFocusConnection: focusConnection
+                                            })}{:else if unstartedPresentation}<UnstartedCompanyCard
+                                                {session}
+                                                {company}
+                                                home={unstartedPresentation.home(
+                                                    gameState,
+                                                    company.id
+                                                )}
+                                                wide={companyCardsWide}
+                                                starting={shownCardStart?.place === 'card' &&
+                                                    shownCardStart.companyId === company.id}
+                                                onToggleStart={() => toggleCardStart(company.id)}
+                                                {withinMap}
+                                                onCloseStart={closeCardStart}
+                                            />{/if}
+                                    </div>
+                                {:else}<p class="widget-empty">No companies have started.</p>{/each}
                             </CompanyCardLayout>
                         </div>{:else if id === 'Tiles'}<div class="workspace-view">
                             <TileManifest
@@ -1687,26 +1963,35 @@
                         </div>{/if}
                 {/snippet}
                 {#if paneLayout.current}
-                    <div class="pane-workspace" {@attach preferBoard}>
-                        <TabWorkspace
-                            tabs={paneTabs}
-                            savedLayout={savedTableLayout}
-                            onLayoutChange={(value) =>
-                                layoutPreference.change(saveTableWorkspace(value))}
-                            tabTitle={sidebarTabIcon}
-                            attention={turnAttention
-                                ? { tab: 'Actions', label: 'Your turn' }
-                                : undefined}
-                            bind:selected={selectedView}
-                            label="Table views"
-                            initialLayout={initialTableLayout(paneTabs)}
-                            {children}
-                        />
+                    <div
+                        class="pane-workspace"
+                        {@attach preferBoard}
+                        use:followRound={`${currentRoundKind} ${roundChoice} ${layouts.drawing}`}
+                    >
+                        {#key `${layoutStorageKey()} ${layouts.drawing}`}<TabWorkspace
+                                tabs={paneTabs}
+                                savedLayout={savedTableLayout}
+                                onLayoutChange={(value) => layouts.move(saveTableWorkspace(value))}
+                                tabTitle={sidebarTabIcon}
+                                tabOptions={(id) =>
+                                    tabOptions(id, tabSettings, setTabSetting, !paneLayout.current)}
+                                attention={turnAttention
+                                    ? { tab: 'Actions', label: 'Your turn' }
+                                    : undefined}
+                                bind:selected={selectedView}
+                                label="Table views"
+                                initialLayout={initialTableLayout(paneTabs)}
+                                {children}
+                            />{/key}
                     </div>
                 {:else}
-                    <div class="stacked-body">
+                    <div class="stacked-body" {@attach watchStackedBodyEnd}>
                         <div class="original-actions">{@render actionContent()}</div>
-                        <div class="stacked-workspace" {@attach preferFirstTabbedView}>
+                        <div
+                            class="stacked-workspace"
+                            class:views-held={phoneLayout.current && stackedBodyShortOfEnd}
+                            {@attach preferFirstTabbedView}
+                        >
                             <TabWorkspace
                                 tabs={tabbedLayout.tabs}
                                 fixedPane={{
@@ -1716,8 +2001,18 @@
                                     deletable: true
                                 }}
                                 bind:fixedPaneDeleted={sidebarDeleted}
+                                endPane={{
+                                    target: endPane,
+                                    tabs: tabbedLayout.endAccepts,
+                                    label: 'Right',
+                                    deletable: true
+                                }}
+                                bind:endPaneShown
+                                foldEndPane={!phoneLayout.current}
                                 initialLayout={tabbedLayout.initial}
                                 tabTitle={sidebarTabIcon}
+                                tabOptions={(id) =>
+                                    tabOptions(id, tabSettings, setTabSetting, !paneLayout.current)}
                                 savedLayout={session.preferences.values.tabbedLayout}
                                 onLayoutChange={(value) =>
                                     session.preferences.set({ tabbedLayout: value }, 'family')}
@@ -1761,10 +2056,10 @@
                 <CompanyStartPopover
                     {session}
                     companyId={shownCardStart.companyId}
-                    opener={shownCardStart.card}
+                    opener={shownCardStart.opener}
                     anchor={shownCardStart.anchor}
                     pointerY={shownCardStart.pointerY}
-                    withinMap={(node) => node instanceof Element && !!node.closest('.map-area')}
+                    {withinMap}
                     onclose={closeCardStart}
                 />
             {/key}
@@ -1775,6 +2070,7 @@
                 {money}
                 artwork={boardArtwork}
                 preview={session.historicalMap}
+                reservationInitials={session.reservationInitials}
                 revenueStageColors={session.mapView.revenueStageColors}
                 appearance={tileAppearance}
                 tileGroups={session.mapView.tileGroups}
@@ -1785,21 +2081,54 @@
 </div>
 
 <style>
+    .game-info-strip .game-information {
+        justify-content: flex-start;
+        column-gap: 24px;
+        margin: 0;
+        padding: 5px 8px;
+        border: 0;
+    }
+    .order-strip :global(.company-order) {
+        position: relative;
+        min-height: 0;
+        padding: 0;
+    }
+    .order-strip :global(.company-order ol) {
+        justify-content: flex-start;
+        min-height: 59px;
+        padding: 3px 4px;
+    }
+    /* The chips scroll within their row, so the dots show the rest of the order above it. */
+    .order-strip :global(.order-heading) {
+        padding-top: 6px;
+    }
+    .order-strip :global(.company-order:has(> .order-heading)) {
+        gap: 0;
+    }
+    .order-strip :global(.company-order ol:empty) {
+        display: none;
+    }
+    .order-strip :global(.expanded-panel) {
+        position: absolute;
+        top: 100%;
+        left: var(--expanded-left);
+        z-index: 8;
+        width: max-content;
+        max-width: 100vw;
+    }
+    .order-strip :global(.expanded-panel.above) {
+        top: auto;
+        bottom: 100%;
+    }
+    .order-strip :global(.company-order > .empty) {
+        padding: 0 4px;
+        line-height: 59px;
+    }
     .card-start {
         display: flex;
         flex-direction: column;
         align-items: center;
         padding: 10px 12px;
-    }
-    .layout-save {
-        align-self: flex-end;
-        flex: none;
-        border: 0;
-        background: transparent;
-        color: var(--rail-muted, #887969);
-        font-size: 11px;
-        padding: 2px 8px;
-        cursor: pointer;
     }
     .unread-chat {
         width: 7px;
@@ -1822,7 +2151,7 @@
         display: flex;
         flex-direction: column;
         flex: 1;
-        min-height: 50dvh;
+        min-height: 60dvh;
     }
     .game-heading {
         flex: none;
@@ -1884,14 +2213,41 @@
         min-width: 0;
         overflow: auto;
     }
+    /* Until the stacked body has scrolled the whole pane into view, swipes on a view scroll the body. */
+    .stacked-workspace.views-held .workspace-view {
+        overflow-y: hidden;
+    }
     /* iOS Safari rubber-bands an overflow: auto box sideways even when nothing overflows. */
     .self-scrolling {
         overflow: hidden;
     }
+    .bank-view {
+        padding: 10px;
+        box-sizing: border-box;
+    }
     .players-pane {
         container: player-pane / size;
-        padding: 10px 8px 0;
+        padding: 6px 6px 0;
         box-sizing: border-box;
+    }
+    /* The cards in one row, as tall as the tallest. */
+    .players-strip {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+        padding: 6px 0;
+        overflow-x: auto;
+        scrollbar-width: thin;
+    }
+    .players-strip > :global(.players) {
+        flex: none;
+        grid-auto-flow: column;
+        grid-auto-columns: 310px;
+        align-items: start;
+        padding: 0;
+    }
+    .players-strip > :global(.players.two-column-cards) {
+        grid-auto-columns: 260px;
     }
     .actions-area {
         container: action-pane / size;
@@ -1928,6 +2284,10 @@
         bottom: 0;
         z-index: 1;
         background: var(--rail-surface, #faf7f1);
+    }
+    .card-slot {
+        min-width: 0;
+        max-width: 100%;
     }
     .widget-empty {
         padding: 16px;
@@ -2009,7 +2369,7 @@
         gap: 5px;
         white-space: nowrap;
     }
-    .next-rate {
+    .next-interest {
         color: var(--rail-muted, #887969);
     }
     .depot-type {

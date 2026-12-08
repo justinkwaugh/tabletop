@@ -42,7 +42,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST || !process.env.CACHE_TEST_
         beforeAll(async () => {
             redis = await connectedRedisCache()
             client = redis.client
-            store = new FirestoreUserStore(redis.cache, firestore)
+            store = new FirestoreUserStore(redis.cache, firestore, { bump: async () => undefined })
             userService = new UserService(store, challenges, taskService)
         })
         afterEach(async () => {

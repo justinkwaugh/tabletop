@@ -127,6 +127,18 @@ describe('Run instruction module', () => {
         expect(isSetRunInstruction(cancel) && cancel.instruction).toBeUndefined()
     })
 
+    it('resumes an instruction whose turn was undone by declaring it again', async () => {
+        const undone = { ...standing('undone'), ignoredStops: ['run-lowered' as const] }
+        const { runs, applied, solves } = module(instructionState([undone]))
+        expect(runs.resumption('IR')).toEqual({})
+        await runs.keepGoing('IR')
+        expect(solves).toEqual(['IR'])
+        const [declaration] = applied
+        expect(isSetRunInstruction(declaration) && declaration.instruction?.ignoredStops).toEqual([
+            'run-lowered'
+        ])
+    })
+
     it('shows a stopped instruction as off, with its stop notice', () => {
         const { runs } = module(instructionState([standing('must-buy-train')]))
         expect(runs.isOn('IR')).toBe(false)

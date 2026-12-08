@@ -4,20 +4,18 @@ import { Type, type Static } from 'typebox'
 import { GameClientCapability } from '@tabletop/common'
 import { publishedUiSupports } from '../../lib/publishedUi.js'
 
-type UndoVoteTarget = Static<typeof UndoVoteTarget>
-const UndoVoteTarget = Type.Object(
-    {
-        gameId: Type.String(),
-        actionIndex: Type.Integer({ minimum: 0 })
-    },
-    { additionalProperties: false }
-)
+type UndoVotePreviewRequest = Static<typeof UndoVotePreviewRequest>
+// A UI Artifact that does not report the viewed Action's id leaves the host only its index. The
+// shapes are open, since closing one lets the validator strip the field the other needs.
+const UndoVotePreviewRequest = Type.Union([
+    Type.Object({ gameId: Type.String(), targetActionId: Type.String() }),
+    Type.Object({ gameId: Type.String(), actionIndex: Type.Integer({ minimum: 0 }) })
+])
 
 type UndoVoteOpening = Static<typeof UndoVoteOpening>
 const UndoVoteOpening = Type.Object(
     {
         gameId: Type.String(),
-        actionIndex: Type.Integer({ minimum: 0 }),
         targetActionId: Type.String()
     },
     { additionalProperties: false }
@@ -44,18 +42,24 @@ const VoteReference = Type.Object(
 export default async function (title: TitleResolver, fastify: FastifyInstance) {
     const onRequest = fastify.auth([fastify.verifyUser], { relation: 'and' })
 
-    fastify.post<{ Body: UndoVoteTarget }>(
+    fastify.post<{ Body: UndoVotePreviewRequest }>(
         '/vote/undo/preview',
-        { schema: { body: UndoVoteTarget }, onRequest },
+        { schema: { body: UndoVotePreviewRequest }, onRequest },
         async function (request) {
             const definition = title(request)
             if (!request.user) {
                 throw Error('No user found for undo vote preview')
             }
+            const { body } = request
+            const target =
+                'targetActionId' in body
+                    ? { targetActionId: body.targetActionId }
+                    : { actionIndex: body.actionIndex }
             const preview = await fastify.gameService.previewUndoVote({
                 user: request.user,
                 definition,
-                ...request.body
+                gameId: body.gameId,
+                ...target
             })
             return { status: 'ok', payload: { preview } }
         }
@@ -112,6 +116,11 @@ export default async function (title: TitleResolver, fastify: FastifyInstance) {
             const game = await fastify.gameService.approveVote({
                 user: request.user,
                 definition,
+                capturesReplay: await publishedUiSupports(
+                    fastify,
+                    definition.info.id,
+                    GameClientCapability.Replay
+                ),
                 ...request.body
             })
             return { status: 'ok', payload: { game } }

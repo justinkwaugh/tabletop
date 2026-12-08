@@ -138,14 +138,15 @@ function distinctFleetRoutes(
 
 /**
  * The best revenue and subsidy of a fleet whose routes each earn what they would alone, as 1860's
- * do, trying every combination of routes that could still beat the best found. Every combination
- * tried is checked to earn the sum of its routes.
+ * do, and the least subsidy among fleets earning that much, trying every combination of routes
+ * that could still beat the best found. Every combination tried is checked to earn the sum of its
+ * routes.
  */
-export function exhaustiveSeparateFleetValue(
+export function exhaustiveSeparateFleetBest(
     state: TrainRunningState,
     rules: RouteRules,
     companyId: string
-): number {
+): { value: number; subsidy: number } {
     const fleet = rules.fleet
     assert(
         !fleet?.payOnce &&
@@ -165,7 +166,7 @@ export function exhaustiveSeparateFleetValue(
     )
     const passLimit = rules.blockedCityPasses?.(state, companyId) ?? 0
     const most = options.map((list) => Math.max(0, list[0]?.value ?? 0))
-    let best = 0
+    let best = { value: 0, subsidy: 0 }
     const used = new Set<string>()
     // Trains alike take their routes best first and idle last, so no fleet is tried twice over.
     const choose = (
@@ -174,7 +175,8 @@ export function exhaustiveSeparateFleetValue(
         value: number,
         passes: number
     ) => {
-        if (value + most.slice(index).reduce((sum, amount) => sum + amount, 0) <= best) return
+        const bound = value + most.slice(index).reduce((sum, amount) => sum + amount, 0)
+        if (bound < best.value || (bound === best.value && best.subsidy === 0)) return
         if (index === options.length) {
             const chosen = picks.flatMap((pick) => (pick ? [pick.route] : []))
             const result = evaluation.evaluate(companyId, chosen).result
@@ -183,7 +185,9 @@ export function exhaustiveSeparateFleetValue(
                 result.revenue + (result.subsidy ?? 0) === value,
                 'The routes earn together what they earn apart'
             )
-            best = value
+            const subsidy = result.subsidy ?? 0
+            if (value > best.value || (value === best.value && subsidy < best.subsidy))
+                best = { value, subsidy }
             return
         }
         const before = picks[index - 1]
@@ -210,4 +214,59 @@ export function exhaustiveSeparateFleetValue(
     }
     choose(0, [], 0, 0)
     return best
+}
+
+/**
+ * Every subsidy level of a fleet, as [revenue, subsidy]: the run earning most revenue, ties to
+ * more subsidy, then each earning most revenue with more subsidy than the last. Tries every
+ * combination of routes, each route with every set of the stops it may pass passed.
+ */
+export function exhaustiveSubsidyLevels(
+    state: TrainRunningState,
+    rules: RouteRules,
+    companyId: string
+): [number, number][] {
+    const evaluation = new RouteEvaluation(state, rules)
+    const candidates = evaluation.runnableTrains(companyId).map((train) => {
+        const ways = new Map<string, TrainRoute>()
+        for (const route of everyRoute(evaluation, state, rules, companyId, train)) {
+            const passable = evaluation.optionalStops(companyId, route).map(({ visit }) => ({
+                locationId: visit.locationId,
+                nodeId: visit.nodeId
+            }))
+            for (let mask = 0; mask < 1 << passable.length; mask++) {
+                const passedStops = passable.filter((_, bit) => (mask >> bit) & 1)
+                const way = { ...route, ...(passedStops.length ? { passedStops } : {}) }
+                const evaluated = evaluation.evaluateFleetRoute(companyId, way)
+                if (!evaluated.route) continue
+                const key = JSON.stringify([
+                    evaluated.route.stops.map((stop) => `${stop.locationId}/${stop.nodeId}`),
+                    evaluated.route.visits.map((visit) => `${visit.locationId}/${visit.nodeId}`),
+                    [...evaluated.resources].sort()
+                ])
+                if (!ways.has(key)) ways.set(key, way)
+            }
+        }
+        return [...ways.values()]
+    })
+    const points: [number, number][] = []
+    const choose = (index: number, routes: TrainRoute[]) => {
+        if (index === candidates.length) {
+            const result = evaluation.evaluate(companyId, routes).result
+            if (result) points.push([result.revenue, result.subsidy ?? 0])
+            return
+        }
+        choose(index + 1, routes)
+        for (const route of candidates[index]) choose(index + 1, [...routes, route])
+    }
+    choose(0, [])
+    const levels: [number, number][] = []
+    for (;;) {
+        const last = levels.at(-1)
+        const next = points
+            .filter(([, subsidy]) => !last || subsidy > last[1])
+            .sort((a, b) => b[0] - a[0] || b[1] - a[1])[0]
+        if (!next) return levels
+        levels.push(next)
+    }
 }

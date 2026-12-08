@@ -8,9 +8,10 @@ import type {
     RouteBonus
 } from '@tabletop/18xx'
 import { moneyFormat, type MoneyFormat } from '../presentation/money.js'
-import { lowerFirst } from '../presentation/words.js'
+import { capitalized, lowerFirst } from '../presentation/words.js'
 import { numberedPhaseLabel } from '../phases/phaseChart.js'
-import { DefaultRunSubsidyName } from '../routes/routePresentation.js'
+import { combinedMarketMove, marketMoveText } from '../stock/marketMoveText.js'
+import { titleRunNames, type RunNames } from '../routes/routePresentation.js'
 import {
     companyShareCount,
     isCloseCorporation,
@@ -68,6 +69,10 @@ import {
     isRespondToPurchaseOffer,
     isBuyPrivateTrain,
     isBuyAuctionLot,
+    isBuyLotAtPrice,
+    isLowerLotPrice,
+    isPassDescendingSale,
+    isResolveDescendingSale,
     isPassAuction,
     isResolveAuction,
     isNominateLot,
@@ -116,10 +121,16 @@ export type HistoryDescription = {
     afterActorText?: string
     omitActor?: boolean
     trainDefinitionIds?: string[]
+    /**
+     * The rolling stock each train ran with, by its place in ``trainDefinitionIds``, such as a
+     * Pullman or 1880 Romania's +1 tender.
+     */
+    trainAttachments?: readonly (readonly string[])[]
     beforeText?: string
     ledgerText?: string
     value?: string
     detail?: string
+    cashBeyondValue?: boolean
     /** What the action did where it did several things, a line for each. */
     detailLines?: readonly string[]
     routine?: boolean
@@ -137,6 +148,10 @@ export type HistoryDescription = {
      * while another operates, rather than opening its own.
      */
     consequence?: boolean
+}
+
+export function actionTypeName(action: GameAction): string {
+    return action.type.replace(/([a-z])([A-Z])/g, '$1 $2')
 }
 
 /** What the bank paid as trains departed, as an action records it. */
@@ -343,42 +358,56 @@ const FamilyHistoryWording: HistoryWording = {
     phaseLabel: numberedPhaseLabel
 }
 
+export interface HistoryDescriptionOptions {
+    companyName?: (id: string) => string
+    playerName?: (id: string) => string
+    companyChanges?: HistoryCompanyChanges
+    money?: MoneyFormat
+    lotName?: (id: string) => string
+    routeBonusName?: (sourceId: string) => string
+    place?: (locationId: string) => string
+    poolName?: (poolId: string) => string
+    certificates?: HistoryCertificates
+    runNames?: RunNames
+    wording?: HistoryWording
+}
+type ResolvedHistoryOptions = Required<Omit<HistoryDescriptionOptions, 'companyChanges'>> &
+    Pick<HistoryDescriptionOptions, 'companyChanges'>
+
+function resolveHistoryOptions(options: HistoryDescriptionOptions): ResolvedHistoryOptions {
+    const companyName = options.companyName ?? ((id: string) => id)
+    return {
+        companyName,
+        playerName: options.playerName ?? ((id) => id),
+        companyChanges: options.companyChanges,
+        money: options.money ?? moneyFormat('$'),
+        lotName: options.lotName ?? companyName,
+        routeBonusName:
+            options.routeBonusName ??
+            ((sourceId) => {
+                throw new Error(`Route bonus ${sourceId} needs the title's names`)
+            }),
+        place: options.place ?? ((locationId) => locationId),
+        poolName:
+            options.poolName ??
+            ((poolId) => {
+                throw new Error(`Certificate pool ${poolId} needs the title's names`)
+            }),
+        certificates: options.certificates ?? { charters: undefined },
+        runNames: options.runNames ?? titleRunNames({}),
+        wording: options.wording ?? FamilyHistoryWording
+    }
+}
+
 export function historyDescription(
     action: GameAction,
     state: EighteenXXState,
     chart: StockMarketChart,
-    companyName: (id: string) => string = (id) => id,
-    playerName: (id: string) => string = (id) => id,
-    companyChanges?: HistoryCompanyChanges,
-    money: MoneyFormat = moneyFormat('$'),
-    lotName: (id: string) => string = companyName,
-    routeBonusName: (sourceId: string) => string = (sourceId) => {
-        throw new Error(`Route bonus ${sourceId} needs the title's names`)
-    },
-    place: (locationId: string) => string = (locationId) => locationId,
-    poolName: (poolId: string) => string = (poolId) => {
-        throw new Error(`Certificate pool ${poolId} needs the title's names`)
-    },
-    certificates: HistoryCertificates = { charters: undefined },
-    runSubsidyName: string = DefaultRunSubsidyName,
-    wording: HistoryWording = FamilyHistoryWording
+    options: HistoryDescriptionOptions = {}
 ): HistoryDescription {
-    const description = describeShared(
-        action,
-        state,
-        chart,
-        companyName,
-        playerName,
-        companyChanges,
-        money,
-        lotName,
-        routeBonusName,
-        place,
-        poolName,
-        certificates,
-        runSubsidyName,
-        wording
-    )
+    const resolved = resolveHistoryOptions(options)
+    const description = describeShared(action, state, chart, resolved)
+    const { companyName, playerName, money } = resolved
     const paid = departurePaymentsDetail(
         departurePayments(action),
         { companyName, playerName, bankName: 'Bank' },
@@ -391,17 +420,19 @@ function describeShared(
     action: GameAction,
     state: EighteenXXState,
     chart: StockMarketChart,
-    companyName: (id: string) => string,
-    playerName: (id: string) => string,
-    companyChanges: HistoryCompanyChanges | undefined,
-    money: MoneyFormat,
-    lotName: (id: string) => string,
-    routeBonusName: (sourceId: string) => string,
-    place: (locationId: string) => string,
-    poolName: (poolId: string) => string,
-    certificates: HistoryCertificates,
-    runSubsidyName: string,
-    { terms, phaseLabel }: HistoryWording
+    {
+        companyName,
+        playerName,
+        companyChanges,
+        money,
+        lotName,
+        routeBonusName,
+        place,
+        poolName,
+        certificates,
+        runNames,
+        wording: { terms, phaseLabel }
+    }: ResolvedHistoryOptions
 ): HistoryDescription {
     const lowerPhaseLabel = (phaseId: string) => lowerFirst(phaseLabel([phaseId]))
     const layEffects = (effects: TrackLayEffects | undefined) =>
@@ -527,14 +558,21 @@ function describeShared(
         }
     if (isRunTrains(action)) {
         assertExists(action.metadata, 'Recorded train run requires its revenue')
+        const trainAttachments = action.metadata.routes.map(
+            (route) => route.attachedDefinitionIds ?? []
+        )
         return {
             text: action.routes.length ? 'Ran' : 'Did not run trains',
             trainDefinitionIds: action.metadata.routes.map((route) => route.definitionId),
+            ...(trainAttachments.some((stock) => stock.length) ? { trainAttachments } : {}),
             value: action.metadata.revenue ? money(action.metadata.revenue) : undefined,
             detail: joinDetails(
                 runBonusesDetail(action.metadata.routes, money, routeBonusName, place),
+                action.metadata.bonus
+                    ? `${capitalized(runNames.bonus)} +${money(action.metadata.bonus)}`
+                    : undefined,
                 action.metadata.subsidy
-                    ? `${money(action.metadata.subsidy)} ${runSubsidyName}`
+                    ? `${money(action.metadata.subsidy)} ${runNames.subsidy}`
                     : undefined
             )
         }
@@ -577,7 +615,7 @@ function describeShared(
                     ),
                     details.marketMove &&
                     details.marketMove.fromMarketSpaceId !== details.marketMove.toMarketSpaceId
-                        ? `Market ${marketPrice(details.marketMove.fromMarketSpaceId)} → ${marketPrice(details.marketMove.toMarketSpaceId)}`
+                        ? `Market ${marketMoveText(chart, details.marketMove)}`
                         : ''
                 ]
                     .filter(Boolean)
@@ -585,23 +623,42 @@ function describeShared(
             important: true
         }
     }
-    if (isBuyTrain(action) || isBuyPrivateTrain(action))
+    if (isBuyTrain(action) || isBuyPrivateTrain(action)) {
+        const loans = isBuyTrain(action) ? (action.metadata?.loans ?? []) : []
+        const loanMove = combinedMarketMove(
+            loans.flatMap((loan) => (loan.marketMove ? [loan.marketMove] : []))
+        )
+        const borrowing = loans.length
+            ? [
+                  `Borrowed ${counted(loans.length, 'loan')}`,
+                  ...(loanMove ? [`Market ${marketMoveText(chart, loanMove)}`] : [])
+              ]
+            : []
+        // Loans that ended short of the price left the train in the bank.
+        if (isBuyTrain(action) && action.metadata?.unfunded)
+            return {
+                text: loans.length
+                    ? `Borrowed ${counted(loans.length, 'loan')} and could not buy`
+                    : 'Could not borrow for',
+                trainDefinitionIds: [action.definitionId],
+                detail: [...borrowing.slice(1), ...closures].join(' · ') || undefined,
+                important: true
+            }
         return {
             text: `Bought`,
             trainDefinitionIds: [action.definitionId],
             value: money(action.expectedPrice),
-            detail: closures.join(' · ') || undefined,
+            detail: [...borrowing, ...closures].join(' · ') || undefined,
             important: true
         }
+    }
     if (isTakeLoan(action) || isRepayLoan(action)) {
         assertExists(action.metadata, 'Recorded loan requires its payment')
         const move = action.metadata.marketMove
         return {
             text: `${isTakeLoan(action) ? 'Borrowed for' : 'Repaid a loan for'} ${companyName(action.companyId)}`,
             value: money(action.metadata.payment.amount),
-            detail: move
-                ? `Market ${marketPrice(move.fromMarketSpaceId)} → ${marketPrice(move.toMarketSpaceId)}`
-                : undefined
+            detail: move ? `Market ${marketMoveText(chart, move)}` : undefined
         }
     }
     if (isCorporateFinance(action))
@@ -686,8 +743,12 @@ function describeShared(
     }
     if (isBuyShares(action)) {
         assertExists(action.metadata, 'Recorded share purchase requires its company')
-        const { poolId, removedCertificateIds = [] } = action.metadata
-        const source = poolId ? ` from ${poolName(poolId)}` : ''
+        const { poolId, removedCertificateIds = [], seller } = action.metadata
+        const source = poolId
+            ? ` from ${poolName(poolId)}`
+            : seller.kind === 'player'
+              ? ` from ${playerName(seller.playerId)}`
+              : ''
         const removed = removedCertificateIds.length
         if (purchaseForfeited(action.metadata))
             return {
@@ -733,7 +794,7 @@ function describeShared(
                     .flatMap((sale) => [
                         ...(sale.fromMarketSpaceId !== sale.toMarketSpaceId
                             ? [
-                                  `${multipleCompanies ? `${companyName(sale.companyId)} market` : 'Market'} ${marketPrice(sale.fromMarketSpaceId)} → ${marketPrice(sale.toMarketSpaceId)}`
+                                  `${multipleCompanies ? `${companyName(sale.companyId)} market` : 'Market'} ${marketMoveText(chart, { ...sale, steps: sale.marketSteps })}`
                               ]
                             : []),
                         ...(sale.presidency ? [presidency(sale.presidency)] : [])
@@ -868,6 +929,33 @@ function describeShared(
             value: money(action.expectedPrice),
             important: true
         }
+    if (isBuyLotAtPrice(action)) {
+        assertExists(action.metadata, 'A recorded purchase has its award')
+        return {
+            text: `Bought ${lotName(action.lotId)}${awardExtras(action.metadata.award)}`,
+            value: money(action.metadata.award.price),
+            important: true
+        }
+    }
+    if (isLowerLotPrice(action)) {
+        assertExists(action.metadata, 'A recorded price cut has its prices')
+        return {
+            text: `Lowered ${lotName(action.lotId)} to ${money(action.metadata.to)}`,
+            detail: `From ${money(action.metadata.from)}`
+        }
+    }
+    if (isPassDescendingSale(action)) return { text: 'Passed' }
+    if (isResolveDescendingSale(action)) {
+        assertExists(action.metadata, 'A recorded sale resolution has its outcome')
+        const { resolution } = action.metadata
+        return resolution.kind === 'income'
+            ? {
+                  ...privateIncome(resolution.payments),
+                  text: 'Everyone passed: the sold privates paid their income',
+                  important: true
+              }
+            : { text: 'Every private sold', important: true }
+    }
     if (isPassAuction(action)) return { text: 'Passed' }
     if (isResolveAuction(action)) {
         if (!action.metadata) return { text: 'Auction resolved', routine: true }
@@ -912,6 +1000,12 @@ function describeShared(
     if (isResolveSelectionAuction(action)) {
         assertExists(action.metadata, 'Recorded selection auction resolution requires its outcome')
         const { resolution } = action.metadata
+        if (resolution.kind === 'award' && resolution.drawn)
+            return {
+                text: 'Every player passed',
+                detail: `${playerName(resolution.award.playerId)}, drawn at random, received ${lotName(resolution.award.lotId)} free`,
+                important: true
+            }
         if (resolution.kind === 'award')
             return {
                 text: 'Auction awarded',
@@ -1023,8 +1117,7 @@ function describeShared(
                 : 'Share prices adjusted',
             detail: moves
                 .map(
-                    (move) =>
-                        `${companyName(move.companyId)} market ${marketPrice(move.fromMarketSpaceId)} → ${marketPrice(move.toMarketSpaceId)}`
+                    (move) => `${companyName(move.companyId)} market ${marketMoveText(chart, move)}`
                 )
                 .join(' · '),
             routine: !moves.length,
@@ -1070,6 +1163,19 @@ function describeShared(
             }
         const purchaseAsset = offer.asset
         const trainDefinitionId = action.metadata.trainDefinitionId
+        const effects = action.metadata.effects
+        const assetCash = effects?.assets?.payment
+        const cashBeyondPrice = [
+            ...(assetCash
+                ? [`Took ${money(assetCash.amount)} from ${nameOf(assetCash.from)}’s treasury`]
+                : []),
+            ...(effects?.charges ?? []).map(
+                (charge) => `Paid ${money(charge.amount)} to ${nameOf(charge.to)}`
+            )
+        ]
+        const cashBeyondValue = cashBeyondPrice.length ? { cashBeyondValue: true } : {}
+        const purchaseDetail = (...after: string[]) =>
+            [`From ${nameOf(offer.seller)}`, ...cashBeyondPrice, ...after].join(' · ')
         if (purchaseAsset.kind === 'train' && accepted) {
             assertExists(trainDefinitionId, 'Recorded train purchase names its train')
             return {
@@ -1077,7 +1183,8 @@ function describeShared(
                 trainDefinitionIds: [trainDefinitionId],
                 omitActor: true,
                 value: money(offer.price),
-                detail: [`From ${nameOf(offer.seller)}`, ...closures].join(' · '),
+                detail: purchaseDetail(...closures),
+                ...cashBeyondValue,
                 important: true
             }
         }
@@ -1096,7 +1203,8 @@ function describeShared(
                 : `Offered to buy ${asset} for ${money(offer.price)}`,
             omitActor: accepted,
             value: accepted ? money(offer.price) : undefined,
-            detail: `From ${offer.seller.kind === 'bank' ? 'Bank' : nameOf(offer.seller)}`,
+            detail: purchaseDetail(),
+            ...cashBeyondValue,
             important: accepted
         }
     }
@@ -1131,7 +1239,7 @@ function describeShared(
             routine: !action.metadata?.passed
         }
     return {
-        text: action.type.replace(/([a-z])([A-Z])/g, '$1 $2'),
+        text: actionTypeName(action),
         detail: ['companyId', 'privateCompanyId', 'locationId', 'lotId']
             .flatMap((key) => {
                 const value = Reflect.get(action, key)

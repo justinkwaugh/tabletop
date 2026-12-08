@@ -11,7 +11,7 @@ fn solve(problem: &Value) -> Value {
 
 fn graph(nodes: usize, edges: &[(usize, usize)], trains: &[u32]) -> Value {
     json!({
-        "version": 11, "junction_count": 1, "budget_ms": 30000, "memory_budget_bytes": 48_000_000,
+        "version": 12, "junction_count": 1, "budget_ms": 30000, "memory_budget_bytes": 48_000_000,
         "resource_count": edges.len(), "group_count": 1, "hex_bonuses": vec![0; edges.len()],
         "stops": (0..nodes).map(|id| json!({
             "token": id == 0, "blocked": false, "endpoint": true, "allowed": true,
@@ -266,23 +266,39 @@ fn exhaustive_oracle(p: &Value, edges: &[(usize, usize)]) -> i64 {
     permutations(&mut (0..stops.len()).collect(), &mut vec![], &mut paths);
     let mut candidates = vec![];
     for train in p["trains"].as_array().unwrap() {
-        let mut choices = vec![(0, 0u64, 0usize)];
+        let mut choices = vec![(0, 0u64, 0usize, 0u64)];
+        let ends_at =
+            |n: usize| stops[n]["endpoint"] != false && train["ends"][n].as_bool() != Some(false);
         for path in &paths {
-            if !path.iter().any(|&n| stops[n]["token"] == true)
+            // A train that calls only at its route's ends passes every stop between.
+            let called: Vec<usize> = if train["ends_only"] == true {
+                vec![path[0], path[path.len() - 1]]
+            } else {
+                path.clone()
+            };
+            let token_stops = if train["ends_only"] == true {
+                &called
+            } else {
+                path
+            };
+            if !token_stops.iter().any(|&n| stops[n]["token"] == true)
                 || path.iter().any(|&n| stops[n]["allowed"] == false)
-                || stops[path[0]]["endpoint"] == false
-                || stops[*path.last().unwrap()]["endpoint"] == false
+                || !ends_at(path[0])
+                || !ends_at(path[path.len() - 1])
                 || path[1..path.len() - 1]
                     .iter()
                     .any(|&n| stops[n]["blocked"] == true)
-                || path
+                || called
                     .iter()
                     .map(|&n| train["visit_costs"][n].as_u64().unwrap())
                     .sum::<u64>()
                     > train["distance"].as_u64().unwrap()
                 || train["major_limit"].as_u64().is_some_and(|limit| {
-                    path.iter().filter(|&&n| stops[n]["town"] != true).count() as u64 > limit
+                    called.iter().filter(|&&n| stops[n]["town"] != true).count() as u64 > limit
                 })
+                || train["required_stops"]
+                    .as_array()
+                    .is_some_and(|required| !called.iter().any(|&n| required[n] == true))
             {
                 continue;
             }
@@ -315,17 +331,28 @@ fn exhaustive_oracle(p: &Value, edges: &[(usize, usize)]) -> i64 {
             let Some(route_edges) = route_edges else {
                 continue;
             };
+            // The paying limit chooses among the counted stops; uncounted ones always pay.
+            let uncounted = |node: usize| train["uncounted"][node].as_bool() == Some(true);
+            let counted: Vec<usize> = (0..called.len())
+                .filter(|&i| !uncounted(called[i]))
+                .collect();
             let paying_count = train["paying_stop_limit"]
                 .as_u64()
-                .map_or(path.len(), |n| n as usize)
-                .min(path.len());
-            let paid_revenue = (0u64..1 << path.len())
+                .map_or(counted.len(), |n| n as usize)
+                .min(counted.len());
+            let paid_revenue = (0u64..1 << counted.len())
                 .filter(|bits| bits.count_ones() as usize == paying_count)
                 .filter_map(|bits| {
-                    let paid: Vec<_> = path
+                    let chosen = |index: usize| {
+                        counted
+                            .iter()
+                            .position(|&at| at == index)
+                            .is_some_and(|k| bits & (1 << k) != 0)
+                    };
+                    let paid: Vec<_> = called
                         .iter()
                         .enumerate()
-                        .filter(|(index, _)| bits & (1 << index) != 0)
+                        .filter(|&(index, &node)| uncounted(node) || chosen(index))
                         .map(|(_, &node)| node)
                         .collect();
                     if train["require_paying_token"] == true
@@ -375,29 +402,204 @@ fn exhaustive_oracle(p: &Value, edges: &[(usize, usize)]) -> i64 {
                 revenue,
                 route_edges.iter().fold(0u64, |bits, &e| bits | (1 << e)),
                 path.len(),
+                all_groups.iter().fold(0u64, |bits, &g| bits | (1 << g)),
             ));
         }
         candidates.push(choices);
     }
-    fn product(lists: &[Vec<(i64, u64, usize)>], used: u64, longest: usize, bonus: i64) -> i64 {
-        if lists.is_empty() {
-            return longest as i64 * bonus;
-        }
-        lists[0]
-            .iter()
-            .filter(|(_, bits, _)| bits & used == 0)
-            .map(|&(value, bits, visits)| {
-                value + product(&lists[1..], used | bits, longest.max(visits), bonus)
-            })
-            .max()
-            .unwrap()
+    // The stop groups that only so many routes may stop in, and how many of the routes chosen do.
+    struct Limits {
+        most: Vec<(u64, usize)>,
+        held: Vec<usize>,
+        bonus: i64,
     }
+    fn product(
+        lists: &[Vec<(i64, u64, usize, u64)>],
+        used: u64,
+        longest: usize,
+        limits: &mut Limits,
+    ) -> i64 {
+        if lists.is_empty() {
+            return longest as i64 * limits.bonus;
+        }
+        let mut best = i64::MIN;
+        for &(value, bits, visits, groups) in &lists[0] {
+            let stops_in: Vec<bool> = limits
+                .most
+                .iter()
+                .map(|&(group, _)| groups >> group & 1 == 1)
+                .collect();
+            let full = (0..stops_in.len())
+                .any(|limit| stops_in[limit] && limits.held[limit] == limits.most[limit].1);
+            if bits & used != 0 || full {
+                continue;
+            }
+            for (held, &stops_in) in limits.held.iter_mut().zip(&stops_in) {
+                *held += usize::from(stops_in);
+            }
+            best = best.max(value + product(&lists[1..], used | bits, longest.max(visits), limits));
+            for (held, &stops_in) in limits.held.iter_mut().zip(&stops_in) {
+                *held -= usize::from(stops_in);
+            }
+        }
+        best
+    }
+    let most: Vec<(u64, usize)> = p["group_route_limits"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|limit| {
+            (
+                limit["group"].as_u64().unwrap(),
+                limit["routes"].as_u64().unwrap() as usize,
+            )
+        })
+        .collect();
     product(
         &candidates,
         0,
         0,
-        p["longest_route_bonus_per_stop"].as_i64().unwrap_or(0),
+        &mut Limits {
+            held: vec![0; most.len()],
+            most,
+            bonus: p["longest_route_bonus_per_stop"].as_i64().unwrap_or(0),
+        },
     )
+}
+
+/// How many of the solution's routes stop in the group.
+fn routes_stopping_in(p: &Value, solution: &Value, group: u64) -> usize {
+    solution["routes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|route| {
+            route["connections"].as_array().unwrap().iter().any(|link| {
+                [&link["from"], &link["to"]].iter().any(|stop| {
+                    p["stops"][stop.as_u64().unwrap() as usize]["groups"]
+                        .as_array()
+                        .unwrap()
+                        .contains(&json!(group))
+                })
+            })
+        })
+        .count()
+}
+
+#[test]
+fn only_so_many_routes_stop_in_a_limited_group() {
+    let spokes: Vec<_> = (1..7).map(|stop| (0, stop)).collect();
+    for trains in [&[2, 2, 2, 2][..], &[2, 3, 2, 3], &[3, 2, 2, 2, 2]] {
+        let mut p = graph(7, &spokes, trains);
+        p["group_count"] = json!(2);
+        for stop in [5, 6] {
+            p["stops"][stop]["groups"] = json!([0]);
+        }
+        for stop in [2, 3, 4] {
+            p["stops"][stop]["groups"] = json!([1]);
+        }
+        let unlimited = solve(&p);
+        assert_eq!(routes_stopping_in(&p, &unlimited, 0), 2, "{trains:?}");
+        assert!(routes_stopping_in(&p, &unlimited, 1) > 0, "{trains:?}");
+        p["group_route_limits"] = json!([{"group": 0, "routes": 1}, {"group": 1, "routes": 2}]);
+        let limited = solve(&p);
+        assert!(routes_stopping_in(&p, &limited, 0) <= 1, "{trains:?}");
+        assert!(routes_stopping_in(&p, &limited, 1) <= 2, "{trains:?}");
+        assert!(limited["revenue"].as_i64() < unlimited["revenue"].as_i64());
+        assert_eq!(
+            limited["revenue"].as_i64().unwrap(),
+            exhaustive_oracle(&p, &spokes),
+            "{trains:?}"
+        );
+        for bonus in [10, 100] {
+            p["longest_route_bonus_per_stop"] = json!(bonus);
+            assert_eq!(
+                solve(&p)["revenue"].as_i64().unwrap(),
+                exhaustive_oracle(&p, &spokes),
+                "{trains:?} with a longest-route bonus of {bonus}"
+            );
+        }
+    }
+    let mut p = graph(7, &spokes, &[2, 2]);
+    p["stops"][6]["groups"] = json!([0]);
+    p["group_route_limits"] = json!([{"group": 0, "routes": 0}]);
+    assert_eq!(solve(&p)["revenue"], 130);
+    p["group_route_limits"] = json!([{"group": 1, "routes": 1}]);
+    let result: Value =
+        serde_json::from_slice(&solve_json(&serde_json::to_vec(&p).unwrap())).unwrap();
+    assert_eq!(result["error"], "Invalid stop group limit");
+}
+
+#[test]
+fn limited_groups_agree_with_the_permutation_oracle_on_generated_graphs() {
+    let mut seed = 57u64;
+    let mut random = || {
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        seed >> 32
+    };
+    let mut bound = 0;
+    let cases = 150;
+    for case in 0..cases {
+        let mut edges = vec![];
+        for a in 0..5 {
+            for b in a + 1..5 {
+                if random() % 4 != 0 {
+                    edges.push((a, b));
+                }
+            }
+        }
+        let trains: Vec<u32> = (0..2 + case % 3)
+            .map(|_| 2 + (random() % 3) as u32)
+            .collect();
+        let mut p = graph(5, &edges, &trains);
+        p["group_count"] = json!(2);
+        for stop in p["stops"].as_array_mut().unwrap() {
+            stop["blocked"] = json!(random() % 6 == 0);
+            stop["endpoint"] = json!(random() % 6 != 0);
+            stop["token"] = json!(stop["token"] == true || random() % 3 == 0);
+            if random() % 3 != 0 {
+                stop["groups"] = json!([random() % 2]);
+            }
+        }
+        for train in p["trains"].as_array_mut().unwrap() {
+            for revenue in train["revenues"].as_array_mut().unwrap() {
+                *revenue = json!(10 + random() % 10 * 10);
+            }
+        }
+        if case % 4 == 0 {
+            p["trains"][1] = p["trains"][0].clone();
+            p["trains"][1]["id"] = json!("1");
+        }
+        let unlimited = exhaustive_oracle(&p, &edges);
+        let mut limits = vec![];
+        for group in 0..2 {
+            if random() % 5 != 0 {
+                limits.push(json!({"group": group, "routes": random() % trains.len() as u64}));
+            }
+        }
+        p["group_route_limits"] = json!(limits);
+        for bonus in [0, (case % 3) * 10] {
+            p["longest_route_bonus_per_stop"] = json!(bonus);
+            let most = exhaustive_oracle(&p, &edges);
+            let solution = solve(&p);
+            assert_eq!(
+                solution["revenue"].as_i64().unwrap(),
+                most,
+                "case {case}: {p}"
+            );
+            for limit in p["group_route_limits"].as_array().unwrap() {
+                assert!(
+                    routes_stopping_in(&p, &solution, limit["group"].as_u64().unwrap())
+                        <= limit["routes"].as_u64().unwrap() as usize,
+                    "case {case}: {p}"
+                );
+            }
+            bound += usize::from(bonus == 0 && most < unlimited);
+        }
+    }
+    assert!(3 * bound > cases, "a limit bound {bound} of the cases");
 }
 
 #[test]
@@ -455,6 +657,9 @@ fn agrees_with_unpruned_permutation_oracle_on_200_graphs() {
         p["longest_route_bonus_per_stop"] = json!((case % 3) * 10);
         for (id, train) in p["trains"].as_array_mut().unwrap().iter_mut().enumerate() {
             train["paying_stop_limit"] = json!(1 + (case + id) % 4);
+            if (case + id) % 3 == 0 {
+                train["uncounted"] = json!((0..5).map(|node| node == case % 5).collect::<Vec<_>>());
+            }
             train["require_paying_token"] = json!(case % 2 == 0);
             train["connection_bonuses"] = json!([{
                 "from": [0, 30, null, null, null],
@@ -878,9 +1083,17 @@ fn flag(list: &Value, index: usize) -> bool {
 
 /// The stops a train calls at on a route: its ends and every stop it may not pass, then the
 /// others worth most, revenue and subsidy together, ties by revenue then order, while it can;
-/// none when the stops it must call at are already too far.
-fn oracle_called(train: &Value, path: &[usize], crossings: u64) -> Option<Vec<usize>> {
+/// none when the stops it must call at are already too far or too many of them are not towns.
+fn oracle_called(
+    stops: &[Value],
+    train: &Value,
+    path: &[usize],
+    crossings: u64,
+    passed: &[usize],
+) -> Option<Vec<usize>> {
     let last = path.len() - 1;
+    let major_limit = train["major_limit"].as_u64();
+    let major = |stop: usize| u64::from(major_limit.is_some() && stops[stop]["town"] != true);
     let required =
         |index: usize| index == 0 || index == last || !flag(&train["optional"], path[index]);
     let cost = |stop: usize| train["visit_costs"][stop].as_u64().unwrap();
@@ -896,12 +1109,20 @@ fn oracle_called(train: &Value, path: &[usize], crossings: u64) -> Option<Vec<us
             .map(|index| cost(path[index]))
             .sum::<u64>();
     let distance = train["distance"].as_u64().unwrap();
-    if used > distance {
+    let mut majors = (0..path.len())
+        .filter(|&index| required(index))
+        .map(|index| major(path[index]))
+        .sum::<u64>();
+    if used > distance || major_limit.is_some_and(|limit| majors > limit) {
         return None;
     }
     let mut chosen: Vec<_> = (0..path.len()).map(required).collect();
     let mut rest: Vec<_> = (0..path.len())
-        .filter(|&index| !chosen[index] && revenue(path[index]) + subsidy(path[index]) > 0)
+        .filter(|&index| {
+            !chosen[index]
+                && !passed.contains(&path[index])
+                && revenue(path[index]) + subsidy(path[index]) > 0
+        })
         .collect();
     // A stable sort: earlier stops win ties.
     rest.sort_by(|&a, &b| {
@@ -914,8 +1135,11 @@ fn oracle_called(train: &Value, path: &[usize], crossings: u64) -> Option<Vec<us
         worth(b).cmp(&worth(a))
     });
     for index in rest {
-        if used + cost(path[index]) <= distance {
+        if used + cost(path[index]) <= distance
+            && major_limit.is_none_or(|limit| majors + major(path[index]) <= limit)
+        {
             used += cost(path[index]);
+            majors += major(path[index]);
             chosen[index] = true;
         }
     }
@@ -927,7 +1151,132 @@ fn oracle_called(train: &Value, path: &[usize], crossings: u64) -> Option<Vec<us
     )
 }
 
-fn oracle_fleet(p: &Value, edges: &[(usize, usize)]) -> i64 {
+/// Every set of stops a train may call at on a route: its ends and every stop it may not pass,
+/// and any of the others that pay while its distance and major stops allow.
+fn oracle_call_ways(
+    stops: &[Value],
+    train: &Value,
+    path: &[usize],
+    crossings: u64,
+) -> Vec<Vec<usize>> {
+    let last = path.len() - 1;
+    let required =
+        |index: usize| index == 0 || index == last || !flag(&train["optional"], path[index]);
+    let worth = |stop: usize| {
+        train["revenues"][stop].as_i64().unwrap()
+            + train["subsidies"]
+                .get(stop)
+                .map_or(0, |s| s.as_i64().unwrap())
+    };
+    let passable: Vec<usize> = (0..path.len())
+        .filter(|&index| !required(index) && worth(path[index]) > 0)
+        .collect();
+    let major_limit = train["major_limit"].as_u64();
+    let major = |stop: usize| u64::from(major_limit.is_some() && stops[stop]["town"] != true);
+    let cost = |stop: usize| train["visit_costs"][stop].as_u64().unwrap();
+    let mut ways = vec![];
+    for mask in 0usize..1 << passable.len() {
+        let called: Vec<usize> = (0..path.len())
+            .filter(|&index| {
+                required(index)
+                    || passable
+                        .iter()
+                        .position(|&p| p == index)
+                        .is_some_and(|bit| mask >> bit & 1 == 1)
+            })
+            .collect();
+        let used = crossings + called.iter().map(|&index| cost(path[index])).sum::<u64>();
+        let majors = called.iter().map(|&index| major(path[index])).sum::<u64>();
+        if used <= train["distance"].as_u64().unwrap()
+            && major_limit.is_none_or(|limit| majors <= limit)
+        {
+            ways.push(called.iter().map(|&index| path[index]).collect());
+        }
+    }
+    ways
+}
+
+/// The best (total, subsidy): ties go to the run paying more revenue.
+fn oracle_fleet(p: &Value, edges: &[(usize, usize)]) -> (i64, i64) {
+    let candidates = oracle_routes(p, edges, false);
+    fn product(
+        p: &Value,
+        candidates: &[Vec<OracleRoute>],
+        position: usize,
+        chosen: &mut Vec<OracleRoute>,
+    ) -> (i64, i64) {
+        if position == candidates.len() {
+            return oracle_settlement(p, chosen).unwrap_or((0, 0));
+        }
+        let mut best = product(p, candidates, position + 1, chosen);
+        for route in &candidates[position] {
+            if !oracle_fits(p, chosen, route) {
+                continue;
+            }
+            chosen.push(route.clone());
+            let found = product(p, candidates, position + 1, chosen);
+            if (found.0, -found.1) > (best.0, -best.1) {
+                best = found;
+            }
+            chosen.pop();
+        }
+        best
+    }
+    product(p, &candidates, 0, &mut vec![])
+}
+
+/// Whether the route may join those chosen: its blocked passes fit, and its track is free.
+fn oracle_fits(p: &Value, chosen: &[OracleRoute], route: &OracleRoute) -> bool {
+    chosen.iter().map(|other| other.passes).sum::<u64>() + route.passes
+        <= p["blocked_passes"].as_u64().unwrap_or(0)
+        && (p["fleet"]["shared_track"] == true
+            || !chosen
+                .iter()
+                .any(|other| other.edges.iter().any(|edge| route.edges.contains(edge))))
+}
+
+/// Every subsidy level, as (revenue, subsidy): the run earning most revenue, ties to more
+/// subsidy, then each earning most revenue with more subsidy than the last.
+fn oracle_levels(p: &Value, edges: &[(usize, usize)]) -> Vec<(i64, i64)> {
+    let candidates = oracle_routes(p, edges, true);
+    fn every(
+        p: &Value,
+        candidates: &[Vec<OracleRoute>],
+        position: usize,
+        chosen: &mut Vec<OracleRoute>,
+        points: &mut Vec<(i64, i64)>,
+    ) {
+        if position == candidates.len() {
+            if let Some((total, subsidy)) = oracle_settlement(p, chosen) {
+                points.push((total - subsidy, subsidy));
+            }
+            return;
+        }
+        every(p, candidates, position + 1, chosen, points);
+        for route in &candidates[position] {
+            if oracle_fits(p, chosen, route) {
+                chosen.push(route.clone());
+                every(p, candidates, position + 1, chosen, points);
+                chosen.pop();
+            }
+        }
+    }
+    let mut points = vec![];
+    every(p, &candidates, 0, &mut vec![], &mut points);
+    let mut levels: Vec<(i64, i64)> = vec![];
+    while let Some(&next) = points
+        .iter()
+        .filter(|point| levels.last().is_none_or(|last| point.1 > last.1))
+        .max()
+    {
+        levels.push(next);
+    }
+    levels
+}
+
+/// Each train's routes as the oracle lists them: the stops its own choice calls at, or with
+/// `every_way` a route for each set of stops it may call at.
+fn oracle_routes(p: &Value, edges: &[(usize, usize)], every_way: bool) -> Vec<Vec<OracleRoute>> {
     let stops = p["stops"].as_array().unwrap();
     let trains = p["trains"].as_array().unwrap();
     let mut paths = vec![];
@@ -997,9 +1346,6 @@ fn oracle_fleet(p: &Value, edges: &[(usize, usize)]) -> i64 {
                 .iter()
                 .map(|&edge| p["arcs"][edge * 2]["crossings"].as_u64().unwrap() * crossing_cost)
                 .sum();
-            let Some(called) = oracle_called(train, path, crossings) else {
-                continue;
-            };
             let groups: Vec<_> = path
                 .iter()
                 .flat_map(|&stop| stops[stop]["groups"].as_array().unwrap().iter())
@@ -1011,55 +1357,35 @@ fn oracle_fleet(p: &Value, edges: &[(usize, usize)]) -> i64 {
             {
                 continue;
             }
-            let subsidy = called
-                .iter()
-                .map(|&stop| {
-                    train["subsidies"]
-                        .get(stop)
-                        .map_or(0, |s| s.as_i64().unwrap())
-                })
-                .sum();
-            routes.push(OracleRoute {
-                stops: path.clone(),
-                called,
-                edges: route_edges,
-                train: id,
-                subsidy,
-                passes,
-            });
+            let ways = if every_way {
+                oracle_call_ways(stops, train, path, crossings)
+            } else {
+                oracle_called(stops, train, path, crossings, &[])
+                    .into_iter()
+                    .collect()
+            };
+            for called in ways {
+                let subsidy = called
+                    .iter()
+                    .map(|&stop| {
+                        train["subsidies"]
+                            .get(stop)
+                            .map_or(0, |s| s.as_i64().unwrap())
+                    })
+                    .sum();
+                routes.push(OracleRoute {
+                    stops: path.clone(),
+                    called,
+                    edges: route_edges.clone(),
+                    train: id,
+                    subsidy,
+                    passes,
+                });
+            }
         }
         candidates.push(routes);
     }
-    fn product(
-        p: &Value,
-        candidates: &[Vec<OracleRoute>],
-        position: usize,
-        chosen: &mut Vec<OracleRoute>,
-    ) -> i64 {
-        if position == candidates.len() {
-            return oracle_settlement(p, chosen).unwrap_or(0);
-        }
-        let mut best = product(p, candidates, position + 1, chosen);
-        for route in &candidates[position] {
-            if chosen.iter().map(|other| other.passes).sum::<u64>() + route.passes
-                > p["blocked_passes"].as_u64().unwrap_or(0)
-            {
-                continue;
-            }
-            if p["fleet"]["shared_track"] != true
-                && chosen
-                    .iter()
-                    .any(|other| other.edges.iter().any(|edge| route.edges.contains(edge)))
-            {
-                continue;
-            }
-            chosen.push(route.clone());
-            best = best.max(product(p, candidates, position + 1, chosen));
-            chosen.pop();
-        }
-        best
-    }
-    product(p, &candidates, 0, &mut vec![])
+    candidates
 }
 
 fn oracle_chain(routes: &[&OracleRoute]) -> Option<(usize, usize)> {
@@ -1110,9 +1436,12 @@ fn oracle_chain(routes: &[&OracleRoute]) -> Option<(usize, usize)> {
     None
 }
 
-fn oracle_settlement(p: &Value, chosen: &[OracleRoute]) -> Option<i64> {
+/// A freight chain's mask of trains, its (stop, train) ends, and what it pays.
+type FreightSet = (usize, Vec<(usize, usize)>, i64);
+
+fn oracle_settlement(p: &Value, chosen: &[OracleRoute]) -> Option<(i64, i64)> {
     if chosen.is_empty() {
-        return Some(0);
+        return Some((0, 0));
     }
     let fleet = &p["fleet"];
     let stops = p["stops"].as_array().unwrap();
@@ -1203,7 +1532,7 @@ fn oracle_settlement(p: &Value, chosen: &[OracleRoute]) -> Option<i64> {
     fn groups(
         p: &Value,
         chosen: &[OracleRoute],
-        sets: &[(usize, Vec<(usize, usize)>, i64)],
+        sets: &[FreightSet],
         remaining: usize,
         ends: &mut Vec<(usize, usize)>,
         bonuses: &mut Vec<i64>,
@@ -1278,9 +1607,9 @@ fn oracle_settlement(p: &Value, chosen: &[OracleRoute]) -> Option<i64> {
         &mut vec![],
     )
     .map(|value| {
-        value
-            + subsidies.values().sum::<i64>()
-            + chosen.iter().map(|route| route.subsidy).sum::<i64>()
+        let subsidy =
+            subsidies.values().sum::<i64>() + chosen.iter().map(|route| route.subsidy).sum::<i64>();
+        (value + subsidy, subsidy)
     })
 }
 
@@ -1377,13 +1706,13 @@ fn oracle_payments(p: &Value, chosen: &[OracleRoute], ends: &[(usize, usize)]) -
     product(p, &alternatives, &mut ends.to_vec())
 }
 
+fn fleet_value(result: &Value) -> (i64, i64) {
+    let subsidy = result["subsidy"].as_i64().unwrap();
+    (result["revenue"].as_i64().unwrap() + subsidy, subsidy)
+}
+
 fn assert_fleet_oracle(p: &Value, edges: &[(usize, usize)]) {
-    let result = solve(p);
-    assert_eq!(
-        result["revenue"].as_i64().unwrap() + result["subsidy"].as_i64().unwrap(),
-        oracle_fleet(p, edges),
-        "{p}"
-    );
+    assert_eq!(fleet_value(&solve(p)), oracle_fleet(p, edges), "{p}");
 }
 
 #[test]
@@ -1442,18 +1771,30 @@ fn freight_required_chains_optional_anchors_and_groupings_match_an_independent_o
     }
 }
 
-#[test]
-fn native_fleets_agree_with_an_unpruned_oracle_on_generated_graphs() {
-    let mut seed = 8743u64;
-    let mut random = || {
+/// Draws from a seed, the same numbers for the same seed, so a failing case can be run again.
+fn generator(mut seed: u64) -> impl FnMut() -> u64 {
+    move || {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
         seed >> 32
-    };
+    }
+}
+
+/// A number from the environment, or the default where it names none.
+fn setting(name: &str, default: u64) -> u64 {
+    std::env::var(name)
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(default)
+}
+
+#[test]
+fn native_fleets_agree_with_an_unpruned_oracle_on_generated_graphs() {
+    let mut random = generator(8743);
     for case in 0..160 {
         let mut edges = vec![];
         for a in 0..4 {
             for b in a + 1..4 {
-                if random() % 3 == 0 {
+                if random().is_multiple_of(3) {
                     edges.push((a, b));
                 }
             }
@@ -1470,7 +1811,11 @@ fn native_fleets_agree_with_an_unpruned_oracle_on_generated_graphs() {
         p["fleet"]["shared_track"] = json!(case % 3 != 0);
         for (id, train) in p["trains"].as_array_mut().unwrap().iter_mut().enumerate() {
             train["revenues"] = json!((0..4).map(|_| 10 + (random() % 5) * 10).collect::<Vec<_>>());
-            train["allowed_stops"] = json!((0..4).map(|_| random() % 6 != 0).collect::<Vec<_>>());
+            train["allowed_stops"] = json!(
+                (0..4)
+                    .map(|_| !random().is_multiple_of(6))
+                    .collect::<Vec<_>>()
+            );
             if (case % 4 == 0 || case % 4 == 1) && id < 2 {
                 train["fleet"]["freight"] = json!(if case % 4 == 0 && id == 0 {
                     "required"
@@ -1490,15 +1835,8 @@ fn native_fleets_agree_with_an_unpruned_oracle_on_generated_graphs() {
 /// The oracle is slow on fleets this size, so only a few run by default; `FLEET_CASES` runs more.
 #[test]
 fn larger_generated_fleets_with_chains_and_shared_stops_match_the_oracle() {
-    let cases: u64 = std::env::var("FLEET_CASES")
-        .ok()
-        .and_then(|cases| cases.parse().ok())
-        .unwrap_or(12);
-    let mut seed = 5119u64;
-    let mut random = || {
-        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-        seed >> 32
-    };
+    let cases = setting("FLEET_CASES", 12);
+    let mut random = generator(5119);
     for case in 0..cases {
         let nodes = 5 + (case % 2) as usize;
         let mut edges = vec![];
@@ -1516,29 +1854,32 @@ fn larger_generated_fleets_with_chains_and_shared_stops_match_the_oracle() {
         };
         let distances: Vec<_> = (0..trains).map(|_| 2 + (random() % 2) as u32).collect();
         let mut p = fleet_graph(nodes, &edges, &distances);
-        p["fleet"]["shared_track"] = json!(random() % 4 != 0);
-        p["fleet"]["pay_once"] = json!(random() % 4 != 0);
+        p["fleet"]["shared_track"] = json!(!random().is_multiple_of(4));
+        p["fleet"]["pay_once"] = json!(!random().is_multiple_of(4));
         p["fleet"]["bonus_per_hex"] = json!(10 + random() % 3 * 10);
         p["fleet"]["end_rates"] = json!((0..nodes).map(|_| random() % 4 * 10).collect::<Vec<_>>());
         p["fleet"]["payment_groups"] = json!(
             (0..nodes)
-                .map(|stop| if random() % 5 == 0 { 0 } else { stop })
+                .map(|stop| if random().is_multiple_of(5) { 0 } else { stop })
                 .collect::<Vec<_>>()
         );
-        if random() % 4 == 0 {
+        if random().is_multiple_of(4) {
             p["fleet"]["connectivity"] = json!(null);
         } else {
-            p["fleet"]["connectivity"]["stops"] =
-                json!((0..nodes).map(|_| random() % 4 != 0).collect::<Vec<_>>());
+            p["fleet"]["connectivity"]["stops"] = json!(
+                (0..nodes)
+                    .map(|_| !random().is_multiple_of(4))
+                    .collect::<Vec<_>>()
+            );
             // The home station is always one of the stops that connect runs.
-            if random() % 3 == 0 {
+            if random().is_multiple_of(3) {
                 p["fleet"]["connectivity"]["root"] = json!(null);
             } else {
                 p["fleet"]["connectivity"]["stops"][0] = json!(true);
             }
         }
         for stop in p["stops"].as_array_mut().unwrap() {
-            stop["token"] = json!(random() % 3 != 0);
+            stop["token"] = json!(!random().is_multiple_of(3));
         }
         p["stops"][0]["token"] = json!(true);
         let freights = random() % 4;
@@ -1548,24 +1889,33 @@ fn larger_generated_fleets_with_chains_and_shared_stops_match_the_oracle() {
                     .map(|_| 10 + (random() % 5) * 10)
                     .collect::<Vec<_>>()
             );
-            train["allowed_stops"] =
-                json!((0..nodes).map(|_| random() % 8 != 0).collect::<Vec<_>>());
+            train["allowed_stops"] = json!(
+                (0..nodes)
+                    .map(|_| !random().is_multiple_of(8))
+                    .collect::<Vec<_>>()
+            );
             if (id as u64) < freights {
-                train["fleet"]["freight"] = json!(if random() % 3 == 0 {
+                train["fleet"]["freight"] = json!(if random().is_multiple_of(3) {
                     "required"
                 } else {
                     "optional"
                 });
             } else {
-                train["fleet"]["limited"] =
-                    json!((0..nodes).map(|_| random() % 2 == 0).collect::<Vec<_>>());
-                train["fleet"]["paying_limit"] = if random() % 2 == 0 {
+                train["fleet"]["limited"] = json!(
+                    (0..nodes)
+                        .map(|_| random().is_multiple_of(2))
+                        .collect::<Vec<_>>()
+                );
+                train["fleet"]["paying_limit"] = if random().is_multiple_of(2) {
                     json!(null)
                 } else {
                     json!(1 + random() % 2)
                 };
-                train["fleet"]["paying"] =
-                    json!((0..nodes).map(|_| random() % 6 != 0).collect::<Vec<_>>());
+                train["fleet"]["paying"] = json!(
+                    (0..nodes)
+                        .map(|_| !random().is_multiple_of(6))
+                        .collect::<Vec<_>>()
+                );
             }
             train["fleet"]["hex_subsidy"] = json!(random() % 2 * 10);
         }
@@ -1838,11 +2188,7 @@ fn passing_fleet(
 
 #[test]
 fn passed_stops_halts_blocked_passes_and_hex_reentry_match_an_independent_oracle() {
-    let mut seed = 1860u64;
-    let mut random = || {
-        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-        seed >> 32
-    };
+    let mut random = generator(1860);
     let mut subsidized = 0;
     let mut passing = 0;
     for case in 0..240 {
@@ -1863,13 +2209,250 @@ fn passed_stops_halts_blocked_passes_and_hex_reentry_match_an_independent_oracle
         }
         let result = solve(&p);
         assert_eq!(
-            result["revenue"].as_i64().unwrap() + result["subsidy"].as_i64().unwrap(),
+            fleet_value(&result),
             oracle_fleet(&p, &edges),
             "case {case}: {result} {p}"
         );
     }
     assert!(subsidized > 5, "{subsidized}");
     assert!(passing > 20, "{passing}");
+}
+
+/// Trains alone and in twos and threes, of longer runs and with station allowances, where the
+/// search keeps only a lone train's best route and bounds what the rest of a route can earn.
+/// `PASSING_CASES` runs more than the few a default run has time for.
+#[test]
+fn lone_trains_long_runs_and_station_allowances_match_the_oracle() {
+    let cases = setting("PASSING_CASES", 180) as usize;
+    let mut random = generator(setting("PASSING_SEED", 18600));
+    let mut rooted = 0;
+    for case in 0..cases {
+        let nodes = 5 + case % 3;
+        let trains = 1 + case / 3 % (8 - nodes);
+        let (mut p, edges) = passing_fleet(&mut random, nodes, trains);
+        // Track may cost distance by the hex sides it crosses, so that running through a stop
+        // uses distance that calling there later does not use again.
+        let crossing = random().is_multiple_of(3);
+        if crossing {
+            for edge in 0..edges.len() {
+                let crossings = 1 + random() % 2;
+                for arc in [2 * edge, 2 * edge + 1] {
+                    p["arcs"][arc]["crossings"] = json!(crossings);
+                }
+            }
+        }
+        for train in p["trains"].as_array_mut().unwrap() {
+            train["distance"] = json!(2 + random() % if crossing { 7 } else { 4 });
+            if crossing {
+                train["crossing_costs"] = json!([1, 1, 1]);
+                // A stop the train may pass by may cost nothing to call at.
+                for stop in 0..nodes {
+                    if train["optional"][stop] == true && random().is_multiple_of(4) {
+                        train["visit_costs"][stop] = json!(0);
+                    }
+                }
+            }
+            if random().is_multiple_of(2) {
+                train["major_limit"] = json!(1 + random() % 3);
+            }
+            // A stop the train cannot pass by may pay a subsidy too.
+            if random().is_multiple_of(3) {
+                train["subsidies"][(random() % nodes as u64) as usize] = json!(10);
+            }
+        }
+        // Any stop may be the one a run must include, or none.
+        p["fleet"]["connectivity"]["root"] = match random() % 5 {
+            0 => json!(null),
+            1 | 2 => json!(random() % nodes as u64),
+            _ => json!(0),
+        };
+        let result = solve(&p);
+        if trains == 1 && fleet_value(&result).0 > 0 {
+            rooted += 1;
+        }
+        let best = oracle_fleet(&p, &edges);
+        assert_eq!(fleet_value(&result), best, "case {case}: {result} {p}");
+        // Short of memory the listings keep only their better routes: the answer is never more
+        // than the best, and is the best wherever the search still calls it proved.
+        let whole = p["memory_budget_bytes"].as_u64().unwrap();
+        for part in [4096, 2048, 1024] {
+            p["memory_budget_bytes"] = json!(whole / part);
+            let short: Value =
+                serde_json::from_slice(&solve_json(&serde_json::to_vec(&p).unwrap())).unwrap();
+            if short.get("error").is_some() {
+                continue;
+            }
+            let found = fleet_value(&short);
+            assert!(found.0 <= best.0, "case {case}: {short} {p}");
+            if short["exhaustive"] == true {
+                assert_eq!(found, best, "case {case}: {short} {p}");
+            }
+        }
+    }
+    assert!(rooted > cases / 8, "{rooted}");
+}
+
+/// What a solution's routes earn as the game calls their stops, passing those each names:
+/// (revenue, subsidy).
+fn called_as_passed(p: &Value, edges: &[(usize, usize)], routes: &Value) -> (i64, i64) {
+    let stops = p["stops"].as_array().unwrap();
+    let mut earned = (0, 0);
+    for route in routes.as_array().unwrap() {
+        let train = &p["trains"][route["train"].as_u64().unwrap() as usize];
+        let connections = route["connections"].as_array().unwrap();
+        let at = |connection: &Value, end: &str| connection[end].as_u64().unwrap() as usize;
+        let path: Vec<usize> = std::iter::once(at(&connections[0], "from"))
+            .chain(connections.iter().map(|connection| at(connection, "to")))
+            .collect();
+        let crossings: u64 = path
+            .windows(2)
+            .map(|pair| {
+                let edge = edges
+                    .iter()
+                    .position(|&(a, b)| {
+                        (a, b) == (pair[0], pair[1]) || (b, a) == (pair[0], pair[1])
+                    })
+                    .unwrap();
+                p["arcs"][edge * 2]["crossings"].as_u64().unwrap()
+                    * train["crossing_costs"][0].as_u64().unwrap()
+            })
+            .sum();
+        let passed: Vec<usize> = route["passed"]
+            .as_array()
+            .map(|passed| {
+                passed
+                    .iter()
+                    .map(|stop| stop.as_u64().unwrap() as usize)
+                    .collect()
+            })
+            .unwrap_or_default();
+        let called = oracle_called(stops, train, &path, crossings, &passed).unwrap();
+        for stop in called {
+            earned.0 += train["revenues"][stop].as_i64().unwrap();
+            earned.1 += train["subsidies"]
+                .get(stop)
+                .map_or(0, |s| s.as_i64().unwrap());
+        }
+    }
+    earned
+}
+
+/// Every subsidy level of 1860's fleets, against every way of calling at every route's passable
+/// stops, and each level's routes called as the game calls them once told the stops passed.
+/// `LEVEL_CASES` runs more.
+#[test]
+fn subsidy_levels_match_an_oracle_of_every_way_of_calling() {
+    let cases = setting("LEVEL_CASES", 120) as usize;
+    let mut random = generator(setting("LEVEL_SEED", 1866));
+    let mut stepped = 0;
+    for case in 0..cases {
+        let nodes = 5 + case % 3;
+        let trains = 1 + case % 2;
+        let (mut p, edges) = passing_fleet(&mut random, nodes, trains);
+        p["subsidy_levels"] = json!(true);
+        // Most stops are small stations and halts a train may pass, which pay revenue, a
+        // subsidy, or both.
+        let mut passable = vec![false; nodes];
+        let mut halt = vec![false; nodes];
+        for (id, stop) in p["stops"].as_array_mut().unwrap().iter_mut().enumerate() {
+            if id > 0 && !random().is_multiple_of(3) {
+                passable[id] = true;
+                halt[id] = random().is_multiple_of(2);
+                stop["city"] = json!(false);
+                stop["town"] = json!(true);
+                stop["blocked"] = json!(false);
+                stop["token"] = json!(false);
+                stop["endpoint"] = json!(!halt[id]);
+            }
+        }
+        for train in p["trains"].as_array_mut().unwrap() {
+            train["distance"] = json!(3 + random() % 4);
+            if random().is_multiple_of(2) {
+                train["major_limit"] = json!(1 + random() % 2);
+            }
+            for stop in 0..nodes {
+                if passable[stop] {
+                    train["optional"][stop] = json!(true);
+                    let (revenue, subsidy) = if halt[stop] {
+                        (0, 10 + 10 * (random() % 3 / 2))
+                    } else {
+                        (10 + 10 * (random() % 4), 10 * (random() % 5 / 4))
+                    };
+                    train["revenues"][stop] = json!(revenue);
+                    train["subsidies"][stop] = json!(subsidy);
+                }
+            }
+        }
+        p["fleet"]["connectivity"]["root"] = match random() % 3 {
+            0 => json!(null),
+            _ => json!(0),
+        };
+        let result = solve(&p);
+        assert!(result.get("error").is_none(), "case {case}: {result}");
+        let levels = result["levels"].as_array().unwrap();
+        let found: Vec<(i64, i64)> = levels
+            .iter()
+            .map(|level| {
+                (
+                    level["revenue"].as_i64().unwrap(),
+                    level["subsidy"].as_i64().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            found,
+            oracle_levels(&p, &edges),
+            "case {case}: {result} {p}"
+        );
+        assert_eq!(result["exhaustive"], true, "case {case}");
+        for level in levels {
+            assert_eq!(level["exhaustive"], true, "case {case}");
+            assert_eq!(
+                called_as_passed(&p, &edges, &level["routes"]),
+                (
+                    level["revenue"].as_i64().unwrap(),
+                    level["subsidy"].as_i64().unwrap()
+                ),
+                "case {case}: {level} {p}"
+            );
+        }
+        stepped += usize::from(levels.len() > 1);
+        // Short of memory the search stops at a level it cannot settle; every level it calls
+        // proved must be the oracle's, and a whole list it calls proved the oracle's list.
+        let expected = oracle_levels(&p, &edges);
+        let whole = p["memory_budget_bytes"].as_u64().unwrap();
+        for part in [4096, 2048, 1024] {
+            p["memory_budget_bytes"] = json!(whole / part);
+            let short: Value =
+                serde_json::from_slice(&solve_json(&serde_json::to_vec(&p).unwrap())).unwrap();
+            if short.get("error").is_some() {
+                continue;
+            }
+            let levels = short["levels"].as_array().unwrap();
+            for (index, level) in levels.iter().enumerate() {
+                if level["exhaustive"] == true {
+                    let found = (
+                        level["revenue"].as_i64().unwrap(),
+                        level["subsidy"].as_i64().unwrap(),
+                    );
+                    assert_eq!(
+                        Some(&found),
+                        expected.get(index),
+                        "case {case}, 1/{part}: {short} {p}"
+                    );
+                }
+            }
+            if short["exhaustive"] == true {
+                assert_eq!(
+                    levels.len(),
+                    expected.len(),
+                    "case {case}, 1/{part}: {short} {p}"
+                );
+            }
+        }
+        p["memory_budget_bytes"] = json!(whole);
+    }
+    assert!(stepped > cases / 5, "{stepped}");
 }
 
 #[test]
@@ -1919,6 +2502,40 @@ fn a_halt_ends_no_route_and_pays_its_subsidy_only_when_called_at() {
 }
 
 #[test]
+fn of_runs_earning_the_same_the_one_paying_more_revenue_wins() {
+    // From 0, through the blocked city 1 to 2 for 30 + 20 + 60, or by the halt 3 to 4 for
+    // 30 + 70 and the halt's 10: 110 either way, the first all of it revenue.
+    for edges in [
+        [(0, 1), (1, 2), (0, 3), (3, 4)],
+        [(0, 3), (3, 4), (0, 1), (1, 2)],
+    ] {
+        let mut p = fleet_graph(5, &edges, &[3]);
+        p["fleet"]["pay_once"] = json!(false);
+        p["fleet"]["shared_track"] = json!(false);
+        p["fleet"]["minimum_cities"] = json!(0);
+        p["blocked_passes"] = json!(1);
+        for id in 1..5 {
+            p["stops"][id]["token"] = json!(false);
+        }
+        p["stops"][1]["blocked"] = json!(true);
+        p["stops"][1]["endpoint"] = json!(false);
+        p["stops"][3]["endpoint"] = json!(false);
+        p["stops"][3]["town"] = json!(true);
+        p["stops"][3]["city"] = json!(false);
+        p["trains"][0]["optional"] = json!([false, false, false, true, false]);
+        p["trains"][0]["revenues"] = json!([30, 20, 60, 0, 70]);
+        p["trains"][0]["subsidies"] = json!([0, 0, 0, 10, 0]);
+        let result = solve(&p);
+        assert_eq!(
+            (result["revenue"].clone(), result["subsidy"].clone()),
+            (json!(110), json!(0)),
+            "{edges:?}"
+        );
+        assert_fleet_oracle(&p, &edges);
+    }
+}
+
+#[test]
 fn one_route_of_the_run_passes_one_blocked_city() {
     // Two trains each want to run through the blocked city 2: 0-2-1 and 3-2-4.
     let edges = [(0, 2), (2, 1), (3, 2), (2, 4)];
@@ -1962,4 +2579,177 @@ fn a_route_does_not_enter_a_hex_it_has_left() {
     p["arcs"][2]["hex"] = json!(1);
     p["arcs"][3]["hex"] = json!(1);
     assert_eq!(solve(&p)["revenue"], 60);
+}
+
+/// A line of stops, as 1848's 2E runs: the company's station (0, £40), a city (1, £10), a
+/// second station (2, £20) and Alice Springs (3, £60), an offboard. Train 0 calls only at its
+/// ends, which are the stations and Alice Springs, and must call at Alice Springs; train 1 is
+/// a 2-train.
+fn ghan_line() -> Value {
+    let mut p = graph(4, &[(0, 1), (1, 2), (2, 3)], &[2, 2]);
+    for (stop, token) in [(0, true), (1, false), (2, true), (3, false)] {
+        p["stops"][stop]["token"] = json!(token);
+    }
+    p["stops"][3]["blocked"] = json!(true);
+    for train in p["trains"].as_array_mut().unwrap() {
+        train["revenues"] = json!([40, 10, 20, 60]);
+    }
+    p["trains"][0]["ends_only"] = json!(true);
+    p["trains"][0]["ends"] = json!([true, false, true, true]);
+    p["trains"][0]["required_stops"] = json!([false, false, false, true]);
+    p
+}
+
+/// The problem with the track the routes run on closed.
+fn closing(p: &Value, routes: &Value) -> Value {
+    let used: Vec<u64> = routes
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|route| route["connections"].as_array().unwrap().clone())
+        .flat_map(|connection| connection["paths"].as_array().unwrap().clone())
+        .map(|path| path.as_u64().unwrap())
+        .collect();
+    let mut closed = p.clone();
+    for arc in closed["arcs"].as_array_mut().unwrap() {
+        if used.contains(&arc["path"].as_u64().unwrap()) {
+            arc["from"] = Value::Null;
+            arc["to"] = Value::Null;
+        }
+    }
+    closed
+}
+
+fn alone(p: &Value, train: usize) -> Value {
+    let mut lone = p.clone();
+    lone["trains"] = json!([p["trains"][train].clone()]);
+    lone
+}
+
+#[test]
+fn an_ends_only_train_is_routed_with_the_others_to_their_joint_best() {
+    let p = ghan_line();
+    let joint = solve(&p);
+    assert_eq!(joint["revenue"], 130);
+    assert_eq!(
+        joint["revenue"],
+        exhaustive_oracle(&p, &[(0, 1), (1, 2), (2, 3)])
+    );
+    let ghan = joint["routes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|route| route["train"] == 0)
+        .unwrap();
+    assert_eq!(
+        ghan["connections"],
+        json!([{ "from": 2, "to": 3, "paths": [2] }])
+    );
+    // Each best alone, the other routed beside it, earns less: the 2E's best runs over all the
+    // track, and the 2-train's best takes Alice Springs.
+    let ghan_first = solve(&alone(&p, 0));
+    let beside_ghan = solve(&closing(&alone(&p, 1), &ghan_first["routes"]));
+    assert_eq!(ghan_first["revenue"], 100);
+    assert_eq!(beside_ghan["revenue"], 0);
+    let train_first = solve(&alone(&p, 1));
+    let beside_train = solve(&closing(&alone(&p, 0), &train_first["routes"]));
+    assert_eq!(train_first["revenue"], 80);
+    assert_eq!(beside_train["revenue"], 0);
+}
+
+#[test]
+fn an_ends_only_train_counts_only_its_ends() {
+    let p = alone(&ghan_line(), 0);
+    let result = solve(&p);
+    // From the first station, through the city and the second station, to Alice Springs.
+    assert_eq!(result["revenue"], 100);
+    assert_eq!(
+        result["routes"][0]["connections"].as_array().unwrap().len(),
+        3
+    );
+    let mut calling = p.clone();
+    calling["trains"][0]["ends_only"] = json!(false);
+    calling["trains"][0]["distance"] = json!(4);
+    assert_eq!(solve(&calling)["revenue"], 130);
+}
+
+#[test]
+fn an_ends_only_train_ends_only_where_it_may() {
+    let mut p = alone(&ghan_line(), 0);
+    p["trains"][0]["required_stops"] = json!([]);
+    // Without Alice Springs required it may end at the second station, but not at the city.
+    p["stops"][3]["allowed"] = json!(false);
+    assert_eq!(solve(&p)["revenue"], 60);
+    p["trains"][0]["ends"] = json!([true, false, false, true]);
+    assert_eq!(solve(&p)["revenue"], 0);
+    p["trains"][0]["ends"] = json!([true, true, false, true]);
+    assert_eq!(solve(&p)["revenue"], 50);
+}
+
+#[test]
+fn an_ends_only_train_meets_its_station_and_required_stop_at_its_ends() {
+    let mut p = alone(&ghan_line(), 0);
+    p["trains"][0]["ends"] = json!([]);
+    // The stations are passed by a route between the city and Alice Springs: it counts neither.
+    p["stops"][0]["token"] = json!(false);
+    assert_eq!(solve(&p)["revenue"], 80);
+    p["stops"][2]["token"] = json!(false);
+    p["stops"][1]["token"] = json!(true);
+    assert_eq!(solve(&p)["revenue"], 70);
+    // A required stop it only passes is not called at.
+    let mut p = alone(&ghan_line(), 0);
+    p["trains"][0]["required_stops"] = json!([false, true, false, false]);
+    assert_eq!(solve(&p)["revenue"], 0);
+}
+
+#[test]
+fn ends_only_trains_agree_with_the_permutation_oracle_on_generated_graphs() {
+    let mut seed = 1848u64;
+    let mut random = || {
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        seed >> 32
+    };
+    for case in 0..150 {
+        let mut edges = vec![];
+        for a in 0..5 {
+            for b in a + 1..5 {
+                if random() % 2 == 0 {
+                    edges.push((a, b));
+                }
+            }
+        }
+        let trains: Vec<u32> = (0..1 + case % 3)
+            .map(|_| 2 + (random() % 3) as u32)
+            .collect();
+        let mut p = graph(5, &edges, &trains);
+        for stop in p["stops"].as_array_mut().unwrap() {
+            stop["token"] = json!(random() % 3 == 0);
+            stop["blocked"] = json!(random() % 6 == 0);
+            stop["endpoint"] = json!(random() % 6 != 0);
+            stop["town"] = json!(random() % 4 == 0);
+        }
+        p["stops"][0]["token"] = json!(true);
+        for train in p["trains"].as_array_mut().unwrap() {
+            for revenue in train["revenues"].as_array_mut().unwrap() {
+                *revenue = json!(10 + random() % 6 * 10);
+            }
+        }
+        let ghan = &mut p["trains"][0];
+        ghan["ends_only"] = json!(true);
+        ghan["ends"] = json!((0..5).map(|_| random() % 3 != 0).collect::<Vec<_>>());
+        if random() % 2 == 0 {
+            ghan["required_stops"] = json!((0..5).map(|stop| stop == 4).collect::<Vec<_>>());
+        }
+        if case % 4 == 0 {
+            p["trains"][1 % trains.len()]["ends"] =
+                json!((0..5).map(|_| random() % 3 != 0).collect::<Vec<_>>());
+        }
+        assert_eq!(
+            solve(&p)["revenue"].as_i64().unwrap(),
+            exhaustive_oracle(&p, &edges),
+            "case {case}: {p}"
+        );
+    }
 }
