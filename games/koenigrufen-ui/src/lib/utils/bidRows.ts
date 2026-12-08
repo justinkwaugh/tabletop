@@ -257,3 +257,13 @@ function openRows(choices: readonly BidChoice[], rules: TableRules): BidRow[] {
         return [row(choice, valueRange(birds.filter((bird) => bird.open)), birds, rules)]
     })
 }
+
+// Every contract, cheapest first, for the rules reference: nothing featured or closed, Besserrufer
+// valued across all four birds.
+export function referenceRows(rules: TableRules = StandardRules): BidRow[] {
+    return openRows(AllChoices, rules).map((reference) => ({
+        ...reference,
+        featured: false,
+        closed: false
+    }))
+}
