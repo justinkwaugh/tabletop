@@ -2,7 +2,8 @@
 // a cherry slab, its grid V-cut into the top and stained dark, a stained diamond at each corner of
 // the grid flush with the top and outlined by a cut, its top edge bevelled at 45 degrees with eased
 // creases, all one cherry. Board units: a cell is 100. Seen as the pieces are: screen u = x,
-// screen up v = y * tilt + z * cos, the top at z = 0.
+// screen up v = y * tilt + z * cos, the top at z = 0. Seen in perspective from `distance` away, both
+// are scaled by distance / (distance + y * cos - z * tilt), as geometry.ts's BoardView projects.
 import { fbm, linearToSrgb, noise3, srgbToLinear } from './pieceLight.mjs'
 
 export const BOARD = {
@@ -26,7 +27,10 @@ export const BOARD = {
     // The V-cut round each diamond, just outside its face, and stained with it: its width.
     outline: 1.8,
     // How far round the board the image reaches over the table for its shadow.
-    shadowRoom: { left: 26, right: 44, near: 26, far: 40 }
+    shadowRoom: { left: 26, right: 44, near: 26, far: 40 },
+    // Seen in perspective, the eye is this many of the board's half widths away: its far edge shows
+    // about 93.5% as wide as its near one, as Game of Y's board does. geometry.ts PERSPECTIVE.
+    perspective: 20
 }
 
 const LIGHT = normalize([-0.5, -0.38, 0.78])
@@ -162,7 +166,8 @@ export function renderBoard(
         supersample = 2,
         rows,
         angle = 0,
-        margin = BOARD.margin
+        margin = BOARD.margin,
+        distance = Infinity
     }
 ) {
     const { cell, thickness, edge, bevel, ease } = BOARD
@@ -175,16 +180,31 @@ export function renderBoard(
     const reach = half * (Math.abs(ca) + Math.abs(sa))
     const cosT = Math.sqrt(1 - tilt * tilt)
     const room = BOARD.shadowRoom
-    const minU = -reach - room.left
-    const maxU = reach + room.right
-    const minV = -(reach + room.near) * tilt - thickness * cosT
-    const maxV = Math.max(reach * tilt, (reach + room.far) * tilt - thickness * cosT) + 2
+    const perspective = Number.isFinite(distance)
+    // A point on or over the table on screen: u across, v up.
+    const shown = (x, y, z) => {
+        const s = perspective ? distance / (distance + y * cosT - z * tilt) : 1
+        return [x * s, (y * tilt + z * cosT) * s]
+    }
+    // The image reaches round the board's top and the table's shadow round its foot.
+    const corners = [
+        ...[-reach, reach].flatMap((x) => [-reach, reach].map((y) => shown(x, y, 0))),
+        ...[-reach - room.left, reach + room.right].flatMap((x) =>
+            [-(reach + room.near), reach + room.far].map((y) => shown(x, y, -thickness))
+        )
+    ]
+    const minU = Math.min(...corners.map(([u]) => u))
+    const maxU = Math.max(...corners.map(([u]) => u))
+    const minV = Math.min(...corners.map(([, v]) => v))
+    const maxV = Math.max(...corners.map(([, v]) => v)) + 2
     const width = Math.ceil((maxU - minU) * scale)
     const height = Math.ceil((maxV - minV) * scale)
     const [rowStart, rowEnd] = rows ?? [0, height]
     const rgba = new Uint8ClampedArray(width * (rowEnd - rowStart) * 4)
     const surf = (n, x, y) => surface(n, ...rot(x, y))
-    const dir = [0, cosT, -tilt]
+    const view = [0, cosT, -tilt]
+    // The eye, `distance` back along the view from the board's centre.
+    const eye = [0, -distance * view[1], -distance * view[2]]
     const halfT = thickness / 2
     // The slab, its top edges bevelled, each crease eased.
     const box = (wx, wy, z) => {
@@ -209,7 +229,7 @@ export function renderBoard(
         const base = cherry(along, across, z, seed)
         return wood === 'stain' ? base.map((c, i) => c * STAIN[i]) : base
     }
-    const shade = (n, base, occlusion) => {
+    const shade = (n, base, occlusion, dir) => {
         const diffuse = Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2])
         const sky = 0.5 + 0.5 * n[2]
         const h = normalize([LIGHT[0] - dir[0], LIGHT[1] - dir[1], LIGHT[2] - dir[2]])
@@ -235,9 +255,15 @@ export function renderBoard(
                 for (let sx = 0; sx < supersample; sx++) {
                     const u = minU + (px + (sx + 0.5) / supersample) / scale
                     const v = maxV - (py + (sy + 0.5) / supersample) / scale
+                    // The ray through the pixel's spot on the plane through the board's centre,
+                    // square to the view: parallel to the view, or from the eye.
+                    const spot = [u, v * tilt, v * cosT]
+                    const dir = perspective
+                        ? normalize([spot[0] - eye[0], spot[1] - eye[1], spot[2] - eye[2]])
+                        : view
                     // Start well in front of the slab, above its top, whatever row the pixel looks at.
                     const far = 2 * (half + thickness) + 100
-                    let p = [u - dir[0] * far, v * tilt - dir[1] * far, v * cosT - dir[2] * far]
+                    let p = [spot[0] - dir[0] * far, spot[1] - dir[1] * far, spot[2] - dir[2] * far]
                     // Find the slab.
                     let t = 0
                     let hit = false
@@ -253,12 +279,17 @@ export function renderBoard(
                     }
                     if (!hit) {
                         // The table, the board's foot down at z = -thickness.
-                        const along = (v * cosT + thickness) / tilt
+                        const along = (-thickness - spot[2]) / dir[2]
                         // Faded out before the image's edge, so the edge never shows.
                         const inside = Math.min(u - minU, maxU - u, v - minV, maxV - v)
                         const a =
-                            tableShadow(u, v * tilt + cosT * along, half, thickness, rot) *
-                            smoothstep(0, 12, inside)
+                            tableShadow(
+                                spot[0] + dir[0] * along,
+                                spot[1] + dir[1] * along,
+                                half,
+                                thickness,
+                                rot
+                            ) * smoothstep(0, 12, inside)
                         sum = sum.map((c, i) => c + SHADOW_LIN[i] * a)
                         cover += a
                         continue
@@ -289,12 +320,12 @@ export function renderBoard(
                         const cn = normalize([-hx / (2 * e), -hy / (2 * e), 1])
                         const base = grain(q[0], q[1], q[2], s.inlay ? 'stain' : 'cherry')
                         const stained = base.map((c) => c * (1 - 0.5 * s.stain))
-                        color = shade(cn, stained, 1 - 0.55 * s.stain).map(
+                        color = shade(cn, stained, 1 - 0.55 * s.stain, dir).map(
                             (c) => c * pool(q[0], q[1])
                         )
                     } else if (n[2] > 0.9) {
                         // The eased crease from the top into the bevel: still the cherry veneer.
-                        color = shade(n, grain(p[0], p[1], p[2], 'cherry'), 1).map(
+                        color = shade(n, grain(p[0], p[1], p[2], 'cherry'), 1, dir).map(
                             (c) => c * pool(p[0], p[1])
                         )
                     } else {
@@ -304,7 +335,7 @@ export function renderBoard(
                         const facing = Math.min(1, Math.max(0, (n[2] - 0.25) / 0.35))
                         const tone = 0.86 + 0.22 * facing
                         const base = grain(p[0], p[1], p[2], 'cherry').map((c) => c * tone)
-                        color = shade(n, base, 1).map((c) => c * pool(p[0], p[1]))
+                        color = shade(n, base, 1, dir).map((c) => c * pool(p[0], p[1]))
                     }
                     sum = sum.map((c, i) => c + color[i])
                     cover++

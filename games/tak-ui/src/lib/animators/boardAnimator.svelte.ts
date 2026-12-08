@@ -130,8 +130,9 @@ export class BoardAnimator implements MoveInterrupter {
 
     private readonly nodes = new Map<number, SVGGElement>()
     private readonly markNodes = new Set<SVGElement>()
-    // The two sides of a winning road's outline, each with its length.
-    private readonly roadNodes = new Map<SVGElement, number>()
+    // Each part of the winning road, and how to draw it grown a fraction of the way along, or
+    // (undefined) whole.
+    private readonly roadNodes = new Map<SVGElement, (node: SVGElement, t?: number) => void>()
     private readonly shadowNodes = new Map<string, SVGElement>()
     private readonly listener = (step: Step) => this.onGameStateChange(step)
     private readonly tweened = new Set<object>()
@@ -341,9 +342,22 @@ export class BoardAnimator implements MoveInterrupter {
         }
     }
 
+    // A stroked part of the road, `length` long, grown by its dashes.
     roadSide(length: number): Attachment<SVGElement> {
+        return this.roadPart((node, t) => {
+            if (t === undefined) node.removeAttribute('stroke-dasharray')
+            else node.setAttribute('stroke-dasharray', `${length * t} ${length + 1}`)
+        })
+    }
+
+    // A filled part of the road, drawn grown a fraction of the way along by `grown`.
+    roadFill(grown: (t: number) => string): Attachment<SVGElement> {
+        return this.roadPart((node, t) => node.setAttribute('d', grown(t ?? 1)))
+    }
+
+    private roadPart(draw: (node: SVGElement, t?: number) => void): Attachment<SVGElement> {
         return (node) => {
-            this.roadNodes.set(node, length)
+            this.roadNodes.set(node, draw)
             return () => this.roadNodes.delete(node)
         }
     }
@@ -637,9 +651,9 @@ export class BoardAnimator implements MoveInterrupter {
         if (road.length > 0) {
             const drawn = { t: 0 }
             const show = () => {
-                for (const [node, length] of road) {
+                for (const [node, draw] of road) {
                     node.setAttribute('visibility', drawn.t > 0 ? 'visible' : 'hidden')
-                    node.setAttribute('stroke-dasharray', `${length * drawn.t} ${length + 1}`)
+                    draw(node, drawn.t)
                 }
             }
             show()
@@ -665,9 +679,9 @@ export class BoardAnimator implements MoveInterrupter {
             }
             for (const node of shadows) setPose(node, { x: 0, y: 0 })
             if (shadows.length > 0) gsap.set(shadows, { clearProps: 'opacity' })
-            for (const [node] of road) {
+            for (const [node, draw] of road) {
                 node.removeAttribute('visibility')
-                node.removeAttribute('stroke-dasharray')
+                draw(node)
             }
             if (this.markNodes.size > 0) gsap.set([...this.markNodes], { clearProps: 'opacity' })
             this.leaving = []

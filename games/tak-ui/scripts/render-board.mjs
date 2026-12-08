@@ -3,14 +3,17 @@
 // a square smaller, its rim wider), view (from the near side, or straight down) and grain
 // direction (along the screen, or up it once the board is turned a quarter), and writes
 // board/boardImages.ts, which imports each by name with where it lies in board units.
+// Seen from the near side, each board is drawn in perspective.
 // Rerun after changing the board:
 //   pnpm run render-board
+// or, to redraw only the boards whose names match a pattern, keeping the rest:
+//   ONLY=tilted45 pnpm run render-board
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Worker } from 'node:worker_threads'
-import { BOARD } from './looks/boardLight.mjs'
+import { BOARD, renderBoard } from './looks/boardLight.mjs'
 import { chromium } from '@playwright/test'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -20,6 +23,8 @@ const OUT = join(LIB, 'images', 'boards')
 // grain alone would need.
 const SCALE = 2.6
 const VIEWS = { tilted: 0.75, flat: 1 }
+// From the near side, the eye is BOARD.perspective of the board's half widths away.
+const perspective = (squares, margin) => BOARD.perspective * ((squares * BOARD.cell) / 2 + margin)
 
 // The board turned 45 degrees on the table, seen from the near side only: an eighth turn, and
 // three eighths for the grain across the other diagonal. Played on the points, a game's board is a
@@ -37,6 +42,7 @@ const jobs = boards.flatMap(({ game, squares, margin, kind }) => [
             tilt,
             vertical,
             angle: 0,
+            distance: tilt < 1 ? perspective(squares, margin) : Infinity,
             name: `${view}-${game}${kind}-${vertical ? 'vertical' : 'level'}`
         }))
     ),
@@ -47,14 +53,17 @@ const jobs = boards.flatMap(({ game, squares, margin, kind }) => [
         tilt: VIEWS.tilted,
         vertical: false,
         angle: (eighths * Math.PI) / 4,
+        distance: perspective(squares, margin),
         name: `tilted45-${game}${kind}-${eighths === 1 ? 'level' : 'vertical'}`
     }))
 ])
+const only = process.env.ONLY ? new RegExp(process.env.ONLY) : undefined
+const drawn = (job) => only === undefined || only.test(job.name)
 
 // Each image in bands of rows, spread over the workers.
 const BANDS = 8
 const tasks = jobs.flatMap((job, index) =>
-    Array.from({ length: BANDS }, (_, band) => ({ ...job, index, band }))
+    drawn(job) ? Array.from({ length: BANDS }, (_, band) => ({ ...job, index, band })) : []
 )
 const parts = new Map()
 const workerCount = Math.max(1, availableParallelism() - 1)
@@ -75,12 +84,22 @@ await Promise.all(
     })
 )
 
-rmSync(OUT, { recursive: true, force: true })
+if (only === undefined) rmSync(OUT, { recursive: true, force: true })
 mkdirSync(OUT, { recursive: true })
 const browser = await chromium.launch()
 const page = await browser.newPage()
 const images = []
 for (const [index, job] of jobs.entries()) {
+    if (!drawn(job)) {
+        // Kept as drawn before: only where it lies.
+        const { x, y, unitsWide, unitsHigh } = renderBoard(job.size, {
+            ...job,
+            scale: SCALE,
+            rows: [0, 0]
+        })
+        images.push({ name: job.name, job, x, y, unitsWide, unitsHigh })
+        continue
+    }
     const bands = Array.from({ length: BANDS }, (_, band) => parts.get(`${index}/${band}`))
     const { width, height, x, y, unitsWide, unitsHigh } = bands[0]
     const rgba = new Uint8ClampedArray(width * height * 4)

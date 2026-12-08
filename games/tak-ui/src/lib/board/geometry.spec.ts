@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { FRAMED_STONES, POINTS_MARGIN, STACK_STEP, labelFontSize, viewFor } from './geometry.js'
+import {
+    BoardView,
+    FRAMED_STONES,
+    POINTS_MARGIN,
+    STACK_STEP,
+    TILT,
+    labelFontSize,
+    viewFor
+} from './geometry.js'
 import { pieceTop, standingHeight } from './stackLayout.js'
+
+// The board seen from the near side in a straight projection, as from infinitely far: for what the
+// layout does whatever the perspective.
+function straight(size: number, diagonal: boolean, points = false): BoardView {
+    return new BoardView(size, TILT, 0, diagonal, true, points)
+}
 
 describe('the board frame', () => {
     const view = viewFor(6, false, 0, false, true)
@@ -47,7 +61,10 @@ describe('the board seen corner on', () => {
     it('turns the board an eighth, so a space and the one behind it are no longer in line', () => {
         const a1 = corner.center({ col: 0, row: 0 })
         const a2 = corner.center({ col: 0, row: 1 })
-        expect(Math.abs(a2.x - a1.x)).toBeCloseTo(100 * Math.SQRT1_2)
+        const plan = (coords: { col: number; row: number }) => corner.plan(coords)
+        expect(Math.abs(plan({ col: 0, row: 1 }).x - plan({ col: 0, row: 0 }).x)).toBeCloseTo(
+            100 * Math.SQRT1_2
+        )
         expect(a2.y).toBeLessThan(a1.y)
         // The two corners on the diagonal through A1 lie straight up the screen from each other.
         expect(corner.center({ col: 5, row: 5 }).x).toBeCloseTo(a1.x)
@@ -75,17 +92,21 @@ describe('the board played on the points', () => {
     const points = viewFor(6, false, 0, false, true, true)
 
     it('stands each stone where a square of the larger board has it, 100 apart', () => {
-        expect(points.center({ col: 0, row: 0 })).toEqual(squares.center({ col: 0, row: 0 }))
-        expect(points.center({ col: 5, row: 5 })).toEqual(squares.center({ col: 5, row: 5 }))
+        expect(points.plan({ col: 0, row: 0 })).toEqual(squares.plan({ col: 0, row: 0 }))
+        expect(points.plan({ col: 5, row: 5 })).toEqual(squares.plan({ col: 5, row: 5 }))
     })
 
     it('draws a board a square smaller, its edge the margin past the outer lines', () => {
+        const [flatSquares, flatPoints] = [straight(6, false), straight(6, false, true)]
         expect(points.gridHalf).toBe(250)
         expect(points.half).toBe(250 + POINTS_MARGIN)
-        expect(points.frame.width).toBe(squares.frame.width - 2 * (squares.half - points.half))
+        expect(flatPoints.frame.width).toBe(
+            flatSquares.frame.width - 2 * (flatSquares.half - flatPoints.half)
+        )
     })
 
     it('sets the labels as far past its edge as on the squares, not past the larger board', () => {
+        const [squares, points] = [straight(6, false), straight(6, false, true)]
         const left = (view: typeof squares) =>
             Math.max(...view.labels.filter((label) => /\d/.test(label.text)).map((l) => l.at.x))
         const below = (view: typeof squares) =>
@@ -103,5 +124,38 @@ describe('the board played on the points', () => {
         expect(points.frame.y - points.center({ col: 0, row: 5 }).y).toBeCloseTo(
             squares.frame.y - squares.center({ col: 0, row: 5 }).y
         )
+    })
+})
+
+describe('the board seen in perspective', () => {
+    const view = viewFor(6, false, 0, false, true)
+    const edge = (y: number) => {
+        const left = view.project({ x: -view.half, y })
+        const right = view.project({ x: view.half, y })
+        return right.x - left.x
+    }
+
+    it('shows its far edge narrower than its near one, as Game of Y does', () => {
+        expect(view.perspective).toBe(true)
+        expect(edge(view.half) / edge(-view.half)).toBeCloseTo(0.935, 2)
+    })
+
+    it('sets the labels along the near edge larger than at the middle', () => {
+        const letters = view.labels.filter((label) => /[A-Z]/.test(label.text))
+        for (const label of letters) expect(label.scale).toBeGreaterThan(1)
+    })
+
+    it('frames the whole board and its labels', () => {
+        const { x, y, width, height } = view.frame
+        for (const point of view.outline()) {
+            expect(point.x).toBeGreaterThanOrEqual(x)
+            expect(point.x).toBeLessThanOrEqual(x + width)
+            expect(point.y).toBeGreaterThanOrEqual(y)
+            expect(point.y).toBeLessThanOrEqual(y + height)
+        }
+    })
+
+    it('stays a straight projection seen straight down', () => {
+        expect(viewFor(6, true, 0, false, true).perspective).toBe(false)
     })
 })

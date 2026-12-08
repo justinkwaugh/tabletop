@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Tween } from 'svelte/motion'
     import { cubicInOut } from 'svelte/easing'
-    import type { OffsetCoordinates } from '@tabletop/common'
+    import type { OffsetCoordinates, Point } from '@tabletop/common'
     import { EndedBy, PieceKind, PlacedAs, spaceKey, spaceName, spacesOf } from '@tabletop/tak'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { sameSpace } from '$lib/model/session.svelte.js'
@@ -28,7 +28,7 @@
         type Shadow
     } from '$lib/board/looks.js'
     import { pieceTop, stackHeight, standingHeight } from '$lib/board/stackLayout.js'
-    import { roadOutline } from '$lib/board/roadOutline.js'
+    import { roadOutline, stripOf } from '$lib/board/roadOutline.js'
     import { squeezeClip } from '$lib/board/footprint.js'
     import { BAR_WIDTH, cornerOrnament, landingOrnament } from '$lib/board/ornaments.js'
     import {
@@ -492,14 +492,44 @@
                 {@const glyph = labelGlyph(label.text)}
                 <path
                     d={glyph.d}
-                    transform={labelTransform(glyph, label.at.x, label.at.y, labelFont)}
+                    transform={labelTransform(
+                        glyph,
+                        label.at.x,
+                        label.at.y,
+                        labelFont * label.scale
+                    )}
                     class="coordinate-label"
                 ></path>
             {/each}
         {/if}
 
         <!-- The winning road, traced round its spaces once the game is won by one. -->
-        {#if roadShape}
+        {#if roadShape && view.perspective}
+            <!-- In perspective, laid out on the board's plane as filled strips, each corner
+                 projected, so the road narrows with the distance as the spaces do. -->
+            {@const { sides, middle, width } = roadShape}
+            {@const project = (point: Point) => view.project(point)}
+            <g class="road road-strips">
+                <path
+                    d={stripOf(middle, 1, width, project)}
+                    class="fill"
+                    {@attach animator.roadFill((t) => stripOf(middle, t, width, project))}
+                ></path>
+                {#each ROAD_RELIEF as layer (layer.kind)}
+                    <g transform="translate({layer.dx} {layer.dy * view.tilt})">
+                        {#each sides as side, index (index)}
+                            <path
+                                d={stripOf(side, 1, BAR_WIDTH, project)}
+                                class="fitting-{layer.kind}"
+                                {@attach animator.roadFill((t) =>
+                                    stripOf(side, t, BAR_WIDTH, project)
+                                )}
+                            ></path>
+                        {/each}
+                    </g>
+                {/each}
+            </g>
+        {:else if roadShape}
             {@const { sides, middle, width } = roadShape}
             {@const plane = `matrix(1 0 0 ${-view.tilt} 0 0)`}
             <g class="road">
@@ -771,6 +801,31 @@
 
     .road {
         pointer-events: none;
+    }
+
+    .road.road-strips path {
+        stroke: none;
+    }
+
+    .road-strips .fill {
+        fill: var(--tak-road);
+        fill-opacity: 0.75;
+    }
+
+    .road-strips .fitting-cast {
+        fill: rgb(20 8 0 / 0.45);
+    }
+
+    .road-strips .fitting-shade {
+        fill: #5a3608;
+    }
+
+    .road-strips .fitting-light {
+        fill: #fff1bd;
+    }
+
+    .road-strips .fitting-face {
+        fill: #e3b24c;
     }
 
     .mark .fitting-cast {
