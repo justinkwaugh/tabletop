@@ -1,4 +1,4 @@
-import { GameVisibility, type GameInfo } from '@tabletop/common'
+import { GameVisibility, TitleTag, type GameInfo } from '@tabletop/common'
 import { GAME_VERSION } from './version.js'
 import { YConfigurator } from './config.js'
 import { YPreferenceDefinition } from './preferences.js'
@@ -17,6 +17,7 @@ export const YInfo: GameInfo = {
         defaultPlayerCount: 2,
         version: GAME_VERSION,
         hasScores: false,
+        tags: [TitleTag.Abstract],
         beta: true,
         visibility: GameVisibility.Alpha
     },
