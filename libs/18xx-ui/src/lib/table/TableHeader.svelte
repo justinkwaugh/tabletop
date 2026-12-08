@@ -1,11 +1,15 @@
 <script lang="ts">
-    import type { Snippet } from 'svelte'
+    import { onDestroy, type Snippet } from 'svelte'
     import { assert, assertExists } from '@tabletop/common'
     import { currentRoundHeading } from './roundHeading.js'
     import { turnCompanyId } from './turnCompany.js'
     import { isHistoryBookkeeping } from './historyNavigation.js'
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     import CompanyToken from '../tokens/CompanyToken.svelte'
+    import type { TitleActionDescription } from './historyDescription.js'
+    import ReplayPopover from './ReplayPopover.svelte'
+    import UndoPopover from './UndoPopover.svelte'
+    import { createHoldPopoverTrigger } from './headerPopover.js'
     import RestartTurnConfirm from './RestartTurnConfirm.svelte'
     import LayoutHint from './LayoutHint.svelte'
     import DisplaySettings from './DisplaySettings.svelte'
@@ -16,12 +20,14 @@
         bordered = true,
         centered = false,
         attention = false,
-        layoutSettings
+        layoutSettings,
+        describeAction
     }: {
         bordered?: boolean
         centered?: boolean
         attention?: boolean
         layoutSettings?: Snippet
+        describeAction?: TitleActionDescription
         session: EighteenXXSessionView
     } = $props()
     let compact = $state(false)
@@ -65,11 +71,56 @@
         )
     )
     const restart = $derived(session.turnRestart)
+    const replayPlan = $derived(session.replayPlan)
+    const hasReplayPlan = $derived(Boolean(replayPlan))
+    const undoTargets = $derived(session.undoableTargets)
+    const canPickUndoTarget = $derived(!session.hasLocalSelection && undoTargets.length > 1)
     const reversalBlocked = $derived(
         session.busy || session.updatingVisibleState || session.isViewingHistory
     )
+    const canOpenReplay = $derived(!reversalBlocked && !!replayPlan && replayPlan.runnableCount > 0)
     const headerId = $props.id()
+    const undoId = `${headerId}-undo`
+    const replayId = `${headerId}-replay`
     const restartId = `${headerId}-restart`
+    let undoButton: HTMLButtonElement | undefined = $state()
+    let undoOpen = $derived.by(() => {
+        void canPickUndoTarget
+        void session.isViewingHistory
+        return false
+    })
+    let replayButton: HTMLButtonElement | undefined = $state()
+    let replayOpen = $derived.by(() => {
+        void hasReplayPlan
+        void session.isViewingHistory
+        return false
+    })
+
+    const undoTrigger = createHoldPopoverTrigger({
+        canOpen: () => !reversalBlocked && canPickUndoTarget,
+        isOpen: () => undoOpen,
+        setOpen: (open) => {
+            undoOpen = open
+        },
+        onClick: () => {
+            void session.undo()
+        }
+    })
+    const replayTrigger = createHoldPopoverTrigger({
+        canOpen: () => canOpenReplay,
+        isOpen: () => replayOpen,
+        setOpen: (open) => {
+            replayOpen = open
+        },
+        onClick: () => {
+            if (canOpenReplay) replayOpen = true
+        }
+    })
+
+    onDestroy(() => {
+        undoTrigger.destroy()
+        replayTrigger.destroy()
+    })
     let restartButton: HTMLButtonElement | undefined = $state()
     let restartOpen = $state(false)
     let displayButton: HTMLButtonElement | undefined = $state()
@@ -175,15 +226,31 @@
     <div class="turn">
         <button
             class="undo"
-            onclick={() => session.undo()}
+            bind:this={undoButton}
+            aria-haspopup={canPickUndoTarget ? 'dialog' : undefined}
+            aria-expanded={canPickUndoTarget ? undoOpen : undefined}
+            aria-controls={canPickUndoTarget && undoOpen ? undoId : undefined}
+            {...undoTrigger.handlers}
             disabled={reversalBlocked || !(session.hasLocalSelection || session.undoableAction)}
             >Undo</button
         >
-        <button
-            class="redo"
-            onclick={() => session.redo()}
-            disabled={reversalBlocked || !session.redoableAction}>Redo</button
-        >
+        {#if replayPlan}
+            <button
+                class="redo"
+                bind:this={replayButton}
+                aria-haspopup="dialog"
+                aria-expanded={replayOpen}
+                aria-controls={replayOpen ? replayId : undefined}
+                {...replayTrigger.handlers}
+                disabled={!canOpenReplay}>Replay</button
+            >
+        {:else}
+            <button
+                class="redo"
+                onclick={() => session.redo()}
+                disabled={reversalBlocked || !session.redoableAction}>Redo</button
+            >
+        {/if}
         {#if restart}
             <button
                 class="restart"
@@ -250,6 +317,28 @@
     bind:open={displayOpen}
     bind:modalOpen={displayModalOpen}
 />
+{#if canPickUndoTarget && undoOpen}
+    <UndoPopover
+        {session}
+        targets={undoTargets}
+        {describeAction}
+        id={undoId}
+        anchor={undoButton}
+        disabled={reversalBlocked}
+        onclose={() => (undoOpen = false)}
+    />
+{/if}
+{#if replayPlan && replayOpen}
+    <ReplayPopover
+        {session}
+        plan={replayPlan}
+        {describeAction}
+        id={replayId}
+        anchor={replayButton}
+        disabled={reversalBlocked}
+        onclose={() => (replayOpen = false)}
+    />
+{/if}
 {#if restart}
     <RestartTurnConfirm
         {session}
@@ -405,12 +494,22 @@
         opacity: 0.3;
         cursor: default;
     }
+    .undo,
+    .redo {
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+    }
     .undo {
         padding-right: 5px;
     }
     .redo {
         margin-left: -12px;
         padding-left: 5px;
+    }
+    .undo[aria-expanded='true'],
+    .redo[aria-expanded='true'] {
+        background: var(--rail-hover, #ffffff66);
     }
     .restart {
         display: inline-flex;

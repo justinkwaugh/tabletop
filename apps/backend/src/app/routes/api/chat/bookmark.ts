@@ -21,6 +21,7 @@ export default async function (fastify: FastifyInstance) {
     fastify.get<{ Params: GetParamsType }>(
         '/bookmark/:gameId',
         {
+            schema: { params: GetParamsType },
             onRequest: fastify.auth([fastify.verifyActiveUser, fastify.verifyRoleUser], {
                 relation: 'and'
             })

@@ -116,6 +116,11 @@ export default async function (title: TitleResolver, fastify: FastifyInstance) {
             const game = await fastify.gameService.approveVote({
                 user: request.user,
                 definition,
+                capturesReplay: await publishedUiSupports(
+                    fastify,
+                    definition.info.id,
+                    GameClientCapability.Replay
+                ),
                 ...request.body
             })
             return { status: 'ok', payload: { game } }

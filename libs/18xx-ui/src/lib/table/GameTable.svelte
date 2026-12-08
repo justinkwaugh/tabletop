@@ -717,17 +717,26 @@
         return settledRoutes
     })
     const routeSolver = provideTableRouteSolver(() => createRouteWorker())
-    function projectRuns(_table: HTMLElement, request: typeof session.projectedRun.request) {
-        const solver = new LatestRouteSolver<NonNullable<typeof request>>(routeSolver, {
-            solved: (solved, solution) => session.projectedRun.setSolved(solved, solution),
-            failed: (failed) => session.projectedRun.setFailed(failed)
-        })
-        solver.solve(request)
-        return {
-            update: (next: typeof request) => solver.solve(next),
-            destroy: () => solver.destroy()
+    function latestRunAction<
+        Request extends { key?: string } & Parameters<typeof routeSolver.solve>[0]
+    >(events: ConstructorParameters<typeof LatestRouteSolver<Request>>[1]) {
+        return (_table: HTMLElement, request: Request | undefined) => {
+            const solver = new LatestRouteSolver<Request>(routeSolver, events)
+            solver.solve(request)
+            return {
+                update: (next: Request | undefined) => solver.solve(next),
+                destroy: () => solver.destroy()
+            }
         }
     }
+    const projectRuns = latestRunAction<NonNullable<typeof session.projectedRun.request>>({
+        solved: (solved, solution) => session.projectedRun.setSolved(solved, solution),
+        failed: (failed) => session.projectedRun.setFailed(failed)
+    })
+    const resolveReplayRuns = latestRunAction<NonNullable<typeof session.replay.runRequest>>({
+        solved: (solved, solution) => session.replay.setSolved(solved.key, solution),
+        failed: (failed) => session.replay.setFailed(failed.key)
+    })
     const mapMask = $derived.by(
         ():
             | { legalLocationIds: readonly string[]; highlightedLocationIds: readonly string[] }
@@ -1473,6 +1482,7 @@
         : session.stock.selectedStartCompany}
     use:frameHistory={settledHistoricalFocus}
     use:projectRuns={session.projectedRun.request}
+    use:resolveReplayRuns={session.replay.runRequest}
     use:framePresentation={publishedArtwork}
     style={tableVariables}
     style:color-scheme={tableColors.scheme}
@@ -1521,6 +1531,7 @@
                             centered={paneLayout.current}
                             attention={stackedTurnAttention}
                             layoutSettings={paneLayout.current ? layoutSettings : undefined}
+                            describeAction={historyDescription}
                         />
                     </div>
                 </div>

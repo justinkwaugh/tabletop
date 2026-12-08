@@ -62,7 +62,22 @@ vi.mock('@tabletop/backend-services', async () => {
                 'DiscordTransport',
                 'TimeDifferenceNotice',
                 'TimeDifferences',
-                'TimeDifferenceVersion'
+                'TimeDifferenceVersion',
+                'BugReportService',
+                'LobbyPostQueue',
+                'LobbyPosts',
+                'PostedLobbies',
+                'DiscordBotApi',
+                'DiscordWebhookApi',
+                'DiscordWebhookService',
+                'DiscordWebhookTransport',
+                'TelegramBotApi',
+                'TelegramService',
+                'TelegramTransport',
+                'TopicRegistrationsService',
+                'FirestoreLobbyPostStore',
+                'TiltifyApi',
+                'AdministratorMessages'
             ].map((name) => [name, Empty])
         ),
         LocalTaskService: class {
@@ -99,7 +114,8 @@ vi.mock('@tabletop/backend-services', async () => {
         WebPushTransport: { createWebPushTransport: async () => ({}) },
         AblyTransport: { createAblyTransport: async () => ({}) },
         AblyService: { createAblyService: async () => ({}) },
-        parseRealtimeSigningKey: () => ({})
+        parseRealtimeSigningKey: () => ({}),
+        parseLobbyChannels: () => []
     }
 })
 

@@ -1979,6 +1979,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST || !process.env.CACHE_TEST_
             const read = vi.spyOn(store, 'readGameData').mockImplementation(async (_id, reader) =>
                 reader({
                     game: { ...game, status: GameStatus.Finished },
+                    playerReplay: async () => ({ revision: 0 }),
                     actions: async () => [],
                     actionRange: async () => [],
                     undoWindow: async () => undefined

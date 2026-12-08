@@ -83,7 +83,13 @@ describe('ending a Stalled Game', () => {
                 expect(await validator(moved, priorState, state, [], {}, [])).toBe(
                     UpdateValidationResult.Cancel
                 )
-                return { storedActions: [], updatedGame: game, relatedActions: [], priorState }
+                return {
+                    storedActions: [],
+                    updatedGame: game,
+                    relatedActions: [],
+                    priorState,
+                    replayUpdates: []
+                }
             }
         )
 

@@ -11,9 +11,16 @@ import {
     TitleActivity,
     SeriesActivity,
     LobbyList,
-    LobbyScope
+    LobbyScope,
+    type ActionReplayContext,
+    type PlayerReplayState,
+    type ReplayEdit,
+    type ReplayEditResult,
+    type ReplayRollback,
+    type UndoneReplayCapture
 } from '@tabletop/common'
 import { UpdateValidationResult, UpdateValidator } from './validator.js'
+import type { ReplayPlayerUpdate } from '../../games/replayLedger.js'
 import type {
     ActivityRevision,
     LobbyListings,
@@ -49,8 +56,19 @@ export type GameData = { game: Game; actions: GameAction[] }
 
 export type GameInitialization = { masterSeed?: string; continuation?: GameContinuation }
 
+export type PlayerReplayRead = {
+    state?: PlayerReplayState
+    revision: number
+}
+
+export type ReplayReversal =
+    | { kind: 'rollback'; capture: UndoneReplayCapture; rollback: ReplayRollback }
+    | { kind: 'supersede'; firstRemovedIndex: number; removedCount: number }
+
 export interface GameDataReader {
     readonly game: Game
+    /** The player's lists, unless the reader already holds them at `knownRevision`. */
+    playerReplay(playerId: string, knownRevision?: number): Promise<PlayerReplayRead>
     actions(): Promise<GameAction[]>
     actionRange(startIndex: number, endIndex: number): Promise<GameAction[]>
     undoWindow(actionId: string): Promise<UndoActionWindow | undefined>
@@ -140,11 +158,13 @@ export interface GameStore {
         actions: GameAction[]
         state: GameState
         validator?: ActionUpdateValidator
+        replayContext?: ActionReplayContext
     }): Promise<{
         storedActions: GameAction[]
         updatedGame: Game
         relatedActions: GameAction[]
         priorState: GameState
+        replayUpdates: ReplayPlayerUpdate[]
     }>
 
     voidTournamentGame(gameId: string, outcome: TournamentTableRelease): Promise<Game>
@@ -163,12 +183,22 @@ export interface GameStore {
         redoneActions: GameAction[]
         state: GameState
         validator?: ActionUndoValidator
+        replay?: ReplayReversal
     }): Promise<{
         undoneActions: GameAction[]
         updatedGame: Game
         redoneActions: GameAction[]
         priorState: GameState
+        replayUpdates: ReplayPlayerUpdate[]
     }>
+
+    editPlayerReplay(edit: {
+        gameId: string
+        playerId: string
+        userId: string
+        expectedRevision: number
+        edit: ReplayEdit
+    }): Promise<ReplayEditResult>
 
     updateGame({
         game,

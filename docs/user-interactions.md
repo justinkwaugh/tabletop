@@ -49,6 +49,8 @@ Undoing an Action the player built through stages may put them back on the last 
 
 A press of Undo does something when `hasLocalSelection` (a registered selection has a manual stage) or `undoableAction` is set. A header without Redo shows the button only then. A header with [Redo](#redo) keeps the button in place, disabled, while Redo is available.
 
+When no local selection is open and more than one committed Action is undoable (`undoableTargets`, newest-first, capped at 10), the shared 18xx header opens an Undo popover on long press, right-click, or `ArrowDown` on the `Undo` button so the player can undo directly through an earlier Action in one request without a separate confirmation dialog (selecting a specific listed Action with its range count is the explicit confirmation). Individual 18xx titles adopt the popover when their UI Artifact is republished.
+
 ### Restart turn
 
 A title whose turns span several Actions may offer `Restart turn` beside Undo, which undoes the player's whole turn at once. It is still one press, one request: `undoCommittedAction(target)` undoes the turn's first User Action and everything after it, under the same rules as Undo.
@@ -59,26 +61,37 @@ The 18xx family offers it in the shared turn header for operating and stock turn
 
 ### Redo
 
-After a player's own Undo, `Redo` submits the Action it took back again: `GameSession.redo()` applies `redoableAction` as a new Action with a new id, through the same path as any other Action. The host has no redo concept, so legality, the undo-vote hold, reminders and the Action's cascade are those of an ordinary submission, and Redo never does anything the player could not do by making the same choice again. The session remembers the undone Actions in memory only: a reload or another device has nothing to redo.
+After a player's own Undo, `Redo` submits the Action it took back again: `GameSession.redo()` applies `redoableAction` as a new Action with a new id, through the same path as any other Action. Legality, the undo-vote hold, reminders and the Action's cascade are those of an ordinary submission, and Redo never does anything the player could not do by making the same choice again.
+
+The undone Actions are kept in two lists, a linear Redo and a Replay queue, by one rule set (`libs/common/src/game/engine/playerReplayTransitions.ts`). Who keeps them depends on the game ([host-side Redo and Replay](host-side-replay.md)):
+
+- **The host**, for a seated player of a hosted game whose title declares the `replay` client capability. The lists are stored with the game, so they outlast a reload and follow the player to another device, and a passed undo vote or an Administrator's Undo fills them for every player it rolled back. The session changes them only by what the host sends.
+- **The session**, in memory only, for a local or hotseat game, an Exploration, and a hosted game whose title has not declared the capability. A reload has nothing to redo.
 
 Each press redoes one Action, in the order the Actions were made, so Redo after several Undo presses or after Restart turn walks forward one Action per press. Only the player's own User Actions are remembered: the Undo's System Actions come back in the cascade, Actions the host reapplied itself (another player's Action in the same simultaneous group, a standing declaration) were never lost, and an undone instructed turn leaves nothing to redo, since Resume plays its instruction again.
 
 Redo is offered while nothing recorded since the Undo would have blocked that Undo, the rule `playerUndoRestriction` already gives Undo:
 
 - It survives another player's Action in the same simultaneous group as the Action to redo, and another player's standing Out-of-Turn declaration, including one that replaces a declaration recorded before the Undo.
-- It ends with any other User Action of another player (a sequenced Out-of-Turn Action, a declaration that has acted), with an Action that reveals information, and with a called game.
-- It ends when the player commits any Action that is not a Redo, an Out-of-Turn declaration included.
-- It ends when the history the Undo left is itself undone, as by a passed undo vote.
+- It ends with any other User Action of another player (a sequenced Out-of-Turn Action, a declaration that has acted), with an Action that reveals information, with the player's own Instructed Action, and when the game ends, a called game included.
+- It ends when the player commits any Action that is not a Redo, an Out-of-Turn declaration included. A Redo of several Actions then becomes the Replay queue.
+- It ends when the history the Undo left is itself undone by someone else, as by a passed undo vote. A further Undo of the player's own chains onto it instead.
 
-Redo ends for good: once the session has presented a state in which it is blocked, it stays gone even if the blocking Action is undone. The session reads all of this from the Action History, so a title neither opts in nor clears anything.
+Redo ends for good: it stays gone even if the Action that ended it is undone. A title neither opts in to these rules nor clears anything.
 
 Each game keeps its own Redo. It is unavailable in History View and returns with the live game; an Exploration has its own, and playing in one leaves the live game's untouched. An Administrator in the Host View has none.
 
-A staged selection does not end Redo, and popping a stage is not redoable. A redone Action publishes a new Game State like any other Action of the player's own, so it clears the selections the title does not keep. A redone Action in a changed position can be rejected like any other; the session then drops what was left to redo.
+A staged selection does not end Redo, and popping a stage is not redoable. A redone Action publishes a new Game State like any other Action of the player's own, so it clears the selections the title does not keep. A redone Action in a changed position can be rejected like any other; what was left to redo stays as it was.
 
 Draw Redo directly after Undo, and keep both in place: while either is available both are drawn, the unavailable one disabled. A second Undo press that arrives after the last Action was undone then lands on a disabled Undo, never on Redo. Disable Redo while the session is `busy`, in History View, and when `redoableAction` is unset.
 
-Titles adopt Redo as their headers are touched; until then they offer Undo alone. A title's UI Artifact carries the shared session it was published with, so a title offers Redo once its header draws the button and its UI is republished. The shared 18xx header and `games/dicke-kartoffeln-ui` are the first.
+When a player undoes more than one Action and then takes a different Action instead of redoing, linear Redo ends as usual, while the undone Actions are held in a Replay queue anchored to the position Undo left. An undo vote, and an Administrator's Undo across several players, put each rolled-back player's Actions straight into their queue. The session evaluates the queue from the first step accepted in the current position (matching its recorded `machineState` and passing `GameEngine.accepts()` / `GameEngine.execute()`) and exposes the resulting `replayPlan`: a leading chain of runnable steps followed by any blocked or pending steps. A step the engine accepts but the player's view cannot work out, because its outcome reads hidden values, is runnable and ends the chain.
+
+A title with human-readable Action descriptions may repurpose the Redo button into `Replay` while `replayPlan` is present (enabled when at least one step is runnable, disabled while none is runnable yet). Pressing `Replay` opens a popover listing the steps; choosing a runnable step replays the runnable prefix through that step in sequence, stopping if any step is rejected or is interrupted. Any step can be dismissed, or the whole queue cleared. Undoing the diverging Action back to the anchor restores linear `Redo` for that Action while keeping the replay queue intact if the player then tries another move.
+
+The queue outlasts other players' Actions, reveals, the player's own different moves and their own Instructed Actions, which is what lets several players replay their turns after a vote; a step the new position no longer accepts shows as blocked. It ends when its last step is replayed or dismissed, on Clear, and when the game ends. A further rollback never ends it: when one player undoes further back after a vote, or a second vote does, every queue stays and is tried again from the new position. An instruction playing one of the player's turns ends their Redo but leaves the queue, so an auto pass or auto run does not cost them the moves queued for later turns. A host-kept list also expires 200 Actions or 30 days after it last changed.
+
+Titles adopt Redo (and Replay where they supply Action descriptions) as their headers are touched; until then they offer Undo alone. A title's UI Artifact carries the shared session it was published with, so a title offers Redo once its header draws the button and its UI is republished. A title that draws Redo declares the capability with `gameClientCapabilities({ replay: true })`, which is what has the host keep its players' lists. The shared 18xx header and `games/dicke-kartoffeln-ui` adopt both Redo and Replay.
 
 ### Lifetime
 

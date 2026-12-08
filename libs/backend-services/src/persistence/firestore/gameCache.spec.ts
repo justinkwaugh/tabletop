@@ -20,6 +20,7 @@ import { cacheFixture } from '../../cache/tests/cacheFixture.js'
 import { FirestoreGameStore } from './gameStore.js'
 import { ActivityCache, TitleActivityScope } from '../../games/activityCache.js'
 import { GameCacheKeys } from './gameCacheKeys.js'
+import { gameCacheRefilled } from './tests/gameCacheRefill.js'
 import { UpdateValidationResult } from '../stores/validator.js'
 import { GameService } from '../../games/gameService.js'
 import { PrivateHandHost, info, runtime } from '@tabletop/common/test-fixtures/private-hand'
@@ -626,17 +627,6 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
             return action
         }
 
-        async function expectRefilled() {
-            await vi.waitFor(async () => {
-                for (const key of [
-                    GameCacheKeys.game(game.id),
-                    GameCacheKeys.state(game.id),
-                    GameCacheKeys.revision(game.id)
-                ])
-                    expect((await live.cache.cacheGet(key)).cached, key).toBe(true)
-            })
-        }
-
         function countDocumentReads() {
             const single = vi.spyOn(DocumentReference.prototype, 'get')
             const batch = vi.spyOn(db, 'getAll')
@@ -645,7 +635,7 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
 
         it('refills Game, State and revision after Actions and Undo for the next reader', async () => {
             const action = await startWithAction()
-            await expectRefilled()
+            await gameCacheRefilled(live.cache, game.id)
             const stateTtl = await client.ttl(GameCacheKeys.state(game.id))
             expect(stateTtl).toBeGreaterThan(0)
             expect(stateTtl).toBeLessThanOrEqual(7 * 24 * 60 * 60)
@@ -664,7 +654,7 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
                 state,
                 validator: async () => UpdateValidationResult.Proceed
             })
-            await expectRefilled()
+            await gameCacheRefilled(live.cache, game.id)
             const afterUndo = countDocumentReads()
             const undone = await store.readGameData(game.id, async (reader) => reader.game)
             expect(undone?.state?.actionCount).toBe(0)

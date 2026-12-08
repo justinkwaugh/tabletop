@@ -2,7 +2,9 @@ import { ActionSource, type GameAction } from '@tabletop/common'
 import {
     GameSession,
     undoableStagedSelection,
-    type PresentedTransition
+    type PresentedTransition,
+    type ReplayStepResolution,
+    type UndoneAction
 } from '@tabletop/frontend-components'
 import {
     MAX_WORMS,
@@ -47,6 +49,7 @@ import {
     type PlanEdit,
     type PlanSelection
 } from './draft.js'
+import { planGroupId, planSealedNow } from './planReplay.js'
 
 export enum TableView {
     Farm = 'Farm',
@@ -233,7 +236,7 @@ export class DickeKartoffelnGameSession extends GameSession<
         if (!this.planningRound || this.gameState.result) {
             return []
         }
-        const groupId = `${this.year}-${this.planningRound}`
+        const groupId = planGroupId(this.year, this.planningRound)
         return this.actions
             .filter((action) => action.simultaneousGroupId === groupId && action.playerId)
             .flatMap((action) => (action.playerId ? [action.playerId] : []))
@@ -438,8 +441,19 @@ export class DickeKartoffelnGameSession extends GameSession<
             return
         }
         const action = this.createPlayerAction(SubmitPlan, { plan: preview.plan })
-        action.simultaneousGroupId = `${this.year}-${this.gameState.machineState}`
+        action.simultaneousGroupId = planGroupId(this.year, this.gameState.machineState)
         await this.applyAction(action)
+    }
+
+    protected override resolveReplayStep({
+        state,
+        entry
+    }: {
+        state: DickeKartoffelnProjectedState
+        entry: UndoneAction
+    }): ReplayStepResolution | undefined {
+        const action = planSealedNow(state, entry.action)
+        return action && { kind: 'use', action }
     }
 
     readingMessage: MessageId | undefined = $state()

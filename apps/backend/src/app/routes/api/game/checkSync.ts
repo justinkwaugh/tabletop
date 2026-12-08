@@ -6,7 +6,8 @@ const CheckSyncRequest = Type.Object(
     {
         gameId: Type.String(),
         checksum: Type.Number(),
-        index: Type.Number()
+        index: Type.Number(),
+        replayRevision: Type.Optional(Type.Integer({ minimum: 0 }))
     },
     { additionalProperties: false }
 )

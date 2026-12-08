@@ -77,7 +77,12 @@ import {
     type TournamentListQuery,
     UndoVotePreview,
     type UndoVoteTarget,
-    type LocaleTag
+    type LocaleTag,
+    type PlayerReplayState,
+    type PlayerReplayUpdate,
+    type ActionReplayContext,
+    type ReplayEdit,
+    type ReplayEditResult
 } from '@tabletop/common'
 import type {
     AblyTokenRequest,
@@ -100,6 +105,7 @@ import type {
     HasActiveGamesResponse,
     TokenResponse,
     UndoActionResponse,
+    ReplayEditResponse,
     UndoVotePreviewResponse,
     UsernameSearchResponse,
     UserResponse,
@@ -113,6 +119,7 @@ import type {
     UsersResponse
 } from './responseTypes.js'
 import { APIError } from './errors.js'
+import { playerReplayStateFromWire, playerReplayUpdateFromWire } from './replayWire.js'
 import type { Credentials } from './requestTypes.js'
 import { checkVersion, resolveVersionChange, VersionChange } from './versionChecker.js'
 import { toast } from 'svelte-sonner'
@@ -124,7 +131,10 @@ export type GameLoadResult = {
     game?: Game
     actions: GameAction[]
     historyComplete?: boolean
+    hostReplay?: HostReplayLoad
 }
+
+export type HostReplayLoad = { revision: number; state?: PlayerReplayState }
 
 export type GetGameOptions = {
     includeActions?: boolean
@@ -136,6 +146,7 @@ export type RealtimeTokenOptions = { relayStats?: boolean }
 export class TabletopApi {
     readonly supportsReproductionSeed?: boolean = true
     readonly supportsHostView?: boolean = true
+    readonly supportsHostReplay?: boolean = true
     private static readonly API_PREFIX = '/api/v1'
     private readonly host: string
     private readonly sseHost: string
@@ -901,8 +912,21 @@ export class TabletopApi {
         }
         const game = this.validateGame(response.payload.game)
         const actions = this.convertGameActions(response.payload.actions)
+        const { hostReplaySupported, replayState, replayRevision } = response.payload
 
-        return { game: game, actions, historyComplete: response.payload.historyComplete }
+        return {
+            game: game,
+            actions,
+            historyComplete: response.payload.historyComplete,
+            ...(hostReplaySupported === true && replayRevision !== undefined
+                ? {
+                      hostReplay: {
+                          revision: replayRevision,
+                          ...(replayState ? { state: playerReplayStateFromWire(replayState) } : {})
+                      }
+                  }
+                : {})
+        }
     }
 
     async updateGame(game: Partial<Game>): Promise<Game> {
@@ -1032,10 +1056,19 @@ export class TabletopApi {
 
     async applyAction(
         game: Game,
-        action: GameAction
-    ): Promise<{ actions: GameAction[]; game: Game; missingActions?: GameAction[] }> {
+        action: GameAction,
+        replayContext?: ActionReplayContext
+    ): Promise<{
+        actions: GameAction[]
+        game: Game
+        missingActions?: GameAction[]
+        replayUpdate?: PlayerReplayUpdate
+    }> {
         const response = await this.titleRequest(game.typeId!)
-            .post({ gameId: game.id, action }, `/game/${game.typeId}/action/${action.type}`)
+            .post(
+                { gameId: game.id, action, ...(replayContext ? { replayContext } : {}) },
+                `/game/${game.typeId}/action/${action.type}`
+            )
             .unauthorized(this.on401)
             .badRequest(this.handleError)
             .json<ApplyActionResponse>()
@@ -1049,7 +1082,8 @@ export class TabletopApi {
         return {
             actions,
             game: responseGame,
-            missingActions
+            missingActions,
+            ...this.replayUpdateIn(response.payload)
         }
     }
 
@@ -1064,6 +1098,7 @@ export class TabletopApi {
         undoneActions?: GameAction[]
         redoneActions?: GameAction[]
         perspective?: Visibility.Perspective
+        replayUpdate?: PlayerReplayUpdate
     }> {
         const response = await this.titleRequest(game.typeId!)
             .post({ gameId: game.id, actionId }, `/game/${game.typeId}/undo`)
@@ -1102,7 +1137,25 @@ export class TabletopApi {
             checksum: response.payload.checksum,
             undoneActions,
             redoneActions,
-            perspective
+            perspective,
+            ...this.replayUpdateIn(response.payload)
+        }
+    }
+
+    async editReplay(
+        gameId: string,
+        expectedRevision: number,
+        { kind, ...change }: ReplayEdit
+    ): Promise<ReplayEditResult> {
+        const response = await this.wretch
+            .post({ expectedRevision, ...change }, `/game/${gameId}/replay/${kind}`)
+            .unauthorized(this.on401)
+            .badRequest(this.handleError)
+            .json<ReplayEditResponse>()
+
+        return {
+            replayUpdate: playerReplayUpdateFromWire(response.payload.replayUpdate),
+            conflict: response.payload.conflict === true
         }
     }
 
@@ -1168,17 +1221,36 @@ export class TabletopApi {
     async checkSync(
         gameId: string,
         checksum: number,
-        index: number
-    ): Promise<{ status: GameSyncStatus; actions: GameAction[]; checksum: number }> {
+        index: number,
+        replayRevision?: number
+    ): Promise<{
+        status: GameSyncStatus
+        actions: GameAction[]
+        checksum: number
+        replayUpdate?: PlayerReplayUpdate
+    }> {
         const response = await this.wretch
-            .post({ gameId, checksum, index }, `/game/checkSync`)
+            .post(
+                {
+                    gameId,
+                    checksum,
+                    index,
+                    ...(replayRevision === undefined ? {} : { replayRevision })
+                },
+                `/game/checkSync`
+            )
             .unauthorized(this.on401)
             .badRequest(this.handleError)
             .json<CheckSyncResponse>()
 
         const actions = this.convertGameActions(response.payload.actions)
 
-        return { status: response.payload.status, actions, checksum: response.payload.checksum }
+        return {
+            status: response.payload.status,
+            actions,
+            checksum: response.payload.checksum,
+            ...this.replayUpdateIn(response.payload)
+        }
     }
 
     async getGameChat(gameId: string): Promise<GameChat> {
@@ -1689,6 +1761,14 @@ export class TabletopApi {
             Value.Assert(GameAction, convertedAction)
             return convertedAction
         })
+    }
+
+    private replayUpdateIn(payload: { replayUpdate?: PlayerReplayUpdate }): {
+        replayUpdate?: PlayerReplayUpdate
+    } {
+        return payload.replayUpdate
+            ? { replayUpdate: playerReplayUpdateFromWire(payload.replayUpdate) }
+            : {}
     }
 }
 
