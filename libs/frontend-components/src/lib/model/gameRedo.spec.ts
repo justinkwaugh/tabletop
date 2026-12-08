@@ -314,13 +314,17 @@ describe('lists a session keeps for itself, after its history changed', () => {
         expect(idsOf(settled?.redo)).toEqual(['a1', 'a2'])
     })
 
-    it('end on the owner’s own Instructed Action', () => {
+    it('lose the Redo but keep the queue on the owner’s own Instructed Action', () => {
         const instructed = indexed(
             [userAction('b1', 'p2'), systemAction('i1', { playerId: 'p1', instructedBy: 'auto' })],
             2
         )
 
-        expect(after({ replay: queue }, [...before, ...instructed])).toBeUndefined()
+        const settled = after({ redo, replay: queue }, [...before, ...instructed])
+
+        expect(settled?.redo).toBeUndefined()
+        expect(idsOf(settled?.replay)).toEqual(['q1', 'q2'])
+        expect(after({ redo }, [...before, ...instructed])).toBeUndefined()
     })
 })
 

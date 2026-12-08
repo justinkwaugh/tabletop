@@ -78,6 +78,22 @@ describe('replayPlanForActions', () => {
         ).toBeUndefined()
     })
 
+    it('plans nothing for a queue when its owner’s instruction plays their turn', () => {
+        const metadata = metadataOf({ a: holder('a', { replay: { anchorActionIndex: 10 } }) })
+        const instructed: GameAction = {
+            id: 's1',
+            gameId: 'game',
+            source: ActionSource.System,
+            type: 'pass',
+            playerId: 'a',
+            instructedBy: 'stock'
+        }
+
+        expect(
+            replayPlanForActions({ ...plain, metadata, actions: [user('b1', 'b'), instructed] })
+        ).toBeUndefined()
+    })
+
     it('ends a lone Redo on another player’s action without reading it', () => {
         const metadata = metadataOf({ a: holder('a', { redo: { anchorActionIndex: 20 } }) })
         const plan = replayPlanForActions({ ...plain, metadata, actions: [user('b1', 'b')] })

@@ -104,7 +104,6 @@ export function replayPlanForActions({
                 { playerId, actions, context }
             )
             if (effect.kind === 'none') return KEEP
-            if (effect.kind === 'clear') return REMOVE
             if (effect.kind === 'endRedo') {
                 if (!holder.replay) return REMOVE
                 return {

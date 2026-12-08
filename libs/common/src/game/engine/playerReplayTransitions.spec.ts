@@ -363,13 +363,28 @@ describe('replayActionEffect', () => {
         expect(effect).toEqual({ kind: 'none' })
     })
 
-    it('ends both lists on the player’s own Instructed Action, whoever acted', () => {
+    it('ends only the Redo on the player’s own Instructed Action, whoever acted', () => {
         const actions = [user('b1', 'b'), system('s1', { playerId: 'a', instructedBy: 'stock' })]
 
-        expect(replayActionEffect(both, { playerId: 'a', actions })).toEqual({ kind: 'clear' })
-        expect(replayActionEffect(replayOnly, { playerId: 'a', actions })).toEqual({
-            kind: 'clear'
+        expect(replayActionEffect(redoOnly, { playerId: 'a', actions })).toEqual({
+            kind: 'endRedo'
         })
+        expect(replayActionEffect(both, { playerId: 'a', actions })).toEqual({ kind: 'endRedo' })
+        expect(replayActionEffect(replayOnly, { playerId: 'a', actions })).toEqual({
+            kind: 'none'
+        })
+    })
+
+    it('consumes a replay step whose cascade plays the player’s own instruction', () => {
+        const actions = [user('a9', 'a'), system('s1', { playerId: 'a', instructedBy: 'run' })]
+
+        expect(
+            replayActionEffect(replayOnly, {
+                playerId: 'a',
+                actions,
+                context: { kind: 'replayStep', undoneActionId: 'q1' }
+            })
+        ).toEqual({ kind: 'consumeReplay', undoneActionId: 'q1' })
     })
 
     it('ends a Redo on any reveal, even from an otherwise exempt action', () => {
@@ -545,16 +560,6 @@ describe('applyReplayActionEffect', () => {
         )
 
         expect(ids(next?.replay)).toEqual(['a3'])
-    })
-
-    it('ends everything on clear', () => {
-        expect(
-            applyReplayActionEffect(
-                { redo: branch([entry('a2')], 8), replay: branch([entry('q1')], 2) },
-                { kind: 'clear' },
-                after
-            )
-        ).toBeUndefined()
     })
 })
 

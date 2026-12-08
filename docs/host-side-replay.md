@@ -19,8 +19,9 @@ Local-only games (`GameStorage.Local`), hotseat games (`game.hotseat === true`),
 3. **Lifetime of the two lists:**
     - **Linear `redo`** ends when its owner makes any other move, on any action that reveals information, on another player's User action (standing declarations and actions of the same simultaneous group are exempt, per `playerUndoRestriction` in `libs/common/src/game/engine/playerUndo.ts`), and on a rollback below its anchor that took none of its owner's moves.
     - **Conditional `replay`** survives other players' actions, reveals, and its owner's own divergent moves. This is what lets several players replay after a vote. A queued step that is no longer legal simulates as `blocked` on the client.
-    - `replay` ends when its last step is replayed or dismissed, on `Clear`, on a rollback below its anchor that took none of its owner's moves, and when the seat changes user.
-    - **Both lists end** when the game ends (including `callGame`), on the owner's own Instructed Action (an instruction takes over their turn), and at expiry.
+    - `replay` ends when its last step is replayed or dismissed, on `Clear`, on a rollback below its anchor that took none of its owner's moves, and when the seat changes user. It outlasts its owner's own Instructed Actions: an auto pass or auto run playing one turn must not delete the moves queued for later turns.
+    - `redo` also ends on its owner's own Instructed Action, since an instruction took over the turn it would have redone.
+    - **Both lists end** when the game ends (including `callGame`) and at expiry.
 4. **Expiry:** every holder carries two read-free horizons, `expiresAfterActionCount` (200 actions past the last capture) and `expiresAt` (30 days from the last change). Once either passes, the next game write deletes the queue without reading it.
 5. **Title gating:** the host captures, and tells a client it keeps the lists, only for titles whose published UI declares the `replay` client capability (`GameClientCapability.Replay`, the pattern `calledGames` uses). Titles without a Redo button never pay storage or transaction cost, and a title that draws Redo from a UI Artifact published before this change keeps its lists in the client as before.
 6. **Hotseat exclusion:** the host never captures or reads replay state when `game.hotseat` is `true`.
@@ -205,8 +206,8 @@ The submitted action and its cascade are judged once per holder (`replayActionEf
 | ------------- | -------------------------------------------------- | -------------------------------------------- | --------------- |
 | any           | ends the game                                      | every queue ends                             | blind delete    |
 | any           | holder expired                                     | queue ends                                   | blind delete    |
-| any           | has an Instructed Action of this player            | both lists end                               | blind delete    |
 | has `redo`    | reveals information (anyone's batch)               | `redo` ends                                  | none, or delete |
+| has `redo`    | has an Instructed Action of this player            | `redo` ends                                  | none, or delete |
 | has `redo`    | own action with `{ kind: 'redo' }` naming the head | head consumed, anchor moves to the new count | read and write  |
 | has `redo`    | any other own action                               | `redo` promoted into `replay`                | read and write  |
 | has `redo`    | another player's User action, not exempt           | `redo` ends                                  | none, or delete |
@@ -248,21 +249,21 @@ They are user clicks in the Replay popover, at most a handful per queue. Replayi
 
 ### B. Operations Budget
 
-| Operation                               | No holders     | With holders                                                                                                                                                                                |
-| --------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `applyAction`, plain move               | **nothing**    | Nothing for a Replay-only holder, the actor included. A Redo ended by the batch costs at most one blind delete, or one point read and one write when that holder also keeps a Replay queue. |
-| `applyAction`, Redo or Replay step      | not applicable | **+1 point read, +1 write or delete** for the actor.                                                                                                                                        |
-| `applyAction`, divergent move with Redo | not applicable | **+1 point read, +1 write or delete** for the actor.                                                                                                                                        |
-| `applyAction`, game ends or expiry      | **nothing**    | `+k` blind deletes, no reads.                                                                                                                                                               |
-| `GET /get/:gameId`, 304                 | **nothing**    | **Nothing.**                                                                                                                                                                                |
-| `GET /get/:gameId`, 200                 | **nothing**    | **+1 Firestore point read** when the viewer holds a queue.                                                                                                                                  |
-| `checkSync`, checksums match            | **nothing**    | **Nothing.** Revisions are compared only when the game is already loaded.                                                                                                                   |
-| `checkSync`, game loaded                | **nothing**    | +1 point read when the caller's revision is behind and they hold a queue (`playerReplay(id, knownRevision)`).                                                                               |
-| `undoAction`                            | **+1 write**   | +1 point read when the player already holds a queue; other holders are decided from the game document.                                                                                      |
-| `resolveUndoVote`, `k` players captured | **+k writes**  | One batched read of the captured players' existing documents, `+k` writes, `+k` publishes.                                                                                                  |
-| `supersedeDeclaration`                  | **nothing**    | **Nothing** beyond the game document write it already makes.                                                                                                                                |
-| dismiss / clear                         | not applicable | One game transaction: game document and replay document read and written, one publish.                                                                                                      |
-| `deleteGame`                            | **nothing**    | Nothing extra; `recursiveDelete` covers the subcollection.                                                                                                                                  |
+| Operation                               | No holders     | With holders                                                                                                                                                                                        |
+| --------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `applyAction`, plain move               | **nothing**    | Nothing for a Replay-only holder, the actor included. A Redo ended by the batch costs at most one blind delete, or one point read and no document write when that holder also keeps a Replay queue. |
+| `applyAction`, Redo or Replay step      | not applicable | **+1 point read, +1 write or delete** for the actor.                                                                                                                                                |
+| `applyAction`, divergent move with Redo | not applicable | **+1 point read, +1 write or delete** for the actor.                                                                                                                                                |
+| `applyAction`, game ends or expiry      | **nothing**    | `+k` blind deletes, no reads.                                                                                                                                                                       |
+| `GET /get/:gameId`, 304                 | **nothing**    | **Nothing.**                                                                                                                                                                                        |
+| `GET /get/:gameId`, 200                 | **nothing**    | **+1 Firestore point read** when the viewer holds a queue.                                                                                                                                          |
+| `checkSync`, checksums match            | **nothing**    | **Nothing.** Revisions are compared only when the game is already loaded.                                                                                                                           |
+| `checkSync`, game loaded                | **nothing**    | +1 point read when the caller's revision is behind and they hold a queue (`playerReplay(id, knownRevision)`).                                                                                       |
+| `undoAction`                            | **+1 write**   | +1 point read when the player already holds a queue; other holders are decided from the game document.                                                                                              |
+| `resolveUndoVote`, `k` players captured | **+k writes**  | One batched read of the captured players' existing documents, `+k` writes, `+k` publishes.                                                                                                          |
+| `supersedeDeclaration`                  | **nothing**    | **Nothing** beyond the game document write it already makes.                                                                                                                                        |
+| dismiss / clear                         | not applicable | One game transaction: game document and replay document read and written, one publish.                                                                                                              |
+| `deleteGame`                            | **nothing**    | Nothing extra; `recursiveDelete` covers the subcollection.                                                                                                                                          |
 
 ### C. Safeguards
 

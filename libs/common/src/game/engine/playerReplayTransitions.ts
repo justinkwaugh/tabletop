@@ -37,7 +37,6 @@ export type ReplayHolding = {
 
 export type ReplayActionEffect =
     | { kind: 'none' }
-    | { kind: 'clear' }
     | { kind: 'endRedo' }
     | { kind: 'consumeRedo'; undoneActionId: string }
     | { kind: 'promoteRedo'; replayStepId?: string }
@@ -162,14 +161,16 @@ export function replayActionEffect(
     }: { playerId: string; actions: readonly GameAction[]; context?: ActionReplayContext }
 ): ReplayActionEffect {
     if (!holding.hasRedo && !holding.hasReplay) return { kind: 'none' }
-    if (actions.some((action) => isInstructedAction(action) && action.playerId === playerId)) {
-        return { kind: 'clear' }
-    }
     const acted = actions.some(
         (action) => action.source === ActionSource.User && action.playerId === playerId
     )
     if (holding.hasRedo) {
-        if (actions.some((action) => action.revealsInfo)) return { kind: 'endRedo' }
+        const instructionPlayed = actions.some(
+            (action) => isInstructedAction(action) && action.playerId === playerId
+        )
+        if (instructionPlayed || actions.some((action) => action.revealsInfo)) {
+            return { kind: 'endRedo' }
+        }
         if (!acted) {
             const restriction = playerUndoRestriction(
                 actions,
@@ -199,8 +200,6 @@ export function applyReplayActionEffect(
     switch (effect.kind) {
         case 'none':
             return compactReplay(replay)
-        case 'clear':
-            return undefined
         case 'endRedo':
             return compactReplay({ replay: replay.replay })
         case 'consumeRedo': {
