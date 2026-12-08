@@ -55,6 +55,29 @@ describe('loose stones', () => {
         for (const [id, offset] of early) expect(late.get(id)).toEqual(offset)
     })
 
+    it('moves a stone held back one way off its point the others, away from the sides', () => {
+        for (const shape of SHAPES) {
+            const sides = new Set(
+                [false, true].flatMap((flat) => {
+                    const view = boardView(shape, flat)
+                    return [...view.labels, ...view.cellLabels].map(({ point }) => point)
+                })
+            )
+            let inside = 0
+            let still = 0
+            for (let seed = 1; seed <= 12; seed++) {
+                const stones = filledBoard(shape, seed)
+                const offsets = stoneOffsets(shape, stones, 12)
+                for (const stone of stones.filter(({ point }) => !sides.has(point))) {
+                    const { x, y } = offsets.get(stoneKey(stone))!
+                    inside++
+                    if (Math.hypot(x, y) < 0.5) still++
+                }
+            }
+            expect(still / inside).toBeLessThan(0.02)
+        }
+    })
+
     it('stays within its reach', () => {
         const offsets = stoneOffsets(BoardShape.Hex13, filledBoard(BoardShape.Hex13, 3), 3)
         for (const { x, y } of offsets.values()) expect(Math.hypot(x, y)).toBeLessThanOrEqual(3)

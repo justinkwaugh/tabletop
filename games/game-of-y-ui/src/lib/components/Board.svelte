@@ -21,8 +21,8 @@
 
     const animator = new BoardAnimator(session)
 
-    // How far a loose stone may sit off its point, seen from above.
-    const LOOSE_REACH = 30
+    // How far a loose stone may sit off its point, seen from above, whatever the lines round it.
+    const LOOSE_REACH = 12
 
     const offsets = $derived(
         session.looseStones ? stoneOffsets(shape, animator.stones, LOOSE_REACH) : new Map()
