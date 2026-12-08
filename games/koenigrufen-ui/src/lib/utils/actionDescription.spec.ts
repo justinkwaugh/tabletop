@@ -132,6 +132,8 @@ describe('history descriptions', () => {
         )
         const pass = { ...base, type: ActionType.Announce, bonuses: [], doubles: [] }
         expect(describeAction(pass, names, StandardStyle)).toBe('P1 passed')
+        const skipped = { ...pass, source: ActionSource.System }
+        expect(describeAction(skipped, names, StandardStyle)).toBe('P1 had nothing to announce')
     })
 
     it('does not name cards laid away face down', () => {

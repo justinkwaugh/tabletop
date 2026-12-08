@@ -1,4 +1,6 @@
+import { ActionSource } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
+import { isAnnounce } from '../actions/announce.js'
 import { isEndHand } from '../actions/endHand.js'
 import { Deck, trumpId } from '../components/cards.js'
 import { Contract } from '../components/contracts.js'
@@ -37,6 +39,30 @@ describe('the announcements', () => {
         expect(session.state.announcements?.bonuses).toEqual([
             { bonus: Bonus.Trull, side: Side.Declarer, doubles: 0 }
         ])
+    })
+
+    it('pass at once for a player with nothing to say', () => {
+        const session = startTestGame()
+        const declarer = declareByMeinSpiel(session, Contract.Piccolo)
+        advanceTo(session, [MachineState.Announcing])
+        const skipped = session.actions.findLast(isAnnounce)
+        expect(skipped).toMatchObject({
+            playerId: declarer,
+            source: ActionSource.System,
+            bonuses: [],
+            doubles: []
+        })
+        expect(session.activePlayerId()).not.toBe(declarer)
+        say(session, [], [{ kind: 'game', defenderId: session.activePlayerId() }])
+        expect(session.state.machineState).toBe(MachineState.Announcing)
+    })
+
+    it('wait for every player while anything may be said', () => {
+        const session = startTestGame()
+        const declarer = declareByMeinSpiel(session, Contract.Rufer)
+        advanceTo(session, [MachineState.Announcing])
+        expect(session.activePlayerId()).toBe(declarer)
+        expect(session.actions.some(isAnnounce)).toBe(false)
     })
 
     it('skip Trischaken', () => {

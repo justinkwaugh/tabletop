@@ -503,17 +503,50 @@ export class HydratedKoenigrufenGameState
         return holdsCalledKing ? Side.Declarer : Side.Defenders
     }
 
-    private announcingContext(playerId: string): AnnouncingContext {
+    private announcingContext(playerId: string, side?: Side): AnnouncingContext {
         const declarerId = this.declarerId()
         return {
             definition: this.contractDefinition(),
             playerId,
-            side: this.sideOf(playerId),
+            side: side ?? this.sideOf(playerId),
             declarerId,
             defenderIds: this.seats().filter((seat) => seat !== declarerId),
             kontraAllowed: !this.isCalledKingInTalon(),
             calledKingInPlay: !this.isCalledKingInTalon()
         }
+    }
+
+    // A player's side as everyone knows it, read from no hidden hand: undefined for a possible
+    // partner while the called King is unseen.
+    private publicSideOf(playerId: string): Side | undefined {
+        if (playerId === this.declarerId()) {
+            return Side.Declarer
+        }
+        if (
+            this.contractDefinition().partnership !== Partnership.CallKing ||
+            this.isCalledKingInTalon()
+        ) {
+            return Side.Defenders
+        }
+        if (this.calledKingPlayedBy === undefined) {
+            return undefined
+        }
+        return this.calledKingPlayedBy === playerId ? Side.Declarer : Side.Defenders
+    }
+
+    // Whether the player could say nothing at all on their turn, whichever side they may be on as
+    // far as everyone knows: a partner's side stays hidden until the called King shows.
+    hasNothingToAnnounce(playerId: string): boolean {
+        const side = this.publicSideOf(playerId)
+        const sides = side ? [side] : [Side.Declarer, Side.Defenders]
+        const announcements = this.knownAnnouncements()
+        return sides.every((side) => {
+            const context = this.announcingContext(playerId, side)
+            return (
+                announceableBonuses(announcements, context).length === 0 &&
+                doubleTargets(announcements, context).length === 0
+            )
+        })
     }
 
     announceableBonuses(playerId: string): Bonus[] {

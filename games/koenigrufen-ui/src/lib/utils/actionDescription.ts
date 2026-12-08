@@ -1,4 +1,5 @@
 import {
+    ActionSource,
     gameCallDescription,
     isCallGameAction,
     isCascadedSystemAction,
@@ -118,7 +119,12 @@ export function describeAction(
         }
         case isAnnounce(action): {
             const said = announcedItems(action, names)
-            return said.length > 0 ? `${who} announced ${said.join(', ')}` : `${who} passed`
+            if (said.length > 0) {
+                return `${who} announced ${said.join(', ')}`
+            }
+            return action.source === ActionSource.System
+                ? `${who} had nothing to announce`
+                : `${who} passed`
         }
         case isPlayCard(action): {
             const winner = action.metadata?.trickWinnerId

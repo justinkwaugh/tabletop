@@ -1,5 +1,5 @@
 import { type HydratedAction, type MachineStateHandler, MachineContext } from '@tabletop/common'
-import { HydratedAnnounce, isAnnounce } from '../actions/announce.js'
+import { Announce, HydratedAnnounce, isAnnounce } from '../actions/announce.js'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import type { HydratedKoenigrufenGameState } from '../model/gameState.js'
@@ -20,9 +20,15 @@ export class AnnouncingStateHandler implements MachineStateHandler<
         return context.gameState.activePlayerIds.includes(playerId) ? [ActionType.Announce] : []
     }
 
+    // A player with nothing they could say passes at once, as a System Action, so the history can
+    // say so and nobody waits on them.
     enter(context: MachineContext<HydratedKoenigrufenGameState>) {
         const state = context.gameState
-        state.beginTurn(state.nextAnnouncer())
+        const announcer = state.nextAnnouncer()
+        state.beginTurn(announcer)
+        if (state.hasNothingToAnnounce(announcer)) {
+            context.addSystemAction(Announce, { playerId: announcer, bonuses: [], doubles: [] })
+        }
     }
 
     onAction(
