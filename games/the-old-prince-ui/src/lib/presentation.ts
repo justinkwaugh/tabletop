@@ -121,6 +121,7 @@ import {
 } from './trainPresentation.js'
 
 export const TheOldPrincePresentation: TitlePresentation = {
+    layChargeName: 'second tile',
     money: moneyFormat(TheOldPrinceTitleRules.currencySymbol),
     phaseChart: TheOldPrincePhaseChart,
     trainColors: TheOldPrinceTrainColors,

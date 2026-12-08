@@ -55,6 +55,7 @@ function shellFacts(state: State1828, companyId: string): TitleFact[] {
 }
 
 export const Presentation1828: TitlePresentation<State1828> = {
+    layChargeName: 'extra tile',
     // No company starts in purple phase (§17.7).
     unstartedCompanies: {
         ...PrintedHomes1828,

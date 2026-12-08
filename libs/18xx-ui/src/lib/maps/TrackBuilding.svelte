@@ -5,7 +5,7 @@
     import Tile from '../tiles/Tile.svelte'
     import CompanyTreasuryLine from '../finance/CompanyTreasuryLine.svelte'
     import { placedTileLayout } from '../tiles/standardTileLayouts.js'
-    import { layChargeText } from './layCharge.js'
+    import { layChargeText, titleLayChargeName } from './layCharge.js'
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     let {
         session,
@@ -19,6 +19,7 @@
     const preview = $derived(session.track.preview)
     const askable = $derived(session.track.consentersToAsk)
     const borrowable = $derived(session.track.borrowable)
+    const layChargeName = $derived(titleLayChargeName(session.presentation))
     const layChargeNotice = $derived(layChargeText(session.track.layCharges, money))
 </script>
 
@@ -146,8 +147,8 @@
                     {/each}
                 </div>
                 {#if preview}<p>
-                        Cost: {money(preview.cost)} (terrain {money(preview.terrainCost)}, lay
-                        charge {money(preview.allowanceCost)})
+                        Cost: {money(preview.cost)} (terrain {money(preview.terrainCost)}, {layChargeName}
+                        {money(preview.allowanceCost)})
                     </p>
                     <button
                         onclick={() => session.track.confirm()}

@@ -258,6 +258,11 @@ export type TitlePresentation<State extends GameState = EighteenXXState> = {
      * where the title names nothing.
      */
     runBonusName?: string
+    /**
+     * What a lay costs beside its terrain is called, as 1828's extra tile or 18RoyalGorge's
+     * steel; "tile fee" where the title names nothing.
+     */
+    layChargeName?: string
     /** What the revenue a company may decide apart from the rest is called, as 1822's permanent train's. */
     separateEarningsName?: string
     privatePurchaseLabel?: string

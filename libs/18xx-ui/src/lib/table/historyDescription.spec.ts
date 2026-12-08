@@ -1,5 +1,11 @@
 import { expect, it } from 'vitest'
-import { ActionSource, GameCallKind, assertExists, type CallGameAction } from '@tabletop/common'
+import {
+    ActionSource,
+    GameCallKind,
+    assertExists,
+    type CallGameAction,
+    type GameAction
+} from '@tabletop/common'
 import type {
     AuctionAwardDetails,
     BuyAuctionLot,
@@ -10,6 +16,7 @@ import type {
     DeclareBankruptcy,
     DiscardTrain,
     FundTrain,
+    LayPrivateTile,
     LayTile,
     LowerLotPrice,
     OfferPurchase,
@@ -19,7 +26,8 @@ import type {
     RouteBonus,
     RunTrains,
     StartCompany,
-    StartStockRound
+    StartStockRound,
+    TrackLayDetails
 } from '@tabletop/18xx'
 import { afterPlayerName, historyDescription } from './historyDescription.js'
 import type { RunNames } from '../routes/routePresentation.js'
@@ -188,8 +196,20 @@ it('names where track and stations went with the place formatter it is given', (
     expect(describe(placeReference)).toBe(`Laid track at ${placeReference('H12')}`)
 })
 
-it('splits a lay’s cost into its terrain and the charge for the lay itself', () => {
-    const lay: LayTile = {
+it('splits a lay’s cost into its terrain and the title’s charge for the lay itself', () => {
+    const details: TrackLayDetails = {
+        companyId: 'R',
+        locationId: 'H12',
+        definitionId: 'tile',
+        rotation: 0,
+        nodeMapping: {},
+        placement: { pieceId: 'tile/1', definitionId: 'tile', rotation: 0 },
+        cost: 160,
+        terrainCost: 120,
+        allowanceCost: 40,
+        movedStations: []
+    }
+    const lay = (metadata: TrackLayDetails): LayTile => ({
         id: 'lay',
         gameId: 'history',
         type: 'LayTile',
@@ -200,27 +220,29 @@ it('splits a lay’s cost into its terrain and the charge for the lay itself', (
         definitionId: 'tile',
         rotation: 0,
         nodeMapping: {},
-        expectedCost: 160,
-        metadata: {
-            companyId: 'R',
-            locationId: 'H12',
-            definitionId: 'tile',
-            rotation: 0,
-            nodeMapping: {},
-            placement: { pieceId: 'tile/1', definitionId: 'tile', rotation: 0 },
-            cost: 160,
-            terrainCost: 120,
-            allowanceCost: 40,
-            movedStations: []
-        }
+        expectedCost: metadata.cost,
+        metadata
+    })
+    const describe = (action: GameAction, layChargeName?: string) =>
+        historyDescription(action, historyStateFixture(), TestMarket, { layChargeName })
+    expect(describe(lay(details), 'extra tile')).toMatchObject({
+        value: '$160',
+        detail: '$120 terrain + $40 extra tile'
+    })
+    expect(describe(lay(details)).detail).toBe('$120 terrain + $40 tile fee')
+    expect(
+        describe(lay({ ...details, cost: 45, terrainCost: 0, allowanceCost: 20 }), 'second tile')
+            .detail
+    ).toBe('$20 second tile + $25 skipped colours')
+    expect(
+        describe(lay({ ...details, cost: 120, terrainCost: 120, allowanceCost: 0 })).detail
+    ).toBeUndefined()
+    const privateLay: LayPrivateTile = {
+        ...lay(details),
+        type: 'LayPrivateTile',
+        privateCompanyId: 'P'
     }
-    const describe = () => historyDescription(lay, historyStateFixture(), TestMarket)
-    expect(describe()).toMatchObject({ value: '$160', detail: '$120 terrain + $40 lay charge' })
-    assertExists(lay.metadata)
-    lay.metadata = { ...lay.metadata, cost: 45, terrainCost: 0, allowanceCost: 20 }
-    expect(describe().detail).toBe('$20 lay charge + $25 skipped colours')
-    lay.metadata = { ...lay.metadata, cost: 120, terrainCost: 120, allowanceCost: 0 }
-    expect(describe().detail).toBeUndefined()
+    expect(describe(privateLay, 'extra tile').detail).toBe('$120 terrain + $40 fee')
 })
 
 it('says whether a funded train was compulsory or the president’s choice', () => {

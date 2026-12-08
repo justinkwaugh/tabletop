@@ -1,4 +1,11 @@
 import type { ConstructionState, TrackRules } from '@tabletop/18xx'
+import type { TitlePresentation } from '../session/titlePresentation.js'
+
+const DefaultLayChargeName = 'tile fee'
+
+export function titleLayChargeName(presentation: Pick<TitlePresentation, 'layChargeName'>): string {
+    return presentation.layChargeName ?? DefaultLayChargeName
+}
 
 export type LayCharge = { readonly cost: number; readonly colors: readonly string[] }
 

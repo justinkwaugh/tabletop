@@ -12,6 +12,7 @@ import { capitalized, lowerFirst } from '../presentation/words.js'
 import { numberedPhaseLabel } from '../phases/phaseChart.js'
 import { combinedMarketMove, marketMoveText } from '../stock/marketMoveText.js'
 import { titleRunNames, type RunNames } from '../routes/routePresentation.js'
+import { titleLayChargeName } from '../maps/layCharge.js'
 import {
     companyShareCount,
     isCloseCorporation,
@@ -370,8 +371,11 @@ export interface HistoryDescriptionOptions {
     poolName?: (poolId: string) => string
     certificates?: HistoryCertificates
     runNames?: RunNames
+    layChargeName?: string
     wording?: HistoryWording
 }
+const PrivateLayFeeName = 'fee'
+
 type ResolvedHistoryOptions = Required<Omit<HistoryDescriptionOptions, 'companyChanges'>> &
     Pick<HistoryDescriptionOptions, 'companyChanges'>
 
@@ -396,6 +400,7 @@ function resolveHistoryOptions(options: HistoryDescriptionOptions): ResolvedHist
             }),
         certificates: options.certificates ?? { charters: undefined },
         runNames: options.runNames ?? titleRunNames({}),
+        layChargeName: options.layChargeName ?? titleLayChargeName({}),
         wording: options.wording ?? FamilyHistoryWording
     }
 }
@@ -432,6 +437,7 @@ function describeShared(
         poolName,
         certificates,
         runNames,
+        layChargeName,
         wording: { terms, phaseLabel }
     }: ResolvedHistoryOptions
 ): HistoryDescription {
@@ -443,19 +449,19 @@ function describeShared(
                   ...effects.closedPrivateIds.map((privateId) => `${companyName(privateId)} closed`)
               ].join(' · ')
             : undefined
-    const layCost = ({ cost, terrainCost, allowanceCost }: TrackLayDetails) => {
+    const layCost = ({ cost, terrainCost, allowanceCost }: TrackLayDetails, chargeName: string) => {
         const skippedColorsCost = cost - terrainCost - allowanceCost
         if (!allowanceCost && !skippedColorsCost) return undefined
         return [
             terrainCost ? `${money(terrainCost)} terrain` : undefined,
-            allowanceCost ? `${money(allowanceCost)} lay charge` : undefined,
+            allowanceCost ? `${money(allowanceCost)} ${chargeName}` : undefined,
             skippedColorsCost ? `${money(skippedColorsCost)} skipped colours` : undefined
         ]
             .filter(Boolean)
             .join(' + ')
     }
-    const layDetail = (details: TrackLayDetails | undefined) =>
-        details ? joinDetails(layCost(details), layEffects(details.effects)) : undefined
+    const layDetail = (details: TrackLayDetails | undefined, chargeName = layChargeName) =>
+        details ? joinDetails(layCost(details, chargeName), layEffects(details.effects)) : undefined
     const names = { companyName, playerName, bankName: 'Bank' }
     const nameOf = (owner: Owner) => ownerName(owner, names)
     const presidency = (change: PresidencyChange) =>
@@ -516,7 +522,7 @@ function describeShared(
         return {
             text: `Laid track at ${place(action.locationId)} with ${companyName(action.privateCompanyId)}`,
             value: action.expectedCost ? money(action.expectedCost) : undefined,
-            detail: layDetail(action.metadata)
+            detail: layDetail(action.metadata, PrivateLayFeeName)
         }
     if (isPlacePrivateMarker(action))
         return {
