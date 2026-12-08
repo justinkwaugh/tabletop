@@ -94,7 +94,7 @@ for (const [width, height] of [
 }
 
 test('a hex board is played in cells named as on a Hex board', async ({ page }) => {
-    await createGame(page, { board: 'Hex board, 9 a side' })
+    await createGame(page, { board: 'Hex (size 9)' })
     expect(await page.getByRole('button', { name: /^place on / }).count()).toBe(45)
     await expect(page.getByText('on any empty cell')).toBeVisible()
 

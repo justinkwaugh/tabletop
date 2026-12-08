@@ -15,9 +15,9 @@ Choices made where Kadon's [rules of play](https://gamepuzzles.com/gameofy.htm) 
 - **A Y wins at once**: the player whose stone completes one chain touching all three sides wins. A chain from a corner to the opposite side counts. The board can never fill without a Y, so there are no draws.
 - **No handicap stones**: Kadon's handicaps for unequal players are not offered.
 
-## Swap rule
+## Pie rule
 
-- **The swap rule is an option, on by default**, as Kadon calls it customary between equal players. Kadon describes it as one player choosing the opening stone for the other; online, as on BoardSpace, Black places the first stone and White decides.
+- **The pie rule (swap) is an option, on by default**, as Kadon calls it customary between equal players. Kadon describes it as one player choosing the opening stone for the other; online, as on BoardSpace, Black places the first stone and White decides.
 - **Swapping trades colours**: White may answer Black's first stone by swapping. The stone stays black, the swapping player becomes Black, and the other player, now White, places next. The swap is open only on that one turn, and cannot be swapped back.
 
 ## Who plays Black
