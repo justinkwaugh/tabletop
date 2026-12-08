@@ -43,20 +43,33 @@ describe.each(Object.values(FirstPlayer))('Volo tournaments, first player %s', (
         }
     })
 
-    it('leaves the seeded setup unchanged apart from who sits where', () => {
+    it('leaves the ordinary seeded setup unchanged apart from who sits where', () => {
         const game = createGame([P1, P2], options)
         const uninitialized = engine.generateUninitializedState(game, MASTER_SEED)
-        const initialize = (playerIds: string[]) =>
+        const initialize = (playerIds?: string[]) =>
             VoloRuntime.initializer
-                .initializeGameState(game, structuredClone(uninitialized), { playerIds })
+                .initializeGameState(
+                    game,
+                    structuredClone(uninitialized),
+                    playerIds ? { playerIds } : undefined
+                )
                 .dehydrate()
-        const reference = initialize(orders[0])
+        const normal = initialize()
+        expect(initialize(normal.turnManager.turnOrder)).toEqual(normal)
         for (const order of orders) {
             const assigned = initialize(order)
             assert(VoloGameStateValidator.Check(assigned), 'Setup must be canonical')
+            expect(initialize(order)).toEqual(assigned)
             expect(assigned.turnManager.turnOrder).toEqual(order)
-            expect(assigned.board).toEqual(reference.board)
-            expect(assigned.players.map((player) => player.birds)).toEqual(['Yellow', 'Blue'])
+            expect({
+                ...assigned,
+                turnManager: normal.turnManager,
+                activePlayerIds: normal.activePlayerIds,
+                players: assigned.players.map((player, seat) => ({
+                    ...player,
+                    playerId: normal.players[seat].playerId
+                }))
+            }).toEqual(normal)
         }
     })
 
