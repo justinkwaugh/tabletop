@@ -26,6 +26,9 @@ const ACTION = {
     leadAfter: 0.15,
     // The hand's last trick has no lead to wait for: it stays this long before the deal takes it.
     lastHold: 1.5,
+    // Cleared tricks (no "Don't clear tricks"): a won trick stays this long after its winner is
+    // marked, then slides to its winner's pile.
+    clearHold: 1.5,
     markIn: 0.15,
     landFade: 0.08
 }
@@ -41,11 +44,14 @@ const PileCardWidth = 18
 type TrickPresenter = {
     // Presence only: draws `trick` on the table before the state swap.
     present(trick: ShownTrick): void
+    // The viewer keeps won tricks on the table until the next lead ("Don't clear tricks").
+    keepsTricks(): boolean
 }
 
 // Cards fly from where they were held to their place in the trick. The card that completes a trick
-// lands, and the winning card is ringed and the winner named. The trick stays there until a card is
-// led to the next, so everyone can see it; then it slides to its winner's pile. Motion is written
+// lands, and the winning card is ringed and the winner named. The trick stays there a moment, then
+// slides to its winner's pile; for a viewer who keeps tricks, it stays until a card is led to the
+// next. Motion is written
 // straight to each trick card's `fly` wrapper, which holds no other transform.
 export class TrickAnimator {
     private trickCards = new Map<string, HTMLElement>()
@@ -84,7 +90,11 @@ export class TrickAnimator {
             await this.step(from, to, animationContext)
             return
         }
-        const { arriving, completed, taken, shown } = trickMotion(from, to)
+        const { arriving, completed, taken, cleared, shown } = trickMotion(
+            from,
+            to,
+            this.presenter.keepsTricks()
+        )
         if (arriving.length === 0 && completed === undefined && taken === undefined) {
             return
         }
@@ -103,6 +113,10 @@ export class TrickAnimator {
                     { opacity: 1, duration: ACTION.markIn },
                     landed
                 )
+            }
+            if (cleared) {
+                const clearAt = landed + ACTION.markIn + ACTION.clearHold
+                this.sweep(cleared, timeline, clearAt, ACTION.sweep, ACTION.sweepStagger)
             }
         }
         // A new deal takes the last hand's trick, once it has been seen.
@@ -128,7 +142,12 @@ export class TrickAnimator {
         if (from.dealNumber() !== to.dealNumber()) {
             return
         }
-        const { arriving, leaving, taken, shown: onTable } = directTrickStep(from, to)
+        const {
+            arriving,
+            leaving,
+            taken,
+            shown: onTable
+        } = directTrickStep(from, to, this.presenter.keepsTricks())
         if (arriving.length === 0 && leaving.length === 0 && taken === undefined) {
             return
         }

@@ -19,16 +19,17 @@ export type WonCardsTable = Omit<TalonTable, 'tricks'> &
 // them (the last trick once it has left the table), the declarer's cards laid away face down, and
 // the talon cards the defenders' collector gathered. Face-up cards are public,
 // so they do not count.
-export function wonCardCount(table: WonCardsTable, playerId: string): number {
+// `keep`: the viewer keeps won tricks on the table until the next lead (see trickOnTable).
+export function wonCardCount(table: WonCardsTable, playerId: string, keep = true): number {
     return (
-        trickCards(table, playerId) +
+        trickCards(table, playerId, keep) +
         faceDownDiscards(table, playerId) +
         gatheredTalonCards(table, playerId)
     )
 }
 
-function trickCards(table: WonCardsTable, playerId: string): number {
-    const onTable = trickOnTable(table)
+function trickCards(table: WonCardsTable, playerId: string, keep: boolean): number {
+    const onTable = trickOnTable(table, keep)
     return table.tricks
         .filter((trick) => trick.winnerId === playerId)
         .reduce(

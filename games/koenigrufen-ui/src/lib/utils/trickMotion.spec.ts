@@ -148,3 +148,33 @@ describe('a direct trick step', () => {
         })
     })
 })
+
+describe('clearing tricks', () => {
+    it('leaves no won trick on the table between changes', () => {
+        expect(shownTrickOf(table([], [won]), false)).toEqual({ plays: [] })
+    })
+
+    it('shows the trick a card completes while it plays out, then clears it', () => {
+        expect(trickMotion(table(won.plays.slice(0, 3)), table([], [won]), false)).toEqual({
+            arriving: [won.plays[3]],
+            completed: won,
+            cleared: won,
+            shown: { plays: [], won }
+        })
+    })
+
+    it('has nothing left to take when the next card is led', () => {
+        expect(trickMotion(table([], [won]), table([lead], [won]), false)).toEqual({
+            arriving: [lead],
+            shown: { plays: [lead] }
+        })
+    })
+
+    it('brings a cleared trick back from its winner’s pile when its last card is undone', () => {
+        expect(directTrickStep(table([], [won]), table(won.plays.slice(0, 3)), false)).toEqual({
+            arriving: won.plays.slice(0, 3).map((play) => ({ play, pileOf: 'd' })),
+            leaving: [{ play: won.plays[3], pileOf: 'd' }],
+            shown: { plays: won.plays.slice(0, 3) }
+        })
+    })
+})

@@ -90,6 +90,8 @@ export class KoenigrufenGameSession extends GameSession<
 
     // Each block of the hand runs from high to low, left to right, in place of low to high.
     readonly handHighToLow: boolean = $derived(this.preferences.values.handHighToLow)
+    // "Don't clear tricks": a won trick stays on the table until the next lead.
+    readonly keepTricks: boolean = $derived(this.preferences.values.keepTricks)
 
     private readonly canAct = $derived(this.isPlayable && !this.isViewingHistory && this.isMyTurn)
 
@@ -259,7 +261,7 @@ export class KoenigrufenGameSession extends GameSession<
 
     // The trick on the table. Each animated transition sets it to the trick it shows (a won trick
     // while it is shown and taken), so arriving cards are drawn before the state swap.
-    shownTrick: ShownTrick = $derived(shownTrickOf(this.gameState))
+    shownTrick: ShownTrick = $derived(shownTrickOf(this.gameState, this.keepTricks))
 
     // House rules this game was created with, for what the table says about the contracts.
     readonly tableRules: TableRules = $derived({
@@ -285,7 +287,8 @@ export class KoenigrufenGameSession extends GameSession<
     readonly trickAnimator = new TrickAnimator(this.cardPlaces, this.cardFlights, {
         present: (trick) => {
             this.shownTrick = trick
-        }
+        },
+        keepsTricks: () => this.keepTricks
     })
 
     // The talon as the table shows it. The talon animator sets it to the talon a transition ends on,
@@ -339,7 +342,7 @@ export class KoenigrufenGameSession extends GameSession<
     }
 
     wonCardsOf(playerId: string): number {
-        return wonCardCount(this.gameState, playerId)
+        return wonCardCount(this.gameState, playerId, this.keepTricks)
     }
 
     panelFactsOf(playerId: string): PanelFacts {
@@ -354,6 +357,10 @@ export class KoenigrufenGameSession extends GameSession<
 
     setHandHighToLow(highToLow: boolean) {
         this.preferences.set({ handHighToLow: highToLow })
+    }
+
+    setKeepTricks(keep: boolean) {
+        this.preferences.set({ keepTricks: keep })
     }
 
     override async onGameStateChange(change: {
