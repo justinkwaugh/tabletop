@@ -217,26 +217,6 @@
             >{@render turnLabel()}{/if}
     </div>
     <div class="turn">
-        <button
-            class="undo"
-            bind:this={undoButton}
-            aria-haspopup={canPickUndoTarget ? 'dialog' : undefined}
-            aria-expanded={canPickUndoTarget ? undoOpen : undefined}
-            aria-controls={canPickUndoTarget && undoOpen ? undoId : undefined}
-            {...undoTrigger.handlers}
-            disabled={reversalBlocked || !(session.hasLocalSelection || session.undoableAction)}
-            >Undo</button
-        >
-        <button
-            class="redo"
-            bind:this={redoButton}
-            aria-haspopup={replayPlan || canListRedo ? 'dialog' : undefined}
-            aria-expanded={replayPlan || canListRedo ? session.replayListShown : undefined}
-            aria-controls={session.replayListShown ? redoListId : undefined}
-            {...redoTrigger.handlers}
-            disabled={replayPlan ? !canOpenReplay : reversalBlocked || !session.redoableAction}
-            >{replayPlan ? 'Replay' : 'Redo'}</button
-        >
         {#if restart}
             <button
                 class="restart"
@@ -261,6 +241,26 @@
                 ><span class="restart-label">Restart turn</span></button
             >
         {/if}
+        <button
+            class="undo"
+            bind:this={undoButton}
+            aria-haspopup={canPickUndoTarget ? 'dialog' : undefined}
+            aria-expanded={canPickUndoTarget ? undoOpen : undefined}
+            aria-controls={canPickUndoTarget && undoOpen ? undoId : undefined}
+            {...undoTrigger.handlers}
+            disabled={reversalBlocked || !(session.hasLocalSelection || session.undoableAction)}
+            >Undo</button
+        >
+        <button
+            class="redo"
+            bind:this={redoButton}
+            aria-haspopup={replayPlan || canListRedo ? 'dialog' : undefined}
+            aria-expanded={replayPlan || canListRedo ? session.replayListShown : undefined}
+            aria-controls={session.replayListShown ? redoListId : undefined}
+            {...redoTrigger.handlers}
+            disabled={replayPlan ? !canOpenReplay : reversalBlocked || !session.redoableAction}
+            >{replayPlan ? 'Replay' : 'Redo'}</button
+        >
         <div class="display-control" class:pointed-at={layoutHintShown}>
             <button
                 class="display-toggle"
@@ -502,7 +502,7 @@
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        margin-left: -8px;
+        margin-right: -8px;
     }
     .restart[aria-expanded='true'] {
         background: var(--rail-hover, #ffffff66);
