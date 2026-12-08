@@ -2,7 +2,9 @@
     import {
         PlayerName,
         closeOnOutsidePressOrEscape,
-        type ReplayPlan
+        spanSeveralPlayers,
+        type ReplayPlan,
+        type ReplayStep
     } from '@tabletop/frontend-components'
     import { isSubmitPlan } from '@tabletop/dicke-kartoffeln'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -30,14 +32,17 @@
     const gameSession = getGameSession()
     const wording = $derived(ListWording[list])
 
-    const spansSeveralFarmers = $derived(
-        new Set(plan.steps.map((step) => step.action.playerId)).size > 1
-    )
+    const spansSeveralFarmers = $derived(spanSeveralPlayers(plan.steps.map((step) => step.action)))
+    // Farmers sharing one screen have not seen what the others sealed.
+    const sealedFromHolder = (step: ReplayStep) =>
+        gameSession.game.hotseat && step.action.playerId !== gameSession.myPlayerId
     const steps = $derived(
         plan.steps.map((step) => {
-            const text = isSubmitPlan(step.action)
-                ? describePlan(step.action.plan)
-                : step.action.type
+            const text = !isSubmitPlan(step.action)
+                ? step.action.type
+                : sealedFromHolder(step)
+                  ? 'sealed plan'
+                  : describePlan(step.action.plan)
             return { step, text: text.charAt(0).toUpperCase() + text.slice(1) }
         })
     )

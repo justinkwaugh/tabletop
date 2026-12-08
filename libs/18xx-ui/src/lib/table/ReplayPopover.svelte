@@ -1,5 +1,9 @@
 <script lang="ts">
-    import type { ReplayPlan, ReplayStep } from '@tabletop/frontend-components'
+    import {
+        spanSeveralPlayers,
+        type ReplayPlan,
+        type ReplayStep
+    } from '@tabletop/frontend-components'
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     import './actionListPopover.css'
     import { ActionListPopoverWidth, openHeaderPopover } from './headerPopover.js'
@@ -58,7 +62,7 @@
     )
     const wording = $derived(ListWording[list])
     const spansMultiplePlayers = $derived(
-        new Set(plan.steps.map((step) => step.describedAction.playerId)).size > 1
+        spanSeveralPlayers(plan.steps.map((step) => step.describedAction))
     )
     const hint = $derived.by(() => {
         if (hoveredIndex !== undefined && hoveredIndex > 0) {

@@ -49,6 +49,11 @@ function ids(target: PlayerReplayBranch | undefined): string[] | undefined {
 const noneReapplied: ReadonlySet<string> = new Set()
 
 describe('undoneRedoRun', () => {
+    const runIds = (undone: GameAction[], reappliedIds = noneReapplied) => {
+        const run = undoneRedoRun({ undone, reappliedIds })
+        return { ids: run.entries.map((item) => item.recorded.id), cutShort: run.cutShort }
+    }
+
     it('keeps every seat’s moves in the order they were played', () => {
         const run = undoneRedoRun({
             undone: [
@@ -65,29 +70,44 @@ describe('undoneRedoRun', () => {
             ])
         })
 
-        expect(run).toEqual([
-            { recorded: user('a1', 'a'), machineState: 'stock' },
-            { recorded: user('b1', 'b'), machineState: 'stock' },
-            { recorded: user('a2', 'a') }
-        ])
+        expect(run).toEqual({
+            entries: [
+                { recorded: user('a1', 'a'), machineState: 'stock' },
+                { recorded: user('b1', 'b'), machineState: 'stock' },
+                { recorded: user('a2', 'a') }
+            ],
+            cutShort: false
+        })
     })
 
-    it('stops at the first move that cannot be played again', () => {
+    it('stops before a move that cannot be played again', () => {
         const instructed = system('s1', { playerId: 'b', instructedBy: 'stock' })
         const redacted = { ...user('b1', 'b'), type: RedactedActionType }
 
+        expect(runIds([user('a1', 'a'), instructed, user('a2', 'a')])).toEqual({
+            ids: ['a1'],
+            cutShort: true
+        })
+        expect(runIds([redacted, user('a1', 'a')])).toEqual({ ids: [], cutShort: true })
+    })
+
+    it('runs past such a move when the Undo put it back', () => {
+        const instructed = system('s1', { playerId: 'b', instructedBy: 'stock' })
+
+        expect(runIds([user('a1', 'a'), instructed, user('a2', 'a')], new Set(['s1']))).toEqual({
+            ids: ['a1', 'a2'],
+            cutShort: false
+        })
+    })
+
+    it('stops at a reveal, which ends a Redo', () => {
         expect(
-            undoneRedoRun({
-                undone: [user('a1', 'a'), instructed, user('a2', 'a')],
-                reappliedIds: noneReapplied
-            }).map((item) => item.recorded.id)
-        ).toEqual(['a1'])
-        expect(
-            undoneRedoRun({
-                undone: [redacted, user('a1', 'a')],
-                reappliedIds: noneReapplied
-            })
-        ).toEqual([])
+            runIds([user('a1', 'a'), system('s1', { revealsInfo: true }), user('b1', 'b')])
+        ).toEqual({ ids: ['a1'], cutShort: true })
+        expect(runIds([user('a1', 'a', { revealsInfo: true }), user('b1', 'b')])).toEqual({
+            ids: ['a1'],
+            cutShort: true
+        })
     })
 })
 

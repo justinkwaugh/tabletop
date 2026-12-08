@@ -26,6 +26,7 @@ import {
     replayHistoryChange,
     replayUpdateRevision,
     settledHistory,
+    type OwnSubmission,
     type SettledHistory
 } from './gameRedo.js'
 
@@ -60,7 +61,7 @@ export class ReplayLists<T extends GameState, U extends HydratedGameState<T> & T
     private pendingEdits = $state.raw<readonly ReplayEdit[]>([])
     private lastEdit: Promise<number | undefined> = Promise.resolve(undefined)
     private readonly sessionKept = new SvelteMap<string, SessionKeptLists>()
-    private readonly submittedContexts = new Map<string, ActionReplayContext>()
+    private readonly submissions = new Map<string, OwnSubmission>()
 
     constructor(private readonly session: ReplayListsSession<T, U>) {}
 
@@ -124,9 +125,9 @@ export class ReplayLists<T extends GameState, U extends HydratedGameState<T> & T
         const change = replayHistoryChange(kept.settled, context.actions)
         if (!change) return
         const settled = replayAfterHistoryChange(kept.replay, change, (actionId) =>
-            this.submittedContexts.get(actionId)
+            this.submissions.get(actionId)
         )
-        for (const [first] of change.batches) this.submittedContexts.delete(first.id)
+        for (const [first] of change.batches) this.submissions.delete(first.id)
         this.keep(context, settled)
     }
 
@@ -138,13 +139,13 @@ export class ReplayLists<T extends GameState, U extends HydratedGameState<T> & T
         if (this.keptByHost(context)) return { hostContext: replayContext, failed: () => {} }
         const gameId = context.game.id
         const prior = this.sessionKept.get(gameId)
-        if (replayContext) this.submittedContexts.set(actionId, replayContext)
+        if (prior) this.submissions.set(actionId, { context: replayContext })
         return {
             hostContext: undefined,
             failed: () => {
                 if (prior) this.sessionKept.set(gameId, prior)
                 else this.sessionKept.delete(gameId)
-                this.submittedContexts.delete(actionId)
+                this.submissions.delete(actionId)
             }
         }
     }
@@ -155,7 +156,7 @@ export class ReplayLists<T extends GameState, U extends HydratedGameState<T> & T
         this.settle(context)
         const earlier = this.sessionKept.get(context.game.id)?.replay
         this.keep(context, undefined)
-        this.submittedContexts.clear()
+        this.submissions.clear()
         return {
             landed: (target, before) =>
                 this.keep(context, this.afterUndo(target, before, context, earlier)),
@@ -210,31 +211,46 @@ export class ReplayLists<T extends GameState, U extends HydratedGameState<T> & T
     ): PlayerReplay | undefined {
         const position = before.actions.findIndex((action) => action.id === target.id)
         assert(position >= 0, 'Undo target is not in Action History')
-        return mergeReplayOnUndo(earlier, {
-            ...this.undone(target, before.actions.slice(position), {
+        const { followedByEarlierRedo, ...captured } = this.captured(
+            target,
+            before.actions.slice(position),
+            {
                 reappliedIds: new Set(after.actions.map((action) => action.id)),
                 machineStates: this.machineStatesBefore(before, position)
-            }),
+            }
+        )
+        const chained = followedByEarlierRedo ? earlier : compactReplay({ replay: earlier?.replay })
+        return mergeReplayOnUndo(chained, {
+            ...captured,
             firstRemovedIndex: historyIndexAt(before.actions, position),
             postUndoIndex: after.state.actionCount
         })
     }
 
-    private undone(
+    private captured(
         target: GameAction,
-        undone: readonly GameAction[],
-        seen: { reappliedIds: ReadonlySet<string>; machineStates: ReadonlyMap<string, string> }
-    ): { mode: ReplayUndoMode; newlyUndone: readonly PlayerReplayEntry[] } {
-        if (this.session.playsEverySeat()) {
-            return { mode: 'redo', newlyUndone: undoneRedoRun({ undone, ...seen }) }
+        undoneActions: readonly GameAction[],
+        undoResult: {
+            reappliedIds: ReadonlySet<string>
+            machineStates: ReadonlyMap<string, string>
         }
-        const capture = undoneReplayEntries({ kind: 'undo', undone, ...seen })
+    ): {
+        mode: ReplayUndoMode
+        newlyUndone: readonly PlayerReplayEntry[]
+        followedByEarlierRedo: boolean
+    } {
+        if (this.session.playsEverySeat()) {
+            const run = undoneRedoRun({ undone: undoneActions, ...undoResult })
+            return { mode: 'redo', newlyUndone: run.entries, followedByEarlierRedo: !run.cutShort }
+        }
+        const capture = undoneReplayEntries({ kind: 'undo', undone: undoneActions, ...undoResult })
         return {
             mode: capture.mode,
             newlyUndone:
                 target.playerId === undefined
                     ? []
-                    : (capture.entriesByPlayer.get(target.playerId) ?? [])
+                    : (capture.entriesByPlayer.get(target.playerId) ?? []),
+            followedByEarlierRedo: true
         }
     }
 

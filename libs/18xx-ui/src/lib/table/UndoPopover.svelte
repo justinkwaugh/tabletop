@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { GameAction } from '@tabletop/common'
+    import { spanSeveralPlayers } from '@tabletop/frontend-components'
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     import './actionListPopover.css'
     import { ActionListPopoverWidth, openHeaderPopover } from './headerPopover.js'
@@ -31,9 +32,7 @@
         return undefined
     })
 
-    const spansMultiplePlayers = $derived(
-        new Set(targets.map((action) => action.playerId)).size > 1
-    )
+    const spansMultiplePlayers = $derived(spanSeveralPlayers(targets))
     const items = $derived(
         targets.map((action) => ({
             action,

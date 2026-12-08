@@ -79,6 +79,7 @@ export * from './definition/gameUiDefinition.js'
 export * from './definition/gameColorizer.js'
 
 export * from './utils/colorblindPalette.js'
+export * from './utils/actionPlayers.js'
 export * from './utils/holdPopover.js'
 export * from './utils/animations.js'
 export * from './utils/trimInput.js'

@@ -17,6 +17,7 @@ import {
     replayHostedSession
 } from './tests/replayNoteHost.fixture.js'
 import { settle } from './tests/privateHandSession.fixture.js'
+import type { ReplayPlan } from './gameRedo.js'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -673,6 +674,98 @@ describe('A session that plays every seat, after one Undo through several Player
             expect(played(host.actions)).toEqual(['step:p1', 'tally:p2', 'step:p2'])
             expect(session.replayPlan).toBeUndefined()
             expect(session.redoableAction).toBeUndefined()
+        } finally {
+            dispose()
+        }
+    })
+})
+
+describe('A session that plays every seat, holding several Players’ undone Actions', () => {
+    async function undoneSteps() {
+        const viewer = await hostedViewer('admin')
+        const { session, gameId } = viewer
+        for (const [id, playerId] of [
+            ['s1', 'p1'],
+            ['s2', 'p2'],
+            ['s3', 'p3']
+        ]) {
+            await session.applyAction(step(id, gameId, playerId))
+            await settle(session)
+        }
+        return viewer
+    }
+    const stepsOf = (plan: ReplayPlan | undefined) =>
+        plan?.steps.map((item) => [item.id, item.status])
+
+    it('replays the later seats’ Actions after it plays the first seat differently', async () => {
+        const { host, session, gameId, dispose } = await undoneSteps()
+        try {
+            await session.undoCommittedAction(session.actions[0])
+            await settle(session)
+            await session.applyAction(tally('other', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(step('ends', gameId, 'p1'))
+            await settle(session)
+
+            expect(stepsOf(session.replayPlan)).toEqual([
+                ['s2', 'runnable'],
+                ['s3', 'runnable']
+            ])
+            await session.replayThrough(1)
+            await settle(session)
+            expect(host.actions.map((action) => `${action.type}:${action.playerId}`)).toEqual([
+                'tally:p1',
+                'step:p1',
+                'step:p2',
+                'step:p3'
+            ])
+            expect(session.replayPlan).toBeUndefined()
+        } finally {
+            dispose()
+        }
+    })
+
+    it('keeps them as a queue when it plays something else for a seat that is not next', async () => {
+        const { session, gameId, dispose } = await undoneSteps()
+        try {
+            await session.undoCommittedAction(session.actions[0])
+            await settle(session)
+            await session.applyAction(tally('other', gameId, 'p2'))
+            await settle(session)
+
+            expect(session.redoableAction).toBeUndefined()
+            expect(stepsOf(session.replayPlan)).toEqual([
+                ['s1', 'runnable'],
+                ['s2', 'runnable'],
+                ['s3', 'runnable']
+            ])
+        } finally {
+            dispose()
+        }
+    })
+
+    it('waits for the seat whose step was skipped before it replays the rest', async () => {
+        const { session, gameId, dispose } = await undoneSteps()
+        try {
+            await session.applyAction(step('s4', gameId, 'p1'))
+            await settle(session)
+            await session.undoCommittedAction(session.actions[0])
+            await settle(session)
+            session.dismissReplayAction('s1')
+
+            expect(stepsOf(session.replayPlan)).toEqual([
+                ['s2', 'pending'],
+                ['s3', 'pending'],
+                ['s4', 'pending']
+            ])
+
+            await session.applyAction(step('instead', gameId, 'p1'))
+            await settle(session)
+            expect(stepsOf(session.replayPlan)).toEqual([
+                ['s2', 'runnable'],
+                ['s3', 'runnable'],
+                ['s4', 'runnable']
+            ])
         } finally {
             dispose()
         }
