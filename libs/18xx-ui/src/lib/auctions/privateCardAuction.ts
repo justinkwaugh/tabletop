@@ -52,6 +52,14 @@ export function cardBids(auctions: CardAuctions, lotId: string) {
         .sort((a, b) => b.amount - a.amount)
 }
 
+export function cardAwaitsBids(auctions: CardAuctions, lotId: string): boolean {
+    const { waterfall, selectionAuction, offers } = auctions
+    return (
+        [waterfall, selectionAuction, offers].some((auction) => auction.takesBids(lotId)) &&
+        !cardBids(auctions, lotId).length
+    )
+}
+
 /** Opens or closes a private's bid, where the player on turn may start one on it. */
 export function cardBidToggle(
     { myPlayer, waterfall, selectionAuction }: CardAuctions,
@@ -61,8 +69,7 @@ export function cardBidToggle(
         const model = waterfall.model
         if (!model || !myPlayer || !waterfall.canAct || waterfall.contest) return undefined
         if (
-            waterfall.buyOnlyLotIds.includes(lotId) ||
-            !model.auction.remainingLotIds.includes(lotId) ||
+            !waterfall.takesBids(lotId) ||
             !model.canBid(myPlayer.id, lotId, model.minimumBid(lotId))
         )
             return undefined
@@ -77,7 +84,7 @@ export function cardBidToggle(
     if (
         !model ||
         model.auction.bidding ||
-        !model.auction.remainingLotIds.includes(lotId) ||
+        !selectionAuction.takesBids(lotId) ||
         !selectionAuction.canNominate(lotId, model.minimumBid(lotId))
     )
         return undefined

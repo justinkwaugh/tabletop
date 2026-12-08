@@ -1,7 +1,12 @@
 <script lang="ts">
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     import PrivateCardAuction from '../auctions/PrivateCardAuction.svelte'
-    import { cardBids, cardBidToggle, lotPrice } from '../auctions/privateCardAuction.js'
+    import {
+        cardAwaitsBids,
+        cardBids,
+        cardBidToggle,
+        lotPrice
+    } from '../auctions/privateCardAuction.js'
     import { privateCards } from './privateCards.js'
     import { pressesCardItself } from './cardPress.js'
     import './cardOpener.css'
@@ -20,6 +25,7 @@
     {#each cards as { company, held, tint, value, income, status, holdings } (company.id)}
         {@const bids = company.closed ? [] : cardBids(session, company.id)}
         {@const bidding = company.closed ? undefined : cardBidToggle(session, company.id)}
+        {@const awaitingBids = !company.closed && cardAwaitsBids(session, company.id)}
         <!-- The Bid button is the keyboard path; a click elsewhere on the card is a shortcut. -->
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
         <article
@@ -61,7 +67,7 @@
                                     style:background={session.playerColorValue(bid.playerId)}
                                 ></span>{money(bid.amount)}
                             </li>{/each}
-                    </ul>{:else if !company.closed}<span class="unsold">Not sold</span>{/if}
+                    </ul>{:else if awaitingBids}<span class="no-bids">No bids</span>{/if}
                 {#if status}<span class="status">{status}</span>{/if}
                 {#if bidding}<button
                         type="button"
@@ -121,6 +127,10 @@
         font-size: 13px;
         line-height: 18px;
     }
+    /* A card with no owner, bids, status or holdings ends at its description. */
+    footer:not(:has(*)) {
+        display: none;
+    }
     .tinted footer {
         background: color-mix(
             in srgb,
@@ -134,7 +144,7 @@
         gap: 6px;
         font-weight: 600;
     }
-    .unsold,
+    .no-bids,
     .status,
     small {
         color: var(--rail-muted, #887969);

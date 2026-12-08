@@ -48,6 +48,15 @@ export class SelectionAuctionModule {
     /** Whether the rules let that player pass now, which decides whether Pass is offered. */
     passOffered = $derived.by(() => !!this.playerId && !!this.model?.canPass(this.playerId))
 
+    /** The lot being bid on, and the lots the title lets be put up: some take them in order. */
+    takesBids(lotId: string): boolean {
+        const model = this.active ? this.model : undefined
+        return (
+            !!model &&
+            (model.auction.bidding?.lotId === lotId || model.nominationLotIds.includes(lotId))
+        )
+    }
+
     canNominate(lotId: string, amount: number): boolean {
         const model = this.model
         return (
