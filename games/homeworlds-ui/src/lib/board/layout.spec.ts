@@ -57,7 +57,9 @@ describe("the Bank's corner", () => {
                             expect(Number.isFinite(frame.width + frame.height)).toBe(true)
                             return Math.min(width / frame.width, height / frame.height)
                         }
-                        expect(scaleIn(width / height)).toBeGreaterThanOrEqual(scaleIn() * 0.999)
+                        // The Bank may take room round it that costs the board up to 0.5% of its
+                        // size (BANK_ROOM_COST), where a guessed box happened to find none.
+                        expect(scaleIn(width / height)).toBeGreaterThanOrEqual(scaleIn() * 0.995)
                     }
                 }
             }
@@ -94,5 +96,40 @@ describe("a fleet's order", () => {
         expect(out.get(green)).toBeLessThan(out.get(red) ?? 0)
         const swapped = reach([red, green, large])
         expect(swapped.get(red)).toBeLessThan(swapped.get(green) ?? 0)
+    })
+})
+
+describe('room on the map', () => {
+    const homes: StarSystem[] = JSON.parse(
+        readFileSync(join(FOLDER, 'every-power.json'), 'utf8')
+    ).state.starMap.systems.filter((system: StarSystem) => system.homeworldOf)
+    const used = new Set(
+        homes.flatMap((system) => [...system.stars, ...system.ships.map((ship) => ship.piece)])
+    )
+    const free = (size: PyramidSize) =>
+        ALL_PIECES.find((id) => pieceSize(id) === size && !used.has(id) && (used.add(id), true)) ??
+        0
+    const star = free(PyramidSize.Small)
+    const found: StarSystem = {
+        id: star,
+        stars: [star],
+        ships: [{ piece: free(PyramidSize.Medium), ownerId: SEATS.nearId }]
+    }
+
+    it('keeps a row free between the homeworlds, so the first system found moves neither of them', () => {
+        for (const flat of [false, true]) {
+            for (const wide of [false, true]) {
+                const before = tableLayout(homes, SEATS, boardView(flat), wide, 0.9)
+                const after = tableLayout([...homes, found], SEATS, boardView(flat), wide, 0.9)
+                for (const home of before.systems) {
+                    const now = after.systems.find((system) => system.id === home.id)
+                    expect(now?.x).toBeCloseTo(home.x)
+                    expect(now?.y).toBeCloseTo(home.y)
+                }
+                // The Bank may step aside for it, by a step of its grid at most.
+                expect(after.frame.width).toBeLessThan(before.frame.width + 21)
+                expect(after.frame.height).toBeLessThan(before.frame.height + 21)
+            }
+        }
     })
 })
