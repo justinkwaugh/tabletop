@@ -132,8 +132,18 @@ export const KoenigrufenGameState = Type.Object({
     trick: Type.Optional(Trick),
     tricks: Type.Array(CompletedTrick),
     // An ouvert game has laid every hand open.
-    handsShown: Type.Optional(Type.Boolean())
+    handsShown: Type.Optional(Type.Boolean()),
+    // The ruleset the game was started under (see Rules). Absent in games started under ruleset 1,
+    // which keep its rules for life, so their recorded Actions replay as they were played.
+    rules: Type.Optional(Type.Integer({ minimum: 2 }))
 })
+
+// Rulesets, each a set of rule changes. A game keeps the ruleset it was started under.
+// 2 (2026-12): a colour-game player without the suit led must play a trump; a seat with priority
+// may hold with any bid of equal value, and others must bid a higher value; a player with nothing
+// to announce passes at once; a Valat counts announced bonuses beside it.
+export const Rules = { Original: 1, PlaytestRound3: 2 } as const
+export const CurrentRules = Rules.PlaytestRound3
 
 export const KoenigrufenGameStateValidator = Compile(KoenigrufenGameState)
 export const KoenigrufenProjectedState = Visibility.createProjectionSchema(KoenigrufenGameState)
@@ -168,6 +178,7 @@ export class HydratedKoenigrufenGameState
     declare trick?: Trick
     declare tricks: CompletedTrick[]
     declare handsShown?: boolean
+    declare rules?: number
 
     constructor(data: KoenigrufenProjectedState) {
         super(data, KoenigrufenProjectedStateValidator)
@@ -177,6 +188,11 @@ export class HydratedKoenigrufenGameState
 
     player(playerId: string): HydratedKoenigrufenPlayerState {
         return this.getPlayerState(playerId)
+    }
+
+    // Whether the game was started under `ruleset` or a later one.
+    followsRules(ruleset: number): boolean {
+        return (this.rules ?? Rules.Original) >= ruleset
     }
 
     // The player on dealer's right; play goes in turn order.
@@ -273,9 +289,12 @@ export class HydratedKoenigrufenGameState
     }
 
     biddableChoices(playerId: string): BidChoice[] {
-        return biddableChoices(this.auction, this.seats(), playerId).filter((choice) =>
-            this.mayDeclare(playerId, choice.contract)
-        )
+        return biddableChoices(
+            this.auction,
+            this.seats(),
+            playerId,
+            this.followsRules(Rules.PlaytestRound3)
+        ).filter((choice) => this.mayDeclare(playerId, choice.contract))
     }
 
     // A player holding all four Kings has none to call, so may not declare a king-calling contract.
@@ -606,7 +625,7 @@ export class HydratedKoenigrufenGameState
         const options = legalPlays(
             this.player(playerId).knownHand(),
             this.currentTrick().plays,
-            playRules(this.contractDefinition())
+            playRules(this.contractDefinition(), this.followsRules(Rules.PlaytestRound3))
         )
         const reserved = this.reservedBirds(playerId)
         const free = options.filter((cardId) => !reserved.includes(cardId))
@@ -726,6 +745,7 @@ export class HydratedKoenigrufenGameState
         const announcements = this.announcements ?? newAnnouncements()
         const bonuses = scoreBonuses({
             definition,
+            announcedBesideValat: this.followsRules(Rules.PlaytestRound3),
             announcements,
             tricks: this.tricks,
             sideOf: (playerId) =>

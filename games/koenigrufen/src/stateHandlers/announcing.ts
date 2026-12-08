@@ -2,7 +2,7 @@ import { type HydratedAction, type MachineStateHandler, MachineContext } from '@
 import { Announce, HydratedAnnounce, isAnnounce } from '../actions/announce.js'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
-import type { HydratedKoenigrufenGameState } from '../model/gameState.js'
+import { Rules, type HydratedKoenigrufenGameState } from '../model/gameState.js'
 import { toPlay } from './transitions.js'
 
 export class AnnouncingStateHandler implements MachineStateHandler<
@@ -26,7 +26,7 @@ export class AnnouncingStateHandler implements MachineStateHandler<
         const state = context.gameState
         const announcer = state.nextAnnouncer()
         state.beginTurn(announcer)
-        if (state.hasNothingToAnnounce(announcer)) {
+        if (state.followsRules(Rules.PlaytestRound3) && state.hasNothingToAnnounce(announcer)) {
             context.addSystemAction(Announce, { playerId: announcer, bonuses: [], doubles: [] })
         }
     }

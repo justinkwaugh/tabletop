@@ -35,6 +35,9 @@ export type BonusHand = {
     readonly cards: Readonly<Record<Side, readonly string[]>>
     // The called King, in a king-calling contract.
     readonly isCalledKing?: (cardId: string, playerId: string) => boolean
+    // Whether announced bonuses count beside a Valat (ruleset 2), or the Valat replaces them too
+    // (ruleset 1). Counted unless said otherwise.
+    readonly announcedBesideValat?: boolean
 }
 
 export type BonusScoring = {
@@ -56,6 +59,9 @@ export function scoreBonuses(hand: BonusHand): BonusScoring {
         return { results: [], valat: false }
     }
     const valat = scoreValat(hand)
+    if (valat.length > 0 && hand.announcedBesideValat === false) {
+        return { results: valat, valat: true }
+    }
     const others = otherBonuses(hand, valat.length === 0)
     return { results: [...valat, ...others], valat: valat.length > 0 }
 }

@@ -37,19 +37,22 @@ export const TricksPerHand = 12
 export type PlayRules = {
     // Colour games (Farbensolo, Farbendreier) set this false: trumps do not beat the suit led and
     // may not be led while the leader holds a suit card. Without the suit led, a trump must still be
-    // played before any other suit, as in other contracts.
+    // played before any other suit, as in other contracts...
     readonly trumpsWin: boolean
+    // ...except under ruleset 1, where a colour game held trumps back while suit cards remained.
+    readonly trumpWhenVoid: boolean
     // Negative games and Trischaken: beat the highest card so far if possible, and play the Pagat
     // only as your last trump.
     readonly mustBeat: boolean
 }
 
-export const OrdinaryPlay: PlayRules = { trumpsWin: true, mustBeat: false }
+export const OrdinaryPlay: PlayRules = { trumpsWin: true, mustBeat: false, trumpWhenVoid: true }
 
-export function playRules(definition: ContractDefinition): PlayRules {
+export function playRules(definition: ContractDefinition, trumpWhenVoid = true): PlayRules {
     return {
         trumpsWin: definition.trumpsWin,
-        mustBeat: definition.goal !== Goal.TakePoints
+        mustBeat: definition.goal !== Goal.TakePoints,
+        trumpWhenVoid
     }
 }
 
@@ -88,6 +91,9 @@ function followingOptions(
     const following = hand.filter((cardId) => suitOf(cardId) === ledSuit)
     if (following.length > 0) {
         return following
+    }
+    if (!rules.trumpsWin && !rules.trumpWhenVoid) {
+        return suitCards.length > 0 ? suitCards : [...hand]
     }
     const trumps = hand.filter(isTrump)
     return trumps.length > 0 ? trumps : [...hand]

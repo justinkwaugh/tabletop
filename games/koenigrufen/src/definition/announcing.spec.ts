@@ -57,6 +57,15 @@ describe('the announcements', () => {
         expect(session.state.machineState).toBe(MachineState.Announcing)
     })
 
+    it('wait for a player with nothing to say in a game started under ruleset 1', () => {
+        const session = startTestGame()
+        delete session.state.rules
+        const declarer = declareByMeinSpiel(session, Contract.Piccolo)
+        advanceTo(session, [MachineState.Announcing])
+        expect(session.activePlayerId()).toBe(declarer)
+        expect(session.actions.some(isAnnounce)).toBe(false)
+    })
+
     it('wait for every player while anything may be said', () => {
         const session = startTestGame()
         const declarer = declareByMeinSpiel(session, Contract.Rufer)

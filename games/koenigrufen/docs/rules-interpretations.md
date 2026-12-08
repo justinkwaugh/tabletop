@@ -44,3 +44,9 @@ Königrufen follows the Austrian rules as Pagat (pagat.com) and the German and E
 - **Trischaken**, each for themselves: the two with the most card points pay one each to the two with the fewest; anyone with 36 or more pays two to each other player; anyone without a trick is paid two by each other player. The payments add up. When the second and third highest totals tie, the payment between the two highest and the two lowest is skipped. The winner of the last trick takes the talon.
 - **Trischaken talon by trick** (house rule, a game option, off by default): instead, as each of the first six tricks is won, the top card of the talon is shown to everyone and goes into that trick's winner's pile, so the talon is gone after the sixth trick. Each card is given by a System Action (`GiveTalonCard`) that reveals it, so the play that completes one of those tricks cannot be undone once it is shown. Games created before the option existed play the standard rule.
 - **The game ends** after the chosen number of times around; the highest score wins, and a tie for highest is a draw between those players.
+
+## Rulesets
+
+A game keeps the rules it was started under, so its recorded Actions replay as they were played. The State's `rules` holds the ruleset; games started before it existed have none and play ruleset 1.
+
+- **Ruleset 2** (2026-12-08): a colour-game player without the suit led must play a trump; a seat with priority may hold with any bid of equal value, and everyone else must bid a higher value; a player with nothing to announce passes at once; a Valat counts announced bonuses beside it. Ruleset 1 had colour-game players hold trumps back while suit cards remained, compared bids by rank, waited for every announcer, and let a Valat replace every other bonus. The UI's descriptions give ruleset 2.

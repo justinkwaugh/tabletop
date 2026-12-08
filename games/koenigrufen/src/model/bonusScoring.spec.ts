@@ -218,6 +218,21 @@ describe('scoring bonuses', () => {
         ])
     })
 
+    it('lets a Valat replace every other bonus under ruleset 1', () => {
+        const scoring = scoreBonuses(
+            hand({
+                tricks: tricks(),
+                announcedBesideValat: false,
+                announcements: {
+                    ...newAnnouncements(),
+                    bonuses: [announced(Bonus.Trull, Side.Declarer)]
+                },
+                cards: { [Side.Declarer]: trull, [Side.Defenders]: [] }
+            })
+        )
+        expect(scoring.results.map((result) => result.bonus)).toEqual([Bonus.Valat])
+    })
+
     it('scores nothing in negative games, and only Four Kings and Valat in the colour games', () => {
         expect(
             scoreBonuses(

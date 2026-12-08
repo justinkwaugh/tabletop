@@ -158,6 +158,20 @@ describe('the auction', () => {
         )
     })
 
+    it('compares bids by rank in a game started under ruleset 1', () => {
+        const session = startTestGame()
+        delete session.state.rules
+        const [forehand, second, third, dealer] = session.hydrated().seats()
+        session.act(forehand, ActionType.SayMeinSpiel)
+        session.act(second, ActionType.Bid, { contract: Contract.Zwiccolo })
+        expect(contractsOf(session.hydrated().biddableChoices(third))).toContain(Contract.Bettel)
+        session.act(third, ActionType.Pass)
+        session.act(dealer, ActionType.Pass)
+        expect(contractsOf(session.hydrated().biddableChoices(forehand))).not.toContain(
+            Contract.Piccolo
+        )
+    })
+
     it('rejects a bid that does not beat the held one', () => {
         const session = startTestGame()
         const [forehand, second, third] = session.hydrated().seats()
