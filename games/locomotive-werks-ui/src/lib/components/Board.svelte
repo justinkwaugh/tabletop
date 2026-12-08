@@ -1,22 +1,113 @@
 <script lang="ts">
-    import paper from '$lib/images/paper.webp'
+    import { MachineState } from '@tabletop/locomotive-werks'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { ShipmentDiceAnimator } from '$lib/animators/shipmentDice.js'
     import { DiceRollAnimator } from '$lib/animators/diceRoll.js'
     import { WerksSlideAnimator } from '$lib/animators/werksSlide.js'
-    import { BOARD_WIDTH, DIE, HEADER_HEIGHT, ROWS_HEIGHT } from '$lib/utils/boardLayout.js'
-    import BoardHeader from './board/BoardHeader.svelte'
-    import LocomotiveRow from './board/LocomotiveRow.svelte'
+    import { DIE, rowIndex } from '$lib/utils/boardLayout.js'
+    import { OrderMark } from '$lib/utils/sellingOrder.js'
+    import BoardRow from './board/BoardRow.svelte'
+    import PlayerChip from './PlayerChip.svelte'
 
+    // The board: one grid, a row per locomotive in chain order, every row on screen at once on
+    // desktop and tablet. Above the rows, the column heads: Initial, Existing orders, Customer
+    // Base, the three prices under their icons, and a column per seat in Player Order, saying who
+    // acts now and next. On a phone the rows become two-line cards and the seat heads a turn-order
+    // strip. A planned upgrade draws its move between the viewer's werks.
     const gameSession = getGameSession()
 
-    const PAPER_TILE = 160
+    const me = $derived(gameSession.myPlayerId)
+    const order = $derived(gameSession.werksOrder)
 
-    function animateShipments(board: SVGSVGElement) {
+    const WORDS: Record<OrderMark, string> = {
+        [OrderMark.Sold]: 'sold',
+        [OrderMark.Developed]: 'developed',
+        [OrderMark.Bought]: 'bought',
+        [OrderMark.Held]: 'held',
+        [OrderMark.Passed]: 'passed',
+        [OrderMark.Skipped]: 'skipped',
+        [OrderMark.Now]: 'now',
+        [OrderMark.Next]: 'next',
+        [OrderMark.Waiting]: '',
+        [OrderMark.Passes]: 'passes'
+    }
+
+    type SeatHead = { playerId: string; now: boolean; word: string }
+
+    // Each seat's head: "now", "next" or what it did this phase from the Player Order strip, else
+    // its place in Player Order; the viewer's says "you" too.
+    const seats: SeatHead[] = $derived(
+        order.map((playerId, place) => {
+            const entry = gameSession.orderStrip.find(
+                (candidate) => candidate.playerId === playerId
+            )
+            const said = entry ? (entry.auto ? 'auto' : WORDS[entry.mark]) : ''
+            const word = said || `${place + 1}`
+            return {
+                playerId,
+                now: entry?.mark === OrderMark.Now,
+                word: playerId === me ? `${word} · you` : word
+            }
+        })
+    )
+
+    const machineState = $derived(gameSession.gameState.machineState)
+    const phasePrice = $derived(
+        gameSession.isViewingHistory || gameSession.gameState.result
+            ? -1
+            : machineState === MachineState.Developing
+              ? 0
+              : machineState === MachineState.ExpandingCapacity
+                ? 1
+                : machineState === MachineState.Shipping
+                  ? 2
+                  : -1
+    )
+
+    const PRICE_HEADS = [
+        {
+            label: 'Dev',
+            path: 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z'
+        },
+        { label: 'Unit', path: 'M2 21V10l6 4v-4l6 4V5h4v16zM2 21h20' },
+        {
+            label: 'Inc',
+            path: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.3-1.3 2.2-3 2.2-1.4 0-2.6-.6-3.1-1.6M12 6v2M12 16v2'
+        }
+    ]
+
+    // The planned upgrades, each drawn from the werk it moves units out of to the werk they go
+    // into, with the units and what they cost.
+    const moves = $derived(
+        gameSession.expanding && me
+            ? gameSession.invoice.flatMap((line) =>
+                  line.step.from
+                      ? [
+                            {
+                                key: `${line.step.from}>${line.step.locomotiveId}`,
+                                from: rowIndex(line.step.from),
+                                to: rowIndex(line.step.locomotiveId),
+                                text: `${line.count} · $${line.cost}`
+                            }
+                        ]
+                      : []
+              )
+            : []
+    )
+    const myColumn = $derived(me ? order.indexOf(me) : -1)
+
+    function animate(board: HTMLDivElement) {
         const shipments = new ShipmentDiceAnimator(gameSession, board)
         const rolls = new DiceRollAnimator(gameSession, board, DIE)
         const werks = new WerksSlideAnimator(gameSession, {
-            querySelectorAll: (selectors) => board.querySelectorAll<SVGGElement>(selectors)
+            querySelectorAll: (selectors) => board.querySelectorAll<HTMLElement>(selectors),
+            columnStep: () => {
+                const cell = board.querySelector<HTMLElement>('[data-seat-columns]')
+                if (!cell || getComputedStyle(cell).display !== 'grid') {
+                    return 0
+                }
+                return cell.getBoundingClientRect().width / Math.max(1, order.length)
+            }
         })
         shipments.register()
         rolls.register()
@@ -29,58 +120,347 @@
     }
 </script>
 
-<!-- The board is as wide as the column. Its rows scroll under the banner, which stays put like a
-     frozen row, so the column labels are always in view. -->
-<div class="board" role="group" aria-label="The Locomotive Werks board">
-    <svg
-        class="banner"
-        width={BOARD_WIDTH}
-        height={HEADER_HEIGHT}
-        viewBox="0 0 {BOARD_WIDTH} {HEADER_HEIGHT}"
-        aria-hidden="true"
-    >
-        <BoardHeader />
-    </svg>
-    <svg
-        class="rows"
-        width={BOARD_WIDTH}
-        height={ROWS_HEIGHT}
-        viewBox="0 0 {BOARD_WIDTH} {ROWS_HEIGHT}"
-        {@attach animateShipments}
-    >
-        <defs>
-            <pattern
-                id="lw-paper"
-                patternUnits="userSpaceOnUse"
-                width={PAPER_TILE}
-                height={PAPER_TILE}
+<div
+    class="board"
+    role="group"
+    aria-label="The Locomotive Werks board"
+    style:--lw-seats={Math.max(1, order.length)}
+    {@attach animate}
+>
+    <div class="head">
+        <div></div>
+        <div class="orders-head" aria-hidden="true">
+            <span>Initial</span><span>Existing orders</span><span>Cust.</span>
+        </div>
+        <div class="price-heads" aria-hidden="true">
+            {#each PRICE_HEADS as head, column (head.label)}
+                <span class:now={phasePrice === column}
+                    ><svg viewBox="0 0 24 24"><path d={head.path}></path></svg>{head.label}</span
+                >
+            {/each}
+        </div>
+        <div></div>
+        <ol class="seat-heads" aria-label="Player Order">
+            {#each seats as seat (seat.playerId)}
+                <li
+                    class="seat-head"
+                    class:me={seat.playerId === me}
+                    aria-label="{gameSession.getPlayerName(seat.playerId)}, {seat.word}"
+                >
+                    <span class="chip" class:now={seat.now}
+                        ><PlayerChip playerId={seat.playerId} size={22} /></span
+                    >
+                    <span class="word" class:now={seat.now}>{seat.word}</span>
+                </li>
+            {/each}
+        </ol>
+    </div>
+
+    <ol class="turn-strip" aria-label="Player Order">
+        {#each seats as seat (seat.playerId)}
+            <li
+                class:now={seat.now}
+                aria-label="{gameSession.getPlayerName(seat.playerId)}, {seat.word}"
             >
-                <image href={paper} width={PAPER_TILE} height={PAPER_TILE}></image>
-            </pattern>
-        </defs>
-        <rect width={BOARD_WIDTH} height={ROWS_HEIGHT} fill="url(#lw-paper)"></rect>
-        {#each gameSession.boardState.spaces as space, index (space.locomotiveId)}
-            <LocomotiveRow {space} {index} />
+                <span class="chip" class:now={seat.now}
+                    ><PlayerChip playerId={seat.playerId} size={22} /></span
+                >
+                <span class="word">{seat.word}</span>
+            </li>
         {/each}
-    </svg>
+    </ol>
+
+    <div class="rows">
+        {#each gameSession.boardState.spaces as space, index (space.locomotiveId)}
+            <BoardRow {space} {index} />
+        {/each}
+        {#if myColumn >= 0}
+            {#each moves as move (move.key)}
+                <div
+                    class="move"
+                    style:--from={move.from}
+                    style:--span={move.to - move.from}
+                    style:--column={myColumn}
+                    aria-hidden="true"
+                >
+                    <span class="move-label">{move.text}</span>
+                </div>
+            {/each}
+        {/if}
+    </div>
 </div>
 
 <style>
+    /* Desktop: rows of 41 px, every row on screen. The column widths here are the grid's, shared
+       by the heads and every row. */
     .board {
+        --lw-row-height: 41px;
+        --lw-strip-height: 41px;
+        --lw-tile-size: 30px;
+        --lw-c-id: 64px;
+        --lw-c-orders: calc(var(--lw-strip-height) * 262 / 41 + 8px);
+        --lw-c-prices: 128px;
+        --lw-c-act: 132px;
+        --lw-fixed: calc(
+            var(--lw-c-id) + var(--lw-c-orders) + var(--lw-c-prices) + var(--lw-c-act)
+        );
+        --lw-price-font: 16px;
+        --lw-act-height: 29px;
+        --lw-werk-width: 36px;
+        --lw-werk-height: 28px;
+        --lw-werk-font: 18px;
         margin: 0 auto;
-        max-width: 1700px;
+        max-width: 1400px;
+        overflow: hidden;
+        border-radius: 0 0 10px 10px;
+        background: var(--lw-card);
+        box-shadow: 0 0 0 1px var(--lw-line);
+        color: var(--lw-ink);
+        font-family: var(--lw-serif);
         user-select: none;
     }
 
-    svg {
-        display: block;
-        width: 100%;
-        height: auto;
+    /* Tablet, and any coarse pointer: rows of 44 px. */
+    @media (pointer: coarse) {
+        .board {
+            --lw-row-height: 44px;
+            --lw-act-height: 36px;
+        }
     }
 
-    .banner {
-        position: sticky;
-        top: 0;
-        z-index: 1;
+    @container lw-table (width < 860px) {
+        .board {
+            --lw-row-height: 44px;
+            --lw-strip-height: 29px;
+            --lw-tile-size: 24px;
+            --lw-c-id: 42px;
+            --lw-c-orders: calc(var(--lw-strip-height) * 262 / 41 + 4px);
+            --lw-c-prices: 80px;
+            --lw-c-act: 100px;
+            --lw-price-font: 14px;
+            --lw-act-height: 36px;
+            --lw-werk-width: 28px;
+            --lw-werk-height: 24px;
+            --lw-werk-font: 15px;
+        }
+    }
+
+    .head {
+        display: grid;
+        grid-template-columns:
+            var(--lw-c-id) var(--lw-c-orders) var(--lw-c-prices) var(--lw-c-act)
+            minmax(0, 1fr);
+        align-items: center;
+        height: 40px;
+        border-bottom: 1px solid var(--lw-line);
+        background: var(--lw-paper);
+        color: var(--lw-soft);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+
+    .orders-head {
+        display: grid;
+        grid-template-columns:
+            calc(var(--lw-strip-height) * 44 / 41) calc(var(--lw-strip-height) * 172 / 41)
+            1fr;
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+    }
+
+    .orders-head span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .price-heads {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        text-align: center;
+    }
+
+    .price-heads span {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1px;
+        font-size: 9.5px;
+    }
+
+    .price-heads svg {
+        width: 14px;
+        height: 14px;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 2;
+    }
+
+    .price-heads .now {
+        color: var(--lw-ink);
+    }
+
+    .seat-heads {
+        display: grid;
+        grid-template-columns: repeat(var(--lw-seats), minmax(0, 1fr));
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .seat-head {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1px;
+        min-width: 0;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+
+    .seat-head.me {
+        background: var(--lw-mine);
+    }
+
+    .chip {
+        display: inline-flex;
+        border-radius: 50%;
+    }
+
+    .chip.now {
+        box-shadow:
+            0 0 0 2px var(--lw-paper),
+            0 0 0 4px var(--lw-ink);
+    }
+
+    .word {
+        overflow: hidden;
+        max-width: 100%;
+        font-size: 11px;
+        font-weight: 400;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .word.now {
+        color: var(--lw-ink);
+        font-weight: 700;
+    }
+
+    .turn-strip {
+        display: none;
+    }
+
+    /* Tablet: narrower seat columns, so a head's word may take two lines. */
+    @container lw-table (width < 860px) {
+        .head {
+            height: 48px;
+        }
+
+        .orders-head {
+            font-size: 9px;
+        }
+
+        .word {
+            font-size: 10px;
+            line-height: 1.05;
+            text-align: center;
+            white-space: normal;
+        }
+    }
+
+    .rows {
+        position: relative;
+    }
+
+    /* A planned upgrade: a dashed amber bracket from the werk it moves out of down to the werk it
+       moves into, with the units and their cost. */
+    .move {
+        position: absolute;
+        top: calc((var(--from) + 0.5) * var(--lw-row-height));
+        left: calc(
+            var(--lw-fixed) + (100% - var(--lw-fixed)) * (var(--column) + 0.5) / var(--lw-seats) +
+                var(--lw-werk-width) / 2 + 5px
+        );
+        width: 18px;
+        height: calc(var(--span) * var(--lw-row-height));
+        border: 2.5px dashed var(--lw-gold);
+        border-left: 0;
+        border-radius: 0 12px 12px 0;
+        pointer-events: none;
+    }
+
+    .move::after {
+        content: '';
+        position: absolute;
+        bottom: -7px;
+        left: -6px;
+        border-top: 6px solid transparent;
+        border-right: 9px solid var(--lw-gold);
+        border-bottom: 6px solid transparent;
+    }
+
+    .move-label {
+        position: absolute;
+        top: 50%;
+        left: 6px;
+        padding: 1px 8px;
+        border-radius: 999px;
+        background: var(--lw-ink);
+        color: var(--lw-on-ink);
+        font-size: 13px;
+        font-weight: 700;
+        white-space: nowrap;
+        transform: translateY(-50%);
+    }
+
+    /* Phone: no column heads; the seats become a turn-order strip, and a planned move shows only
+       as the werks' −n and +n. */
+    @container lw-table (width < 520px) {
+        .board {
+            --lw-strip-height: 38px;
+            --lw-tile-size: 28px;
+            --lw-price-font: 14px;
+            --lw-werk-width: 34px;
+            --lw-werk-height: 28px;
+            --lw-werk-font: 17px;
+            border-radius: 10px;
+        }
+
+        .head,
+        .move {
+            display: none;
+        }
+
+        .turn-strip {
+            display: flex;
+            gap: 10px;
+            margin: 0;
+            padding: 6px 8px;
+            overflow-x: auto;
+            border-bottom: 1px solid var(--lw-line);
+            background: var(--lw-paper);
+            list-style: none;
+        }
+
+        .turn-strip li {
+            display: flex;
+            flex: none;
+            align-items: center;
+            gap: 4px;
+            color: var(--lw-soft);
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .turn-strip li.now {
+            color: var(--lw-ink);
+            font-weight: 700;
+        }
     }
 </style>

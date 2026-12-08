@@ -1,5 +1,4 @@
 import type { WerksMove } from '$lib/model/session.svelte.js'
-import { WORKS } from '$lib/utils/boardLayout.js'
 
 // The werks slide: when the viewer presses past the round-end summary, each werk plaque slides
 // from its column in the old Player Order to its column in the new one. It is the viewer's own
@@ -19,7 +18,12 @@ export type SlidingWerk = {
     animate(keyframes: Keyframe[], options: KeyframeAnimationOptions): Pick<Animation, 'cancel'>
 }
 
-export type SlideBoard = { querySelectorAll(selectors: string): Iterable<SlidingWerk> }
+// The board's werk wrappers, and how far apart its seat columns are drawn now, in pixels: none on
+// a phone, where the werks are not in columns.
+export type SlideBoard = {
+    querySelectorAll(selectors: string): Iterable<SlidingWerk>
+    columnStep(): number
+}
 
 export type SlideHost = {
     addWerksMoveListener(listener: (move: WerksMove) => void): void
@@ -66,7 +70,8 @@ export class WerksSlideAnimator {
     // The plaques are already drawn in their new columns; each starts where it was and slides home.
     private slide({ from, to }: WerksMove) {
         this.stop()
-        if (this.reducedMotion()) {
+        const step = this.board.columnStep()
+        if (this.reducedMotion() || step <= 0) {
             return
         }
         const shifts = columnShifts(from, to)
@@ -77,10 +82,7 @@ export class WerksSlideAnimator {
             }
             this.running.push(
                 werk.animate(
-                    [
-                        { transform: `translate(${-shift * WORKS.step}px, 0px)` },
-                        { transform: 'none' }
-                    ],
+                    [{ transform: `translate(${-shift * step}px, 0px)` }, { transform: 'none' }],
                     { duration: WERKS_SLIDE_MS, easing: EASING }
                 )
             )

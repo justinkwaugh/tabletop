@@ -1,20 +1,15 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import type { LwGameSession } from '../src/lib/model/session.svelte.js'
 import { kindColor } from '../src/lib/utils/locomotives.js'
-
-declare global {
-    interface Window {
-        lwSession: LwGameSession
-    }
-}
-
-const SEATS = ['Dana', 'Rhys', 'Ann', 'Tovah', 'Imre']
-
-// The Develop confirm names the choice: "Develop Fast I · $8".
-const DEVELOP_CONFIRM = /^Develop .+ · \$\d+$/
-// The capacity confirm: "Done buying · $n" or "Buy nothing", and under Buy and Ship "Done, on to
-// selling · $n" or "Nothing to buy, on to selling".
-const FINISH_BUYING = /^(Done|Buy nothing|Nothing to buy)/
+import {
+    SEATS,
+    DEVELOP_CONFIRM,
+    FINISH_BUYING,
+    createGame,
+    settle,
+    machineState,
+    round,
+    actingSeat
+} from './harness.js'
 
 // A #rrggbb colour as the browser computes it.
 function rgb(hex: string): string {
@@ -33,42 +28,6 @@ test.beforeEach(({ page }) => {
 test.afterEach(({ page }) => {
     expect(pageErrors.get(page)).toEqual([])
 })
-
-async function createGame(page: Page, options: string[] = [], seatNames: string[] = SEATS) {
-    await page.route('**/model/sessionContext.svelte.ts*', async (route) => {
-        const response = await route.fetch()
-        const body = await response.text()
-        expect(body).toContain('return getContext();')
-        await route.fulfill({
-            response,
-            body: body.replace('return getContext();', 'return window.lwSession = getContext();')
-        })
-    })
-    await page.goto('/')
-    await page.getByRole('button', { name: 'New game', exact: true }).click()
-    await page.getByPlaceholder('choose a name for your game').fill('Locomotive Werks')
-    await page
-        .getByPlaceholder('optional reproduction seed')
-        .fill('0123456789abcdef0123456789abcdef')
-    const names = page.getByPlaceholder('player name')
-    const seats = await names.count()
-    // The first seat is the harness host, whose name is fixed.
-    for (const [i, name] of seatNames.entries())
-        if (i > 0 && i < seats) await names.nth(i).fill(name)
-    for (const option of options) {
-        await page.locator('label', { hasText: option }).click()
-    }
-    await page.getByRole('button', { name: 'Create Game', exact: true }).click()
-    await expect.poll(() => page.evaluate(() => !!window.lwSession), { timeout: 20_000 }).toBe(true)
-}
-
-// Waits until the last press has been applied and drawn, however slow the machine.
-async function settle(page: Page) {
-    await page.waitForTimeout(150)
-    await expect
-        .poll(() => page.evaluate(() => window.lwSession.busy), { timeout: 20_000 })
-        .toBe(false)
-}
 
 // Holds the next save open until released, as a slow connection would: the harness's local store
 // keeps that save's transaction busy, so the save does not land.
@@ -94,14 +53,6 @@ async function holdNextSave(page: Page) {
 
 function releaseSave(page: Page) {
     return page.evaluate(() => window.dispatchEvent(new Event('release-save')))
-}
-
-function machineState(page: Page) {
-    return page.evaluate(() => window.lwSession.gameState.machineState)
-}
-
-function round(page: Page) {
-    return page.evaluate(() => window.lwSession.gameState.roundManager.series.length)
 }
 
 // Hotseat play: every seat is local, so whoever is active acts through the table. With
@@ -185,7 +136,7 @@ test('Buy and Ship sells straight after buying capacity', async ({ page }) => {
     await expect(
         page.getByRole('button', { name: 'Sell Passenger I, now held back' })
     ).toBeVisible()
-    await page.getByRole('button', { name: 'UNDO' }).click()
+    await page.getByRole('button', { name: 'Undo' }).click()
     await ship.click()
     await expect.poll(() => machineState(page)).toBe('ExpandingCapacity')
     expect(await page.evaluate(() => window.lwSession.myPlayerId)).not.toBe(first)
@@ -231,7 +182,7 @@ test('a player can ask to sell automatically in a selling turn', async ({ page }
         name: 'Sell everything automatically for the rest of this Production'
     })
     await autoSell.check()
-    await page.getByRole('button', { name: 'UNDO' }).click()
+    await page.getByRole('button', { name: 'Undo' }).click()
     await expect(autoSell).not.toBeChecked()
     await autoSell.check()
     await page.getByRole('button', { name: /^Sell ·/ }).click()
@@ -239,25 +190,30 @@ test('a player can ask to sell automatically in a selling turn', async ({ page }
     await expect(page.getByText('Selling everything automatically')).toHaveCount(1)
 })
 
-test('a locomotive is developed from the action panel, after confirming', async ({ page }) => {
+test('a locomotive is developed from its row on the board, after confirming in the bar', async ({
+    page
+}) => {
     await createGame(page)
-    const box = page.getByRole('region', { name: 'Development' })
-    const fast = box.getByRole('button', { name: /^Develop Fast I for \$\d+$/ })
-    const confirm = box.getByRole('button', { name: /^Develop Fast I · \$8$/ })
-    const choose = box.getByRole('button', { name: 'Develop · choose one' })
-    await expect(box.getByText('Develop a locomotive')).toBeVisible()
-    await expect(box.getByRole('list', { name: 'Player Order' })).toContainText('you · now')
+    const bar = page.getByRole('region', { name: 'Turn' })
+    const fast = page.getByRole('button', { name: /^Develop Fast I for \$\d+$/ })
+    const confirm = bar.getByRole('button', { name: 'Develop Fast I · $8' })
+    const choose = bar.getByRole('button', { name: 'Develop · choose one' })
+    const preview = page.getByRole('img', { name: /the werk this development builds at Fast I$/ })
+    await expect(bar.getByText('Develop a locomotive')).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Player Order' })).toContainText('now · you')
     await expect(choose).toBeDisabled()
+    await expect(preview).toHaveCount(0)
     await fast.click()
     await expect(fast).toHaveAttribute('aria-pressed', 'true')
     await expect(confirm).toBeVisible()
     await expect(choose).toHaveCount(0)
-    await expect(page.locator('[id^="lw-develop-"]')).toHaveCount(1)
-    await expect(page.locator('#lw-develop-fast-1')).toHaveAttribute('fill', 'none')
-    await page.getByRole('button', { name: 'UNDO' }).click()
+    // The striped werk the development would build, in the viewer's own column.
+    await expect(preview).toHaveCount(1)
+    await expect(page.locator('#lw-row-fast-1 .seat.me .werk.striped')).toHaveCount(1)
+    await page.getByRole('button', { name: 'Undo' }).click()
     await expect(confirm).toHaveCount(0)
     await expect(choose).toBeDisabled()
-    await expect(page.locator('[id^="lw-develop-"]')).toHaveCount(0)
+    await expect(preview).toHaveCount(0)
     expect(await machineState(page)).toBe('Developing')
     const me = await page.evaluate(() => window.lwSession.myPlayerId)
     await fast.click()
@@ -275,23 +231,7 @@ test('a locomotive is developed from the action panel, after confirming', async 
         .toContain('fast-1')
 })
 
-// Where the greyed cost and the cash of an unaffordable line sit: each part's box and baseline.
-function shortLine(note: Locator) {
-    return note.locator('.short').evaluate((short) =>
-        [...short.children].map((part) => {
-            const probe = document.createElement('span')
-            probe.style.display = 'inline-block'
-            probe.style.height = '0'
-            part.append(probe)
-            const baseline = probe.getBoundingClientRect().bottom
-            probe.remove()
-            const { left, right, top, bottom } = part.getBoundingClientRect()
-            return { left, right, top, bottom, baseline, color: getComputedStyle(part).color }
-        })
-    )
-}
-
-test('Development lists what the player cannot afford greyed, its cost beside their cash (over it on a phone), and stacks the confirm above Develop nothing', async ({
+test('Development names the cheapest locomotive out of reach with its shortfall, and puts Develop nothing beside the confirm', async ({
     page
 }) => {
     await createGame(page)
@@ -308,44 +248,34 @@ test('Development lists what the player cannot afford greyed, its cost beside th
         await session.setGameState(state)
     })
     await settle(page)
-    const box = page.getByRole('region', { name: 'Development' })
-    const lines = box.getByRole('group', { name: 'Locomotives you can develop' })
-    await expect(lines.getByRole('button')).toHaveCount(1)
-    // The grey cost and the cash read as one line, a middle dot between them.
-    const short = lines.getByRole('note', { name: 'Freight I: $12, you have $10' })
-    await expect(short.locator('.short')).toHaveText('$12 · you have $10')
-    await expect(lines).not.toContainText('Passenger I')
-    await lines.getByRole('button', { name: 'Develop Fast I for $8' }).click()
-    const confirm = await box.getByRole('button', { name: 'Develop Fast I · $8' }).boundingBox()
-    const nothing = await box.getByRole('button', { name: 'Develop nothing' }).boundingBox()
-    expect(confirm?.width).toBe(300)
-    expect(nothing?.width).toBe(300)
-    expect(confirm?.height).toBe(42)
-    expect(confirm?.x).toBe(nothing?.x)
-    expect((nothing?.y ?? 0) - (confirm?.y ?? 0)).toBe(50)
+    const bar = page.getByRole('region', { name: 'Turn' })
+    const lines = page.getByRole('button', { name: /^Develop .+ for \$\d+$/ })
+    await expect(lines).toHaveCount(1)
+    await expect(lines).toHaveAccessibleName('Develop Fast I for $8')
+    // Only the cheapest locomotive out of reach says so, with what the player is short.
+    const short = page.getByRole('note', { name: 'Freight I: $12, you have $10' })
+    await expect(page.getByRole('note')).toHaveCount(1)
+    await expect(short).toHaveText('$12 · $2 short')
+    // The locomotive the player owns offers nothing.
+    await expect(page.locator('#lw-row-passenger-1 .action')).toBeEmpty()
+    await lines.click()
+    const confirm = await bar.getByRole('button', { name: 'Develop Fast I · $8' }).boundingBox()
+    const nothing = await bar.getByRole('button', { name: 'Develop nothing' }).boundingBox()
+    expect(confirm?.height).toBe(nothing?.height)
+    expect(confirm?.y).toBe(nothing?.y)
+    expect((nothing?.x ?? 0) + (nothing?.width ?? 0)).toBeLessThan(confirm?.x ?? 0)
 
-    // On desktop the grey cost and the cash share one baseline, 8 px apart.
-    const [cost, cash] = await shortLine(short)
-    expect(cost.color).toBe('rgb(127, 143, 155)')
-    expect(Math.round(cash.left - cost.right)).toBe(8)
-    expect(Math.abs(cash.baseline - cost.baseline)).toBeLessThanOrEqual(1)
-
-    // On a phone the cash sits under the cost, the two right-aligned.
+    // On a phone the note stays in its row, whole and on screen.
     await page.setViewportSize({ width: 390, height: 844 })
-    await page
-        .locator('.game-column')
-        .evaluate((column) => column.scrollIntoView({ inline: 'end', block: 'start' }))
+    await swipeToGame(page)
     await expect
-        .poll(async () => {
-            const [phoneCost, phoneCash] = await shortLine(short)
-            return {
-                under: phoneCash.top >= phoneCost.bottom - 1,
-                right: Math.abs(phoneCash.right - phoneCost.right) <= 1
-            }
-        })
-        .toEqual({ under: true, right: true })
-    // Stacked, the pair drops the dot.
-    await expect(short.locator('.short')).toHaveText('$12 you have $10', { useInnerText: true })
+        .poll(() =>
+            short.evaluate((note) => {
+                const { right } = note.getBoundingClientRect()
+                return right <= window.innerWidth && note.scrollWidth <= note.clientWidth + 1
+            })
+        )
+        .toBe(true)
 })
 
 test('the reel dice roll still plays on a Develop that rolls a die', async ({ page }) => {
@@ -372,17 +302,27 @@ test('the reel dice roll still plays on a Develop that rolls a die', async ({ pa
     await expect(page.locator('#lw-initial-freight-1')).toHaveCount(1)
 })
 
-test('the capacity box buys and upgrades from its columns, lists each press on the Invoice, and Undo takes one back', async ({
-    page
-}) => {
-    await createGame(page)
-    await page.getByRole('button', { name: /^Develop Fast I for/ }).click()
-    await page.getByRole('button', { name: DEVELOP_CONFIRM }).click()
-    await settle(page)
+// Every seat develops nothing, so the first seat buys with its starting cash.
+async function toCapacity(page: Page) {
     while ((await machineState(page)) === 'Developing') {
         await page.getByRole('button', { name: 'Develop nothing' }).click()
         await settle(page)
     }
+}
+
+// The first seat develops Fast I and the rest nothing: it buys at $4 with Passenger I and Fast I.
+async function toCapacityWithFast(page: Page) {
+    await page.getByRole('button', { name: /^Develop Fast I for/ }).click()
+    await page.getByRole('button', { name: DEVELOP_CONFIRM }).click()
+    await settle(page)
+    await toCapacity(page)
+}
+
+test('Production Capacity buys with +1 and upgrades with ↑ then Into on the board, lists each press on the Invoice, and Undo takes one back, the werk picked to move from included', async ({
+    page
+}) => {
+    await createGame(page)
+    await toCapacityWithFast(page)
     const me = await page.evaluate(() => window.lwSession.myPlayerId)
     const cash = await page.evaluate(() => window.lwSession.myCash)
     expect(cash).toBe(4)
@@ -394,45 +334,65 @@ test('the capacity box buys and upgrades from its columns, lists each press on t
                     .plants.map((plant) => `${plant.locomotiveId}:${plant.units}`),
             me
         )
-    const box = page.getByRole('region', { name: 'Production Capacity' })
-    const invoice = box.getByRole('group', { name: 'Invoice' })
-    const lines = invoice.getByRole('listitem')
-    const buyPassenger = box
-        .getByRole('group', { name: 'Buy' })
-        .getByRole('button', { name: 'Buy 1 Passenger I · $2' })
-    const buyFast = box
-        .getByRole('group', { name: 'Buy' })
-        .getByRole('button', { name: 'Buy 1 Fast I · $4' })
-    const upgrade = box
-        .getByRole('group', { name: 'Upgrade' })
-        .getByRole('button', { name: 'Upgrade 1 Passenger I to Fast I · $2' })
+    const bar = page.getByRole('region', { name: 'Turn' })
+    const lines = bar.getByRole('list', { name: 'Invoice' }).getByRole('listitem')
+    const balance = bar.locator('.balance')
+    const buyPassenger = page.getByRole('button', { name: 'Buy 1 Passenger I · $2' })
+    const buyFast = page.getByRole('button', { name: 'Buy 1 Fast I · $4' })
+    const up = page.getByRole('button', { name: 'Upgrade from Passenger I' })
+    const stop = page.getByRole('button', { name: 'Stop upgrading from Passenger I' })
+    const into = page.getByRole('button', { name: 'Upgrade 1 Passenger I to Fast I · $2' })
 
-    await expect(box.getByText('Buy and upgrade units')).toBeVisible()
-    await expect(page.locator('li[aria-current="step"]')).toHaveText('Production Capacity')
-    await expect(lines).toHaveText(['Nothing on the invoice yet'])
-    await expect(box.getByRole('button', { name: 'Buy nothing' })).toBeVisible()
+    await expect(bar.getByText('Buy and upgrade units')).toBeVisible()
+    await expect(page.locator('li[aria-current="step"]')).toHaveText('Capacity')
+    await expect(lines).toHaveCount(0)
+    await expect(bar.getByRole('button', { name: 'Buy nothing' })).toBeVisible()
     await buyPassenger.click()
-    await expect(lines).toHaveText([/^1 ×\s*Buy Passenger\sI\s*\$2$/])
-    await expect(invoice.locator('.balance')).toHaveText(/Balance\s*\$2/)
+    await expect(lines).toHaveCount(1)
+    await expect(lines.first()).toHaveAccessibleName('1 × Buy Passenger I · $2')
+    await expect(balance).toHaveText(/Balance\s*\$2/)
+    // The viewer's werk shows the planned units and the change; nothing is bought yet.
+    await expect(
+        page.getByRole('img', { name: /: 1 unit, 2 once bought at Passenger I$/ })
+    ).toHaveText(/^2\s*\+1$/)
     await expect(buyFast).toBeDisabled()
-    await expect(buyFast).toHaveClass(/off/)
     await expect(buyFast).toContainText('$4')
-    await expect(box.getByRole('button', { name: 'Done buying · $2' })).toBeVisible()
+    await expect(bar.getByRole('button', { name: 'Done buying · $2' })).toBeVisible()
     expect(await plants()).toEqual(['passenger-1:1', 'fast-1:1'])
-    await page.getByRole('button', { name: 'UNDO' }).click()
-    await expect(lines).toHaveText(['Nothing on the invoice yet'])
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(lines).toHaveCount(0)
     await expect(buyFast).toBeEnabled()
 
+    // ↑ picks the werk a unit moves from; the rows it may move into offer Into, the rest give way.
     await buyPassenger.click()
-    await upgrade.click()
-    await expect(lines).toHaveText([
-        /^1 ×\s*Buy Passenger\sI\s*\$2$/,
-        /^1 ×\s*Upgrade Passenger\sI → Fast\sI\s*\$2$/
-    ])
-    await expect(invoice.locator('.total')).toContainText('$4')
-    await expect(invoice.locator('.balance')).toHaveText(/Balance\s*\$0/)
-    for (const button of [buyPassenger, buyFast, upgrade]) await expect(button).toBeDisabled()
-    await box.getByRole('button', { name: 'Done buying · $4' }).click()
+    await up.click()
+    await expect(bar.locator('.prompt')).toContainText('unit into')
+    await expect(stop).toBeVisible()
+    await expect(buyPassenger).toHaveCount(0)
+    await stop.click()
+    await expect(buyPassenger).toBeVisible()
+    // Undo takes the pick back, and only the pick: the planned buy stays.
+    await up.click()
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(stop).toHaveCount(0)
+    await expect(buyPassenger).toBeVisible()
+    await expect(lines).toHaveCount(1)
+    await up.click()
+    await into.click()
+    await expect(lines).toHaveCount(2)
+    await expect(lines.nth(1)).toHaveAccessibleName('1 × Upgrade Passenger I → Fast I · $2')
+    await expect(balance).toHaveText(/Balance\s*\$0/)
+    for (const button of [buyPassenger, buyFast, up]) await expect(button).toBeDisabled()
+    // The Invoice's tickets take no press; Undo takes a line back.
+    await expect(bar.getByRole('list', { name: 'Invoice' }).getByRole('button')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(lines).toHaveCount(1)
+    await expect(balance).toHaveText(/Balance\s*\$2/)
+    await up.click()
+    await into.click()
+    await expect(lines).toHaveCount(2)
+
+    await bar.getByRole('button', { name: 'Done buying · $4' }).click()
     await expect.poll(plants).toEqual(['passenger-1:1', 'fast-1:2'])
     expect(
         await page.evaluate(
@@ -442,54 +402,39 @@ test('the capacity box buys and upgrades from its columns, lists each press on t
     ).toBe(cash - 4)
 })
 
-test('the capacity box keeps the drawn column widths at 1440, and at 1280 too the upgrade badges and each Invoice line sit on one row', async ({
+test('the bar stays one 62 px band at 1440 and 1280 with a buy and an upgrade planned, each Invoice chip on one line', async ({
     page
 }) => {
     await createGame(page)
-    await page.getByRole('button', { name: /^Develop Fast I for/ }).click()
-    await page.getByRole('button', { name: DEVELOP_CONFIRM }).click()
-    await settle(page)
-    while ((await machineState(page)) === 'Developing') {
-        await page.getByRole('button', { name: 'Develop nothing' }).click()
-        await settle(page)
-    }
-    const box = page.getByRole('region', { name: 'Production Capacity' })
-    await box.getByRole('button', { name: 'Buy 1 Passenger I · $2' }).click()
-    await box.getByRole('button', { name: 'Upgrade 1 Passenger I to Fast I · $2' }).click()
+    await toCapacityWithFast(page)
+    await page.getByRole('button', { name: 'Buy 1 Passenger I · $2' }).click()
+    await page.getByRole('button', { name: 'Upgrade from Passenger I' }).click()
+    await page.getByRole('button', { name: 'Upgrade 1 Passenger I to Fast I · $2' }).click()
+    const bar = page.getByRole('region', { name: 'Turn' })
     const layout = () =>
-        box.evaluate((element) => {
-            const columns = [...element.querySelectorAll('.columns > .column')]
-            const upgrade = element.querySelector('.move.up')
-            const badges = [...(upgrade?.querySelectorAll('.badge') ?? [])]
+        bar.evaluate((element) => {
+            const chips = [...element.querySelectorAll('.chip')]
+            const middle = (part: Element) => {
+                const { top, height } = part.getBoundingClientRect()
+                return Math.round(top + height / 2)
+            }
             return {
-                widths: columns.map((column) => Math.round(column.getBoundingClientRect().width)),
-                spills: columns.some((column) => column.scrollWidth > column.clientWidth),
-                upgradeHeight: upgrade?.getBoundingClientRect().height,
-                badgeRows: new Set(badges.map((badge) => badge.getBoundingClientRect().top)).size,
-                lineRows: [...element.querySelectorAll('.line .text')].map((text) =>
-                    Math.round(
-                        text.getBoundingClientRect().height /
-                            parseFloat(getComputedStyle(text).lineHeight)
-                    )
-                )
+                height: Math.round(element.getBoundingClientRect().height),
+                spills: element.scrollWidth > element.clientWidth,
+                chips: chips.length,
+                chipRows: new Set(chips.map(middle)).size,
+                oneLine: chips.every((chip) => new Set([...chip.children].map(middle)).size === 1)
             }
         })
-
-    // As drawn at 1440: BUY 290 px, UPGRADE 360 px, the INVOICE the rest.
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await expect.poll(async () => (await layout()).widths).toEqual([290, 360, 426])
     for (const width of [1440, 1280]) {
         await page.setViewportSize({ width, height: 900 })
         await expect
-            .poll(async () => {
-                const { spills, upgradeHeight, badgeRows, lineRows } = await layout()
-                return { spills, upgradeHeight, badgeRows, lineRows }
-            })
-            .toEqual({ spills: false, upgradeHeight: 58, badgeRows: 1, lineRows: [1, 1] })
+            .poll(layout)
+            .toEqual({ height: 62, spills: false, chips: 2, chipRows: 1, oneLine: true })
     }
 })
 
-test('under Buy and Ship, a turn with nothing to sell after buying goes on to the sell stage, and Done · pass ends it', async ({
+test('under Buy and Ship, a turn with nothing to sell after buying goes on to selling, and Done · pass ends it', async ({
     page
 }) => {
     await createGame(page, ['Buy and Ship'])
@@ -502,31 +447,27 @@ test('under Buy and Ship, a turn with nothing to sell after buying goes on to th
         await session.setGameState(state)
     })
     await settle(page)
-    while ((await machineState(page)) === 'Developing') {
-        await page.getByRole('button', { name: 'Develop nothing' }).click()
-        await settle(page)
-    }
+    await toCapacity(page)
     const me = await page.evaluate(() => window.lwSession.myPlayerId)
     const cash = await page.evaluate(() => window.lwSession.myCash)
-    const capacity = page.getByRole('region', { name: 'Production Capacity' })
+    const bar = page.getByRole('region', { name: 'Turn' })
     await expect(page.locator('li[aria-current="step"]')).toHaveText('Capacity & First Sale')
-    await capacity.getByRole('button', { name: 'Buy 1 Passenger I · $2' }).click()
-    await capacity.getByRole('button', { name: 'Done, on to selling · $2' }).click()
+    await page.getByRole('button', { name: 'Buy 1 Passenger I · $2' }).click()
+    await bar.getByRole('button', { name: 'Done, on to selling · $2' }).click()
 
-    const { box, sell, hold, bill } = stage(page)
-    await expect(sell).toContainText('Nothing you can sell this round')
-    await expect(sell).toContainText('Passenger I: no Existing Orders')
-    await expect(hold).toContainText('Nothing held')
-    await expect(bill).toContainText('Nothing to sell')
-    await expect(box.getByText(`You have $${cash - 2}`)).toBeVisible()
-    await expect(box.getByRole('checkbox')).toHaveCount(0)
+    await expect(bar.locator('.prompt')).toContainText('Nothing you can sell this round')
+    await expect(bar.locator('.prompt')).toContainText(`Balance $${cash - 2}`)
+    await expect(page.locator('#lw-row-passenger-1 .action')).toHaveText('No open orders')
+    await expect(bar.getByRole('checkbox')).toHaveCount(0)
     expect(await machineState(page)).toBe('ExpandingCapacity')
     expect(await page.evaluate(() => window.lwSession.myPlayerId)).toBe(me)
 
-    await page.getByRole('button', { name: 'UNDO' }).click()
-    await expect(capacity.getByRole('group', { name: 'Invoice' })).toContainText(/Buy Passenger\sI/)
-    await capacity.getByRole('button', { name: 'Done, on to selling · $2' }).click()
-    await bill.getByRole('button', { name: 'Done · pass' }).click()
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(
+        bar.getByRole('list', { name: 'Invoice' }).getByRole('listitem')
+    ).toHaveAccessibleName('1 × Buy Passenger I · $2')
+    await bar.getByRole('button', { name: 'Done, on to selling · $2' }).click()
+    await bar.getByRole('button', { name: 'Done · pass' }).click()
     await expect.poll(() => page.evaluate(() => window.lwSession.myPlayerId)).not.toBe(me)
     expect(
         await page.evaluate(
@@ -539,99 +480,94 @@ test('under Buy and Ship, a turn with nothing to sell after buying goes on to th
     ).toEqual(['passenger-1:2'])
 })
 
-test('the capacity box keeps its height on desktop and fits a phone with 44 px controls', async ({
+// The phone's game column brought into view, as a player would swipe to it.
+function swipeToGame(page: Page) {
+    return page
+        .locator('.game-column')
+        .evaluate((column) => column.scrollIntoView({ inline: 'end', block: 'start' }))
+}
+
+// Whether the bar sits whole on screen at the foot of the game column, with no sideways scroll.
+function barAtFoot(bar: Locator) {
+    return bar.evaluate((element) => {
+        const { left, right, bottom } = element.getBoundingClientRect()
+        const column = element.closest('.table-column')?.getBoundingClientRect()
+        return {
+            fits: left >= -0.5 && right <= window.innerWidth + 0.5,
+            page: document.documentElement.scrollWidth <= window.innerWidth,
+            foot: column !== undefined && Math.abs(column.bottom - bottom) <= 1
+        }
+    })
+}
+
+// The buttons whose text runs out of them.
+function clipped(buttons: Locator) {
+    return buttons.evaluateAll((controls) =>
+        controls
+            .filter((control) =>
+                [...control.querySelectorAll('span')].some(
+                    (part) =>
+                        part.getBoundingClientRect().right > control.getBoundingClientRect().right
+                )
+            )
+            .map((control) => control.getAttribute('aria-label') ?? control.textContent)
+    )
+}
+
+test('the bar keeps its height on desktop as the plan grows, and on a phone sits at the foot with 44 px controls', async ({
     page
 }) => {
     await createGame(page)
-    while ((await machineState(page)) === 'Developing') {
-        await page.getByRole('button', { name: 'Develop nothing' }).click()
-        await settle(page)
-    }
-    const area = page.locator('.action-area')
-    expect((await area.boundingBox())?.height).toBe(369)
-    const box = page.getByRole('region', { name: 'Production Capacity' })
+    await toCapacity(page)
+    const bar = page.getByRole('region', { name: 'Turn' })
+    const buy = page.getByRole('button', { name: 'Buy 1 Passenger I · $2' })
+    expect((await bar.boundingBox())?.height).toBe(62)
     for (let press = 0; press < 3; press++) {
-        await box.getByRole('button', { name: 'Buy 1 Passenger I · $2' }).click()
-        expect((await area.boundingBox())?.height).toBe(369)
+        await buy.click()
+        expect((await bar.boundingBox())?.height).toBe(62)
     }
 
     await page.setViewportSize({ width: 390, height: 844 })
-    await page
-        .locator('.game-column')
-        .evaluate((column) => column.scrollIntoView({ inline: 'end', block: 'start' }))
-    await expect
-        .poll(() =>
-            box.evaluate((element) => ({
-                spills: element.scrollWidth > element.clientWidth,
-                fits: element.getBoundingClientRect().right <= window.innerWidth,
-                page: document.documentElement.scrollWidth <= window.innerWidth
-            }))
-        )
-        .toEqual({ spills: false, fits: true, page: true })
-    const heights = await box
-        .locator('button, label')
-        .evaluateAll((controls) => controls.map((control) => control.clientHeight))
-    expect(Math.min(...heights)).toBeGreaterThanOrEqual(44)
-    const clipped = await box
-        .locator('button')
+    await swipeToGame(page)
+    await expect.poll(() => barAtFoot(bar)).toEqual({ fits: true, page: true, foot: true })
+    const heights = await bar
+        .locator('.buttons button')
         .evaluateAll((controls) =>
-            controls
-                .filter((control) =>
-                    [...control.querySelectorAll('span')].some(
-                        (part) =>
-                            part.getBoundingClientRect().right >
-                            control.getBoundingClientRect().right
-                    )
-                )
-                .map((control) => control.getAttribute('aria-label') ?? control.textContent)
+            controls.map((control) => control.getBoundingClientRect().height)
         )
-    expect(clipped).toEqual([])
-    const buyBottom = await box
-        .getByRole('group', { name: 'Buy' })
-        .evaluate((element) => element.getBoundingClientRect().bottom)
-    const invoiceTop = await box
-        .getByRole('group', { name: 'Invoice' })
-        .evaluate((element) => element.getBoundingClientRect().top)
-    expect(invoiceTop).toBeGreaterThan(buyBottom)
-    expect(
-        await box
-            .getByRole('button', { name: 'Done buying · $6' })
-            .evaluate((button) => getComputedStyle(button.parentElement ?? button).position)
-    ).toBe('sticky')
+    expect(heights).toHaveLength(2)
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(44)
+    await expect(bar.getByRole('button', { name: 'Done buying · $6' })).toBeVisible()
+    const rowButtons = page.locator('#lw-row-passenger-1 button')
+    const rowHeights = await rowButtons.evaluateAll((controls) =>
+        controls.map((control) => control.getBoundingClientRect().height)
+    )
+    expect(Math.min(...rowHeights)).toBeGreaterThanOrEqual(44)
+    expect(await clipped(page.locator('.board button'))).toEqual([])
+    expect(await clipped(bar.getByRole('button'))).toEqual([])
 })
 
-test('the development box fits a phone with 44 px controls, the confirm above Develop nothing', async ({
+test('Development on a phone keeps the bar at the foot, Develop nothing beside a wider 44 px confirm', async ({
     page
 }) => {
     await createGame(page)
     await page.setViewportSize({ width: 390, height: 844 })
-    const box = page.getByRole('region', { name: 'Development' })
-    await box.getByRole('button', { name: /^Develop Fast I for/ }).click()
-    // Playwright's press may scroll the row sideways to reach the line, so the column is brought
-    // into view after it, as a player would swipe to it.
-    await page
-        .locator('.game-column')
-        .evaluate((column) => column.scrollIntoView({ inline: 'end', block: 'start' }))
-    await expect
-        .poll(() =>
-            box.evaluate((element) => ({
-                spills: element.scrollWidth > element.clientWidth,
-                fits: element.getBoundingClientRect().right <= window.innerWidth,
-                page: document.documentElement.scrollWidth <= window.innerWidth
-            }))
-        )
-        .toEqual({ spills: false, fits: true, page: true })
-    // Each button's outer box, its touch target.
-    const heights = await box
-        .locator('button')
+    const bar = page.getByRole('region', { name: 'Turn' })
+    await page.getByRole('button', { name: /^Develop Fast I for/ }).click()
+    // Playwright's press may scroll the column sideways to reach the row, so it is brought back.
+    await swipeToGame(page)
+    await expect.poll(() => barAtFoot(bar)).toEqual({ fits: true, page: true, foot: true })
+    const heights = await bar
+        .locator('.buttons button')
         .evaluateAll((controls) =>
             controls.map((control) => control.getBoundingClientRect().height)
         )
     expect(Math.min(...heights)).toBeGreaterThanOrEqual(44)
-    const confirm = await box.getByRole('button', { name: DEVELOP_CONFIRM }).boundingBox()
-    const nothing = await box.getByRole('button', { name: 'Develop nothing' }).boundingBox()
-    expect(confirm?.width).toBe(nothing?.width)
-    expect(nothing?.y ?? 0).toBeGreaterThan(confirm?.y ?? 0)
+    const confirm = await bar.getByRole('button', { name: DEVELOP_CONFIRM }).boundingBox()
+    const nothing = await bar.getByRole('button', { name: 'Develop nothing' }).boundingBox()
+    expect(confirm?.y).toBe(nothing?.y)
+    expect(confirm?.width ?? 0).toBeGreaterThan(nothing?.width ?? 0)
+    expect(await clipped(bar.getByRole('button'))).toEqual([])
 })
 
 function summaryOf(page: Page, ended: number) {
@@ -647,18 +583,16 @@ async function reopen(page: Page) {
     await settle(page)
 }
 
-// The board's werks columns (WORKS in boardLayout.ts: x 734, a column every 64): each player's
-// column on a locomotive row, read from where its plaque is drawn.
+// The board's werks columns: each player's column on a locomotive row, read from the seat cell
+// its werk sits in.
 function werkColumns(page: Page, locomotiveId: string) {
     return page.evaluate((locomotiveId) => {
         const columns: Record<string, number> = {}
-        for (const plaque of document.querySelectorAll('g[id^="lw-works-"]')) {
-            if (!plaque.id.endsWith(`-${locomotiveId}`)) continue
-            const playerId = plaque.id.slice('lw-works-'.length, -locomotiveId.length - 1)
-            const x = Number(
-                /translate\(([\d.]+)/.exec(plaque.getAttribute('transform') ?? '')?.[1]
-            )
-            columns[playerId] = Math.round((x - 734) / 64)
+        for (const werk of document.querySelectorAll(`[id^="lw-works-"][id$="-${locomotiveId}"]`)) {
+            const playerId = werk.id.slice('lw-works-'.length, -locomotiveId.length - 1)
+            const seat = werk.closest('.seat')
+            if (!seat?.parentElement) continue
+            columns[playerId] = [...seat.parentElement.children].indexOf(seat)
         }
         return columns
     }, locomotiveId)
@@ -809,6 +743,7 @@ test('History View shows no summary and draws the werks in the Player Order of t
     expect(await page.evaluate(() => window.lwSession.gameState.machineState)).toBe('Shipping')
     await expect(summaryOf(page, 1)).toHaveCount(0)
     const columns = await werkColumns(page, 'passenger-1')
+    expect(Object.keys(columns).length).toBeGreaterThan(1)
     expect(columns).toEqual(placesOf(before, columns))
 })
 
@@ -921,12 +856,12 @@ test('the round-end summary takes no press under the veil while a turn saves, an
 
 test('the phase track marks the phase in progress', async ({ page }) => {
     await createGame(page)
-    await expect(page.locator('li[aria-current="step"]')).toHaveText('Development')
+    await expect(page.locator('li[aria-current="step"]')).toHaveText('Develop')
     while ((await machineState(page)) === 'Developing') {
         await page.getByRole('button', { name: 'Develop nothing' }).click()
         await settle(page)
     }
-    await expect(page.locator('li[aria-current="step"]')).toHaveText('Production Capacity')
+    await expect(page.locator('li[aria-current="step"]')).toHaveText('Capacity')
 })
 
 test('the site’s colour-blind palette adds a shape to each kind, with no checkbox in the game', async ({
@@ -975,7 +910,7 @@ test('under the site’s colour-blind palette the Pink seat is drawn white with 
     page
 }) => {
     await createGame(page)
-    // Every seat develops what it can, so each has a werk plaque on the board.
+    // Every seat develops what it can, so each has a werk on the board.
     while ((await machineState(page)) === 'Developing') {
         const develop = page.getByRole('button', { name: /^Develop .+ for \$\d+$/ })
         if ((await develop.count()) > 0) {
@@ -997,19 +932,19 @@ test('under the site’s colour-blind palette the Pink seat is drawn white with 
     const band = page.locator('.order-card .band', {
         has: page.locator('.name', { hasText: new RegExp(`^${pink.name}$`) })
     })
-    const plates = page.locator(`[id^="lw-works-${pink.id}-"] rect.plate`)
+    const werks = page.locator(`[id^="lw-works-${pink.id}-"]`)
     const skyBlueSeats = () =>
         page.evaluate(
             () =>
                 [...document.querySelectorAll('.order-card .band')].filter(
                     (element) => getComputedStyle(element).backgroundColor === 'rgb(86, 180, 233)'
                 ).length +
-                [...document.querySelectorAll('rect.plate')].filter(
-                    (element) => element.getAttribute('fill')?.toLowerCase() === '#56b4e9'
+                [...document.querySelectorAll('[id^="lw-works-"]')].filter(
+                    (element) => getComputedStyle(element).backgroundColor === 'rgb(86, 180, 233)'
                 ).length
         )
     await expect(band).toHaveCSS('background-color', 'rgb(215, 112, 159)')
-    await expect(plates.first()).toHaveAttribute('fill', '#d7709f')
+    await expect(werks.first()).toHaveCSS('background-color', 'rgb(215, 112, 159)')
 
     await page.locator('#harness-options').click()
     await page.getByText('Colorblind palette').click()
@@ -1017,13 +952,16 @@ test('under the site’s colour-blind palette the Pink seat is drawn white with 
     await expect(band).toHaveCSS('background-color', 'rgb(255, 255, 255)')
     await expect(band).toHaveCSS('color', 'rgb(35, 45, 54)')
     await expect(band).toHaveCSS('box-shadow', /rgb\(35, 45, 54\)/)
-    await expect(plates.first()).toHaveAttribute('fill', '#ffffff')
-    await expect(plates.first()).toHaveAttribute('stroke', '#232d36')
+    await expect(werks.first()).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    await expect(werks.first()).toHaveCSS(
+        'box-shadow',
+        /^rgb\(35, 45, 54\) 0px 0px 0px 1\.5px inset/
+    )
     expect(await skyBlueSeats()).toBe(0)
 
     await page.getByText('Colorblind palette').click()
     await expect(band).toHaveCSS('background-color', 'rgb(215, 112, 159)')
-    await expect(plates.first()).toHaveAttribute('fill', '#d7709f')
+    await expect(werks.first()).toHaveCSS('background-color', 'rgb(215, 112, 159)')
 })
 
 test('takes no press while a turn saves, and the confirm reads Saving… without moving', async ({
@@ -1034,9 +972,10 @@ test('takes no press while a turn saves, and the confirm reads Saving… without
         await page.getByRole('button', { name: 'Develop nothing' }).click()
         await settle(page)
     }
-    const panel = page.locator('.action-area')
-    const confirm = panel.locator('button.confirm')
-    const undo = page.getByRole('button', { name: 'UNDO' })
+    const bar = page.getByRole('region', { name: 'Turn' })
+    const confirm = bar.locator('button.confirm')
+    const sale = page.getByRole('button', { name: /^Hold back / }).first()
+    const undo = page.getByRole('button', { name: 'Undo' })
     const autoSell = page.getByRole('checkbox', {
         name: 'Sell everything automatically for the rest of this Production'
     })
@@ -1052,17 +991,14 @@ test('takes no press while a turn saves, and the confirm reads Saving… without
     await page.getByRole('button', { name: 'Nothing to buy, on to selling' }).click()
     await expect.poll(() => machineState(page)).toBe('Shipping')
     expect(await page.evaluate(() => window.lwSession.busy)).toBe(true)
-    await expect(panel.getByRole('button', { name: 'Saving…' })).toBeDisabled()
+    await expect(bar.getByRole('button', { name: 'Saving…' })).toBeDisabled()
     await expect(undo).toBeDisabled()
-    await expect(panel.getByRole('button', { name: /^Hold back / }).first()).toBeDisabled()
+    await expect(sale).toBeDisabled()
     await expect(autoSell).toBeDisabled()
     const saving = await confirm.boundingBox()
     const before = await choice()
 
-    await panel
-        .getByRole('button', { name: /^Hold back / })
-        .first()
-        .click({ force: true })
+    await sale.click({ force: true })
     await autoSell.click({ force: true })
     await undo.click({ force: true })
     await page.evaluate(async () => {
@@ -1077,7 +1013,7 @@ test('takes no press while a turn saves, and the confirm reads Saving… without
 
     await releaseSave(page)
     await settle(page)
-    await expect(panel.getByRole('button', { name: /^Sell · \+\$\d+$/ })).toBeEnabled()
+    await expect(bar.getByRole('button', { name: /^Sell · \+\$\d+$/ })).toBeEnabled()
     await expect(undo).toBeEnabled()
     await expect(autoSell).toBeEnabled()
     expect(await confirm.boundingBox()).toEqual(saving)
@@ -1099,17 +1035,6 @@ test('says a development cannot be undone only when it rolls a die, naming the l
     await page.getByRole('button', { name: /^Develop Freight I for/ }).click()
     await expect(note).toHaveText('No undo once the die for Special I is rolled.')
 })
-
-function actingSeat(page: Page) {
-    return page.evaluate(() => {
-        const session = window.lwSession
-        const playerId = session.gameState.activePlayerIds[0] ?? ''
-        return {
-            name: session.getPlayerName(playerId),
-            first: playerId === session.game.players[0]?.id
-        }
-    })
-}
 
 function firstSeatName(page: Page) {
     return page.evaluate(() => window.lwSession.getPlayerName(window.lwSession.game.players[0]?.id))
@@ -1159,15 +1084,19 @@ async function expectSeats(seats: Locator, names: string[]) {
     }
 }
 
-function stage(page: Page) {
-    const box = page.getByRole('region', { name: 'Selling' })
+// The bar, the Bill of Sale's lines in it, and the Player Order on the board.
+function selling(page: Page) {
+    const bar = page.getByRole('region', { name: 'Turn' })
     return {
-        box,
-        sell: box.getByRole('group', { name: 'Sell' }),
-        hold: box.getByRole('group', { name: 'Hold' }),
-        bill: box.getByRole('group', { name: 'Bill of Sale' }),
-        seats: box.getByRole('list', { name: 'Player Order' }).getByRole('listitem')
+        bar,
+        bill: bar.getByRole('list', { name: 'Bill of Sale' }).getByRole('listitem'),
+        seats: page.getByRole('list', { name: 'Player Order' }).getByRole('listitem')
     }
+}
+
+// A row's orders strip, named with the die a planned sale goes to.
+function ordersOf(page: Page, locomotiveId: string) {
+    return page.locator(`#lw-row-${locomotiveId}`).getByRole('img', { name: / orders: / })
 }
 
 // In hotseat play the table can be viewed as the first seat that is not on the clock.
@@ -1176,55 +1105,54 @@ async function viewAsWaitingSeat(page: Page) {
     await expect.poll(() => page.evaluate(() => window.lwSession.myLiveTurn)).toBe(false)
 }
 
-test('a selling turn starts every sale in SELL; a press moves it to HOLD and back, and the Bill of Sale follows', async ({
+test('a selling turn plans every sale on its row; Hold takes one back, and the Bill of Sale follows', async ({
     page
 }) => {
     await startSelling(page)
-    const { sell, hold, bill } = stage(page)
-    const passenger = sell.getByRole('button', {
+    const { bar, bill } = selling(page)
+    const passenger = page.getByRole('button', {
         name: 'Hold back Passenger I, now selling 1: fills the 1, for $1'
     })
-    const fast = sell.getByRole('button', {
+    const fast = page.getByRole('button', {
         name: 'Hold back Fast I, now selling 2: 4 → 2, for $4'
     })
+    const held = page.getByRole('button', { name: 'Sell Passenger I, now held back' })
     // The matching 1 takes Passenger I's sale, not the highest die, as the engine plans it.
-    await expect(passenger).toContainText('fills')
-    await expect(passenger).toContainText('1 unit')
-    await expect(passenger.getByRole('img', { name: 'die showing 1, which fills' })).toBeVisible()
-    await expect(fast.getByRole('img', { name: 'die showing 4' })).toBeVisible()
-    await expect(fast.getByRole('img', { name: 'die showing 2' })).toBeVisible()
-    await expect(fast).not.toContainText('fills')
-    await expect(hold).toContainText('Nothing held')
-    await expect(bill.getByRole('listitem')).toHaveText([
-        /Passenger I · 1 sold\s*\+\$1/,
-        /Fast I · 2 sold\s*\+\$4/
-    ])
-    await expect(bill).toContainText(/Total\s*\+\$5/)
-    await expect(bill).toContainText(/Balance\s*\$5/)
-    await expect(page.getByRole('button', { name: 'Sell · +$5' })).toBeVisible()
+    await expect(passenger).toHaveText(/^Sell 1\s*\+\$1$/)
+    await expect(fast).toHaveText(/^Sell 2\s*\+\$4$/)
+    await expect(ordersOf(page, 'passenger-1')).toHaveAccessibleName(
+        /, sells to the 1, which fills$/
+    )
+    await expect(ordersOf(page, 'fast-1')).toHaveAccessibleName(
+        /, sells to the 4, which drops to 2$/
+    )
+    await expect(bill).toHaveCount(2)
+    await expect(bill.nth(0)).toHaveAccessibleName('Passenger I · 1 sold · +$1')
+    await expect(bill.nth(1)).toHaveAccessibleName('Fast I · 2 sold · +$4')
+    await expect(bar.getByRole('button', { name: 'Sell · +$5' })).toBeVisible()
 
     await passenger.click()
-    const held = hold.getByRole('button', { name: 'Sell Passenger I, now held back' })
-    await expect(held).toContainText('1 unit kept')
-    await expect(held).toContainText('Hold')
-    await expect(sell.getByRole('button')).toHaveCount(1)
-    await expect(bill.getByRole('listitem').first()).toHaveText(/Passenger I · 1 kept\s*Hold/)
-    await expect(page.getByRole('button', { name: 'Sell · +$4' })).toBeVisible()
+    await expect(held).toHaveText(/^Hold\s*\+\$1$/)
+    await expect(held).toHaveAttribute('aria-pressed', 'false')
+    await expect(bill.nth(0)).toHaveAccessibleName('Passenger I · held')
+    await expect(ordersOf(page, 'passenger-1')).not.toHaveAccessibleName(/sells to/)
+    await expect(bar.getByRole('button', { name: 'Sell · +$4' })).toBeVisible()
 
     await held.click()
     await expect(passenger).toBeVisible()
-    await expect(sell.getByRole('button')).toHaveCount(2)
-    await expect(hold).toContainText('Nothing held')
-    await expect(page.getByRole('button', { name: 'Sell · +$5' })).toBeVisible()
+    await expect(bill.nth(0)).toHaveAccessibleName('Passenger I · 1 sold · +$1')
+    await expect(bar.getByRole('button', { name: 'Sell · +$5' })).toBeVisible()
 
+    // The Bill of Sale's tickets take no press: a sale is held from its row.
+    await expect(bar.getByRole('list', { name: 'Bill of Sale' }).getByRole('button')).toHaveCount(0)
     await passenger.click()
-    await expect(held).toContainText('1 unit kept')
-    await expect(page.getByRole('button', { name: 'Sell · +$4' })).toBeVisible()
+    await expect(held).toBeVisible()
+    await expect(bar.getByRole('button', { name: 'Sell · +$4' })).toBeVisible()
 
-    await page.getByRole('button', { name: 'UNDO' }).click()
+    await page.getByRole('button', { name: 'Undo' }).click()
     await expect(passenger).toBeVisible()
-    await expect(hold).toContainText('Nothing held')
-    await expect(page.getByRole('button', { name: 'Sell · +$5' })).toBeVisible()
+    await expect(bill.nth(0)).toHaveAccessibleName('Passenger I · 1 sold · +$1')
+    await expect(bar.getByRole('button', { name: 'Sell · +$5' })).toBeVisible()
 })
 
 test('a sale of more units than the die fills it and keeps the rest, and holding everything passes', async ({
@@ -1233,18 +1161,23 @@ test('a sale of more units than the die fills it and keeps the rest, and holding
     await startSelling(page)
     await sell(page)
     expect((await actingSeat(page)).first).toBe(true)
-    const { sell: column, bill } = stage(page)
-    const passenger = column.getByRole('button', { name: /^Hold back Passenger I/ })
-    await expect(passenger).toContainText('fills')
-    await expect(passenger).toContainText('5 units')
-    await expect(passenger).toContainText('1 unit kept')
-    await expect(bill.getByRole('listitem')).toHaveText([/Passenger I · 5 sold, 1 kept\s*\+\$5/])
+    const { bar, bill } = selling(page)
+    const passenger = page.getByRole('button', { name: /^Hold back Passenger I/ })
+    await expect(passenger).toHaveAccessibleName(/^Hold back Passenger I, now selling 5: fills/)
+    await expect(ordersOf(page, 'passenger-1')).toHaveAccessibleName(
+        /, sells to the 5, which fills$/
+    )
+    // Six units, five of them sold: one is kept.
+    await expect(
+        page.getByRole('img', { name: /: 6 units, selling 5 at Passenger I$/ })
+    ).toHaveText(/^6\s*5 sold$/)
+    await expect(bill).toHaveCount(1)
+    await expect(bill.first()).toHaveAccessibleName('Passenger I · 5 sold · +$5')
 
     await passenger.click()
-    await expect(column).toContainText('Nothing to sell: all held')
-    await expect(page.getByRole('button', { name: /^Sell · / })).toHaveCount(0)
-    await expect(bill).toContainText(/Total\s*\+\$0/)
-    await page.getByRole('button', { name: 'Hold everything · pass' }).click()
+    await expect(bill.first()).toHaveAccessibleName('Passenger I · held')
+    await expect(bar.getByRole('button', { name: /^Sell · / })).toHaveCount(0)
+    await bar.getByRole('button', { name: 'Hold everything · pass' }).click()
     await settle(page)
     expect((await actingSeat(page)).name).toBe('Tovah')
     const lastShip = await page.evaluate(() => {
@@ -1254,7 +1187,7 @@ test('a sale of more units than the die fills it and keeps the rest, and holding
     expect(lastShip).toEqual([])
 })
 
-test('with nothing left to sell, the box says the turn is passed and why, while another seat sells', async ({
+test('with nothing left to sell, the bar says the turn is passed and the rows say why, while another seat sells', async ({
     page
 }) => {
     await startSelling(page)
@@ -1262,23 +1195,17 @@ test('with nothing left to sell, the box says the turn is passed and why, while 
     const seller = await firstSeatName(page)
     await viewAsWaitingSeat(page)
     expect(await page.evaluate(() => window.lwSession.myPlayer?.name)).toBe('Rhys')
-    const { box, sell: column, hold, bill, seats } = stage(page)
-    await expect(page.getByText(`${seller.toUpperCase()}'S TURN`)).toBeVisible()
-    await expect(box).toContainText(`${seller} is selling now`)
-    await expect(box).toContainText('You have $5')
-    await expect(column).toContainText('Nothing you can sell: your turn is passed')
-    await expect(column).toContainText('Passenger I: all sold')
-    await expect(column).toContainText('Fast I: all sold')
-    await expect(hold).toContainText('Nothing held')
-    await expect(bill).toContainText('Nothing to sell')
-    await expect(bill).toContainText(/Total\s*\+\$0/)
-    await expect(bill).toContainText(/Balance\s*\$5/)
-    await expect(box.getByRole('button')).toHaveCount(0)
-    await expect(box.getByRole('checkbox')).toHaveCount(0)
-    await expect(seats.first()).toHaveAccessibleName('1. Rhys, you · sold')
+    const { bar, seats } = selling(page)
+    await expect(bar.locator('.prompt')).toHaveText(`${seller} is selling`)
+    await expect(bar).toContainText('Nothing you can sell: your turn is passed')
+    await expect(page.locator('#lw-row-passenger-1 .action')).toHaveText('All sold')
+    await expect(page.locator('#lw-row-fast-1 .action')).toHaveText('All sold')
+    await expect(page.locator('.board button')).toHaveCount(0)
+    await expect(bar.getByRole('checkbox')).toHaveCount(0)
+    await expect(seats.first()).toHaveAccessibleName('Rhys, sold · you')
 })
 
-test('with automatic selling on, another seat’s turn shows what sells on yours and locks the checkbox', async ({
+test('with automatic selling on, another seat’s turn shows on the board what sells on yours', async ({
     page
 }) => {
     await startSelling(page)
@@ -1290,28 +1217,20 @@ test('with automatic selling on, another seat’s turn shows what sells on yours
     expect(await page.evaluate(() => window.lwSession.myPlayer?.id)).toBe(
         await page.evaluate(() => window.lwSession.game.players[0]?.id)
     )
-    const { box, sell: column, hold, bill } = stage(page)
-    await expect(page.getByText("TOVAH'S TURN")).toBeVisible()
-    await expect(box).toContainText('Tovah is selling now')
-    await expect(box).toContainText('You have $7')
-    await expect(column).toContainText('Your Passenger I sells automatically on your turn · +$1')
-    await expect(column.getByRole('img', { name: 'die showing 3' })).toBeVisible()
-    await expect(hold).toContainText('Nothing held')
-    await expect(bill.getByRole('listitem')).toHaveText([/Passenger I · 1 sold\s*\+\$1/])
-    await expect(bill).toContainText(/Balance\s*\$8/)
-    await expect(bill).toContainText('Sells on your turn')
-    await expect(box.getByRole('button')).toHaveCount(0)
-    const locked = box.getByRole('checkbox', {
-        name: 'Sell everything automatically for the rest of this Production · change on your turn'
-    })
-    await expect(locked).toBeChecked()
-    await expect(locked).toBeDisabled()
-    await locked.click({ force: true })
-    await expect(locked).toBeChecked()
+    const { bar } = selling(page)
+    await expect(bar.locator('.prompt')).toHaveText('Tovah is selling')
+    await expect(bar).toContainText('Yours sells automatically on your turn · +$1')
+    await expect(ordersOf(page, 'passenger-1')).toHaveAccessibleName(
+        /, sells to the 3, which drops to 2$/
+    )
+    await expect(page.getByRole('img', { name: /, selling 1 at Passenger I$/ })).toHaveCount(1)
+    // Nothing to press: the choice is changed on the viewer's own turn.
+    await expect(page.locator('.board button')).toHaveCount(0)
+    await expect(bar.getByRole('checkbox')).toHaveCount(0)
     expect(await page.evaluate(() => window.lwSession.myAutoShip)).toBe(true)
 })
 
-test('the Player Order strip marks sold, now, next, passed and passes, with no selling-round number', async ({
+test('the Player Order on the board marks sold, now, next, passed and passes, with no selling-round number', async ({
     page
 }) => {
     await startSelling(page)
@@ -1319,13 +1238,8 @@ test('the Player Order strip marks sold, now, next, passed and passes, with no s
     await sell(page)
     await page.getByRole('checkbox', { name: /^Sell everything automatically/ }).check()
     await sell(page)
-    const { box, seats } = stage(page)
-    await expectSeats(seats, [
-        '1. Rhys, sold',
-        `2. ${first}, sold`,
-        '3. Tovah, you · now',
-        '4. Ann, next'
-    ])
+    const { bar, seats } = selling(page)
+    await expectSeats(seats, ['Rhys, sold', `${first}, sold`, 'Tovah, now · you', 'Ann, next'])
     // Tovah holds Fast I for the second selling round and Ann sells; the first seat's last unit
     // is then sold for it automatically.
     await page.getByRole('button', { name: /^Hold back Fast I/ }).click()
@@ -1333,16 +1247,11 @@ test('the Player Order strip marks sold, now, next, passed and passes, with no s
     await sell(page)
     expect(await page.evaluate(() => window.lwSession.gameState.sellingRound?.number)).toBe(2)
     expect((await actingSeat(page)).name).toBe('Tovah')
-    await expectSeats(seats, [
-        '1. Rhys, passed',
-        `2. ${first}, sold`,
-        '3. Tovah, you · now',
-        '4. Ann, passes'
-    ])
-    await expect(box.locator('li[aria-current="step"]')).toHaveText('Production')
-    await expect(page.locator('.action-area')).not.toContainText(/selling round/i)
+    await expectSeats(seats, ['Rhys, passed', `${first}, sold`, 'Tovah, now · you', 'Ann, passes'])
+    await expect(bar.locator('li[aria-current="step"]')).toHaveText('Production')
+    await expect(bar).not.toContainText(/selling round/i)
     await expect(
-        stage(page).sell.getByRole('button', { name: /^Hold back Fast I, now selling 2: fills/ })
+        page.getByRole('button', { name: /^Hold back Fast I, now selling 2: fills/ })
     ).toBeVisible()
 })
 
@@ -1380,45 +1289,36 @@ test('the sale dice still animate on the board after a sale', async ({ page }) =
     expect(moves.some((move) => /^lw-order-fast-1-0 .*(scale|matrix)/.test(move))).toBe(true)
 })
 
-test('the selling box keeps its height on desktop and fits a phone with 44 px controls', async ({
+test('the bar keeps its height while selling on desktop, and on a phone sits at the foot with 44 px controls', async ({
     page
 }) => {
     await startSelling(page)
-    const area = page.locator('.action-area')
-    expect((await area.boundingBox())?.height).toBe(369)
+    const { bar } = selling(page)
+    expect((await bar.boundingBox())?.height).toBe(62)
     await page.getByRole('button', { name: /^Hold back Passenger I/ }).click()
-    expect((await area.boundingBox())?.height).toBe(369)
-    await page.getByRole('button', { name: 'UNDO' }).click()
+    expect((await bar.boundingBox())?.height).toBe(62)
+    await page.getByRole('button', { name: 'Undo' }).click()
 
     // A phone opens on the game column, as the table's sideways pages do when they mount.
     await page.setViewportSize({ width: 390, height: 844 })
-    await page
-        .locator('.game-column')
-        .evaluate((column) => column.scrollIntoView({ inline: 'end', block: 'start' }))
-    const { box, sell: column, hold, bill } = stage(page)
-    await expect
-        .poll(() =>
-            box.evaluate((element) => ({
-                spills: element.scrollWidth > element.clientWidth,
-                fits: element.getBoundingClientRect().right <= window.innerWidth,
-                page: document.documentElement.scrollWidth <= window.innerWidth
-            }))
+    await swipeToGame(page)
+    await expect.poll(() => barAtFoot(bar)).toEqual({ fits: true, page: true, foot: true })
+    await expect(bar.getByRole('button', { name: 'Sell · +$5' })).toBeVisible()
+    const heights = await bar
+        .locator('.buttons button')
+        .evaluateAll((controls) =>
+            controls.map((control) => control.getBoundingClientRect().height)
         )
-        .toEqual({ spills: false, fits: true, page: true })
-    const heights = await box
-        .locator('button, label')
-        .evaluateAll((controls) => controls.map((control) => control.clientHeight))
     expect(Math.min(...heights)).toBeGreaterThanOrEqual(44)
-    const sellBottom = await column.evaluate((element) => element.getBoundingClientRect().bottom)
-    const holdTop = await hold.evaluate((element) => element.getBoundingClientRect().top)
-    const billTop = await bill.evaluate((element) => element.getBoundingClientRect().top)
-    expect(holdTop).toBeGreaterThanOrEqual(sellBottom)
-    expect(billTop).toBeGreaterThan(holdTop)
-    expect(
-        await page
-            .getByRole('button', { name: 'Sell · +$5' })
-            .evaluate((button) => getComputedStyle(button.parentElement ?? button).position)
-    ).toBe('sticky')
+    const sales = await page
+        .getByRole('button', { name: /^Hold back / })
+        .evaluateAll((controls) =>
+            controls.map((control) => control.getBoundingClientRect().height)
+        )
+    expect(sales).toHaveLength(2)
+    expect(Math.min(...sales)).toBeGreaterThanOrEqual(44)
+    expect(await clipped(page.locator('.board button'))).toEqual([])
+    expect(await clipped(bar.getByRole('button'))).toEqual([])
 })
 
 // The History tab: one entry per player turn, newest first, each round under its heading.
@@ -1737,18 +1637,19 @@ async function setSeats(page: Page, order: string[], cash: Record<string, number
     await settle(page)
 }
 
-function waitingBox(page: Page) {
-    const box = page.getByRole('region', { name: 'Waiting for your turn' })
+// Between turns: the bar's line naming who acts, its standing note for the viewer, and the Player
+// Order on the board.
+function between(page: Page) {
+    const bar = page.getByRole('region', { name: 'Turn' })
     return {
-        box,
-        now: box.getByRole('group', { name: 'Now' }),
-        phase: box.getByRole('group', { name: 'This phase' }),
-        you: box.getByRole('group', { name: 'Your turn' }),
-        seats: box.getByRole('list', { name: 'Player Order' }).getByRole('listitem')
+        bar,
+        prompt: bar.locator('.prompt'),
+        standing: bar.locator('.standing'),
+        seats: page.getByRole('list', { name: 'Player Order' }).getByRole('listitem')
     }
 }
 
-test('while others develop and buy, the waiting box names who acts, lists the phase’s confirmed moves in History’s words or Passed and previews your options, as it stands only in Development', async ({
+test('while others develop and buy, the bar names who acts and where the viewer stands, and the Player Order marks what each seat did', async ({
     page
 }) => {
     await createGame(page)
@@ -1759,25 +1660,18 @@ test('while others develop and buy, the waiting box names who acts, lists the ph
     await page.getByRole('button', { name: DEVELOP_CONFIRM }).click()
     await settle(page)
     await viewAsWaitingSeat(page)
-    const { box, now, phase, you, seats } = waitingBox(page)
-    await expect(page.getByText("ANN'S TURN")).toBeVisible()
-    await expect(box).toContainText('Waiting for your turn')
-    await expect(box).toContainText('You have $12')
-    await expect(now).toContainText('Ann is developing')
-    await expect(phase.getByRole('listitem')).toHaveText([
-        /Rhys\s*Developed\s*1\s*Fast I\s*·\s*\$8/,
-        /Tovah\s*Skipped: can't afford$/
-    ])
-    await expect(you).toContainText(/You're next\s*·\s*Development/)
-    await expect(you).toContainText(/Fast I\s*\$8\s*·\s*1\s*Freight I\s*\$12\s*as it stands/)
-    await expect(box.getByRole('button')).toHaveCount(0)
+    const { bar, prompt, standing, seats } = between(page)
+    await expect(prompt).toHaveText('Ann is developing')
+    await expect(standing).toHaveText('Your turn is next')
+    await expect(page.locator('.board button')).toHaveCount(0)
+    await expect(bar.getByRole('button', { name: /^Develop/ })).toHaveCount(0)
     await expectSeats(seats, [
-        '1. Rhys, developed',
-        '2. Tovah, skipped',
-        '3. Ann, now',
-        `4. ${host}, you · next`
+        'Rhys, developed',
+        'Tovah, skipped',
+        'Ann, now',
+        `${host}, next · you`
     ])
-    expect((await page.locator('.action-area').boundingBox())?.height).toBe(369)
+    expect((await bar.boundingBox())?.height).toBe(62)
 
     // Ann and the first seat develop nothing; in Capacity Rhys buys and Tovah, who could buy a
     // Passenger I unit, buys nothing.
@@ -1792,24 +1686,14 @@ test('while others develop and buy, the waiting box names who acts, lists the ph
     await page.getByRole('button', { name: 'Buy nothing' }).click()
     await settle(page)
     await viewAsWaitingSeat(page)
-    await expect(now).toContainText('Ann is buying capacity')
-    await expect(phase.getByRole('listitem')).toHaveText([
-        /Rhys\s*Bought 1\s*1\s*Passenger I\s*·\s*\$2$/,
-        /Tovah\s*Passed$/
-    ])
-    await expect(you).toContainText(/You're next\s*·\s*Capacity/)
-    await expect(you).toContainText(/Buy\s*1\s*Passenger I\s*\$2/)
-    await expect(you).not.toContainText('as it stands')
-    await expectSeats(seats, [
-        '1. Rhys, bought',
-        '2. Tovah, passed',
-        '3. Ann, now',
-        `4. ${host}, you · next`
-    ])
-    expect((await page.locator('.action-area').boundingBox())?.height).toBe(369)
+    await expect(prompt).toHaveText('Ann is buying and upgrading')
+    await expect(standing).toHaveText('Your turn is next')
+    await expect(page.locator('.board button')).toHaveCount(0)
+    await expectSeats(seats, ['Rhys, bought', 'Tovah, passed', 'Ann, now', `${host}, next · you`])
+    expect((await bar.boundingBox())?.height).toBe(62)
 })
 
-test('under Buy and Ship the waiting box shows the seller’s confirmed buying and sale, and your sales as they stand', async ({
+test('under Buy and Ship the bar names the seller and the Player Order marks who has sold', async ({
     page
 }) => {
     await createGame(page, ['Buy and Ship'])
@@ -1828,21 +1712,14 @@ test('under Buy and Ship the waiting box shows the seller’s confirmed buying a
     expect((await actingSeat(page)).name).toBe('Ann')
     expect(await machineState(page)).toBe('Shipping')
     await viewAsWaitingSeat(page)
-    const { box, now, phase, you, seats } = waitingBox(page)
-    await expect(now).toContainText(/Ann\s+is selling\s+\(first sale\)/)
-    await expect(phase.getByRole('listitem')).toHaveText([
-        /Rhys\s*Bought 1\s*1\s*Passenger I\s*·\s*\$2\s*Sold \d\s*1\s*Passenger I/,
-        /Ann\s*Bought 1\s*1\s*Passenger I\s*·\s*\$2$/
-    ])
-    await expect(you).toContainText(/You're next\s*·\s*Capacity & First Sale/)
-    await expect(you).toContainText(/Buy\s*1\s*Passenger I\s*\$2/)
-    await expect(you).toContainText(/Then sell\s*1\s*Passenger I\s*\+\$\d+\s*as it stands/)
-    await expect(box.getByRole('button')).toHaveCount(0)
-    await expectSeats(seats, ['1. Rhys, sold', '2. Ann, now', `3. ${host}, you · next`, '4. Tovah'])
-    expect((await page.locator('.action-area').boundingBox())?.height).toBe(369)
+    const { prompt, standing, seats } = between(page)
+    await expect(prompt).toHaveText('Ann is selling')
+    await expect(standing).toHaveText('Your turn is next')
+    await expect(page.locator('.board button')).toHaveCount(0)
+    await expectSeats(seats, ['Rhys, sold', 'Ann, now', `${host}, next · you`, 'Tovah, 4'])
 })
 
-test('the waiting box stacks on a phone, NOW on one line, with no sideways scroll', async ({
+test('between turns on a phone the bar sits at the foot naming who acts, under the turn-order strip', async ({
     page
 }) => {
     await createGame(page)
@@ -1852,28 +1729,18 @@ test('the waiting box stacks on a phone, NOW on one line, with no sideways scrol
     await settle(page)
     await viewAsWaitingSeat(page)
     await page.setViewportSize({ width: 390, height: 844 })
-    await page
-        .locator('.game-column')
-        .evaluate((column) => column.scrollIntoView({ inline: 'end', block: 'start' }))
-    const { box, now, phase, you } = waitingBox(page)
-    await expect
-        .poll(() =>
-            box.evaluate((element) => ({
-                spills: element.scrollWidth > element.clientWidth,
-                fits: element.getBoundingClientRect().right <= window.innerWidth,
-                page: document.documentElement.scrollWidth <= window.innerWidth
-            }))
-        )
-        .toEqual({ spills: false, fits: true, page: true })
-    const top = (group: Locator) =>
-        group.evaluate((element) => Math.round(element.getBoundingClientRect().top))
-    expect(await top(now)).toBeLessThan(await top(phase))
-    expect(await top(phase)).toBeLessThan(await top(you))
-    const nowRow = await now.evaluate((element) =>
-        [...element.children].map((part) => Math.round(part.getBoundingClientRect().top))
-    )
-    expect(Math.max(...nowRow) - Math.min(...nowRow)).toBeLessThanOrEqual(12)
-    await expect(you).toContainText('as it stands')
+    await swipeToGame(page)
+    const { bar, prompt, standing, seats } = between(page)
+    await expect.poll(() => barAtFoot(bar)).toEqual({ fits: true, page: true, foot: true })
+    await expect(prompt).toHaveText('Ann is developing')
+    await expect(standing).toBeVisible()
+    await expect(seats).toHaveCount(4)
+    await expect(seats.nth(2)).toHaveAccessibleName('Ann, now')
+    const strip = await page
+        .getByRole('list', { name: 'Player Order' })
+        .evaluate((element) => element.getBoundingClientRect())
+    expect(strip.right).toBeLessThanOrEqual(390)
+    expect(strip.bottom).toBeLessThanOrEqual((await bar.boundingBox())?.y ?? 0)
 })
 
 // A tablet held upright: the sidebar stays, so the action panel is about 400 px wide.
@@ -1975,20 +1842,61 @@ function activeSeat(page: Page) {
     return page.evaluate(() => window.lwSession.gameState.activePlayerIds[0])
 }
 
-test.describe('the boxes stack by the action panel’s width, so a tablet sees each whole', () => {
-    test('Development stacks at 768 with its confirm whole and pressable, side by side at 1280, stacked at 390', async ({
-        page
-    }) => {
+// How the bar and the board sit in the game column: the parts of the bar that cut their content
+// off (a part narrower than its content, not drawn with an ellipsis), whether the bar and the
+// board stay inside the column, and whether the page scrolls sideways.
+function tableFit(page: Page) {
+    return page.locator('.table-column').evaluate((column) => {
+        const frame = column.getBoundingClientRect()
+        const within = (element: Element | null) => {
+            const rect = element?.getBoundingClientRect()
+            return (
+                rect !== undefined &&
+                rect.left >= frame.left - 0.5 &&
+                rect.right <= frame.right + 0.5
+            )
+        }
+        const bar = column.querySelector('.bar')
+        return {
+            cramped: [...(bar?.querySelectorAll('*') ?? [])]
+                .filter((part) => {
+                    const style = getComputedStyle(part)
+                    return (
+                        part.scrollWidth > part.clientWidth + 1 &&
+                        style.overflowX !== 'visible' &&
+                        style.textOverflow !== 'ellipsis'
+                    )
+                })
+                .map(
+                    (part) =>
+                        `${part.className.toString().split(' ')[0]} “${part.textContent?.trim()}” ${part.scrollWidth} > ${part.clientWidth}`
+                ),
+            bar: within(bar),
+            board: within(column.querySelector('.board')),
+            page: document.documentElement.scrollWidth <= window.innerWidth
+        }
+    })
+}
+
+// Lays the page out at each width and checks the bar and the board fit there. A phone opens on
+// the game column, as the table's sideways pages do when they mount.
+async function expectTableFits(page: Page) {
+    for (const size of [{ width: 1280, height: 900 }, { width: 390, height: 844 }, TABLET]) {
+        await page.setViewportSize(size)
+        if (size.width < 640) await swipeToGame(page)
+        await expect
+            .poll(() => tableFit(page))
+            .toEqual({ cramped: [], bar: true, board: true, page: true })
+    }
+}
+
+test.describe('the bar and the board fit the game column at 1280, 390 and a tablet’s 768, the confirm whole and pressable', () => {
+    test('Development', async ({ page }) => {
         await createGame(page)
-        const box = page.getByRole('region', { name: 'Development' })
-        await box.getByRole('button', { name: /^Develop Fast I for/ }).click()
-        const confirm = box.getByRole('button', { name: DEVELOP_CONFIRM })
-        await expectFit(page, box, '.body > *', { width: 1280, height: 900 }, false)
-        await expectFit(page, box, '.body > *', { width: 390, height: 844 }, true)
-        await expectFit(page, box, '.body > *', TABLET, true)
-        expect(await stickiness(confirm.locator('xpath=..'))).toBe('sticky')
-        const nothing = await box.getByRole('button', { name: 'Develop nothing' }).boundingBox()
-        expect(nothing?.y ?? 0).toBeGreaterThan((await confirm.boundingBox())?.y ?? 0)
+        const bar = page.getByRole('region', { name: 'Turn' })
+        await page.getByRole('button', { name: /^Develop Fast I for/ }).click()
+        const confirm = bar.getByRole('button', { name: DEVELOP_CONFIRM })
+        await expectTableFits(page)
         await expectPressable(confirm)
         const seat = await activeSeat(page)
         await confirm.click()
@@ -1996,78 +1904,69 @@ test.describe('the boxes stack by the action panel’s width, so a tablet sees e
         expect(await activeSeat(page)).not.toBe(seat)
     })
 
-    test('Production Capacity stacks at 768, its Invoice and Done buying whole, and the press finishes buying; side by side at 1280, stacked at 390', async ({
+    test('Production Capacity, its Invoice whole, and the press finishes buying', async ({
         page
     }) => {
         await createGame(page)
+        await toCapacityWithFast(page)
+        const bar = page.getByRole('region', { name: 'Turn' })
+        await page.getByRole('button', { name: 'Buy 1 Passenger I · $2' }).click()
+        await page.getByRole('button', { name: 'Upgrade from Passenger I' }).click()
+        await page.getByRole('button', { name: 'Upgrade 1 Passenger I to Fast I · $2' }).click()
+        const confirm = bar.getByRole('button', { name: 'Done buying · $4' })
+        await expectTableFits(page)
+        const lines = bar.getByRole('list', { name: 'Invoice' }).getByRole('listitem')
+        await expect(lines).toHaveCount(2)
+        for (const line of await lines.all()) await expect(line).toBeInViewport({ ratio: 1 })
+        await expectPressable(confirm)
+        const seat = await activeSeat(page)
+        await confirm.click()
+        await settle(page)
+        expect(await activeSeat(page)).not.toBe(seat)
+    })
+
+    test('the first sale under Buy and Ship', async ({ page }) => {
+        await createGame(page, ['Buy and Ship'])
+        await toCapacity(page)
+        const bar = page.getByRole('region', { name: 'Turn' })
+        await page.getByRole('button', { name: 'Buy 1 Passenger I · $2' }).click()
+        await bar.getByRole('button', { name: 'Done, on to selling · $2' }).click()
+        const confirm = bar.getByRole('button', { name: /^Sell · / })
+        await expect(confirm).toBeVisible()
+        await expectTableFits(page)
+        await expectPressable(confirm)
+        const seat = await activeSeat(page)
+        await confirm.click()
+        await settle(page)
+        expect(await activeSeat(page)).not.toBe(seat)
+    })
+
+    test('a selling turn', async ({ page }) => {
+        await startSelling(page)
+        const confirm = page.getByRole('region', { name: 'Turn' }).getByRole('button', {
+            name: /^Sell · /
+        })
+        await expectTableFits(page)
+        await expectPressable(confirm)
+        const seat = await activeSeat(page)
+        await confirm.click()
+        await settle(page)
+        expect(await activeSeat(page)).not.toBe(seat)
+    })
+
+    test('another seat’s turn', async ({ page }) => {
+        await createGame(page)
+        await setSeats(page, ['Rhys', 'Tovah', 'Ann', ''], { Rhys: 12, Tovah: 1, Ann: 9, '': 12 })
         await page.getByRole('button', { name: /^Develop Fast I for/ }).click()
         await page.getByRole('button', { name: DEVELOP_CONFIRM }).click()
         await settle(page)
-        while ((await machineState(page)) === 'Developing') {
-            await page.getByRole('button', { name: 'Develop nothing' }).click()
-            await settle(page)
-        }
-        const box = page.getByRole('region', { name: 'Production Capacity' })
-        await box.getByRole('button', { name: 'Buy 1 Passenger I · $2' }).click()
-        await box.getByRole('button', { name: 'Upgrade 1 Passenger I to Fast I · $2' }).click()
-        const confirm = box.getByRole('button', { name: 'Done buying · $4' })
-        await expectFit(page, box, '.columns > .column', { width: 1280, height: 900 }, false)
-        await expectFit(page, box, '.columns > .column', { width: 390, height: 844 }, true)
-        await expectFit(page, box, '.columns > .column', TABLET, true)
-        expect(await stickiness(confirm)).toBe('sticky')
-        await expect(box.getByRole('group', { name: 'Invoice' }).getByRole('listitem')).toHaveText([
-            /^1 ×\s*Buy Passenger\sI\s*\$2$/,
-            /^1 ×\s*Upgrade Passenger\sI → Fast\sI\s*\$2$/
-        ])
-        await expectPressable(confirm)
-        const seat = await activeSeat(page)
-        await confirm.click()
-        await settle(page)
-        expect(await activeSeat(page)).not.toBe(seat)
+        await viewAsWaitingSeat(page)
+        await expect(between(page).prompt).toHaveText('Ann is developing')
+        await expectTableFits(page)
     })
+})
 
-    test('under Buy and Ship the first sale stacks at 768 with Sell whole and pressable, side by side at 1280, stacked at 390', async ({
-        page
-    }) => {
-        await createGame(page, ['Buy and Ship'])
-        while ((await machineState(page)) === 'Developing') {
-            await page.getByRole('button', { name: 'Develop nothing' }).click()
-            await settle(page)
-        }
-        const capacity = page.getByRole('region', { name: 'Production Capacity' })
-        await capacity.getByRole('button', { name: 'Buy 1 Passenger I · $2' }).click()
-        await capacity.getByRole('button', { name: 'Done, on to selling · $2' }).click()
-        const { box } = stage(page)
-        const confirm = box.getByRole('button', { name: /^Sell · / })
-        await expect(confirm).toBeVisible()
-        await expectFit(page, box, '.columns > .column', { width: 1280, height: 900 }, false)
-        await expectFit(page, box, '.columns > .column', { width: 390, height: 844 }, true)
-        await expectFit(page, box, '.columns > .column', TABLET, true)
-        expect(await stickiness(confirm)).toBe('sticky')
-        await expectPressable(confirm)
-        const seat = await activeSeat(page)
-        await confirm.click()
-        await settle(page)
-        expect(await activeSeat(page)).not.toBe(seat)
-    })
-
-    test('a selling turn stacks at 768 with Sell whole and pressable, side by side at 1280, stacked at 390', async ({
-        page
-    }) => {
-        await startSelling(page)
-        const { box } = stage(page)
-        const confirm = box.getByRole('button', { name: /^Sell · / })
-        await expectFit(page, box, '.columns > .column', { width: 1280, height: 900 }, false)
-        await expectFit(page, box, '.columns > .column', { width: 390, height: 844 }, true)
-        await expectFit(page, box, '.columns > .column', TABLET, true)
-        expect(await stickiness(confirm)).toBe('sticky')
-        await expectPressable(confirm)
-        const seat = await activeSeat(page)
-        await confirm.click()
-        await settle(page)
-        expect(await activeSeat(page)).not.toBe(seat)
-    })
-
+test.describe('the round-end summary stacks by the action panel’s width, so a tablet sees it whole', () => {
     test('the round-end summary stacks at 768 with no foot lines and its button whole and pressable, side by side at 1280, stacked at 390', async ({
         page
     }) => {
@@ -2086,32 +1985,13 @@ test.describe('the boxes stack by the action panel’s width, so a tablet sees e
         await button.click()
         await expect(summary).toBeHidden()
     })
-
-    test('the waiting box stacks at 768, side by side at 1280, stacked at 390', async ({
-        page
-    }) => {
-        await createGame(page)
-        await setSeats(page, ['Rhys', 'Tovah', 'Ann', ''], { Rhys: 12, Tovah: 1, Ann: 9, '': 12 })
-        await page.getByRole('button', { name: /^Develop Fast I for/ }).click()
-        await page.getByRole('button', { name: DEVELOP_CONFIRM }).click()
-        await settle(page)
-        await viewAsWaitingSeat(page)
-        const { box } = waitingBox(page)
-        await expectFit(page, box, '.columns > .column', { width: 1280, height: 900 }, false)
-        await expectFit(page, box, '.columns > .column', { width: 390, height: 844 }, true)
-        await expectFit(page, box, '.columns > .column', TABLET, true)
-    })
 })
 
 function undoReason(page: Page) {
     return page.locator('.undo .why')
 }
 
-async function underlined(button: Locator) {
-    return button.evaluate((element) => getComputedStyle(element).textDecorationLine)
-}
-
-test('UNDO greys with · die rolled once a Develop has rolled, and is live and underlined again after a press', async ({
+test('Undo greys with · die rolled once a Develop has rolled, and is live again after a press', async ({
     page
 }) => {
     await createGame(page)
@@ -2121,21 +2001,21 @@ test('UNDO greys with · die rolled once a Develop has rolled, and is live and u
     await page.getByRole('button', { name: DEVELOP_CONFIRM }).click()
     await settle(page)
     expect(await machineState(page)).toBe('ExpandingCapacity')
-    const undo = page.getByRole('button', { name: 'UNDO' })
+    const undo = page.getByRole('button', { name: 'Undo' })
     await expect(undo).toBeDisabled()
     await expect(undoReason(page)).toHaveText('· die rolled')
-    expect(await underlined(undo)).toBe('none')
 
     await page.getByRole('button', { name: 'Buy 1 Passenger I · $2' }).click()
     await expect(undo).toBeEnabled()
     await expect(undoReason(page)).toHaveCount(0)
-    expect(await underlined(undo)).toBe('underline')
     await undo.click()
     await expect(undo).toBeDisabled()
     await expect(undoReason(page)).toHaveText('· die rolled')
 })
 
-test('UNDO greys with · new round once Market Demands have rolled', async ({ page }) => {
+test('Undo greys with · new round once Market Demands have rolled, the summary in its place until the press', async ({
+    page
+}) => {
     await createGame(page)
     await playRound(page)
     expect(
@@ -2143,19 +2023,19 @@ test('UNDO greys with · new round once Market Demands have rolled', async ({ pa
             () => window.lwSession.actions.findLast((action) => action.revealsInfo)?.type ?? 'none'
         )
     ).toBe('AdjustMarket')
-    const undo = page.getByRole('button', { name: 'UNDO' })
-    await expect(undo).toBeDisabled()
-    await expect(undoReason(page)).toHaveText('· new round')
+    const undo = page.getByRole('button', { name: 'Undo' })
+    await expect(summaryOf(page, 1)).toBeVisible()
+    await expect(undo).toHaveCount(0)
     await page.getByRole('button', { name: /^On to round \d+$/ }).click()
     await expect(undo).toBeDisabled()
     await expect(undoReason(page)).toHaveText('· new round')
 })
 
-test('UNDO greys with · others played for a seat whose move another seat has played after', async ({
+test('Undo greys with · others played for a seat whose move another seat has played after', async ({
     page
 }) => {
     await createGame(page)
-    const undo = page.getByRole('button', { name: 'UNDO' })
+    const undo = page.getByRole('button', { name: 'Undo' })
     await expect(undo).toHaveCount(0)
     // Rhys, the first seat and Tovah develop nothing; Ann is developing.
     while ((await actingSeat(page)).name !== 'Ann') {
@@ -2165,10 +2045,9 @@ test('UNDO greys with · others played for a seat whose move another seat has pl
     expect((await actingSeat(page)).name).toBe('Ann')
     await expect(undo).toBeEnabled()
     await viewAsWaitingSeat(page)
-    await expect(waitingBox(page).box).toBeVisible()
+    await expect(between(page).prompt).toHaveText('Ann is developing')
     await expect(undo).toBeDisabled()
     await expect(undoReason(page)).toHaveText('· others played')
-    expect(await underlined(undo)).toBe('none')
 })
 
 test.describe('the game end, the near miss and the player cards', () => {
@@ -2258,7 +2137,6 @@ test.describe('the game end, the near miss and the player cards', () => {
         expect(over?.standings[0]).toMatchObject({ playerId: winner, cash: 317, winner: true })
         const box = gameOverBox(page)
         await expect(box).toBeVisible()
-        await expect(page.getByText('GAME OVER', { exact: true })).toBeVisible()
         // The band names the winner, by name even to the winner viewing it.
         await viewAsWaitingSeat(page)
         expect(await page.evaluate(() => window.lwSession.myPlayerId)).toBe(winner)
