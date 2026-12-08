@@ -4,6 +4,7 @@
     import Card from './Card.svelte'
     import CardBack from './CardBack.svelte'
     import { handBlocks } from '$lib/utils/handOrder.js'
+    import { cardWidthShare, openCardTag } from '$lib/utils/cardStyle.js'
 
     let { playerId, showBacks = true }: { playerId: string; showBacks?: boolean } = $props()
 
@@ -22,6 +23,8 @@
     const openHand = $derived(showBacks ? gameSession.openHand(playerId) : undefined)
     // An open hand's suits and trumps, a row each.
     const openBlocks = $derived(handBlocks(openHand ?? []))
+    // The Industrie und Glück pack prints no rank in its corners, so its open cards carry a tag.
+    const tagged = $derived(gameSession.cardStyle.classicDeck)
 </script>
 
 <div class="seat" class:active {@attach gameSession.cardPlaces.seat(playerId)}>
@@ -49,12 +52,23 @@
         {/if}
     </div>
     {#if openHand}
-        <div class="open" aria-label="{gameSession.getPlayerName(playerId)}'s open hand">
+        <div
+            class="open"
+            class:tagged
+            style:--share={cardWidthShare(gameSession.cardStyle)}
+            aria-label="{gameSession.getPlayerName(playerId)}'s open hand"
+        >
             {#each openBlocks as cards (cards[0])}
-                <div class="open-row">
+                <div class="open-row" style:--n={cards.length}>
                     {#each cards as cardId (cardId)}
+                        {@const tag = tagged ? openCardTag(cardId, gameSession.cardStyle) : undefined}
                         <div class="open-card" {@attach gameSession.cardPlaces.heldCard(cardId)}>
                             <Card {cardId} style={gameSession.cardStyle} />
+                            {#if tag}
+                                <span class="tag" class:red={tag.red} aria-hidden="true"
+                                    >{tag.text}</span
+                                >
+                            {/if}
                         </div>
                     {/each}
                 </div>
@@ -192,7 +206,9 @@
        so the suits stay apart (playtest). */
     .open {
         --card-w: 66px;
-        --overlap: -44px;
+        /* How much of each card shows, as a share of --card-w, and the widest a row may grow. */
+        --shown: 0.29;
+        --row-max: 1000px;
         display: flex;
         flex-direction: column;
         align-items: flex-start;
@@ -210,13 +226,54 @@
         mask-image: linear-gradient(to bottom, #000 50%, transparent);
     }
 
+    .open-card {
+        position: relative;
+    }
+
+    /* Each card shows --shown of --card-w, or less in a long row, which closes up to stay within
+       --row-max, as the player's own hand does. */
     .open-card + .open-card {
-        margin-left: var(--overlap);
+        margin-left: calc(
+            min(
+                var(--card-w) * var(--shown),
+                (var(--row-max) - var(--card-w) * var(--share)) / max(var(--n) - 1, 1)
+            ) -
+                var(--card-w) * var(--share)
+        );
+    }
+
+    /* Industrie und Glück: each card shows a little more, under a tag with its name. */
+    .open.tagged {
+        --shown: 0.48;
+    }
+
+    .tag {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        padding: 0 3px;
+        border-radius: 4px;
+        background: #f7f3ec;
+        box-shadow: 0 0 0 1px #b9ae95;
+        color: #2b2620;
+        font-size: calc(var(--card-w) * var(--tag-size, 0.19));
+        font-weight: 800;
+        line-height: 1.15;
+        white-space: nowrap;
+    }
+
+    .tag.red {
+        color: #c0392b;
     }
 
     /* On a phone the table is scaled down, so the cards are drawn larger to keep the index legible. */
     :global(.portrait) .open {
         --card-w: 94px;
-        --overlap: -62px;
+        --row-max: 228px;
+    }
+
+    :global(.portrait) .open.tagged {
+        --shown: 0.35;
+        --tag-size: 0.16;
     }
 </style>
