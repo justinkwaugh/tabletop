@@ -22,7 +22,7 @@ export const Info1822: GameInfo = {
         series: EighteenXXSeries,
         tags: [TitleTag.EighteenXX],
         beta: true,
-        visibility: GameVisibility.Beta
+        visibility: GameVisibility.Public
     },
     configurator: new Configurator1822()
 }
