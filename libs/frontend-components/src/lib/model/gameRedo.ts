@@ -1,18 +1,28 @@
 import {
     ActionSource,
+    applyReplayActionEffect,
     assertExists,
     isInstructedAction,
+    mergeReplayOnUndo,
     PlayerUndoRestriction,
     playerUndoRestriction,
+    remapReplayAnchor,
+    replayActionEffect,
+    replayHolding,
     runs,
     unprocessed,
     Visibility,
     withoutActionPatches,
+    type ActionReplayContext,
     type Game,
     type GameAction,
     type GameEngine,
     type GameState,
-    type HydratedGameState
+    type HydratedGameState,
+    type PlayerReplay,
+    type PlayerReplayBranch,
+    type PlayerReplayUpdate,
+    type PlayerReplayEntry
 } from '@tabletop/common'
 
 export type UndoneAction = {
@@ -21,17 +31,8 @@ export type UndoneAction = {
     machineState: string | undefined
 }
 
-export type UndoneActions = {
-    nextFirst: UndoneAction[]
-    // A replaced declaration regenerates the System Actions after it under new ids (ADR 0008),
-    // so the history an Undo left is known by the Action that starts each run.
-    recordedRunIds: ReadonlySet<string>
-}
-
 export type ReplayQueue = {
     remaining: readonly UndoneAction[]
-    anchorRunIds: ReadonlySet<string>
-    recordedRunIds: ReadonlySet<string>
     playerId: string
 }
 
@@ -95,207 +96,134 @@ export type ReplaySimulationInput<
     queue: ReplayQueue
 }
 
-export function redoableActions(
-    undone: readonly GameAction[],
-    afterUndo: readonly GameAction[],
-    machineStates?: ReadonlyMap<string, string>
-): UndoneAction[] {
-    const target = undone.at(0)
-    assertExists(target, 'Undo took back no Action')
-    const own = undone.filter((action) => action.playerId === target.playerId)
-    if (own.some((action) => isInstructedAction(action) || Visibility.isRedactedAction(action))) {
-        return []
-    }
-    const reapplied = new Set(afterUndo.map((action) => action.id))
-    return own
-        .filter((action) => action.source === ActionSource.User && !reapplied.has(action.id))
-        .map((action) => ({
-            action: resubmittable(action),
-            recorded: withoutActionPatches(action),
-            machineState: machineStates?.get(action.id)
-        }))
-}
-
-export function undoneActionsAt(
-    nextFirst: UndoneAction[],
-    history: readonly GameAction[]
-): UndoneActions {
-    return { nextFirst, recordedRunIds: runIds(runs(history)) }
-}
-
-export function undoneActionsStanding(
-    undone: UndoneActions,
-    history: readonly GameAction[]
-): UndoneActions | undefined {
-    const next = undone.nextFirst.at(0)
-    if (next === undefined) return undefined
-    assertExists(next.action.playerId, 'A redoable Action has no Player')
-
-    const recorded = runs(history)
-    const later = recorded.filter(([first]) => !undone.recordedRunIds.has(first.id))
-    const present = runIds(recorded)
-    const replaced = new Set(later.map(([first]) => first.supersedesActionId))
-    const historyUndone = [...undone.recordedRunIds].some(
-        (id) => !present.has(id) && !replaced.has(id)
-    )
-    const laterActions = later.flat()
-    const actedAgain = laterActions.some(
-        (action) => action.source === ActionSource.User && action.playerId === next.action.playerId
-    )
-    if (
-        historyUndone ||
-        actedAgain ||
-        playerUndoRestriction(laterActions, next.action, next.action.playerId)
-    ) {
-        return undefined
-    }
-    return { nextFirst: undone.nextFirst, recordedRunIds: present }
-}
-
-export function undoneActionsAfterRedo(
-    undone: UndoneActions,
-    redoneActionId: string,
-    history: readonly GameAction[]
-): UndoneActions | undefined {
-    const recorded = runs(history)
-    const redone = recorded.findIndex(([first]) => first.id === redoneActionId)
-    const remaining = undone.nextFirst.slice(1)
-    if (redone < 0 || remaining.length === 0) return undefined
-    return { nextFirst: remaining, recordedRunIds: runIds(recorded.slice(0, redone + 1)) }
-}
-
-export function replayQueueFromUndone(
-    undone: UndoneActions,
-    priorReplay?: ReplayQueue
-): ReplayQueue | undefined {
-    const first = undone.nextFirst.at(0)
-    if (!first) return priorReplay
-    assertExists(first.action.playerId, 'A replayable Action has no Player')
-    const compatiblePrior =
-        priorReplay && priorReplay.playerId === first.action.playerId ? priorReplay : undefined
-
-    if (undone.nextFirst.length === 1) {
-        if (!compatiblePrior) return undefined
-        const atPriorAnchor = sameRunIds(undone.recordedRunIds, compatiblePrior.anchorRunIds)
-        const alreadyInPrior =
-            first.machineState !== undefined &&
-            compatiblePrior.remaining.some((item) => item.machineState === first.machineState)
-        if (first.machineState !== undefined && atPriorAnchor && !alreadyInPrior) {
-            return {
-                remaining: [first, ...compatiblePrior.remaining],
-                anchorRunIds: new Set(compatiblePrior.anchorRunIds),
-                recordedRunIds: new Set(undone.recordedRunIds),
-                playerId: first.action.playerId
-            }
-        }
-        return compatiblePrior
-    }
-
-    const tail = compatiblePrior ? unreachedReplayTail(compatiblePrior, undone) : []
+export function undoneAction(entry: PlayerReplayEntry): UndoneAction {
     return {
-        remaining: [...undone.nextFirst, ...tail],
-        anchorRunIds: new Set(undone.recordedRunIds),
-        recordedRunIds: new Set(undone.recordedRunIds),
-        playerId: first.action.playerId
+        action: resubmittable(entry.recorded),
+        recorded: entry.recorded,
+        machineState: entry.machineState
     }
 }
 
-function unreachedReplayTail(
-    prior: ReplayQueue,
-    newerUndone: UndoneActions
-): readonly UndoneAction[] {
-    const coveredStates = new Set<string>()
-    for (const entry of newerUndone.nextFirst) {
-        if (entry.machineState !== undefined) coveredStates.add(entry.machineState)
-    }
-    if (coveredStates.size === 0) return []
-    const firstMatch = prior.remaining.findIndex(
-        (entry) => entry.machineState !== undefined && coveredStates.has(entry.machineState)
-    )
-    if (firstMatch < 0) {
-        return sameRunIds(newerUndone.recordedRunIds, prior.anchorRunIds) ? prior.remaining : []
-    }
-    let end = firstMatch
-    while (end < prior.remaining.length) {
-        const state = prior.remaining[end].machineState
-        if (state === undefined || !coveredStates.has(state)) break
-        end++
-    }
-    return prior.remaining.slice(end)
+export function replayQueueOf(branch: PlayerReplayBranch | undefined): ReplayQueue | undefined {
+    const playerId = branch?.remaining.at(0)?.recorded.playerId
+    if (!branch || playerId === undefined) return undefined
+    return { remaining: branch.remaining.map(undoneAction), playerId }
 }
 
-export function replayQueueStanding(
-    queue: ReplayQueue,
+export function replayUpdateRevision(update: PlayerReplayUpdate): number {
+    return update.kind === 'replace' ? update.state.revision : update.revision
+}
+
+export function historyIndexAt(actions: readonly GameAction[], position: number): number {
+    return (actions.at(0)?.index ?? 0) + position
+}
+
+/** The player whose list it is: a session that acts for several players keeps one list for all. */
+export function replayOwner(replay: PlayerReplay): string | undefined {
+    return (replay.redo ?? replay.replay)?.remaining.at(0)?.recorded.playerId
+}
+
+export type SettledHistory = { ids: readonly string[]; nextIndex: number }
+
+export function settledHistory(
+    actions: readonly GameAction[],
+    actionCount: number
+): SettledHistory {
+    return { ids: actions.map((action) => action.id), nextIndex: actionCount }
+}
+
+export type ReplayHistoryChange = {
+    rollback?: { firstRemovedIndex: number }
+    supersede?: { firstRemovedIndex: number; removedCount: number }
+    /** Runs recorded since, oldest first. */
+    batches: GameAction[][]
+}
+
+/** A replaced declaration (ADR 0008) is not a rollback: its later runs come back unchanged. */
+export function replayHistoryChange(
+    settled: SettledHistory,
     history: readonly GameAction[]
-): ReplayQueue | undefined {
-    const first = queue.remaining.at(0)
-    if (first === undefined) return undefined
+): ReplayHistoryChange | undefined {
+    const settledIds = settled.ids
+    const actions = sinceFirstSettled(settled, history)
+    const limit = Math.min(settledIds.length, actions.length)
+    let same = 0
+    while (same < limit && settledIds[same] === actions[same].id) same++
+    if (same === settledIds.length && same === actions.length) return undefined
 
-    const recorded = runs(history)
-    const present = runIds(recorded)
-    const later = recorded.filter(([runFirst]) => !queue.recordedRunIds.has(runFirst.id))
-    const replacements = new Map<string, string>()
-    for (const [runFirst] of later) {
-        if (runFirst.supersedesActionId !== undefined) {
-            replacements.set(runFirst.supersedesActionId, runFirst.id)
+    const firstIndex = historyIndexAt(actions, same)
+    const added = actions.slice(same)
+    if (same === settledIds.length) return { batches: runs(added) }
+
+    // A declaration that cascaded cannot be replaced, so the run that is removed is it alone.
+    const replacement = added.findIndex((action) => action.supersedesActionId === settledIds[same])
+    const kept = added.slice(0, Math.max(replacement, 0))
+    const keptUnchanged =
+        settledIds.length - same - 1 === kept.length &&
+        kept.every(
+            (action, offset) =>
+                action.source !== ActionSource.User || settledIds[same + 1 + offset] === action.id
+        )
+    if (replacement >= 0 && keptUnchanged) {
+        return {
+            supersede: { firstRemovedIndex: firstIndex, removedCount: 1 },
+            batches: runs(added.slice(replacement))
         }
     }
-
-    const nextAnchor = new Set<string>()
-    for (const id of queue.anchorRunIds) {
-        if (present.has(id)) {
-            nextAnchor.add(id)
-            continue
-        }
-        const replacement = replacements.get(id)
-        if (replacement !== undefined) {
-            nextAnchor.add(replacement)
-            continue
-        }
-        return undefined
-    }
-
-    const laterActions = later.flat()
-    if (
-        laterActions.some((action) => isInstructedAction(action)) ||
-        playerUndoRestriction(laterActions, first.action, queue.playerId)
-    ) {
-        return undefined
-    }
-
-    return {
-        remaining: queue.remaining,
-        anchorRunIds: nextAnchor,
-        recordedRunIds: present,
-        playerId: queue.playerId
-    }
+    return { rollback: { firstRemovedIndex: firstIndex }, batches: runs(added) }
 }
 
-export function replayQueueAfterReplay(
-    queue: ReplayQueue,
-    replayedStepId: string,
-    submittedActionId: string,
+// A history that opened partial gains its earlier Actions at the front once they load.
+function sinceFirstSettled(
+    settled: SettledHistory,
     history: readonly GameAction[]
-): ReplayQueue | undefined {
-    const stepIndex = queue.remaining.findIndex((item) => item.recorded.id === replayedStepId)
-    if (stepIndex < 0) return undefined
-    const recorded = runs(history)
-    const submittedIndex = recorded.findIndex(([first]) => first.id === submittedActionId)
-    if (submittedIndex < 0) return undefined
-    const remaining = queue.remaining.slice(stepIndex + 1)
-    if (remaining.length === 0) return undefined
-    return replayQueueStanding({ ...queue, remaining }, history)
+): readonly GameAction[] {
+    const first = settled.ids.at(0)
+    if (first === undefined) {
+        return history.slice(Math.max(settled.nextIndex - historyIndexAt(history, 0), 0))
+    }
+    if (history.at(0)?.id === first) return history
+    const position = history.findIndex((action) => action.id === first)
+    return position > 0 ? history.slice(position) : history
 }
 
-export function replayQueueWithoutAction(
-    queue: ReplayQueue,
-    actionId: string,
-    trimBeforeIndex?: number
-): ReplayQueue | undefined {
-    const start = trimBeforeIndex ?? 0
-    const remaining = queue.remaining.slice(start).filter((item) => item.recorded.id !== actionId)
-    if (remaining.length === 0) return undefined
-    return { ...queue, remaining }
+export function replayAfterHistoryChange(
+    replay: PlayerReplay,
+    change: ReplayHistoryChange,
+    contextFor: (actionId: string) => ActionReplayContext | undefined
+): PlayerReplay | undefined {
+    let current: PlayerReplay | undefined = replay
+    if (change.rollback) {
+        const { firstRemovedIndex } = change.rollback
+        current = mergeReplayOnUndo(current, {
+            mode: 'redo',
+            newlyUndone: [],
+            firstRemovedIndex,
+            postUndoIndex: firstRemovedIndex
+        })
+    }
+    if (current && change.supersede) {
+        const moved = change.supersede
+        const remapped = (branch: PlayerReplayBranch | undefined) =>
+            branch && { ...branch, ...remapReplayAnchor(branch, moved) }
+        const redo = remapped(current.redo)
+        const queue = remapped(current.replay)
+        current = { ...(redo ? { redo } : {}), ...(queue ? { replay: queue } : {}) }
+    }
+    for (const batch of change.batches) {
+        if (!current) return undefined
+        const playerId = replayOwner(current)
+        const lastIndex = batch.at(-1)?.index
+        assertExists(playerId, 'A list a session keeps has no entries to name its Player')
+        assertExists(lastIndex, 'A recorded Action has no Action Index')
+        const effect = replayActionEffect(replayHolding(current), {
+            playerId,
+            actions: batch,
+            context: contextFor(batch[0].id)
+        })
+        current = applyReplayActionEffect(current, effect, { actionCount: lastIndex + 1 })
+    }
+    return current
 }
 
 export function resolveReplayEntry<T extends GameState, U extends HydratedGameState<T> & T>({
@@ -350,24 +278,21 @@ export function planReplay<T extends GameState, U extends HydratedGameState<T> &
     }
 
     const steps: ReplayStep[] = [makeRunnableStep(firstEntry, firstIndex, firstOutcome)]
-    let simState = firstOutcome.nextState
-    let chaining = !firstOutcome.stopsChainAfter
+    let chainState = firstOutcome.chainsFrom
     let resolving: ReplayPlan<T>['resolving']
 
     for (let index = firstIndex + 1; index < queue.remaining.length; index++) {
         const entry = queue.remaining[index]
-        if (!chaining) {
+        if (!chainState) {
             steps.push(makeReplayStep(entry, index, 'pending'))
             continue
         }
-        const outcome = simulateStepWithBridge(context, simState, entry, queue.playerId)
+        const outcome = simulateStepWithBridge(context, chainState, entry, queue.playerId)
+        chainState = outcome.kind === 'runnable' ? outcome.chainsFrom : undefined
         if (outcome.kind === 'runnable') {
             steps.push(makeRunnableStep(entry, index, outcome))
-            simState = outcome.nextState
-            if (outcome.stopsChainAfter) chaining = false
             continue
         }
-        chaining = false
         if (outcome.kind === 'resolving') {
             resolving = { stepId: entry.recorded.id, entry, state: outcome.state }
             steps.push(makeReplayStep(entry, index, 'resolving'))
@@ -386,8 +311,8 @@ type RunnableOutcome<T extends GameState> = {
     kind: 'runnable'
     action: GameAction
     describedAction: GameAction
-    nextState: T
-    stopsChainAfter: boolean
+    /** The state the next step is previewed from; absent when the chain of steps ends here. */
+    chainsFrom?: T
     adapted: boolean
     bridgeActions: readonly GameAction[]
 }
@@ -453,12 +378,18 @@ function findFirstActiveStep<T extends GameState, U extends HydratedGameState<T>
     return undefined
 }
 
-function tryExecuteCandidate<T extends GameState, U extends HydratedGameState<T> & T>(
+type CandidatePreview<T extends GameState> =
+    | { kind: 'executed'; candidate: GameAction; processedActions: GameAction[]; updatedState: T }
+    | { kind: 'hostOnly' }
+
+// `hostOnly` is an Action the engine accepts but whose outcome reads values this player cannot
+// see, such as the reveal a last sealed plan sets off; the host applies it, as for any submission.
+function previewCandidate<T extends GameState, U extends HydratedGameState<T> & T>(
     context: ReplayContext<T, U>,
     state: T,
     sourceAction: GameAction,
     previewId: string
-): { candidate: GameAction; processedActions: GameAction[]; updatedState: T } | undefined {
+): CandidatePreview<T> | undefined {
     const baseAction: GameAction = {
         ...structuredClone(sourceAction),
         id: previewId,
@@ -467,30 +398,24 @@ function tryExecuteCandidate<T extends GameState, U extends HydratedGameState<T>
     const candidate = context.withSupersededAction
         ? context.withSupersededAction(baseAction)
         : baseAction
+    const submission = { action: candidate, state, game: context.game }
     try {
-        if (
-            !context.engine.accepts({
-                action: candidate,
-                state,
-                game: context.game,
-                perspective: context.perspective
-            })
-        ) {
+        if (!context.engine.accepts({ ...submission, perspective: context.perspective })) {
             return undefined
         }
-        const result = context.engine.execute({
-            action: candidate,
-            state,
-            game: context.game,
-            perspective: context.perspective
-        })
+    } catch {
+        return undefined
+    }
+    try {
+        const result = context.engine.execute({ ...submission, perspective: context.perspective })
         return {
+            kind: 'executed',
             candidate,
             processedActions: result.processedActions,
             updatedState: result.updatedState
         }
-    } catch {
-        return undefined
+    } catch (error) {
+        return Visibility.isUnavailableProjectedValueError(error) ? { kind: 'hostOnly' } : undefined
     }
 }
 
@@ -516,14 +441,14 @@ function simulateStepWithBridge<T extends GameState, U extends HydratedGameState
     for (let attempt = 0; attempt < MAX_BRIDGE_ACTIONS; attempt++) {
         const bridge = context.resolveBridge({ state: curState, entry, playerId })
         if (!bridge) return { kind: 'blocked' }
-        const executed = tryExecuteCandidate(
+        const executed = previewCandidate(
             context,
             curState,
             bridge,
             `replay-bridge-${entry.recorded.id}-${attempt}`
         )
         if (
-            !executed ||
+            executed?.kind !== 'executed' ||
             executed.updatedState.result !== undefined ||
             executed.updatedState.machineState === curState.machineState ||
             playerUndoRestriction(executed.processedActions, executed.candidate, playerId) !==
@@ -563,19 +488,19 @@ function simulateStep<T extends GameState, U extends HydratedGameState<T> & T>(
     if (resolution?.kind === 'blocked') return { kind: 'blocked' }
     const sourceAction = resolution?.kind === 'use' ? resolution.action : entry.action
     const adapted = resolution?.kind === 'use' ? Boolean(resolution.adapted) : false
-    const executed = tryExecuteCandidate(
+    const preview = previewCandidate(
         context,
         state,
         sourceAction,
         `replay-preview-${entry.recorded.id}`
     )
-    if (!executed) return { kind: 'blocked' }
+    if (!preview) return { kind: 'blocked' }
+    const runnable = { kind: 'runnable', action: sourceAction, adapted, bridgeActions: [] } as const
+    if (preview.kind === 'hostOnly') {
+        return { ...runnable, describedAction: withoutActionPatches(entry.recorded) }
+    }
 
-    const restriction = playerUndoRestriction(
-        executed.processedActions,
-        executed.candidate,
-        playerId
-    )
+    const restriction = playerUndoRestriction(preview.processedActions, preview.candidate, playerId)
     if (
         restriction === PlayerUndoRestriction.CalledGame ||
         restriction === PlayerUndoRestriction.OtherPlayersActions
@@ -583,33 +508,17 @@ function simulateStep<T extends GameState, U extends HydratedGameState<T> & T>(
         return { kind: 'blocked' }
     }
     const describedAction =
-        executed.processedActions.find((action) => action.id === executed.candidate.id) ??
+        preview.processedActions.find((action) => action.id === preview.candidate.id) ??
         entry.recorded
-    const stopsChainAfter =
-        executed.updatedState.result !== undefined ||
+    const endsChain =
+        preview.updatedState.result !== undefined ||
         restriction === PlayerUndoRestriction.RevealsInformation ||
-        executed.processedActions.some((action) => isInstructedAction(action))
+        preview.processedActions.some((action) => isInstructedAction(action))
     return {
-        kind: 'runnable',
-        action: sourceAction,
+        ...runnable,
         describedAction: withoutActionPatches(describedAction),
-        nextState: executed.updatedState,
-        stopsChainAfter,
-        adapted,
-        bridgeActions: []
+        ...(endsChain ? {} : { chainsFrom: preview.updatedState })
     }
-}
-
-function runIds(recorded: readonly GameAction[][]): Set<string> {
-    return new Set(recorded.map(([first]) => first.id))
-}
-
-function sameRunIds(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
-    if (a.size !== b.size) return false
-    for (const id of a) {
-        if (!b.has(id)) return false
-    }
-    return true
 }
 
 // `metadata` is Processed Action output (docs/DESIGN.md), and the Action a declaration replaced

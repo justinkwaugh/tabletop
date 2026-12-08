@@ -1,6 +1,8 @@
 import type { TitleResolver } from '../../lib/titleDefinition.js'
 import { FastifyInstance } from 'fastify'
 import { Type, type Static } from 'typebox'
+import { GameClientCapability } from '@tabletop/common'
+import { publishedUiSupports } from '../../lib/publishedUi.js'
 
 type UndoRequest = Static<typeof UndoRequest>
 const UndoRequest = Type.Object({
@@ -27,7 +29,12 @@ export default async function (title: TitleResolver, fastify: FastifyInstance) {
                 user: request.user,
                 definition,
                 gameId,
-                actionId
+                actionId,
+                capturesReplay: await publishedUiSupports(
+                    fastify,
+                    definition.info.id,
+                    GameClientCapability.Replay
+                )
             })
 
             return {

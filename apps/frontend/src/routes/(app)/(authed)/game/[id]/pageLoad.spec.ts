@@ -90,6 +90,21 @@ describe('State-first page loading', () => {
         )
     })
 
+    it('hands the session the Redo and Replay lists the host loaded for the viewer’s seat', async () => {
+        fixture.loadGame.mockResolvedValueOnce({
+            game: game(),
+            actions: [],
+            historyComplete: false,
+            hostReplay: { revision: 4 }
+        })
+        await openPage()
+        expect(fixture.constructed).toHaveBeenCalledWith(
+            expect.objectContaining({
+                hostReplay: { revision: 4 }
+            })
+        )
+    })
+
     it('waits for complete history before constructing a legacy UI Artifact', async () => {
         fixture.selection.modern = false
         const complete = Promise.withResolvers<GameLoadResult>()

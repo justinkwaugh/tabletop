@@ -1,5 +1,6 @@
 import { Type, type Static } from 'typebox'
 import { Game } from '@tabletop/common'
+import { StoredReplayFields } from './storedReplay.js'
 
 export type StoredGame = Static<typeof StoredGame>
 export const StoredGame = Type.Evaluate(
@@ -24,6 +25,7 @@ export const StoredGame = Type.Evaluate(
             lastActionAt: Type.Optional(Type.Any()),
             turnStartedAt: Type.Optional(Type.Record(Type.String(), Type.Any())),
             actionChunkSize: Type.Number()
-        })
+        }),
+        StoredReplayFields
     ])
 )

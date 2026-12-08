@@ -5,8 +5,10 @@ import {
     GameNotificationAction,
     NotificationCategory,
     ProcessedActionReplay,
+    isReplayUpdateNotification,
     type GameNotification,
     type Notification,
+    type PlayerReplayUpdate,
     type Visibility
 } from '@tabletop/common'
 import * as Value from 'typebox/value'
@@ -17,6 +19,7 @@ import {
     type NotificationEvent,
     type NotificationService
 } from '../services/notificationService.js'
+import { playerReplayUpdateFromWire } from '$lib/network/replayWire.js'
 import { ServerActionHandling, type ReconciliationUpdate } from './gameReconciliation.js'
 
 interface NotificationDelivery {
@@ -26,6 +29,7 @@ interface NotificationDelivery {
     refreshHost(): Promise<void>
     enqueue(update: ReconciliationUpdate): Promise<void>
     recover(): Promise<void>
+    onReplayUpdate?(update: PlayerReplayUpdate): void
     onDeleted(): void
 }
 
@@ -87,6 +91,12 @@ export class GameNotifications {
     }
 
     private async receive(notification: Notification): Promise<void> {
+        if (isReplayUpdateNotification(notification)) {
+            if (notification.data.gameId === this.game.id) {
+                this.delivery.onReplayUpdate?.(playerReplayUpdateFromWire(notification.data.update))
+            }
+            return
+        }
         if (
             !this.isHandledNotification(notification) ||
             notification.data.game.id !== this.game.id

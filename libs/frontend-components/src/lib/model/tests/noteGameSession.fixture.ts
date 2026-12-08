@@ -16,6 +16,7 @@ import { DummyRemoteApiService } from '../../harness/dummyRemoteApiService.js'
 import { DefaultColorizer } from '../../definition/gameColorizer.js'
 import type { GameUIRuntime } from '../../definition/gameUiDefinition.js'
 import type { RemoteApiService } from '../../services/remoteApiService.js'
+import type { HostReplayLoad } from '../../network/tabletopApi.svelte.js'
 
 const noteUiRuntime = {
     ...noteGameRuntime,
@@ -38,7 +39,8 @@ export function openNoteSession({
     historyComplete = true,
     api = new DummyRemoteApiService(),
     authorization = new HarnessAuthorizationService(),
-    sessionClass = GameSession
+    sessionClass = GameSession,
+    hostReplay
 }: {
     game: Game
     state: NoteGameState
@@ -47,7 +49,12 @@ export function openNoteSession({
     api?: RemoteApiService
     authorization?: HarnessAuthorizationService
     sessionClass?: typeof GameSession<NoteGameState, HydratedNoteGameState>
-}): { session: GameSession<NoteGameState, HydratedNoteGameState>; dispose(): void } {
+    hostReplay?: HostReplayLoad
+}): {
+    session: GameSession<NoteGameState, HydratedNoteGameState>
+    notifications: DummyNotificationService
+    dispose(): void
+} {
     const library = new HarnessLibraryService({
         info: { ...noteGameInfo, thumbnailUrl: '' },
         runtime: async () => noteUiRuntime
@@ -60,20 +67,23 @@ export function openNoteSession({
         chatService,
         gameId: game.id
     })
+    const notifications = new DummyNotificationService()
     const session = new sessionClass({
         gameService,
         chatService,
-        notificationService: new DummyNotificationService(),
+        notificationService: notifications,
         api,
         bridgedContext: bridge,
         runtime: noteUiRuntime,
         game: structuredClone(game),
         state: structuredClone(state),
         actions: structuredClone(actions),
-        historyComplete
+        historyComplete,
+        ...(hostReplay ? { hostReplay } : {})
     })
     return {
         session,
+        notifications,
         dispose() {
             session.dispose()
             bridge.dispose()

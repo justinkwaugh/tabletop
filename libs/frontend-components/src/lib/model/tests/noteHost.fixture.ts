@@ -18,6 +18,7 @@ import {
 import { HarnessAuthorizationService } from '../../harness/harnessAuthorizationService.svelte.js'
 import { DummyRemoteApiService } from '../../harness/dummyRemoteApiService.js'
 import { openNoteSession } from './noteGameSession.fixture.js'
+import type { RemoteApiService } from '../../services/remoteApiService.js'
 
 // The host's side of a submission: like the backend, a replacement reverses history back through
 // the declaration it names, redoes what followed and is then appended (ADR 0008).
@@ -77,11 +78,11 @@ export class NoteHost {
     }
 }
 
-class Remote extends DummyRemoteApiService {
+export class NoteRemote extends DummyRemoteApiService {
     constructor(private readonly host: NoteHost) {
         super()
     }
-    async getGame() {
+    async getGame(): ReturnType<RemoteApiService['getGame']> {
         return {
             game: { ...structuredClone(this.host.game), state: structuredClone(this.host.state) },
             actions: structuredClone(this.host.actions)
@@ -98,12 +99,18 @@ class Remote extends DummyRemoteApiService {
             )
         }
     }
-    async applyAction(_game: Game, action: GameAction) {
+    async applyAction(
+        _game: Game,
+        action: GameAction
+    ): ReturnType<RemoteApiService['applyAction']> {
         const processed = this.host.apply(structuredClone(action))
         return { game: structuredClone(this.host.game), actions: structuredClone(processed) }
     }
-    async undoAction(_game: Game, actionId: string) {
+    protected revert(actionId: string): void {
         this.host.undo(actionId)
+    }
+    async undoAction(_game: Game, actionId: string): ReturnType<RemoteApiService['undoAction']> {
+        this.revert(actionId)
         const actionReplay = { startIndex: 0, actions: structuredClone(this.host.actions) }
         return {
             game: structuredClone(this.host.game),
@@ -142,13 +149,15 @@ class Authorization extends HarnessAuthorizationService {
 export function hostedSession(
     host: NoteHost,
     viewer: { playerId: string } | 'admin',
-    sessionClass?: Parameters<typeof openNoteSession>[0]['sessionClass']
+    sessionClass?: Parameters<typeof openNoteSession>[0]['sessionClass'],
+    remote: Pick<Parameters<typeof openNoteSession>[0], 'api' | 'hostReplay'> = {}
 ) {
     return openNoteSession({
         game: host.game,
         state: host.state,
         actions: host.actions,
-        api: new Remote(host),
+        api: new NoteRemote(host),
+        ...remote,
         authorization:
             viewer === 'admin'
                 ? new Authorization('admin', true)

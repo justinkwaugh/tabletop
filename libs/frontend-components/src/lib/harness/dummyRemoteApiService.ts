@@ -48,7 +48,9 @@ import type {
     AdminTopicRegistrations,
     LocaleTag,
     TimeDifferenceNoticeQueueing,
-    TimeDifferenceNoticeStatus
+    TimeDifferenceNoticeStatus,
+    ReplayEdit,
+    ReplayEditResult
 } from '@tabletop/common'
 import type {
     GameVersionProvider,
@@ -76,6 +78,7 @@ export class DummyRemoteApiService implements RemoteApiService {
     }
 
     readonly supportsHostView?: boolean = true
+    readonly supportsHostReplay?: boolean = false
     private fail(method: string): never {
         throw new Error(`DummyRemoteApiService.${method} is not implemented`)
     }
@@ -498,6 +501,14 @@ export class DummyRemoteApiService implements RemoteApiService {
         return this.fail('checkSync')
     }
 
+    async editReplay(
+        _gameId: string,
+        _expectedRevision: number,
+        _edit: ReplayEdit
+    ): Promise<ReplayEditResult> {
+        return this.fail('editReplay')
+    }
+
     async getGameChat(_gameId: string): Promise<GameChat> {
         return this.fail('getGameChat')
     }
@@ -604,6 +615,14 @@ export class DummyRemoteApiService implements RemoteApiService {
         _username: string
     ): Promise<Game> {
         return this.fail('handOverSeatAsAdministrator')
+    }
+
+    async emailUserAsAdministrator(
+        _userId: string,
+        _message: string,
+        _gameId: string | undefined
+    ): Promise<void> {
+        return this.fail('emailUserAsAdministrator')
     }
 
     async unbanUser(_userId: string): Promise<User> {

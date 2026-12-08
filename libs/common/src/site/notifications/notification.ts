@@ -6,7 +6,8 @@ export enum NotificationCategory {
     User = 'user',
     System = 'system',
     Tournament = 'tournament',
-    League = 'league'
+    League = 'league',
+    Replay = 'replay'
 }
 
 export type Notification = Type.Static<typeof Notification>

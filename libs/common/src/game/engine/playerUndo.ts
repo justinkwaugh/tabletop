@@ -39,7 +39,7 @@ export function isSameSimultaneousGroup(
 
 export function playerUndoRestriction(
     undoneActions: readonly UndoAction[],
-    target: UndoAction,
+    target: Pick<GameAction, 'simultaneousGroupId'>,
     playerId: string
 ): PlayerUndoRestriction | undefined {
     for (const [position, action] of undoneActions.entries()) {

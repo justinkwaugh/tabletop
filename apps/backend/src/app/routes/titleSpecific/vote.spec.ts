@@ -101,6 +101,22 @@ describe('player vote routes', () => {
         expect(gameService.previewUndoVote).not.toHaveBeenCalled()
     })
 
+    it('tells the game service whether the published UI shows replay lists', async () => {
+        const { server, gameService } = await createServer()
+        servers.add(server)
+
+        const response = await server.inject({
+            method: 'POST',
+            url: '/vote/approve',
+            payload: { gameId: 'game-1', voteId: 'v1' }
+        })
+
+        expect(response.json()).toEqual({ status: 'ok', payload: { game } })
+        expect(gameService.approveVote).toHaveBeenCalledWith(
+            expect.objectContaining({ capturesReplay: true })
+        )
+    })
+
     it('tells the game service whether the published UI supports called games', async () => {
         const call = { gameId: 'game-1', declaredWinnerId: 'p2' }
         const supported = await createServer()

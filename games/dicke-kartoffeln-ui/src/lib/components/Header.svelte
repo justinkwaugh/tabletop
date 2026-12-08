@@ -3,11 +3,16 @@
     import { PlayerName } from '@tabletop/frontend-components'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { roundLabel } from '$lib/utils/rounds.js'
+    import ReplayList from './ReplayList.svelte'
 
     const gameSession = getGameSession()
 
+    const replayId = $props.id()
+    let replayButton: HTMLButtonElement | undefined = $state()
+
     const label = $derived(roundLabel(gameSession.gameState.machineState))
     const canUndo = $derived(gameSession.hasLocalSelection || !!gameSession.undoableAction)
+    const replayPlan = $derived(gameSession.replayPlan)
     const waitingFor = $derived(
         gameSession.gameState.activePlayerIds.filter(
             (playerId) => playerId !== gameSession.myPlayerId
@@ -39,19 +44,33 @@
         {/if}
     </div>
     <div class="buttons">
-        {#if canUndo || gameSession.redoableAction}
+        {#if canUndo || gameSession.redoableAction || replayPlan}
             <button
                 type="button"
                 class="reversal"
                 disabled={!canUndo}
                 onclick={() => gameSession.undo()}>Undo</button
             >
-            <button
-                type="button"
-                class="reversal"
-                disabled={gameSession.busy || !gameSession.redoableAction}
-                onclick={() => gameSession.redo()}>Redo</button
-            >
+            {#if replayPlan}
+                <button
+                    bind:this={replayButton}
+                    type="button"
+                    class="reversal"
+                    popovertarget={replayId}
+                    aria-haspopup="dialog"
+                    disabled={gameSession.busy ||
+                        gameSession.isViewingHistory ||
+                        replayPlan.runnableCount === 0}>Replay</button
+                >
+                <ReplayList plan={replayPlan} id={replayId} anchor={replayButton} />
+            {:else}
+                <button
+                    type="button"
+                    class="reversal"
+                    disabled={gameSession.busy || !gameSession.redoableAction}
+                    onclick={() => gameSession.redo()}>Redo</button
+                >
+            {/if}
         {/if}
         <button
             type="button"

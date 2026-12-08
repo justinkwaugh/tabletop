@@ -2,7 +2,8 @@ import * as Type from 'typebox'
 import { GameMetadata } from './gameMetadata.js'
 
 export enum GameClientCapability {
-    CalledGames = 'calledGames'
+    CalledGames = 'calledGames',
+    Replay = 'replay'
 }
 
 export const GameCatalogEntry = Type.Object({

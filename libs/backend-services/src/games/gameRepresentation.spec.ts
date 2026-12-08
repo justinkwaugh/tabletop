@@ -283,6 +283,26 @@ describe('createGameRepresentationEtag', () => {
         expect(playerOneEtag).not.toBe('canonical-revision')
     })
 
+    it('derives a distinct ETag for each seat whose host-kept lists the load carries', () => {
+        const createEtag = (replaySeatId?: string, projected = true) =>
+            createGameRepresentationEtag({
+                canonicalEtag: 'canonical-revision',
+                game: projected
+                    ? syntheticHistory.game
+                    : { ...syntheticHistory.game, protectedInformation: undefined },
+                visibility: projected ? SyntheticRuntime.visibility : undefined,
+                replaySeatId,
+                user: createUser('user-1')
+            })
+
+        expect(createEtag('player-1')).not.toBe(createEtag())
+        expect(createEtag('player-1')).not.toBe(createEtag('player-2'))
+        expect(createEtag('player-1')).toBe(createEtag('player-1'))
+        expect(createEtag('player-1', false)).not.toBe('canonical-revision')
+        expect(createEtag('player-1', false)).not.toBe(createEtag('player-2', false))
+        expect(createEtag(undefined, false)).toBe('canonical-revision')
+    })
+
     it('uses the canonical ETag for Host View', () => {
         expect(
             createGameRepresentationEtag({

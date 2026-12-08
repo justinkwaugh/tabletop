@@ -353,11 +353,9 @@ export class GameService implements GameServiceInterface {
         }
 
         // Check remote games
-        const { game, actions, historyComplete } = await this.api.getGame(id, options)
-        if (game) {
-            this.gamesById.set(game.id, this.latestCopy(game))
-        }
-        return { game, actions, historyComplete }
+        const load = await this.api.getGame(id, options)
+        this.gamesById.set(load.game.id, this.latestCopy(load.game))
+        return load
     }
 
     getExplorations(gameId: string): Game[] {

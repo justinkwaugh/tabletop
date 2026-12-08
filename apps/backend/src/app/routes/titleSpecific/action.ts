@@ -1,11 +1,11 @@
 import type { FastifyInstance } from 'fastify'
 import * as Value from 'typebox/value'
-import { ActionSource } from '@tabletop/common'
+import { ActionReplayContext, ActionSource } from '@tabletop/common'
 import type { TitleResolver } from '../../lib/titleDefinition.js'
 import { InvalidActionError } from '../../lib/errors.js'
 import { gameActionEnvelope } from '../../../runtime/titleValidation.js'
 
-type ActionRequest = { gameId: string; action: unknown }
+type ActionRequest = { gameId: string; action: unknown; replayContext?: unknown }
 
 export default async function (title: TitleResolver, fastify: FastifyInstance) {
     fastify.post(
@@ -63,10 +63,18 @@ export default async function (title: TitleResolver, fastify: FastifyInstance) {
                 })
             }
 
+            const { replayContext } = body
+            if (replayContext !== undefined && !Value.Check(ActionReplayContext, replayContext)) {
+                throw new InvalidActionError({
+                    actionType: type,
+                    problem: 'Invalid replay context'
+                })
+            }
             const representation = await fastify.gameService.applyActionToGame({
                 definition,
                 action,
-                user
+                user,
+                ...(replayContext ? { replayContext } : {})
             })
 
             return {

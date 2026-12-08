@@ -1,9 +1,21 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushSync } from 'svelte'
-import { PlayerVoteKind, type GameAction, type UndoVote } from '@tabletop/common'
+import {
+    NotificationCategory,
+    PlayerVoteKind,
+    ReplayNotificationAction,
+    type GameAction,
+    type UndoVote
+} from '@tabletop/common'
+import { NotificationChannel, NotificationEventType } from '../services/notificationService.js'
 import { note, step, tally } from '@tabletop/common/test-fixtures/note-game'
 import { HarnessGameService } from '../harness/harnessGameService.svelte.js'
 import { NoteHost, hostedSession } from './tests/noteHost.fixture.js'
+import {
+    ReplayNoteHost,
+    ReplayNoteRemote,
+    replayHostedSession
+} from './tests/replayNoteHost.fixture.js'
 import { settle } from './tests/privateHandSession.fixture.js'
 
 afterEach(() => vi.restoreAllMocks())
@@ -205,7 +217,7 @@ describe('A hosted Player who undid their Action', () => {
         }
     })
 
-    it('has nothing left to redo once a redone Action is rejected', async () => {
+    it('can still redo once a redone Action is rejected', async () => {
         const { host, session, gameId, dispose } = await hostedPlayer('p1')
         try {
             await session.applyAction(tally('t1', gameId, 'p1'))
@@ -223,7 +235,12 @@ describe('A hosted Player who undid their Action', () => {
             await settle(session)
             expect(host.actions).toEqual([])
             expect(session.actions).toEqual([])
-            expect(session.redoableAction).toBeUndefined()
+            expect(session.redoableAction?.type).toBe('tally')
+
+            await session.redo()
+            await settle(session)
+            expect(types(host.actions)).toEqual(['tally'])
+            expect(session.redoableAction?.type).toBe('step')
         } finally {
             dispose()
         }
@@ -401,7 +418,7 @@ describe('A hosted Player who diverges after undoing several Actions', () => {
         }
     })
 
-    it('shows a disabled replay plan when nothing in the tail is runnable yet, and clears on another Player acting', async () => {
+    it('shows a disabled replay plan when nothing in the tail is runnable yet, and keeps it while another Player acts', async () => {
         const { session, gameId, arrives, dispose } = await hostedPlayer('p1')
         try {
             await session.applyAction(tally('t1', gameId, 'p1'))
@@ -419,13 +436,13 @@ describe('A hosted Player who diverges after undoing several Actions', () => {
             expect(session.replayPlan?.steps.length).toBe(1)
 
             await arrives(step('s2', gameId, 'p2'))
-            expect(session.replayPlan).toBeUndefined()
+            expect(session.replayPlan?.steps.map((item) => item.id)).toEqual(['s0'])
         } finally {
             dispose()
         }
     })
 
-    it('stops replaying and drops the remaining queue if the host rejects a replayed step', async () => {
+    it('stops replaying and keeps the rejected step if the host rejects a replayed step', async () => {
         const { host, session, gameId, dispose } = await hostedPlayer('p1')
         try {
             await session.applyAction(tally('t1', gameId, 'p1'))
@@ -451,7 +468,347 @@ describe('A hosted Player who diverges after undoing several Actions', () => {
             await session.replayThrough(1)
             await settle(session)
             expect(types(host.actions)).toEqual(['note', 'tally'])
+            expect(session.replayPlan?.steps.map((item) => item.id)).toEqual(['s1'])
+        } finally {
+            dispose()
+        }
+    })
+})
+
+// A Site Frontend released before the host kept lists: its API passes none of them on.
+class EarlierRemote extends ReplayNoteRemote {
+    readonly supportsHostReplay = false
+}
+
+async function replayHostedPlayer(
+    playerId: string,
+    prepare: (host: ReplayNoteHost) => void = () => {}
+) {
+    const host = new ReplayNoteHost()
+    prepare(host)
+    const { session, remote, notifications, dispose } = replayHostedSession(host, playerId)
+    await settle(session)
+    return {
+        host,
+        session,
+        remote,
+        notifications,
+        dispose,
+        gameId: host.game.id,
+        async synchronize() {
+            await session.retrySynchronization()
+            await settle(session)
+        }
+    }
+}
+
+describe('A Player whose Redo and Replay lists the host keeps', () => {
+    it('redoes by naming the undone Action, and takes the list the host answers with', async () => {
+        const { host, session, remote, gameId, dispose } = await replayHostedPlayer('p1')
+        try {
+            await session.applyAction(tally('t1', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(step('s1', gameId, 'p1'))
+            await settle(session)
+            expect(session.redoableAction).toBeUndefined()
+
+            await session.undoCommittedAction(session.actions[0])
+            await settle(session)
+            expect(session.redoableAction?.type).toBe('tally')
+
+            const submit = vi.spyOn(remote, 'applyAction')
+            await session.redo()
+            await settle(session)
+            expect(submit.mock.calls[0][2]).toEqual({ kind: 'redo', undoneActionId: 't1' })
+            expect(types(host.actions)).toEqual(['tally'])
+            expect(session.redoableAction?.type).toBe('step')
+
+            await session.redo()
+            await settle(session)
+            expect(submit.mock.calls[1][2]).toEqual({ kind: 'redo', undoneActionId: 's1' })
+            expect(session.redoableAction).toBeUndefined()
+            expect(host.replayOf('p1')).toBeUndefined()
+        } finally {
+            dispose()
+        }
+    })
+
+    it('opens with the lists the host loaded, so they outlast a reload', async () => {
+        const first = await replayHostedPlayer('p1')
+        await first.session.applyAction(tally('t1', first.gameId, 'p1'))
+        await settle(first.session)
+        await first.session.undo()
+        await settle(first.session)
+        first.dispose()
+
+        const { session, dispose } = replayHostedSession(first.host, 'p1')
+        try {
+            await settle(session)
+            expect(session.redoableAction?.type).toBe('tally')
+        } finally {
+            dispose()
+        }
+    })
+
+    it('leaves the lists alone until the host says they changed', async () => {
+        const { host, session, gameId, synchronize, dispose } = await replayHostedPlayer('p1')
+        try {
+            await session.applyAction(tally('t1', gameId, 'p1'))
+            await settle(session)
+            await session.undo()
+            await settle(session)
+
+            host.apply(step('s2', gameId, 'p1'))
+            await synchronize()
+            expect(types(session.actions)).toEqual(['step'])
+            expect(session.redoableAction?.type).toBe('tally')
+        } finally {
+            dispose()
+        }
+    })
+
+    it('loses Redo when another Player acts, at the next synchronization', async () => {
+        const { host, session, gameId, synchronize, dispose } = await replayHostedPlayer('p1')
+        try {
+            await session.applyAction(tally('t1', gameId, 'p1'))
+            await settle(session)
+            await session.undo()
+            await settle(session)
+
+            host.submit(tally('t2', gameId, 'p2'))
+            await synchronize()
+            expect(session.redoableAction).toBeUndefined()
             expect(session.replayPlan).toBeUndefined()
+        } finally {
+            dispose()
+        }
+    })
+
+    it('replays steps by naming them, sends bridges as plain Actions, and dismisses on the host', async () => {
+        const { host, session, remote, gameId, dispose } = await replayHostedPlayer('p1')
+        try {
+            await session.applyAction(tally('t1', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(tally('t2', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(step('s1', gameId, 'p1'))
+            await settle(session)
+            await session.undoCommittedAction(session.actions[0])
+            await settle(session)
+
+            await session.applyAction(note('n1', gameId, 'p1', 'adjusted'))
+            await settle(session)
+            expect(session.redoableAction).toBeUndefined()
+            expect(session.replayPlan?.steps.map((item) => item.id)).toEqual(['t1', 't2', 's1'])
+
+            session.dismissReplayAction('t1')
+            expect(session.replayPlan?.steps.map((item) => item.id)).toEqual(['t2', 's1'])
+            await vi.waitFor(() =>
+                expect(host.replayOf('p1')?.replay?.remaining.map((e) => e.recorded.id)).toEqual([
+                    't2',
+                    's1'
+                ])
+            )
+
+            const submit = vi.spyOn(remote, 'applyAction')
+            await session.replayThrough(1)
+            await settle(session)
+            expect(submit.mock.calls.map((call) => call[2])).toEqual([
+                { kind: 'replayStep', undoneActionId: 't2' },
+                { kind: 'replayStep', undoneActionId: 's1' }
+            ])
+            expect(types(host.actions)).toEqual(['note', 'tally', 'step'])
+            expect(session.replayPlan).toBeUndefined()
+            expect(host.replayOf('p1')).toBeUndefined()
+        } finally {
+            dispose()
+        }
+    })
+
+    it('keeps Replay while other Players act', async () => {
+        const { host, session, gameId, synchronize, dispose } = await replayHostedPlayer('p1')
+        try {
+            await session.applyAction(tally('t1', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(tally('t2', gameId, 'p1'))
+            await settle(session)
+            await session.undoCommittedAction(session.actions[0])
+            await settle(session)
+            await session.applyAction(step('s1', gameId, 'p1'))
+            await settle(session)
+            expect(session.replayPlan?.steps.map((item) => item.id)).toEqual(['t1', 't2'])
+
+            host.submit(step('s2', gameId, 'p2'))
+            await synchronize()
+            expect(session.replayPlan?.steps.map((item) => item.id)).toEqual(['t1', 't2'])
+        } finally {
+            dispose()
+        }
+    })
+
+    it('shows the host’s list again when a dismissal was made against a stale one', async () => {
+        const { host, session, gameId, dispose } = await replayHostedPlayer('p1')
+        try {
+            await session.applyAction(tally('t1', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(tally('t2', gameId, 'p1'))
+            await settle(session)
+            await session.undoCommittedAction(session.actions[0])
+            await settle(session)
+            await session.applyAction(note('n1', gameId, 'p1', 'adjusted'))
+            await settle(session)
+
+            host.edit('p1', host.revisionOf('p1'), { kind: 'dismiss', actionId: 't2' })
+            session.dismissReplayAction('t1')
+            expect(session.replayPlan?.steps.map((item) => item.id)).toEqual(['t2'])
+            await vi.waitFor(() =>
+                expect(session.replayPlan?.steps.map((item) => item.id)).toEqual(['t1'])
+            )
+        } finally {
+            dispose()
+        }
+    })
+
+    it('drops an edit queued behind one the host refused', async () => {
+        const { host, session, remote, gameId, dispose } = await replayHostedPlayer('p1')
+        try {
+            await session.applyAction(tally('t1', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(tally('t2', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(step('s1', gameId, 'p1'))
+            await settle(session)
+            await session.undoCommittedAction(session.actions[0])
+            await settle(session)
+            await session.applyAction(note('n1', gameId, 'p1', 'adjusted'))
+            await settle(session)
+            const edit = vi.spyOn(remote, 'editReplay')
+
+            host.edit('p1', host.revisionOf('p1'), { kind: 'dismiss', actionId: 't2' })
+            session.dismissReplayAction('t1')
+            session.clearReplay()
+            expect(session.replayPlan).toBeUndefined()
+            await vi.waitFor(() =>
+                expect(session.replayPlan?.steps.map((item) => item.id)).toEqual(['t1', 's1'])
+            )
+
+            expect(edit.mock.calls.map((call) => call[2].kind)).toEqual(['dismiss'])
+            expect(host.replayOf('p1')?.replay?.remaining.map((e) => e.recorded.id)).toEqual([
+                't1',
+                's1'
+            ])
+        } finally {
+            dispose()
+        }
+    })
+
+    it('sends each queued edit against the list the one before it left', async () => {
+        const { host, session, remote, gameId, dispose } = await replayHostedPlayer('p1')
+        try {
+            await session.applyAction(tally('t1', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(tally('t2', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(step('s1', gameId, 'p1'))
+            await settle(session)
+            await session.undoCommittedAction(session.actions[0])
+            await settle(session)
+            await session.applyAction(note('n1', gameId, 'p1', 'adjusted'))
+            await settle(session)
+            const edit = vi.spyOn(remote, 'editReplay')
+            const shown = host.revisionOf('p1')
+
+            session.dismissReplayAction('t1')
+            session.dismissReplayAction('t2')
+            expect(session.replayPlan?.steps.map((item) => item.id)).toEqual(['s1'])
+            await vi.waitFor(() =>
+                expect(host.replayOf('p1')?.replay?.remaining.map((e) => e.recorded.id)).toEqual([
+                    's1'
+                ])
+            )
+
+            expect(edit.mock.calls.map((call) => call[1])).toEqual([shown, shown + 1])
+            expect(session.replayPlan?.steps.map((item) => item.id)).toEqual(['s1'])
+        } finally {
+            dispose()
+        }
+    })
+
+    it('clears Replay on the host', async () => {
+        const { host, session, gameId, dispose } = await replayHostedPlayer('p1')
+        try {
+            await session.applyAction(tally('t1', gameId, 'p1'))
+            await settle(session)
+            await session.applyAction(tally('t2', gameId, 'p1'))
+            await settle(session)
+            await session.undoCommittedAction(session.actions[0])
+            await settle(session)
+            await session.applyAction(note('n1', gameId, 'p1', 'adjusted'))
+            await settle(session)
+
+            session.clearReplay()
+            expect(session.replayPlan).toBeUndefined()
+            await vi.waitFor(() => expect(host.replayOf('p1')).toBeUndefined())
+            expect(session.replayPlan).toBeUndefined()
+        } finally {
+            dispose()
+        }
+    })
+
+    it('takes a list pushed to the Player, and ignores one older than it holds', async () => {
+        const { host, session, notifications, gameId, dispose } = await replayHostedPlayer('p1')
+        try {
+            session.listenToGame()
+            await session.applyAction(tally('t1', gameId, 'p1'))
+            await settle(session)
+            const pushed = (update: unknown, game = gameId) =>
+                notifications.emit({
+                    eventType: NotificationEventType.Data,
+                    channel: NotificationChannel.User,
+                    notification: {
+                        id: 'pushed',
+                        type: NotificationCategory.Replay,
+                        action: ReplayNotificationAction.Update,
+                        data: { gameId: game, update }
+                    }
+                })
+
+            host.revert('t1')
+            const undone = JSON.parse(JSON.stringify(host.replayUpdate('p1')))
+            await pushed(undone, 'another-game')
+            expect(session.redoableAction).toBeUndefined()
+
+            await pushed(undone)
+            expect(session.redoableAction?.type).toBe('tally')
+            expect(session.redoableAction?.createdAt).toBeInstanceOf(Date)
+
+            await pushed({ kind: 'cleared', playerId: 'p1', revision: host.revisionOf('p1') - 1 })
+            expect(session.redoableAction?.type).toBe('tally')
+
+            await pushed({ kind: 'cleared', playerId: 'p1', revision: host.revisionOf('p1') + 1 })
+            expect(session.redoableAction).toBeUndefined()
+        } finally {
+            dispose()
+        }
+    })
+
+    it('keeps its own lists when the Site Frontend it runs under cannot carry the host’s', async () => {
+        const host = new ReplayNoteHost()
+        const remote = new EarlierRemote(host, 'p1')
+        const { session, dispose } = replayHostedSession(host, 'p1', remote)
+        try {
+            await settle(session)
+            await session.applyAction(tally('t1', host.game.id, 'p1'))
+            await settle(session)
+            await session.undo()
+            await settle(session)
+            expect(session.redoableAction?.type).toBe('tally')
+
+            const submit = vi.spyOn(remote, 'applyAction')
+            await session.redo()
+            await settle(session)
+            expect(submit.mock.calls[0][2]).toBeUndefined()
+            expect(session.redoableAction).toBeUndefined()
         } finally {
             dispose()
         }

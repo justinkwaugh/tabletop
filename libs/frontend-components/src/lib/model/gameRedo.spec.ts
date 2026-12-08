@@ -11,21 +11,27 @@ import {
     PlayerState,
     PlayerAction,
     PlayerStatus,
+    assert,
+    type ActionReplayContext,
     type GameAction,
-    type GameRuntime
+    type GameRuntime,
+    type PlayerReplay,
+    type PlayerReplayBranch,
+    type PlayerReplayEntry
 } from '@tabletop/common'
 import { createNoteGame, note, step, tally } from '@tabletop/common/test-fixtures/note-game'
+import { PrivateHandHost, p1 } from '@tabletop/common/test-fixtures/private-hand'
 import {
+    historyIndexAt,
     planReplay,
+    replayAfterHistoryChange,
+    replayHistoryChange,
+    settledHistory,
+    replayOwner,
+    replayQueueOf,
     resolveReplayEntry,
-    redoableActions,
-    replayQueueAfterReplay,
-    replayQueueFromUndone,
-    replayQueueStanding,
-    replayQueueWithoutAction,
-    undoneActionsAfterRedo,
-    undoneActionsAt,
-    undoneActionsStanding,
+    undoneAction,
+    type ReplayQueue,
     type UndoneAction
 } from './gameRedo.js'
 
@@ -46,236 +52,290 @@ function undoneEntry(
     return { action, recorded: action, machineState }
 }
 
-const ids = (actions: readonly UndoneAction[]) => actions.map((entry) => entry.action.id)
+function queueOf(remaining: UndoneAction[]): ReplayQueue {
+    return { remaining, playerId: 'p1' }
+}
 
-describe('the Actions an Undo leaves to redo', () => {
-    it('are the Player’s own User Actions, as they would be submitted, alongside their recorded copy and machineState', () => {
-        const processed = {
+function indexed(actions: GameAction[], from = 0): GameAction[] {
+    return actions.map((action, offset) => ({ ...action, index: from + offset }))
+}
+
+const entry = (action: GameAction, machineState?: string): PlayerReplayEntry =>
+    machineState === undefined ? { recorded: action } : { recorded: action, machineState }
+
+const idsOf = (branch: PlayerReplayBranch | undefined) =>
+    branch?.remaining.map((item) => item.recorded.id)
+
+const settledAt = (actions: readonly GameAction[]) =>
+    settledHistory(actions, historyIndexAt(actions, actions.length))
+
+describe('a list entry as a title reads it', () => {
+    it('pairs the recorded Action with the Action a Redo or Replay would submit', () => {
+        const recorded = {
             ...userAction('a1', 'p1', { index: 4, supersedesActionId: 'a0' }),
-            undoPatch: [],
-            forwardPatch: [],
             updatedAt: new Date(),
             metadata: { cost: 3 }
         }
-        const undone = [processed, systemAction('s1'), userAction('a2', 'p1')]
-        const states = new Map([
-            ['a1', 'phase1'],
-            ['a2', 'phase2']
-        ])
 
-        const redoable = redoableActions(undone, [], states)
+        const undone = undoneAction(entry(recorded, 'phase1'))
 
-        expect(ids(redoable)).toEqual(['a1', 'a2'])
-        expect(redoable[0].action).toStrictEqual(userAction('a1', 'p1'))
-        expect(redoable[0].recorded).toMatchObject({ id: 'a1', metadata: { cost: 3 } })
-        expect(redoable[0].recorded.undoPatch).toBeUndefined()
-        expect(redoable[0].machineState).toBe('phase1')
-        expect(redoable[1].machineState).toBe('phase2')
+        expect(undone.action).toStrictEqual(userAction('a1', 'p1'))
+        expect(undone.recorded).toBe(recorded)
+        expect(undone.machineState).toBe('phase1')
     })
 
-    it('leave out what the Undo reapplied', () => {
-        const undone = [
-            userAction('a1', 'p1', { simultaneousGroupId: 'round' }),
-            userAction('b1', 'p2', { simultaneousGroupId: 'round' }),
-            userAction('n1', 'p1', { outOfTurn: true })
-        ]
+    it('makes a queue for the Player whose Actions it holds, and none from an empty list', () => {
+        const queue = replayQueueOf({
+            remaining: [entry(userAction('a1', 'p2')), entry(userAction('a2', 'p2'))],
+            anchorActionIndex: 3
+        })
 
-        expect(ids(redoableActions(undone, [undone[1], undone[2]]))).toEqual(['a1'])
+        expect(queue?.playerId).toBe('p2')
+        expect(queue?.remaining.map((item) => item.recorded.id)).toEqual(['a1', 'a2'])
+        expect(replayQueueOf(undefined)).toBeUndefined()
+        expect(replayQueueOf({ remaining: [], anchorActionIndex: 0 })).toBeUndefined()
     })
 
-    it('are none when the Undo took back an instructed turn', () => {
-        const undone = [
-            userAction('a1', 'p1'),
-            systemAction('i1', { playerId: 'p1', instructedBy: 'autopass' })
-        ]
+    it('names the owner by the Redo head, else the queue head', () => {
+        const redo = { remaining: [entry(userAction('a1', 'p1'))], anchorActionIndex: 0 }
+        const replay = { remaining: [entry(userAction('b1', 'p2'))], anchorActionIndex: 0 }
 
-        expect(redoableActions(undone, [])).toEqual([])
+        expect(replayOwner({ redo, replay })).toBe('p1')
+        expect(replayOwner({ replay })).toBe('p2')
+        expect(replayOwner({})).toBeUndefined()
     })
 })
 
-describe('Redo after an Undo', () => {
-    const before = [userAction('b0', 'p2'), systemAction('s0')]
-    const mine = undoneEntry(userAction('a1', 'p1', { simultaneousGroupId: 'round' }))
-    const undone = undoneActionsAt([mine], before)
+describe('how a history changed since the lists were settled', () => {
+    const before = indexed([userAction('b0', 'p2'), systemAction('s0'), userAction('a0', 'p1')])
 
-    function nextAfter(later: GameAction[]) {
-        return undoneActionsStanding(undone, [...before, ...later])?.nextFirst.at(0)?.action
-    }
-
-    it('stands while nothing has been recorded since', () => {
-        expect(nextAfter([])).toBe(mine.action)
+    it('is nothing while the history is the same', () => {
+        expect(replayHistoryChange(settledAt(before), before)).toBeUndefined()
     })
 
-    it('stands when another Player acts in the same simultaneous group', () => {
-        expect(nextAfter([userAction('b1', 'p2', { simultaneousGroupId: 'round' })])).toBe(
-            mine.action
+    it('is the runs recorded since, one User Action and its cascade each', () => {
+        const later = indexed(
+            [userAction('b1', 'p2'), systemAction('s1'), userAction('a1', 'p1')],
+            before.length
         )
+
+        expect(replayHistoryChange(settledAt(before), [...before, ...later])).toEqual({
+            batches: [[later[0], later[1]], [later[2]]]
+        })
     })
 
-    it('stands when another Player makes a standing declaration', () => {
-        expect(nextAfter([userAction('n1', 'p2', { outOfTurn: true })])).toBe(mine.action)
-    })
+    it('is a rollback from the first Action that is gone, then the runs recorded after it', () => {
+        const replaced = indexed([userAction('c0', 'p1')], 2)
 
-    it('ends when another Player acts outside the group', () => {
-        expect(nextAfter([userAction('b1', 'p2')])).toBeUndefined()
-        expect(nextAfter([userAction('b1', 'p2', { simultaneousGroupId: 'next' })])).toBeUndefined()
-    })
-
-    it('ends when another Player’s sequenced Out-of-Turn Action arrives', () => {
+        expect(replayHistoryChange(settledAt(before), before.slice(0, 2))).toEqual({
+            rollback: { firstRemovedIndex: 2 },
+            batches: []
+        })
         expect(
-            nextAfter([userAction('t1', 'p2', { outOfTurn: true, sequenced: true })])
-        ).toBeUndefined()
+            replayHistoryChange(settledAt(before), [...before.slice(0, 2), ...replaced])
+        ).toEqual({
+            rollback: { firstRemovedIndex: 2 },
+            batches: [replaced]
+        })
     })
 
-    it('ends when another Player’s declaration has acted', () => {
+    it('counts from the first Action a partial history holds', () => {
+        const partial = indexed([userAction('a5', 'p1'), userAction('a6', 'p1')], 5)
+
+        expect(historyIndexAt(partial, 1)).toBe(6)
+        expect(replayHistoryChange(settledAt(partial), partial.slice(0, 1))).toEqual({
+            rollback: { firstRemovedIndex: 6 },
+            batches: []
+        })
+    })
+
+    it('is nothing when earlier history loaded in front of an empty one', () => {
+        const earlier = indexed([userAction('a3', 'p1'), userAction('a4', 'p2')], 3)
+        const later = indexed([userAction('a5', 'p2')], 5)
+
+        expect(replayHistoryChange(settledHistory([], 5), earlier)).toBeUndefined()
+        expect(replayHistoryChange(settledHistory([], 5), [...earlier, ...later])).toEqual({
+            batches: [later]
+        })
         expect(
-            nextAfter([
-                userAction('n1', 'p2', { outOfTurn: true }),
-                systemAction('i1', { playerId: 'p2', instructedBy: 'autopass' })
-            ])
-        ).toBeUndefined()
+            replayHistoryChange(settledHistory([], 0), indexed([userAction('a0', 'p2')]))
+        ).toEqual({ batches: [indexed([userAction('a0', 'p2')])] })
     })
 
-    it('ends when the Player acts again, even with a declaration', () => {
-        expect(nextAfter([userAction('n1', 'p1', { outOfTurn: true })])).toBeUndefined()
+    it('is nothing when only earlier history loaded in front of it', () => {
+        const partial = indexed([userAction('a5', 'p1'), userAction('a6', 'p1')], 5)
+        const whole = [...indexed([userAction('a3', 'p1'), userAction('a4', 'p2')], 3), ...partial]
+
+        expect(replayHistoryChange(settledAt(partial), whole)).toBeUndefined()
+        expect(replayHistoryChange(settledAt(partial), whole.slice(0, 3))).toEqual({
+            rollback: { firstRemovedIndex: 6 },
+            batches: []
+        })
     })
 
-    it('ends when a later Action’s cascade reveals information', () => {
-        expect(
-            nextAfter([
-                userAction('b1', 'p2', { simultaneousGroupId: 'round' }),
-                systemAction('s1', { revealsInfo: true })
-            ])
-        ).toBeUndefined()
-    })
-
-    it('ends when the history it was undone to is undone', () => {
-        expect(undoneActionsStanding(undone, [])).toBeUndefined()
-        expect(undoneActionsStanding(undone, [userAction('c0', 'p3')])).toBeUndefined()
-    })
-})
-
-describe('Redo while another Player replaces a standing declaration', () => {
-    const declaration = userAction('n0', 'p2', { outOfTurn: true })
-    const mine = undoneEntry(userAction('a1', 'p1'))
-
-    it('stands when the replaced declaration was recorded before the Undo', () => {
-        const before = [declaration, userAction('b0', 'p3'), systemAction('s0')]
-        const undone = undoneActionsAt([mine], before)
-        const replaced = [
+    it('tells a replaced declaration from a rollback: later runs return and the replacement follows', () => {
+        const declared = indexed([
+            userAction('n0', 'p2', { outOfTurn: true }),
+            userAction('b0', 'p3'),
+            systemAction('s0'),
+            userAction('a0', 'p1')
+        ])
+        const replacement = userAction('n1', 'p2', { outOfTurn: true, supersedesActionId: 'n0' })
+        const replaced = indexed([
             userAction('b0', 'p3'),
             systemAction('s0-regenerated'),
+            userAction('a0', 'p1'),
+            replacement
+        ])
+
+        expect(replayHistoryChange(settledAt(declared), replaced)).toEqual({
+            supersede: { firstRemovedIndex: 0, removedCount: 1 },
+            batches: [[replaced[3]]]
+        })
+    })
+
+    it('treats a replacement as a rollback when what followed the declaration did not return', () => {
+        const declared = indexed([
+            userAction('n0', 'p2', { outOfTurn: true }),
+            userAction('b0', 'p3')
+        ])
+        const replacement = indexed([
             userAction('n1', 'p2', { outOfTurn: true, supersedesActionId: 'n0' })
-        ]
+        ])
 
-        expect(undoneActionsStanding(undone, replaced)?.nextFirst).toEqual([mine])
-    })
-
-    it('stands through a second replacement once the first has been settled', () => {
-        const undone = undoneActionsAt([mine], [declaration])
-        const first = [userAction('n1', 'p2', { outOfTurn: true, supersedesActionId: 'n0' })]
-        const second = [userAction('n2', 'p2', { outOfTurn: true, supersedesActionId: 'n1' })]
-
-        const settled = undoneActionsStanding(undone, first)
-
-        expect(settled && undoneActionsStanding(settled, second)?.nextFirst).toEqual([mine])
+        expect(replayHistoryChange(settledAt(declared), replacement)).toEqual({
+            rollback: { firstRemovedIndex: 0 },
+            batches: [replacement]
+        })
     })
 })
 
-describe('Redo of a turn of several Actions', () => {
-    const first = undoneEntry(userAction('a1', 'p1'))
-    const second = undoneEntry(userAction('a2', 'p1'))
-    const undone = undoneActionsAt([first, second], [])
+describe('lists a session keeps for itself, after its history changed', () => {
+    const before = indexed([userAction('b0', 'p2'), systemAction('s0')])
+    const redo = {
+        remaining: [entry(userAction('a1', 'p1')), entry(userAction('a2', 'p1'))],
+        anchorActionIndex: 2
+    }
+    const queue = {
+        remaining: [entry(userAction('q1', 'p1')), entry(userAction('q2', 'p1'))],
+        anchorActionIndex: 2
+    }
+    const noContext = () => undefined
 
-    it('counts what follows the redone Action as recorded since', () => {
-        const redone = [userAction('r1', 'p1'), systemAction('s1')]
+    function after(
+        replay: PlayerReplay,
+        history: GameAction[],
+        contexts: Record<string, ActionReplayContext> = {}
+    ) {
+        const change = replayHistoryChange(settledAt(before), history)
+        assert(change !== undefined)
+        return replayAfterHistoryChange(replay, change, (actionId) => contexts[actionId])
+    }
 
-        const remaining = undoneActionsAfterRedo(undone, 'r1', redone)
+    it('consume the Redo head when the owner’s Action was submitted as that redo', () => {
+        const redone = indexed([userAction('r1', 'p1'), systemAction('s1')], 2)
 
-        expect(remaining && undoneActionsStanding(remaining, redone)?.nextFirst).toEqual([second])
+        const settled = after({ redo }, [...before, ...redone], {
+            r1: { kind: 'redo', undoneActionId: 'a1' }
+        })
+
+        expect(idsOf(settled?.redo)).toEqual(['a2'])
+        expect(settled?.redo?.anchorActionIndex).toBe(4)
     })
 
-    it('ends when another Player acts after the redone Action', () => {
-        const redone = [userAction('r1', 'p1'), systemAction('s1'), userAction('b1', 'p2')]
+    it('turn a Redo of several Actions into a queue when the owner plays something else', () => {
+        const settled = after({ redo }, [...before, ...indexed([userAction('d1', 'p1')], 2)])
 
-        const remaining = undoneActionsAfterRedo(undone, 'r1', redone)
-
-        expect(remaining && undoneActionsStanding(remaining, redone)).toBeUndefined()
+        expect(settled?.redo).toBeUndefined()
+        expect(idsOf(settled?.replay)).toEqual(['a1', 'a2'])
     })
 
-    it('leaves nothing when the redone Action was not recorded', () => {
-        expect(undoneActionsAfterRedo(undone, 'r1', [])).toBeUndefined()
+    it('end a Redo and keep a queue when another Player acts', () => {
+        const settled = after({ redo, replay: queue }, [
+            ...before,
+            ...indexed([userAction('b1', 'p2')], 2)
+        ])
+
+        expect(settled?.redo).toBeUndefined()
+        expect(idsOf(settled?.replay)).toEqual(['q1', 'q2'])
+    })
+
+    it('cut a queue past the step the owner replayed', () => {
+        const settled = after(
+            { replay: queue },
+            [...before, ...indexed([userAction('r1', 'p1')], 2)],
+            {
+                r1: { kind: 'replayStep', undoneActionId: 'q1' }
+            }
+        )
+
+        expect(idsOf(settled?.replay)).toEqual(['q2'])
+    })
+
+    it('apply each run in turn, so a redo followed by another Player’s Action ends the Redo', () => {
+        const later = indexed([userAction('r1', 'p1'), userAction('b1', 'p2')], 2)
+
+        expect(
+            after({ redo }, [...before, ...later], { r1: { kind: 'redo', undoneActionId: 'a1' } })
+        ).toBeUndefined()
+    })
+
+    it('end on a rollback below their anchor and stand through one above it', () => {
+        const extended = [...before, ...indexed([userAction('d1', 'p1')], 2)]
+        const change = replayHistoryChange(settledAt(extended), before)
+        assert(change !== undefined)
+
+        expect(
+            idsOf(replayAfterHistoryChange({ replay: queue }, change, noContext)?.replay)
+        ).toEqual(['q1', 'q2'])
+        expect(after({ replay: queue }, before.slice(0, 1))).toBeUndefined()
+    })
+
+    it('move with the history when a declaration below their anchor is replaced', () => {
+        const declared = indexed([
+            userAction('n0', 'p2', { outOfTurn: true }),
+            userAction('b0', 'p3')
+        ])
+        const replaced = indexed([
+            userAction('b0', 'p3'),
+            userAction('n1', 'p2', { outOfTurn: true, supersedesActionId: 'n0' })
+        ])
+        const change = replayHistoryChange(settledAt(declared), replaced)
+        assert(change !== undefined)
+
+        const settled = replayAfterHistoryChange(
+            { redo: { ...redo, anchorActionIndex: 2 }, replay: queue },
+            change,
+            noContext
+        )
+
+        expect(settled?.redo?.anchorActionIndex).toBe(1)
+        expect(settled?.replay?.anchorActionIndex).toBe(1)
+        expect(idsOf(settled?.redo)).toEqual(['a1', 'a2'])
+    })
+
+    it('end on the owner’s own Instructed Action', () => {
+        const instructed = indexed(
+            [userAction('b1', 'p2'), systemAction('i1', { playerId: 'p1', instructedBy: 'auto' })],
+            2
+        )
+
+        expect(after({ replay: queue }, [...before, ...instructed])).toBeUndefined()
     })
 })
 
-describe('Diverged Replay queue', () => {
-    const before = [userAction('b0', 'p2'), systemAction('s0')]
-    const a1 = undoneEntry(userAction('a1', 'p1'))
-    const a2 = undoneEntry(userAction('a2', 'p1'))
-    const a3 = undoneEntry(userAction('a3', 'p1'))
-
-    it('is only created when more than one Action was undone', () => {
-        expect(replayQueueFromUndone(undoneActionsAt([a1], before))).toBeUndefined()
-        const queue = replayQueueFromUndone(undoneActionsAt([a1, a2, a3], before))
-        expect(queue?.remaining.map((item) => item.recorded.id)).toEqual(['a1', 'a2', 'a3'])
-    })
-
-    it('stands through the Player’s own diverging Actions and Undo back to the anchor', () => {
-        const queue = replayQueueFromUndone(undoneActionsAt([a1, a2, a3], before))!
-        const afterDiverge = [...before, userAction('d1', 'p1')]
-        const settled = replayQueueStanding(queue, afterDiverge)
-        expect(settled?.remaining.map((item) => item.recorded.id)).toEqual(['a1', 'a2', 'a3'])
-
-        const afterUndo = settled && replayQueueStanding(settled, before)
-        expect(afterUndo?.remaining.map((item) => item.recorded.id)).toEqual(['a1', 'a2', 'a3'])
-        expect(afterUndo && replayQueueStanding(afterUndo, [])).toBeUndefined()
-    })
-
-    it('ends on another Player’s Action, a reveal, or an instructed Action', () => {
-        const queue = replayQueueFromUndone(undoneActionsAt([a1, a2], before))!
-        expect(replayQueueStanding(queue, [...before, userAction('p2-a', 'p2')])).toBeUndefined()
-        expect(
-            replayQueueStanding(queue, [
-                ...before,
-                userAction('d1', 'p1'),
-                systemAction('s1', { revealsInfo: true })
-            ])
-        ).toBeUndefined()
-        expect(
-            replayQueueStanding(queue, [
-                ...before,
-                userAction('d1', 'p1'),
-                systemAction('i1', { playerId: 'p1', instructedBy: 'auto' })
-            ])
-        ).toBeUndefined()
-    })
-
-    it('advances past a replayed step and supports dismissing a step', () => {
-        const queue = replayQueueFromUndone(undoneActionsAt([a1, a2, a3], before))!
-        const replayed = [...before, userAction('r2', 'p1')]
-        const after = replayQueueAfterReplay(queue, 'a2', 'r2', replayed)
-        expect(after?.remaining.map((item) => item.recorded.id)).toEqual(['a3'])
-
-        const dismissed = replayQueueWithoutAction(queue, 'a1')
-        expect(dismissed?.remaining.map((item) => item.recorded.id)).toEqual(['a2', 'a3'])
-    })
-
+describe('A Replay plan', () => {
     it('simulates runnable steps and marks blocked/pending steps against a real engine', () => {
         const { engine, game, state } = createNoteGame()
         const initialMachineState = state.machineState
         const t1 = tally('t1', game.id, 'p1')
         const s1 = step('s1', game.id, 'p1')
         const t2 = tally('t2', game.id, 'p1')
-        const queue = replayQueueFromUndone(
-            undoneActionsAt(
-                [
-                    undoneEntry(t1, initialMachineState),
-                    undoneEntry(s1, initialMachineState),
-                    undoneEntry(t2, 'other-phase')
-                ],
-                []
-            )
-        )!
+        const queue = queueOf([
+            undoneEntry(t1, initialMachineState),
+            undoneEntry(s1, initialMachineState),
+            undoneEntry(t2, 'other-phase')
+        ])
 
         const plan = planReplay({ engine, game, state, queue })
         expect(plan?.runnableCount).toBe(2)
@@ -294,15 +354,10 @@ describe('Diverged Replay queue', () => {
             ['t2', 'pending']
         ])
 
-        const stepOnlyQueue = replayQueueFromUndone(
-            undoneActionsAt(
-                [
-                    undoneEntry(s1, initialMachineState),
-                    undoneEntry(step('s2', game.id, 'p1'), initialMachineState)
-                ],
-                []
-            )
-        )!
+        const stepOnlyQueue = queueOf([
+            undoneEntry(s1, initialMachineState),
+            undoneEntry(step('s2', game.id, 'p1'), initialMachineState)
+        ])
         const waitingPlan = planReplay({ engine, game, state: afterStep, queue: stepOnlyQueue })
         expect(waitingPlan?.runnableCount).toBe(0)
         expect(waitingPlan?.steps.map((s) => s.status)).toEqual(['pending', 'pending'])
@@ -316,22 +371,43 @@ describe('Diverged Replay queue', () => {
         expect(afterNotePlan?.runnableCount).toBe(2)
     })
 
+    it('offers a step whose outcome only the host can work out, and ends the chain there', () => {
+        const host = new PrivateHandHost()
+        const seen = host.history(p1).currentState
+        const draw = userAction('d1', 'p1', {
+            gameId: host.game.id,
+            type: 'draw',
+            revealsInfo: true
+        })
+        const play = {
+            ...userAction('pl1', 'p1', { gameId: host.game.id, type: 'play' }),
+            cardId: 'r1'
+        }
+        const queue = queueOf([undoneEntry(draw, 'playing'), undoneEntry(play, 'playing')])
+        const context = { engine: host.engine, game: host.game, state: seen, perspective: p1 }
+
+        const plan = planReplay({ ...context, queue })
+
+        expect(plan?.steps.map((item) => [item.id, item.status])).toEqual([
+            ['d1', 'runnable'],
+            ['pl1', 'pending']
+        ])
+        expect(
+            resolveReplayEntry({ ...context, entry: queue.remaining[0], playerId: 'p1' })?.action
+        ).toMatchObject({ type: 'draw', playerId: 'p1' })
+    })
+
     it('supports resolving, adapting, and blocking steps through resolveStep', () => {
         const { engine, game, state } = createNoteGame()
         const initialMachineState = state.machineState
         const t1 = tally('t1', game.id, 'p1')
         const n1 = note('n1', game.id, 'p1', 'stale')
         const s1 = step('s1', game.id, 'p1')
-        const queue = replayQueueFromUndone(
-            undoneActionsAt(
-                [
-                    undoneEntry(t1, initialMachineState),
-                    undoneEntry(n1, initialMachineState),
-                    undoneEntry(s1, initialMachineState)
-                ],
-                []
-            )
-        )!
+        const queue = queueOf([
+            undoneEntry(t1, initialMachineState),
+            undoneEntry(n1, initialMachineState),
+            undoneEntry(s1, initialMachineState)
+        ])
 
         const resolvingPlan = planReplay({
             engine,
@@ -392,12 +468,6 @@ describe('Diverged Replay queue', () => {
                     : undefined
         })
         expect(resolved?.action).toEqual(updatedNote)
-    })
-
-    it('trims hidden leading entries when dismissing the first visible step', () => {
-        const queue = replayQueueFromUndone(undoneActionsAt([a1, a2, a3], before))!
-        const trimmed = replayQueueWithoutAction(queue, 'a2', 1)
-        expect(trimmed?.remaining.map((item) => item.recorded.id)).toEqual(['a3'])
     })
 
     it('bridges across optional phase-finishing actions when reaching a later step', () => {
@@ -521,23 +591,18 @@ describe('Diverged Replay queue', () => {
         const place1 = makeAction('st1', 'place')
         const place2 = makeAction('st2', 'place')
 
-        const withLayQueue = replayQueueFromUndone(
-            undoneActionsAt(
-                [
-                    undoneEntry(layAction, 'track'),
-                    undoneEntry(place1, 'station'),
-                    undoneEntry(place2, 'station')
-                ],
-                []
-            )
-        )!
+        const withLayQueue = queueOf([
+            undoneEntry(layAction, 'track'),
+            undoneEntry(place1, 'station'),
+            undoneEntry(place2, 'station')
+        ])
         const withLayPlan = planReplay({ engine, game, state, queue: withLayQueue, resolveBridge })
         expect(withLayPlan?.runnableCount).toBe(3)
         expect(withLayPlan?.steps[0].bridgeActions).toBeUndefined()
         expect(withLayPlan?.steps[1].bridgeActions).toEqual([finishBridge])
         expect(withLayPlan?.steps[2].bridgeActions).toBeUndefined()
 
-        const dismissedQueue = replayQueueWithoutAction(withLayQueue, 'l1')!
+        const dismissedQueue = queueOf(withLayQueue.remaining.slice(1))
         const bridgedPlan = planReplay({
             engine,
             game,
@@ -575,118 +640,5 @@ describe('Diverged Replay queue', () => {
         })
         expect(entryResolved?.bridgeActions).toEqual([finishBridge])
         expect(entryResolved?.action).toEqual(place1)
-    })
-
-    it('preserves the unreached later-phase tail of a standing replay queue when re-diverging', () => {
-        const prior = replayQueueFromUndone(
-            undoneActionsAt(
-                [
-                    undoneEntry(userAction('t1', 'p1'), 'LayingTrack'),
-                    undoneEntry(userAction('t2', 'p1'), 'LayingTrack'),
-                    undoneEntry(userAction('st1', 'p1'), 'PlacingStation'),
-                    undoneEntry(userAction('run1', 'p1'), 'RunningTrains'),
-                    undoneEntry(userAction('pay1', 'p1'), 'DistributingEarnings')
-                ],
-                before
-            )
-        )!
-        const newerTrack = undoneActionsAt(
-            [
-                undoneEntry(userAction('t3', 'p1'), 'LayingTrack'),
-                undoneEntry(userAction('t4', 'p1'), 'LayingTrack')
-            ],
-            before
-        )
-        const merged = replayQueueFromUndone(newerTrack, prior)
-        expect(merged?.remaining.map((item) => item.recorded.id)).toEqual([
-            't3',
-            't4',
-            'st1',
-            'run1',
-            'pay1'
-        ])
-
-        const afterTrack = [...before, userAction('alt1', 'p1'), userAction('alt2', 'p1')]
-        const laterPhaseUndone = undoneActionsAt(
-            [
-                undoneEntry(userAction('altSt', 'p1'), 'PlacingStation'),
-                undoneEntry(userAction('altRun', 'p1'), 'RunningTrains')
-            ],
-            afterTrack
-        )
-        const laterMerged = replayQueueFromUndone(laterPhaseUndone, prior)
-        expect(laterMerged?.remaining.map((item) => item.recorded.id)).toEqual([
-            'altSt',
-            'altRun',
-            'pay1'
-        ])
-
-        const singleLaterStation = undoneActionsAt(
-            [undoneEntry(userAction('altSt', 'p1'), 'PlacingStation')],
-            afterTrack
-        )
-        const keptForSingleLater = replayQueueFromUndone(singleLaterStation, prior)
-        expect(keptForSingleLater).toBe(prior)
-
-        const multiCompanyPrior = replayQueueFromUndone(
-            undoneActionsAt(
-                [
-                    undoneEntry(userAction('tA1', 'p1'), 'LayingTrack'),
-                    undoneEntry(userAction('stA', 'p1'), 'PlacingStation'),
-                    undoneEntry(userAction('tB1', 'p1'), 'LayingTrack')
-                ],
-                before
-            )
-        )!
-        const multiCompanyMerged = replayQueueFromUndone(newerTrack, multiCompanyPrior)
-        expect(multiCompanyMerged?.remaining.map((item) => item.recorded.id)).toEqual([
-            't3',
-            't4',
-            'stA',
-            'tB1'
-        ])
-
-        const trackOnlyPrior = replayQueueFromUndone(
-            undoneActionsAt(
-                [
-                    undoneEntry(userAction('t1', 'p1'), 'LayingTrack'),
-                    undoneEntry(userAction('t2', 'p1'), 'LayingTrack')
-                ],
-                before
-            )
-        )!
-        expect(
-            replayQueueFromUndone(laterPhaseUndone, trackOnlyPrior)?.remaining.map(
-                (item) => item.recorded.id
-            )
-        ).toEqual(['altSt', 'altRun'])
-
-        const laterTail = replayQueueFromUndone(
-            undoneActionsAt(
-                [
-                    undoneEntry(userAction('run1', 'p1'), 'RunningTrains'),
-                    undoneEntry(userAction('pay1', 'p1'), 'DistributingEarnings')
-                ],
-                before
-            )
-        )!
-        const singleStation = undoneActionsAt(
-            [undoneEntry(userAction('st1', 'p1'), 'PlacingStation')],
-            before
-        )
-        const prepended = replayQueueFromUndone(singleStation, laterTail)
-        expect(prepended?.remaining.map((item) => item.recorded.id)).toEqual([
-            'st1',
-            'run1',
-            'pay1'
-        ])
-
-        const singleTrack = undoneActionsAt(
-            [undoneEntry(userAction('t5', 'p1'), 'LayingTrack')],
-            before
-        )
-        expect(
-            replayQueueFromUndone(singleTrack, prior)?.remaining.map((item) => item.recorded.id)
-        ).toEqual(['t1', 't2', 'st1', 'run1', 'pay1'])
     })
 })
