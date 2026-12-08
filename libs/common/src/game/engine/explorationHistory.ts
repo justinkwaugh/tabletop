@@ -1,37 +1,50 @@
-import { recordedSource } from './recordedHistory.js'
+import { RecordedHistory, recordedSource } from './recordedHistory.js'
 import jsonpatch from 'fast-json-patch'
 import { deriveGameSeeds, generateMasterSeed } from '../../util/gameSeeds.js'
 import { generateSeed } from '../../util/prng.js'
 import { assert, assertExists } from '../../util/assertions.js'
 import type { GameAction, Patch } from './gameAction.js'
-import type { GameEngine } from './gameEngine.js'
+import type { ActionCascadeResult, GameEngine } from './gameEngine.js'
 import type { Game } from '../model/game.js'
 import type { ExplorationState, GameState, HydratedGameState } from '../model/gameState.js'
 import { isRedactedAction } from '../visibility/actionProjector.js'
+import type { Perspective } from '../visibility/valueProjector.js'
 import { isCascadedSystemAction, isStandingDeclaration } from './actionHistory.js'
 import { isSameSimultaneousGroup } from './playerUndo.js'
+
+// A replay draws new System Action ids from the Exploration's own public PRNG, so these never
+// match the recording and say nothing about whether the cascade was reconstructed.
+const RegeneratedIdentityPaths: ReadonlySet<string> = new Set([
+    '/actionChecksum',
+    '/prng/invocations'
+])
 
 export class ExplorationHistory<T extends GameState, U extends HydratedGameState<T>> {
     constructor(private readonly engine: GameEngine<T, U>) {}
 
+    /** A source seen from a Perspective is projected; without one it is canonical. */
     checkpoint(
         source: T,
         hypothetical: T,
         actions: readonly GameAction[],
         game: Game,
-        sourceRepresentation: 'canonical' | 'projected' = 'projected'
+        perspective?: Perspective
     ): ExplorationState {
+        const canonicalUndoLimit =
+            perspective === undefined
+                ? (source.explorationState?.checkpoint?.undoLimit ?? 0)
+                : this.findCompleteSourceLimit(source, actions, perspective)
         return {
             actionCount: hypothetical.actionCount,
             invocations: hypothetical.prng.invocations,
-            checkpoint: this.createBoundary(
-                source,
-                hypothetical,
-                sourceRepresentation === 'canonical'
-                    ? (source.explorationState?.checkpoint?.undoLimit ?? 0)
-                    : this.findUndoLimit(hypothetical, actions, game),
-                sourceRepresentation === 'canonical' ? true : undefined
-            )
+            checkpoint:
+                canonicalUndoLimit === undefined
+                    ? this.createBoundary(
+                          source,
+                          hypothetical,
+                          this.findUndoLimit(hypothetical, actions, game)
+                      )
+                    : this.createBoundary(source, hypothetical, canonicalUndoLimit, true)
         }
     }
 
@@ -182,30 +195,58 @@ export class ExplorationHistory<T extends GameState, U extends HydratedGameState
         return jsonpatch.applyPatch(this.withoutExploration(state), patch).newDocument
     }
 
+    private findCompleteSourceLimit(
+        source: T,
+        actions: readonly GameAction[],
+        perspective: Perspective
+    ): number | undefined {
+        const exploration = this.engine.runtime.exploration
+        const isComplete = (state: Readonly<T>) =>
+            exploration?.isCompleteProjection?.(state, perspective) === true
+        if (!isComplete(source)) return undefined
+        const recorded = new RecordedHistory(source, actions).select(isComplete)
+        let limit = actions.length
+        for (const [index, action] of [...actions.entries()].toReversed()) {
+            if (isCascadedSystemAction(action)) continue
+            if (recorded.get(action.id)?.before !== true) break
+            limit = index
+        }
+        return limit
+    }
+
+    private reproduces(
+        after: T,
+        replay: ActionCascadeResult<T>,
+        recorded: readonly GameAction[]
+    ): boolean {
+        return (
+            replay.processedActions.length === recorded.length &&
+            replay.processedActions.every(
+                (action, offset) => action.type === recorded[offset].type
+            ) &&
+            jsonpatch
+                .compare(after, replay.updatedState)
+                .every((operation) => RegeneratedIdentityPaths.has(operation.path))
+        )
+    }
+
     private findUndoLimit(state: T, actions: readonly GameAction[], game: Game): number {
         let after = structuredClone(state)
         let groupEnd = actions.length
         let unsafe = false
         for (let index = actions.length - 1; index >= 0; index--) {
             const action = actions[index]
-            unsafe ||= isRedactedAction(action)
+            unsafe ||= isRedactedAction(action) || action.revealsInfo === true
             if (isCascadedSystemAction(action)) continue
             if (unsafe) return groupEnd
             try {
+                const recorded = actions.slice(index, groupEnd)
                 let before = structuredClone(after)
-                for (const record of actions.slice(index, groupEnd).toReversed()) {
+                for (const record of recorded.toReversed()) {
                     before = this.engine.undoProcessedAction({ action: record, state: before })
                 }
                 const replay = this.engine.executeCanonicalAction({ action, state: before, game })
-                if (
-                    jsonpatch.compare(after, replay.updatedState).length !== 0 ||
-                    replay.processedActions.length !== groupEnd - index ||
-                    replay.processedActions.some(
-                        (record, offset) => record.id !== actions[index + offset].id
-                    )
-                ) {
-                    return groupEnd
-                }
+                if (!this.reproduces(after, replay, recorded)) return groupEnd
                 after = before
             } catch {
                 return groupEnd

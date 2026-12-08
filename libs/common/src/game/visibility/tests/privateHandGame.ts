@@ -18,8 +18,8 @@ import {
     assertExists,
     getPrng,
     shuffle,
+    GameAction,
     type Game,
-    type GameAction,
     type GameRuntime,
     type UninitializedGameState,
     type MachineContext,
@@ -366,6 +366,47 @@ export const refillRuntime: GameRuntime<SharedState, HydratedPrivateHandState> =
     }
 }
 
+const EndTurnSchema = Type.Object({ ...GameAction.properties, type: Type.Literal('end-turn') })
+const EndTurnValidator = Compile(EndTurnSchema)
+class EndTurn extends HydratableAction<typeof EndTurnSchema> {
+    constructor(data: Type.Static<typeof EndTurnSchema>) {
+        super(data, EndTurnValidator)
+    }
+    apply(): void {}
+}
+
+/** Ends every turn with a cascaded System Action, whose id comes from the public PRNG. */
+export const turnEndRuntime: GameRuntime<SharedState, HydratedPrivateHandState> = {
+    ...runtime,
+    hydrator: {
+        ...runtime.hydrator,
+        hydrateAction: (data) =>
+            EndTurnValidator.Check(data) ? new EndTurn(data) : runtime.hydrator.hydrateAction(data)
+    },
+    visibility: {
+        state: projector,
+        actions: Visibility.createActionProjector({
+            play: PlaySchema,
+            draw: DrawSchema,
+            'end-turn': EndTurnSchema
+        })
+    },
+    stateHandlers: {
+        playing: {
+            ...runtime.stateHandlers.playing,
+            isValidAction: (action, context) =>
+                EndTurnValidator.Check(action) ||
+                runtime.stateHandlers.playing.isValidAction(action, context),
+            onAction(action, context) {
+                if (EndTurnValidator.Check(action))
+                    return runtime.stateHandlers.playing.onAction(action, context)
+                context.addSystemAction(EndTurnSchema, { type: 'end-turn' })
+                return 'playing'
+            }
+        }
+    }
+}
+
 export class PrivateHandHost {
     game: Game
     state: CanonicalState
@@ -412,11 +453,12 @@ export class PrivateHandHost {
                 currentState: structuredClone(this.state),
                 actions: structuredClone(this.actions)
             }
+        assertExists(this.engine.runtime.visibility, 'Private-hand runtimes project their history')
         return Visibility.projectActionHistory({
             currentState: this.state,
             actions: this.actions,
             perspective,
-            visibility: { state: projector, actions },
+            visibility: this.engine.runtime.visibility,
             replay: { game: this.game, runtime: this.engine.runtime }
         })
     }

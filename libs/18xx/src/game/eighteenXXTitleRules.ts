@@ -48,6 +48,11 @@ export type CanonicalState<Projected extends TitleStateSchema> = {
     schema: Type.TObject
     projector: Visibility.ValueProjector<Type.Static<Projected>, Type.Static<Projected>>
     populate?: (input: ExplorationPopulation<Type.Static<Projected>>) => Type.Static<Projected>
+    /** Whether a view hides nothing from the Perspective, so `populate` only copies it. */
+    isCompleteProjection?: (
+        state: Type.Static<Projected>,
+        perspective: Visibility.Perspective
+    ) => boolean
 }
 export type EighteenXXStateHandler<
     State extends HydratedEighteenXXState = HydratedEighteenXXState

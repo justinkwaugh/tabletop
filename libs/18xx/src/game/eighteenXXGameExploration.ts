@@ -3,7 +3,8 @@ import type {
     GameAction,
     GameExploration,
     GameState,
-    HydratedGameState
+    HydratedGameState,
+    Visibility
 } from '@tabletop/common'
 import type { EighteenXXState } from './eighteenXXState.js'
 import { isStockInstructionDeclaration } from '../stock/stockInstructionActions.js'
@@ -17,7 +18,11 @@ export class EighteenXXGameExploration<
         private readonly hydrate: (
             state: State
         ) => HydratedGameState<State> & Pick<EighteenXXState, 'stockRound' | 'runInstructions'>,
-        populate?: (input: ExplorationPopulation<State>) => State
+        populate?: (input: ExplorationPopulation<State>) => State,
+        readonly isCompleteProjection?: (
+            state: State,
+            perspective: Visibility.Perspective
+        ) => boolean
     ) {
         if (populate)
             this.createFromProjectedState = (input) =>

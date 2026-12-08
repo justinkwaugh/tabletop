@@ -8,19 +8,24 @@ import { ExplorationHistory } from './explorationHistory.js'
 import { projectActionHistory } from '../visibility/gameVisibility.js'
 import { GameEngine } from './gameEngine.js'
 import type { GameExploration } from '../definition/gameExploration.js'
+import type { GameRuntime } from '../definition/gameDefinition.js'
 import {
     createNoteGame,
     note,
     noteGameRuntime,
     step,
+    type HydratedNoteGameState,
     type NoteGameState
 } from './tests/noteGame.js'
 import {
     CanonicalValidator,
     createPrivateHandGame,
     p2,
+    playPrivateHand,
     populate,
+    PrivateHandHost,
     runtime,
+    turnEndRuntime,
     type SharedState
 } from '../visibility/tests/privateHandGame.js'
 
@@ -44,7 +49,7 @@ function scenario() {
     const source = projected.currentState
     const hypothetical = populate(source, getPrng(17))
     const history = new ExplorationHistory(engine)
-    const exploration = history.checkpoint(source, hypothetical, projected.actions, game)
+    const exploration = history.checkpoint(source, hypothetical, projected.actions, game, p2)
     const futureAction = {
         id: 'future-play',
         gameId: game.id,
@@ -224,7 +229,8 @@ describe('Exploration boundary patches', () => {
                 source,
                 hypothetical,
                 result.processedActions,
-                game
+                game,
+                p2
             )
             expect(exploration.checkpoint?.undoLimit).toBe(0)
             let before = { ...hypothetical, explorationState: exploration }
@@ -288,8 +294,7 @@ describe('Exploration boundary patches', () => {
                 source,
                 hypothetical,
                 result.processedActions,
-                game,
-                'canonical'
+                game
             )
             expect(exploration.checkpoint?.undoLimit).toBe(0)
             let before: SharedState = { ...hypothetical, explorationState: exploration }
@@ -339,13 +344,7 @@ describe('Exploration boundary patches', () => {
     it('retains inherited projected Undo limits when branching from a populated Exploration', () => {
         const { game, source, hypothetical, history, exploration, actions } = scenario()
         const branch = { ...hypothetical, explorationState: exploration }
-        const checkpoint = history.checkpoint(
-            branch,
-            history.prepareState(branch),
-            actions,
-            game,
-            'canonical'
-        )
+        const checkpoint = history.checkpoint(branch, history.prepareState(branch), actions, game)
         expect(checkpoint.checkpoint?.undoLimit).toBe(exploration.checkpoint?.undoLimit)
         expect(source.actionCount).toBe(1)
     })
@@ -379,7 +378,7 @@ function declarationScenario(exploration: GameExploration<NoteGameState>) {
     live = play(live, step('s2', game.id, 'p2'))
     const history = new ExplorationHistory(engine)
     let explored = exploration.createFromCanonicalState(history.prepareState(live))
-    explored.explorationState = history.checkpoint(live, explored, recorded, game, 'canonical')
+    explored.explorationState = history.checkpoint(live, explored, recorded, game)
     const boundary = explored.explorationState
     explored = play(explored, note('explored-note', game.id, 'p1', 'explored'))
     explored.explorationState = boundary
@@ -404,5 +403,125 @@ describe('Exploration Undo declarations', () => {
         expect(redo.map((action) => action.id)).toEqual(['explored-note'])
         expect(state.actionCount).toBe(recorded[0].index)
         expect(state.notes).toEqual({})
+    })
+})
+
+describe('Inherited Undo limit from a projected source', () => {
+    it('undoes a visible cascade whose System Action ids the Exploration regenerates', () => {
+        const host = new PrivateHandHost(turnEndRuntime)
+        playPrivateHand(host, 'turn', 2)
+        const view = host.history(p2)
+        expect(view.actions.map((action) => [action.playerId, action.type])).toEqual([
+            ['p1', 'play'],
+            [undefined, 'end-turn'],
+            ['p2', 'play'],
+            [undefined, 'end-turn']
+        ])
+        const history = new ExplorationHistory(host.engine)
+        const hypothetical = populate(history.prepareState(view.currentState), getPrng(17))
+        const exploration = history.checkpoint(
+            view.currentState,
+            hypothetical,
+            view.actions,
+            host.game,
+            p2
+        )
+        expect(exploration.checkpoint?.canonicalSource).toBeUndefined()
+        expect(exploration.checkpoint?.undoLimit).toBe(2)
+        const { state } = history.undoThrough(
+            { ...hypothetical, explorationState: exploration },
+            view.actions.slice(2)
+        )
+        const replay = host.engine.executeCanonicalAction({
+            game: host.game,
+            state,
+            action: { ...view.actions[2], undoPatch: undefined, forwardPatch: undefined }
+        })
+        expect(replay.processedActions.map((action) => action.id)).not.toEqual(
+            view.actions.slice(2).map((action) => action.id)
+        )
+        expect(replay.updatedState.table).toEqual(hypothetical.table)
+        expect(replay.updatedState.players).toEqual(hypothetical.players)
+    })
+})
+
+function completeProjectionScenario(
+    stepsPlayed: number,
+    checkpointRuntime: GameRuntime<NoteGameState, HydratedNoteGameState> = noteGameRuntime,
+    revealingStep?: number
+) {
+    const exploration: GameExploration<NoteGameState> = {
+        createFromCanonicalState: (state) => state,
+        createFromProjectedState: ({ state }) => state,
+        isCompleteProjection: (state) => state.steps.length >= 2
+    }
+    const { game, state, engine } = createNoteGame()
+    const recorded: GameAction[] = []
+    const sources = [state]
+    for (const [turn, playerId] of ['p1', 'p2', 'p3', 'p1'].slice(0, stepsPlayed).entries()) {
+        const result = engine.executeCanonicalAction({
+            game,
+            state: sources[turn],
+            action: {
+                ...step(`s${turn + 1}`, game.id, playerId),
+                ...(turn + 1 === revealingStep ? { revealsInfo: true } : {})
+            }
+        })
+        recorded.push(...result.processedActions)
+        sources.push(result.updatedState)
+    }
+    const source = sources[stepsPlayed]
+    const history = new ExplorationHistory(new GameEngine({ ...checkpointRuntime, exploration }))
+    const explored = exploration.createFromCanonicalState(history.prepareState(source))
+    explored.explorationState = history.checkpoint(source, explored, recorded, game, p2)
+    return { history, explored, recorded, sources }
+}
+
+describe('Inherited Undo from a complete projection', () => {
+    it('treats the source as canonical back to the first position that hid something', () => {
+        const { explored } = completeProjectionScenario(4)
+        expect(explored.explorationState?.checkpoint?.canonicalSource).toBe(true)
+        expect(explored.explorationState?.checkpoint?.undoLimit).toBe(2)
+    })
+
+    it('rewinds the recorded source and keeps the limit', () => {
+        const { history, explored, recorded, sources } = completeProjectionScenario(4)
+        const { state } = history.undoThrough(explored, recorded.slice(2))
+        expect(history.recordedState(state, state.explorationState)).toEqual(sources[2])
+        expect(state.prng.seed).not.toBe(sources[2].prng.seed)
+        expect(state.explorationState?.checkpoint?.canonicalSource).toBe(true)
+        expect(state.explorationState?.checkpoint?.undoLimit).toBe(2)
+    })
+
+    it('does not depend on current rules reproducing what older rules recorded', () => {
+        const laterRules: GameRuntime<NoteGameState, HydratedNoteGameState> = {
+            ...noteGameRuntime,
+            hydrator: {
+                ...noteGameRuntime.hydrator,
+                hydrateState: (state) =>
+                    noteGameRuntime.hydrator.hydrateState({ ...state, notes: { rules: 'later' } })
+            }
+        }
+        expect(
+            completeProjectionScenario(4, laterRules).explored.explorationState?.checkpoint
+                ?.undoLimit
+        ).toBe(2)
+        expect(
+            completeProjectionScenario(1, laterRules).explored.explorationState?.checkpoint
+                ?.undoLimit
+        ).toBe(1)
+    })
+
+    it('verifies by replay while the source still hides something', () => {
+        const { explored } = completeProjectionScenario(1)
+        expect(explored.explorationState?.checkpoint?.canonicalSource).toBeUndefined()
+        expect(explored.explorationState?.checkpoint?.undoLimit).toBe(0)
+    })
+
+    it('stops at a revealing Action only while the source hides something', () => {
+        const hidden = completeProjectionScenario(1, noteGameRuntime, 1)
+        expect(hidden.explored.explorationState?.checkpoint?.undoLimit).toBe(1)
+        const complete = completeProjectionScenario(4, noteGameRuntime, 4)
+        expect(complete.explored.explorationState?.checkpoint?.undoLimit).toBe(2)
     })
 })
