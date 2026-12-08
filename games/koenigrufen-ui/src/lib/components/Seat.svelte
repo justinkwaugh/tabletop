@@ -200,12 +200,25 @@
     }
 
     .open-row {
+        --band: #173a25;
+        position: relative;
         display: flex;
         height: calc(var(--card-w) * 0.62);
         padding: 3px 4px 0;
         overflow: hidden;
         border-radius: 7px;
-        background: rgb(0 0 0 / 0.28);
+        background: var(--band);
+    }
+
+    /* The cut cards fade into the band: a gradient painted over the row's foot, not a mask, so
+       phones draw nothing offscreen (docs/phone-rendering.md). */
+    .open-row::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 0;
+        height: 45%;
+        background: linear-gradient(to bottom, rgb(23 58 37 / 0), var(--band));
+        pointer-events: none;
     }
 
     .open-card + .open-card {
