@@ -138,6 +138,7 @@ import type {
 } from './titlePresentation.js'
 import { TrackModule, type TitleTrackLay } from './trackModule.svelte.js'
 import { TilePlanModule } from './tilePlanModule.svelte.js'
+import { TileSitesModule } from './tileSitesModule.svelte.js'
 import { TrainBuyingModule } from './trainBuyingModule.svelte.js'
 import { TrainFundingModule } from './trainFundingModule.svelte.js'
 import { CorporateFinanceModule } from './corporateFinanceModule.svelte.js'
@@ -450,6 +451,11 @@ export class EighteenXXSession<
             !this.stations.canPlace &&
             !this.map.offeredCityLocationIds.length &&
             !this.mapLocationChoice
+    )
+    readonly tileSites = new TileSitesModule(
+        this.moduleSession,
+        () => this.mapView,
+        () => !this.tilePlan.locationId
     )
     readonly routes = new RoutesModule(
         this.moduleSession,

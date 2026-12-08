@@ -681,6 +681,36 @@ desktop and a 393 px phone):
   draws the split tile without the station and the ring keeps responding; trying 15 again puts
   the station back in its city.
 
+### Tile sites
+
+`session.tileSites` (TileSitesModule) owns the tile a mouse points at in the Tiles tab's list
+and the hexes it fits. It is local transient state and never an Action; Undo neither reads nor
+clears it. Touch and pen never set it, so phones never show it.
+
+Intent: pointing at a list tile shows on the map every hex it may be laid on next, as the
+upgrade preview's first ring would offer it there (`TrackConstruction.hasFutureLayOf`): by the
+current board, the tiles and the title's `placementRestriction`, whatever the phase, company or
+reach, and even when the supply has run out of the tile. A tile that fits only after another
+upgrade (a brown tile while the board has no green) masks the whole map. A hex of a tile group
+shows its whole piece. The pointed tile stays set across the gaps
+between list tiles and clears when the pointer leaves the list, a tile is clicked to open its
+upgrade chain, or the Tiles tab closes; the chain modal's tiles never set it.
+
+Precedence: an open upgrade preview holds the map, and pointing at a tile shows nothing until
+it closes. Otherwise, in the live view the sites replace every other map mask (the player's
+own placement choices, routes) for as long as a tile is pointed at; every hex but the sites is
+masked and none is outlined. In History View or while publishing it shows nothing. It neither moves nor
+zooms the map, so it is seen only where the Board or Map tab is open beside the Tiles tab.
+
+Verification scenarios (checked in the 1856 harness, Chromium, desktop, with the Tiles tab
+dragged into the History pane):
+
+- Pointing at yellow 9 leaves the plain hexes lit and masks the cities, towns and laid tiles;
+  green 59 lights only the yellow OO cities; a brown tile with no green on the board masks the
+  whole map.
+- Moving off the list restores the board.
+- With an upgrade preview open, pointing at a tile leaves the preview's mask as it is.
+
 ### Station placement and track access
 
 The session owns manual station → city-slot selections. An explicit click on a

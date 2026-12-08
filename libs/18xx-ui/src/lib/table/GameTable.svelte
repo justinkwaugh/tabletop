@@ -748,6 +748,11 @@
                           highlightedLocationIds: routeLocationIds(mapRoutes, session.mapView)
                       }
                     : undefined
+            if (session.tileSites.definitionId)
+                return {
+                    legalLocationIds: session.tileSites.locationIds,
+                    highlightedLocationIds: session.tileSites.locationIds
+                }
             if (maskPlacementLocations)
                 return {
                     legalLocationIds: placementLocationIds,
@@ -1959,6 +1964,7 @@
                                 layouts={session.mapView.layouts}
                                 orientation={session.mapView.map.definition.orientation}
                                 appearance={tileAppearance}
+                                onpoint={(definitionId) => session.tileSites.point(definitionId)}
                             />
                         </div>{/if}
                 {/snippet}
