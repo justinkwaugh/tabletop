@@ -13,6 +13,7 @@ import {
 import { registerEffect, type EffectContext, chosen } from './registry.js'
 import {
     burnSecretsDownTo,
+    burnSecretsOnCardsAtRest,
     burnSecretsFromDarkestSecret,
     burnSecretsFromPlayer,
     discardAdviser,
@@ -467,6 +468,10 @@ registerEffect(
                           p.playerId,
                           Math.max(0, p.secrets - Math.max(0, kept - p.secretsFacedown))
                       )
+            }
+            // R-4.3.2-H1 — the secrets on other cards come to the user at the Rest, so they burn too.
+            if (isAtLeastOathRevision(ctx.state, OathRevision.EngineFixes31)) {
+                burned += burnSecretsOnCardsAtRest(ctx.state, ctx.power.cardId)
             }
             return { summary: `every player burned down to one secret (${burned} burned)` }
         }

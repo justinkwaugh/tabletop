@@ -8,13 +8,15 @@ import { testPlayer, testState, openTurn, withChancellor } from '../testing/fixt
 import { buildAction } from '../testing/actions.js'
 import { actionPowerUse } from '../testing/choices.js'
 import { RunMode, engine } from '../testing/engine.js'
+import { returnSecretsToBoard } from '../util/rest.js'
 import { testGame } from '../testing/game.js'
-import { OathRevision } from '../util/revision.js'
+import { CURRENT_OATH_REVISION, OathRevision } from '../util/revision.js'
 import '../powers/index.js'
 
 const ANCIENT_BINDING = 'denizen.nomad.ancient-binding'
 
 const atRevision = OathRevision.EngineFixes2
+const cardsRevision = OathRevision.EngineFixes31
 const before = OathRevision.CardFixes1
 
 type Secrets = { secrets: number; secretsFacedown: number }
@@ -92,6 +94,54 @@ describe('Ancient Binding burns facedown secrets too, keeping one (its card, Boo
         actionPowerUse('binder', ANCIENT_BINDING).apply(s)
         expect(s.banners[Banner.DarkestSecret].value).toBe(3)
         expect(kept(s, 'holder')).toEqual({ secrets: 1, secretsFacedown: 0 })
+    })
+})
+
+describe('R-4.3.2-H1 — Ancient Binding burns the secrets on cards its user would take at the Rest', () => {
+    const LEVELERS = 'denizen.hearth.levelers'
+    const RELIC = 'relic.brass-horse'
+    const SITE = 'site.ancient-city'
+
+    function withSecretsOnCards(oathRevision: number) {
+        const s = table(oathRevision, secrets)
+        s.denizensBySite.c1 = [ANCIENT_BINDING, LEVELERS]
+        s.addTokensOn(LEVELERS, { secrets: 1 })
+        s.addTokensOn(RELIC, { secrets: 2 })
+        s.addTokensOn(SITE, { secrets: 1 })
+        return s
+    }
+
+    it('"The only secret you keep is the one here": its user rests with that one secret', () => {
+        const s = withSecretsOnCards(cardsRevision)
+        const use = actionPowerUse('binder', ANCIENT_BINDING)
+        use.apply(s)
+        expect(s.tokensOn(LEVELERS).secrets).toBe(0)
+        expect(s.tokensOn(RELIC).secrets).toBe(0)
+        expect(s.tokensOn(ANCIENT_BINDING).secrets).toBe(1)
+        expect(use.metadata?.summary).toBe('every player burned down to one secret (14 burned)')
+
+        returnSecretsToBoard(s, 'binder')
+        expect(kept(s, 'binder')).toEqual({ secrets: 1, secretsFacedown: 0 })
+    })
+
+    it('revision 36 is EngineFixes31, and current', () => {
+        expect(cardsRevision).toBe(36)
+        expect(CURRENT_OATH_REVISION).toBe(cardsRevision)
+    })
+
+    it('a site keeps its secrets, which never come to the resting player (R-4.3.2)', () => {
+        const s = withSecretsOnCards(cardsRevision)
+        actionPowerUse('binder', ANCIENT_BINDING).apply(s)
+        expect(s.tokensOn(SITE).secrets).toBe(1)
+    })
+
+    it('before revision 36 (R-X.4) the secrets on other cards stay and come back at the Rest', () => {
+        const s = withSecretsOnCards(OathRevision.EngineFixes30)
+        actionPowerUse('binder', ANCIENT_BINDING).apply(s)
+        expect(s.tokensOn(LEVELERS).secrets).toBe(1)
+        expect(s.tokensOn(RELIC).secrets).toBe(2)
+        returnSecretsToBoard(s, 'binder')
+        expect(kept(s, 'binder')).toEqual({ secrets: 4, secretsFacedown: 0 })
     })
 })
 

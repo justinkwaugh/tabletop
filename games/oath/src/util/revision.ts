@@ -38,10 +38,12 @@ export enum OathRevision {
     EngineFixes28 = 33,
     EngineFixes29 = 34,
     /** R-9.4 — the denizens the chronicle's map discards to the Cradle's pile are in the table's record of its backs. */
-    EngineFixes30 = 35
+    EngineFixes30 = 35,
+    /** R-4.3.2-H1 — Ancient Binding burns the secrets on cards its user would take at the Rest. */
+    EngineFixes31 = 36
 }
 
-export const CURRENT_OATH_REVISION = OathRevision.EngineFixes30
+export const CURRENT_OATH_REVISION = OathRevision.EngineFixes31
 
 export function isAtLeastOathRevision(
     state: Pick<OathGameState, 'oathRevision'>,

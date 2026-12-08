@@ -79,7 +79,7 @@ export function returnSecretsToBoard(state: HydratedOathGameState, playerId: str
 }
 
 /** R-4.3.2 names denizens, edifices and relics, not sites; a held relic is at no site. */
-function isCardWithSecretsAtRest(cardId: string): boolean {
+export function isCardWithSecretsAtRest(cardId: string): boolean {
     const kind = kindOf(cardId)
     return kind === CardKind.Denizen || kind === CardKind.Edifice || kind === CardKind.Relic
 }
