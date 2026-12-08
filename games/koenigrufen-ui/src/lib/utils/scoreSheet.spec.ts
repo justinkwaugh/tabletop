@@ -33,9 +33,11 @@ describe('score sheet', () => {
             endHand('c', { p1: -3, p2: 1, p3: 1, p4: 1 })
         ]
         const sheet = scoreSheet(actions, players({ p1: -2, p2: 2, p3: 0, p4: 0 }), 2)
-        expect(sheet.rows.map((row) => [row.hand, row.result.scoreChanges.p1])).toEqual([
-            [1, 1],
-            [2, -3]
+        expect(
+            sheet.rows.map((row) => [row.hand, row.actionId, row.result.scoreChanges.p1])
+        ).toEqual([
+            [1, 'a', 1],
+            [2, 'c', -3]
         ])
         expect(sheet.complete).toBe(true)
         expect(sheet.totals).toEqual({ p1: -2, p2: 2, p3: 0, p4: 0 })

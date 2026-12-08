@@ -118,38 +118,68 @@ export type TrischakenResult = {
     scoreChanges: Record<string, number>
 }
 
+// Why one Trischaken player pays another: one of the two highest paying one of the two lowest,
+// 36 or more card points, or a player without a trick being paid.
+export enum TrischakenPaymentReason {
+    Highest = 'highest',
+    Over36 = 'over36',
+    NoTrick = 'noTrick'
+}
+
+export type TrischakenPayment = {
+    readonly reason: TrischakenPaymentReason
+    readonly from: string
+    readonly to: string
+    readonly amount: number
+}
+
 // Trischaken, each for themselves: the two with the most card points pay one each to the two with
 // the fewest; anyone with 36 or more pays two to each other player; anyone without a trick is paid
 // two by each other player. The payments add up. When the second and third highest totals tie,
-// nobody can say who the two highest are, so that payment is skipped.
+// nobody can say who the two highest are, so that payment is skipped. `seats` gives the order.
+export function trischakenPayments(
+    seats: readonly string[],
+    points: Readonly<Record<string, number>>,
+    tricks: Readonly<Record<string, number>>,
+    unit: number
+): TrischakenPayment[] {
+    const payments: TrischakenPayment[] = []
+    const pay = (reason: TrischakenPaymentReason, from: string, to: string, amount: number) =>
+        payments.push({ reason, from, to, amount: amount * unit })
+    const ranked = [...seats].sort((a, b) => points[b] - points[a])
+    const half = ranked.length / 2
+    const highest = ranked.slice(0, half)
+    const lowest = ranked.slice(half)
+    if (points[highest[half - 1]] > points[lowest[0]]) {
+        highest.forEach((playerId, index) =>
+            pay(TrischakenPaymentReason.Highest, playerId, lowest[index], 1)
+        )
+    }
+    for (const playerId of seats) {
+        const others = seats.filter((other) => other !== playerId)
+        if (points[playerId] >= PointsToWin) {
+            others.forEach((other) => pay(TrischakenPaymentReason.Over36, playerId, other, 2))
+        }
+        if (tricks[playerId] === 0) {
+            others.forEach((other) => pay(TrischakenPaymentReason.NoTrick, other, playerId, 2))
+        }
+    }
+    return payments
+}
+
 export function scoreTrischaken(
     definition: ContractDefinition,
     piles: readonly TrischakenPile[]
 ): TrischakenResult {
-    const unit = definition.win
+    const seats = piles.map((pile) => pile.playerId)
     const points = Object.fromEntries(
         piles.map((pile) => [pile.playerId, cardPoints(pile.cardIds)])
     )
-    const scoreChanges = Object.fromEntries(piles.map((pile) => [pile.playerId, 0]))
-    const pay = (from: string, to: string, amount: number) => {
-        scoreChanges[from] -= amount * unit
-        scoreChanges[to] += amount * unit
-    }
-    const ranked = [...piles].sort((a, b) => points[b.playerId] - points[a.playerId])
-    const half = ranked.length / 2
-    const highest = ranked.slice(0, half)
-    const lowest = ranked.slice(half)
-    if (points[highest[half - 1].playerId] > points[lowest[0].playerId]) {
-        highest.forEach((pile, index) => pay(pile.playerId, lowest[index].playerId, 1))
-    }
-    for (const pile of piles) {
-        const others = piles.filter((other) => other !== pile)
-        if (points[pile.playerId] >= PointsToWin) {
-            others.forEach((other) => pay(pile.playerId, other.playerId, 2))
-        }
-        if (pile.tricks === 0) {
-            others.forEach((other) => pay(other.playerId, pile.playerId, 2))
-        }
+    const tricks = Object.fromEntries(piles.map((pile) => [pile.playerId, pile.tricks]))
+    const scoreChanges = Object.fromEntries(seats.map((playerId) => [playerId, 0]))
+    for (const payment of trischakenPayments(seats, points, tricks, definition.win)) {
+        scoreChanges[payment.from] -= payment.amount
+        scoreChanges[payment.to] += payment.amount
     }
     return { points, scoreChanges }
 }

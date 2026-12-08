@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { Deck } from '../components/cards.js'
 import { Contract, contractDefinition } from '../components/contracts.js'
-import { scoreGivenUp, scorePointGame, scoreTrickGame, scoreTrischaken } from './handScoring.js'
+import {
+    scoreGivenUp,
+    scorePointGame,
+    scoreTrickGame,
+    scoreTrischaken,
+    trischakenPayments,
+    TrischakenPaymentReason
+} from './handScoring.js'
 
 const allCards = Deck.map((card) => card.id)
 const kings = ['hearts-K', 'diamonds-K', 'spades-K', 'clubs-K']
@@ -119,5 +126,23 @@ describe('scoring Trischaken', () => {
         ])
         expect(result.points).toEqual({ a: 24, b: 7, c: 7, d: 1 })
         expect(result.scoreChanges).toEqual({ a: 0, b: 0, c: 0, d: 0 })
+    })
+})
+
+describe('Trischaken payments', () => {
+    it('lists each payment with its reason', () => {
+        const seats = ['a', 'b', 'c', 'd']
+        const points = { a: 40, b: 20, c: 10, d: 0 }
+        const tricks = { a: 6, b: 4, c: 2, d: 0 }
+        expect(trischakenPayments(seats, points, tricks, 1)).toEqual([
+            { reason: TrischakenPaymentReason.Highest, from: 'a', to: 'c', amount: 1 },
+            { reason: TrischakenPaymentReason.Highest, from: 'b', to: 'd', amount: 1 },
+            { reason: TrischakenPaymentReason.Over36, from: 'a', to: 'b', amount: 2 },
+            { reason: TrischakenPaymentReason.Over36, from: 'a', to: 'c', amount: 2 },
+            { reason: TrischakenPaymentReason.Over36, from: 'a', to: 'd', amount: 2 },
+            { reason: TrischakenPaymentReason.NoTrick, from: 'a', to: 'd', amount: 2 },
+            { reason: TrischakenPaymentReason.NoTrick, from: 'b', to: 'd', amount: 2 },
+            { reason: TrischakenPaymentReason.NoTrick, from: 'c', to: 'd', amount: 2 }
+        ])
     })
 })
