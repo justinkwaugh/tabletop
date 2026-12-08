@@ -29,6 +29,16 @@ describe('room made for a trade', () => {
         expect(room[0]!.ships).toEqual([ship(red)])
     })
 
+    it('stands the ship traded for where the one traded stood among ships of its size', () => {
+        const [first, second] = [0, 1].map((copy) =>
+            piece(PyramidColor.Green, PyramidSize.Small, copy)
+        )
+        const before = [home([ship(first!), ship(second!)])]
+        const after = [home([ship(smallRed), ship(second!)])]
+        const room = tradesSwapped(before, after, bothMaps(before, after))
+        expect(room[0]!.ships).toEqual([ship(smallRed), ship(second!)])
+    })
+
     it('keeps both ships when the new one is of another size', () => {
         const before = [home([ship(green)])]
         const after = [home([ship(smallRed)])]
