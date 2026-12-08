@@ -868,7 +868,8 @@ export function createEighteenXXRuntime<
         apiActions: actions.schemas,
         exploration: new EighteenXXGameExploration<Type.Static<Schema>>(
             (state) => stateDefinition.hydrate(state, components),
-            options.canonicalState?.populate
+            options.canonicalState?.populate,
+            options.canonicalState?.isCompleteProjection
         ),
         stopUndoneDeclaration: stopUndoneInstruction,
         stateHandlers

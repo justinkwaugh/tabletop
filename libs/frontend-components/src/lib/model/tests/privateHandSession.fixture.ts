@@ -19,8 +19,10 @@ import {
 } from '@tabletop/common'
 import {
     PrivateHandHost,
+    playPrivateHand,
     runtime,
     refillRuntime,
+    turnEndRuntime,
     info,
     PlaySchema,
     DrawSchema,
@@ -637,6 +639,39 @@ export async function runPrivateHandExploration() {
             hypotheticalPlay: true,
             savedSample: true,
             historyRoundTrip: true
+        }
+    } finally {
+        c.dispose()
+    }
+}
+
+export async function runExplorationUndoPastSystemAction() {
+    const host = new PrivateHandHost(turnEndRuntime)
+    playPrivateHand(host, 'turn', 2)
+    const ownPlay = host.actions[2]
+    const c = client(host, p2)
+    try {
+        await settle(c.session)
+        await c.session.startExploring()
+        await settle(c.session)
+        const explored = () => {
+            const context = c.session.explorations.getCurrentExploration()
+            assertExists(context, 'Expected hypothetical context')
+            return context.state
+        }
+        const cascaded = host.actions[3].source === ActionSource.System
+        const limitedToOwnPlay = explored().explorationState?.checkpoint?.undoLimit === 2
+        const undoOffered = c.session.undoableAction?.id === ownPlay.id
+        await c.session.undo()
+        await settle(c.session)
+        return {
+            cascaded,
+            limitedToOwnPlay,
+            undoOffered,
+            undone: explored().actionCount === 2,
+            complete: CanonicalValidator.Check(explored()),
+            stopsAtOpponentPlay: c.session.undoableAction === undefined,
+            hostedGameUntouched: c.api.submissions === 0 && host.actions.length === 4
         }
     } finally {
         c.dispose()

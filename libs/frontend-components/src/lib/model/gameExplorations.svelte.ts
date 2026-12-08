@@ -201,7 +201,7 @@ export class GameExplorations<T extends GameState, U extends HydratedGameState<T
             hypothetical,
             source.actions,
             source.game,
-            this.sourcePerspective === undefined ? 'canonical' : 'projected'
+            this.sourcePerspective ?? 'canonical'
         )
         return new GameContext({
             runtime: this.runtime,

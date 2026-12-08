@@ -69,7 +69,7 @@ import {
     settlingIndependentHandler
 } from './handlers.js'
 import { EighteenFortySixInfo } from './info.js'
-import { populate1846Exploration } from '../exploration.js'
+import { isComplete1846Projection, populate1846Exploration } from '../exploration.js'
 
 type Handler = EighteenXXStateHandler<HydratedEighteenFortySixState>
 const endsGame = (handler: Handler): Handler => new GameEndingHandler(handler, EndingRules1846)
@@ -86,7 +86,8 @@ export const TitleRules1846: EighteenXXTitleRules<
     canonicalState: {
         schema: EighteenFortySixState,
         projector: Visibility.createProjector(EighteenFortySixState),
-        populate: populate1846Exploration
+        populate: populate1846Exploration,
+        isCompleteProjection: isComplete1846Projection
     },
     endingRules: EndingRules1846,
     names: Names1846,

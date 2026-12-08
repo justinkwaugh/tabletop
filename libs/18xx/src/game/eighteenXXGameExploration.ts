@@ -17,7 +17,8 @@ export class EighteenXXGameExploration<
         private readonly hydrate: (
             state: State
         ) => HydratedGameState<State> & Pick<EighteenXXState, 'stockRound' | 'runInstructions'>,
-        populate?: (input: ExplorationPopulation<State>) => State
+        populate?: (input: ExplorationPopulation<State>) => State,
+        readonly isCompleteProjection?: GameExploration<State>['isCompleteProjection']
     ) {
         if (populate)
             this.createFromProjectedState = (input) =>

@@ -21,6 +21,11 @@ type Group = Set<string>
 type Slot = { cardId?: string; group?: Group }
 const MaxReplays = 100_000
 
+/** The initial draft holds the only hidden information; once it is revealed every view is whole. */
+export function isComplete1846Projection(state: State): boolean {
+    return state.draft?.kind !== 'hidden'
+}
+
 /**
  * Passed cards go to the bottom of the deck, so what a player saw constrains where cards can be
  * now. Replaying every deal and pick keeps each packet the viewer was shown exactly as it was.
@@ -32,7 +37,7 @@ export function populate1846Exploration({
     random
 }: ExplorationPopulation<State>): State {
     const state = structuredClone(projected)
-    if (state.draft?.kind !== 'hidden') return state
+    if (isComplete1846Projection(state)) return state
     assert(state.machineState === 'Drafting', 'Exploration samples the draft between choices')
     const views = draftViews(state, actions)
     const viewerId = perspective.kind === 'player' ? perspective.playerId : undefined
