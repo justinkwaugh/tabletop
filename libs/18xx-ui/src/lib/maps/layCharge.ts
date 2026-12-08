@@ -2,10 +2,6 @@ import type { ConstructionState, TrackRules } from '@tabletop/18xx'
 
 export type LayCharge = { readonly cost: number; readonly colors: readonly string[] }
 
-/**
- * What the company's next lay costs beside its terrain, grouped by the tile colours sharing a
- * charge; empty when no colour it may lay is charged.
- */
 export function nextLayCharges(
     state: ConstructionState,
     rules: Pick<TrackRules, 'availableColors' | 'allowance'>

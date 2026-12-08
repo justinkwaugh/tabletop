@@ -19,7 +19,7 @@
     const preview = $derived(session.track.preview)
     const askable = $derived(session.track.consentersToAsk)
     const borrowable = $derived(session.track.borrowable)
-    const layCharge = $derived(layChargeText(session.track.layCharges, money))
+    const layChargeNotice = $derived(layChargeText(session.track.layCharges, money))
 </script>
 
 {#if turn && session.gameState.machineState === 'LayingTrack' && !session.gameState.trackConsent}
@@ -52,7 +52,7 @@
                     disabled={!session.track.canBuild || !!selection.locationId}>skip</button
                 >
             </header>
-            {#if layCharge}<p class="lay-charge">{layCharge}</p>{/if}
+            {#if layChargeNotice}<p class="lay-charge">{layChargeNotice}</p>{/if}
             <CompanyTreasuryLine {session} companyId={turn.companyId} {borrowable} />
         {:else}
             <header>
@@ -67,7 +67,7 @@
                     )}{#if borrowable > 0}, can borrow {money(borrowable)} more{/if}</span
                 >
                 <span>{turn.lays.length} placed</span>
-                {#if layCharge}<span class="lay-charge">{layCharge}</span>{/if}
+                {#if layChargeNotice}<span class="lay-charge">{layChargeNotice}</span>{/if}
                 {#if showUndo}<button
                         onclick={() => session.undo()}
                         disabled={session.busy ||
@@ -146,9 +146,8 @@
                     {/each}
                 </div>
                 {#if preview}<p>
-                        Cost: {money(preview.cost)} (terrain {money(preview.terrainCost)}, lay {money(
-                            preview.allowanceCost
-                        )})
+                        Cost: {money(preview.cost)} (terrain {money(preview.terrainCost)}, lay
+                        charge {money(preview.allowanceCost)})
                     </p>
                     <button
                         onclick={() => session.track.confirm()}

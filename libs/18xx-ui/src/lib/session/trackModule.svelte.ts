@@ -98,16 +98,15 @@ export class TrackModule {
         assertExists(terms, 'Selected private tile power requires construction terms')
         return privateTrackConstruction(state, terms, rules.trackRules)
     })
-    /** What the company's next lay in its track step costs beside terrain. */
     layCharges = $derived.by((): readonly LayCharge[] => {
         const { state, rules } = this.session
         const ownStep =
-            state.machineState === 'LayingTrack' &&
-            !!state.trackStep &&
-            !state.trackStep.completed &&
+            this.laying &&
             !this.titleLay &&
             !this.titlePower &&
-            !this.privateActions.trackPowerSelection
+            !this.privateActions.trackPowerSelection &&
+            !!state.trackStep &&
+            !state.trackStep.completed
         return ownStep ? nextLayCharges(state, rules.trackRules) : []
     })
     canBuild = $derived.by(
