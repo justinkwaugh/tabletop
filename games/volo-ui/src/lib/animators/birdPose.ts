@@ -11,13 +11,13 @@ export type BirdLooks = { view: BoardView; tone: 'yellow' | 'blue' }
 // A bird's motion, written straight to its nodes. Firefox leaves the offset of a matrix() out of
 // the CSS zoom the board is drawn under, so every move is a translate() of its own.
 //   ground: where on the board it is, from its point (screen units);
-//   lift and bob: how high above the board, in board units, the bob being a hover's idle sway;
+//   lift: how high above the board, in board units;
 //   angle: the way it faces, in degrees clockwise from up the screen, while it turns; at rest
 //   the board's own look shows;
 //   opacity: the whole bird's, shadow too.
 export class BirdPose {
     readonly nodes: Partial<Record<BirdPart, SVGGElement>> = {}
-    private at = { x: 0, y: 0, lift: 0, bob: 0, opacity: 1 }
+    private at = { x: 0, y: 0, lift: 0, opacity: 1 }
     private facing: number | undefined
 
     constructor(private readonly looks: () => BirdLooks) {}
@@ -27,13 +27,6 @@ export class BirdPose {
     }
     set lift(lift: number) {
         this.at.lift = lift
-        this.write()
-    }
-    get bob() {
-        return this.at.bob
-    }
-    set bob(bob: number) {
-        this.at.bob = bob
         this.write()
     }
     get opacity() {
@@ -48,29 +41,15 @@ export class BirdPose {
     }
 
     get height() {
-        return this.at.lift + this.at.bob
+        return this.at.lift
     }
 
     get atRest(): boolean {
-        const { x, y, lift, bob, opacity } = this.at
-        return (
-            x === 0 &&
-            y === 0 &&
-            lift === 0 &&
-            bob === 0 &&
-            opacity === 1 &&
-            this.facing === undefined
-        )
+        const { x, y, lift, opacity } = this.at
+        return x === 0 && y === 0 && lift === 0 && opacity === 1 && this.facing === undefined
     }
 
-    set(pose: {
-        x?: number
-        y?: number
-        lift?: number
-        bob?: number
-        opacity?: number
-        angle?: number
-    }) {
+    set(pose: { x?: number; y?: number; lift?: number; opacity?: number; angle?: number }) {
         const { angle, ...rest } = pose
         Object.assign(this.at, rest)
         if ('angle' in pose) this.facing = angle
@@ -78,7 +57,7 @@ export class BirdPose {
     }
 
     reset(lift = 0) {
-        this.at = { x: 0, y: 0, lift, bob: 0, opacity: 1 }
+        this.at = { x: 0, y: 0, lift, opacity: 1 }
         this.facing = undefined
         this.write()
     }

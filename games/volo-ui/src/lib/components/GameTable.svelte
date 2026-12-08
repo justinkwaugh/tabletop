@@ -65,6 +65,10 @@
         return () => observer.disconnect()
     }
 
+    // Zoom stops a little past the fitted limit: at 2.6 the board, 695.5 units wide, is drawn
+    // about 5,400 device pixels wide on a 3x phone, short of the width that crashes iPhones.
+    const MAX_ZOOM = 2.6
+
     // Where the view toggles stand: in a row in the bottom-right corner, or, where they would
     // cover the board or its labels there, two by two or in a column, with room kept for them if
     // they need it. Measured round the surface, which the room kept doesn't change.
@@ -210,7 +214,7 @@
                 <ScalingWrapper
                     justify={sideways.current ? 'right' : 'center'}
                     controls="bottom-left"
-                    maxScale={4}
+                    maxScale={MAX_ZOOM}
                     maxFitScale={MAX_FIT}
                     renderAtViewScale
                     expandable

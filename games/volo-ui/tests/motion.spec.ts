@@ -102,16 +102,17 @@ test('a cleared bird flies off, and comes back on Undo', async ({ page }) => {
 })
 
 test('an added bird drops in, and lifts off on Undo', async ({ page }) => {
-    await createGame(page)
-    const [first] = await page.evaluate(() =>
-        window.voloSession.placements.map((coords) => window.voloSession.notation.name(coords))
-    )
-    await press(page, `add a bird at ${first}`)
-    // Partway through its drop the bird is still above its point.
-    await expect
-        .poll(async () => Math.max(...Object.values(await lifts(page))), { intervals: [10] })
-        .toBeGreaterThan(0)
+    await createGame(page, { clock: true })
+    const before = await actionCount(page)
+    // Partway through its drop the bird is still above its point: the move is made on a paused
+    // clock, which then runs just into the drop.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500))
+    await page.evaluate(() => void window.voloSession.choosePoint(window.voloSession.placements[0]))
+    await page.clock.runFor(60)
+    expect(Math.max(...Object.values(await lifts(page)))).toBeGreaterThan(0)
+    await page.clock.resume()
     await settle(page)
+    expect(await actionCount(page)).toBe(before + 1)
     expect(Math.max(...Object.values(await lifts(page)))).toBe(0)
     await page.evaluate(() => void window.voloSession.undo())
     await settle(page)
@@ -157,11 +158,20 @@ function drawnPoints(page: Page) {
 test('a view toggle keeps a held bird hovering, and it settles when let go', async ({ page }) => {
     await openScenario(page, 'Line of three')
     await press(page, 'hold J6')
-    await expect.poll(async () => (await lifts(page))['let go of J6']).toBeGreaterThan(5)
+    // Risen, it holds still at its hover height: nothing redraws while the player decides.
+    const lift = async () => (await lifts(page))['let go of J6']
+    await expect
+        .poll(async () => {
+            const first = await lift()
+            await page.waitForTimeout(100)
+            return first > 5 && (await lift()) === first
+        })
+        .toBe(true)
+    const risen = await lift()
+    await page.waitForTimeout(300)
+    expect(await lift()).toBe(risen)
     await page.getByRole('button', { name: 'Far side', exact: true }).click()
-    // Still bobbing: its height keeps changing.
-    const first = (await lifts(page))['let go of J6']
-    await expect.poll(async () => (await lifts(page))['let go of J6']).not.toBe(first)
+    await expect.poll(async () => (await lifts(page))['let go of J6']).toBeGreaterThan(5)
     await press(page, 'let go of J6')
     await expect.poll(async () => (await lifts(page))['hold J6']).toBe(0)
 })

@@ -51,8 +51,9 @@ export async function openScenario(page: Page, name: string, { clock = false } =
     await ready(page)
 }
 
-export async function createGame(page: Page) {
+export async function createGame(page: Page, { clock = false } = {}) {
     await exposeSession(page)
+    if (clock) await page.clock.install()
     await page.goto('/', { waitUntil: 'networkidle' })
     await page.getByRole('button', { name: 'New game', exact: true }).click()
     await page.getByPlaceholder('choose a name for your game').fill('Table')

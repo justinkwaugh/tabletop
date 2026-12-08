@@ -1,4 +1,5 @@
 import { tick, untrack } from 'svelte'
+import { MediaQuery } from 'svelte/reactivity'
 import type { Attachment } from 'svelte/attachments'
 import { gsap } from 'gsap'
 import { sameCoordinates, type AxialCoordinates, type Point } from '@tabletop/common'
@@ -39,9 +40,9 @@ const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
     'exploration'
 ])
 
-// A held bird rises into its hover, `height` above the board, and sways gently up and down
-// while it waits; let go of, it settles back.
-const HOVER = { height: 16, rise: 0.22, settle: 0.2, bob: 2.5, bobPeriod: 0.9 }
+// A held bird rises into its hover, `height` above the board, and holds still there while the
+// player decides; let go of, it settles back. With reduced motion asked for it moves at once.
+const HOVER = { height: 16, rise: 0.22, settle: 0.2 }
 // Above this a flying bird passes over every bird on the board; below it, it stands among them.
 const CLEAR = PEBBLE_THICKNESS * 1.3
 // An added bird drops in from about a row's height and bounces twice.
@@ -95,9 +96,10 @@ export class BoardAnimator implements MoveInterrupter {
 
     private readonly poses = new Map<number, BirdPose>()
     private readonly markNodes = new Map<SVGElement, MarkFade>()
-    // The birds held up in their hover, and the tweens that raise, lower or sway them.
+    // The birds held up in their hover, and the tweens that raise or lower them.
     private readonly hovering = new Set<number>()
     private readonly hoverTweens = new Map<number, gsap.core.Animation[]>()
+    private readonly reducedMotion = new MediaQuery('(prefers-reduced-motion: reduce)')
     private readonly listener = (step: Step) => this.onGameStateChange(step)
     private readonly follower = () => this.followHeld()
     // The move playing, and how to put the board as it leaves it.
@@ -226,7 +228,6 @@ export class BoardAnimator implements MoveInterrupter {
         )
         for (const id of held) {
             if (!this.hovering.has(id)) this.raise(id)
-            else if (!this.hoverTweens.has(id)) this.sway(id)
         }
         for (const id of [...this.hovering]) {
             if (held.has(id)) continue
@@ -239,31 +240,24 @@ export class BoardAnimator implements MoveInterrupter {
         this.stopHover(id)
         this.hovering.add(id)
         const pose = this.poseOf(id)
+        if (this.reducedMotion.current) {
+            pose.lift = HOVER.height
+            return
+        }
         const rise = gsap.to(pose, { lift: HOVER.height, duration: HOVER.rise, ease: 'power2.out' })
         this.hoverTweens.set(id, [rise])
-        this.sway(id, HOVER.rise)
-    }
-
-    // A hovering bird sways gently up and down while it waits.
-    private sway(id: number, delay = 0) {
-        const pose = this.poseOf(id)
-        const sway = gsap.to(pose, {
-            bob: HOVER.bob,
-            duration: HOVER.bobPeriod / 2,
-            ease: 'sine.inOut',
-            repeat: -1,
-            yoyo: true,
-            delay
-        })
-        this.hoverTweens.set(id, [...(this.hoverTweens.get(id) ?? []), sway])
     }
 
     private settle(id: number) {
         this.stopHover(id)
         const pose = this.poseOf(id)
+        if (this.reducedMotion.current) {
+            pose.lift = 0
+            return
+        }
         const down = gsap
             .timeline()
-            .to(pose, { lift: 0, bob: 0, duration: HOVER.settle, ease: 'power2.in' }, 0)
+            .to(pose, { lift: 0, duration: HOVER.settle, ease: 'power2.in' }, 0)
             .to(pose, { lift: 1.5, duration: 0.06, ease: 'power1.out' }, HOVER.settle)
             .to(pose, { lift: 0, duration: 0.06, ease: 'power1.in' }, HOVER.settle + 0.06)
         this.hoverTweens.set(id, [down])
@@ -345,12 +339,7 @@ export class BoardAnimator implements MoveInterrupter {
         })
         if (moved.size === 0 && lowered.length === 0) return
         const touched = new Set<number>([...moved, ...lowered])
-        for (const id of touched) {
-            this.stopHover(id)
-            // A hovering bird's sway becomes part of its height, which its move starts from.
-            const pose = this.poses.get(id)
-            if (pose !== undefined && pose.bob !== 0) pose.set({ lift: pose.height, bob: 0 })
-        }
+        for (const id of touched) this.stopHover(id)
 
         this.moving = [...before, ...appeared]
         await tick()
