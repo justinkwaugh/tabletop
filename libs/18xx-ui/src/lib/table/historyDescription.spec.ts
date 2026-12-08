@@ -188,6 +188,41 @@ it('names where track and stations went with the place formatter it is given', (
     expect(describe(placeReference)).toBe(`Laid track at ${placeReference('H12')}`)
 })
 
+it('splits a lay’s cost into its terrain and the charge for the lay itself', () => {
+    const lay: LayTile = {
+        id: 'lay',
+        gameId: 'history',
+        type: 'LayTile',
+        source: ActionSource.User,
+        playerId: 'alex',
+        companyId: 'R',
+        locationId: 'H12',
+        definitionId: 'tile',
+        rotation: 0,
+        nodeMapping: {},
+        expectedCost: 160,
+        metadata: {
+            companyId: 'R',
+            locationId: 'H12',
+            definitionId: 'tile',
+            rotation: 0,
+            nodeMapping: {},
+            placement: { pieceId: 'tile/1', definitionId: 'tile', rotation: 0 },
+            cost: 160,
+            terrainCost: 120,
+            allowanceCost: 40,
+            movedStations: []
+        }
+    }
+    const describe = () => historyDescription(lay, historyStateFixture(), TestMarket)
+    expect(describe()).toMatchObject({ value: '$160', detail: '$120 terrain + $40 lay charge' })
+    assertExists(lay.metadata)
+    lay.metadata = { ...lay.metadata, cost: 45, terrainCost: 0, allowanceCost: 20 }
+    expect(describe().detail).toBe('$20 lay charge + $25 skipped colours')
+    lay.metadata = { ...lay.metadata, cost: 120, terrainCost: 120, allowanceCost: 0 }
+    expect(describe().detail).toBeUndefined()
+})
+
 it('says whether a funded train was compulsory or the president’s choice', () => {
     const state = historyStateFixture()
     const fund: FundTrain = {

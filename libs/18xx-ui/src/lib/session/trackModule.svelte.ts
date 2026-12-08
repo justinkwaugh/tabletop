@@ -18,6 +18,7 @@ import {
 } from '@tabletop/18xx'
 import type { MapViewDefinition } from '../maps/stationPresentation.js'
 import { withTileGroups } from '../maps/tileGroups.js'
+import { nextLayCharges, type LayCharge } from '../maps/layCharge.js'
 import type { CompanyDecisionsModule } from './companyDecisionsModule.svelte.js'
 import type { PrivateActionsModule } from './privateActionsModule.svelte.js'
 import type { ModuleSession } from './moduleSession.js'
@@ -96,6 +97,18 @@ export class TrackModule {
         const terms = offered && privateTrackTermsFor(offered, power.option?.id)
         assertExists(terms, 'Selected private tile power requires construction terms')
         return privateTrackConstruction(state, terms, rules.trackRules)
+    })
+    /** What the company's next lay in its track step costs beside terrain. */
+    layCharges = $derived.by((): readonly LayCharge[] => {
+        const { state, rules } = this.session
+        const ownStep =
+            state.machineState === 'LayingTrack' &&
+            !!state.trackStep &&
+            !state.trackStep.completed &&
+            !this.titleLay &&
+            !this.titlePower &&
+            !this.privateActions.trackPowerSelection
+        return ownStep ? nextLayCharges(state, rules.trackRules) : []
     })
     canBuild = $derived.by(
         () =>

@@ -23,6 +23,7 @@ import {
     isPlacePrivateToken,
     isReturnStation,
     isBuyAccessRight,
+    type TrackLayDetails,
     type TrackLayEffects,
     isRequestTrackConsent,
     isRespondToTrackConsent,
@@ -442,6 +443,19 @@ function describeShared(
                   ...effects.closedPrivateIds.map((privateId) => `${companyName(privateId)} closed`)
               ].join(' · ')
             : undefined
+    const layCost = ({ cost, terrainCost, allowanceCost }: TrackLayDetails) => {
+        const skippedColorsCost = cost - terrainCost - allowanceCost
+        if (!allowanceCost && !skippedColorsCost) return undefined
+        return [
+            terrainCost ? `${money(terrainCost)} terrain` : undefined,
+            allowanceCost ? `${money(allowanceCost)} lay charge` : undefined,
+            skippedColorsCost ? `${money(skippedColorsCost)} skipped colours` : undefined
+        ]
+            .filter(Boolean)
+            .join(' + ')
+    }
+    const layDetail = (details: TrackLayDetails | undefined) =>
+        details ? joinDetails(layCost(details), layEffects(details.effects)) : undefined
     const names = { companyName, playerName, bankName: 'Bank' }
     const nameOf = (owner: Owner) => ownerName(owner, names)
     const presidency = (change: PresidencyChange) =>
@@ -482,11 +496,13 @@ function describeShared(
         return { text: `Requested permission to lay track at ${place(action.locationId)}` }
     if (isRespondToTrackConsent(action)) {
         assertExists(action.metadata, 'Recorded track permission response requires its request')
-        const { locationId, cost } = action.metadata.request.details
+        const { details } = action.metadata.request
+        const { locationId, cost } = details
         return action.metadata.accepted
             ? {
                   text: `Allowed track at ${place(locationId)}; track laid`,
-                  value: cost ? money(cost) : undefined
+                  value: cost ? money(cost) : undefined,
+                  detail: layDetail(details)
               }
             : { text: `Declined permission to lay track at ${place(locationId)}` }
     }
@@ -494,13 +510,13 @@ function describeShared(
         return {
             text: `Laid track at ${place(action.locationId)}`,
             value: action.expectedCost ? money(action.expectedCost) : undefined,
-            detail: layEffects(action.metadata?.effects)
+            detail: layDetail(action.metadata)
         }
     if (isPrivateTileLay(action))
         return {
             text: `Laid track at ${place(action.locationId)} with ${companyName(action.privateCompanyId)}`,
             value: action.expectedCost ? money(action.expectedCost) : undefined,
-            detail: layEffects(action.metadata?.effects)
+            detail: layDetail(action.metadata)
         }
     if (isPlacePrivateMarker(action))
         return {
