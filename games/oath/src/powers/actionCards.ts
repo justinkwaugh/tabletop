@@ -1,7 +1,7 @@
 import { assertExists } from '@tabletop/common'
 import { Banner, Suit } from '../model/oathEnums.js'
 import { PowerTiming, powerIndexOf } from '../data/cardPowers.js'
-import { gainSupply } from '../util/rest.js'
+import { gainSupply, takeSecretsFromCardsAtRest } from '../util/rest.js'
 import { citizenshipEndsActPhase } from '../util/citizenship.js'
 import {
     one,
@@ -13,7 +13,6 @@ import {
 import { registerEffect, type EffectContext, chosen } from './registry.js'
 import {
     burnSecretsDownTo,
-    burnSecretsOnCardsAtRest,
     burnSecretsFromDarkestSecret,
     burnSecretsFromPlayer,
     discardAdviser,
@@ -470,10 +469,12 @@ registerEffect(
                       )
             }
             // R-4.3.2-H1 — the secrets on other cards come to the user at the Rest, so they burn too.
-            if (isAtLeastOathRevision(ctx.state, OathRevision.EngineFixes31)) {
-                burned += burnSecretsOnCardsAtRest(ctx.state, ctx.power.cardId)
+            const onCards = isAtLeastOathRevision(ctx.state, OathRevision.EngineFixes31)
+                ? takeSecretsFromCardsAtRest(ctx.state, ctx.power.cardId)
+                : 0
+            return {
+                summary: `every player burned down to one secret (${burned + onCards} burned${onCards ? `, ${onCards} from cards` : ''})`
             }
-            return { summary: `every player burned down to one secret (${burned} burned)` }
         }
     }
 )

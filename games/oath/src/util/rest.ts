@@ -61,16 +61,8 @@ export function returnFavorFromCards(state: HydratedOathGameState): number {
 /** R-4.3.2 — the resting player takes every such secret (R-9.1); the flip undoes R-7.1.2.a. */
 export function returnSecretsToBoard(state: HydratedOathGameState, playerId: string): number {
     const player = state.getPlayerState(playerId)
-    let moved = 0
-
-    for (const [cardId, tokens] of Object.entries(state.cardTokens)) {
-        if (tokens.secrets <= 0) continue
-        if (!isCardWithSecretsAtRest(cardId)) continue
-
-        player.secrets += tokens.secrets
-        moved += tokens.secrets
-        state.addTokensOn(cardId, { secrets: -tokens.secrets })
-    }
+    const moved = takeSecretsFromCardsAtRest(state)
+    player.secrets += moved
 
     player.secrets += player.secretsFacedown
     player.secretsFacedown = 0
@@ -78,8 +70,23 @@ export function returnSecretsToBoard(state: HydratedOathGameState, playerId: str
     return moved
 }
 
+/** R-4.3.2 — removes the secrets the Rest gives the resting player, except those on `exceptCardId`. */
+export function takeSecretsFromCardsAtRest(
+    state: HydratedOathGameState,
+    exceptCardId?: string
+): number {
+    let taken = 0
+    for (const [cardId, tokens] of Object.entries(state.cardTokens)) {
+        if (cardId === exceptCardId || tokens.secrets <= 0) continue
+        if (!isCardWithSecretsAtRest(cardId)) continue
+        taken += tokens.secrets
+        state.addTokensOn(cardId, { secrets: -tokens.secrets })
+    }
+    return taken
+}
+
 /** R-4.3.2 names denizens, edifices and relics, not sites; a held relic is at no site. */
-export function isCardWithSecretsAtRest(cardId: string): boolean {
+function isCardWithSecretsAtRest(cardId: string): boolean {
     const kind = kindOf(cardId)
     return kind === CardKind.Denizen || kind === CardKind.Edifice || kind === CardKind.Relic
 }

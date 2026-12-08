@@ -24,7 +24,6 @@ import { countOf, adjustCount, warbandEntries } from '../util/warbands.js'
 import type { WarbandCounts, WarbandOwner } from '../model/warbandCounts.js'
 import { pawnSiteId, playersAt, regionOfPawn } from '../util/pawn.js'
 import { isAtLeastOathRevision, OathRevision } from '../util/revision.js'
-import { isCardWithSecretsAtRest } from '../util/rest.js'
 
 export { gainFavorFromBank, takeFavorFromPlayer } from '../util/favor.js'
 export { pawnSiteId, regionOfPawn } from '../util/pawn.js'
@@ -121,21 +120,6 @@ export function burnSecretsDownTo(
     const burned = player.secrets - keptFaceup + player.secretsFacedown - keptFacedown
     player.secrets = keptFaceup
     player.secretsFacedown = keptFacedown
-    return burned
-}
-
-/**
- * R-4.3.2-H1 — burns every secret the resting player would take from cards at the Rest, except
- * those on `keptCardId`; a site's secrets stay.
- */
-export function burnSecretsOnCardsAtRest(state: HydratedOathGameState, keptCardId: string): number {
-    let burned = 0
-    for (const [cardId, tokens] of Object.entries(state.cardTokens)) {
-        if (cardId === keptCardId || tokens.secrets <= 0) continue
-        if (!isCardWithSecretsAtRest(cardId)) continue
-        burned += tokens.secrets
-        state.addTokensOn(cardId, { secrets: -tokens.secrets })
-    }
     return burned
 }
 

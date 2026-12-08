@@ -3,7 +3,8 @@ import { Color, type GameAction } from '@tabletop/common'
 import { UseActionPower } from '../actions/useActionPower.js'
 import { PowerTiming, powerIndexOf } from '../data/cardPowers.js'
 import { HydratedOathGameState, type OathProjectedState } from '../model/gameState.js'
-import { Banner } from '../model/oathEnums.js'
+import { Banner, Suit } from '../model/oathEnums.js'
+import { PowerChoiceKind } from '../model/powerChoice.js'
 import { testPlayer, testState, openTurn, withChancellor } from '../testing/fixture.js'
 import { buildAction } from '../testing/actions.js'
 import { actionPowerUse } from '../testing/choices.js'
@@ -118,7 +119,9 @@ describe('R-4.3.2-H1 — Ancient Binding burns the secrets on cards its user wou
         expect(s.tokensOn(LEVELERS).secrets).toBe(0)
         expect(s.tokensOn(RELIC).secrets).toBe(0)
         expect(s.tokensOn(ANCIENT_BINDING).secrets).toBe(1)
-        expect(use.metadata?.summary).toBe('every player burned down to one secret (14 burned)')
+        expect(use.metadata?.summary).toBe(
+            'every player burned down to one secret (14 burned, 3 from cards)'
+        )
 
         returnSecretsToBoard(s, 'binder')
         expect(kept(s, 'binder')).toEqual({ secrets: 1, secretsFacedown: 0 })
@@ -127,6 +130,20 @@ describe('R-4.3.2-H1 — Ancient Binding burns the secrets on cards its user wou
     it('revision 36 is EngineFixes31, and current', () => {
         expect(cardsRevision).toBe(36)
         expect(CURRENT_OATH_REVISION).toBe(cardsRevision)
+    })
+
+    it('the reported turn: the secret paid for Levelers burns, and its user rests with one', () => {
+        const s = table(cardsRevision, secrets)
+        s.denizensBySite.c1 = [LEVELERS, ANCIENT_BINDING]
+        actionPowerUse('binder', LEVELERS, [
+            { kind: PowerChoiceKind.FavorBank, suit: Suit.Arcane },
+            { kind: PowerChoiceKind.FavorBank, suit: Suit.Nomad }
+        ]).apply(s)
+        expect(s.tokensOn(LEVELERS).secrets).toBe(1)
+        actionPowerUse('binder', ANCIENT_BINDING).apply(s)
+        expect(s.tokensOn(LEVELERS).secrets).toBe(0)
+        returnSecretsToBoard(s, 'binder')
+        expect(kept(s, 'binder')).toEqual({ secrets: 1, secretsFacedown: 0 })
     })
 
     it('a site keeps its secrets, which never come to the resting player (R-4.3.2)', () => {
