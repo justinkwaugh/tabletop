@@ -1,6 +1,10 @@
 <script lang="ts">
     import { onDestroy, type Snippet } from 'svelte'
     import { assert, assertExists } from '@tabletop/common'
+    import {
+        createHoldPopoverTrigger,
+        createReplayListTrigger
+    } from '@tabletop/frontend-components'
     import { currentRoundHeading } from './roundHeading.js'
     import { turnCompanyId } from './turnCompany.js'
     import { isHistoryBookkeeping } from './historyNavigation.js'
@@ -9,7 +13,6 @@
     import type { TitleActionDescription } from './historyDescription.js'
     import ReplayPopover from './ReplayPopover.svelte'
     import UndoPopover from './UndoPopover.svelte'
-    import { createHoldPopoverTrigger } from './headerPopover.js'
     import RestartTurnConfirm from './RestartTurnConfirm.svelte'
     import LayoutHint from './LayoutHint.svelte'
     import DisplaySettings from './DisplaySettings.svelte'
@@ -102,17 +105,10 @@
             void session.undo()
         }
     })
-    const redoTrigger = createHoldPopoverTrigger({
-        canOpen: () => canOpenReplay || canListRedo,
-        isOpen: () => session.replayListShown,
-        setOpen: (open) => {
-            session.replayListShown = open
-        },
-        onClick: () => {
-            if (canOpenReplay) session.replayListShown = true
-            else if (!replayPlan) void session.redo()
-        }
-    })
+    const redoTrigger = createReplayListTrigger(
+        () => session,
+        () => reversalBlocked
+    )
 
     onDestroy(() => {
         undoTrigger.destroy()

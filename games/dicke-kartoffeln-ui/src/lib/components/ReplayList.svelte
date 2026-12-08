@@ -1,49 +1,67 @@
 <script lang="ts">
-    import type { ReplayPlan } from '@tabletop/frontend-components'
+    import { closeOnOutsidePressOrEscape, type ReplayPlan } from '@tabletop/frontend-components'
     import { isSubmitPlan } from '@tabletop/dicke-kartoffeln'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { describePlan } from '$lib/utils/describe.js'
 
-    let { plan, id, anchor }: { plan: ReplayPlan; id: string; anchor: HTMLElement | undefined } =
-        $props()
+    const ListWording = {
+        redo: { heading: 'Redo undone plans', dismiss: 'Skip this plan' },
+        replay: { heading: 'Replay undone plans', dismiss: 'Remove from the list' }
+    } as const
+
+    let {
+        plan,
+        list,
+        id,
+        anchor,
+        onclose
+    }: {
+        plan: ReplayPlan
+        list: 'redo' | 'replay'
+        id: string
+        anchor: HTMLElement | undefined
+        onclose: () => void
+    } = $props()
 
     const gameSession = getGameSession()
-
-    let panel: HTMLDivElement | undefined = $state()
+    const wording = $derived(ListWording[list])
 
     const steps = $derived(
         plan.steps.map((step) => {
-            const text = isSubmitPlan(step.action) ? describePlan(step.action.plan) : step.action.type
+            const text = isSubmitPlan(step.action)
+                ? describePlan(step.action.plan)
+                : step.action.type
             return { step, text: text.charAt(0).toUpperCase() + text.slice(1) }
         })
     )
 
     // The top layer has no header to sit under, so the list is placed below its button as it opens.
-    function placeUnderAnchor(event: ToggleEvent) {
-        if (event.newState !== 'open' || !panel || !anchor) {
-            return
+    // A manual popover, because a list opened by holding its button must outlast the release.
+    function openWhileMounted(panel: HTMLDivElement) {
+        if (anchor) {
+            const bounds = anchor.getBoundingClientRect()
+            panel.style.top = `${bounds.bottom + 6}px`
+            panel.style.right = `${Math.max(8, window.innerWidth - bounds.right)}px`
         }
-        const bounds = anchor.getBoundingClientRect()
-        panel.style.top = `${bounds.bottom + 6}px`
-        panel.style.right = `${Math.max(8, window.innerWidth - bounds.right)}px`
+        panel.showPopover()
+        return closeOnOutsidePressOrEscape(panel, anchor, onclose)
     }
 
     function replay(index: number) {
-        panel?.hidePopover()
+        onclose()
         void gameSession.replayThrough(index)
     }
 </script>
 
 <div
-    bind:this={panel}
     {id}
     class="replay-list"
-    popover="auto"
+    popover="manual"
     role="dialog"
-    aria-label="Replay undone plans"
-    onbeforetoggle={placeUnderAnchor}
+    aria-label={wording.heading}
+    {@attach openWhileMounted}
 >
-    <div class="title">Replay undone plans</div>
+    <div class="title">{wording.heading}</div>
     <ol>
         {#each steps as { step, text }, index (step.id)}
             <li class:waiting={step.status !== 'runnable'}>
@@ -72,21 +90,23 @@
                     type="button"
                     class="dismiss"
                     aria-label={`Remove: ${text}`}
-                    title="Remove from the list"
+                    title={wording.dismiss}
                     disabled={gameSession.busy}
                     onclick={() => gameSession.dismissReplayAction(step.id)}>×</button
                 >
             </li>
         {/each}
     </ol>
-    <div class="footer">
-        <button
-            type="button"
-            class="clear"
-            disabled={gameSession.busy}
-            onclick={() => gameSession.clearReplay()}>Clear</button
-        >
-    </div>
+    {#if list === 'replay'}
+        <div class="footer">
+            <button
+                type="button"
+                class="clear"
+                disabled={gameSession.busy}
+                onclick={() => gameSession.clearReplay()}>Clear</button
+            >
+        </div>
+    {/if}
 </div>
 
 <style>

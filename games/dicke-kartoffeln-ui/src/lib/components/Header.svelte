@@ -1,18 +1,27 @@
 <script lang="ts">
+    import { onDestroy } from 'svelte'
     import { fade } from 'svelte/transition'
-    import { PlayerName } from '@tabletop/frontend-components'
+    import { PlayerName, createReplayListTrigger } from '@tabletop/frontend-components'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { roundLabel } from '$lib/utils/rounds.js'
     import ReplayList from './ReplayList.svelte'
 
     const gameSession = getGameSession()
 
-    const replayId = $props.id()
-    let replayButton: HTMLButtonElement | undefined = $state()
+    const redoListId = $props.id()
+    let redoButton: HTMLButtonElement | undefined = $state()
 
     const label = $derived(roundLabel(gameSession.gameState.machineState))
     const canUndo = $derived(gameSession.hasLocalSelection || !!gameSession.undoableAction)
     const replayPlan = $derived(gameSession.replayPlan)
+    const listPlan = $derived(replayPlan ?? gameSession.redoPlan)
+    const reversalBlocked = $derived(gameSession.busy || gameSession.isViewingHistory)
+    const listsSteps = $derived(!reversalBlocked && !!listPlan && listPlan.runnableCount > 0)
+    const redoTrigger = createReplayListTrigger(
+        () => gameSession,
+        () => reversalBlocked
+    )
+    onDestroy(() => redoTrigger.destroy())
     const waitingFor = $derived(
         gameSession.gameState.activePlayerIds.filter(
             (playerId) => playerId !== gameSession.myPlayerId
@@ -51,25 +60,27 @@
                 disabled={!canUndo}
                 onclick={() => gameSession.undo()}>Undo</button
             >
-            {#if replayPlan}
-                <button
-                    bind:this={replayButton}
-                    type="button"
-                    class="reversal"
-                    popovertarget={replayId}
-                    aria-haspopup="dialog"
-                    disabled={gameSession.busy ||
-                        gameSession.isViewingHistory ||
-                        replayPlan.runnableCount === 0}>Replay</button
-                >
-                <ReplayList plan={replayPlan} id={replayId} anchor={replayButton} />
-            {:else}
-                <button
-                    type="button"
-                    class="reversal"
-                    disabled={gameSession.busy || !gameSession.redoableAction}
-                    onclick={() => gameSession.redo()}>Redo</button
-                >
+            <button
+                bind:this={redoButton}
+                type="button"
+                class="reversal"
+                aria-haspopup={listsSteps ? 'dialog' : undefined}
+                aria-expanded={listsSteps ? gameSession.replayListShown : undefined}
+                aria-controls={gameSession.replayListShown ? redoListId : undefined}
+                {...redoTrigger.handlers}
+                disabled={replayPlan
+                    ? !listsSteps
+                    : gameSession.busy || !gameSession.redoableAction}
+                >{replayPlan ? 'Replay' : 'Redo'}</button
+            >
+            {#if listPlan && gameSession.replayListShown}
+                <ReplayList
+                    plan={listPlan}
+                    list={replayPlan ? 'replay' : 'redo'}
+                    id={redoListId}
+                    anchor={redoButton}
+                    onclose={() => (gameSession.replayListShown = false)}
+                />
             {/if}
         {/if}
         <button
