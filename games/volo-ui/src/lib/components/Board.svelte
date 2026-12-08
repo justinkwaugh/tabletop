@@ -1,9 +1,9 @@
 <script lang="ts">
-    import { sameCoordinates, type AxialCoordinates } from '@tabletop/common'
+    import type { AxialCoordinates } from '@tabletop/common'
     import { birdColor, flightTargets, pointKey } from '@tabletop/volo'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { includesCoords, type Destination } from '$lib/model/session.svelte.js'
-    import { DISC_RADIUS, PEBBLE_THICKNESS, holeOutline, skyOutline } from '$lib/board/geometry.js'
+    import { DISC_RADIUS, holeOutline, skyOutline } from '$lib/board/geometry.js'
     import {
         boardLines,
         boardTriangles,
@@ -88,8 +88,6 @@
     }
 
     const radius = DISC_RADIUS
-    // A held line's destination spot lies on its pieces' tops.
-    const faceY = $derived(-view.height(PEBBLE_THICKNESS))
 
     // Rings lie on the board RING_GAP out from a piece's foot, under the pieces.
     const RING_GAP = 3
@@ -360,10 +358,6 @@
 
         {#each session.destinations as destination (pointKey(destination.mark))}
             {@const center = view.center(destination.mark)}
-            {@const isHeld = sameCoordinates(
-                destination.mark,
-                hoveredDestination?.mark ?? { q: 99, r: 99 }
-            )}
             <g
                 transform="translate({center.x} {center.y})"
                 class="destination"
@@ -385,7 +379,6 @@
                 <ellipse rx={radius} ry={radius * view.tilt} class="hit"></ellipse>
                 <ellipse
                     {@attach animator.mark()}
-                    cy={isHeld ? faceY : 0}
                     rx={radius * 0.24}
                     ry={radius * 0.24 * view.tilt}
                     class="spot"
