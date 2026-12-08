@@ -20,7 +20,7 @@ function explore({ game, engine }: Example, source: EighteenXXState) {
     assertExists(engine.runtime.exploration, 'The Old Prince supports exploration')
     const history = new ExplorationHistory(engine)
     const start = engine.runtime.exploration.createFromCanonicalState(history.prepareState(source))
-    start.explorationState = history.checkpoint(source, start, [], game)
+    start.explorationState = history.checkpoint(source, start, [], game, 'canonical')
     return { history, start }
 }
 

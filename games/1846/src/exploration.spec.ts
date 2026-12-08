@@ -15,7 +15,7 @@ import type { EighteenFortySixProjectedState } from './state.js'
 
 type State = EighteenFortySixProjectedState
 type Step = { state: State; actions: GameAction[] }
-const withoutRandomness = (state: State) => ({
+const withoutExplorationSetup = (state: State) => ({
     ...state,
     prng: undefined,
     protectedPrng: undefined,
@@ -241,7 +241,9 @@ describe('1846 exploration from a projected view', () => {
                 const view = visibility.state.project(step.state, perspective)
                 expect(isComplete(view, perspective)).toBe(step.state.machineState !== 'Drafting')
                 if (isComplete(view, perspective))
-                    expect(withoutRandomness(view)).toEqual(withoutRandomness(step.state))
+                    expect(withoutExplorationSetup(view)).toEqual(
+                        withoutExplorationSetup(step.state)
+                    )
             }
         }
     })
@@ -274,8 +276,8 @@ describe('1846 exploration from a projected view', () => {
                 view.actions.slice(draft.actions.length)
             )
             table.engine.validateCanonicalState(state)
-            expect(withoutRandomness(state)).toEqual(
-                withoutRandomness(sample(table, revealed, perspective, 1))
+            expect(withoutExplorationSetup(state)).toEqual(
+                withoutExplorationSetup(sample(table, revealed, perspective, 1))
             )
         }
     })
@@ -308,11 +310,9 @@ describe('1846 exploration from a projected view', () => {
         for (const perspective of perspectives(table.state)) {
             const sampled = sample(table, table, perspective, 1)
             expect(sampled.draft).toBeUndefined()
-            expect({ ...sampled, prng: undefined, protectedPrng: undefined }).toEqual({
-                ...visibility.state.project(table.state, perspective),
-                prng: undefined,
-                protectedPrng: undefined
-            })
+            expect(withoutExplorationSetup(sampled)).toEqual(
+                withoutExplorationSetup(visibility.state.project(table.state, perspective))
+            )
         }
     })
 })

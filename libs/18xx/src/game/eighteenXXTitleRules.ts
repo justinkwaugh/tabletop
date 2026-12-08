@@ -26,7 +26,7 @@ import type { StockRules } from '../stock/stockRules.js'
 import type { TrainRules } from '../trains/trainPurchase.js'
 import type { TransferRules } from '../transfers/purchaseOffer.js'
 import type * as Type from 'typebox'
-import type { ExplorationPopulation, Visibility } from '@tabletop/common'
+import type { ExplorationPopulation, GameExploration, Visibility } from '@tabletop/common'
 import type { OperatingStepState } from '../operating/operatingSteps.js'
 import type { ReceivershipRules } from '../finance/receivership.js'
 import type { AccessRightRules } from '../rights/accessRights.js'
@@ -49,10 +49,7 @@ export type CanonicalState<Projected extends TitleStateSchema> = {
     projector: Visibility.ValueProjector<Type.Static<Projected>, Type.Static<Projected>>
     populate?: (input: ExplorationPopulation<Type.Static<Projected>>) => Type.Static<Projected>
     /** Whether a view hides nothing from the Perspective, so `populate` only copies it. */
-    isCompleteProjection?: (
-        state: Type.Static<Projected>,
-        perspective: Visibility.Perspective
-    ) => boolean
+    isCompleteProjection?: GameExploration<Type.Static<Projected>>['isCompleteProjection']
 }
 export type EighteenXXStateHandler<
     State extends HydratedEighteenXXState = HydratedEighteenXXState

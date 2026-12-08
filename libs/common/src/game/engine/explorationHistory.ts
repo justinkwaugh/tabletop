@@ -22,29 +22,26 @@ const RegeneratedIdentityPaths: ReadonlySet<string> = new Set([
 export class ExplorationHistory<T extends GameState, U extends HydratedGameState<T>> {
     constructor(private readonly engine: GameEngine<T, U>) {}
 
-    /** A source seen from a Perspective is projected; without one it is canonical. */
     checkpoint(
         source: T,
         hypothetical: T,
         actions: readonly GameAction[],
         game: Game,
-        perspective?: Perspective
+        sourceView: Perspective | 'canonical'
     ): ExplorationState {
         const canonicalUndoLimit =
-            perspective === undefined
+            sourceView === 'canonical'
                 ? (source.explorationState?.checkpoint?.undoLimit ?? 0)
-                : this.findCompleteSourceLimit(source, actions, perspective)
+                : this.findCompleteSourceLimit(source, actions, sourceView)
         return {
             actionCount: hypothetical.actionCount,
             invocations: hypothetical.prng.invocations,
-            checkpoint:
-                canonicalUndoLimit === undefined
-                    ? this.createBoundary(
-                          source,
-                          hypothetical,
-                          this.findUndoLimit(hypothetical, actions, game)
-                      )
-                    : this.createBoundary(source, hypothetical, canonicalUndoLimit, true)
+            checkpoint: this.createBoundary(
+                source,
+                hypothetical,
+                canonicalUndoLimit ?? this.findUndoLimit(hypothetical, actions, game),
+                canonicalUndoLimit !== undefined
+            )
         }
     }
 
@@ -173,7 +170,7 @@ export class ExplorationHistory<T extends GameState, U extends HydratedGameState
         source: T,
         hypothetical: T,
         undoLimit: number,
-        canonicalSource?: true
+        canonicalSource = false
     ): NonNullable<ExplorationState['checkpoint']> {
         const recorded = this.withoutExploration(source)
         const sampled = this.withoutExploration(hypothetical)
@@ -181,7 +178,7 @@ export class ExplorationHistory<T extends GameState, U extends HydratedGameState
             source: jsonpatch.compare(sampled, recorded),
             hypothetical: jsonpatch.compare(recorded, sampled),
             undoLimit,
-            ...(canonicalSource ? { canonicalSource } : {})
+            ...(canonicalSource ? { canonicalSource: true } : {})
         }
     }
 
@@ -207,6 +204,7 @@ export class ExplorationHistory<T extends GameState, U extends HydratedGameState
         const recorded = new RecordedHistory(source, actions).select(isComplete)
         let limit = actions.length
         for (const [index, action] of [...actions.entries()].toReversed()) {
+            if (isRedactedAction(action)) break
             if (isCascadedSystemAction(action)) continue
             if (recorded.get(action.id)?.before !== true) break
             limit = index

@@ -7,6 +7,7 @@ for (const scenario of [
     'runSpectatorChatReadPosition',
     'runPrivateHandDrawAndReload',
     'runPrivateHandExploration',
+    'runExplorationUndoPastSystemAction',
     'runPrivateHandHostView',
     'runPrivateHandProtectedFallback',
     'runCorrectionDuringAnimation',

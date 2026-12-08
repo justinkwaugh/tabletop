@@ -211,7 +211,8 @@ class Initializer extends BaseGameInitializer<SharedState, HydratedPrivateHandSt
 }
 export const projector = Visibility.createProjector(CanonicalSchema)
 
-const actions = Visibility.createActionProjector({ play: PlaySchema, draw: DrawSchema })
+const actionSchemas = { play: PlaySchema, draw: DrawSchema }
+const actions = Visibility.createActionProjector(actionSchemas)
 export const runtime: GameRuntime<SharedState, HydratedPrivateHandState> = {
     initializer: new Initializer(),
     exploration: {
@@ -385,11 +386,7 @@ export const turnEndRuntime: GameRuntime<SharedState, HydratedPrivateHandState> 
     },
     visibility: {
         state: projector,
-        actions: Visibility.createActionProjector({
-            play: PlaySchema,
-            draw: DrawSchema,
-            'end-turn': EndTurnSchema
-        })
+        actions: Visibility.createActionProjector({ ...actionSchemas, 'end-turn': EndTurnSchema })
     },
     stateHandlers: {
         playing: {
