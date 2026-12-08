@@ -35,8 +35,9 @@ export const TricksPerHand = 12
 
 // How the contract changes trick play.
 export type PlayRules = {
-    // Colour games (Farbensolo, Farbendreier) set this false: trumps do not beat the suit led, may
-    // not be led while the leader holds a suit card, and are held back while suit cards remain.
+    // Colour games (Farbensolo, Farbendreier) set this false: trumps do not beat the suit led and
+    // may not be led while the leader holds a suit card. Without the suit led, a trump must still be
+    // played before any other suit, as in other contracts.
     readonly trumpsWin: boolean
     // Negative games and Trischaken: beat the highest card so far if possible, and play the Pagat
     // only as your last trump.
@@ -87,9 +88,6 @@ function followingOptions(
     const following = hand.filter((cardId) => suitOf(cardId) === ledSuit)
     if (following.length > 0) {
         return following
-    }
-    if (!rules.trumpsWin) {
-        return suitCards.length > 0 ? suitCards : [...hand]
     }
     const trumps = hand.filter(isTrump)
     return trumps.length > 0 ? trumps : [...hand]

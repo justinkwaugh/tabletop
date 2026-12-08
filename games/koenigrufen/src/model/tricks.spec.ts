@@ -84,11 +84,11 @@ describe('colour games', () => {
         expect(legalPlays(['trump-5', 'trump-9'], [], colour)).toEqual(['trump-5', 'trump-9'])
     })
 
-    it('hold trumps back while a player without the suit led has other suit cards', () => {
-        expect(legalPlays(['trump-5', 'hearts-3'], plays('spades-7'), colour)).toEqual(['hearts-3'])
-        expect(legalPlays(['trump-5', 'trump-9'], plays('spades-7'), colour)).toEqual([
-            'trump-5',
-            'trump-9'
+    it('still make a player without the suit led play a trump before another suit', () => {
+        expect(legalPlays(['trump-5', 'hearts-3'], plays('spades-7'), colour)).toEqual(['trump-5'])
+        expect(legalPlays(['hearts-3', 'clubs-K'], plays('spades-7'), colour)).toEqual([
+            'hearts-3',
+            'clubs-K'
         ])
     })
 
