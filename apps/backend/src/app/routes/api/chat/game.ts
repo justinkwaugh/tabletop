@@ -10,6 +10,7 @@ export default async function (fastify: FastifyInstance) {
     fastify.get<{ Params: ParamsType }>(
         '/game/:gameId',
         {
+            schema: { params: ParamsType },
             onRequest: fastify.auth([fastify.verifyActiveUser, fastify.verifyRoleUser], {
                 relation: 'and'
             })

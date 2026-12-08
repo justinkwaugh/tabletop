@@ -11,6 +11,7 @@ export default async function (fastify: FastifyInstance) {
     fastify.get<{ Params: ParamsType }>(
         `/open/:titleId`,
         {
+            schema: { params: ParamsType },
             onRequest: fastify.auth([fastify.verifyActiveUser, fastify.verifyRoleUser], {
                 relation: 'and'
             })
