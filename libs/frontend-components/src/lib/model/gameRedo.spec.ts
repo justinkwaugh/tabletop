@@ -23,6 +23,7 @@ import { createNoteGame, note, step, tally } from '@tabletop/common/test-fixture
 import { PrivateHandHost, p1 } from '@tabletop/common/test-fixtures/private-hand'
 import {
     historyIndexAt,
+    planRedo,
     planReplay,
     replayAfterHistoryChange,
     replayHistoryChange,
@@ -329,6 +330,28 @@ describe('lists a session keeps for itself, after its history changed', () => {
         expect(settled?.redo).toBeUndefined()
         expect(idsOf(settled?.replay)).toEqual(['q1', 'q2'])
         expect(after({ redo }, [...before, ...instructed])).toBeUndefined()
+    })
+})
+
+describe('A Redo plan', () => {
+    it('lists every recorded Action as it was, whatever seat or phase it belongs to', () => {
+        const a1 = userAction('a1', 'p1', { index: 4 })
+        const a2 = userAction('a2', 'p2', { index: 5 })
+        const plan = planRedo({
+            anchorActionIndex: 4,
+            remaining: [entry(a1, 'stock'), entry(a2, 'operating')]
+        })
+
+        expect(plan.runnableCount).toBe(2)
+        expect(plan.steps.map((item) => [item.id, item.queueIndex, item.status])).toEqual([
+            ['a1', 0, 'runnable'],
+            ['a2', 1, 'runnable']
+        ])
+        expect(plan.steps.map((item) => item.describedAction)).toEqual([a1, a2])
+        expect(plan.steps.map((item) => item.action)).toEqual(
+            [entry(a1), entry(a2)].map((item) => undoneAction(item).action)
+        )
+        expect(plan.resolving).toBeUndefined()
     })
 })
 

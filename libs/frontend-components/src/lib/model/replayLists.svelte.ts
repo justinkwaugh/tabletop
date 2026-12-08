@@ -96,7 +96,7 @@ export class ReplayLists<T extends GameState, U extends HydratedGameState<T> & T
 
     edit(context: GameContext<T, U>, edit: ReplayEdit) {
         const replay = this.listsOf(context)
-        if (!replay?.replay) return
+        if (!replay || (edit.kind === 'clear' && !replay.replay)) return
         if (!this.keptByHost(context)) {
             this.keep(context, editReplay(replay, edit))
             return

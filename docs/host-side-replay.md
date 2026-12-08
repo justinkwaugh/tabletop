@@ -227,11 +227,11 @@ Both are small game transactions: they read the game document and the caller's r
 
 - The caller must be seated in the game and own the holder (`holder.userId`).
 - `expectedRevision` is required and must equal the holder's revision. Otherwise nothing changes and the response is `conflict: true` with the current state, so a stale dismiss cannot edit a queue a concurrent undo just rebuilt.
-- **`dismiss(actionId, trimBeforeIndex?)`** removes one entry from `replay`, first dropping the entries before `trimBeforeIndex` (`dismissReplayEntry`).
+- **`dismiss(actionId, trimBeforeIndex?)`** removes one entry from `replay`, first dropping the entries before `trimBeforeIndex` (`dismissReplayEntry`). An entry of a `redo` can be dismissed too, from the list a title opens on its Redo button: the Redo becomes a queue first, by the rule for a different move (`promoteRedo`) but keeping every one of its entries, and the named entry is removed from that; `trimBeforeIndex` is ignored, since a Redo is listed from its head. A dismissal that names an entry of the queue behind a Redo leaves the Redo alone.
 - **`clear`** ends `replay` and keeps a Redo.
 - The holder is updated or removed, `replayEpoch` is bumped, and the update is published to the player's `userTopic`.
 
-They are user clicks in the Replay popover, at most a handful per queue. Replaying never calls them.
+They are user clicks in the Replay or Redo list, at most a handful per queue. Replaying never calls them.
 
 ---
 
@@ -309,7 +309,7 @@ A new top-level `NotificationCategory.Replay = 'replay'` in `libs/common/src/sit
     - **Local mode** for everything else: a local or hotseat game, an Exploration, a hosted game whose title has not declared `replay`, a Site Frontend or backend from before this change, and an Administrator who is not seated. The session captures on its own Undo (`undoneReplayEntries`, `mergeReplayOnUndo`) and brings the lists up to its history each time a state is published: `replayHistoryChange` compares the action ids the lists were last settled against with the history now, and `replayAfterHistoryChange` applies the section 4 rules to the rollback, replaced declaration, or runs it finds. Expiry is not applied; the lists do not outlive the session.
     - A rejected Redo or Replay step leaves the list as it was in both modes, since the host changes nothing on a rejected action.
     - A step is previewed with the player's own view of the game. A step the engine accepts but whose outcome reads values the player cannot see, such as the last sealed plan of a simultaneous round setting off the reveal, is offered as runnable and ends the chain of steps there; the host applies it, as it does for any such submission.
-4. **Title UI**: a title whose header offers Redo declares the capability with `gameClientCapabilities({ replay: true })` in `UiDefinition.info.clientCapabilities`: the 26 titles on the shared 18xx header, and `games/dicke-kartoffeln-ui`. `TableHeader`, `ReplayPopover`, and `ReplayModule` keep reading `gameSession.redoableAction` and `gameSession.replayPlan`. Dicke Kartoffeln draws its own Replay button and list (`ReplayList.svelte`) from the same two values, and its session's `resolveReplayStep` seals a kept plan with the farmers planning in the current year.
+4. **Title UI**: a title whose header offers Redo declares the capability with `gameClientCapabilities({ replay: true })` in `UiDefinition.info.clientCapabilities`: the 26 titles on the shared 18xx header, and `games/dicke-kartoffeln-ui`. `TableHeader`, `ReplayPopover`, and `ReplayModule` keep reading `gameSession.redoableAction` and `gameSession.replayPlan`. Dicke Kartoffeln draws its own Replay button and list (`ReplayList.svelte`) from the same values, and its session's `resolveReplayStep` seals a kept plan with the farmers planning in the current year.
 
 ---
 
@@ -349,6 +349,10 @@ What a mixed state does:
 - **A tab that loaded before step 2 and opens a title published in step 3** runs the new session under an earlier Site Frontend. The session sees no `supportsHostReplay` and keeps its own lists. The host captures for the title anyway, so that tab's notification validator logs and drops `replay` notifications, and the host's lists for that player drift from what they did: a Redo they made locally reaches the host as a plain move and is promoted or ended there. After a reload they may find a Replay queue holding moves they already made again; it can be dismissed, and it expires.
 - **A tab still running a title's earlier UI Artifact after step 3** behaves the same way, for the same reason.
 - **Rolling back step 3 for a title** (publishing a UI without the capability) stops capture and advertisement for it at once. Lists already stored still end by the rules of section 4, at expiry, or with the game.
+
+### Redo list (follow-up)
+
+Dismissing an entry of a Redo is a rule the backend applies, so the backend is released before any title UI that lists a Redo. A UI Artifact with the list against an earlier backend shows the skip, gets the lists back unchanged, and returns to the full Redo: nothing is lost, and nothing happens. An earlier UI Artifact never sends such a dismissal. The Site Frontend carries no part of it.
 
 ### Phase 5 (optional, only if requested) — Undo popover to Undo Vote
 

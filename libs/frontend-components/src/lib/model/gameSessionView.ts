@@ -55,6 +55,8 @@ export type GameSessionView<
     | 'myPlayer'
     | 'redo'
     | 'redoableAction'
+    | 'redoPlan'
+    | 'replayListShown'
     | 'replayPlan'
     | 'replayThrough'
     | 'retrySynchronization'

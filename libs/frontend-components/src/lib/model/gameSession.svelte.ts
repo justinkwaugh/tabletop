@@ -60,12 +60,14 @@ import {
 } from './transitionPresenter.js'
 import { GameUndo } from './gameUndo.js'
 import {
+    planRedo,
     planReplay,
     replayQueueOf,
     resolveReplayEntry,
     undoneAction,
     type ReplayContext,
     type ReplayPlan,
+    type ReplayStep,
     type ReplayStepResolution,
     type UndoneAction
 } from './gameRedo.js'
@@ -410,6 +412,19 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             return undefined
         }
         return planReplay({ ...this.replayContext(context), queue })
+    })
+
+    redoPlan: ReplayPlan<T> | undefined = $derived.by(() => {
+        const redo = this.replayFor(this.currentModifiableContext)?.redo
+        return redo && redo.remaining.length > 1 && this.redoableAction ? planRedo(redo) : undefined
+    })
+
+    private listsSteps = $derived(this.replayPlan !== undefined || this.redoPlan !== undefined)
+
+    replayListShown: boolean = $derived.by(() => {
+        void this.listsSteps
+        void this.isViewingHistory
+        return false
     })
 
     private actsThroughHostView(context: GameContext<T, U>): boolean {
@@ -1578,7 +1593,8 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
 
     async replayThrough(stepIndex: number) {
         const context = this.currentModifiableContext
-        const plan = this.replayPlan
+        const replayPlan = this.replayPlan
+        const plan = replayPlan ?? this.redoPlan
         if (
             !plan ||
             stepIndex < 0 ||
@@ -1602,32 +1618,33 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             this.settleReplay()
             return recorded(action)
         }
+        const redoStep = async (step: ReplayStep) => {
+            const head = this.replayFor(context)?.redo?.remaining.at(0)
+            const next = this.redoableAction
+            if (head?.recorded.id !== step.id || !next) return false
+            return submit(next, { kind: 'redo', undoneActionId: step.id })
+        }
+        const replayStep = async (step: ReplayStep) => {
+            const queue = replayQueueOf(this.replayFor(context)?.replay)
+            const resolved =
+                queue &&
+                resolveReplayEntry({
+                    ...this.replayContext(context),
+                    entry: queue.remaining.find((item) => item.recorded.id === step.id),
+                    playerId: queue.playerId
+                })
+            if (!resolved) return false
+            for (const bridge of resolved.bridgeActions) {
+                if (!(await submit(bridge))) return false
+            }
+            return submit(resolved.action, { kind: 'replayStep', undoneActionId: step.id })
+        }
+        const play = replayPlan ? replayStep : redoStep
 
-        const stepsToRun = plan.steps.slice(0, stepIndex + 1)
         this.replaying = true
         try {
-            for (const step of stepsToRun) {
-                if (this.currentModifiableContext !== context) break
-                const queue = replayQueueOf(this.replayFor(context)?.replay)
-                const resolved =
-                    queue &&
-                    resolveReplayEntry({
-                        ...this.replayContext(context),
-                        entry: queue.remaining.find((item) => item.recorded.id === step.id),
-                        playerId: queue.playerId
-                    })
-                if (!resolved) break
-                let bridged = true
-                for (const bridge of resolved.bridgeActions) {
-                    bridged = await submit(bridge)
-                    if (!bridged) break
-                }
-                if (!bridged) break
-                const replayed = await submit(resolved.action, {
-                    kind: 'replayStep',
-                    undoneActionId: step.id
-                })
-                if (!replayed) break
+            for (const step of plan.steps.slice(0, stepIndex + 1)) {
+                if (this.currentModifiableContext !== context || !(await play(step))) break
             }
         } finally {
             this.replaying = false

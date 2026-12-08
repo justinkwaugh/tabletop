@@ -254,6 +254,10 @@ export function promoteRedo(
     return branchAt([first, ...priorReplay.remaining], priorReplay.anchorActionIndex)
 }
 
+function queueWithoutRedo(replay: PlayerReplay): PlayerReplayBranch | undefined {
+    return replay.redo ? promoteRedo(replay.redo, replay.replay) : replay.replay
+}
+
 export function editReplay(replay: PlayerReplay, edit: ReplayEdit): PlayerReplay | undefined {
     return edit.kind === 'clear'
         ? clearReplayQueue(replay)
@@ -265,13 +269,15 @@ function dismissReplayEntry(
     actionId: string,
     trimBeforeIndex = 0
 ): PlayerReplay | undefined {
-    const queue = replay.replay
-    if (!queue) return compactReplay(replay)
+    const skipsRedo =
+        replay.redo?.remaining.some((entry) => entry.recorded.id === actionId) ?? false
+    const queue = skipsRedo ? queueWithoutRedo(replay) : replay.replay
+    if (!queue) return compactReplay(skipsRedo ? {} : replay)
     const remaining = queue.remaining
-        .slice(trimBeforeIndex)
+        .slice(skipsRedo ? 0 : trimBeforeIndex)
         .filter((entry) => entry.recorded.id !== actionId)
     return compactReplay({
-        redo: replay.redo,
+        redo: skipsRedo ? undefined : replay.redo,
         replay: remaining.length > 0 ? { ...queue, remaining } : undefined
     })
 }
@@ -315,7 +321,7 @@ function replayAfterDivergence(
     replay: PlayerReplay,
     replayStepId?: string
 ): PlayerReplay | undefined {
-    const queue = replay.redo ? promoteRedo(replay.redo, replay.replay) : replay.replay
+    const queue = queueWithoutRedo(replay)
     return compactReplay({
         replay: replayStepId === undefined ? queue : branchPast(queue, replayStepId)
     })
