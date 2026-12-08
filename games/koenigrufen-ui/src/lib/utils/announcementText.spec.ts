@@ -37,7 +37,7 @@ describe('announcement text', () => {
             'Take Pagat, Mond and Sküs. Worth 2 unannounced.'
         )
         expect(bonusSummary(Bonus.Valat, contractDefinition(Contract.Dreier))).toBe(
-            'Win every trick. Replaces the game and every other bonus. Worth 16 unannounced.'
+            'Win every trick. Replaces the game; beside it only announced bonuses count, and a failed Valat does not lose them. Worth 16 unannounced.'
         )
         expect(bonusSummary(Bonus.Sack, rufer)).toBe(
             'Take 46 of 70 card points. Scores only when announced.'

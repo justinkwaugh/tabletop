@@ -37,7 +37,8 @@ Königrufen follows the Austrian rules as Pagat (pagat.com) and the German and E
 
 ## Scoring
 
-- **Bonuses** follow Wikipedia's Austrian table, silent / announced: Trull, Four Kings, King ultimo and Pagat 1 / 2, Uhu 2 / 4, Kakadu 3 / 6, Quapil 4 / 8; Valat multiplies the game by 4 / 8 and replaces it and every other bonus. Kontra, Re and Sub each double.
+- **Bonuses** follow Wikipedia's Austrian table, silent / announced: Trull, Four Kings, King ultimo and Pagat 1 / 2, Uhu 2 / 4, Kakadu 3 / 6, Quapil 4 / 8; Valat multiplies the game by 4 / 8. Kontra, Re and Sub each double.
+- **Valat** (Upper Austrian tournament rules, Tarockcup 2023, by user ruling 2026-12-08): a Valat, announced or made silently, replaces the game, and beside it only announced bonuses count; silent ones drop out. The Valat concerns only the game, so a failed Valat does not lose the other announcements, which are each won or lost on their own. Research and alternatives: Pagat (everything scores independently), Wikipedia (birds and King ultimo count, Trull and Four Kings not, or only if announced), and the variant where no bonus counts.
 - **The Sack** (house rule) is announced only, worth 2: the announcing side takes 46 or more card points.
 - **Solorufer and Solodreier** double every bonus but Valat (Pagat). Negative games score no bonuses. The colour games, Farbendreier and Farbensolo, score only Valat and Four Kings, silent or announced (house rule, after Austrian variants).
 - **Trischaken**, each for themselves: the two with the most card points pay one each to the two with the fewest; anyone with 36 or more pays two to each other player; anyone without a trick is paid two by each other player. The payments add up. When the second and third highest totals tie, the payment between the two highest and the two lowest is skipped. The winner of the last trick takes the talon.

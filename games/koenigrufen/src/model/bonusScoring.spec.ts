@@ -160,7 +160,7 @@ describe('scoring bonuses', () => {
         expect(scoring.results).toMatchObject([{ bonus: Bonus.Trull, points: 2 }])
     })
 
-    it('lets a Valat replace everything else, at four or eight times the game', () => {
+    it('lets a Valat replace the game and every silent bonus, at four or eight times the game', () => {
         const silent = scoreBonuses(
             hand({ tricks: tricks(), cards: { [Side.Declarer]: trull, [Side.Defenders]: [] } })
         )
@@ -182,6 +182,40 @@ describe('scoring bonuses', () => {
         const failed = scoreBonuses(hand({ announcements }))
         expect(failed.valat).toBe(true)
         expect(failed.results).toMatchObject([{ bonus: Bonus.Valat, made: false, points: -8 }])
+    })
+
+    it('still scores the announced bonuses beside a Valat, made or failed', () => {
+        const made = scoreBonuses(
+            hand({
+                tricks: tricks(),
+                announcements: {
+                    ...newAnnouncements(),
+                    bonuses: [announced(Bonus.Trull, Side.Declarer)]
+                },
+                cards: { [Side.Declarer]: trull, [Side.Defenders]: [] }
+            })
+        )
+        expect(made.results).toMatchObject([
+            { bonus: Bonus.Valat, announced: false, points: 4 },
+            { bonus: Bonus.Trull, announced: true, made: true, points: 2 }
+        ])
+        const failed = scoreBonuses(
+            hand({
+                announcements: {
+                    ...newAnnouncements(),
+                    bonuses: [
+                        announced(Bonus.Valat, Side.Declarer),
+                        announced(Bonus.Trull, Side.Declarer)
+                    ]
+                },
+                cards: { [Side.Declarer]: trull, [Side.Defenders]: [] }
+            })
+        )
+        expect(failed.valat).toBe(true)
+        expect(failed.results).toMatchObject([
+            { bonus: Bonus.Valat, made: false, points: -8 },
+            { bonus: Bonus.Trull, made: true, points: 2 }
+        ])
     })
 
     it('scores nothing in negative games, and only Four Kings and Valat in the colour games', () => {

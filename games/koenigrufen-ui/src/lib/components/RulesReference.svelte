@@ -107,7 +107,9 @@
         <p class="note">
             Silent bonuses score without being announced. Solorufer and Solodreier double every
             bonus but Valat; negative games and Trischaken score none; Farbendreier and Farbensolo
-            only Valat and Four Kings. Kontra, Re and Sub each double what they are said on.
+            only Valat and Four Kings. A Valat replaces the game; beside it only announced bonuses
+            count, and a failed Valat does not lose them. Kontra, Re and Sub each double what they
+            are said on.
         </p>
     </div>
 </dialog>
