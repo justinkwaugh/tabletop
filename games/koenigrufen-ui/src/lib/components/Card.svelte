@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { card, isRed } from '@tabletop/koenigrufen'
     import { cardArt } from '$lib/utils/cardArt.js'
-    import { cardTitle, cardWidthShare, type CardStyle } from '$lib/utils/cardStyle.js'
+    import { CardArtRetries, CardArtRetryDelayMs, retriedArt } from '$lib/utils/cardImages.js'
+    import { cardLabel, cardTitle, cardWidthShare, type CardStyle } from '$lib/utils/cardStyle.js'
 
     let {
         cardId,
@@ -21,6 +23,27 @@
     const label = $derived(cardTitle(cardId, style))
     const art = $derived(cardArt(cardId, style))
     const widthShare = $derived(cardWidthShare(style))
+    const red = $derived.by(() => {
+        const found = card(cardId)
+        return found.kind === 'suit' && isRed(found.suit)
+    })
+
+    // A face that fails to load is asked for again a few times; after that the card shows its name.
+    let failure = $state({ art: '', attempt: 0, gaveUp: false })
+    const attempt = $derived(failure.art === art ? failure.attempt : 0)
+    const gaveUp = $derived(failure.art === art && failure.gaveUp)
+
+    function retry() {
+        const failed = art
+        const next = attempt + 1
+        if (next > CardArtRetries) {
+            failure = { art: failed, attempt, gaveUp: true }
+            return
+        }
+        setTimeout(() => {
+            failure = { art: failed, attempt: next, gaveUp: false }
+        }, CardArtRetryDelayMs * next)
+    }
 
     // A card that cannot be chosen stays focusable, so the keyboard can still open it to look.
     function activate() {
@@ -42,7 +65,12 @@
     title={label}
     onclick={onclick ? activate : undefined}
 >
-    <span class="face"><img src={art} alt="" draggable="false" /></span>
+    <span class="face">
+        <span class="fallback" class:red aria-hidden="true">{cardLabel(cardId, style)}</span>
+        {#if !gaveUp}
+            <img src={retriedArt(art, attempt)} alt="" draggable="false" onerror={retry} />
+        {/if}
+    </span>
 </svelte:element>
 
 <style>
@@ -87,7 +115,24 @@
         cursor: default;
     }
 
+    /* Under the face, seen only while it is missing: the card's name in its index corner, where
+       an overlapped card still shows it. */
+    .fallback {
+        position: absolute;
+        top: 4%;
+        left: 7%;
+        color: #2b2620;
+        font-size: calc(var(--card-w, 80px) * 0.24);
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    .fallback.red {
+        color: #c0392b;
+    }
+
     img {
+        position: relative;
         display: block;
         width: 100%;
         height: 100%;

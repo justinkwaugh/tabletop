@@ -20,6 +20,7 @@
     import History from '$lib/components/History.svelte'
     import { KoenigrufenGameSession } from '$lib/model/session.svelte'
     import { setGameSession } from '$lib/model/sessionContext.svelte'
+    import { prefetchCardArt } from '$lib/utils/cardImages.js'
 
     let {
         gameSession
@@ -35,7 +36,13 @@
         throw new Error('GameTable expected a KoenigrufenGameSession')
     }
 
-    setGameSession(untrack(() => ensureKoenigrufenGameSession(gameSession)))
+    const session = untrack(() => ensureKoenigrufenGameSession(gameSession))
+    setGameSession(session)
+
+    // Every face of the pack in use, fetched up front; again when the pack is switched.
+    function prefetchFaces() {
+        prefetchCardArt(session.cardStyle.classicDeck)
+    }
 
     // The room the table is fitted into; a phone table takes its shape.
     let roomWidth = $state(0)
@@ -46,7 +53,7 @@
     const MaxFitScale = 1.5
 </script>
 
-<div class="koenigrufen-table" aria-busy={gameSession.busy}>
+<div class="koenigrufen-table" aria-busy={gameSession.busy} {@attach prefetchFaces}>
     <DefaultTableLayout>
         {#snippet mobileControlsContent()}
             <HistoryControls />
