@@ -72,7 +72,7 @@
         </section>
         {#if swapRule}
             <section>
-                <h3>Swap rule</h3>
+                <h3>Pie rule</h3>
                 <p>
                     On {second}’s first turn, {second} may swap instead of placing. The stone stays
                     {first.toLowerCase()}, the swapping player becomes {first}, and the other

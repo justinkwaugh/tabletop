@@ -64,7 +64,7 @@ export const HexGameConfigOptions: GameConfigOptions = [
     {
         id: 'swapRule',
         type: ConfigOptionType.Boolean,
-        name: 'Swap rule',
+        name: 'Pie rule',
         description:
             "After Red's first stone, Blue may take it over: the players trade colours and the new Blue plays next.",
         default: true
@@ -108,7 +108,7 @@ export function swapRuleFromConfig(config: GameConfig): boolean {
     if (config.swapRule === undefined) return true
     assert(
         typeof config.swapRule === 'boolean',
-        `Unknown swap rule setting ${String(config.swapRule)}`
+        `Unknown pie rule setting ${String(config.swapRule)}`
     )
     return config.swapRule
 }
