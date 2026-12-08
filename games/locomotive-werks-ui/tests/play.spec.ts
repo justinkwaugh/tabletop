@@ -514,7 +514,7 @@ function clipped(buttons: Locator) {
     )
 }
 
-test('the bar keeps its height on desktop as the plan grows, and on a phone sits at the foot with 44 px controls', async ({
+test('the bar keeps its height on desktop as the plan grows, and on a phone sits at the foot with 44 px controls over 34 px row buttons', async ({
     page
 }) => {
     await createGame(page)
@@ -542,7 +542,8 @@ test('the bar keeps its height on desktop as the plan grows, and on a phone sits
     const rowHeights = await rowButtons.evaluateAll((controls) =>
         controls.map((control) => control.getBoundingClientRect().height)
     )
-    expect(Math.min(...rowHeights)).toBeGreaterThanOrEqual(44)
+    // `+1` only: the viewer has no newer werk to move a unit into.
+    expect(rowHeights).toEqual([34])
     expect(await clipped(page.locator('.board button'))).toEqual([])
     expect(await clipped(bar.getByRole('button'))).toEqual([])
 })
@@ -1289,7 +1290,7 @@ test('the sale dice still animate on the board after a sale', async ({ page }) =
     expect(moves.some((move) => /^lw-order-fast-1-0 .*(scale|matrix)/.test(move))).toBe(true)
 })
 
-test('the bar keeps its height while selling on desktop, and on a phone sits at the foot with 44 px controls', async ({
+test('the bar keeps its height while selling on desktop, and on a phone sits at the foot with 44 px controls over 34 px sale buttons', async ({
     page
 }) => {
     await startSelling(page)
@@ -1316,7 +1317,7 @@ test('the bar keeps its height while selling on desktop, and on a phone sits at 
             controls.map((control) => control.getBoundingClientRect().height)
         )
     expect(sales).toHaveLength(2)
-    expect(Math.min(...sales)).toBeGreaterThanOrEqual(44)
+    expect(new Set(sales)).toEqual(new Set([34]))
     expect(await clipped(page.locator('.board button'))).toEqual([])
     expect(await clipped(bar.getByRole('button'))).toEqual([])
 })

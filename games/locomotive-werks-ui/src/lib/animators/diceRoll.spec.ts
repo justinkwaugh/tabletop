@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest'
-import { GameEngine, PlayerStatus, defaultGameConfig, normalizeGameConfig } from '@tabletop/common'
+import { afterEach, describe, expect, it } from 'vitest'
+import {
+    ActionSource,
+    GameEngine,
+    PlayerStatus,
+    defaultGameConfig,
+    normalizeGameConfig
+} from '@tabletop/common'
 import {
     ActionType,
     DemandChange,
@@ -12,6 +18,13 @@ import {
 } from '@tabletop/locomotive-werks'
 import { developRolls, initialDieId, marketRolls, reelFaces } from './diceRoll.js'
 import { orderDieId } from './shipmentDice.js'
+import {
+    BOX,
+    NARROW_STRIP,
+    WIDE_STRIP,
+    existingOrderBox,
+    useStripLayout
+} from '$lib/utils/boardLayout.js'
 
 function startedGameState(): HydratedLwGameState {
     const game = LwRuntime.initializer.initializeGame(
@@ -100,5 +113,55 @@ describe('development rolls', () => {
         expect(rolls.map((roll) => [roll.dieId, roll.face, roll.slideFrom])).toEqual([
             [initialDieId(to.spaces[2].locomotiveId), 2, undefined]
         ])
+    })
+})
+
+describe('rolls on the narrow strip', () => {
+    afterEach(() => useStripLayout(WIDE_STRIP))
+
+    it('slide new orders in from the Customer Base to their own boxes', () => {
+        useStripLayout(NARROW_STRIP)
+        const to = startedGameState()
+        const space = to.spaces[0]
+        space.existingOrders = [6, 2, 5]
+        const action: AdjustMarket = {
+            id: 'market',
+            gameId: 'dice-roll',
+            source: ActionSource.System,
+            type: ActionType.AdjustMarket,
+            metadata: {
+                steps: [
+                    {
+                        locomotiveId: space.locomotiveId,
+                        change: DemandChange.Grown,
+                        added: 1,
+                        returned: 0,
+                        rolls: [5]
+                    }
+                ]
+            }
+        }
+        const [roll] = marketRolls(to, action).rolls
+        expect(roll.centre.x).toBe(NARROW_STRIP.box(2) + BOX / 2)
+        expect(roll.slideFrom).toBe(NARROW_STRIP.customerBaseX - NARROW_STRIP.box(2))
+    })
+
+    it('leave the Initial Orders die in place as it becomes the first Existing Order', () => {
+        useStripLayout(NARROW_STRIP)
+        const to = startedGameState()
+        const developed = to.spaces[1]
+        developed.existingOrders = [4]
+        const action: Develop = {
+            id: 'develop',
+            gameId: 'dice-roll',
+            source: ActionSource.User,
+            type: ActionType.Develop,
+            playerId: 'p0',
+            locomotiveId: developed.locomotiveId,
+            metadata: { cost: 8, initialOrder: 4 }
+        }
+        const { slides } = developRolls(to, action)
+        expect(slides.map((slide) => slide.slideFrom)).toEqual([0])
+        expect(existingOrderBox(0)).toBe(NARROW_STRIP.initialX)
     })
 })

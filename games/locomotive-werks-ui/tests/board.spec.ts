@@ -31,8 +31,8 @@ function board(page: Page) {
 }
 
 // Plays round 1 on the board: the first seat develops Fast I on its row, then buys a Passenger I
-// unit and moves one up into Fast I with ↑ and Into; everyone else develops nothing and buys
-// nothing; every seat sells what it can.
+// unit and moves one up into Fast I, a locomotive of another colour, with ↑ and Into; everyone
+// else develops nothing and buys nothing; every seat sells what it can.
 async function playRoundOnBoard(page: Page) {
     const developer = (await actingSeat(page)).name
     while ((await machineState(page)) === 'Developing') {
@@ -116,30 +116,168 @@ test('desktop and tablet show every row at once with no scrolling, at 41 and 44 
     }
 })
 
-test('on a phone the rows are two-line cards, the seats a turn-order strip, and the bar sits at the foot with a 44 px confirm', async ({
+// The phone's price head: the step's price, the unit price outside the three steps.
+function priceHead(page: Page) {
+    return board(page).locator('.price-head')
+}
+
+// Each row's height and its buttons' heights, by locomotive.
+function rowSizes(page: Page) {
+    return board(page)
+        .locator('[id^="lw-row-"]')
+        .evaluateAll((rows) =>
+            rows.map((row) => ({
+                id: row.id.slice('lw-row-'.length),
+                height: row.getBoundingClientRect().height,
+                buttons: [...row.querySelectorAll('button')].map(
+                    (button) => button.getBoundingClientRect().height
+                )
+            }))
+        )
+}
+
+test('on a phone the board is one narrow grid: the whole width, a turn strip with the round, 44 px rows in play and 30 px rows not developed, one price for the step, a werk column per seat, and the bar at the foot with a 44 px confirm', async ({
     page
 }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await createGame(page)
-    // Nothing on the board runs off the side of the screen.
+    // The game column takes the screen; the side column waits a swipe away, not peeking over it.
     await expect
-        .poll(() => board(page).evaluate((element) => element.getBoundingClientRect().right))
-        .toBeLessThanOrEqual(390)
+        .poll(() =>
+            page.evaluate(() => ({
+                game: document.querySelector('.game-column')?.getBoundingClientRect().width,
+                side: document.querySelector('.side-column')?.getBoundingClientRect().right
+            }))
+        )
+        .toEqual({ game: 390, side: expect.any(Number) })
+    const side = await page.evaluate(
+        () => document.querySelector('.side-column')?.getBoundingClientRect().right ?? 0
+    )
+    expect(side).toBeLessThanOrEqual(0)
+    const edges = await board(page).evaluate((element) => {
+        const { left, right } = element.getBoundingClientRect()
+        return { left, right }
+    })
+    expect(edges.left).toBe(0)
+    expect(edges.right).toBeLessThanOrEqual(390)
+    expect(
+        await page
+            .locator('.board-scroll')
+            .evaluate((element) => element.scrollWidth - element.clientWidth)
+    ).toBe(0)
+
     const strip = board(page).getByRole('list', { name: 'Player Order' })
     await expect(strip).toBeVisible()
-    await expect(strip.getByRole('listitem').first()).toHaveAccessibleName(/now · you$/)
-    const develop = board(page).getByRole('button', { name: 'Develop Fast I for $8' })
+    await expect(strip.getByRole('listitem')).toHaveCount(4)
+    await expect(strip.getByRole('listitem').first()).toHaveAccessibleName(/, now · you$/)
+    await expect(board(page).getByText('Round 1', { exact: true })).toBeVisible()
+    await expect(priceHead(page)).toHaveText('Dev')
+
+    // Passenger I is on the board; Passenger V is not developed, its price the develop cost.
+    const sizes = await rowSizes(page)
+    expect(new Set(sizes.map((row) => row.height))).toEqual(new Set([44, 30]))
+    expect(sizes.find((row) => row.id === 'passenger-1')?.height).toBe(44)
+    const future = board(page).locator('#lw-row-passenger-5')
+    expect((await future.boundingBox())?.height).toBe(30)
+    await expect(future).toContainText('not developed')
+    await expect(future.getByLabel(/^(Develop|Unit|Income) \$\d+$/)).toHaveCount(1)
+    await expect(future.getByLabel('Develop $56')).toHaveCount(1)
+    const first = board(page).locator('#lw-row-passenger-1')
+    await expect(first.getByLabel(/^(Develop|Unit|Income) \$\d+$/)).toHaveCount(1)
+    await expect(first.getByLabel('Develop $4')).toHaveCount(1)
+
+    // A werk column per seat, all as wide, 124 px in all.
+    const columns = await first
+        .locator('[data-seat-columns] > *')
+        .evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().width))
+    expect(columns).toHaveLength(4)
+    expect(new Set(columns).size).toBe(1)
+    expect(columns.reduce((sum, width) => sum + width, 0)).toBeCloseTo(124, 0)
+
+    // Fast I waits on its Initial Orders die: a short row that lights up with Develop.
+    const fast = board(page).locator('#lw-row-fast-1')
+    expect((await fast.boundingBox())?.height).toBe(30)
+    await expect(fast.getByRole('img', { name: /^Fast I orders: initial \d/ })).toBeVisible()
+    const develop = fast.getByRole('button', { name: 'Develop Fast I for $8' })
+    await expect(develop).toHaveText('Develop')
+    await expect(bar(page)).toContainText(/you have \$\d+/)
     await develop.click()
-    const box = await develop.boundingBox()
-    expect(box?.height).toBe(44)
+    await expect(develop).toHaveAttribute('aria-pressed', 'true')
     const confirm = bar(page).getByRole('button', { name: 'Develop Fast I · $8' })
-    const confirmBox = await confirm.boundingBox()
-    expect(confirmBox?.height).toBe(44)
+    expect((await confirm.boundingBox())?.height).toBe(44)
     const barBox = await bar(page).boundingBox()
     expect((barBox?.y ?? 0) + (barBox?.height ?? 0)).toBeGreaterThan(844 - 24)
-    // A row not yet in play keeps one line.
-    const future = board(page).locator('#lw-row-passenger-5')
-    expect((await future.boundingBox())?.height).toBeLessThan(40)
+})
+
+test('on a phone Capacity buys with +1 and ↑ in 34 px buttons, an upgrade turns its row gold with ✕ From, and Into +$N shows only where the engine allows it', async ({
+    page
+}) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await createGame(page)
+    const developer = (await actingSeat(page)).name
+    while ((await machineState(page)) === 'Developing') {
+        if ((await actingSeat(page)).name === developer) {
+            await board(page).getByRole('button', { name: 'Develop Fast I for $8' }).click()
+            await bar(page).getByRole('button', { name: 'Develop Fast I · $8' }).click()
+        } else {
+            await bar(page).getByRole('button', { name: 'Develop nothing' }).click()
+        }
+        await settle(page)
+    }
+    while ((await actingSeat(page)).name !== developer) {
+        await bar(page).getByRole('button', { name: FINISH_BUYING }).click()
+        await settle(page)
+    }
+    await expect(priceHead(page)).toHaveText('Unit')
+    const passenger = board(page).locator('#lw-row-passenger-1')
+    const buy = passenger.getByRole('button', { name: 'Buy 1 Passenger I · $2' })
+    const up = passenger.getByRole('button', { name: 'Upgrade from Passenger I' })
+    await expect(buy).toHaveText('+1')
+    await expect(up).toHaveText('↑')
+    expect((await buy.boundingBox())?.height).toBe(34)
+    expect((await up.boundingBox())?.height).toBe(34)
+    // Only rows with the viewer's werks can buy.
+    await expect(board(page).locator('#lw-row-freight-1').getByRole('button')).toHaveCount(0)
+
+    const plain = await passenger.evaluate((row) => getComputedStyle(row).backgroundColor)
+    await up.click()
+    const stop = passenger.getByRole('button', { name: 'Stop upgrading from Passenger I' })
+    await expect(stop).toHaveText('✕From')
+    expect(await passenger.evaluate((row) => getComputedStyle(row).backgroundColor)).not.toBe(plain)
+    const into = board(page).getByRole('button', { name: 'Upgrade 1 Passenger I to Fast I · $2' })
+    await expect(into).toHaveText('Into+$2')
+    await expect(
+        board(page).getByRole('button', { name: /^Upgrade 1 Passenger I to / })
+    ).toHaveCount(1)
+    await into.click()
+    await expect(stop).toHaveCount(0)
+    const werk = board(page).locator('[id^="lw-works-"][id$="-fast-1"]', {
+        hasText: '2'
+    })
+    await expect(werk).toHaveAccessibleName(/1 unit, 2 once bought at Fast I$/)
+    await expect(
+        bar(page).getByRole('list', { name: 'Invoice' }).getByRole('listitem')
+    ).toHaveCount(1)
+})
+
+test('on a phone a sale reads Sell n · +$x on its row, Hold takes it back, and the price head reads Inc', async ({
+    page
+}) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await createGame(page)
+    while ((await machineState(page)) !== 'Shipping') {
+        const finish = bar(page).getByRole('button', { name: FINISH_BUYING })
+        if ((await finish.count()) > 0) await finish.click()
+        else await bar(page).getByRole('button', { name: 'Develop nothing' }).click()
+        await settle(page)
+    }
+    await expect(priceHead(page)).toHaveText('Inc')
+    const sell = board(page).getByRole('button', { name: /^Hold back / })
+    await expect(sell).toHaveCount(1)
+    await expect(sell).toHaveText(/^Sell \d\s·\s\+\$\d+$/)
+    expect((await sell.boundingBox())?.height).toBe(34)
+    await sell.click()
+    await expect(board(page).getByRole('button', { name: /now held back$/ })).toHaveText('Hold')
 })
 
 test('the reel dice roll still plays on a phone when a Develop rolls a die', async ({ page }) => {
@@ -202,22 +340,23 @@ test('a planned sale rings the die it sells to with its result, ghosts a filled 
 // Screenshots of each step at desktop, tablet and phone, saved in each test's output folder
 // (test-results), for a look at the whole board after any change.
 test.describe('screenshots', () => {
-    // A board in mid-game, as the design draws it: dice on the first seven locomotives and werks
-    // for every seat, with the acting seat on $30.
+    // A board in mid-game, as the design draws it: dice on the first seven locomotives, the next
+    // one's Initial Orders die, and werks for every seat, with the acting seat on $30.
     async function midGame(page: Page) {
         await page.evaluate(async () => {
             const session = window.lwSession
             const state = session.gameState.dehydrate()
-            // By chain order: Passenger I, Fast I, Freight I, Special I, Passenger II, Fast II and
-            // Freight II.
+            // By chain order: Passenger I, Fast I, Freight I, Special I, Passenger II, Fast II,
+            // Freight II and Passenger III.
             const dice: { io?: number; eo: number[]; cb: number[] }[] = [
                 { eo: [5, 3], cb: [] },
                 { eo: [4], cb: [2] },
                 { eo: [], cb: [3, 1] },
                 { eo: [2], cb: [] },
                 { eo: [6], cb: [] },
-                { io: 3, eo: [], cb: [] },
-                { io: 4, eo: [], cb: [] }
+                { eo: [3], cb: [] },
+                { eo: [4], cb: [] },
+                { io: 2, eo: [], cb: [] }
             ]
             state.spaces.forEach((space, index) => {
                 const set = dice[index]

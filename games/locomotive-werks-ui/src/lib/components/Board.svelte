@@ -12,8 +12,13 @@
     // The board: one grid, a row per locomotive in chain order, every row on screen at once on
     // desktop and tablet. Above the rows, the column heads: Initial, Existing orders, Customer
     // Base, the three prices under their icons, and a column per seat in Player Order, saying who
-    // acts now and next. On a phone the rows become two-line cards and the seat heads a turn-order
-    // strip. A planned upgrade draws its move between the viewer's werks.
+    // acts now and next. A planned upgrade draws its move between the viewer's werks.
+    //
+    // On a phone (`phone`) the same grid narrows: a turn strip on top (the seats, who acts now and
+    // next, the round), then heads for the orders, the one price the step uses and a chip per
+    // seat column. The strip and heads stay put while the rows scroll under them.
+    let { phone = false }: { phone?: boolean } = $props()
+
     const gameSession = getGameSession()
 
     const me = $derived(gameSession.myPlayerId)
@@ -32,7 +37,7 @@
         [OrderMark.Passes]: 'passes'
     }
 
-    type SeatHead = { playerId: string; now: boolean; word: string }
+    type SeatHead = { playerId: string; now: boolean; next: boolean; word: string }
 
     // Each seat's head: "now", "next" or what it did this phase from the Player Order strip, else
     // its place in Player Order; the viewer's says "you" too.
@@ -46,6 +51,7 @@
             return {
                 playerId,
                 now: entry?.mark === OrderMark.Now,
+                next: entry?.mark === OrderMark.Next,
                 word: playerId === me ? `${word} · you` : word
             }
         })
@@ -95,6 +101,8 @@
             : []
     )
     const myColumn = $derived(me ? order.indexOf(me) : -1)
+    // The phone's price head: the step's price, the unit price outside the three steps.
+    const priceHead = $derived(PRICE_HEADS[phasePrice]?.label ?? 'Unit')
 
     function animate(board: HTMLDivElement) {
         const shipments = new ShipmentDiceAnimator(gameSession, board)
@@ -127,54 +135,78 @@
     style:--lw-seats={Math.max(1, order.length)}
     {@attach animate}
 >
-    <div class="head">
-        <div></div>
-        <div class="orders-head" aria-hidden="true">
-            <span>Initial</span><span>Existing orders</span><span>Cust.</span>
+    <div class="top">
+        {#if phone}
+            <div class="turn-strip">
+                <ol aria-label="Player Order">
+                    {#each seats as seat (seat.playerId)}
+                        <li
+                            class:now={seat.now}
+                            aria-label="{gameSession.getPlayerName(seat.playerId)}, {seat.word}"
+                        >
+                            <span class="chip" class:now={seat.now}
+                                ><PlayerChip playerId={seat.playerId} size={22} /></span
+                            >
+                            {#if seat.now || seat.next}<span class="word" aria-hidden="true"
+                                    >{seat.word}</span
+                                >{/if}
+                        </li>
+                    {/each}
+                </ol>
+                <span class="round">Round {gameSession.gameState.round()}</span>
+            </div>
+        {/if}
+        <div class="head">
+            <div></div>
+            {#if phone}
+                <div class="orders-head" aria-hidden="true">Orders › Cust.</div>
+                <div class="price-head" aria-hidden="true">{priceHead}</div>
+                <div class="seat-heads" aria-hidden="true">
+                    {#each seats as seat (seat.playerId)}
+                        <span class="seat-head" class:me={seat.playerId === me}>
+                            <span class="chip" class:now={seat.now}
+                                ><PlayerChip playerId={seat.playerId} size={19} /></span
+                            >
+                        </span>
+                    {/each}
+                </div>
+                <div></div>
+            {:else}
+                <div class="orders-head" aria-hidden="true">
+                    <span>Initial</span><span>Existing orders</span><span>Cust.</span>
+                </div>
+                <div class="price-heads" aria-hidden="true">
+                    {#each PRICE_HEADS as head, column (head.label)}
+                        <span class:now={phasePrice === column}
+                            ><svg viewBox="0 0 24 24"><path d={head.path}></path></svg
+                            >{head.label}</span
+                        >
+                    {/each}
+                </div>
+                <div></div>
+                <ol class="seat-heads" aria-label="Player Order">
+                    {#each seats as seat (seat.playerId)}
+                        <li
+                            class="seat-head"
+                            class:me={seat.playerId === me}
+                            aria-label="{gameSession.getPlayerName(seat.playerId)}, {seat.word}"
+                        >
+                            <span class="chip" class:now={seat.now}
+                                ><PlayerChip playerId={seat.playerId} size={22} /></span
+                            >
+                            <span class="word" class:now={seat.now}>{seat.word}</span>
+                        </li>
+                    {/each}
+                </ol>
+            {/if}
         </div>
-        <div class="price-heads" aria-hidden="true">
-            {#each PRICE_HEADS as head, column (head.label)}
-                <span class:now={phasePrice === column}
-                    ><svg viewBox="0 0 24 24"><path d={head.path}></path></svg>{head.label}</span
-                >
-            {/each}
-        </div>
-        <div></div>
-        <ol class="seat-heads" aria-label="Player Order">
-            {#each seats as seat (seat.playerId)}
-                <li
-                    class="seat-head"
-                    class:me={seat.playerId === me}
-                    aria-label="{gameSession.getPlayerName(seat.playerId)}, {seat.word}"
-                >
-                    <span class="chip" class:now={seat.now}
-                        ><PlayerChip playerId={seat.playerId} size={22} /></span
-                    >
-                    <span class="word" class:now={seat.now}>{seat.word}</span>
-                </li>
-            {/each}
-        </ol>
     </div>
-
-    <ol class="turn-strip" aria-label="Player Order">
-        {#each seats as seat (seat.playerId)}
-            <li
-                class:now={seat.now}
-                aria-label="{gameSession.getPlayerName(seat.playerId)}, {seat.word}"
-            >
-                <span class="chip" class:now={seat.now}
-                    ><PlayerChip playerId={seat.playerId} size={22} /></span
-                >
-                <span class="word">{seat.word}</span>
-            </li>
-        {/each}
-    </ol>
 
     <div class="rows">
         {#each gameSession.boardState.spaces as space, index (space.locomotiveId)}
-            <BoardRow {space} {index} />
+            <BoardRow {space} {index} {phone} />
         {/each}
-        {#if myColumn >= 0}
+        {#if myColumn >= 0 && !phone}
             {#each moves as move (move.key)}
                 <div
                     class="move"
@@ -352,10 +384,6 @@
         font-weight: 700;
     }
 
-    .turn-strip {
-        display: none;
-    }
-
     /* Tablet: narrower seat columns, so a head's word may take two lines. */
     @container lw-table (width < 860px) {
         .head {
@@ -419,32 +447,71 @@
         transform: translateY(-50%);
     }
 
-    /* Phone: no column heads; the seats become a turn-order strip, and a planned move shows only
-       as the werks' −n and +n. */
+    /* Phone: the narrow grid of the rows, 30 px heads under a turn strip, both kept on screen. */
     @container lw-table (width < 520px) {
         .board {
-            --lw-strip-height: 38px;
+            --lw-strip-height: 31.5px;
             --lw-tile-size: 28px;
-            --lw-price-font: 14px;
-            --lw-werk-width: 34px;
-            --lw-werk-height: 28px;
-            --lw-werk-font: 17px;
-            border-radius: 10px;
+            overflow: clip;
+            border-radius: 0;
         }
 
-        .head,
-        .move {
-            display: none;
+        .top {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+
+        .head {
+            grid-template-columns: 32px minmax(0, 1fr) 40px 124px 72px;
+            column-gap: 3px;
+            height: 30px;
+            padding: 0 6px 0 8px;
+        }
+
+        .orders-head {
+            display: block;
+            overflow: hidden;
+            font-size: 10px;
+            letter-spacing: 0.06em;
+            text-overflow: ellipsis;
+        }
+
+        .price-head {
+            padding-right: 4px;
+            color: var(--lw-ink);
+            font-size: 10px;
+            letter-spacing: 0.06em;
+            text-align: right;
+        }
+
+        .seat-head {
+            flex-direction: row;
+        }
+
+        .chip.now {
+            box-shadow:
+                0 0 0 2px var(--lw-paper),
+                0 0 0 3.5px var(--lw-ink);
         }
 
         .turn-strip {
             display: flex;
-            gap: 10px;
-            margin: 0;
-            padding: 6px 8px;
-            overflow-x: auto;
+            align-items: center;
+            gap: 8px;
+            padding: 2px 8px 2px 4px;
             border-bottom: 1px solid var(--lw-line);
             background: var(--lw-paper);
+        }
+
+        .turn-strip ol {
+            display: flex;
+            flex: 1;
+            gap: 10px;
+            min-width: 0;
+            margin: 0;
+            padding: 4px;
+            overflow-x: auto;
             list-style: none;
         }
 
@@ -454,12 +521,25 @@
             align-items: center;
             gap: 4px;
             color: var(--lw-soft);
-            font-size: 12px;
+            font-size: 13px;
             white-space: nowrap;
         }
 
         .turn-strip li.now {
             color: var(--lw-ink);
+            font-weight: 700;
+        }
+
+        .turn-strip .word {
+            max-width: none;
+            font-size: inherit;
+            font-weight: inherit;
+            white-space: nowrap;
+        }
+
+        .round {
+            flex: none;
+            font-size: 14px;
             font-weight: 700;
         }
     }

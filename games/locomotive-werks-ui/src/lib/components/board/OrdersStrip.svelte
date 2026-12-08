@@ -6,19 +6,21 @@
 </script>
 
 <script lang="ts">
-    import { locomotiveData, type LocomotiveSpace } from '@tabletop/locomotive-werks'
+    import {
+        generationExists,
+        locomotiveData,
+        type LocomotiveSpace
+    } from '@tabletop/locomotive-werks'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import {
         BOX,
-        CUSTOMER_BASE_X,
         DIE,
-        FLOW_X,
-        INITIAL_X,
+        NARROW_STRIP,
         ROW_HEIGHT,
-        STRIP_WIDTH,
+        WIDE_STRIP,
         centredBaseline,
-        existingOrderBox,
-        rowTop
+        rowTop,
+        type StripLayout
     } from '$lib/utils/boardLayout.js'
     import { locomotiveName } from '$lib/utils/locomotives.js'
     import { orderDieId } from '$lib/animators/shipmentDice.js'
@@ -29,19 +31,44 @@
     // the Customer Base, its top die with a ×n tag when it holds several. Empty boxes are faint
     // outlines. The dice keep the ids the dice animators look for. `rolls` previews the Initial
     // Orders die a chosen development rolls here; `sale` previews a planned sale.
+    //
+    // On the narrow strip (a phone) a row shows only the boxes in use, at least one, packed
+    // against its Customer Base, and a locomotive not yet in play shows only its Initial Orders.
     let {
         space,
         index,
+        layout = WIDE_STRIP,
         rolls = false,
         sale
-    }: { space: LocomotiveSpace; index: number; rolls?: boolean; sale?: SaleMarkView } = $props()
+    }: {
+        space: LocomotiveSpace
+        index: number
+        layout?: StripLayout
+        rolls?: boolean
+        sale?: SaleMarkView
+    } = $props()
 
     const gameSession = getGameSession()
 
     const top = $derived(rowTop(index))
     const middle = $derived(top + ROW_HEIGHT / 2)
     const boxTop = $derived(middle - BOX / 2)
-    const boxes = $derived(locomotiveData(space.locomotiveId).customerBaseBoxes)
+    const narrow = $derived(layout === NARROW_STRIP)
+    const market = $derived(!narrow || generationExists(space))
+    const boxes = $derived(
+        narrow
+            ? market
+                ? Math.max(1, space.existingOrders.length)
+                : 0
+            : locomotiveData(space.locomotiveId).customerBaseBoxes
+    )
+    const view = $derived(
+        market
+            ? layout.window(boxes)
+            : { left: layout.initialX - 2, width: BOX + 4 + (rolls ? 10 : 0) }
+    )
+    // The ×n tag on the Customer Base: beside it, or over its corner where the strip ends.
+    const baseTagRight = $derived(Math.min(layout.customerBaseX + BOX + 8, layout.width - 1))
     const name = $derived(locomotiveName(space.locomotiveId))
     const TAG_HEIGHT = 13
 
@@ -62,8 +89,10 @@
 
 <svg
     class="strip"
-    style:width="calc(var(--lw-strip-height) * {STRIP_WIDTH / ROW_HEIGHT})"
-    viewBox="0 {top} {STRIP_WIDTH} {ROW_HEIGHT}"
+    class:narrow
+    style:width="calc(var(--lw-strip-height) * {view.width / ROW_HEIGHT})"
+    style:aspect-ratio="{view.width} / {ROW_HEIGHT}"
+    viewBox="{view.left} {top} {view.width} {ROW_HEIGHT}"
     role="img"
     aria-label="{name} orders: initial {space.initialOrder ?? 'none'}, existing {space
         .existingOrders.length > 0
@@ -72,30 +101,32 @@
         ? `, sells to the ${space.existingOrders[sale.slot]}, ${sale.spoken}`
         : ''}"
 >
-    <rect class="box initial" x={INITIAL_X} y={boxTop} width={BOX} height={BOX} rx="5"></rect>
-    {#each Array.from({ length: boxes }, (_, slot) => slot) as slot (slot)}
-        <rect class="box" x={existingOrderBox(slot)} y={boxTop} width={BOX} height={BOX} rx="5"
+    {#if !narrow || space.initialOrder !== undefined || rolls}
+        <rect class="box initial" x={layout.initialX} y={boxTop} width={BOX} height={BOX} rx="5"
         ></rect>
+    {/if}
+    {#each Array.from({ length: boxes }, (_, slot) => slot) as slot (slot)}
+        <rect class="box" x={layout.box(slot)} y={boxTop} width={BOX} height={BOX} rx="5"></rect>
     {/each}
-    <text class="flow" x={FLOW_X} y={centredBaseline(middle, 14)} text-anchor="middle">›</text>
-    <rect class="box" x={CUSTOMER_BASE_X} y={boxTop} width={BOX} height={BOX} rx="5"></rect>
+    {#if market}
+        <text class="flow" x={layout.flowX} y={centredBaseline(middle, 14)} text-anchor="middle"
+            >›</text
+        >
+        <rect class="box" x={layout.customerBaseX} y={boxTop} width={BOX} height={BOX} rx="5"
+        ></rect>
+    {/if}
 
     <g id="lw-customer-base-{space.locomotiveId}">
         {#if space.customerBase.length > 0}
             <Die
-                x={CUSTOMER_BASE_X + BOX / 2}
+                x={layout.customerBaseX + BOX / 2}
                 y={middle}
                 size={DIE}
                 face={space.customerBase.at(-1) ?? 0}
             />
             {#if space.customerBase.length > 1}
                 <g aria-label="{space.customerBase.length} dice in the Customer Base">
-                    {@render tag(
-                        `×${space.customerBase.length}`,
-                        CUSTOMER_BASE_X + BOX + 8,
-                        boxTop - 6,
-                        true
-                    )}
+                    {@render tag(`×${space.customerBase.length}`, baseTagRight, boxTop - 6, true)}
                 </g>
             {/if}
         {/if}
@@ -103,9 +134,9 @@
     {#if sale?.lands !== undefined}
         <g class="ghost" aria-hidden="true">
             <g opacity="0.4">
-                <Die x={CUSTOMER_BASE_X + BOX / 2} y={middle} size={DIE} face={sale.lands} />
+                <Die x={layout.customerBaseX + BOX / 2} y={middle} size={DIE} face={sale.lands} />
             </g>
-            <rect x={CUSTOMER_BASE_X} y={boxTop} width={BOX} height={BOX} rx="5"></rect>
+            <rect x={layout.customerBaseX} y={boxTop} width={BOX} height={BOX} rx="5"></rect>
         </g>
     {/if}
 
@@ -113,7 +144,7 @@
         {@const dieId = initialDieId(space.locomotiveId)}
         <g id={dieId}>
             <Die
-                x={INITIAL_X + BOX / 2}
+                x={layout.initialX + BOX / 2}
                 y={middle}
                 size={DIE}
                 face={space.initialOrder}
@@ -123,15 +154,15 @@
         </g>
     {:else if rolls}
         <g class="rolls">
-            <rect x={INITIAL_X} y={boxTop} width={BOX} height={BOX} rx="5"></rect>
-            {@render tag('rolls', INITIAL_X + BOX + 10, boxTop - 6)}
+            <rect x={layout.initialX} y={boxTop} width={BOX} height={BOX} rx="5"></rect>
+            {@render tag('rolls', layout.initialX + BOX + 10, boxTop - 6)}
         </g>
     {/if}
 
     {#if sale}
         <rect
             class="ring"
-            x={existingOrderBox(sale.slot) - 3}
+            x={layout.box(sale.slot) - 3}
             y={boxTop - 3}
             width={BOX + 6}
             height={BOX + 6}
@@ -144,7 +175,7 @@
         {@const dieId = orderDieId(space.locomotiveId, slot)}
         <g id={dieId}>
             <Die
-                x={existingOrderBox(slot) + BOX / 2}
+                x={layout.box(slot) + BOX / 2}
                 y={middle}
                 size={DIE}
                 {face}
@@ -155,16 +186,19 @@
     {/each}
     {#if sale}
         <g class="sale-mark">
-            {@render tag(sale.mark, existingOrderBox(sale.slot) + BOX + 8, boxTop - 7)}
+            {@render tag(sale.mark, layout.box(sale.slot) + BOX + 8, boxTop - 7)}
         </g>
     {/if}
 </svg>
 
 <style>
+    /* As tall as the row's strip height, unless the cell is too narrow for it: then as wide as
+       the cell, scaled evenly. */
     .strip {
         display: block;
         flex: none;
-        height: var(--lw-strip-height);
+        max-width: 100%;
+        height: auto;
         overflow: visible;
     }
 
@@ -174,7 +208,8 @@
         stroke-width: 1;
     }
 
-    .box.initial {
+    .box.initial,
+    .narrow .box {
         stroke: var(--lw-dash);
         stroke-dasharray: 3 2.5;
     }

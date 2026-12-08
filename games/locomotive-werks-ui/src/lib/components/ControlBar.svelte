@@ -197,7 +197,7 @@
                         >No undo once the die for {locomotiveName(rollsFor)} is rolled.</span
                     >
                 {:else}
-                    <span class="aside">· you have <b>${cash}</b></span>
+                    <span class="aside have">· you have <b>${cash}</b></span>
                 {/if}
             {:else if mode === Mode.Capacity}
                 {#if gameSession.upgradeFrom !== undefined}
@@ -205,9 +205,9 @@
                 {:else}
                     Buy and upgrade units
                 {/if}
-                <span class="aside">· you have <b>${cash}</b></span>
+                <span class="aside have">· you have <b>${cash}</b></span>
             {:else if mode === Mode.Sell}
-                Sell your locomotives <span class="aside">· you have <b>${cash}</b></span>
+                Sell your locomotives <span class="aside have">· you have <b>${cash}</b></span>
             {:else if mode === Mode.Pass}
                 Nothing you can sell this round
                 <span class="aside">· Balance <b>${gameSession.plannedCash}</b></span>
@@ -218,6 +218,9 @@
             {/if}
         </p>
         {#if mode === Mode.Capacity || mode === Mode.Sell}{@render autoSell()}{/if}
+        {#if (mode === Mode.Develop && rollsFor === undefined) || mode === Mode.Capacity || mode === Mode.Sell}
+            <span class="cash">you have <b>${cash}</b></span>
+        {/if}
     </div>
 
     <div class="rhs">
@@ -610,32 +613,45 @@
 
     /* Phone: the bar sits at the foot of the screen. The prompt on one line, the plan in one line
        that scrolls sideways, then Undo and a full-width confirm, 44 px tall. */
+    .cash {
+        display: none;
+    }
+
+    /* Phone: fixed at the foot. Line 1: the step and the prompt, the viewer's cash at the right
+       (the round is on the board's turn strip); line 2: the plan's chips, then automatic selling;
+       line 3: Undo or the pass, and the full-width 44 px confirm. */
     @container lw-table (width < 520px) {
         .bar {
-            flex-direction: column;
-            align-items: stretch;
-            gap: 5px;
-            padding: 6px 8px 8px;
+            display: grid;
+            grid-template-areas:
+                'track prompt cash'
+                'plan plan auto'
+                'buttons buttons buttons';
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 6px 8px;
+            padding: 8px 8px 8px;
             border-top: 1px solid var(--lw-line);
             border-bottom: 0;
             border-radius: 12px 12px 0 0;
         }
 
-        .lhs {
-            grid-template-areas:
-                'track auto'
-                'prompt prompt';
-            grid-template-columns: minmax(0, 1fr) auto;
+        .lhs,
+        .rhs {
+            display: contents;
         }
 
-        .track ol li:not(.on) {
+        .track b,
+        .track ol li:not(.on),
+        .have,
+        .balance {
             display: none;
         }
 
         .prompt {
             display: block;
             overflow: hidden;
-            font-size: 16px;
+            font-size: 17px;
             text-overflow: ellipsis;
             white-space: nowrap;
         }
@@ -657,18 +673,35 @@
             font-size: 12.5px;
         }
 
-        .rhs {
-            flex-direction: column;
-            align-items: stretch;
-            gap: 6px;
+        .cash {
+            grid-area: cash;
+            display: inline;
+            color: var(--lw-soft);
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .cash b {
+            color: var(--lw-ink);
+            font-size: 16px;
         }
 
         .plan {
+            grid-area: plan;
             overflow-x: auto;
         }
 
+        .auto {
+            grid-area: auto;
+        }
+
         .buttons {
+            grid-area: buttons;
             gap: 8px;
+        }
+
+        .buttons > :global(:first-child:not(:last-child)) {
+            flex: 0 0 34%;
         }
 
         .buttons > :global(:last-child) {

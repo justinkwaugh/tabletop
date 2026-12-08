@@ -16,6 +16,7 @@
     import RoundEnd from '$lib/components/RoundEnd.svelte'
     import { LwGameSession } from '$lib/model/session.svelte'
     import { getGameSession, setGameSession } from '$lib/model/sessionContext.svelte'
+    import { WIDE_STRIP, stripLayout, useStripLayout } from '$lib/utils/boardLayout.js'
     import LibreBaskervilleFont from '$lib/fonts/LibreBaskerville.woff2'
     import LibreBaskervilleItalicFont from '$lib/fonts/LibreBaskerville-Italic.woff2'
     import PlayfairFont from '$lib/fonts/PlayfairDisplay-BlackItalic.woff2'
@@ -26,6 +27,24 @@
     assert(gameSession instanceof LwGameSession, 'Locomotive Werks needs its own session')
     setGameSession(gameSession)
     const lwSession = getGameSession()
+
+    // Under 520 px the game column is a phone: the board narrows (as its container queries do)
+    // and its dice take the narrow strip, which the dice animators read too.
+    const PHONE_WIDTH = 520
+    let phone = $state(false)
+
+    function watchWidth(column: HTMLDivElement) {
+        const observer = new ResizeObserver(([entry]) => {
+            const narrow = entry.contentRect.width < PHONE_WIDTH
+            useStripLayout(stripLayout(narrow))
+            phone = narrow
+        })
+        observer.observe(column)
+        return () => {
+            observer.disconnect()
+            useStripLayout(WIDE_STRIP)
+        }
+    }
 </script>
 
 <!-- Taxes and Market Demands keep their summary box, and the game end its box, in the bar's place.
@@ -59,7 +78,9 @@
 <CustomFont fontFamily="LW Abril" url={AbrilFont} format="woff2" fontWeight="400" />
 
 <div class="lw-table">
-    <DefaultTableLayout>
+    <!-- On a phone the board takes the whole width: the side column sits a swipe away, one
+         column per swipe, instead of peeking in over the board's edge. -->
+    <DefaultTableLayout phoneColumns={{ sidePeekVw: 0, paged: true }}>
         {#snippet mobileControlsContent()}
             <HistoryControls
                 enabledColor="text-[#2b2418]"
@@ -100,14 +121,14 @@
         {#snippet gameContent()}
             <!-- The bar above the board, at the foot of the column on a phone; the summary and
                  game-end boxes stand in its place. -->
-            <div class="table-column">
+            <div class="table-column" {@attach watchWidth}>
                 {#if gameSession.gameState.result || lwSession.roundEnd}
                     <div class="end-box">{@render endBox()}</div>
                 {:else}
                     <div class="bar-slot"><ControlBar /></div>
                 {/if}
                 <div class="board-scroll">
-                    <Board />
+                    <Board {phone} />
                 </div>
             </div>
         {/snippet}
@@ -200,6 +221,13 @@
 
     .end-box + .board-scroll {
         margin-top: 8px;
+    }
+
+    /* A phone's board runs to the column's edge. */
+    @media (width < 40rem) {
+        .table-column {
+            padding: 0;
+        }
     }
 
     @container lw-table (width < 520px) {

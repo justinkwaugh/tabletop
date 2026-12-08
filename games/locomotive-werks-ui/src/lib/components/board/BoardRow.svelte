@@ -3,6 +3,7 @@
         MachineState,
         NoSaleReason,
         faceAfterSale,
+        generationExists,
         locomotiveData,
         type LocomotiveSpace
     } from '@tabletop/locomotive-werks'
@@ -11,6 +12,7 @@
     import { orderEffect } from '$lib/utils/describeAction.js'
     import { locomotiveName } from '$lib/utils/locomotives.js'
     import { WERK_SLIDE_CLASS } from '$lib/animators/werksSlide.js'
+    import { stripLayout } from '$lib/utils/boardLayout.js'
     import KindTile from './KindTile.svelte'
     import OrdersStrip, { type SaleMarkView } from './OrdersStrip.svelte'
     import WerkTile, { type WerkTag } from './WerkTile.svelte'
@@ -19,7 +21,17 @@
     // the step uses in bold), the action column and a werk cell per seat in Player Order. The
     // action column holds the viewer's choices on this row in their own turn and is empty, but
     // kept, otherwise. Every figure and every choice comes from the session's engine views.
-    let { space, index }: { space: LocomotiveSpace; index: number } = $props()
+    //
+    // On a phone (`phone`) the row keeps one line in a narrower grid: the tile, the dice packed
+    // against the Customer Base, the one price the step uses, a werk column per seat and the
+    // action. A locomotive whose generation is not on the board is a short row: its tile, its
+    // Initial Orders die if it holds one, "not developed" (or "obsolete" once retired) and its
+    // develop cost.
+    let {
+        space,
+        index,
+        phone = false
+    }: { space: LocomotiveSpace; index: number; phone?: boolean } = $props()
 
     const gameSession = getGameSession()
 
@@ -43,6 +55,14 @@
             space.customerBase.length > 0 ||
             cells.some((cell) => cell.plant !== undefined)
     )
+
+    // On a phone: whether the generation is on the board (the engine's test), and if not, whether
+    // it was developed and has since retired.
+    const exists = $derived(generationExists(space))
+    const retired = $derived(
+        !exists && gameSession.boardState.players.some((player) => player.developed.includes(id))
+    )
+    const compact = $derived(phone && !exists)
 
     const machineState = $derived(gameSession.gameState.machineState)
     // The price the step uses: DEV in Development, UNIT in Capacity, INC in Production.
@@ -70,6 +90,12 @@
     const short = $derived(
         gameSession.developShort?.locomotiveId === id ? gameSession.developShort : undefined
     )
+    // A short row the viewer can develop now lights up: its tile in full colour, its cost bold.
+    const lit = $derived(gameSession.myLiveTurn && developing && !!developLine?.affordable)
+
+    // The phone's one price: the develop cost on a short row, else the step's price, the unit
+    // price outside the three steps.
+    const onePrice = $derived(compact ? prices[0] : (prices[phasePrice] ?? prices[1]))
 
     // Production Capacity
     const planning = $derived(gameSession.expanding && gameSession.sellView !== SellView.Pass)
@@ -192,14 +218,15 @@
                     disabled={!gameSession.canAct}
                     onclick={() => gameSession.chooseLocomotive(id)}
                     aria-label="Develop {name} for ${developLine.cost}"
-                    ><span>Develop</span><span class="n">${developLine.cost}</span></button
+                    ><span>Develop</span>{#if !phone}<span class="n">${developLine.cost}</span
+                        >{/if}</button
                 >
             {:else if short}
                 <span
                     class="note"
                     role="note"
                     aria-label="{name}: ${short.cost}, you have ${gameSession.myCash}"
-                    >${short.cost} · ${short.short} short</span
+                    >{phone ? '' : `$${short.cost} · `}${short.short} short</span
                 >
             {/if}
         {:else if planning}
@@ -211,7 +238,9 @@
                         disabled={!gameSession.canAct}
                         onclick={() => gameSession.cancelUpgrade()}
                         aria-label="Stop upgrading from {name}"
-                        ><span>Moving 1</span><span aria-hidden="true">✕</span></button
+                        >{#if phone}<span aria-hidden="true">✕</span><span>From</span>{:else}<span
+                                >Moving 1</span
+                            ><span aria-hidden="true">✕</span>{/if}</button
                     >
                 {:else if into}
                     <button
@@ -222,7 +251,8 @@
                         aria-label="Upgrade 1 {locomotiveName(
                             gameSession.upgradeFrom ?? id
                         )} to {name} · ${into.cost}"
-                        ><span>Into</span><span class="n">${into.cost}</span></button
+                        ><span>Into</span><span class="n">{phone ? '+' : ''}${into.cost}</span
+                        ></button
                     >
                 {/if}
             {:else if buy}
@@ -233,7 +263,7 @@
                     disabled={!gameSession.canAct || !buy.possible}
                     onclick={() => gameSession.planStep(buy.step)}
                     aria-label="Buy 1 {name} · ${buy.cost}"
-                    ><span>+1</span><span class="n">${buy.cost}</span></button
+                    ><span>+1</span>{#if !phone}<span class="n">${buy.cost}</span>{/if}</button
                 >
                 {#if canUpgrade}
                     <button
@@ -248,7 +278,7 @@
         {:else if selling && shipment}
             <button
                 type="button"
-                class="act"
+                class="act sale"
                 class:sel={!held}
                 class:hold={held}
                 aria-pressed={!held}
@@ -257,9 +287,13 @@
                 aria-label={held
                     ? `Sell ${name}, now held back`
                     : `Hold back ${name}, now selling ${shipment.plan.units}: ${orderEffect(shipment.plan)}, for $${shipment.income}`}
-                ><span>{held ? 'Hold' : `Sell ${shipment.plan.units}`}</span><span class="n"
-                    >+${shipment.income}</span
-                ></button
+                >{#if phone}<span
+                        >{held
+                            ? 'Hold'
+                            : `Sell ${shipment.plan.units} · +$${shipment.income}`}</span
+                    >{:else}<span>{held ? 'Hold' : `Sell ${shipment.plan.units}`}</span><span
+                        class="n">+${shipment.income}</span
+                    >{/if}</button
             >
         {:else if noSale}
             {@render noSaleNote(noSale.reason)}
@@ -276,30 +310,50 @@
 <div
     id="lw-row-{id}"
     class="row"
-    class:future={!inPlay}
+    class:future={phone ? compact : !inPlay}
+    class:compact
+    class:lit={compact && lit}
+    class:moving={movingFrom}
     class:dim
     class:chosen
     role="group"
     aria-label={name}
 >
     <div class="id">
-        <KindTile locomotiveId={id} pale={!inPlay} />
+        <KindTile locomotiveId={id} pale={phone ? compact && !lit : !inPlay} />
         <span class="cards" class:none={space.cards === 0} aria-label="{space.cards} cards left"
             ><i aria-hidden="true"></i>{space.cards}</span
         >
     </div>
     <div class="orders">
-        <OrdersStrip {space} {index} rolls={gameSession.chosenRollsFor === id} sale={saleMark} />
+        {#if !compact || space.initialOrder !== undefined || gameSession.chosenRollsFor === id}
+            <OrdersStrip
+                {space}
+                {index}
+                layout={stripLayout(phone)}
+                rolls={gameSession.chosenRollsFor === id}
+                sale={saleMark}
+            />
+        {/if}
+        {#if compact}<span class="status">{retired ? 'obsolete' : 'not developed'}</span>{/if}
     </div>
-    <div class="prices">
-        {#each prices as price, column (price.label)}
-            <span
-                class:now={phasePrice === column}
-                class:lit={(column === 0 && chosen) || (column === 1 && bought)}
-                aria-label="{price.label} ${price.value}">${price.value}</span
+    {#if phone}
+        <div class="prices one">
+            <span class:now={!compact || lit} aria-label="{onePrice.label} ${onePrice.value}"
+                >${onePrice.value}</span
             >
-        {/each}
-    </div>
+        </div>
+    {:else}
+        <div class="prices">
+            {#each prices as price, column (price.label)}
+                <span
+                    class:now={phasePrice === column}
+                    class:lit={(column === 0 && chosen) || (column === 1 && bought)}
+                    aria-label="{price.label} ${price.value}">${price.value}</span
+                >
+            {/each}
+        </div>
+    {/if}
     <div class="action">{@render action()}</div>
     <div class="seats" data-seat-columns>
         {#each cells as cell (cell.playerId)}
@@ -538,82 +592,141 @@
         opacity: 0.45;
     }
 
-    /* Phone: each row is a two-line card. Line 1: the tile and the dice. Line 2: the prices, the
-       werks (the viewer's first and larger, the others as small chips) and the actions, 44 px
-       tall. A row not yet in play keeps one line: its tile and prices. */
+    /* Phone: one line in a narrower grid, tile 32, the dice, one price 40, a werk column per seat
+       (124 in all, the viewer's tinted) and the action 72; rows 44 px, a short row 30 px. */
     @container lw-table (width < 520px) {
         .row {
-            grid-template-columns: 44px 64px minmax(0, 1fr) auto;
-            grid-template-areas:
-                'id orders orders orders'
-                'prices prices seats action';
-            row-gap: 2px;
-            height: auto;
-            padding: 3px 4px 4px;
+            grid-template-columns: 32px minmax(0, 1fr) 40px 124px 72px;
+            grid-template-areas: 'id orders prices seats action';
+            column-gap: 3px;
+            height: 44px;
+            padding: 0 6px 0 8px;
         }
 
-        .future {
-            grid-template-columns: 44px 108px minmax(0, 1fr);
-            grid-template-areas: 'id prices .';
-            padding: 2px 4px;
-        }
-
-        .future > .orders,
-        .future > .action,
-        .future > .seats {
-            display: none;
+        .row.compact {
+            --lw-tile-size: 22px;
+            --lw-strip-height: 28px;
+            height: 30px;
         }
 
         .id {
-            padding-left: 2px;
+            padding-left: 0;
         }
 
-        .prices {
-            column-gap: 2px;
+        .cards {
+            display: none;
         }
 
-        .prices span {
+        .orders {
+            gap: 5px;
+            min-width: 0;
+        }
+
+        /* It may run on under the price, which sits at the right of its column. */
+        .status {
+            flex: none;
+            color: var(--lw-faint);
+            font-size: 12.5px;
+            white-space: nowrap;
+        }
+
+        .prices.one {
+            display: block;
+            padding-right: 4px;
+            text-align: right;
+        }
+
+        .prices.one span {
             margin: 0;
+            padding: 0;
+            font-size: 16px;
+        }
+
+        .compact .prices.one span {
+            font-size: 13px;
+        }
+
+        .compact.lit .prices.one span {
+            color: var(--lw-ink);
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .seat:not(.me) {
+            --lw-werk-width: 20px;
+            --lw-werk-height: 18px;
+            --lw-werk-font: 12px;
+        }
+
+        /* Larger, but never wider than a seat's column (five seats share the 124 px). */
+        .seat.me {
+            --lw-werk-width: min(28px, calc(124px / var(--lw-seats) - 2px));
+            --lw-werk-height: 24px;
+            --lw-werk-font: 16px;
+        }
+
+        .compact .seat.me {
+            background: none;
+        }
+
+        .seat :global(.tag) {
+            display: none;
         }
 
         .action {
             justify-content: flex-end;
-            min-height: 44px;
+            gap: 3px;
             padding: 0;
         }
 
         .act {
-            flex: 0 0 auto;
-            height: 44px;
-            padding: 0 12px;
+            justify-content: center;
+            gap: 3px;
+            height: 34px;
+            padding: 0 4px;
+            font-size: 14px;
         }
 
         .act.up {
-            flex-basis: 44px;
+            flex: 0 0 30px;
         }
 
-        .seats {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 6px;
-            height: auto;
-            padding-left: 6px;
+        .act.into {
+            font-size: 13px;
         }
 
-        .seat.vacant {
-            display: none;
+        .act .n {
+            font-size: inherit;
         }
 
-        .seat.me {
-            order: -1;
-            background: none;
+        .compact .act {
+            height: 26px;
+            font-size: 13px;
         }
 
-        .seat:not(.me) {
-            --lw-werk-width: 22px;
-            --lw-werk-height: 18px;
-            --lw-werk-font: 12px;
+        /* Upgrading: the row it moves from turns gold, its button a plain "✕ From". */
+        .row.moving {
+            background: var(--lw-gold-fill);
+            box-shadow: inset 3px 0 0 var(--lw-gold);
+        }
+
+        .act.lift {
+            background: var(--lw-raised);
+            box-shadow: 0 2px 0 var(--lw-gold-drop);
+            color: var(--lw-ink);
+        }
+
+        /* A sale's button or a note may run on to the left, over the werk columns' margin. */
+        .act.sale {
+            flex: none;
+            padding: 0 4px;
+            font-size: 13px;
+        }
+
+        .note {
+            flex: none;
+            overflow: visible;
+            font-size: 11.5px;
         }
     }
 </style>
