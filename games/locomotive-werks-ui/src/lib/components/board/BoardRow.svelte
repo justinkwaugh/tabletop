@@ -170,7 +170,8 @@
     }
 
     // How a werk shows: its units left to sell, or while the viewer plans or sells, their own
-    // werk's planned units and the change.
+    // werk's planned units and the change. On a phone the ring alone marks a planned change: its
+    // tags (+n, −n, n sold) are left out, and only a seat's settled sold count stays.
     function werkView(playerId: string, units: number, shipped: number): WerkView {
         const label = `${units} unit${units === 1 ? '' : 's'}${shipped > 0 ? `, ${shipped} sold` : ''}`
         const settled: WerkView = {
@@ -187,7 +188,7 @@
                 units: plannedUnits,
                 label: `${label}, ${plannedUnits} once bought`,
                 tag:
-                    change === 0
+                    change === 0 || phone
                         ? undefined
                         : { text: change > 0 ? `+${change}` : `−${-change}`, grey: change < 0 },
                 ring: change !== 0,
@@ -198,7 +199,7 @@
             return {
                 ...settled,
                 label: `${label}, selling ${shipment.plan.units}`,
-                tag: { text: `${shipment.plan.units} sold` },
+                tag: phone ? undefined : { text: `${shipment.plan.units} sold` },
                 ring: true
             }
         }
@@ -564,13 +565,21 @@
         display: inline-flex;
     }
 
+    /* Tablet and phone: +1 drops its cost (the Unit price beside it is bold), so it and ↑ keep
+       the same widths in every row. */
     @container lw-table (width < 860px) {
         .act {
             padding: 0 6px;
         }
 
         .act.buy {
+            flex: 1 1 0;
+            justify-content: center;
             min-width: 0;
+        }
+
+        .act.buy .n {
+            display: none;
         }
     }
 
@@ -669,8 +678,18 @@
             background: none;
         }
 
-        .seat :global(.tag) {
-            display: none;
+        /* What a seat has sold stays, as a small grey tag under its chip, so a werk that sold out
+           does not read as none. */
+        .seat :global(.tag.grey) {
+            top: auto;
+            right: auto;
+            bottom: -10px;
+            left: 50%;
+            height: 12px;
+            padding: 0 3px;
+            font-size: 9.5px;
+            line-height: 12px;
+            transform: translateX(-50%);
         }
 
         .action {

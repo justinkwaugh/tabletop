@@ -209,7 +209,7 @@ test('on a phone the board is one narrow grid: the whole width, a turn strip wit
     expect((barBox?.y ?? 0) + (barBox?.height ?? 0)).toBeGreaterThan(844 - 24)
 })
 
-test('on a phone Capacity buys with +1 and ↑ in 34 px buttons, an upgrade turns its row gold with ✕ From, and Into +$N shows only where the engine allows it', async ({
+test('on a phone Capacity buys with +1 and ↑ in 34 px buttons, an upgrade turns its row gold with ✕ From, Into +$N shows only where the engine allows it, and planned werks show no change tags', async ({
     page
 }) => {
     await page.setViewportSize({ width: 390, height: 844 })
@@ -255,6 +255,12 @@ test('on a phone Capacity buys with +1 and ↑ in 34 px buttons, an upgrade turn
         hasText: '2'
     })
     await expect(werk).toHaveAccessibleName(/1 unit, 2 once bought at Fast I$/)
+    // A planned change shows as the ring alone: no +n on the werk moved into, no −n on the one
+    // moved from.
+    const from = board(page).getByRole('img', { name: /, 0 once bought at Passenger I$/ })
+    await expect(from).toHaveCount(1)
+    await expect(werk.locator('.tag')).toBeHidden()
+    await expect(from.locator('.tag')).toBeHidden()
     await expect(
         bar(page).getByRole('list', { name: 'Invoice' }).getByRole('listitem')
     ).toHaveCount(1)
@@ -339,56 +345,150 @@ test('a planned sale rings the die it sells to with its result, ghosts a filled 
 
 // Screenshots of each step at desktop, tablet and phone, saved in each test's output folder
 // (test-results), for a look at the whole board after any change.
-test.describe('screenshots', () => {
-    // A board in mid-game, as the design draws it: dice on the first seven locomotives, the next
-    // one's Initial Orders die, and werks for every seat, with the acting seat on $30.
-    async function midGame(page: Page) {
-        await page.evaluate(async () => {
-            const session = window.lwSession
-            const state = session.gameState.dehydrate()
-            // By chain order: Passenger I, Fast I, Freight I, Special I, Passenger II, Fast II,
-            // Freight II and Passenger III.
-            const dice: { io?: number; eo: number[]; cb: number[] }[] = [
-                { eo: [5, 3], cb: [] },
-                { eo: [4], cb: [2] },
-                { eo: [], cb: [3, 1] },
-                { eo: [2], cb: [] },
-                { eo: [6], cb: [] },
-                { eo: [3], cb: [] },
-                { eo: [4], cb: [] },
-                { io: 2, eo: [], cb: [] }
-            ]
-            state.spaces.forEach((space, index) => {
-                const set = dice[index]
-                space.initialOrder = set?.io
-                space.existingOrders = set?.eo ?? []
-                space.customerBase = set?.cb ?? []
-            })
-            const ids = state.spaces.slice(0, 6).map((space) => space.locomotiveId)
-            const owned = [
-                [3, 2, 1, 1, 2, 1],
-                [4, 0, 2, 0, 0, 0],
-                [1, 2, 0, 0, 1, 0],
-                [0, 1, 0, 2, 0, 0]
-            ]
-            const order = state.turnManager.turnOrder
-            const acting = state.activePlayerIds[0] ?? order[0]
-            const seats = [acting, ...order.filter((id) => id !== acting)]
-            seats.forEach((playerId, seat) => {
-                const player = state.players.find((candidate) => candidate.playerId === playerId)
-                if (!player) return
-                player.plants = ids.flatMap((locomotiveId, index) => {
-                    const units = owned[seat]?.[index] ?? 0
-                    return units > 0 ? [{ locomotiveId, units, shipped: 0 }] : []
-                })
-                player.developed = player.plants.map((plant) => plant.locomotiveId)
-                player.cash = seat === 0 ? 30 : 24
-            })
-            await session.setGameState(state)
+// A board in mid-game, as the design draws it: dice on the first seven locomotives, the next
+// one's Initial Orders die, and werks for every seat, with the acting seat on $30.
+async function midGame(page: Page) {
+    await page.evaluate(async () => {
+        const session = window.lwSession
+        const state = session.gameState.dehydrate()
+        // By chain order: Passenger I, Fast I, Freight I, Special I, Passenger II, Fast II,
+        // Freight II and Passenger III.
+        const dice: { io?: number; eo: number[]; cb: number[] }[] = [
+            { eo: [5, 3], cb: [] },
+            { eo: [4], cb: [2] },
+            { eo: [], cb: [3, 1] },
+            { eo: [2], cb: [] },
+            { eo: [6], cb: [] },
+            { eo: [3], cb: [] },
+            { eo: [4], cb: [] },
+            { io: 2, eo: [], cb: [] }
+        ]
+        state.spaces.forEach((space, index) => {
+            const set = dice[index]
+            space.initialOrder = set?.io
+            space.existingOrders = set?.eo ?? []
+            space.customerBase = set?.cb ?? []
         })
+        const ids = state.spaces.slice(0, 6).map((space) => space.locomotiveId)
+        const owned = [
+            [3, 2, 1, 1, 2, 1],
+            [4, 0, 2, 0, 0, 0],
+            [1, 2, 0, 0, 1, 0],
+            [0, 1, 0, 2, 0, 0]
+        ]
+        const order = state.turnManager.turnOrder
+        const acting = state.activePlayerIds[0] ?? order[0]
+        const seats = [acting, ...order.filter((id) => id !== acting)]
+        seats.forEach((playerId, seat) => {
+            const player = state.players.find((candidate) => candidate.playerId === playerId)
+            if (!player) return
+            player.plants = ids.flatMap((locomotiveId, index) => {
+                const units = owned[seat]?.[index] ?? 0
+                return units > 0 ? [{ locomotiveId, units, shipped: 0 }] : []
+            })
+            player.developed = player.plants.map((plant) => plant.locomotiveId)
+            player.cash = seat === 0 ? 30 : 24
+        })
+        await session.setGameState(state)
+    })
+    await settle(page)
+}
+
+test('on a tablet +1 and ↑ keep their places in every row, prices of $10 and more included, and the orders head fits', async ({
+    page
+}) => {
+    await page.setViewportSize({ width: 900, height: 1100 })
+    await createGame(page)
+    while ((await machineState(page)) === 'Developing') {
+        await bar(page).getByRole('button', { name: 'Develop nothing' }).click()
         await settle(page)
     }
+    await midGame(page)
+    const rows = await board(page)
+        .locator('[id^="lw-row-"]')
+        .evaluateAll((all) =>
+            all.flatMap((row) => {
+                const buy = row.querySelector('button[aria-label^="Buy 1 "]')
+                const up = row.querySelector('button[aria-label^="Upgrade from "]')
+                const cell = buy?.parentElement
+                if (!buy || !cell) return []
+                const span = (element: Element) => {
+                    const { left, right } = element.getBoundingClientRect()
+                    return { left, right }
+                }
+                return [
+                    {
+                        id: row.id.slice('lw-row-'.length),
+                        price: buy.getAttribute('aria-label') ?? '',
+                        cell: span(cell),
+                        buy: span(buy),
+                        up: up ? span(up) : undefined
+                    }
+                ]
+            })
+        )
+    expect(rows.map((row) => row.id)).toEqual(
+        expect.arrayContaining(['passenger-1', 'passenger-2', 'fast-2'])
+    )
+    expect(rows.some((row) => /\$\d\d$/.test(row.price) && row.up)).toBe(true)
+    for (const row of rows) {
+        expect(row.buy.left).toBeGreaterThanOrEqual(row.cell.left - 0.5)
+        expect((row.up ?? row.buy).right).toBeLessThanOrEqual(row.cell.right + 0.5)
+        if (row.up) expect(row.buy.right).toBeLessThanOrEqual(row.up.left)
+    }
+    const ups = rows.flatMap((row) => (row.up ? [Math.round(row.up.left)] : []))
+    expect(ups.length).toBeGreaterThan(1)
+    expect(new Set(ups).size).toBe(1)
 
+    const heads = await board(page)
+        .locator('.orders-head > span')
+        .evaluateAll((spans) =>
+            spans
+                .filter((span) => getComputedStyle(span).display !== 'none')
+                .map((span) => ({
+                    text: span.textContent?.replace(/\s+/g, ' ').trim(),
+                    cut: span.scrollWidth > span.clientWidth + 0.5
+                }))
+        )
+    expect(heads).toEqual([
+        { text: 'Initial · Existing orders', cut: false },
+        { text: 'Cust.', cut: false }
+    ])
+})
+
+test('on a phone a seat that has sold shows its sold count under its chip', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await createGame(page)
+    while ((await machineState(page)) !== 'Shipping') {
+        const finish = bar(page).getByRole('button', { name: FINISH_BUYING })
+        if ((await finish.count()) > 0) await finish.click()
+        else await bar(page).getByRole('button', { name: 'Develop nothing' }).click()
+        await settle(page)
+    }
+    await bar(page)
+        .getByRole('button', { name: /^Sell ·/ })
+        .click()
+    await settle(page)
+    const sold = board(page).getByRole('img', { name: /: \d+ units?, \d+ sold at Passenger I$/ })
+    await expect(sold).toHaveCount(1)
+    const tag = sold.locator('.tag')
+    await expect(tag).toBeVisible()
+    await expect(tag).toHaveText(/^\d+ sold$/)
+    const fit = await tag.evaluate((element) => {
+        const box = element.getBoundingClientRect()
+        const seat = element.closest('.seat')?.getBoundingClientRect()
+        const row = element.closest('[id^="lw-row-"]')?.getBoundingClientRect()
+        return {
+            column:
+                seat !== undefined && box.left >= seat.left - 0.5 && box.right <= seat.right + 0.5,
+            row: row !== undefined && box.bottom <= row.bottom + 0.5,
+            readable: parseFloat(getComputedStyle(element).fontSize) >= 9
+        }
+    })
+    expect(fit).toEqual({ column: true, row: true, readable: true })
+})
+
+test.describe('screenshots', () => {
     for (const size of SIZES) {
         test(`each step at ${size.width}×${size.height}`, async ({ page }, testInfo) => {
             // The phone's game column at its rest, as the platform scrolls it on opening.

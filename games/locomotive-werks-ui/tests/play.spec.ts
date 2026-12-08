@@ -2014,6 +2014,29 @@ test('Undo greys with · die rolled once a Develop has rolled, and is live again
     await expect(undoReason(page)).toHaveText('· die rolled')
 })
 
+test('on a phone the prompt stays whole while Undo reads · die rolled, on the line under it', async ({
+    page
+}) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await createGame(page)
+    await page.getByRole('button', { name: /^Develop Fast I for/ }).click()
+    await page.getByRole('button', { name: DEVELOP_CONFIRM }).click()
+    await settle(page)
+    expect(await machineState(page)).toBe('Developing')
+    await expect(undoReason(page)).toHaveText('· die rolled')
+    const bar = page.getByRole('region', { name: 'Turn' })
+    const prompt = bar.locator('.prompt')
+    await expect(prompt).toHaveText(/^Develop a locomotive/)
+    expect(await prompt.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+        true
+    )
+    const undo = bar.getByRole('button', { name: 'Undo' })
+    await expect(undo).toBeVisible()
+    const promptBox = await prompt.boundingBox()
+    const undoBox = await undo.boundingBox()
+    expect(undoBox?.y ?? 0).toBeGreaterThanOrEqual((promptBox?.y ?? 0) + (promptBox?.height ?? 0))
+})
+
 test('Undo greys with · new round once Market Demands have rolled, the summary in its place until the press', async ({
     page
 }) => {

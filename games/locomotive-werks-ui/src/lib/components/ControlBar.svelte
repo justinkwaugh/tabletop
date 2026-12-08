@@ -637,8 +637,25 @@
         }
 
         .lhs,
-        .rhs {
+        .rhs,
+        .track {
             display: contents;
+        }
+
+        .track ol {
+            grid-area: track;
+        }
+
+        /* Undo in the track (Development) and the History tag take the line under the prompt,
+           which holds the plan only in Capacity and selling, so the prompt keeps its line. */
+        .track > :global(.undo),
+        .track > .history {
+            grid-area: plan;
+            justify-self: start;
+        }
+
+        .track > .history {
+            justify-self: end;
         }
 
         .track b,

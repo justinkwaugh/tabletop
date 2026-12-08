@@ -173,7 +173,9 @@
                 <div></div>
             {:else}
                 <div class="orders-head" aria-hidden="true">
-                    <span>Initial</span><span>Existing orders</span><span>Cust.</span>
+                    <span class="initial">Initial</span><span class="existing"
+                        ><span class="lead">Initial&nbsp;·&nbsp;</span>Existing orders</span
+                    ><span>Cust.</span>
                 </div>
                 <div class="price-heads" aria-hidden="true">
                     {#each PRICE_HEADS as head, column (head.label)}
@@ -302,9 +304,13 @@
         white-space: nowrap;
     }
 
-    .orders-head span {
+    .orders-head > span {
         overflow: hidden;
         text-overflow: ellipsis;
+    }
+
+    .orders-head .lead {
+        display: none;
     }
 
     .price-heads {
@@ -390,8 +396,22 @@
             height: 48px;
         }
 
+        /* The Initial box is too narrow for its word: one label runs over it and the Existing
+           Orders. */
         .orders-head {
             font-size: 9px;
+        }
+
+        .orders-head .initial {
+            display: none;
+        }
+
+        .orders-head .existing {
+            grid-column: 1 / 3;
+        }
+
+        .orders-head .lead {
+            display: inline;
         }
 
         .word {
