@@ -48,6 +48,44 @@ export type ReplayExpiry = {
     expiresAt: number
 }
 
+function isReplayableMove(action: GameAction, seen: GameAction): boolean {
+    return !isInstructedAction(action) && !isRedactedAction(seen)
+}
+
+function capturedEntry(
+    seen: GameAction,
+    machineStates: ReadonlyMap<string, string> | undefined
+): PlayerReplayEntry {
+    const machineState = machineStates?.get(seen.id)
+    const entry: PlayerReplayEntry = { recorded: withoutActionPatches(seen) }
+    if (machineState !== undefined) entry.machineState = machineState
+    return entry
+}
+
+/**
+ * What a session that plays every seat can redo after its own Undo: the undone moves of all
+ * seats in the order they were played, up to the first that cannot be played again. One seat's
+ * moves alone would not replay, since the others' fall between them.
+ */
+export function undoneRedoRun({
+    undone,
+    reappliedIds,
+    machineStates
+}: {
+    undone: readonly GameAction[]
+    reappliedIds: ReadonlySet<string>
+    machineStates?: ReadonlyMap<string, string>
+}): PlayerReplayEntry[] {
+    const run: PlayerReplayEntry[] = []
+    for (const action of undone) {
+        if (action.playerId === undefined) continue
+        if (!isReplayableMove(action, action)) break
+        if (action.source !== ActionSource.User || reappliedIds.has(action.id)) continue
+        run.push(capturedEntry(action, machineStates))
+    }
+    return run
+}
+
 export function undoneReplayEntries({
     kind,
     undone,
@@ -66,21 +104,14 @@ export function undoneReplayEntries({
     for (const action of undone) {
         const playerId = action.playerId
         if (playerId === undefined) continue
-        if (isInstructedAction(action)) {
-            playersWithUnreplayableMoves.add(playerId)
-            continue
-        }
         const seen = project ? project(action) : action
-        if (isRedactedAction(seen)) {
+        if (!isReplayableMove(action, seen)) {
             playersWithUnreplayableMoves.add(playerId)
             continue
         }
         if (action.source !== ActionSource.User || reappliedIds.has(action.id)) continue
-        const machineState = machineStates?.get(action.id)
-        const entry: PlayerReplayEntry = { recorded: withoutActionPatches(seen) }
-        if (machineState !== undefined) entry.machineState = machineState
         const entries = entriesByPlayer.get(playerId) ?? []
-        entries.push(entry)
+        entries.push(capturedEntry(seen, machineStates))
         entriesByPlayer.set(playerId, entries)
     }
 

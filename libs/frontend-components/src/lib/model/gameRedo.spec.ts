@@ -356,6 +356,54 @@ describe('A Redo plan', () => {
 })
 
 describe('A Replay plan', () => {
+    it('plays each step for its own seat when the queue spans several', () => {
+        const { engine, game, state } = createNoteGame()
+        const queue = queueOf([
+            undoneEntry(step('s1', game.id, 'p1'), state.machineState),
+            undoneEntry(tally('t2', game.id, 'p2'), state.machineState),
+            undoneEntry(step('s2', game.id, 'p2'), state.machineState)
+        ])
+
+        const plan = planReplay({ engine, game, state, queue })
+        expect(plan?.steps.map((item) => [item.id, item.status])).toEqual([
+            ['s1', 'runnable'],
+            ['t2', 'runnable'],
+            ['s2', 'runnable']
+        ])
+    })
+
+    it('waits for another seat’s step at the head, and plays nothing behind it first', () => {
+        const { engine, game, state } = createNoteGame()
+        const queue: ReplayQueue = {
+            playerId: 'p2',
+            remaining: [
+                undoneEntry(step('s2', game.id, 'p2'), state.machineState),
+                undoneEntry(tally('t1', game.id, 'p1'), state.machineState),
+                undoneEntry(tally('t3', game.id, 'p1'), state.machineState)
+            ]
+        }
+
+        const plan = planReplay({ engine, game, state, queue })
+        expect(plan?.runnableCount).toBe(0)
+        expect(plan?.steps.map((item) => [item.id, item.status])).toEqual([
+            ['s2', 'pending'],
+            ['t1', 'pending'],
+            ['t3', 'pending']
+        ])
+
+        const afterStep = engine.executeCanonicalAction({
+            game,
+            state,
+            action: step('other', game.id, 'p1')
+        }).updatedState
+        const laterPlan = planReplay({ engine, game, state: afterStep, queue })
+        expect(laterPlan?.steps.map((item) => [item.id, item.status])).toEqual([
+            ['s2', 'runnable'],
+            ['t1', 'runnable'],
+            ['t3', 'runnable']
+        ])
+    })
+
     it('simulates runnable steps and marks blocked/pending steps against a real engine', () => {
         const { engine, game, state } = createNoteGame()
         const initialMachineState = state.machineState

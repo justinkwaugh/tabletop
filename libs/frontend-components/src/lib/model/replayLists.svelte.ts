@@ -5,14 +5,17 @@ import {
     compactReplay,
     editReplay,
     mergeReplayOnUndo,
+    undoneRedoRun,
     undoneReplayEntries,
     type ActionReplayContext,
     type GameAction,
     type GameState,
     type HydratedGameState,
     type PlayerReplay,
+    type PlayerReplayEntry,
     type PlayerReplayUpdate,
-    type ReplayEdit
+    type ReplayEdit,
+    type ReplayUndoMode
 } from '@tabletop/common'
 import type { HostReplayLoad } from '$lib/network/tabletopApi.svelte.js'
 import type { RemoteApiService } from '$lib/services/remoteApiService.js'
@@ -33,6 +36,7 @@ type SessionKeptLists = { replay: PlayerReplay; settled: SettledHistory }
 export type ReplayListsSession<T extends GameState, U extends HydratedGameState<T> & T> = {
     api: Pick<RemoteApiService, 'editReplay' | 'supportsHostReplay'>
     hostedContext(): GameContext<T, U>
+    playsEverySeat(): boolean
     isDisposed(): boolean
 }
 
@@ -206,21 +210,32 @@ export class ReplayLists<T extends GameState, U extends HydratedGameState<T> & T
     ): PlayerReplay | undefined {
         const position = before.actions.findIndex((action) => action.id === target.id)
         assert(position >= 0, 'Undo target is not in Action History')
-        const capture = undoneReplayEntries({
-            kind: 'undo',
-            undone: before.actions.slice(position),
-            reappliedIds: new Set(after.actions.map((action) => action.id)),
-            machineStates: this.machineStatesBefore(before, position)
-        })
         return mergeReplayOnUndo(earlier, {
+            ...this.undone(target, before.actions.slice(position), {
+                reappliedIds: new Set(after.actions.map((action) => action.id)),
+                machineStates: this.machineStatesBefore(before, position)
+            }),
+            firstRemovedIndex: historyIndexAt(before.actions, position),
+            postUndoIndex: after.state.actionCount
+        })
+    }
+
+    private undone(
+        target: GameAction,
+        undone: readonly GameAction[],
+        seen: { reappliedIds: ReadonlySet<string>; machineStates: ReadonlyMap<string, string> }
+    ): { mode: ReplayUndoMode; newlyUndone: readonly PlayerReplayEntry[] } {
+        if (this.session.playsEverySeat()) {
+            return { mode: 'redo', newlyUndone: undoneRedoRun({ undone, ...seen }) }
+        }
+        const capture = undoneReplayEntries({ kind: 'undo', undone, ...seen })
+        return {
             mode: capture.mode,
             newlyUndone:
                 target.playerId === undefined
                     ? []
-                    : (capture.entriesByPlayer.get(target.playerId) ?? []),
-            firstRemovedIndex: historyIndexAt(before.actions, position),
-            postUndoIndex: after.state.actionCount
-        })
+                    : (capture.entriesByPlayer.get(target.playerId) ?? [])
+        }
     }
 
     private machineStatesBefore(

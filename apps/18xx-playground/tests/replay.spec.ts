@@ -301,6 +301,63 @@ test('1889 Redo lists a turn of undone actions, redoes through a chosen step, an
     expect(errors).toEqual([])
 })
 
+test('1889 Redo lists every player’s actions after one Undo through several, and redoes through them', async ({
+    page
+}) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+
+    await page.goto('/table')
+    await page.getByLabel('Game', { exact: true }).selectOption('1889')
+    await page.getByLabel('Position', { exact: true }).selectOption('trading')
+
+    const header = page.getByRole('banner', { name: 'Game phase' })
+    const strip = page.getByRole('navigation', { name: 'Stock actions' })
+    const panel = page.getByRole('region', { name: 'Stock trading', exact: true })
+    const undo = header.getByRole('button', { name: 'Undo', exact: true })
+    const redo = header.getByRole('button', { name: 'Redo', exact: true })
+    const replay = header.getByRole('button', { name: 'Replay', exact: true })
+    const undoRows = page.getByRole('dialog', { name: 'Undo actions' }).locator('li button')
+    const redoDialog = page.getByRole('dialog', { name: 'Redo undone actions' })
+    const replayDialog = page.getByRole('dialog', { name: 'Replay undone actions' })
+    const actors = (dialog: typeof redoDialog) => dialog.locator('.step-actor').allTextContents()
+    const undoAll = async () => {
+        await undo.click({ button: 'right' })
+        await undoRows.nth(2).click()
+        await expect(undo).toBeDisabled()
+    }
+
+    await strip.getByRole('button', { name: 'Sell', exact: true }).click()
+    await panel.locator('[data-sale-company="IR"]').click()
+    await panel.locator('[data-sale-shares="1"]').click()
+    await strip.getByRole('button', { name: 'End turn', exact: true }).click()
+    await strip.getByRole('button', { name: 'Pass', exact: true }).click()
+    await undoAll()
+
+    await redo.click({ button: 'right' })
+    await expect(redoDialog.locator('li.runnable button.step-action')).toHaveCount(3)
+    const players = (await actors(redoDialog)).map((name) => name.trim())
+    expect(players[0]).toBe(players[1])
+    expect(players[2]).not.toBe(players[0])
+    await redoDialog.locator('li.runnable button.step-action').nth(2).click()
+    await expect(redoDialog).toBeHidden()
+    await expect(redo).toBeDisabled()
+    await expect(undo).toBeEnabled()
+
+    await undoAll()
+    await redo.click({ button: 'right' })
+    await redoDialog.locator('li button.step-dismiss').first().click()
+    await expect(replay).toBeEnabled()
+    const left = replayDialog.locator('li.runnable button.step-action')
+    await expect(left).toHaveCount(2)
+    expect((await actors(replayDialog)).map((name) => name.trim())).toEqual(players.slice(1))
+    await left.nth(1).click()
+    await expect(replayDialog).toBeHidden()
+    await expect(replay).toHaveCount(0)
+    await expect(redo).toBeDisabled()
+    expect(errors).toEqual([])
+})
+
 test('1889 Undo popover supports long press, right-click, keyboard, dismissal, and multi-player rows', async ({
     page
 }) => {

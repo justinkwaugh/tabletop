@@ -31,6 +31,7 @@ export type UndoneAction = {
     machineState: string | undefined
 }
 
+/** `playerId` is the seat of the first entry; a session that plays every seat lists several. */
 export type ReplayQueue = {
     remaining: readonly UndoneAction[]
     playerId: string
@@ -227,14 +228,16 @@ export function replayAfterHistoryChange(
     }
     for (const batch of change.batches) {
         if (!current) return undefined
-        const playerId = replayOwner(current)
+        const context = contextFor(batch[0].id)
+        // A Redo or Replay step the session submitted is the list's own move, whichever seat it is.
+        const playerId = (context && batch[0].playerId) ?? replayOwner(current)
         const lastIndex = batch.at(-1)?.index
         assertExists(playerId, 'A list a session keeps has no entries to name its Player')
         assertExists(lastIndex, 'A recorded Action has no Action Index')
         const effect = replayActionEffect(replayHolding(current), {
             playerId,
             actions: batch,
-            context: contextFor(batch[0].id)
+            context
         })
         current = applyReplayActionEffect(current, effect, { actionCount: lastIndex + 1 })
     }
@@ -382,9 +385,14 @@ function findFirstActiveStep<T extends GameState, U extends HydratedGameState<T>
               ]
             : [(entry) => simulateStep(context, context.state, entry, queue.playerId)]
 
+    // A seat's own earlier steps the position has moved past are stepped over; another seat's
+    // are waiting their turn, and nothing behind them plays first.
+    const headSeat = queue.remaining.at(0)?.recorded.playerId
+    const sameSeat = queue.remaining.findIndex((entry) => entry.recorded.playerId !== headSeat)
+    const candidates = sameSeat < 0 ? queue.remaining : queue.remaining.slice(0, sameSeat)
     for (const run of passes) {
-        for (let index = 0; index < queue.remaining.length; index++) {
-            const outcome = run(queue.remaining[index])
+        for (let index = 0; index < candidates.length; index++) {
+            const outcome = run(candidates[index])
             if (outcome.kind !== 'blocked') {
                 return { index, outcome }
             }
@@ -438,8 +446,9 @@ function simulateStepWithBridge<T extends GameState, U extends HydratedGameState
     context: ReplayContext<T, U>,
     state: T,
     entry: UndoneAction,
-    playerId: string
+    queuePlayerId: string
 ): StepSimulationResult<T> {
+    const playerId = entry.recorded.playerId ?? queuePlayerId
     const direct = simulateStep(context, state, entry, playerId)
     if (
         direct.kind !== 'blocked' ||
@@ -492,8 +501,9 @@ function simulateStep<T extends GameState, U extends HydratedGameState<T> & T>(
     context: ReplayContext<T, U>,
     state: T,
     entry: UndoneAction,
-    playerId: string
+    queuePlayerId: string
 ): StepSimulationResult<T> {
+    const playerId = entry.recorded.playerId ?? queuePlayerId
     if (state.result !== undefined) return { kind: 'blocked' }
     if (entry.machineState === undefined || state.machineState !== entry.machineState) {
         return { kind: 'blocked' }

@@ -795,6 +795,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         this.replayLists = new ReplayLists<T, U>({
             api,
             hostedContext: () => this.gameContext,
+            playsEverySeat: () => this.superUserAccess || this.localHotseatAccess,
             isDisposed: () => this.disposed
         })
 

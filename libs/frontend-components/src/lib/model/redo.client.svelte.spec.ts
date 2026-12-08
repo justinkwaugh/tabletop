@@ -611,6 +611,74 @@ describe('A hosted Player who lists a Redo of several Actions', () => {
     })
 })
 
+describe('A session that plays every seat, after one Undo through several Players’ Actions', () => {
+    async function undoneRound() {
+        const viewer = await hostedViewer('admin')
+        const { session, gameId } = viewer
+        await session.applyAction(tally('t1', gameId, 'p1'))
+        await settle(session)
+        await session.applyAction(step('s1', gameId, 'p1'))
+        await settle(session)
+        await session.applyAction(tally('t2', gameId, 'p2'))
+        await settle(session)
+        await session.applyAction(step('s2', gameId, 'p2'))
+        await settle(session)
+        await session.undoCommittedAction(session.actions[0])
+        await settle(session)
+        return viewer
+    }
+    const played = (actions: readonly GameAction[]) =>
+        actions.map((action) => `${action.type}:${action.playerId}`)
+
+    it('lists every seat’s Actions in the order they were played, and redoes through them', async () => {
+        const { host, session, dispose } = await undoneRound()
+        try {
+            expect(session.redoPlan?.steps.map((item) => item.id)).toEqual(['t1', 's1', 't2', 's2'])
+
+            await session.replayThrough(3)
+            await settle(session)
+            expect(played(host.actions)).toEqual(['tally:p1', 'step:p1', 'tally:p2', 'step:p2'])
+            expect(session.redoableAction).toBeUndefined()
+        } finally {
+            dispose()
+        }
+    })
+
+    it('redoes them one press at a time', async () => {
+        const { host, session, dispose } = await undoneRound()
+        try {
+            for (let press = 0; press < 4; press++) {
+                await session.redo()
+                await settle(session)
+            }
+            expect(played(host.actions)).toEqual(['tally:p1', 'step:p1', 'tally:p2', 'step:p2'])
+            expect(session.redoableAction).toBeUndefined()
+        } finally {
+            dispose()
+        }
+    })
+
+    it('replays the other seats’ Actions after one is skipped', async () => {
+        const { host, session, dispose } = await undoneRound()
+        try {
+            session.dismissReplayAction('t1')
+            expect(session.replayPlan?.steps.map((item) => [item.id, item.status])).toEqual([
+                ['s1', 'runnable'],
+                ['t2', 'runnable'],
+                ['s2', 'runnable']
+            ])
+
+            await session.replayThrough(2)
+            await settle(session)
+            expect(played(host.actions)).toEqual(['step:p1', 'tally:p2', 'step:p2'])
+            expect(session.replayPlan).toBeUndefined()
+            expect(session.redoableAction).toBeUndefined()
+        } finally {
+            dispose()
+        }
+    })
+})
+
 describe('A Player whose Redo and Replay lists the host keeps', () => {
     it('redoes by naming the undone Action, and takes the list the host answers with', async () => {
         const { host, session, remote, gameId, dispose } = await replayHostedPlayer('p1')

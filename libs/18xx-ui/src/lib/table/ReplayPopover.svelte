@@ -5,6 +5,7 @@
     import { ActionListPopoverWidth, openHeaderPopover } from './headerPopover.js'
     import type { TitleActionDescription } from './historyDescription.js'
     import { describeReplayStep, type ActionRowDisplay } from './replayDescription.js'
+    import StepActor from './StepActor.svelte'
 
     const ListWording = {
         redo: {
@@ -56,6 +57,9 @@
         }))
     )
     const wording = $derived(ListWording[list])
+    const spansMultiplePlayers = $derived(
+        new Set(plan.steps.map((step) => step.describedAction.playerId)).size > 1
+    )
     const hint = $derived.by(() => {
         if (hoveredIndex !== undefined && hoveredIndex > 0) {
             return `${wording.plays} ${hoveredIndex + 1} actions`
@@ -92,6 +96,9 @@
 {#snippet stepContent(index: number, step: ReplayStep, display: ActionRowDisplay)}
     <span class="step-index">{index + 1}</span>
     <span class="step-body">
+        {#if spansMultiplePlayers && step.describedAction.playerId}
+            <StepActor {session} playerId={step.describedAction.playerId} />
+        {/if}
         <span class="step-text">{display.text}</span>
         {#if step.status === 'runnable' && display.detail}
             <span class="step-detail">{display.detail}</span>

@@ -20,6 +20,7 @@ import {
     replayExpiry,
     replayHolding,
     replayWithinByteLimit,
+    undoneRedoRun,
     undoneReplayEntries
 } from './playerReplayTransitions.js'
 
@@ -46,6 +47,49 @@ function ids(target: PlayerReplayBranch | undefined): string[] | undefined {
 }
 
 const noneReapplied: ReadonlySet<string> = new Set()
+
+describe('undoneRedoRun', () => {
+    it('keeps every seat’s moves in the order they were played', () => {
+        const run = undoneRedoRun({
+            undone: [
+                user('a1', 'a', { undoPatch: [], forwardPatch: [] }),
+                system('s1'),
+                user('b1', 'b'),
+                user('a2', 'a'),
+                user('c1', 'c', { outOfTurn: true })
+            ],
+            reappliedIds: new Set(['c1']),
+            machineStates: new Map([
+                ['a1', 'stock'],
+                ['b1', 'stock']
+            ])
+        })
+
+        expect(run).toEqual([
+            { recorded: user('a1', 'a'), machineState: 'stock' },
+            { recorded: user('b1', 'b'), machineState: 'stock' },
+            { recorded: user('a2', 'a') }
+        ])
+    })
+
+    it('stops at the first move that cannot be played again', () => {
+        const instructed = system('s1', { playerId: 'b', instructedBy: 'stock' })
+        const redacted = { ...user('b1', 'b'), type: RedactedActionType }
+
+        expect(
+            undoneRedoRun({
+                undone: [user('a1', 'a'), instructed, user('a2', 'a')],
+                reappliedIds: noneReapplied
+            }).map((item) => item.recorded.id)
+        ).toEqual(['a1'])
+        expect(
+            undoneRedoRun({
+                undone: [redacted, user('a1', 'a')],
+                reappliedIds: noneReapplied
+            })
+        ).toEqual([])
+    })
+})
 
 describe('undoneReplayEntries', () => {
     it('captures the player’s own User actions for a linear Redo', () => {

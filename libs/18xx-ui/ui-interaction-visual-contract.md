@@ -3245,7 +3245,8 @@ actions`, listing them in order; a plain press still redoes one Action. Clicking
   through it and previews the count; choosing a row undoes through that Action in one request
   and closes the popover without affecting ordinary single-click Undo. When listed Actions
   span multiple players (hotseat, Exploration, or Admin), each row shows that player's colour
-  dot and name. For symmetry, `Replay` also opens on long press (staying open on release),
+  dot and name; the Redo and Replay lists name each step's player the same way (`StepActor`)
+  when their steps span several. For symmetry, `Replay` also opens on long press (staying open on release),
   right-click, or `ArrowDown` in addition to a normal click; outside press, `Escape`, or
   activating the anchor again while open closes either popover without undoing.
 

@@ -1,5 +1,9 @@
 <script lang="ts">
-    import { closeOnOutsidePressOrEscape, type ReplayPlan } from '@tabletop/frontend-components'
+    import {
+        PlayerName,
+        closeOnOutsidePressOrEscape,
+        type ReplayPlan
+    } from '@tabletop/frontend-components'
     import { isSubmitPlan } from '@tabletop/dicke-kartoffeln'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { describePlan } from '$lib/utils/describe.js'
@@ -26,6 +30,9 @@
     const gameSession = getGameSession()
     const wording = $derived(ListWording[list])
 
+    const spansSeveralFarmers = $derived(
+        new Set(plan.steps.map((step) => step.action.playerId)).size > 1
+    )
     const steps = $derived(
         plan.steps.map((step) => {
             const text = isSubmitPlan(step.action)
@@ -53,6 +60,12 @@
     }
 </script>
 
+{#snippet farmer(playerId: string | undefined)}
+    {#if spansSeveralFarmers && playerId}
+        <span class="farmer"><PlayerName {playerId} /></span>
+    {/if}
+{/snippet}
+
 <div
     {id}
     class="replay-list"
@@ -73,12 +86,16 @@
                         onclick={() => replay(index)}
                     >
                         <span class="number">{index + 1}</span>
-                        <span>{text}</span>
+                        <span>
+                            {@render farmer(step.action.playerId)}
+                            {text}
+                        </span>
                     </button>
                 {:else}
                     <div class="plan">
                         <span class="number">{index + 1}</span>
                         <span>
+                            {@render farmer(step.action.playerId)}
                             {text}
                             <span class="status"
                                 >{step.status === 'blocked' ? 'not possible now' : 'later'}</span
@@ -169,7 +186,8 @@
         color: #6e3b1c;
     }
 
-    .status {
+    .status,
+    .farmer {
         display: block;
         font-size: 12px;
     }
