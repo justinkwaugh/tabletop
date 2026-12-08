@@ -93,7 +93,7 @@
 ### Player panels
 
 - **Motif:** a page of a Tarock score pad on card stock, ruled with a faint line under each entry, the player's colour as the header band.
-- **Header:** the name, handwritten in the same pen as the scores (on the panels only; the seats keep the table's type), then Dealer and Forehand; the player to act has a gold "Turn" tag and a thicker gold edge.
+- **Header:** the name, handwritten in the same pen as the scores (on the panels only; the seats keep the table's type), then Dealer and Forehand; the player to act has a gold "Turn" tag and a thicker gold edge, drawn as a ring outside the border so the panels keep their 8px gaps (playtest: the active panel touched its neighbour).
 - **Tally:** the score handwritten in Architects Daughter (bundled, Latin subset, OFL; the user's pick over Kalam, whose "4" passes for a "9" (playtest), and Caveat and Handlee, whose "1" passes for a "7"), as on a paper score sheet, and beside it, in the same hand, the last four hands' changes, oldest first, the latest a little larger, green for a gain and red for a loss.
 - **This hand:** where the player stands (during the auction their held bid "Bids Dreier", "Passed" or "Mein Spiel"; after it "Declarer · Rufer", "Partner", "Defender", or on my own panel "Secret partner"), with "9 in hand · 4 won" on the same line. A side shows only once the table knows it: declarer playing alone, the called King played, or an announcement for a side. Trischaken shows no sides.
 - **Said:** the bonuses and doubles the player announced this hand, in the history's words.
