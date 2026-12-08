@@ -195,11 +195,14 @@
         return all
     })
 
-    // Where on each space you may tap a dropped piece would land: the top of what stands there.
+    // Where on each space you may tap a dropped piece would land: the top of what stands there on
+    // the board the choices were made on. A move's step lays out the board it leads to while the
+    // marks fade, and a diamond there would rise onto the piece landing under it.
     type Dot = { coords: OffsetCoordinates; kind: string; x: number; y: number; z: number }
+    const tappedStacks = $derived((session.staged ?? boardOf(session.gameState)).stacks)
     const dots: Dot[] = $derived.by(() => {
         return session.taps.map((tap) => {
-            const stack = shownStacks.find((candidate) => sameSpace(candidate.coords, tap.coords))
+            const stack = tappedStacks.find((candidate) => sameSpace(candidate.coords, tap.coords))
             const z = stack ? stackHeight(view, size, stack, options.square, cap) : 0
             const center = view.center(tap.coords)
             return {
