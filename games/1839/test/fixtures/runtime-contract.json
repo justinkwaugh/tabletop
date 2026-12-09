@@ -1,0 +1,4973 @@
+{
+  "actionSchemaDigests": {
+    "AdvancePhase": "9eedda1fe6e9f37ebee2f60c38d0a005b62fdfcbf00ae8cf9673a36afd464726",
+    "AnswerStation": "c7028cc153faa5ce6bbffde75537885481f26de1e5e576a790dad27d1cc84d5f",
+    "AnswerTrain": "2641ce76af12b3b00be4e87e6bbfd8a23be6f3d1ef9ac510f31ba658c1065c54",
+    "BuyLotAtPrice": "83727794ef972185f1229602253b23801637b3e081ce04e47d4e34e6c471973b",
+    "BuyPrivateTrain": "dfb805d0b13858a3e1fb20b913cdfa45a27dbbd1dcbb00d5875f8bb0be0727f5",
+    "BuyShares": "69ab428519bebb2d706e18ba4f40e93052e0cf1ba1bdf82dda21bfc5702a293b",
+    "BuyTrain": "0d21f7ada14c7a5998794dbae8625ca8193e90db62f0c083a55ec493de4fcf89",
+    "ChargeHandelsvereeniging": "fdb8937efc6ccbb48f8590817026e251e210a285efc67e2505104f8d4941d03c",
+    "CloseBrownPrivate": "1b9a288e93e11330d792dfdb2bce4d2646facc1ff935322196e919273e7f7472",
+    "CompleteStockRound": "e78b00bf94af72bae2102ebd5f003e262ef57651832f16a50701d1e488779971",
+    "Concede": "5557298b7764115a82426341db3887fe3d05204673f2c118e3a0bebeb8ba6015",
+    "ConcedeOutOfTurn": "286b9d9bdda858e1a95ff704841553c689001b203c1c91b0a30f6dd3dc12bfc6",
+    "ContinueOperatingRound": "9b8e668b0f54411769aa7a44861814f6d24870b8f98412e900ee68140e742efc",
+    "ContributeTrainFunds": "8f05b9463d9915992172bb681bcc7d875694111812d7497aeeb5b5696a9185cb",
+    "DecideNationalization": "74eecbd15934320a11d3251ed2191c258d6af8cd1b25b84436575428f745697e",
+    "DeclareBankruptcy": "7fc4f0f1d4910e67c2d46dc95dd86ec9b36a1f64ec84a2e943ce70432c6f398a",
+    "DeclinePrivateTile": "40db3301866c79a962ddbb2f96385786995b57723ae660c4c949151c5764f1c3",
+    "DeclineSoldShares": "dae5901a8014f99acea1a3675e33ec704db6f810798194d917359d60c042a91d",
+    "DiscardTrain": "d88d6fa6b91838feddeb183da5761b8969f841905dd8c6d685c018e2f8511e18",
+    "DistributeEarnings": "b7ef43e54f1a31e4540058d46a9449cf2529da411c24f483e5a795cf46bcb8a5",
+    "DropKabinetRequest": "5a2fcae486cd778548144fca4bb84ec867cb81a8a44260d1b98ad195d468b305",
+    "EndGame": "75ce0080150b3ab67dd3739cfef722ac7338987e1b164968ede8fc3853feb72f",
+    "ExchangePrivate": "e17adb193a9c14f8b66f7eb1cb1c30e24b402eae234e7de69949289fc173b3b1",
+    "FinishFee": "2e89684d07a2ea0071b1052bc881dbbb9035755254d6b39f738c366b1b0fc924",
+    "FinishOperatingTurn": "6281b1119b1b55d8c8dec51714c9f58f80c888b6f8d5dd9b13c8baf97380169f",
+    "FinishStations": "77f3a73cea1f77e612dd615f4e7201f3cf448a0200301d1345887bce4d6b21db",
+    "FinishStockTurn": "ddcdc824f3c0655907f3746c4758e4fafebb1f0f497094724bbffcb72c4f7612",
+    "FinishTrack": "d8569ca691daa67f83d5cec140e70d08c017f4fc7b0d765e251ebe8f70121622",
+    "FloatCompany": "ac089eebf722d344e823cdf4affd08c0f6feff21e5ac78f2007a962bb3fa792f",
+    "FundTrain": "4b449d8554597bfe862c673e11ba8b784f6c695d02f3f58a17479c8e82ea8a41",
+    "GiveTrain": "67a8b71cf73b3a7d7a7cf054fc2394c05e8e3d326a1e3c62a4df5970301dfc53",
+    "GiveTrainOutOfTurn": "0842ceb69402446b25dfbb0ff3c0fcae8e9ce3aaff0c6926b13ec281c8f0fa0d",
+    "GoBankrupt": "92a66c547c83d962cbe81519779985cac2200139debab7a24c4fc67f7c49f681",
+    "IssueTreasuryShares": "829af350c8ec3e38b4fdff1cbfb35ffafb4570ccb5928aa6aad02adefa141e65",
+    "LayPrivateTile": "aa6594930505c9c07f7df3dfbbc2ef3ab64b3705360db32676b8eaa22389671d",
+    "LayTile": "7712781fd235c0d7344fb851e0ecde3bcaa1de33e8f472e55b9b9c5c4ea27823",
+    "LowerLotPrice": "f5de096051220b160bf1282bf5b5e87684ae58de40c9a39512243bd14900207a",
+    "MoveStation": "8e06b210e30e0c7b3f3ccc6c6f7575f60181251f490720785bf34ac4c0798ce7",
+    "OfferPurchase": "15b1c19ae188d67086d17ca8854f9a39b9642ff4664f36d2a438ff03610a6bc1",
+    "ParCompany": "19af7d63b9a16bf70edb2712ef29f1f1d3b2795fb9b2082438b1b76d2c20abec",
+    "PassDescendingSale": "8bf0cfd5398c7491b7103d3cb62e3261365e1a278bc7b894ea74c72bf33a8df9",
+    "PassKabinet": "c137b41a1b48766ea0009cec9e48c187110fac3438cd48df84b3db9952915c76",
+    "PayConversion": "783f2b617700bae288bf89f7a0147e39252d333ba5ca7ff3677030c434f6ced8",
+    "PayFee": "f74fb589fe05b3f52e929f8299ed9e31e939490bd84b9ae5e9b88dc62aeb2164",
+    "PlaceHome": "b64527de18100085dd86bd6b9f8a549c38849b8dd0e47179dad69f8ca07e1fd3",
+    "PlaceHomeStations": "76a4bb6033e35dc0eead26301712ebbfede4e4bc2908901664aad0991800c7ae",
+    "PlaceStation": "dc410fc5c73fb56c57a6dae2559d104b82eaa67eeecdef975e4e2e88993ea135",
+    "RedeemPoolShares": "e481badd52f67a3c3b801ac61c4e80770e15d89363076dba482994ca72aaf122",
+    "RedeemSoldShares": "4ebc6185d7748d34ea7e18fb1c1e449200f36e66735ffb5f55fd60d7315e9d7f",
+    "RequestKabinet": "71accac882c9c56b695a5d1eb47db3acff72d21d6a381a100f0f441a18cff26f",
+    "RequestTrackConsent": "0f67002d5d2cc2c5478a3c7df4a1f15f7c21244e2b1ccc5727848330ad17da16",
+    "ResolveDescendingSale": "39d3f3365f8ee680b69f4428ed8dbb24602d28bb8f62fce65fb069dd412b7dd5",
+    "RespondToPurchaseOffer": "5c33ebe6e29fd990329210b046e90cebd0c34d88b0a750e3d4b33422f189539d",
+    "RespondToTrackConsent": "be0e7cb2bc6e71b511be632c30e865acf3a8a36ab8d9086fb8b62ec2eda066cd",
+    "ResumeAfterSales": "d0f3fbe08e25a21cd51d558bd547899a9b2ce453383060321d846fada0de4aa0",
+    "ReturnDoubledStation": "aa4dc12a028f7ca2634ad1e027c348a8d74593021499359f766ce2a52e5613a3",
+    "RunTrains": "bbb3aab10caf1f8f7aeb59a528472cc4123dd6341b34adaf13d1a8c0d726404e",
+    "RustTrains": "114b19d13ea41bd5472df5975daccf0da61b57d477fc8de10a78133225c570d7",
+    "ScheduleGameEnd": "c0e337c95d3d9d5a47c517b3a0de0739cad5ccba4b90b2f52368b4bcda515ccd",
+    "SellFundingShares": "92b836b4f66852a33df3d13422029f204b0ecd27f48b4297a2faa857767f5778",
+    "SellShares": "7457af322f3215777ba8cafd3dc1fb749bfebbc1a40822904c81eb973c1ccac3",
+    "SellSharesToPay": "c351da027e2ecbf6a27747977b363e9341e3fc12a3d3fac8b538825178c229ae",
+    "SellTreasuryShares": "7158f518b49e7023bd920e9ac5017488fe22530f880a44842a59612755a91cbb",
+    "SetRunInstruction": "c19fd15522b0f6b28c043218820b74d2f0358a80ff0a37116f9b7a5d9dd6a9eb",
+    "SetRunInstructionStops": "32bec0042d254e7d6f3db00d4afd85892f7590b3438423cbaef5dc2aae940e65",
+    "SetStockInstruction": "d6cc5448a3560b069c578b40efbd3ecf4cb754172f9755a3ac242abbcf483fa2",
+    "SetStockInstructionStops": "8e3fb578992b0f453fedfba4e216408923c33a94c511ec87fbea1eed551849bb",
+    "SettleFee": "617285607ed1e35f7f8c89f975a0606303dd07220704bfe009c729fcce8b19d8",
+    "SettleHome": "3e31e4920ad3b51d22519954bf3dfa8f8090d11b4ae2c4f663eab3e6464a4222",
+    "StartCompany": "91cdbddba46dbd22b49d33d77e63b7e9af31026ddb7834eba8eee97c3f050c8e",
+    "StartConversions": "86e9674241b550451b573ec644352f84421b8f2f1875c4460ffa3cd77947eab2",
+    "StartNationalization": "dbcf26d5c4ccbfb361b1f1b6371fb12ef7421a9952a75d0feb1dba4aba6f1938",
+    "StartOperatingRound": "75727fca9db21787f030b8a2bceed74f78e95a70bd139f3067af8af780820991",
+    "StartOperatingSet": "408ada78d59a3f77ddcd430094940e94054a6641e4c2f805a22bb49ba93f6a6e",
+    "StartOperatingTurn": "2ba587209506857878b627bdba1beb7d9faae6751b20cc766a405fc8d1fcb4dd",
+    "StartStockRound": "a68798c1d92f85a09fb8c62514f296c8bdf7d823849792cebc35c76b7ca845dd",
+    "StopRunInstruction": "ee80c519b9818b18c1a1a699fa3e57159c016d040c7f1e4b6263d33246b13ead",
+    "StopStockInstruction": "b4215fd1801385ad46dc3f3448938ad7bd205333e749901c0f66c5e3071f99d6",
+    "SwapStations": "00b814581776886b12fa3dde74d9dbaec3818aafd4134474e8f58f1fb776f067",
+    "TakeFirstTrain": "fbc4e259c36bafe230fa030f47efade1100169aa7e8876ab05da850b2572109e",
+    "TakeLocal": "971656db7eb029d3f0402e7958a74c52d25421de2dab7112b2f9e2bd2f7a0f5e"
+  },
+  "canonicalState": {
+    "additionalProperties": false,
+    "properties": {
+      "actionChecksum": {
+        "type": "number"
+      },
+      "actionCount": {
+        "type": "number"
+      },
+      "activePlayerIds": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "bank": {
+        "additionalProperties": false,
+        "properties": {
+          "breaksOnShortfall": {
+            "const": true,
+            "type": "boolean"
+          },
+          "broken": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "bankruptcy": {
+        "additionalProperties": false,
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "playerId": {
+            "type": "string"
+          },
+          "shortfall": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "companyId",
+          "playerId",
+          "shortfall"
+        ],
+        "type": "object"
+      },
+      "bankruptPlayerIds": {
+        "items": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "minItems": 1,
+        "type": "array",
+        "uniqueItems": true
+      },
+      "canContinue": {
+        "type": "boolean"
+      },
+      "cash": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "amount": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "const": "unlimited",
+                  "type": "string"
+                }
+              ]
+            },
+            "owner": {
+              "anyOf": [
+                {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "player",
+                          "type": "string"
+                        },
+                        "playerId": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "playerId"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "companyId": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "kind": {
+                          "const": "company",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "companyId",
+                        "kind"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "const": "bank",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "type": "object"
+                }
+              ]
+            }
+          },
+          "required": [
+            "amount",
+            "owner"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "cashCrisis": {
+        "additionalProperties": false,
+        "properties": {
+          "continuation": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "debts": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "companyId": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "playerId": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "amount",
+                "playerId"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "continuation",
+          "debts"
+        ],
+        "type": "object"
+      },
+      "certificatePools": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "owner": {
+              "anyOf": [
+                {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "player",
+                          "type": "string"
+                        },
+                        "playerId": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "playerId"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "companyId": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "kind": {
+                          "const": "company",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "companyId",
+                        "kind"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "const": "bank",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "type": "object"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "owner"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "certificates": {
+        "items": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "companyId": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "id": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "kind": {
+                  "const": "share",
+                  "type": "string"
+                },
+                "owner": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "kind": {
+                              "const": "player",
+                              "type": "string"
+                            },
+                            "playerId": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "playerId"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "companyId": {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "kind": {
+                              "const": "company",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "companyId",
+                            "kind"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "bank",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                "poolId": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "president": {
+                  "const": true,
+                  "type": "boolean"
+                },
+                "shares": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "companyId",
+                "id",
+                "kind",
+                "owner",
+                "shares"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "companyId": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "id": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "kind": {
+                  "const": "private",
+                  "type": "string"
+                },
+                "owner": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "kind": {
+                              "const": "player",
+                              "type": "string"
+                            },
+                            "playerId": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "playerId"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "companyId": {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "kind": {
+                              "const": "company",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "companyId",
+                            "kind"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "bank",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                "poolId": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "companyId",
+                "id",
+                "kind",
+                "owner"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "type": "array"
+      },
+      "chargedRound": {
+        "additionalProperties": false,
+        "properties": {
+          "round": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "set": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "round",
+          "set"
+        ],
+        "type": "object"
+      },
+      "companies": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "closed": {
+              "type": "boolean"
+            },
+            "floated": {
+              "type": "boolean"
+            },
+            "funded": {
+              "type": "boolean"
+            },
+            "id": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "kind": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "lastIssuedNumber": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "lastRunRevenue": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "operated": {
+              "type": "boolean"
+            },
+            "parPrice": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "president": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "const": "player",
+                      "type": "string"
+                    },
+                    "playerId": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "playerId"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "companyId": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "kind": {
+                      "const": "company",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "companyId",
+                    "kind"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "privateRevenue": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "shareCount": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "started": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "kind"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "companyFee": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "companyId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "continuation": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "const": "homes",
+                "type": "string"
+              },
+              {
+                "const": "first-train",
+                "type": "string"
+              }
+            ]
+          },
+          "paid": {
+            "const": true,
+            "type": "boolean"
+          },
+          "resumePlayerIds": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "amount",
+          "companyId",
+          "continuation",
+          "kind",
+          "resumePlayerIds"
+        ],
+        "type": "object"
+      },
+      "concededPlayerIds": {
+        "items": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "minItems": 1,
+        "type": "array",
+        "uniqueItems": true
+      },
+      "conversions": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "playerId": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "privateId": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "playerId",
+            "privateId"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "descendingSale": {
+        "additionalProperties": false,
+        "properties": {
+          "awards": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "lotId": {
+                  "type": "string"
+                },
+                "playerId": {
+                  "type": "string"
+                },
+                "price": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "lotId",
+                "playerId",
+                "price"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "passedPlayerIds": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "playerId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "prices": {
+            "patternProperties": {
+              "^.*$": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "awards",
+          "completed",
+          "passedPlayerIds",
+          "playerId",
+          "prices"
+        ],
+        "type": "object"
+      },
+      "diepenbrockOwnerId": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "earningsDistribution": {
+        "additionalProperties": false,
+        "properties": {
+          "added": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "bankAdjustment": {
+            "type": "integer"
+          },
+          "bonusPerShare": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "charges": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "from": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "kind": {
+                              "const": "player",
+                              "type": "string"
+                            },
+                            "playerId": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "playerId"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "companyId": {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "kind": {
+                              "const": "company",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "companyId",
+                            "kind"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "bank",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                "to": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "kind": {
+                              "const": "player",
+                              "type": "string"
+                            },
+                            "playerId": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "playerId"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "companyId": {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "kind": {
+                              "const": "company",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "companyId",
+                            "kind"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "bank",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "amount",
+                "from",
+                "to"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "choice": {
+            "anyOf": [
+              {
+                "const": "pay",
+                "type": "string"
+              },
+              {
+                "const": "withhold",
+                "type": "string"
+              },
+              {
+                "const": "half-pay",
+                "type": "string"
+              },
+              {
+                "const": "top-up",
+                "type": "string"
+              }
+            ]
+          },
+          "companyId": {
+            "type": "string"
+          },
+          "deducted": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "dividendPerShare": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "marketMove": {
+            "additionalProperties": false,
+            "properties": {
+              "companyId": {
+                "type": "string"
+              },
+              "fromMarketSpaceId": {
+                "type": "string"
+              },
+              "steps": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "toMarketSpaceId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "companyId",
+              "fromMarketSpaceId",
+              "toMarketSpaceId"
+            ],
+            "type": "object"
+          },
+          "payments": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "amount": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "from": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "kind": {
+                              "const": "player",
+                              "type": "string"
+                            },
+                            "playerId": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "playerId"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "companyId": {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "kind": {
+                              "const": "company",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "companyId",
+                            "kind"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "bank",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                "to": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "kind": {
+                              "const": "player",
+                              "type": "string"
+                            },
+                            "playerId": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "playerId"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "companyId": {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "kind": {
+                              "const": "company",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "companyId",
+                            "kind"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "bank",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "amount",
+                "from",
+                "to"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "retained": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "revenue": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "separate": {
+            "additionalProperties": false,
+            "properties": {
+              "choice": {
+                "anyOf": [
+                  {
+                    "const": "pay",
+                    "type": "string"
+                  },
+                  {
+                    "const": "withhold",
+                    "type": "string"
+                  },
+                  {
+                    "const": "half-pay",
+                    "type": "string"
+                  },
+                  {
+                    "const": "top-up",
+                    "type": "string"
+                  }
+                ]
+              },
+              "revenue": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "choice",
+              "revenue"
+            ],
+            "type": "object"
+          },
+          "topUp": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bankAdjustment",
+          "bonusPerShare",
+          "choice",
+          "companyId",
+          "dividendPerShare",
+          "payments",
+          "retained",
+          "revenue"
+        ],
+        "type": "object"
+      },
+      "explorationState": {
+        "properties": {
+          "actionCount": {
+            "type": "number"
+          },
+          "checkpoint": {
+            "properties": {
+              "canonicalSource": {
+                "const": true,
+                "type": "boolean"
+              },
+              "hypothetical": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "properties": {
+                        "op": {
+                          "const": "add",
+                          "type": "string"
+                        },
+                        "path": {
+                          "type": "string"
+                        },
+                        "value": {}
+                      },
+                      "required": [
+                        "op",
+                        "path",
+                        "value"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "op": {
+                          "const": "remove",
+                          "type": "string"
+                        },
+                        "path": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "op",
+                        "path"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "op": {
+                          "const": "replace",
+                          "type": "string"
+                        },
+                        "path": {
+                          "type": "string"
+                        },
+                        "value": {}
+                      },
+                      "required": [
+                        "op",
+                        "path",
+                        "value"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "from": {
+                          "type": "string"
+                        },
+                        "op": {
+                          "const": "move",
+                          "type": "string"
+                        },
+                        "path": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "op",
+                        "path"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "from": {
+                          "type": "string"
+                        },
+                        "op": {
+                          "const": "copy",
+                          "type": "string"
+                        },
+                        "path": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "op",
+                        "path"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "op": {
+                          "const": "test",
+                          "type": "string"
+                        },
+                        "path": {
+                          "type": "string"
+                        },
+                        "value": {}
+                      },
+                      "required": [
+                        "op",
+                        "path",
+                        "value"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "op": {
+                          "const": "_get",
+                          "type": "string"
+                        },
+                        "path": {
+                          "type": "string"
+                        },
+                        "value": {}
+                      },
+                      "required": [
+                        "op",
+                        "path",
+                        "value"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              "source": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "properties": {
+                        "op": {
+                          "const": "add",
+                          "type": "string"
+                        },
+                        "path": {
+                          "type": "string"
+                        },
+                        "value": {}
+                      },
+                      "required": [
+                        "op",
+                        "path",
+                        "value"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "op": {
+                          "const": "remove",
+                          "type": "string"
+                        },
+                        "path": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "op",
+                        "path"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "op": {
+                          "const": "replace",
+                          "type": "string"
+                        },
+                        "path": {
+                          "type": "string"
+                        },
+                        "value": {}
+                      },
+                      "required": [
+                        "op",
+                        "path",
+                        "value"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "from": {
+                          "type": "string"
+                        },
+                        "op": {
+                          "const": "move",
+                          "type": "string"
+                        },
+                        "path": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "op",
+                        "path"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "from": {
+                          "type": "string"
+                        },
+                        "op": {
+                          "const": "copy",
+                          "type": "string"
+                        },
+                        "path": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "op",
+                        "path"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "op": {
+                          "const": "test",
+                          "type": "string"
+                        },
+                        "path": {
+                          "type": "string"
+                        },
+                        "value": {}
+                      },
+                      "required": [
+                        "op",
+                        "path",
+                        "value"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "op": {
+                          "const": "_get",
+                          "type": "string"
+                        },
+                        "path": {
+                          "type": "string"
+                        },
+                        "value": {}
+                      },
+                      "required": [
+                        "op",
+                        "path",
+                        "value"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              "undoLimit": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "hypothetical",
+              "source",
+              "undoLimit"
+            ],
+            "type": "object"
+          },
+          "invocations": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "actionCount",
+          "invocations"
+        ],
+        "type": "object"
+      },
+      "finalWealth": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "assetId": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "assetId",
+                  "label",
+                  "value"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "playerId": {
+              "type": "string"
+            },
+            "total": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "items",
+            "playerId",
+            "total"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "gameEnding": {
+        "additionalProperties": false,
+        "properties": {
+          "finalCompanyId": {
+            "type": "string"
+          },
+          "finalOperatingRound": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "finalOperatingRounds": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "finalOperatingSet": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "gameId": {
+        "type": "string"
+      },
+      "heldSales": {
+        "additionalProperties": false,
+        "properties": {
+          "resume": {
+            "additionalProperties": false,
+            "properties": {
+              "activePlayerIds": {
+                "items": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "machineState": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "activePlayerIds",
+              "machineState"
+            ],
+            "type": "object"
+          },
+          "sales": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "certificateIds": {
+                  "items": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "type": "array",
+                  "uniqueItems": true
+                },
+                "companyId": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "shares": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "certificateIds",
+                "companyId",
+                "shares"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "sales"
+        ],
+        "type": "object"
+      },
+      "hexReservations": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "companyId": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "locationId": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "companyId",
+            "locationId"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "id": {
+        "type": "string"
+      },
+      "kabinetRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "companyId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "playerId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "companyId",
+          "playerId"
+        ],
+        "type": "object"
+      },
+      "machineState": {
+        "anyOf": [
+          {
+            "const": "StockRound",
+            "type": "string"
+          },
+          {
+            "const": "StartingOperatingSet",
+            "type": "string"
+          },
+          {
+            "const": "OperatingSet",
+            "type": "string"
+          },
+          {
+            "const": "LayingTrack",
+            "type": "string"
+          },
+          {
+            "const": "PlacingStation",
+            "type": "string"
+          },
+          {
+            "const": "BuyingTrains",
+            "type": "string"
+          },
+          {
+            "const": "FundingTrain",
+            "type": "string"
+          },
+          {
+            "const": "GameOver",
+            "type": "string"
+          },
+          {
+            "const": "AdvancingPhase",
+            "type": "string"
+          },
+          {
+            "const": "DiscardingTrains",
+            "type": "string"
+          },
+          {
+            "const": "RustingTrains",
+            "type": "string"
+          },
+          {
+            "const": "RunningTrains",
+            "type": "string"
+          },
+          {
+            "const": "DistributingEarnings",
+            "type": "string"
+          },
+          {
+            "const": "DescendingSale",
+            "type": "string"
+          },
+          {
+            "const": "RaisingCash",
+            "type": "string"
+          },
+          {
+            "const": "BuyingFirstTrain",
+            "type": "string"
+          },
+          {
+            "const": "PlacingHomes",
+            "type": "string"
+          },
+          {
+            "const": "Nationalizing",
+            "type": "string"
+          },
+          {
+            "const": "TakingLocal",
+            "type": "string"
+          },
+          {
+            "const": "AnsweringStation",
+            "type": "string"
+          },
+          {
+            "const": "ReturningStation",
+            "type": "string"
+          },
+          {
+            "const": "AnsweringTrain",
+            "type": "string"
+          },
+          {
+            "const": "PayingFee",
+            "type": "string"
+          },
+          {
+            "const": "RedeemingSoldShares",
+            "type": "string"
+          }
+        ]
+      },
+      "masterSeed": {
+        "pattern": "^[0-9a-f]{32}$",
+        "type": "string",
+        "x-tabletop-visibility": {
+          "policy": "tabletop.host-only",
+          "redaction": {
+            "kind": "omit"
+          }
+        }
+      },
+      "nationalizationDue": {
+        "const": true,
+        "type": "boolean"
+      },
+      "nationalizerIds": {
+        "items": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "type": "array",
+        "uniqueItems": true
+      },
+      "nationalizing": {
+        "items": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "type": "array",
+        "uniqueItems": true
+      },
+      "neutralStations": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "heldBy": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "stationId": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "stationId"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "operatingSet": {
+        "additionalProperties": false,
+        "properties": {
+          "companyOrder": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "completedCompanyIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "endless": {
+            "const": true,
+            "type": "boolean"
+          },
+          "exportedRound": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "number": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "privateIncomePaid": {
+            "type": "boolean"
+          },
+          "resumptions": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "roundCount": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "roundNumber": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "companyOrder",
+          "completed",
+          "completedCompanyIds",
+          "number",
+          "privateIncomePaid",
+          "roundNumber"
+        ],
+        "type": "object"
+      },
+      "pendingPar": {
+        "additionalProperties": false,
+        "properties": {
+          "companyId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "playerId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "companyId",
+          "playerId"
+        ],
+        "type": "object"
+      },
+      "phaseChange": {
+        "additionalProperties": false,
+        "properties": {
+          "continuation": {
+            "additionalProperties": false,
+            "properties": {
+              "companyId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "machineState": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "machineState"
+            ],
+            "type": "object"
+          },
+          "discardCompanyIds": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "event": {
+            "additionalProperties": false,
+            "properties": {
+              "definitionId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "fromPhaseId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "toPhaseId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "trainId": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "definitionId",
+              "fromPhaseId",
+              "id",
+              "toPhaseId",
+              "trainId"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "continuation",
+          "discardCompanyIds",
+          "event"
+        ],
+        "type": "object"
+      },
+      "phaseEvents": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "definitionId": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "fromPhaseId": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "id": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "toPhaseId": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "trainId": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "definitionId",
+            "fromPhaseId",
+            "id",
+            "toPhaseId",
+            "trainId"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "phaseId": {
+        "type": "string"
+      },
+      "players": {
+        "items": {
+          "properties": {
+            "color": {
+              "enum": [
+                "red",
+                "orange",
+                "yellow",
+                "green",
+                "blue",
+                "purple",
+                "pink",
+                "brown",
+                "gray",
+                "black",
+                "white"
+              ]
+            },
+            "playerId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "color",
+            "playerId"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "privateMajors": {
+        "patternProperties": {
+          "^.*$": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "privateTrackLay": {
+        "additionalProperties": false,
+        "properties": {
+          "locationId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "playerId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "privateCompanyId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "required": {
+            "const": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "playerId",
+          "privateCompanyId"
+        ],
+        "type": "object"
+      },
+      "prng": {
+        "properties": {
+          "invocations": {
+            "type": "number"
+          },
+          "seed": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "invocations",
+          "seed"
+        ],
+        "type": "object"
+      },
+      "protectedPrng": {
+        "anyOf": [
+          {
+            "properties": {
+              "algorithm": {
+                "not": {}
+              },
+              "invocations": {
+                "type": "number"
+              },
+              "seed": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "invocations",
+              "seed"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "algorithm": {
+                "const": "chacha20-v1",
+                "type": "string"
+              },
+              "invocations": {
+                "maximum": 68719476720,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "seed": {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "algorithm",
+              "invocations",
+              "seed"
+            ],
+            "type": "object"
+          }
+        ],
+        "x-tabletop-visibility": {
+          "policy": "tabletop.host-only",
+          "redaction": {
+            "adapter": "tabletop.neutral-prng",
+            "kind": "replace",
+            "schema": {
+              "properties": {
+                "invocations": {
+                  "const": 0,
+                  "type": "number"
+                },
+                "seed": {
+                  "const": 0,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "invocations",
+                "seed"
+              ],
+              "type": "object"
+            }
+          }
+        }
+      },
+      "purchaseOffer": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "asset": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "train",
+                        "type": "string"
+                      },
+                      "trainId": {
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "trainId"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "private",
+                        "type": "string"
+                      },
+                      "privateCompanyId": {
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "privateCompanyId"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "station",
+                        "type": "string"
+                      },
+                      "stationId": {
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "stationId"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "buyer": {
+                "additionalProperties": false,
+                "properties": {
+                  "companyId": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "company",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "companyId",
+                  "kind"
+                ],
+                "type": "object"
+              },
+              "buyerPlayerId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "price": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "seller": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "kind": {
+                            "const": "player",
+                            "type": "string"
+                          },
+                          "playerId": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "playerId"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "companyId": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "kind": {
+                            "const": "company",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "companyId",
+                          "kind"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "bank",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "sellerPlayerId": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "asset",
+              "buyer",
+              "buyerPlayerId",
+              "id",
+              "price",
+              "seller",
+              "sellerPlayerId"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "asset": {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "private",
+                    "type": "string"
+                  },
+                  "privateCompanyId": {
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "privateCompanyId"
+                ],
+                "type": "object"
+              },
+              "buyer": {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "player",
+                    "type": "string"
+                  },
+                  "playerId": {
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "playerId"
+                ],
+                "type": "object"
+              },
+              "buyerPlayerId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "price": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "seller": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "kind": {
+                            "const": "player",
+                            "type": "string"
+                          },
+                          "playerId": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "playerId"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "companyId": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "kind": {
+                            "const": "company",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "companyId",
+                          "kind"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "bank",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "sellerPlayerId": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "asset",
+              "buyer",
+              "buyerPlayerId",
+              "id",
+              "price",
+              "seller",
+              "sellerPlayerId"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "purpleSet": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "ranTrainIds": {
+        "items": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "type": "array",
+        "uniqueItems": true
+      },
+      "result": {
+        "enum": [
+          "Abandoned",
+          "Draw",
+          "Win"
+        ]
+      },
+      "routeStep": {
+        "additionalProperties": false,
+        "properties": {
+          "companyId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "result": {
+            "additionalProperties": false,
+            "properties": {
+              "bonus": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "companyId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "revenue": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "routes": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "attachedDefinitionIds": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "attachmentIds": {
+                      "items": {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "minItems": 1,
+                      "type": "array",
+                      "uniqueItems": true
+                    },
+                    "bonuses": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amount": {
+                            "type": "integer"
+                          },
+                          "arrowIds": {
+                            "items": {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "minItems": 1,
+                            "type": "array",
+                            "uniqueItems": true
+                          },
+                          "locationId": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "sourceIds": {
+                            "items": {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "minItems": 1,
+                            "type": "array",
+                            "uniqueItems": true
+                          }
+                        },
+                        "required": [
+                          "amount",
+                          "locationId"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "definitionId": {
+                      "type": "string"
+                    },
+                    "distance": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "extension": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "locationId": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pathId": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "locationId",
+                          "pathId"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "passedStops": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "locationId": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "nodeId": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "locationId",
+                          "nodeId"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 1,
+                      "type": "array",
+                      "uniqueItems": true
+                    },
+                    "paths": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "locationId": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "pathId": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "locationId",
+                          "pathId"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "payments": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amount": {
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "locationId": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "nodeId": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "amount",
+                          "locationId",
+                          "nodeId"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "revenue": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "start": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "locationId": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "nodeId": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "locationId",
+                        "nodeId"
+                      ],
+                      "type": "object"
+                    },
+                    "subsidy": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "trainId": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "visits": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "locationId": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "nodeId": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "locationId",
+                          "nodeId"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "definitionId",
+                    "distance",
+                    "paths",
+                    "payments",
+                    "revenue",
+                    "start",
+                    "trainId",
+                    "visits"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "subsidy": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "companyId",
+              "revenue",
+              "routes"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "companyId"
+        ],
+        "type": "object"
+      },
+      "runInstructions": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "companyId": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "declaredRevenue": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "declaredTrainIds": {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "ignoredStops": {
+              "items": {
+                "enum": [
+                  "train-lost",
+                  "run-lowered"
+                ]
+              },
+              "type": "array"
+            },
+            "payout": {
+              "anyOf": [
+                {
+                  "const": "pay",
+                  "type": "string"
+                },
+                {
+                  "const": "withhold",
+                  "type": "string"
+                },
+                {
+                  "const": "half-pay",
+                  "type": "string"
+                },
+                {
+                  "const": "top-up",
+                  "type": "string"
+                }
+              ]
+            },
+            "playerId": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "runs": {
+              "items": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "key": {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "routes": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "attachmentIds": {
+                              "items": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "minItems": 1,
+                              "type": "array",
+                              "uniqueItems": true
+                            },
+                            "extension": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "locationId": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "pathId": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "locationId",
+                                  "pathId"
+                                ],
+                                "type": "object"
+                              },
+                              "minItems": 1,
+                              "type": "array"
+                            },
+                            "passedStops": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "locationId": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "nodeId": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "locationId",
+                                  "nodeId"
+                                ],
+                                "type": "object"
+                              },
+                              "minItems": 1,
+                              "type": "array",
+                              "uniqueItems": true
+                            },
+                            "paths": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "locationId": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "pathId": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "locationId",
+                                  "pathId"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "start": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "locationId": {
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                "nodeId": {
+                                  "minLength": 1,
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "locationId",
+                                "nodeId"
+                              ],
+                              "type": "object"
+                            },
+                            "trainId": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "paths",
+                            "start",
+                            "trainId"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "routes"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "key": {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "unsolved": {
+                        "const": true,
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "unsolved"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "stopReason": {
+              "enum": [
+                "train-lost",
+                "run-lowered",
+                "routes-unsolved",
+                "routes-stale",
+                "payout-unavailable",
+                "must-buy-train",
+                "president-changed",
+                "undone"
+              ]
+            }
+          },
+          "required": [
+            "companyId",
+            "declaredRevenue",
+            "declaredTrainIds",
+            "payout",
+            "playerId",
+            "runs"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "saleTurn": {
+        "additionalProperties": false,
+        "properties": {
+          "acts": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "freeLotIds": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "loweredLotIds": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "othersCouldBuy": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "acts",
+          "freeLotIds",
+          "loweredLotIds",
+          "othersCouldBuy"
+        ],
+        "type": "object"
+      },
+      "seed": {
+        "type": "number"
+      },
+      "settledCompanyIds": {
+        "items": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "type": "array",
+        "uniqueItems": true
+      },
+      "stationAccess": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "companyId": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "locationId": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "nodeId": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "placesStations": {
+              "const": false,
+              "type": "boolean"
+            },
+            "sourceId": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "companyId",
+            "locationId",
+            "nodeId",
+            "sourceId"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "stationProposal": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "answeringPlayerId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "companyId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "kind": {
+                "const": "swap",
+                "type": "string"
+              },
+              "otherStationId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "playerId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "stationId": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "answeringPlayerId",
+              "companyId",
+              "kind",
+              "otherStationId",
+              "playerId",
+              "stationId"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "answeringPlayerId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "companyId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "kind": {
+                "const": "kabinet",
+                "type": "string"
+              },
+              "playerId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "position": {
+                "additionalProperties": false,
+                "properties": {
+                  "locationId": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "nodeId": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "slot": {
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "locationId",
+                  "nodeId",
+                  "slot"
+                ],
+                "type": "object"
+              },
+              "stationId": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "answeringPlayerId",
+              "companyId",
+              "kind",
+              "playerId",
+              "position",
+              "stationId"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "stationReservations": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "companyId": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "locationId": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "nodeId": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "companyId",
+            "locationId",
+            "nodeId"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "stationReturns": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "companyId": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "locationId": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "companyId",
+            "locationId"
+          ],
+          "type": "object"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "stations": {
+        "items": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "companyId": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "id": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "status": {
+                  "const": "available",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "companyId",
+                "id",
+                "status"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "companyId": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "id": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "position": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "locationId": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "nodeId": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "slot": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "locationId",
+                    "nodeId",
+                    "slot"
+                  ],
+                  "type": "object"
+                },
+                "status": {
+                  "const": "placed",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "companyId",
+                "id",
+                "position",
+                "status"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "companyId": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "id": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "status": {
+                  "const": "removed",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "companyId",
+                "id",
+                "status"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "companyId": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "id": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "locationId": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "status": {
+                  "const": "displaced",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "companyId",
+                "id",
+                "locationId",
+                "status"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "type": "array"
+      },
+      "stationStep": {
+        "additionalProperties": false,
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "placedStationIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "companyId",
+          "completed",
+          "placedStationIds"
+        ],
+        "type": "object"
+      },
+      "stockMarket": {
+        "additionalProperties": false,
+        "properties": {
+          "stacks": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "companyIds": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "spaceId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "companyIds",
+                "spaceId"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "stacks"
+        ],
+        "type": "object"
+      },
+      "stockRound": {
+        "additionalProperties": false,
+        "properties": {
+          "companyPurchases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "instructions": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "instruction": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "ignoredStops": {
+                          "items": {
+                            "enum": [
+                              "company-started",
+                              "president-changed",
+                              "shares-sold",
+                              "presidency-threatened"
+                            ]
+                          },
+                          "type": "array"
+                        },
+                        "kind": {
+                          "const": "pass",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "companyId": {
+                          "type": "string"
+                        },
+                        "ignoredStops": {
+                          "items": {
+                            "enum": [
+                              "company-started",
+                              "president-changed",
+                              "shares-sold",
+                              "presidency-threatened"
+                            ]
+                          },
+                          "type": "array"
+                        },
+                        "kind": {
+                          "const": "buy",
+                          "type": "string"
+                        },
+                        "preferredPoolId": {
+                          "type": "string"
+                        },
+                        "thenPass": {
+                          "type": "boolean"
+                        },
+                        "until": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "kind": {
+                                  "const": "floated",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "kind"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "count": {
+                                  "minimum": 1,
+                                  "type": "integer"
+                                },
+                                "kind": {
+                                  "const": "shares",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "count",
+                                "kind"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "companyId",
+                        "kind",
+                        "preferredPoolId",
+                        "thenPass",
+                        "until"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                "playerId": {
+                  "type": "string"
+                },
+                "snapshot": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "bankShares": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "companyId": {
+                        "type": "string"
+                      },
+                      "ownerShares": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "president": {
+                        "anyOf": [
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "kind": {
+                                "const": "player",
+                                "type": "string"
+                              },
+                              "playerId": {
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "playerId"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "companyId": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "kind": {
+                                "const": "company",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "companyId",
+                              "kind"
+                            ],
+                            "type": "object"
+                          }
+                        ]
+                      },
+                      "rivalShares": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "started": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "bankShares",
+                      "companyId",
+                      "ownerShares",
+                      "rivalShares",
+                      "started"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "stopReason": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "const": "limits",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "const": "cannot-finish",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "const": "undone",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "const": "company-started",
+                          "type": "string"
+                        },
+                        "companyId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "companyId"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "const": "president-changed",
+                          "type": "string"
+                        },
+                        "companyId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "companyId"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "const": "shares-sold",
+                          "type": "string"
+                        },
+                        "companyId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "companyId"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "const": "presidency-threatened",
+                          "type": "string"
+                        },
+                        "companyId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "companyId"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "const": "goal-met",
+                          "type": "string"
+                        },
+                        "companyId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "companyId"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "const": "no-shares",
+                          "type": "string"
+                        },
+                        "companyId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "companyId"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "const": "cannot-afford",
+                          "type": "string"
+                        },
+                        "companyId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "companyId"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "const": "ownership-limit",
+                          "type": "string"
+                        },
+                        "companyId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "companyId"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "const": "certificate-limit",
+                          "type": "string"
+                        },
+                        "companyId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "companyId"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "const": "mixed-certificates",
+                          "type": "string"
+                        },
+                        "companyId": {
+                          "type": "string"
+                        },
+                        "poolId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "companyId",
+                        "poolId"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "const": "purchase-rejected",
+                          "type": "string"
+                        },
+                        "companyId": {
+                          "type": "string"
+                        },
+                        "poolId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "companyId",
+                        "poolId"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "const": "title",
+                          "type": "string"
+                        },
+                        "companyId": {
+                          "type": "string"
+                        },
+                        "key": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "key"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                "titleSnapshot": {
+                  "patternProperties": {
+                    "^.*$": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        }
+                      ]
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "required": [
+                "instruction",
+                "playerId",
+                "snapshot"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "number": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "passedPlayerIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "purchases": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "companyId": {
+                  "type": "string"
+                },
+                "playerId": {
+                  "type": "string"
+                },
+                "shares": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "companyId",
+                "playerId",
+                "shares"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "sales": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "companyId": {
+                  "type": "string"
+                },
+                "owner": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "kind": {
+                              "const": "player",
+                              "type": "string"
+                            },
+                            "playerId": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "playerId"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "companyId": {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "kind": {
+                              "const": "company",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "companyId",
+                            "kind"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "bank",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "companyId",
+                "owner"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "turn": {
+            "additionalProperties": false,
+            "properties": {
+              "acted": {
+                "type": "boolean"
+              },
+              "auctionWinnerId": {
+                "type": "string"
+              },
+              "bought": {
+                "type": "boolean"
+              },
+              "companiesSold": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "corporateAction": {
+                "additionalProperties": false,
+                "properties": {
+                  "boughtBack": {
+                    "const": true,
+                    "type": "boolean"
+                  },
+                  "companyId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "companyId"
+                ],
+                "type": "object"
+              },
+              "saleBlocks": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "companyId": {
+                      "type": "string"
+                    },
+                    "direction": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "movement": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "price": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "seller": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "kind": {
+                                  "const": "player",
+                                  "type": "string"
+                                },
+                                "playerId": {
+                                  "minLength": 1,
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "playerId"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "companyId": {
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                "kind": {
+                                  "const": "company",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "companyId",
+                                "kind"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "kind": {
+                              "const": "bank",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "shares": {
+                      "minimum": 1,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "companyId",
+                    "direction",
+                    "id",
+                    "movement",
+                    "price",
+                    "seller",
+                    "shares"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "shorted": {
+                "const": true,
+                "type": "boolean"
+              },
+              "soldBeforeBuying": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "acted",
+              "bought",
+              "companiesSold",
+              "soldBeforeBuying"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "companyPurchases",
+          "completed",
+          "number",
+          "passedPlayerIds",
+          "sales",
+          "turn"
+        ],
+        "type": "object"
+      },
+      "systemVersion": {
+        "type": "number"
+      },
+      "tileInventory": {
+        "additionalProperties": false,
+        "properties": {
+          "dealtRevenues": {
+            "patternProperties": {
+              "^.*$": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "amount": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "kind": {
+                        "const": "fixed",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "amount",
+                      "kind"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "staged",
+                        "type": "string"
+                      },
+                      "values": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "amount": {
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "stage": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "amount",
+                            "stage"
+                          ],
+                          "type": "object"
+                        },
+                        "minItems": 1,
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "values"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "placements": {
+            "patternProperties": {
+              "^.*$": {
+                "additionalProperties": false,
+                "properties": {
+                  "definitionId": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "pieceId": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "rotation": {
+                    "anyOf": [
+                      {
+                        "const": 0,
+                        "type": "number"
+                      },
+                      {
+                        "const": 1,
+                        "type": "number"
+                      },
+                      {
+                        "const": 2,
+                        "type": "number"
+                      },
+                      {
+                        "const": 3,
+                        "type": "number"
+                      },
+                      {
+                        "const": 4,
+                        "type": "number"
+                      },
+                      {
+                        "const": 5,
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "trackStops": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "edges": {
+                          "additionalItems": false,
+                          "items": [
+                            {
+                              "anyOf": [
+                                {
+                                  "const": 0,
+                                  "type": "number"
+                                },
+                                {
+                                  "const": 1,
+                                  "type": "number"
+                                },
+                                {
+                                  "const": 2,
+                                  "type": "number"
+                                },
+                                {
+                                  "const": 3,
+                                  "type": "number"
+                                },
+                                {
+                                  "const": 4,
+                                  "type": "number"
+                                },
+                                {
+                                  "const": 5,
+                                  "type": "number"
+                                }
+                              ]
+                            },
+                            {
+                              "anyOf": [
+                                {
+                                  "const": 0,
+                                  "type": "number"
+                                },
+                                {
+                                  "const": 1,
+                                  "type": "number"
+                                },
+                                {
+                                  "const": 2,
+                                  "type": "number"
+                                },
+                                {
+                                  "const": 3,
+                                  "type": "number"
+                                },
+                                {
+                                  "const": 4,
+                                  "type": "number"
+                                },
+                                {
+                                  "const": 5,
+                                  "type": "number"
+                                }
+                              ]
+                            }
+                          ],
+                          "minItems": 2,
+                          "type": "array"
+                        },
+                        "revenue": {
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "edges"
+                      ],
+                      "type": "object"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "definitionId",
+                  "pieceId",
+                  "rotation"
+                ],
+                "type": "object"
+              }
+            },
+            "type": "object"
+          },
+          "retiredPieceIds": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "tileSetId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "variantId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "placements",
+          "retiredPieceIds"
+        ],
+        "type": "object"
+      },
+      "trackStep": {
+        "additionalProperties": false,
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "extraLays": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "definitionId": {
+                  "type": "string"
+                },
+                "locationId": {
+                  "type": "string"
+                },
+                "privateCompanyId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "definitionId",
+                "locationId",
+                "privateCompanyId"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "lays": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "color": {
+                  "type": "string"
+                },
+                "cost": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "definitionId": {
+                  "type": "string"
+                },
+                "locationId": {
+                  "type": "string"
+                },
+                "upgrade": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "locationId"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "companyId",
+          "completed",
+          "lays"
+        ],
+        "type": "object"
+      },
+      "trainFunding": {
+        "additionalProperties": false,
+        "properties": {
+          "contributors": {
+            "items": {
+              "anyOf": [
+                {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "player",
+                          "type": "string"
+                        },
+                        "playerId": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "playerId"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "companyId": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "kind": {
+                          "const": "company",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "companyId",
+                        "kind"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "const": "bank",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "playerId": {
+            "type": "string"
+          },
+          "purchase": {
+            "additionalProperties": false,
+            "properties": {
+              "companyId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "definitionId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "exchangeTrainId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "price": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "trainId": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "companyId",
+              "definitionId",
+              "price",
+              "trainId"
+            ],
+            "type": "object"
+          },
+          "sales": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "block": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "direction": {
+                      "type": "string"
+                    },
+                    "movement": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "price": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "shares": {
+                      "minimum": 1,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "direction",
+                    "movement",
+                    "price",
+                    "shares"
+                  ],
+                  "type": "object"
+                },
+                "companyId": {
+                  "type": "string"
+                },
+                "seller": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "kind": {
+                              "const": "player",
+                              "type": "string"
+                            },
+                            "playerId": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "playerId"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "companyId": {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "kind": {
+                              "const": "company",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "companyId",
+                            "kind"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "bank",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                "shares": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "companyId",
+                "seller"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "contributors",
+          "playerId",
+          "purchase",
+          "sales"
+        ],
+        "type": "object"
+      },
+      "trainGift": {
+        "additionalProperties": false,
+        "properties": {
+          "answeringPlayerId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "companyId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "playerId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "resume": {
+            "additionalProperties": false,
+            "properties": {
+              "activePlayerIds": {
+                "items": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "machineState": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "activePlayerIds",
+              "machineState"
+            ],
+            "type": "object"
+          },
+          "trainId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "answeringPlayerId",
+          "companyId",
+          "playerId",
+          "resume",
+          "trainId"
+        ],
+        "type": "object"
+      },
+      "trainInventory": {
+        "additionalProperties": false,
+        "properties": {
+          "depotId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "nextTrainNumber": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "trains": {
+            "items": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "definitionId": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "id": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": "depot",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "definitionId",
+                    "id",
+                    "status"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "definitionId": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "id": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "status": {
+                      "const": "market",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "definitionId",
+                    "id",
+                    "status"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "definitionId": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "id": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "owner": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "kind": {
+                                  "const": "player",
+                                  "type": "string"
+                                },
+                                "playerId": {
+                                  "minLength": 1,
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "playerId"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "companyId": {
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                "kind": {
+                                  "const": "company",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "companyId",
+                                "kind"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "kind": {
+                              "const": "bank",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "rustsAfterOperation": {
+                      "const": true,
+                      "type": "boolean"
+                    },
+                    "status": {
+                      "const": "owned",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "definitionId",
+                    "id",
+                    "owner",
+                    "status"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "nextTrainNumber",
+          "trains"
+        ],
+        "type": "object"
+      },
+      "trainPurchaseStep": {
+        "additionalProperties": false,
+        "properties": {
+          "companyId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "exchangedTrainIds": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "funded": {
+            "const": true,
+            "type": "boolean"
+          },
+          "purchasedTrainIds": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "companyId",
+          "purchasedTrainIds"
+        ],
+        "type": "object"
+      },
+      "turnManager": {
+        "properties": {
+          "series": {
+            "items": {
+              "properties": {
+                "end": {
+                  "type": "number"
+                },
+                "playerId": {
+                  "type": "string"
+                },
+                "start": {
+                  "type": "number"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "playerId",
+                "start",
+                "type"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "seriesKeeps": {
+            "const": "latest",
+            "type": "string"
+          },
+          "turnCounts": {
+            "patternProperties": {
+              "^.*$": {
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "turnOrder": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "series",
+          "turnCounts",
+          "turnOrder"
+        ],
+        "type": "object"
+      },
+      "turnMarks": {
+        "items": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "type": "array",
+        "uniqueItems": true
+      },
+      "usedPrivatePowerIds": {
+        "items": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "type": "array",
+        "uniqueItems": true
+      },
+      "winningPlayerIds": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "actionChecksum",
+      "actionCount",
+      "activePlayerIds",
+      "bank",
+      "cash",
+      "certificatePools",
+      "certificates",
+      "companies",
+      "conversions",
+      "gameId",
+      "id",
+      "machineState",
+      "nationalizerIds",
+      "phaseEvents",
+      "phaseId",
+      "players",
+      "privateMajors",
+      "prng",
+      "ranTrainIds",
+      "settledCompanyIds",
+      "stationReservations",
+      "stations",
+      "stockMarket",
+      "stockRound",
+      "tileInventory",
+      "trainInventory",
+      "turnManager",
+      "usedPrivatePowerIds",
+      "winningPlayerIds"
+    ],
+    "type": "object"
+  },
+  "handledMachineStates": [
+    "AdvancingPhase",
+    "AnsweringStation",
+    "AnsweringTrain",
+    "BuyingFirstTrain",
+    "BuyingTrains",
+    "DescendingSale",
+    "DiscardingTrains",
+    "DistributingEarnings",
+    "FundingTrain",
+    "GameOver",
+    "LayingTrack",
+    "Nationalizing",
+    "OperatingSet",
+    "PayingFee",
+    "PlacingHomes",
+    "PlacingStation",
+    "RaisingCash",
+    "RedeemingSoldShares",
+    "ReturningStation",
+    "RunningTrains",
+    "RustingTrains",
+    "StartingOperatingSet",
+    "StockRound",
+    "TakingLocal"
+  ]
+}

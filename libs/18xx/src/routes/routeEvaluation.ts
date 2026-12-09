@@ -15,7 +15,12 @@ import {
 } from './routeScoring.js'
 import { getCompany, sameOwner } from '../finance/finance.js'
 import { RailwayMapState } from '../map/mapState.js'
-import { cityIsBlocked, companyStationCenters, sameCenter, usesStationAt } from '../map/station.js'
+import {
+    cityBlockedForCompanies,
+    companyStationCenters,
+    sameCenter,
+    usesStationAt
+} from '../map/station.js'
 import type { RailwayMap } from '../map/map.js'
 import type { TileSet } from '../tiles/inventory.js'
 import type { TrainDefinition, Train } from '../trains/train.js'
@@ -29,7 +34,7 @@ import {
     type TrackStretch
 } from './routeNetwork.js'
 import type { FleetRoute, FleetRules } from './fleetRules.js'
-import { fleetRouteReason, settleFleetRoutes } from './fleetSettlement.js'
+import { fleetRouteReason, routeStopValue, settleFleetRoutes } from './fleetSettlement.js'
 import { assert, assertExists } from '@tabletop/common'
 import type {
     OperatingResult,
@@ -94,6 +99,12 @@ export interface RouteRules {
      * fill it, as 18RoyalGorge's Hanging Bridge Lease runs through the gorge (G3).
      */
     passesStations?(state: TrainRunningState, companyId: string, center: RevenueCenter): boolean
+    /**
+     * Whether the company's station at the center is one its routes may count as the station
+     * they must include, as one it has just swapped is not for the turn (1839 §8.3.2.3); every
+     * station is unless given.
+     */
+    stationServes?(state: TrainRunningState, companyId: string, center: RevenueCenter): boolean
     /**
      * The locations one of which every route of the train must call at, as 1848's 2E runs to
      * Alice Springs (§8.2.5); none unless given.
@@ -260,6 +271,18 @@ export function stopValue(
     const printed = routeRevenue(node.revenue, rules.revenueStage(state, train))
     return rules.stopRevenue?.(state, companyId, center, printed, train) ?? printed
 }
+/** Whether the company has a station at the center that its routes may count as theirs. */
+export function servedByStation(
+    state: TrainRunningState,
+    rules: Pick<RouteRules, 'stationServes'>,
+    companyId: string,
+    center: RevenueCenter
+): boolean {
+    return (
+        usesStationAt(state, companyId, center.locationId, center.nodeId) &&
+        (rules.stationServes?.(state, companyId, center) ?? true)
+    )
+}
 /** A route's first and last stops, or its one stop. */
 function routeEnds<T>(visits: readonly T[]): T[] {
     return visits.length > 1 ? [visits[0], visits[visits.length - 1]] : [...visits]
@@ -397,7 +420,13 @@ export class RouteEvaluation {
     passageBlocked(companyId: string, center: RevenueCenter, node: TileNode): boolean {
         return (
             node.kind === 'offboard' ||
-            (cityIsBlocked(this.state, this.rules.map, companyId, center.locationId, node) &&
+            (cityBlockedForCompanies(
+                this.state,
+                this.rules.map,
+                servedByStation(this.state, this.rules, companyId, center) ? [companyId] : [],
+                center.locationId,
+                node
+            ) &&
                 !this.rules.passesStations?.(this.state, companyId, center))
         )
     }
@@ -559,6 +588,11 @@ export class RouteEvaluation {
             return { reason: 'A route may not enter a hex again once it has left it.' }
         const repeatedGroup = this.repeatedStopGroup(trace)
         if (repeatedGroup) return { reason: `A route may visit ${repeatedGroup} only once.` }
+        if (
+            trace.visits.filter((visit) => visit.node.kind === 'offboard').length >
+            (definition.distance.offboardLimit ?? Infinity)
+        )
+            return { reason: `The ${definition.name} train may run to only one off-board.` }
         if (this.rules.oneStopPerHex) {
             const locations = trace.visits.map((visit) => visit.locationId)
             if (new Set(locations).size !== locations.length)
@@ -624,7 +658,7 @@ export class RouteEvaluation {
             const stationStops = definition.distance.endsOnly ? called.visits : trace.visits
             if (
                 !stationStops.some((visit) =>
-                    usesStationAt(this.state, companyId, visit.locationId, visit.nodeId)
+                    servedByStation(this.state, this.rules, companyId, visit)
                 )
             )
                 return { reason: 'The route must include a station of this company.' }
@@ -650,7 +684,14 @@ export class RouteEvaluation {
             return {
                 locationId: visit.locationId,
                 nodeId: visit.nodeId,
-                amount: this.revenue(companyId, visit, definition),
+                amount: routeStopValue(
+                    this.state,
+                    this.rules,
+                    companyId,
+                    called.visits,
+                    visit,
+                    definition
+                ),
                 bonus: this.rules.stopBonus?.(this.state, definition, companyId, visit) ?? 0,
                 ...(bonusSourceIds.length ? { bonusSourceIds } : {}),
                 ...(visit.node.uncounted ? { uncounted: true } : {}),

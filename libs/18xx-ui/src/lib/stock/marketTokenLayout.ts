@@ -1,6 +1,6 @@
 import type { StockMarket, StockMarketChart, StockMarketStack } from '@tabletop/18xx'
 import { assert, type BoundingBox, type Point } from '@tabletop/common'
-import type { MarketZone } from '../session/titlePresentation.js'
+import type { MarketSection, MarketZone } from '../session/titlePresentation.js'
 
 export const MarketCellWidth = 62
 export const MarketCellHeight = 68
@@ -15,6 +15,10 @@ export const DefaultMarketCell: MarketCellDimensions = {
 export const MarketTokenSize = 26
 export const MarketScenePadding = 6
 export const MarketZoneBannerHeight = 24
+/** The row naming a section of the market, above its spaces. */
+export const MarketSectionHeadingHeight = 20
+/** The space between one section of the market and the next one's name. */
+export const MarketSectionGap = 14
 /** A title's marker hung as a tab under the market's spaces. */
 export const MarketTabHeight = 14
 /**
@@ -56,9 +60,13 @@ export interface MarketGeometry {
     /** Whether a gap comes before each column, either side of a set-apart zone's columns. */
     readonly gapBefore: readonly boolean[]
     readonly rows: number
+    /** How far each row starts below its line's top. */
+    readonly rowTops: readonly number[]
+    /** The height each row keeps above its spaces, where a section's name heads it. */
+    readonly rowHeadings: readonly number[]
     /** The widest line's width. */
     readonly width: number
-    /** The height of one line's spaces. */
+    /** The height of one line's spaces, with its section names. */
     readonly height: number
     /** The height of each line's tab row, 0 without one. */
     readonly tabHeight: number
@@ -81,13 +89,15 @@ export interface MarketLayoutOptions {
     readonly tabs?: boolean
     /** The sides of each line with a row of companies waiting beside their space. */
     readonly waitingSides?: readonly MarketSide[]
+    /** The markets drawn apart, each under its name. */
+    readonly sections?: readonly MarketSection[]
 }
 
 export function marketGeometry(
     chart: StockMarketChart,
     cell = DefaultMarketCell,
     zones: readonly MarketZone[] = [],
-    { wraps = [], tabs = false, waitingSides = [] }: MarketLayoutOptions = {}
+    { wraps = [], tabs = false, waitingSides = [], sections = [] }: MarketLayoutOptions = {}
 ): MarketGeometry {
     const columns = Math.max(...chart.spaces.map((space) => space.column)) + 1
     const rows = Math.max(...chart.spaces.map((space) => space.row)) + 1
@@ -118,7 +128,17 @@ export function marketGeometry(
         lineWidths[columnLines[column]] = columnLeft + cell.width
         return columnLeft
     })
-    const height = rows * cell.height
+    const rowHeadings = Array.from({ length: rows }, (_, row) =>
+        sections.some((section) => section.row === row)
+            ? MarketSectionHeadingHeight + (row > 0 ? MarketSectionGap : 0)
+            : 0
+    )
+    let height = 0
+    const rowTops = rowHeadings.map((heading) => {
+        const rowTop = height + heading
+        height = rowTop + cell.height
+        return rowTop
+    })
     const bannerColors = new Set(zones.filter((zone) => zone.banner).map((zone) => zone.color))
     const linesBannered = lineWidths.map((_, line) =>
         chart.spaces.some(
@@ -139,6 +159,8 @@ export function marketGeometry(
         columnLefts,
         gapBefore,
         rows,
+        rowTops,
+        rowHeadings,
         width: Math.max(...lineWidths),
         height,
         tabHeight: tabs ? MarketTabHeight : 0,
@@ -158,7 +180,7 @@ export function marketLowerRightSpace(
     chart: StockMarketChart,
     geometry = marketGeometry(chart)
 ): BoundingBox | undefined {
-    const { cell, columnLefts, rows, lineTops } = geometry
+    const { columnLefts, rows, rowTops, lineTops } = geometry
     if (lineTops.length > 1) return undefined
     let firstEmptyColumn = 0
     let largest: BoundingBox | undefined
@@ -168,9 +190,9 @@ export function marketLowerRightSpace(
         if (firstEmptyColumn >= columnLefts.length) break
         const space = {
             x: MarketScenePadding + columnLefts[firstEmptyColumn],
-            y: MarketScenePadding + lineTops[0] + top * cell.height,
+            y: MarketScenePadding + lineTops[0] + rowTops[top],
             width: geometry.width - columnLefts[firstEmptyColumn],
-            height: (rows - top) * cell.height
+            height: geometry.height - rowTops[top]
         }
         if (!largest || space.width * space.height > largest.width * largest.height) largest = space
     }
@@ -212,7 +234,7 @@ export function marketTokenLayout(
     geometry = marketGeometry(chart),
     waiting: readonly string[] = []
 ): MarketTokenPlacement[] {
-    const { cell, columnLefts, columnLines, lineTops } = geometry
+    const { cell, columnLefts, columnLines, lineTops, rowTops } = geometry
     const topInset = cell.width < 50 ? 20 : MarketStackInset
     const tokenHeight = cell.height - topInset - MarketStackInset
     const { onMarket, waitingStacks } = splitWaitingCompanies(market, waiting)
@@ -260,7 +282,7 @@ export function marketTokenLayout(
             x: columnLefts[space.column] + x,
             y:
                 lineTops[columnLines[space.column]] +
-                space.row * cell.height +
+                rowTops[space.row] +
                 topInset +
                 tokenHeight / 2 +
                 (index - (stack.companyIds.length - 1) / 2) * step,
@@ -281,7 +303,7 @@ export function expandedMarketStack(
     spaceId: string,
     geometry = marketGeometry(chart)
 ): Point[] {
-    const { cell, columnLefts, columnLines, lineTops, width, height } = geometry
+    const { cell, columnLefts, columnLines, lineTops, rowTops, width, height } = geometry
     const count = market.stacks.find((stack) => stack.spaceId === spaceId)?.companyIds.length ?? 0
     const space = chart.space(spaceId)
     const step = MarketTokenSize + 4
@@ -294,7 +316,10 @@ export function expandedMarketStack(
     const top = lineTops[columnLines[space.column]]
     const y = Math.max(
         top + radius,
-        Math.min(top + height - radius - span, top + (space.row + 0.5) * cell.height - span / 2)
+        Math.min(
+            top + height - radius - span,
+            top + rowTops[space.row] + cell.height / 2 - span / 2
+        )
     )
     return Array.from({ length: count }, (_, index) => ({ x, y: y + index * step }))
 }

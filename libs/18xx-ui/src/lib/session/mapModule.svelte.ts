@@ -7,6 +7,7 @@ import {
     liftedPrivateBlocks,
     type CompanyAuctionState,
     type EighteenXXState,
+    type HexReservation,
     type PrivateRules,
     type StationState,
     type TileFace
@@ -118,7 +119,9 @@ export class MapModule {
         private readonly routes: Routes,
         private readonly homeOffers: readonly HomeOffer[],
         private readonly plan: Plan,
-        private readonly displayState: () => MapState = () => session.state
+        private readonly displayState: () => MapState = () => session.state,
+        /** Home hexes picked for a start or a title's choice, shown reserved as they are picked. */
+        private readonly pickedHomeHexes: () => readonly HexReservation[] = () => []
     ) {}
 
     /**
@@ -239,8 +242,23 @@ export class MapModule {
         const state = this.stations.displayState
         return shownReservations(state.stationReservations, this.view(), state)
     })
+    private mapWithPickedHomes = $derived.by(() => {
+        const map = this.displayedMap
+        const held = map.hexReservations ?? []
+        // A preview of the start may already hold them.
+        const picked = this.pickedHomeHexes().filter(
+            (home) =>
+                !held.some(
+                    (reservation) =>
+                        reservation.companyId === home.companyId &&
+                        reservation.locationId === home.locationId
+                )
+        )
+        if (!picked.length) return map
+        return { ...map, hexReservations: [...held, ...picked] }
+    })
     displayedReservations = $derived.by(() => [
-        ...shownReservations(this.stations.openReservations(this.displayedMap), this.view(), {
+        ...shownReservations(this.stations.openReservations(this.mapWithPickedHomes), this.view(), {
             ...this.displayState(),
             ...this.displayedMap
         }),

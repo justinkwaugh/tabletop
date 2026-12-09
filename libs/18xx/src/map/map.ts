@@ -51,7 +51,13 @@ export const MapLocation = Type.Object(
                              * pre-1919 border in phase A (§VII.3.1). Track across it, once laid,
                              * carries routes like any other.
                              */
-                            Type.Literal('political')
+                            Type.Literal('political'),
+                            /**
+                             * A side no track connects across while it stands, as 1839's red
+                             * barriers until light red (§12), though track may run to it on
+                             * either side alone.
+                             */
+                            Type.Literal('barrier')
                         ]),
                         cost: Type.Optional(Type.Integer({ minimum: 0 }))
                     },
@@ -102,6 +108,11 @@ export type MapTerrain = NonNullable<MapLocation['terrain']>
 export type MapBorder = NonNullable<MapLocation['borders']>[number]
 export type MapBorderKind = MapBorder['kind']
 
+/** Whether no track connects across a side with a border of this kind. */
+export function closesSide(kind: MapBorderKind): boolean {
+    return kind === 'impassable' || kind === 'barrier'
+}
+
 export const RailwayMapDefinition = Type.Object(
     {
         id: Identifier,
@@ -120,15 +131,23 @@ export class RailwayMap {
     readonly markedPrivateIds: readonly string[]
     /** The stations that fill a city space without closing it, such as 1882's (§11.1). */
     readonly neutralStations: readonly NeutralStation[]
+    readonly replaceableCompanyIds: readonly string[]
     private readonly locationsById: Map<string, MapLocation>
     private readonly grid: HexGrid<HexGridNode & { locationId: string }>
 
     constructor(
         value: RailwayMapDefinition,
-        { neutralStations = [] }: { neutralStations?: readonly NeutralStation[] } = {}
+        {
+            neutralStations = [],
+            replaceableCompanyIds = []
+        }: {
+            neutralStations?: readonly NeutralStation[]
+            replaceableCompanyIds?: readonly string[]
+        } = {}
     ) {
         assert(MapValidator.Check(value), 'Invalid railway map schema')
         this.neutralStations = Object.freeze([...neutralStations])
+        this.replaceableCompanyIds = Object.freeze([...replaceableCompanyIds])
         this.definition = Clone(value)
         deepFreeze(this.definition)
         this.locationsById = new Map()
@@ -227,11 +246,9 @@ export class RailwayMap {
         const opposite = rotateTileEdge(edge, 3)
         if (
             this.location(id).borders?.some(
-                (border) => border.edge === edge && border.kind === 'impassable'
+                (border) => border.edge === edge && closesSide(border.kind)
             ) ||
-            neighbor.borders?.some(
-                (border) => border.edge === opposite && border.kind === 'impassable'
-            )
+            neighbor.borders?.some((border) => border.edge === opposite && closesSide(border.kind))
         )
             return undefined
         return { location: neighbor, edge: opposite }

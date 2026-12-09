@@ -2,16 +2,22 @@ import { expect, it } from 'vitest'
 import { HexOrientation } from '@tabletop/common'
 import { RailwayMap } from '../map/map.js'
 import { TileSet } from '../tiles/inventory.js'
-import { createCityTileFace as city, createTownTileFace as town } from '../tiles/faces.js'
+import {
+    createCityTileFace as city,
+    createOffboardTileFace as offboard,
+    createStagedTileRevenue as staged,
+    createTownTileFace as town
+} from '../tiles/faces.js'
 import type { TileFace } from '../tiles/tile.js'
+import type { TrainDistance } from '../trains/train.js'
 import { TrainDepot } from '../trains/trainDepot.js'
 import { RouteEvaluation, type RouteRules } from './routeEvaluation.js'
-import type { FleetRules } from './fleetRules.js'
-import type { TrainRunningState, TrainRoute } from './route.js'
+import type { FleetRules, FleetTrainPolicy, RevenueKind } from './fleetRules.js'
+import type { RevenueCenter, RoutePath, TrainRunningState, TrainRoute } from './route.js'
 import { applyTrainRun } from './runTrains.js'
 
 // A line of hexes: home city, a town, another city.
-const faces: TileFace[] = [
+const line: TileFace[] = [
     city('yellow', [0], 20, 1),
     town('yellow', [[3, 0]], 10),
     city('yellow', [3], 30, 1)
@@ -23,7 +29,12 @@ const fullRoutePaths = [
     { locationId: '2', pathId: 'edge-3' }
 ]
 
-function position(rules: Partial<RouteRules> = {}) {
+function position(
+    rules: Partial<RouteRules> = {},
+    faces: readonly TileFace[] = line,
+    paths: readonly RoutePath[] = fullRoutePaths,
+    distance: TrainDistance = { measure: 'revenue-centers', maximum: 3 }
+) {
     const map = new RailwayMap({
         id: 'line',
         name: 'Line',
@@ -38,9 +49,7 @@ function position(rules: Partial<RouteRules> = {}) {
     const tileSet = new TileSet({ id: 'empty', entries: [] }, [])
     const depot = new TrainDepot({
         id: 'trains',
-        trains: [
-            { id: '3', name: '3', price: 100, distance: { measure: 'revenue-centers', maximum: 3 } }
-        ],
+        trains: [{ id: '3', name: '3', price: 100, distance }],
         supply: [{ definitionId: '3', count: 2 }]
     })
     const state: TrainRunningState = {
@@ -84,7 +93,7 @@ function position(rules: Partial<RouteRules> = {}) {
     const [first, second] = state.trainInventory.trains.map((train): TrainRoute => ({
         trainId: train.id,
         start: { locationId: '0', nodeId: 'city' },
-        paths: fullRoutePaths
+        paths: [...paths]
     }))
     return { state, rules: routeRules, first, second }
 }
@@ -205,4 +214,129 @@ it('pays a run’s subsidy from the bank to the treasury, and nothing without on
     applyTrainRun(ordinary.state, run)
     expect(ordinary.state.cash.map((cash) => cash.amount)).toEqual([1000, 50])
     expect(ordinary.state.companies[0].lastRunRevenue).toBe(60)
+})
+
+it('pays a train the stops it repeats whatever the others count', () => {
+    const run = (repeats: readonly RevenueKind[] | undefined) => {
+        const policy: FleetTrainPolicy = repeats ? { repeats } : {}
+        const { state, rules, first, second } = position({
+            fleet: { sharedTrack: true, payOnce: {}, trains: { '3': policy } }
+        })
+        return new RouteEvaluation(state, rules).evaluate('A', [first, second]).result
+    }
+    expect(run(undefined)?.routes.map((route) => route.revenue)).toEqual([60, 0])
+    expect(run(['town'])?.routes.map((route) => route.revenue)).toEqual([60, 10])
+    expect(run(['town'])?.routes[1].payments.map((payment) => payment.locationId)).toEqual(['1'])
+    expect(run(['city', 'town'])?.routes.map((route) => route.revenue)).toEqual([60, 60])
+})
+
+it('neither blocks nor is blocked by a repeated stop, whichever train ran first', () => {
+    const { state, rules, first, second } = position({
+        fleet: { sharedTrack: true, payOnce: {}, trains: { R: { repeats: ['city', 'town'] } } }
+    })
+    const depot = new TrainDepot({
+        ...rules.depot.definition,
+        trains: [
+            ...rules.depot.definition.trains,
+            { ...rules.depot.trainDefinition('3'), id: 'R', name: 'R' }
+        ]
+    })
+    state.trainInventory.trains[0].definitionId = 'R'
+    const evaluation = new RouteEvaluation(state, { ...rules, depot })
+    for (const routes of [
+        [first, second],
+        [second, first]
+    ])
+        expect(
+            evaluation.evaluate('A', routes).result?.routes.map((route) => route.revenue)
+        ).toEqual([60, 60])
+})
+
+const uncounted = (face: TileFace): TileFace => ({
+    ...face,
+    nodes: face.nodes.map((node) => ({ ...node, uncounted: true }))
+})
+// An off-board, the home city, a town and an off-board worth what the route makes it.
+const betweenOffboards: TileFace[] = [
+    uncounted(offboard([0], staged([['yellow', 30]]))),
+    city('yellow', [3, 0], 20, 1),
+    town('yellow', [[3, 0]], 10),
+    uncounted(offboard([3], staged([['yellow', 0]])))
+]
+const toHome = [{ locationId: '1', pathId: 'edge-0' }]
+const toMatched = [
+    ...toHome,
+    { locationId: '2', pathId: 'town-edge-3' },
+    { locationId: '2', pathId: 'town-edge-0' },
+    { locationId: '3', pathId: 'edge-3' }
+]
+const fromOffboard = [
+    { locationId: '0', pathId: 'edge-0' },
+    { locationId: '1', pathId: 'edge-3' },
+    ...toMatched
+]
+const matchedStops: RevenueCenter[] = [{ locationId: '3', nodeId: 'offboard' }]
+function betweenOffboardsPosition(fleet: FleetRules, distance: TrainDistance) {
+    const { state, rules, first, second } = position(
+        { fleet, minimumCitiesAndTowns: 2 },
+        betweenOffboards,
+        [],
+        distance
+    )
+    state.stations[0] = {
+        id: 'home',
+        companyId: 'A',
+        status: 'placed',
+        position: { locationId: '1', nodeId: 'city', slot: 0 }
+    }
+    const home = { locationId: '1', nodeId: 'city' }
+    const outside = { locationId: '0', nodeId: 'offboard' }
+    return {
+        evaluation: new RouteEvaluation(state, rules),
+        inland: { ...first, start: home, paths: toMatched },
+        through: { ...first, start: outside, paths: fromOffboard },
+        beside: { ...second, start: outside, paths: fromOffboard }
+    }
+}
+const two: TrainDistance = { measure: 'revenue-centers', maximum: 2 }
+
+it('makes a matched end worth its route’s best stop, or a multiple of the other off-board', () => {
+    const fleet: FleetRules = {
+        sharedTrack: true,
+        payOnce: {},
+        matchedEnds: { stops: matchedStops, offboardMultiple: 2 },
+        trains: { '3': { repeats: ['offboard'] } }
+    }
+    const { evaluation, inland, through, beside } = betweenOffboardsPosition(fleet, two)
+    expect(evaluation.evaluateRoute('A', inland).result?.revenue).toBe(20 + 10 + 20)
+    expect(evaluation.evaluate('A', [inland]).result?.revenue).toBe(20 + 10 + 20)
+    expect(evaluation.evaluate('A', [through]).result?.revenue).toBe(30 + 20 + 10 + 60)
+    expect(evaluation.evaluate('A', [inland, beside]).result?.routes).toMatchObject([
+        { revenue: 20 + 10 + 20 },
+        { revenue: 30 + 60 }
+    ])
+})
+
+it('counts off-boards toward neither a train’s distance nor the least cities and towns', () => {
+    const { evaluation, inland } = betweenOffboardsPosition({ payOnce: {} }, two)
+    expect(evaluation.evaluateRoute('A', inland).result?.distance).toBe(2)
+    const short = betweenOffboardsPosition({ payOnce: {} }, { ...two, maximum: 1 })
+    expect(short.evaluation.evaluateRoute('A', short.inland).reason).toContain('distance')
+    const alone = {
+        ...inland,
+        paths: [
+            { locationId: '1', pathId: 'edge-3' },
+            { locationId: '0', pathId: 'edge-0' }
+        ]
+    }
+    expect(evaluation.evaluateRoute('A', alone).reason).toContain('at least 2 cities or towns')
+})
+
+it('runs a train to no more off-boards than its limit', () => {
+    const { evaluation, inland, through } = betweenOffboardsPosition(
+        { payOnce: {} },
+        { ...two, offboardLimit: 1 }
+    )
+    expect(evaluation.evaluateRoute('A', inland).result?.revenue).toBe(30)
+    expect(evaluation.evaluateRoute('A', through).reason).toContain('only one off-board')
 })

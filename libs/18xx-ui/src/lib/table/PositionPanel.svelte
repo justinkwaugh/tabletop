@@ -280,6 +280,9 @@
                                     definitionIds={latest.trainDefinitionIds}
                                     attachments={latest.trainAttachments}
                                     name={(id) => session.trainDepot.trainDefinition(id).name}
+                                    perCertificate={(id) =>
+                                        session.trainDepot.trainDefinition(id)
+                                            .trainsPerCertificate ?? 1}
                                     colors={trainColors}
                                 /></span
                             >{/if}{#if latest.price}{latest.price.connective === '·'
@@ -317,6 +320,9 @@
                                         definitionIds={consequence.description.trainDefinitionIds}
                                         attachments={consequence.description.trainAttachments}
                                         name={(id) => session.trainDepot.trainDefinition(id).name}
+                                        perCertificate={(id) =>
+                                            session.trainDepot.trainDefinition(id)
+                                                .trainsPerCertificate ?? 1}
                                         colors={trainColors}
                                     /></span
                                 >{/if}{#if consequence.description.value}{` ${consequence.description.value}`}{/if}{#if consequence.detail}{' · '}<PlaceText

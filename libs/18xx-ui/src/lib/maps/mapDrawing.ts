@@ -55,7 +55,12 @@ export type MapSelection =
     | { kind: 'node'; locationId: string; nodeId: string }
     | { kind: 'slot'; locationId: string; nodeId: string; slot: number }
 
-export type MapToken = StationPosition & StationAppearance & { id: string }
+export type MapToken = StationPosition &
+    StationAppearance & {
+        id: string
+        /** A neutral station a company's station may take the place of, as 1839's government's. */
+        replaceable?: true
+    }
 export type MapRoute = {
     id: string
     color: string
@@ -172,8 +177,12 @@ export type MapMarkerArt =
      * point the badge both ways, as for an east–west bonus.
      */
     | { revenueBadge: true; arrows?: true }
-    /** The marker's label boxed where the hex's revenue stands, for a value no number states. */
-    | { revenueBox: true }
+    /**
+     * The marker's label boxed where the hex's revenue stands, for a value no number states; its
+     * own ``lines`` for a longer one, and ``at`` a point from the hex's centre, as where an
+     * off-board spans two hexes.
+     */
+    | { revenueBox: true; lines?: readonly string[]; at?: Point }
     /**
      * The marker's symbol, once per count, at revenue size in the clear corner farthest from the
      * hex's revenue, unless the tile prints it.
@@ -204,7 +213,7 @@ export type TokenTab = { label: string; caption: string; fill?: string; left?: t
 
 export type RevenueAnnotation = { markerId: string; label: string; x: number; y: number } & (
     | { kind: 'badge'; width: number; height: number; arrows: boolean }
-    | { kind: 'box'; width: number; height: number }
+    | { kind: 'box'; width: number; height: number; lines: readonly string[] }
     | { kind: 'symbol'; symbol: TileSymbolName; radius: number }
     | { kind: 'token'; imageUrl: string; radius: number; tab?: TokenTab; outline?: string }
     | { kind: 'caption'; caption: string }
@@ -212,6 +221,8 @@ export type RevenueAnnotation = { markerId: string; label: string; x: number; y:
 type RevenueBadge = Extract<RevenueAnnotation, { kind: 'badge' }>
 type RevenueCaption = Extract<RevenueAnnotation, { kind: 'caption' }>
 const RevenueRadius = 8.7
+/** The height of each line of a revenue box, whose text is 8 units. */
+const BoxLineHeight = 10
 const TokenRadius = 10.5
 const DefaultBorderWidths: Readonly<Record<string, number>> = { impassable: 5 }
 const DefaultPrintedUpgradeLabels: readonly string[] = ['X', 'T']
@@ -411,6 +422,7 @@ export type MapDrawing = {
     printedReservations: NonNullable<MapViewDefinition['printedReservations']>
     greyNonHomeReservations?: true
     sharedStations: NonNullable<MapViewDefinition['sharedStations']>
+    watermark?: MapViewDefinition['watermark']
 }
 
 function remapFaceEdges(face: TileFace, edges: Readonly<Record<number, number>>): TileFace {
@@ -503,6 +515,7 @@ export function createMapDrawing(
         | 'printedReservations'
         | 'greyNonHomeReservations'
         | 'sharedStations'
+        | 'watermark'
         | 'namePositions'
         | 'nameOffsets'
         | 'cityNames'
@@ -549,6 +562,7 @@ export function createMapDrawing(
         printedReservations = [],
         greyNonHomeReservations,
         sharedStations = {},
+        watermark,
         namePositions = {},
         nameOffsets = {},
         cityNames = {},
@@ -1028,6 +1042,7 @@ export function createMapDrawing(
         printedReservations,
         ...(greyNonHomeReservations ? { greyNonHomeReservations } : {}),
         sharedStations,
+        ...(watermark ? { watermark } : {}),
         bounds: drawnArrows.map(bonusArrowBounds).reduce(enclosingBounds, {
             x,
             y,
@@ -1198,18 +1213,19 @@ function revenueBoxes(
     if (!stop) return []
     return markers.flatMap((marker) => {
         const art = markerArt[marker.id]
-        return art && 'revenueBox' in art
-            ? [
-                  {
-                      kind: 'box' as const,
-                      markerId: marker.id,
-                      label: marker.label,
-                      ...stop.revenuePosition,
-                      width: marker.label.length * 4.6 + 6,
-                      height: 13
-                  }
-              ]
-            : []
+        if (!art || !('revenueBox' in art)) return []
+        const lines = art.lines ?? [marker.label]
+        return [
+            {
+                kind: 'box' as const,
+                markerId: marker.id,
+                label: marker.label,
+                lines,
+                ...(art.at ?? stop.revenuePosition),
+                width: Math.max(...lines.map((line) => line.length)) * 4.6 + 6,
+                height: lines.length * BoxLineHeight + 3
+            }
+        ]
     })
 }
 

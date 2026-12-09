@@ -116,7 +116,7 @@
                       : 'must buy'} a</span
             >
             <TrainBadge
-                name={session.trainDepot.trainDefinition(purchase.definitionId).name}
+                name={session.certificateName(purchase.definitionId)}
                 color={trainColors[purchase.definitionId]}
             />
             <span>for {money(purchase.price)}</span>
@@ -189,7 +189,7 @@
                     <span>Buy</span>
                     <TrainPurchaseButton
                         {money}
-                        name={session.trainDepot.trainDefinition(purchase.definitionId).name}
+                        name={session.certificateName(purchase.definitionId)}
                         definitionId={purchase.definitionId}
                         price={purchase.price}
                         color={trainColors[purchase.definitionId]}

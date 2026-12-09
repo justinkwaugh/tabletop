@@ -1,6 +1,14 @@
 <script lang="ts">
+    import { signedMoney } from '../presentation/money.js'
+    import { cardIncome } from './privateCards.js'
+    import PlaceText from '../places/PlaceText.svelte'
     import { chainSidewaysScroll } from '@tabletop/frontend-components'
-    import { NationalCompanyKind, privatePowerUsed, isObsoleteTrain } from '@tabletop/18xx'
+    import {
+        NationalCompanyKind,
+        privatePowerUsed,
+        isObsoleteTrain,
+        trainCertificateName
+    } from '@tabletop/18xx'
     import {
         companyMarketSpace,
         DefaultCompanyPricePresentation,
@@ -94,7 +102,7 @@
     const marketPrice = $derived(marketSpace?.price)
     const valueMark = $derived(marketValueMark(marketSpace, session.presentation.marketZones))
     const shareStatus = $derived(session.companyShareStatus(company.id))
-    const trains = $derived(session.ownedTrains(owner))
+    const trains = $derived(session.heldTrains(owner))
     const marks = $derived(session.presentation.companyMarks?.(gameState, company.id) ?? [])
     const tokenBadges = $derived(
         session.presentation.companyTokenBadges?.(gameState, company.id) ?? []
@@ -218,7 +226,7 @@
                     {#each trains as train (train.id)}
                         {@const definition = session.trainDepot.trainDefinition(train.definitionId)}
                         <TrainBadge
-                            name={definition.name}
+                            name={trainCertificateName(definition)}
                             color={trainColors[train.definitionId]}
                             obsolete={isObsoleteTrain(train)}
                             tokens={session.presentation.trainTokens?.(gameState, train)}
@@ -267,7 +275,7 @@
         {@render prices()}
         {#if titleFacts.some((fact) => fact.below)}<p class="fact-notes">
                 {#each titleFacts.filter((fact) => fact.below) as fact (fact.label)}<span
-                        >{fact.label} <strong>{fact.value}</strong></span
+                        >{fact.label} <strong><PlaceText text={fact.value} /></strong></span
                     >{/each}
             </p>{/if}
     </div>
@@ -275,22 +283,11 @@
         <section aria-label="Company ownership">
             <div class="ownership-heading">
                 <h3>Owners</h3>
-                <span class="heading-end">
-                    {#if shareStatus}<span
-                            class="share-status"
-                            class:unfloated={shareStatus === 'unfloated'}
-                            >{shareStatusLabels[shareStatus]}</span
-                        >{/if}
-                    {#if tradeLabel}<button
-                            type="button"
-                            class="card-opener"
-                            bind:this={tradeOpener}
-                            aria-expanded={onOpenTrades ? tradesInCard : undefined}
-                            aria-label={`Trade ${session.companyName(company.id)} shares`}
-                            onclick={(event) => toggleTrades(controlMiddleY(event.currentTarget))}
-                            >{tradeLabel}</button
-                        >{/if}
-                </span>
+                {#if shareStatus}<span
+                        class="share-status"
+                        class:unfloated={shareStatus === 'unfloated'}
+                        >{shareStatusLabels[shareStatus]}</span
+                    >{/if}
             </div>
             {#if ownership.length}
                 <CompanyOwnershipTable
@@ -305,6 +302,18 @@
                         ? 'Owned by the state; no shares.'
                         : 'No issued shares.'}
                 </p>{/if}
+            <!-- Under the owners, so the heading keeps its name and status on one line. -->
+            {#if tradeLabel}<div class="trade-opener">
+                    <button
+                        type="button"
+                        class="card-opener"
+                        bind:this={tradeOpener}
+                        aria-expanded={onOpenTrades ? tradesInCard : undefined}
+                        aria-label={`Trade ${session.companyName(company.id)} shares`}
+                        onclick={(event) => toggleTrades(controlMiddleY(event.currentTarget))}
+                        >{tradeLabel}</button
+                    >
+                </div>{/if}
         </section>
         {#if !vertical || privates.length || investmentCompanies.length}
             <section aria-label="Company assets">
@@ -395,7 +404,7 @@
                 >
             </div>{/if}
         {#each titleFacts.filter((fact) => !fact.below) as fact (fact.label)}<div>
-                <span>{fact.label}</span><strong>{fact.value}</strong>
+                <span>{fact.label}</span><strong><PlaceText text={fact.value} /></strong>
             </div>{/each}
         {#if !vertical}
             <div>
@@ -445,6 +454,7 @@
                     {money}
                     phaseColors={session.presentation.phaseColors}
                     tokens={session.privateCardTokens[item.id]}
+                    color={session.privateCardColor(item.id)}
                     imageUrl={session.publishedCardImage(item.id)}
                     plate={session.publishedCardPlate(item.id)}
                     shortName={session.companyName(item.id)}
@@ -452,7 +462,7 @@
                     description={item.description}
                     income={item.closed || session.presentation.privatesWithoutIncome
                         ? undefined
-                        : item.revenue}
+                        : cardIncome(session.presentation, gameState, item)}
                 />{#each session.privateActions.powersFor(item.id) as power, index (index)}<span
                         class="private-power"
                         ><PrivatePowerButton
@@ -477,7 +487,10 @@
                       : (session.presentation.privateStatus?.(gameState, item.id) ??
                         (session.presentation.privatesWithoutIncome
                             ? ''
-                            : `${money(item.revenue)} / OR`))}</span
+                            : `${signedMoney(
+                                  money,
+                                  cardIncome(session.presentation, gameState, item)
+                              )} / OR`))}</span
             >
         </div>
         {#if privatePowerUsed(gameState, item.id)}<span class="status">One-time power used</span
@@ -895,10 +908,10 @@
     .share-status.unfloated {
         color: var(--rail-unfloated, #e2a84f);
     }
-    .heading-end {
+    .trade-opener {
         display: flex;
-        align-items: baseline;
-        gap: 8px;
+        justify-content: flex-end;
+        margin-top: 6px;
     }
     .card-trades {
         padding: 8px 10px;

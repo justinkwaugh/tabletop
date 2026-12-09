@@ -78,7 +78,17 @@ export interface EarningsRules {
      * 1822's permanent 2-train (§5.14.2); undefined or zero where the run has none.
      */
     separateRevenue?(state: DistributionState, companyId: string): number | undefined
-    roundDividend(state: DistributionState, companyId: string, amount: number): number
+    /**
+     * The dividend per share from ``amount``, the revenue not retained over the share count;
+     * ``distribution`` lets a title work it from the whole revenue instead, as 1839's half-dividend
+     * of a twentieth of it (§8.3.4).
+     */
+    roundDividend(
+        state: DistributionState,
+        companyId: string,
+        amount: number,
+        distribution: { choice: EarningsChoice; revenue: number }
+    ): number
     /**
      * A holder's payment where the title rounds each holding rather than each share; undefined
      * leaves the holder their shares times the dividend per share.
@@ -208,7 +218,10 @@ export class EarningsDistribution {
             Number.isInteger(retained) && retained >= 0 && retained <= revenue,
             'Invalid retained revenue'
         )
-        const base = this.rules.roundDividend(this.state, companyId, (revenue - retained) / count)
+        const base = this.rules.roundDividend(this.state, companyId, (revenue - retained) / count, {
+            choice,
+            revenue
+        })
         const effect = this.rules.marketEffect(this.state, companyId, {
             choice,
             revenue,

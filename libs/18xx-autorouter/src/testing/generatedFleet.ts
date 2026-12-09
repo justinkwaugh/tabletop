@@ -10,6 +10,7 @@ import {
     createTownTileFace as town,
     createTrackTileFace as track,
     type FleetRules,
+    type MapLocation,
     type RevenueCenter,
     type RouteRules,
     type TileEdge,
@@ -30,11 +31,17 @@ export const Distances: Readonly<Record<string, TrainDistance>> = {
     L: { measure: 'revenue-centers', maximum: 3 },
     P21: { measure: 'revenue-centers', maximum: 2, extraTowns: 1 },
     P32: { measure: 'revenue-centers', maximum: 3, extraTowns: 2 },
-    E2: { measure: 'revenue-centers', maximum: 2, endsOnly: true }
+    E2: { measure: 'revenue-centers', maximum: 2, endsOnly: true },
+    S3: { measure: 'revenue-centers', maximum: 3, offboardLimit: 1 }
 }
 
-/** What the generated maps hold beside cities, towns, offboards and junctions. */
-export type GeneratedStops = 'halts'
+/**
+ * What the generated maps hold beside cities, towns, offboards and junctions: halts, or more
+ * offboards, which use none of a train's distance and are of two countries.
+ */
+export type GeneratedStops = 'halts' | 'countries'
+
+const Countries = ['black', 'blue']
 
 export function random(seed: number): () => number {
     let value = seed
@@ -96,6 +103,10 @@ function generatedFace(
     const roll = next()
     const value = (base: number) => base + 10 * Math.floor(next() * 5)
     if (!open.length) return track('yellow', [])
+    if (stops === 'countries' && outer && roll < 0.45) {
+        const face = offboard(open, staged([['yellow', value(30)]]))
+        return { ...face, nodes: face.nodes.map((node) => ({ ...node, uncounted: true })) }
+    }
     if (outer && roll < 0.15) return offboard(open, staged([['yellow', value(30)]]))
     if (roll < 0.5) return city('yellow', open, value(10), 1)
     if (stops === 'halts' && roll < 0.7) {
@@ -141,17 +152,23 @@ export function generated(
             open.get(id)!.push(edge)
             open.get(across.location.id)!.push(across.edge)
         }
-    const locations = places.map((place) => {
+    const faces = places.map((place): MapLocation => {
         const sides = open.get(place.id)!
         const { q, r } = place.coordinates
         const outer = Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) === radius
-        return {
-            ...place,
-            preprintedTile:
-                place.id === Home.locationId
-                    ? city('yellow', sides, 20, 2)
-                    : generatedFace(next, sides, outer, stops)
-        }
+        const preprintedTile =
+            place.id === Home.locationId
+                ? city('yellow', sides, 20, 2)
+                : generatedFace(next, sides, outer, stops)
+        const country =
+            stops === 'countries' && preprintedTile.nodes[0]?.kind === 'offboard'
+                ? Countries[Math.floor(next() * Countries.length)]
+                : undefined
+        return { ...place, preprintedTile, ...(country ? { stopGroup: country } : {}) }
+    })
+    const locations = faces.map(({ stopGroup, ...location }) => {
+        const alone = faces.filter((other) => other.stopGroup === stopGroup).length < 2
+        return { ...location, ...(stopGroup && !alone ? { stopGroup } : {}) }
     })
     const tileSet = new TileSet({ id: 'empty', entries: [] }, [])
     const kinds = [...new Set(trainKinds)]

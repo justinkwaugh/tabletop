@@ -10,7 +10,7 @@
     import TokenInitials from '../tokens/TokenInitials.svelte'
     import CompanyToken from '../tokens/CompanyToken.svelte'
     import type { StationAppearance } from './stationPresentation.js'
-    import type { StationReservation } from '@tabletop/18xx'
+    import { closesSide, type StationReservation } from '@tabletop/18xx'
     import type { ShownReservation } from './shownReservations.js'
     import type { BoundingBox, Point } from '@tabletop/common'
     import TileArtwork from '../tiles/TileArtwork.svelte'
@@ -23,6 +23,7 @@
         type TileAppearance
     } from '../tiles/tileAppearance.js'
     import { labelFontSize, TileRadius } from '../tiles/tileDrawing.js'
+    import { watermarkPlacement } from './watermark.js'
     import {
         stationSlotPoint,
         borderDash,
@@ -325,18 +326,21 @@
                         id,
                         node.node.id
                     )}
-                    <!-- A reservation holds a space, not a particular one: show it in the free spaces. -->
-                    {@const reservedBySlot = node.slots
-                        .map((_, slot) => slot)
-                        .filter(
-                            (slot) =>
-                                !tokens.some(
-                                    (token) =>
-                                        token.locationId === id &&
-                                        token.nodeId === node.node.id &&
-                                        token.slot === slot
-                                )
-                        )
+                    <!-- A reservation holds a space, not a particular one: show it in the free spaces,
+                         then on the stations it may take the place of. -->
+                    {@const slotToken = (slot: number) =>
+                        tokens.find(
+                            (token) =>
+                                token.locationId === id &&
+                                token.nodeId === node.node.id &&
+                                token.slot === slot
+                        )}
+                    {@const reservedBySlot = [
+                        ...node.slots.map((_, slot) => slot).filter((slot) => !slotToken(slot)),
+                        ...node.slots
+                            .map((_, slot) => slot)
+                            .filter((slot) => slotToken(slot)?.replaceable)
+                    ]
                         .slice(0, reservedCompanyIds.length)
                         .reduce<Record<number, string>>(
                             (reserved, slot, index) => ({
@@ -380,6 +384,20 @@
                             </g>
                         {/if}
                         {@const reservedAppearance = reservedAppearances[reservedBySlot[slot]]}
+                        {#if token && reservedAppearance}
+                            <!-- The station a reserved home will take the place of keeps its token; the
+                                 home is a small token on its edge. -->
+                            {@const badge = tokenSize * 0.7}
+                            <g class="reserved-badge" data-map-reservation={reservedBySlot[slot]}>
+                                <title>{`Reserved for ${reservedAppearance.label}`}</title>
+                                <CompanyToken
+                                    appearance={reservedAppearance}
+                                    size={badge}
+                                    x={point.x + node.slotRadius * 1.05 - badge / 2}
+                                    y={point.y + node.slotRadius * 0.55 - badge / 2}
+                                />
+                            </g>
+                        {/if}
                         {#if !token && reservedAppearance}
                             {@const companyId = reservedBySlot[slot]}
                             {@const x = point.x - tokenSize / 2}
@@ -681,14 +699,15 @@
                                         stroke={appearance.ink}
                                         stroke-width="0.8"
                                     ></rect>
-                                    <text
-                                        text-anchor="middle"
-                                        dy={centredTextShift(8)}
-                                        font-size="8"
-                                        font-weight="800"
-                                        stroke="none"
-                                        fill={appearance.ink}>{annotation.label}</text
-                                    >
+                                    {#each annotation.lines as line, index (index)}<text
+                                            text-anchor="middle"
+                                            y={(index - (annotation.lines.length - 1) / 2) * 10}
+                                            dy={centredTextShift(8)}
+                                            font-size="8"
+                                            font-weight="800"
+                                            stroke="none"
+                                            fill={appearance.ink}>{line}</text
+                                        >{/each}
                                 </g>
                             {:else if annotation.kind === 'caption'}
                                 <text
@@ -937,7 +956,7 @@
         <g data-map-layer="borders" pointer-events="none" aria-hidden="true">
             {#each entries as entry (entry.location.id)}
                 <g transform={`translate(${entry.center.x} ${entry.center.y})`}>
-                    {#each entry.borders as { start, end, border } (border.edge)}
+                    {#each entry.borders.filter(({ border }) => !closesSide(border.kind)) as { start, end, border } (border.edge)}
                         {@const width = scene.borderWidths[border.kind] ?? 3}
                         {@const dash =
                             border.kind === 'province' || border.kind === 'political'
@@ -973,6 +992,24 @@
             {/each}
         </g>
         <MapTrackJoins {scene} {appearance} />
+        <!-- Sides no track crosses, over the track joining hexes where the print runs track
+             under one; round ends meet where they turn a corner. -->
+        <g data-map-layer="closed-sides" pointer-events="none" aria-hidden="true">
+            {#each entries as entry (entry.location.id)}
+                <g transform={`translate(${entry.center.x} ${entry.center.y})`}>
+                    {#each entry.borders.filter( ({ border }) => closesSide(border.kind) ) as { start, end, border } (border.edge)}<line
+                            data-map-border={border.edge}
+                            x1={start.x}
+                            y1={start.y}
+                            x2={end.x}
+                            y2={end.y}
+                            stroke={borderColor(border.kind)}
+                            stroke-width={scene.borderWidths[border.kind] ?? 3}
+                            stroke-linecap="round"
+                        ></line>{/each}
+                </g>
+            {/each}
+        </g>
     {/if}
     {#if routes.length}
         <MapRoutes {scene} {routes} {appearance} />
@@ -1177,6 +1214,26 @@
     {#if !artwork && scene.bonusArrows.length}
         <MapBonusArrows arrows={scene.bonusArrows} {routes} {appearance} {revenueStageColors} />
     {/if}
+    {#if scene.watermark}
+        <!-- On the board in its area, across it; on the map alone along its line. It takes no
+             pointer. -->
+        {@const { at, size, angle } = watermarkPlacement(scene.watermark, !!extents?.length)}
+        <text
+            data-map-layer="watermark"
+            x={at.x}
+            y={at.y}
+            transform={angle ? `rotate(${angle} ${at.x} ${at.y})` : undefined}
+            text-anchor="middle"
+            dominant-baseline="central"
+            font-size={size}
+            font-weight="800"
+            letter-spacing="0.08em"
+            fill="#c0392b"
+            fill-opacity="0.75"
+            pointer-events="none"
+            aria-hidden="true">{scene.watermark.text}</text
+        >
+    {/if}
     <g
         data-map-layer="highlights"
         fill="none"
@@ -1223,6 +1280,10 @@
 <style>
     /* Opacity, not a CSS grayscale: WebKit ignores CSS filter functions on SVG elements, and
        players preferred faded colours for homes. */
+    /* Small enough to read as a marker, not a station, so it keeps full strength. */
+    .reserved-badge {
+        opacity: 0.9;
+    }
     .faded {
         opacity: 0.4;
     }

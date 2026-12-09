@@ -4,7 +4,7 @@
     import { multiShareMark, type MultiShareMark } from '../finance/multiShareCertificates.js'
     import { chainSidewaysScroll } from '@tabletop/frontend-components'
     import CertificateCount from '../stock/CertificateCount.svelte'
-    import { cashText, optionalMoney } from '../presentation/money.js'
+    import { cashText, optionalMoney, signedMoney } from '../presentation/money.js'
     import './playerTint.css'
     import '../stock/tradePopover.css'
     import './cardOpener.css'
@@ -934,7 +934,7 @@
                         >
                         <span role="cell" class="legend-name">{privateName(entry.company.id)}</span>
                         {#if showIncome}<span role="cell" class="legend-number"
-                                >{money(entry.income)}</span
+                                >{signedMoney(money, entry.income)}</span
                             >{/if}
                         {#if showValue}<span role="cell" class="legend-number"
                                 >{money(entry.value)}</span
@@ -961,9 +961,9 @@
 
 {#snippet companyTrains(companyId: string)}
     <span class="company-trains">
-        {#each session.ownedTrains({ kind: 'company', companyId }) as train (train.id)}
+        {#each session.heldTrains({ kind: 'company', companyId }) as train (train.id)}
             <TrainBadge
-                name={session.trainDepot.trainDefinition(train.definitionId).name}
+                name={session.certificateName(train.definitionId)}
                 color={trainColors[train.definitionId]}
                 obsolete={isObsoleteTrain(train)}
                 tokens={session.presentation.trainTokens?.(session.gameState, train)}

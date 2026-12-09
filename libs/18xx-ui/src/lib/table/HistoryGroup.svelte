@@ -50,6 +50,7 @@
         phasePalette,
         trainColors,
         trainName,
+        trainsPerCertificate,
         orderChanges,
         stations,
         cash,
@@ -67,6 +68,8 @@
         stations: Readonly<Record<string, StationAppearance>>
         trainColors: Readonly<Record<string, string>>
         trainName: (id: string) => string
+        /** How many trains each certificate holds, for train lists naming certificates. */
+        trainsPerCertificate?: (id: string) => number
         phasePalette: PhaseChangePalette
         /** Published certificate art for the shares an action traded; empty in the generic presentation. */
         shareCards?: (action: GameAction) => readonly ShareCard[]
@@ -210,6 +213,7 @@
                                         definitionIds={row.trainDefinitionIds}
                                         attachments={row.trainAttachments}
                                         name={trainName}
+                                        perCertificate={trainsPerCertificate}
                                         colors={trainColors}
                                     /></span
                                 >{/if}{#if row.phase}<span class="phase-colors"
@@ -312,6 +316,7 @@
                                         definitionIds={row.trainDefinitionIds}
                                         attachments={row.trainAttachments}
                                         name={trainName}
+                                        perCertificate={trainsPerCertificate}
                                         colors={trainColors}
                                     /></span
                                 >{/if}{#if row.phase}<span class="phase-colors"

@@ -1,4 +1,10 @@
-import { TerminalStateHandler, Visibility, assert, type GameRuntime } from '@tabletop/common'
+import {
+    TerminalStateHandler,
+    Visibility,
+    assert,
+    type GameRuntime,
+    type HydratedAction
+} from '@tabletop/common'
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
 import { ActionRegistry } from '../actions/actionDefinition.js'
@@ -152,6 +158,7 @@ function validateStateComposition(
         ['openingAuction', !!options.auctionRules],
         ['selectionAuction', !!options.selectionAuctionRules],
         ['descendingSale', !!options.descendingSaleRules],
+        ['saleTurn', !!options.descendingSaleRules?.turnActs],
         ['bidBoxes', !!options.bidBoxRules],
         ['pendingPar', !!options.companyRules.parAfterAward],
         ['presidencyExchanges', !!options.stockRules.presidencyExchange?.choice],
@@ -405,9 +412,11 @@ export function createEighteenXXRuntime<
         ...(options.descendingSaleRules
             ? {
                   DescendingSale: endsGame(
-                      decides(
-                          'DescendingSale',
-                          new DescendingSaleHandler(options.descendingSaleRules)
+                      awaitsPar(
+                          decides(
+                              'DescendingSale',
+                              new DescendingSaleHandler(options.descendingSaleRules)
+                          )
                       )
                   )
               }
@@ -453,7 +462,10 @@ export function createEighteenXXRuntime<
             )
         ),
         RustingTrains: endsGame(
-            decides('RustingTrains', new RustingTrainsHandler(after('RunningTrains')))
+            decides(
+                'RustingTrains',
+                new RustingTrainsHandler(after('RunningTrains'), options.trainRules)
+            )
         ),
         StockRound: endsGame(
             allowsPrivatePowerRequests(
@@ -566,7 +578,11 @@ export function createEighteenXXRuntime<
                     decides(
                         'RunningTrains',
                         allowsCorporateFinance(
-                            new RunningTrainsHandler(options.routeRules, after('RunningTrains'))
+                            new RunningTrainsHandler(
+                                options.routeRules,
+                                after('RunningTrains'),
+                                options.trainRules
+                            )
                         )
                     )
                 )
@@ -713,6 +729,34 @@ export function createEighteenXXRuntime<
         const start = stepStarts[machineState]
         return start ? startsStep(handler, start) : handler
     }
+    // A title's Actions open in every state but the game's end, taken before the state's own.
+    const everyState = options.everyStateActions ?? []
+    const ownerOf = (action: HydratedAction) => everyState.find((actions) => actions.owns(action))
+    const offersEveryState = (machineState: string, handler: Handler): Handler =>
+        !everyState.length || machineState === 'GameOver'
+            ? handler
+            : {
+                  isValidAction(action, context) {
+                      const owner = ownerOf(action)
+                      return owner
+                          ? owner.isValid(action, context.gameState)
+                          : handler.isValidAction(action, context)
+                  },
+                  validActionsForPlayer(playerId, context) {
+                      const actions = handler.validActionsForPlayer(playerId, context)
+                      const own = everyState.flatMap((actions) =>
+                          actions.types(context.gameState, playerId)
+                      )
+                      return [...actions, ...own.filter((type) => !actions.includes(type))]
+                  },
+                  enter: (context) => handler.enter(context),
+                  onAction(action, context) {
+                      const owner = ownerOf(action)
+                      return owner
+                          ? owner.next(action, context.gameState, machineState)
+                          : handler.onAction(action, context)
+                  }
+              }
     const stateHandlers: Record<string, Handler> = Object.fromEntries(
         Object.entries({
             ...familyStateHandlers,
@@ -720,13 +764,16 @@ export function createEighteenXXRuntime<
             ...options.titleStateHandlers
         }).map(([machineState, handler]) => [
             machineState,
-            startsOwnStep(
+            offersEveryState(
                 machineState,
-                observesActions(
+                startsOwnStep(
                     machineState,
-                    interrupts(
+                    observesActions(
                         machineState,
-                        awaitsExchange(new InstructedRunsHandler(handler, instructedRunRules))
+                        interrupts(
+                            machineState,
+                            awaitsExchange(new InstructedRunsHandler(handler, instructedRunRules))
+                        )
                     )
                 )
             )

@@ -68,6 +68,21 @@ export class DescendingSaleModule {
             }))
     })
     awards = $derived.by((): readonly AuctionAward[] => this.model?.sale.awards ?? [])
+    /** Every lot of the sale in its listed order, those on sale and those sold. */
+    lotIds = $derived.by((): readonly string[] => {
+        const model = this.model
+        if (!model) return []
+        const listed = (id: string) =>
+            id in model.sale.prices || model.sale.awards.some((award) => award.lotId === id)
+        return model.lots.map((lot) => lot.id).filter(listed)
+    })
+    /** The acts of a turn that holds several, and how many of them are left to it (1839 §6). */
+    turnActs = $derived(this.model?.rules.turnActs)
+    actsLeft = $derived.by(() =>
+        this.turnActs ? this.turnActs - (this.session.state.saleTurn?.acts ?? 0) : 0
+    )
+    /** Whether the player on turn must buy rather than lower a price. */
+    mustBuy = $derived.by(() => !!this.playerId && !!this.model?.mustBuy(this.playerId))
     /** How far one cut lowers a price. */
     reduction = $derived(this.model?.rules.reduction ?? 0)
 

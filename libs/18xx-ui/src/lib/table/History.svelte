@@ -110,6 +110,8 @@
                             {trainColors}
                             shareCards={(action) => session.shareCards(action)}
                             trainName={(id) => session.trainDepot.trainDefinition(id).name}
+                            trainsPerCertificate={(id) =>
+                                session.trainDepot.trainDefinition(id).trainsPerCertificate ?? 1}
                             orderChanges={history.entryOrders}
                             cash={history.cash}
                             bankBreaks={history.bankBreaks}

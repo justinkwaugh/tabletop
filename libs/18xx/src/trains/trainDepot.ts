@@ -176,6 +176,16 @@ export class TrainDepot {
             ) ?? this.nextTrain(inventory, definitionId)
         assert(train?.id === trainId, 'This depot train is no longer available')
         this.store(inventory, { ...train, definitionId, status: 'owned', owner: { ...owner } })
+        // A certificate's further trains come from the same supply, numbered after the first.
+        for (
+            let further = 1;
+            further < (this.trainDefinition(definitionId).trainsPerCertificate ?? 1);
+            further++
+        ) {
+            const next = this.nextTrain(inventory, definitionId)
+            assertExists(next, 'The supply holds whole certificates')
+            this.store(inventory, { ...next, status: 'owned', owner: { ...owner } })
+        }
     }
     /**
      * Returns a train to the depot: a finite supply's as the certificate it was sold from; an

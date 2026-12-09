@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { signedMoney } from '../presentation/money.js'
+    import PlaceText from '../places/PlaceText.svelte'
     import type { PlayerCardFormat } from './tabSettings.js'
     import CertificateCount from '../stock/CertificateCount.svelte'
     import './playerTint.css'
@@ -68,6 +70,10 @@
                 owner: { kind: 'player', playerId } as const,
                 controller: undefined,
                 bankrupt: isBankrupt(session.gameState, playerId),
+                leftStatus: isBankrupt(session.gameState, playerId)
+                    ? (session.presentation.playerLeftStatus?.(session.gameState, playerId) ??
+                      'Bankrupt')
+                    : undefined,
                 description: undefined,
                 playerId,
                 name: session.getPlayerName(playerId),
@@ -95,6 +101,7 @@
                 name: session.companyName(companyId),
                 controller: controller ? session.getPlayerName(controller.playerId) : undefined,
                 bankrupt: false,
+                leftStatus: undefined,
                 liquidity: undefined,
                 reserved: 0,
                 biddingPower: undefined,
@@ -246,6 +253,9 @@
                             tokens={player.owner.kind === 'company'
                                 ? session.privateCardTokens[player.owner.companyId]
                                 : undefined}
+                            color={session.privateCardColor(
+                                player.owner.kind === 'company' ? player.owner.companyId : undefined
+                            )}
                             imageUrl={session.publishedCardImage(
                                 player.owner.kind === 'company' ? player.owner.companyId : undefined
                             )}
@@ -259,7 +269,7 @@
                             description={player.description}
                         />{:else}<span>{player.name}</span>{/if}
                 </h3>
-                {#if player.bankrupt}<span class="controller">Bankrupt</span>
+                {#if player.leftStatus}<span class="controller">{player.leftStatus}</span>
                 {:else if player.controller}<span class="controller"
                         >Controlled by {player.controller}</span
                     >{/if}
@@ -332,7 +342,7 @@
                     <span class="stat-divider" aria-hidden="true"></span>
                     <dl>
                         <dt>{fact.label}</dt>
-                        <dd>{fact.value}</dd>
+                        <dd><PlaceText text={fact.value} /></dd>
                     </dl>
                 {/each}
             </div>
@@ -388,6 +398,7 @@
                                                 {money}
                                                 phaseColors={session.presentation.phaseColors}
                                                 tokens={lot.cardTokens}
+                                                color={session.privateCardColor(lot.id)}
                                                 imageUrl={session.publishedCardImage(lot.id)}
                                                 plate={session.publishedCardPlate(lot.id)}
                                                 shortName={session.lotName(lot)}
@@ -588,6 +599,7 @@
                                             {money}
                                             phaseColors={session.presentation.phaseColors}
                                             tokens={session.privateCardTokens[entry.company.id]}
+                                            color={session.privateCardColor(entry.company.id)}
                                             imageUrl={session.publishedCardImage(entry.company.id)}
                                             plate={session.publishedCardPlate(entry.company.id)}
                                             shortName={session.companyName(entry.company.id)}
@@ -621,7 +633,8 @@
                                         )}</th
                                     >
                                     <td class="amount"
-                                        >{#if entry.income !== 0}{money(
+                                        >{#if entry.income !== 0}{signedMoney(
+                                                money,
                                                 entry.income
                                             )}{#if compact}<small class="income-period"
                                                     >{' / OR'}</small
@@ -840,8 +853,10 @@
         flex-shrink: 0;
         border-radius: 50%;
     }
+    /* The header's own ink, dimmed, so it reads on any player's colour. */
     .controller {
-        color: var(--rail-muted, #887664);
+        color: inherit;
+        opacity: 0.75;
         font-size: 10px;
     }
     .drafted {

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { chainSidewaysScroll } from '@tabletop/frontend-components'
-    import type { Cash } from '@tabletop/18xx'
+    import { trainCertificateName, type Cash } from '@tabletop/18xx'
     import type { MoneyFormat } from '../presentation/money.js'
     import TrainBadge from '../trains/TrainBadge.svelte'
     import PhaseText from './PhaseText.svelte'
@@ -185,11 +185,13 @@
                                     >{#if train.upgrades?.length}<span class="upgrades"
                                             >{#each train.upgrades as upgrade (upgrade.definitionId)}<span
                                                     class="upgrade"
-                                                    aria-label={`To a ${depotState.depot.trainDefinition(upgrade.definitionId).name} for ${money(upgrade.price)}`}
+                                                    aria-label={`To a ${trainCertificateName(depotState.depot.trainDefinition(upgrade.definitionId))} for ${money(upgrade.price)}`}
                                                     ><TrainBadge
-                                                        name={depotState.depot.trainDefinition(
-                                                            upgrade.definitionId
-                                                        ).name}
+                                                        name={trainCertificateName(
+                                                            depotState.depot.trainDefinition(
+                                                                upgrade.definitionId
+                                                            )
+                                                        )}
                                                         color={trainColors[upgrade.definitionId]}
                                                     />{money(upgrade.price)}</span
                                                 >{/each}</span
@@ -216,8 +218,9 @@
                                 <td class="number" rowspan={rustRowSpan}
                                     >{#if train.rustTrainIds.length}<span class="badges"
                                             >{#each train.rustTrainIds as trainId (trainId)}<TrainBadge
-                                                    name={depotState.depot.trainDefinition(trainId)
-                                                        .name}
+                                                    name={trainCertificateName(
+                                                        depotState.depot.trainDefinition(trainId)
+                                                    )}
                                                     color={trainColors[trainId]}
                                                 />{/each}{#if train.rustNote}<span class="rust-mark"
                                                     >*</span

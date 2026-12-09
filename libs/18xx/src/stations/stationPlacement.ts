@@ -9,8 +9,11 @@ import { RailwayMapState, type MapStateData } from '../map/mapState.js'
 import {
     StationPosition,
     filledStationSpaces,
+    replaceableStation,
+    sameStationPosition,
     stationPlacer,
     type NeutralStations,
+    type Station,
     type StationReservation,
     type StationState
 } from '../map/station.js'
@@ -116,7 +119,13 @@ export interface StationRules {
      * Whether a city takes no station yet, as 1867's city spaces printed green take none before
      * phase 3 (GTG §7.2.1).
      */
-    cityClosed?(state: StationPlacementState, locationId: string, nodeId: string): boolean
+    cityClosed?(
+        state: StationPlacementState,
+        locationId: string,
+        nodeId: string,
+        /** The company placing there, whose own reservations leave the city open to it. */
+        companyId: string
+    ): boolean
 }
 export type StationEvaluation =
     { details: StationPlacementDetails; reason?: never } | { details?: never; reason: string }
@@ -210,7 +219,7 @@ export class StationPlacement {
             return []
         const node = this.mapState.tile(locationId).face.nodes.find((node) => node.id === nodeId)
         if (node?.kind !== 'city') return []
-        if (this.rules.cityClosed?.(this.state, locationId, nodeId)) return []
+        if (this.rules.cityClosed?.(this.state, locationId, nodeId, companyId)) return []
         const apart = this.rules.citiesApart?.(locationId) ?? false
         if (
             this.state.stations.some(
@@ -225,7 +234,7 @@ export class StationPlacement {
             )
         )
             return []
-        const occupied = this.state.stations.filter(
+        const occupied = this.lastingStations().filter(
             (station) =>
                 station.status === 'placed' &&
                 station.position.locationId === locationId &&
@@ -255,6 +264,10 @@ export class StationPlacement {
         return this.hexClaims(companyId, locationId) < this.hexSpaces(companyId, locationId)
             ? offered
             : []
+    }
+    /** The stations no other company's station may take the place of. */
+    private lastingStations(): readonly Station[] {
+        return this.state.stations.filter((station) => !replaceableStation(this.rules.map, station))
     }
     private freeBesideSlots(
         locationId: string,
@@ -292,7 +305,11 @@ export class StationPlacement {
     private hexSpaces(companyId: string, locationId: string): number {
         return this.mapState.tile(locationId).face.nodes.reduce((total, node) => {
             if (node.kind !== 'city') return total
-            const placed = filledStationSpaces(this.state, locationId, node)
+            const placed = filledStationSpaces(
+                { stations: [...this.lastingStations()] },
+                locationId,
+                node
+            )
             const reserved = new Set(
                 this.state.stationReservations
                     .filter(
@@ -415,16 +432,22 @@ export function applyStationPlacement(
         'Station placement requires an available company station'
     )
     const ownerId = station.companyId
-    state.stations = state.stations.map((station) =>
-        station.id === details.stationId
-            ? {
-                  id: station.id,
-                  companyId: station.companyId,
-                  status: 'placed',
-                  position: { ...details.position }
-              }
-            : station
-    )
+    state.stations = state.stations.flatMap((station): Station[] => {
+        if (station.id === details.stationId)
+            return [
+                {
+                    id: station.id,
+                    companyId: station.companyId,
+                    status: 'placed',
+                    position: { ...details.position }
+                }
+            ]
+        return station.status === 'placed' &&
+            replaceableStation(map, station) &&
+            sameStationPosition(station.position, details.position)
+            ? []
+            : [station]
+    })
     state.stationReservations = state.stationReservations.filter(
         (reservation) =>
             !(

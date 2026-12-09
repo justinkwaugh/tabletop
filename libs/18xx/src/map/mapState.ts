@@ -1,6 +1,6 @@
 import type { LocationMarkerState } from './locationMarkers.js'
 import { assert, assertExists } from '@tabletop/common'
-import type { MapLocation, RailwayMap } from './map.js'
+import { closesSide, type MapLocation, type RailwayMap } from './map.js'
 import type { StationReservation, StationState } from './station.js'
 import {
     TileInventory,
@@ -144,12 +144,9 @@ export class RailwayMapState {
         const neighbor = this.neighbor(locationId, edge)
         if (!neighbor) return undefined
         const opposite = rotateTileEdge(edge, 3)
-        const impassable = (location: MapLocation, side: TileEdge) =>
-            !!location.borders?.some(
-                (border) => border.edge === side && border.kind === 'impassable'
-            )
-        if (impassable(this.location(locationId), edge) || impassable(neighbor, opposite))
-            return undefined
+        const closed = (location: MapLocation, side: TileEdge) =>
+            !!location.borders?.some((border) => border.edge === side && closesSide(border.kind))
+        if (closed(this.location(locationId), edge) || closed(neighbor, opposite)) return undefined
         return { location: neighbor, edge: opposite }
     }
     connections(locationId: string): MapTrackConnection[] {

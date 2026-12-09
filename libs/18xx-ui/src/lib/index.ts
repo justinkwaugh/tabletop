@@ -46,6 +46,7 @@ export { withDraftedCompanies, type DraftedCompany } from './finance/draftedComp
 
 export * from './session/eighteenXXSession.svelte.js'
 export { StagedSelection, singleChoice } from './session/stagedSelection.svelte.js'
+export { HeldHomeHexes } from './session/heldHomeHexes.svelte.js'
 export type { PrivateTrackPower, TitlePrivatePower } from './session/privateActionsModule.svelte.js'
 export type { TitleTrackConstruction, TitleTrackLay } from './session/trackModule.svelte.js'
 export { default as StockTrading } from './stock/StockTrading.svelte'
@@ -133,7 +134,12 @@ export type { TileSymbolName } from './tiles/tileSymbols.js'
 export { skylineMarkup, tileSymbolMarkup } from './tiles/tileSymbols.js'
 export { counted } from './presentation/count.js'
 export { InstructedRunSolver } from './session/instructedRunSolver.js'
-export { currencyAffixes, moneyFormat, type MoneyFormat } from './presentation/money.js'
+export {
+    currencyAffixes,
+    moneyFormat,
+    signedMoney,
+    type MoneyFormat
+} from './presentation/money.js'
 export {
     DefaultTableTerms,
     tableTerms,
@@ -201,6 +207,9 @@ export { default as PresidencyExchangeChoice } from './stock/PresidencyExchangeC
 export { exchangeChoiceWords, type ExchangeCertificate } from './stock/presidencyExchangeWords.js'
 export { default as CompanyActionCard, type CardAction } from './stock/CompanyActionCard.svelte'
 export { default as CompanyShareActions } from './stock/CompanyShareActions.svelte'
+export { SoldShareActions } from './stock/soldShareActions.svelte.js'
+export { default as SoldShareDecision } from './stock/SoldShareDecision.svelte'
+export { default as PoolRedemption } from './stock/PoolRedemption.svelte'
 export { default as PendingShareDecision } from './stock/PendingShareDecision.svelte'
 export {
     ShareActions,
@@ -229,6 +238,8 @@ export {
     MarketScenePadding,
     MarketTokenSize,
     MarketZoneBannerHeight,
+    MarketSectionGap,
+    MarketSectionHeadingHeight,
     MarketTabHeight,
     MarketWaitingRowHeight,
     marketGeometry,

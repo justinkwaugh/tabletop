@@ -15,7 +15,7 @@ import type { BidBoxes } from '../auctions/bidBoxes.js'
 import type { FinalPhaseAt, TrainlessMajors } from '../company/phaseNationalisation.js'
 import { OfferPileFields } from '../auctions/offerPileAuction.js'
 import { SelectionAuctionFields } from '../auctions/selectionAuction.js'
-import { DescendingSaleFields } from '../auctions/descendingSale.js'
+import { DescendingSaleFields, SaleTurnFields } from '../auctions/descendingSale.js'
 import { AuctionFields } from '../auctions/waterfallAuction.js'
 import { CompanyFields, CompanyTranche, OwnershipLimitExemption } from '../company/companyState.js'
 import { PendingParFields } from '../company/pendingPar.js'
@@ -121,6 +121,7 @@ type RuntimeFields = Omit<typeof RailwayFields, 'companies' | 'certificates' | '
     typeof AuctionFields &
     typeof SelectionAuctionFields &
     typeof DescendingSaleFields &
+    typeof SaleTurnFields &
     typeof OfferPileFields &
     typeof LocationMarkerFields &
     typeof CompanyAuctionFields &

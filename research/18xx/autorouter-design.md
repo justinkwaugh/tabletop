@@ -1,12 +1,13 @@
 # Shared client autorouter
 
-The current private wire protocol is **version 12**. All route search and fleet
-selection for 1862 and 1860 run in Rust. TypeScript encodes declared policy and
+The current private wire protocol is **version 13**. All route search and fleet
+selection for 1862, 1860 and 1839 run in Rust. TypeScript encodes declared policy and
 validates the returned operation, including exact revenue and subsidy agreement.
 The sections below retain the development history; the last sections describe
 the current connected-fleet policy and algorithm, the passing rules 1860 adds,
 the route bound, fleet outline and pair search that 18USA's last phase needed,
-and the limits on routes into a stop group that its Mexico needs.
+the limits on routes into a stop group that its Mexico needs, and the repeated
+stops, matched ends and off-board limits of 1839.
 
 ## Compact candidate storage
 
@@ -1486,3 +1487,79 @@ the shares are still at or below nothing.
 Ordinary solves give the same answers: all 5,882 1860 runs and all 5,263 1862 runs. Taken turn
 about in WebAssembly, the 1860 set takes 14.0 to 14.4 s against 13.9 s, and 1862 7.6 to 7.9 s
 against the same.
+
+## Repeated stops, matched ends and off-board limits
+
+Wire version 13 adds three route rules for 1839, whose evidence is its English rules
+0.1-174-g3e9a6d4, §8.3.3, §12 and §16:
+
+- "Cities' and towns' revenues can be counted towards a company's revenue only once, no matter
+  how many of the company's trains include" them, while "off-board revenues can be counted for
+  each of the company's train routes that include it" (§16.1), and an R train "can count the
+  revenue of a city or town [...] that a different train run by the same company has already
+  counted" (§16.1, §16.3.2.5).
+- Ruhrgebied is worth "either the largest revenue value on the route, or double the revenue of
+  the differently coloured off-board [...] at the other end of the route, whichever results in
+  the larger revenue" (§12, §16.2).
+- P trains "can include only one off-board in their route" (§16.3.2.4).
+
+| Trait                      | Canonical semantics                                                                                                                                                                               | Encoding                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `fleet.trains[id].repeats` | A stop of these kinds is paid to the train under a payment identity of its own and stays out of the company's `payOnce` pool. A payment group still pays a route once.                            | Per train, `fleet.repeats[stop]`.                                     |
+| `fleet.matchedEnds`        | A listed off-board has no printed value: it is worth the best value, to that train, of the route's other called stops, an off-board's times `offboardMultiple`. Other matched ends count nothing. | `fleet.matched_ends`; the stops' own `revenues` are nothing.          |
+| `distance.offboardLimit`   | The route includes no more off-boards.                                                                                                                                                            | Per train, `offboard_limit`; off-boards are only ever a route's ends. |
+
+A value counts toward a matched end whether or not this train is the one paid for the stop: the
+rule reads the value on the route. `bestStopBonuses` (18xx titles with a location equal to the
+route's largest value) is a paid bonus of an ordinary search, which a fleet refuses as it does
+every bonus that settlement does not see, and its best is among the stops paid and without an
+off-board's multiple. A matched end is instead a stop value, so it needs no bonus in the
+settlement and enters the pool or stays out of it as any stop does.
+
+### Search
+
+A repeated stop's value goes into a choice's `add`, every other stop's into its `cover`. Nothing
+else in the fleet search changes: gains still only fall as choices are taken, and the caps and
+dominance read `add` and `cover` as before. A matched end's value is computed for each candidate
+from its called stops when it becomes a choice, and when it is listed, so that a listing ranks
+it for what it is worth alone. A repeated stop cannot also count against a paying limit, and
+neither rule combines with freight; `validate` refuses these. Subsidy levels are refused beside
+matched ends, whose value a way of calling would change.
+
+- **A lone train.** Company-wide payment asks nothing of one train, so it is additive: its best
+  route is found under the bound. The bound on the routes on from a stop adds, for a route that
+  starts at a matched end, the most any stop or multiplied off-board is worth, and for one that
+  may yet come to one, the most any city or town is, or the start's own value multiplied. A
+  step that can only end the route is not dropped for its value where either end is matched.
+- **Several trains.** Such a fleet is subadditive: it earns at most what its routes earn each
+  alone. The leading-routes selection and the proof of a listing cut for memory, which were
+  an additive fleet's, need no more than that.
+- **Dropping covered routes.** Where runs need not meet, every route reaches the same
+  (no) connecting stops, and comparing each with every other was nearly all of the time. They
+  are compared within the same paid stops instead.
+- **Uncounted stops.** `major_limit` counted an uncounted off-board or city among the stops that
+  are not towns, which the game does not. Wire `uncounted` is now sent for these trains too.
+  1839's N+1 trains need it; no earlier title the search routes
+  has both such trains and uncounted stops that are not towns.
+
+Off-boards of one color are one stop group, which a route visits once; the rule against both ends
+at one color needs nothing more. `minimumCitiesAndTowns`, `stopAllowed`, `passesStations`,
+`requiresCity` and uncounted off-boards are read before a candidate is offered and combine with a
+fleet policy as they stand.
+
+### Verification
+
+- An oracle of every route of every train (each with its own value of matched ends) agrees on
+  240 generated networks of cities, towns and off-boards of two colors, with one to three trains,
+  and on 9,000 more from five other seeds. Each is run again short of memory, and every run still
+  called proved must be the oracle's. Taking any one term out of the matched bound, the
+  uncounted-stop rule or the repeated payment is caught.
+- `countedOnce.spec.ts` holds the solver to every combination of routes in the game's own
+  evaluation on 84 generated maps, 1,200 when they were made.
+- 872 recorded 1862 problems and 736 recorded 1860 problems return the same runs after the same
+  number of steps as version 12.
+- Synthetic late boards on 1839's own map (every hex built, its sides open with probability 0.6 or
+  0.8, plain hexes as four-way junctions, five stations and seven cities closed), 48 fleets of
+  one to three trains up to three 7s, M7 with 4+ and R5: all proved, the slowest in 0.7 s.
+- The densest 18USA boards with company-wide payment put on them (4, 4 and 7 over 40 stops, far
+  beyond 1839) still outgrow the 40 MiB and are reported unproved.

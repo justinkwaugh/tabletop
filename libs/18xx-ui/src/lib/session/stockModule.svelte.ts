@@ -31,9 +31,12 @@ import {
     sameCenter,
     sameOwner,
     sharesOwned,
+    startChoiceLocations,
+    startChoiceOption,
     type CompanyStartDetails,
     type CompanyStartRequest,
     type EighteenXXState,
+    type HexReservation,
     type HomePosition,
     type StartChoice,
     type StartChoices,
@@ -66,6 +69,7 @@ import {
 import type { LocalSelection } from '@tabletop/frontend-components'
 import type { ModuleSession } from './moduleSession.js'
 import { StagedSelection, singleChoice } from './stagedSelection.svelte.js'
+import { HeldHomeHexes } from './heldHomeHexes.svelte.js'
 
 export type StockTrade =
     { kind: 'purchase'; request: PurchaseRequest } | { kind: 'sale'; request: SaleRequest }
@@ -365,7 +369,67 @@ export class StockModule implements LocalSelection {
             }) ?? []
         )
     })
+    /** Whether starting the chosen company, at some price, takes hexes picked on the map. */
+    startsOnMap = $derived.by(() => {
+        const company = this.selectedStartCompany
+        if (!company) return false
+        const { state, rules } = this.session
+        const { companyRules } = rules
+        return companyRules.startMarketSpaces(state, company.companyId).some((marketSpaceId) =>
+            companyRules
+                .startChoices?.(state, company.companyId, {
+                    marketSpaceId,
+                    presidentShares: printedPresidentShares(state, company.companyId)
+                })
+                .some((choice) => choice.locations)
+        )
+    })
     selectedStartOptions = $derived.by((): StartChoices => this.start.value('choices') ?? {})
+    /** The chosen start's choice made of hexes on the map, with those picked and those offered. */
+    startLocationPick = $derived.by(() => {
+        const choice = this.startOptionChoices.find(
+            (entry) => entry.locations && !this.selectedStartOptions[entry.id]
+        )
+        if (!choice) return undefined
+        const picked = this.start.value('locations') ?? []
+        const offered = choice.options
+            .map((option) => startChoiceLocations(option.id))
+            .filter((locationIds) => picked.every((id) => locationIds.includes(id)))
+            .flat()
+        return {
+            choice,
+            picked,
+            offered: [...new Set(offered)].filter((id) => !picked.includes(id))
+        }
+    })
+    /** The chosen company's home hexes picked so far, or all of them once chosen. */
+    private stagedHomeHexes = $derived.by((): HexReservation[] => {
+        const company = this.selectedStartCompany
+        if (!company) return []
+        const pick = this.startLocationPick
+        const locationIds = pick
+            ? pick.picked
+            : this.startOptionChoices
+                  .filter((choice) => choice.locations && this.selectedStartOptions[choice.id])
+                  .flatMap((choice) => startChoiceLocations(this.selectedStartOptions[choice.id]))
+        return locationIds.map((locationId) => ({ companyId: company.companyId, locationId }))
+    })
+    /** A confirmed start's homes, held until the state that records them is published. */
+    readonly heldHomeHexes = new HeldHomeHexes()
+    /** The chosen company's home hexes as they are picked, kept until its start is recorded. */
+    pickedHomeHexes = $derived.by((): readonly HexReservation[] =>
+        this.stagedHomeHexes.length ? this.stagedHomeHexes : this.heldHomeHexes.hexes
+    )
+    /** Picks a hex of the choice made of hexes, making the choice with its last one. */
+    async pickStartLocation(locationId: string) {
+        this.assertAvailable(this.session.playerId)
+        const pick = this.startLocationPick
+        assert(pick && pick.offered.includes(locationId), 'Choose an offered hex')
+        const picked = [...pick.picked, locationId]
+        if (picked.length === pick.choice.locations)
+            await this.chooseStartOption(pick.choice.id, startChoiceOption(picked))
+        else this.start.choose('locations', picked)
+    }
     /** Whether the chosen start still awaits one of the title's choices. */
     awaitingStartOptions = $derived.by(() =>
         this.startOptionChoices.some((choice) => !this.selectedStartOptions[choice.id])
@@ -800,6 +864,7 @@ export class StockModule implements LocalSelection {
         this.assertAvailable(this.session.playerId)
         const details = this.selectedStartResult?.details
         assertExists(details, 'Choose an available company and starting price')
+        this.heldHomeHexes.hold(this.stagedHomeHexes)
         await this.session.applyAction(
             this.session.createPlayerAction(StartCompany, {
                 buyer: details.buyer,

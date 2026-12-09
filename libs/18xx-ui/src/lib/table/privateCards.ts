@@ -15,11 +15,25 @@ type PrivateCardSession<Company> = {
     privates: { companies: readonly Company[] }
     presentation: Pick<
         TitlePresentation,
-        'privatesWithoutValue' | 'privatesWithoutIncome' | 'privateStatus' | 'privateHoldings'
+        | 'privatesWithoutValue'
+        | 'privatesWithoutIncome'
+        | 'privateStatus'
+        | 'privateIncomeShown'
+        | 'privateOffSale'
+        | 'privateHoldings'
     >
     playerColorValue(playerId: string): string
 }
 type CardCompany = { id: string; closed?: boolean; revenue?: number }
+
+/** The income a private's card prints in the shown position, or its title's word for it. */
+export function cardIncome<Company extends CardCompany>(
+    presentation: Pick<TitlePresentation, 'privateIncomeShown'>,
+    gameState: EighteenXXState,
+    company: Company
+): number | Company['revenue'] {
+    return presentation.privateIncomeShown?.(gameState, company.id) ?? company.revenue
+}
 
 export type PrivateCard<Company> = {
     company: Company
@@ -29,6 +43,8 @@ export type PrivateCard<Company> = {
     value?: number
     income?: number
     status?: string
+    /** Why no one can buy it, where no one holds it. */
+    offSale?: string
     holdings?: string
 }
 
@@ -60,10 +76,13 @@ function openCard<Company extends CardCompany>(
         held,
         tint: playerId ? session.playerColorValue(playerId) : undefined,
         value: cardValue(session, company.id, auctionPrice),
-        income: presentation.privatesWithoutIncome ? undefined : company.revenue,
+        income: presentation.privatesWithoutIncome
+            ? undefined
+            : cardIncome(presentation, gameState, company),
         status:
             presentation.privateStatus?.(gameState, company.id) ??
             (privatePowerUsed(gameState, company.id) ? 'Power used' : undefined),
+        offSale: held ? undefined : presentation.privateOffSale?.(gameState, company.id),
         holdings: presentation.privateHoldings?.(gameState, company.id)
     }
 }

@@ -37,7 +37,7 @@ export function purchaseChoices(
             .map((station) => ({ kind: 'station', stationId: station.id }) as const)
     ]
     return assets.flatMap((asset) => {
-        const seller = assetOwner(state, rules.charters, asset)
+        const seller = assetOwner(state, rules.charters, asset, rules)
         const range = rules.priceRange(state, companyId, asset)
         if (!seller || !range) return []
         const request = { companyId, asset, seller, price: range.minimum }

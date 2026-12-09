@@ -94,7 +94,7 @@ fn network(random: &mut Random, stops: usize, links: usize) -> Value {
         .map(|_| random.pick(&[0, 0, 0, 10, 20, 20, -10]))
         .collect();
     json!({
-        "version": 12, "junction_count": 1, "budget_ms": 30000, "memory_budget_bytes": 48_000_000,
+        "version": 13, "junction_count": 1, "budget_ms": 30000, "memory_budget_bytes": 48_000_000,
         "resource_count": stops * EXITS + MIDDLES, "group_count": 2,
         "no_reentry_hexes": (0..hexes)
             .map(|hex| if random.one_in(4) { random.one_in(2) } else { bonuses[hex] > 0 })

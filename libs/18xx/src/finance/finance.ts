@@ -384,7 +384,7 @@ function assertOwner(
     else if (owner.kind === 'company') getCompany(state, owner.companyId)
 }
 
-type CertificateAllocation = Pick<Portfolio[number], 'owner' | 'poolId'>
+export type CertificateAllocation = Pick<Portfolio[number], 'owner' | 'poolId'>
 
 export function createOrdinaryShareCertificates(
     companyId: string,

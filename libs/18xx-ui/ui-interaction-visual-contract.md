@@ -1019,6 +1019,16 @@ places with no margin beyond their hexes, so that the map can pan even where it 
 outlines the second place. Clicking it again frames them again; any other map focus or a place link
 clears the outline. A read-only card, such as one in the Lightbox, shows it as plain text.
 
+### Sold-share redemption
+
+A title whose directors may redeem shares just sold (1839 §7.4) holds each such sale in
+`RedeemingSoldShares`. `SoldShareDecision` takes the action area: the company's token and name, the
+shares sold, the treasury and price, and two buttons, "Redeem for" the cost and "Let the price drop
+to" the price declining leaves. Everyone else sees whom the table waits for. `PoolRedemption` is a
+title stock panel listing the companies whose pooled shares the acting director may redeem, with a
+button for each number their treasury can pay for. Each button is one Action; neither panel keeps
+local state.
+
 ### Title rounds
 
 A title may name rounds of its own that follow an operating round (1817's merger and
@@ -1344,7 +1354,7 @@ instead, labelled Board and selected by default, and Market is an optional tab.
 Map framing (placement choices, route previews, company starts, hex, company and
 route focus, history steps and their restores) applies to every open map view,
 Map and Board, each with its own bounds. A flow that brings the map forward
-selects Map only when Board is not already visible.
+selects Map only when Board is not already visible, and Board where no Map tab is open.
 
 A Full / Map / Market / Depot sliding toggle, labelled in sentence case, focuses the
 board. It lists Market and Depot only when their areas exist, and Map, which frames
@@ -1572,6 +1582,69 @@ each neighbour in the other row. The chart lays the spaces out (`zigzag` on
 columns (`MarketCellDimensions.step`); space ids and moves stay those of the linear
 track. No edge arrows show, as each move goes to the next column.
 
+### Train certificates of several trains
+
+A train certificate holding several trains (`trainsPerCertificate`, 1839's 2×L2+) is named by its
+count, `2×L2+`, wherever it is bought, offered or listed: the depot and phase chart, the buy
+buttons, a purchase in progress and history. A company's holding shows one badge per certificate,
+on its card, in the operating order and in the spreadsheet; the run panel lists its trains one by
+one, since each runs its own route.
+
+### Players who left
+
+A player who left the game is marked on their card beside their name, in the header's own ink
+dimmed: Bankrupt, or the title's word for how they left (`playerLeftStatus`, 1839's Conceded).
+
+### Watermark
+
+A title may print large words in an empty part of its board (`watermark`), such as 1839's
+PROTOTYPE, in a strong red, taking no pointer: on the board, horizontal across an area it names
+(1839's between the local market and the map's north); on the map alone, as the Map tab draws it,
+along a line beside the map (1839's empty north-west).
+
+### Closed sides
+
+Borders no track crosses (impassable and barrier) draw with round ends, so those meeting at a
+corner join as one line, and over the track joining hexes, as where a board prints track under
+one (1839's Leeuwarden). Other borders keep their own ends and stay under the track.
+
+### Boxed revenue notes
+
+A hex that prints how it pays rather than a value shows that note boxed where its revenue would
+stand (`revenueBox`), on several lines where it is long and at a point of the title's choosing
+where an off-board spans hexes, as 1839's Ruhrgebied: "Largest stop / 2× off-board".
+
+### Closed companies in the operating order
+
+The operating order strips and the operating-order view show the round's order without closed
+companies: one that closes during the round, such as a company nationalized after it ran (1839),
+leaves the order at once; its history still records its turn.
+
+### Reserved homes on the map
+
+A reservation draws its company's faded token in a free space of its city. A reservation for a
+hex rather than a city (`hexReservations`, as 1839's homes) takes a city with a space still free
+once the reservations before it have theirs, so two homes on a hex of two cities both show. Where
+no space is empty but a neutral station its company may replace stands in one (1839's government
+stations), the reservation is a small token on that station's edge, which keeps its own token. A
+start that takes several home hexes shows each as it is picked.
+
+### Private card colours and sale state
+
+A title may give each private the colour its card prints in (`privateColors`, 1839's yellow to
+red): the card's header takes that colour, its text black or white to read on it, wherever the card
+is drawn, except on a closed private's card. A card on sale shows its price and the sale's controls
+and no "Not sold"; a card no one holds outside a sale says "Not sold", or the title's reason it
+cannot be bought (`privateOffSale`, such as 1839's "From Crédit Mobilier in dark brown"). A card
+with nothing to say below its text has no footer.
+
+### Market sections
+
+A title with more than one market (1839's of majors and of locals) lays each on rows of its own
+in the one chart and names them (`marketSections`). Each section draws under its name, with a gap
+from the section above, its columns aligned with the rest; marker stacks, hover expansion and
+moves are as on one market.
+
 ### Market zones
 
 A title may name the meaning of its market colours (1817's liquidation, acquisition, par
@@ -1616,11 +1689,11 @@ The corner header is a split header: a short line from top left to bottom right 
 
 On a Companies or Entities card the choices open at the bottom of the card, one card at a time, with Buy and Sell side by side when they fit; on an operating-order card they open in a popover. The rest of this section describes the choices in either place, and the popover's placing for operating-order cards.
 
-During the acting player's stock turn, a live company card (Companies tab, Entities tab or operating order) whose company the player can buy or sell shows a small **Buy**, **Sell** or **Buy · Sell** button at the right of its Owners heading, its border takes the focus colour on hover, and the pointer becomes a hand. Clicking anywhere on the card except its own buttons and links, or activating that button, opens the choices. The popover stands beside the card: to its right when it fits, else to its left, else over the card; it is centred on the click's height and kept inside the viewport. The popover's heading is the company token and name only. A Buy line has one chip per distinct offer: a pool, the company's treasury or another holder, with a separate chip for a numbered share, a president's certificate or a certificate of another size, which carry a note such as `#3` or `2 shares · President`. Market comes first. Each chip shows its source and price. When a company the player controls may also buy, a Me / initials toggle above the chips chooses the buyer; a chip that buyer cannot buy is disabled, and a company purchase shows what the player pays as `you + $N`. A Sell line per seller (`Sell`, or `Sell` and the company's initials for a company seller) has one chip per legal amount, labelled by the bare number of shares and its proceeds; chips wrap. One press on a chip commits one purchase or sale through the Stock Module, closes the popover and leaves the stock menu as it was. The choices take focus when they open; Escape within them and clicking the card or its button again dismiss them without an action, returning focus to the button. Clicking outside also dismisses the popover, and opening another card's choices or start closes a card's. The open choices are local to the table, do not consume Undo, close when the displayed state changes, and are hidden while the company cannot be traded. Read-only cards, such as the Lightbox from the players panel, show no button and open nothing.
+During the acting player's stock turn, a live company card (Companies tab, Entities tab or operating order) whose company the player can buy or sell shows a small **Buy**, **Sell** or **Buy · Sell** button at the right under its owners, so its Owners heading keeps the Unfloated or Sold out status on one line with it, its border takes the focus colour on hover, and the pointer becomes a hand. Clicking anywhere on the card except its own buttons and links, or activating that button, opens the choices. The popover stands beside the card: to its right when it fits, else to its left, else over the card; it is centred on the click's height and kept inside the viewport. The popover's heading is the company token and name only. A Buy line has one chip per distinct offer: a pool, the company's treasury or another holder, with a separate chip for a numbered share, a president's certificate or a certificate of another size, which carry a note such as `#3` or `2 shares · President`. Market comes first. Each chip shows its source and price. When a company the player controls may also buy, a Me / initials toggle above the chips chooses the buyer; a chip that buyer cannot buy is disabled, and a company purchase shows what the player pays as `you + $N`. A Sell line per seller (`Sell`, or `Sell` and the company's initials for a company seller) has one chip per legal amount, labelled by the bare number of shares and its proceeds; chips wrap. One press on a chip commits one purchase or sale through the Stock Module, closes the popover and leaves the stock menu as it was. The choices take focus when they open; Escape within them and clicking the card or its button again dismiss them without an action, returning focus to the button. Clicking outside also dismisses the popover, and opening another card's choices or start closes a card's. The open choices are local to the table, do not consume Undo, close when the displayed state changes, and are hidden while the company cannot be traded. Read-only cards, such as the Lightbox from the players panel, show no button and open nothing.
 
 An unstarted company's card, shown by the Companies tab's Unstarted switch, lists its owners in the rows a started card uses, without the Owners heading, once a player or another company holds a share of it.
 
-With the Companies tab's Unstarted switch on, an unstarted company's card that the acting player can start shows a small **Start** button at the right of its home line, or **Auction** for a company the title auctions, with the same hover border and hand pointer. Clicking anywhere on the card except its own buttons and place links, or activating that button, opens the start at the bottom of the card; a Start cell of the spreadsheet opens it in a popover, placed as the trade popover is. It does not otherwise touch the action area, except that an open Start or Auction menu closes, since it would show the same start a second time. The popover is headed by the company token and name, which the card already shows. A Me / initials toggle heads either when a company the player controls may also start it; the player is chosen first, and switching keeps a home already chosen. A company whose president places its home first says so, and its offered cities are highlighted on the map: presses on the map leave it open, and the press on a city chooses the home. It then shows the same choices as the Start menu, from the same component: the chosen home and its cost, the title's start notes, share-size and president's-certificate toggles, one chip per starting price with its cost and the amount to float, and after a price the title's own options. One press on a price, or on the last option, records the StartCompany action; the controls stay, disabled, while it is sent. An auctioned company shows its home, then the opening-bid control and Bid. Either is the face of the Stock Module's start selection (or the Company Auction Module's opening), so the company is staged as soon as it opens. When the board is in view beside the card, choosing it frames its home there as a Start-menu choice does. What is open is held by the table rather than the card. Opening it takes the focus. Escape (unless another dialog or popover is open, or the key was already handled), clicking the card or its button again, and an outside click dismiss it and drop the staged company, returning focus to where it was; an outside click acts only after its own target has, so Undo or a stock menu drops the start itself rather than finding it already gone, and Undo never reaches a committed action. Undo, a stock menu choice, a displayed-state change or the committed action close it for good: staging the same company later from the Start menu opens nothing on its card. The stock round's Pass drops a start left open on a card, so it never blocks the pass. Only while its own start is shown does a card keep the focus border and report its button expanded. When the start awaits a home and no board is in view beside the card, as in the tabbed layout phones use, the press opens nothing there: the table brings the map forward and the action area, which sits above it, shows the same heading and choices in place of the turn's actions until the start is made or dropped. A start needing only a price stays on the card and leaves the map where it is. The board's visibility is read at the press, so a layout showing the board beside the Companies tab keeps the start there. Cards of companies the player cannot start now, and every card while processing or in History View, show no button and open nothing.
+With the Companies tab's Unstarted switch on, an unstarted company's card that the acting player can start shows a small **Start** button at the right of its home line, or **Auction** for a company the title auctions, with the same hover border and hand pointer. Clicking anywhere on the card except its own buttons and place links, or activating that button, opens the start at the bottom of the card; a Start cell of the spreadsheet opens it in a popover, placed as the trade popover is. It does not otherwise touch the action area, except that an open Start or Auction menu closes, since it would show the same start a second time. The popover is headed by the company token and name, which the card already shows. A Me / initials toggle heads either when a company the player controls may also start it; the player is chosen first, and switching keeps a home already chosen. A company whose president places its home first says so, and its offered cities are highlighted on the map: presses on the map leave it open, and the press on a city chooses the home. It then shows the same choices as the Start menu, from the same component: the chosen home and its cost, the title's start notes, share-size and president's-certificate toggles, one chip per starting price with its cost and the amount to float, and after a price the title's own options. One press on a price, or on the last option, records the StartCompany action; the controls stay, disabled, while it is sent. An auctioned company shows its home, then the opening-bid control and Bid. Either is the face of the Stock Module's start selection (or the Company Auction Module's opening), so the company is staged as soon as it opens. When the board is in view beside the card, choosing it frames its home there as a Start-menu choice does. What is open is held by the table rather than the card. Opening it takes the focus. Escape (unless another dialog or popover is open, or the key was already handled), clicking the card or its button again, and an outside click dismiss it and drop the staged company, returning focus to where it was; an outside click acts only after its own target has, so Undo or a stock menu drops the start itself rather than finding it already gone, and Undo never reaches a committed action. Undo, a stock menu choice, a displayed-state change or the committed action close it for good: staging the same company later from the Start menu opens nothing on its card. The stock round's Pass drops a start left open on a card, so it never blocks the pass. Only while its own start is shown does a card keep the focus border and report its button expanded. When the start awaits a home, or hexes of the title's choice such as an 1839 local's two homes, and no board is in view beside the card, as in the tabbed layout phones use, the press opens nothing there: the table brings the map forward and the action area, which sits above it, shows the same heading and choices in place of the turn's actions until the start is made or dropped. A start needing only a price stays on the card and leaves the map where it is. The board's visibility is read at the press, so a layout showing the board beside the Companies tab keeps the start there. Cards of companies the player cannot start now, and every card while processing or in History View, show no button and open nothing.
 
 ### Operating-round financial history
 

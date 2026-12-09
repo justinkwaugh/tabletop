@@ -62,10 +62,15 @@ export type TileLayout = {
     /** Where the cost of upgrading the tile is printed, in place of the clearest spot found. */
     upgradeCostPosition?: Point
     /**
-     * Prints the cost of upgrading the tile as bare text, without its box, after any prefix such
-     * as a currency's sign, as 1822's London prints £20.
+     * Prints the cost of upgrading the tile in the clearest of its corners, out by its edge, as
+     * tiles printing it beside the tile number do, rather than near the middle.
      */
-    upgradeCostText?: { prefix?: string }
+    upgradeCostInCorner?: boolean
+    /**
+     * Prints the cost of upgrading the tile as bare text, without its box, after any prefix such
+     * as a currency's sign, as 1822's London prints £20, at the size the tile prints it.
+     */
+    upgradeCostText?: { prefix?: string; fontSize?: number }
     /**
      * Degrees clockwise to turn a city's row of station spaces off the tile's own axis, by node
      * id, such as to level a two-space city under a row of revenues.
@@ -231,7 +236,7 @@ export type TileDrawing = {
     upgradeCostPosition: Point
     printedTokens: readonly TileDrawnToken[]
     inkGround: boolean
-    upgradeCostText?: { prefix: string }
+    upgradeCostText?: { prefix: string; fontSize?: number }
     printedText: readonly TilePrintedText[]
     /** Polygon points, each pair "x,y", of the shapes reaching past the hex's sides. */
     overhangs: readonly string[]
@@ -648,7 +653,16 @@ export function createTileDrawing(
     if (face.symbols?.length) occupied.push(symbolPosition)
     const upgradeCostPosition = layout.upgradeCostPosition
         ? orientPoint(layout.upgradeCostPosition, angle)
-        : annotationPosition(paths, occupied, 31, undefined, undefined, markerRadius)
+        : layout.upgradeCostInCorner
+          ? annotationPosition(
+                paths,
+                occupied,
+                UpgradeCostCornerReach,
+                geometry.vertices,
+                undefined,
+                markerRadius
+            )
+          : annotationPosition(paths, occupied, 31, undefined, undefined, markerRadius)
     return {
         polygon: geometry.vertices.map((point) => `${point.x},${point.y}`).join(' '),
         citySlotRadius,
@@ -661,7 +675,14 @@ export function createTileDrawing(
         upgradeCostPosition,
         inkGround: !!layout.inkGround,
         ...(layout.upgradeCostText
-            ? { upgradeCostText: { prefix: layout.upgradeCostText.prefix ?? '' } }
+            ? {
+                  upgradeCostText: {
+                      prefix: layout.upgradeCostText.prefix ?? '',
+                      ...(layout.upgradeCostText.fontSize
+                          ? { fontSize: layout.upgradeCostText.fontSize }
+                          : {})
+                  }
+              }
             : {}),
         printedText: (layout.printedText ?? []).map((text) => ({
             ...text,
@@ -979,6 +1000,9 @@ function edgeDistance(vertices: readonly Point[], point: Point): number {
         })
     )
 }
+
+/** How far out toward a corner a cost printed in it stands, clear of the hex's sides. */
+const UpgradeCostCornerReach = 37
 
 function annotationPosition(
     paths: readonly TileDrawnPath[],

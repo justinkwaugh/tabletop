@@ -11,6 +11,8 @@ export type CompanyStartStages = {
     marketSpaceId: string
     /** The title's start choices made so far, such as 1880's permits and par slot. */
     choices: StartChoices
+    /** The hexes picked so far for a choice made of hexes, as a 1839 local's homes. */
+    locations: readonly string[]
 }
 export const CompanyStartStageOrder = [
     'company',
@@ -18,7 +20,8 @@ export const CompanyStartStageOrder = [
     'extraCertificates',
     'presidentShares',
     'marketSpaceId',
-    'choices'
+    'choices',
+    'locations'
 ] as const
 
 /** A par set after an award: its price, then any of the title's start choices. */

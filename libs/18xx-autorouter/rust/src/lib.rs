@@ -176,6 +176,12 @@ struct Stop {
     groups: Vec<usize>,
 }
 
+impl Stop {
+    fn offboard(&self) -> bool {
+        !self.city && !self.town
+    }
+}
+
 #[derive(Deserialize)]
 struct Arc {
     from: Option<usize>,
@@ -296,6 +302,9 @@ struct Train {
     /// The train calls only at its route's two ends, passing every stop between them.
     #[serde(default)]
     ends_only: bool,
+    /// The most off-boards the train's route may include.
+    #[serde(default)]
+    offboard_limit: Option<u32>,
     /// What calling at each stop pays the treasury beside the route's revenue.
     #[serde(default)]
     subsidies: Vec<i32>,
@@ -503,8 +512,16 @@ impl Train {
             || !self.interconnections.is_empty()
     }
 
-    fn majors(&self, stop: &Stop) -> u32 {
-        u32::from(self.major_limit.is_some() && !stop.town)
+    /// Whether calling at the stop takes one of the train's places for other stops than towns.
+    fn majors(&self, id: usize, stop: &Stop) -> u32 {
+        u32::from(self.major_limit.is_some() && !stop.town && !self.uncounted(id))
+    }
+
+    /// Whether the train's route may run between the stops, where it may call at only so many
+    /// off-boards: those are only ever a route's ends.
+    fn joins(&self, stops: &[Stop], start: usize, end: usize) -> bool {
+        let offboards = u32::from(stops[start].offboard()) + u32::from(stops[end].offboard());
+        self.offboard_limit.is_none_or(|limit| offboards <= limit)
     }
 
     /// Whether the train may run through the stop without calling there: a stop it may pass,
@@ -560,7 +577,7 @@ impl Train {
         if self.optional(id) {
             0
         } else {
-            self.majors(stop)
+            self.majors(id, stop)
         }
     }
 
@@ -592,7 +609,7 @@ impl Train {
         for index in optional {
             let stop = stops[index];
             let more_cost = cost + self.visit_costs[stop];
-            let more_majors = majors + self.majors(&problem.stops[stop]);
+            let more_majors = majors + self.majors(stop, &problem.stops[stop]);
             if more_cost <= self.distance
                 && self.major_limit.is_none_or(|limit| more_majors <= limit)
             {
@@ -1209,7 +1226,7 @@ fn milliseconds() -> f64 {
 
 fn validate(problem: &Problem) -> Result<(), String> {
     let n = problem.stops.len();
-    if problem.version != 12
+    if problem.version != 13
         || !problem.budget_ms.is_finite()
         || problem.budget_ms <= 0.0
         || problem
@@ -1336,10 +1353,12 @@ fn validate(problem: &Problem) -> Result<(), String> {
     // calling relies on.
     if problem.subsidy_levels
         && (!fleet::additive(problem)
+            || fleet::matched_ends(problem).is_some()
             || problem.trains.iter().any(|train| {
                 (0..problem.stops.len()).any(|stop| {
                     train.calls_by_choice(stop)
-                        && (train.visit_costs[stop] != 1 || train.majors(&problem.stops[stop]) != 0)
+                        && (train.visit_costs[stop] != 1
+                            || train.majors(stop, &problem.stops[stop]) != 0)
                 })
             }))
     {
@@ -1746,6 +1765,7 @@ impl<'a> Search<'a> {
                 .train
                 .counts_station(&self.problem.stops, start, node, token)
             && self.train.ends_at(node, stop)
+            && self.train.joins(&self.problem.stops, start, node)
             && (!self.train.requires_city || city)
             && places >= self.problem.minimum_cities_and_towns
         {
@@ -2118,7 +2138,7 @@ impl<'a> Search<'a> {
         // The route calls at its end, an optional stop or not.
         if train.optional(end) {
             cost += train.visit_costs[end];
-            majors += train.majors(&problem.stops[end]);
+            majors += train.majors(end, &problem.stops[end]);
             revenue += train.revenues[end];
             if cost > train.distance || train.major_limit.is_some_and(|limit| majors > limit) {
                 return;
@@ -2131,12 +2151,17 @@ impl<'a> Search<'a> {
         self.count += 1;
         let visits = self.walking.len() + 1;
         if !train.scores_payments() && !train.calls_selectively() && !train.subsidizes() {
-            self.offer(revenue + first_bonus.max(last_bonus), reversed, vec![]);
+            let matched = self.matched(start, end, || self.walked_stops(start).collect());
+            self.offer(
+                revenue + matched + first_bonus.max(last_bonus),
+                reversed,
+                vec![],
+            );
             return;
         }
         let stops: Vec<_> = self.walked_stops(start).collect();
         let called = self.called_stops(&stops, reversed, cost, majors);
-        let fixed = revenue
+        let fixed = revenue + self.matched(start, end, || called.clone())
             - stops
                 .iter()
                 .filter(|&&id| id == start || id == end || !train.optional(id))
@@ -2182,6 +2207,17 @@ impl<'a> Search<'a> {
                 }
                 self.offer(value, reversed, extension);
             }
+        }
+    }
+
+    /// What the route's matched ends pay it beside what its stops are worth of themselves.
+    fn matched(&self, start: usize, end: usize, called: impl FnOnce() -> Vec<usize>) -> i32 {
+        let Some(matched) = fleet::matched_ends(self.problem) else {
+            return 0;
+        };
+        match matched.count(&[start, end]) {
+            0 => 0,
+            ends => ends * matched.value(&self.problem.stops, self.train, &called()),
         }
     }
 
@@ -4673,7 +4709,7 @@ impl<'a> Network<'a> {
                     RouteValue {
                         cost: train.visit_costs[id],
                         places: 0,
-                        majors: train.majors(stop),
+                        majors: train.majors(id, stop),
                         revenue: 0,
                         token: false,
                         city: false,
@@ -4733,6 +4769,7 @@ fn same_profile(problem: &Problem, train_id: usize) -> Option<usize> {
             && other.allowed_stops == train.allowed_stops
             && other.ends == train.ends
             && other.ends_only == train.ends_only
+            && other.offboard_limit == train.offboard_limit
             && other.counted_crossing_cost == train.counted_crossing_cost
             && other.required_stops == train.required_stops
             && other.stop_count_bonus == train.stop_count_bonus
@@ -4793,7 +4830,7 @@ mod tests {
         fn new() -> Self {
             Self {
                 problem: serde_json::from_value(serde_json::json!({
-                    "version": 12, "stops": [], "arcs": [], "trains": [],
+                    "version": 13, "stops": [], "arcs": [], "trains": [],
                     "resource_count": 130, "junction_count": 0, "group_count": 0,
                     "hex_bonuses": [], "budget_ms": 30000, "memory_budget_bytes": 65536,
                 }))

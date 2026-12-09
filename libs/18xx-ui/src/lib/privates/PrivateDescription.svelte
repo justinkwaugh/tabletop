@@ -18,7 +18,8 @@
         tokens,
         phaseColors = {},
         imageUrl,
-        plate
+        plate,
+        color
     }: {
         money: MoneyFormat
         shortName: string
@@ -30,6 +31,7 @@
         phaseColors?: Readonly<Record<string, string>>
         imageUrl?: string
         plate?: PublishedCardPlate
+        color?: string
     } = $props()
     const id = $props.id()
     let open = $state(false)
@@ -105,6 +107,7 @@
                 {value}
                 {income}
                 {tokens}
+                {color}
             />
         </div>
     </Floater>

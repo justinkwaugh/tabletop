@@ -140,8 +140,12 @@ discarded immediately by streaming.
   choices, Local hex subsidies, and required/permanent freight chains with
   crow-flies and port bonuses. Route generation and fleet selection run in Rust;
   TypeScript checks exact revenue and subsidy against family settlement.
-- N+s trains (`extraTowns`): at most N+s stops, of which at most N are not towns.
-  Only revenue-center trains may carry extra towns.
+- 1839: stops counted once among a company's trains but for those a train repeats
+  (`FleetTrainPolicy.repeats`), off-boards worth what the rest of the route makes them
+  (`FleetRules.matchedEnds`) and trains limited to one off-board
+  (`TrainDistance.offboardLimit`).
+- N+s trains (`extraTowns`): at most N+s stops, of which at most N are not towns, stops
+  marked `uncounted` apart. Only revenue-center trains may carry extra towns.
 - Trains that stop only at some stops (`RouteRules.stopsAt`, 1822's E trains): the stops they
   pass cost and pay nothing.
 - Route ends by train: where a route may end is the stop's rules (`RouteRules.endsRoutes`
@@ -189,7 +193,7 @@ policy, a required route, or station-run or track-sharing trains. The core's add
 traversal/first-stop bonuses have no consumer in the current repository models and
 are not invented as title policies here.
 
-The internal wire format is version 12; workers and WASM must be rebuilt together. It is private to this package; callers use
+The internal wire format is version 13; workers and WASM must be rebuilt together. It is private to this package; callers use
 the shared game models. Other distance, gauge, payment-selection or fleet-coupled
 rules need explicit encoding support before another title can use this solver.
 Fleet policies are optional family data, not settlement callbacks. The native
@@ -227,6 +231,11 @@ together, and the search is shorter:
   what a better fleet could need, the fleet is proved and is not reported as
   memory-limited.
 
+A lone train under a company-wide stop payment (`payOnce`) is additive too. Several such
+trains earn at most what their routes earn each alone, so the last two points hold for them
+unless a train's paying stops are limited, a payment group holds several stops, or hexes or
+chains pay.
+
 Where routes keep to their own track, a route is held against those that reach the
 same stops only when the selector drops the routes another covers. The
 [design review](../../research/18xx/autorouter-design.md#additive-fleets-the-best-route-alone-and-leading-routes)
@@ -261,6 +270,7 @@ networks that hold the pruned searches to a listing of every route
 (`PRUNING_CASES=20000 cargo test --locked --lib pruning` runs more of them;
 `PASSING_CASES=6000 cargo test --release --locked --test correctness lone_trains`
 runs more fleets under 1860's route rules against the oracle, and `PASSING_SEED`
-draws others).
+draws others; `COUNTED_CASES` and `COUNTED_SEED` do the same for
+`counted_stops_matched_ends`, 1839's).
 Build the package before running title tests so they use the current WASM
 artifact.

@@ -119,6 +119,8 @@ export interface TransferRules {
     charters: CompanyCharters
     /** Whether a company may be bought whole, as 1846's independents are. */
     companyAcquisitions?: boolean
+    /** Whether trains waiting to rust after a run may be sold, as 1839's R trains (§8.3.5). */
+    tradesObsoleteTrains?: true
     /** Whether a company may buy another's station token, as 1849's variant allows (§14.1). */
     stationPurchases?: true
     operatingCompany(state: CompanyDecisionState): string | undefined
@@ -144,7 +146,8 @@ export type PurchaseFunding = { contributors: readonly Owner[]; maximumPrice: nu
 export function assetOwner(
     state: CompanyDecisionState,
     charters: CompanyCharters,
-    asset: PurchaseAsset
+    asset: PurchaseAsset,
+    rules: Pick<TransferRules, 'tradesObsoleteTrains'> = {}
 ): Owner | undefined {
     if (asset.kind === 'company') {
         const company = state.companies.find((item) => item.id === asset.companyId)
@@ -175,7 +178,9 @@ export function assetOwner(
             : undefined
     }
     const train = state.trainInventory.trains.find((item) => item.id === asset.trainId)
-    return train?.status === 'owned' && trainCanBeTraded(train) ? train.owner : undefined
+    return train?.status === 'owned' && (trainCanBeTraded(train) || rules.tradesObsoleteTrains)
+        ? train.owner
+        : undefined
 }
 export function evaluatePurchaseOffer(
     state: CompanyDecisionState,
@@ -194,7 +199,7 @@ export function evaluatePurchaseOffer(
     const buyer = state.companies.find((item) => item.id === request.companyId)
     const buyerPlayerId =
         buyer && !buyer.closed ? controllingOwner(state, buyer.id)?.playerId : undefined
-    const owner = assetOwner(state, rules.charters, request.asset)
+    const owner = assetOwner(state, rules.charters, request.asset, rules)
     if (
         !owner ||
         !sameOwner(owner, request.seller) ||

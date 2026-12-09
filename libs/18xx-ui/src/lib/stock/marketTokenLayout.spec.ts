@@ -13,6 +13,8 @@ import {
     MarketCellHeight,
     MarketCellWidth,
     MarketScenePadding,
+    MarketSectionGap,
+    MarketSectionHeadingHeight,
     MarketTokenSize,
     MarketWaitingRowHeight,
     MarketZoneGap,
@@ -325,4 +327,41 @@ it('refuses a waiting company where the market has no row beside it', () => {
     const market: StockMarket = { stacks: [] }
     placeStockMarker(market, 'A', '0:0')
     expect(() => marketTokenLayout(chart, market, marketGeometry(chart), ['A'])).toThrow()
+})
+
+it('draws each section of a market under its name, apart from the one above', () => {
+    const cell = { width: 36, height: 88 }
+    const chart = new StockMarketChart(
+        createRectangularStockMarketSpaces(
+            [
+                [40, 50, 60, 70],
+                [10, 20]
+            ],
+            () => 'white'
+        )
+    )
+    const sections = [
+        { row: 0, name: 'Majors' },
+        { row: 1, name: 'Locals' }
+    ]
+    const geometry = marketGeometry(chart, cell, [], { sections })
+    const second = 2 * MarketSectionHeadingHeight + MarketSectionGap + cell.height
+    expect(geometry.rowTops).toEqual([MarketSectionHeadingHeight, second])
+    expect(geometry.height).toBe(second + cell.height)
+    expect(geometry.sceneHeight).toBe(geometry.height)
+    expect(marketLowerRightSpace(chart, geometry)).toEqual({
+        x: MarketScenePadding + 2 * cell.width,
+        y: MarketScenePadding + second,
+        width: 2 * cell.width,
+        height: cell.height
+    })
+
+    const market: StockMarket = { stacks: [] }
+    placeStockMarker(market, 'A', '0:0')
+    placeStockMarker(market, 'B', '1:0')
+    const [major, local] = marketTokenLayout(chart, market, geometry)
+    expect(local.x).toBe(major.x)
+    expect(local.y - major.y).toBe(geometry.rowTops[1] - geometry.rowTops[0])
+    const [expanded] = expandedMarketStack(chart, market, '1:0', geometry)
+    expect(expanded.y).toBe(geometry.rowTops[1] + cell.height / 2)
 })

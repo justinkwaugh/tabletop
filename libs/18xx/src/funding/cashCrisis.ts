@@ -3,6 +3,7 @@ import { assert, assertExists } from '@tabletop/common'
 import { CashPayment, settleCashPayments } from '../finance/cashPayments.js'
 import { finiteCashOwnedBy, sharesOwned, type Owner } from '../finance/finance.js'
 import { evaluateShareDisposal, type ShareSale, type ShareSaleResult } from '../stock/shareSale.js'
+import { RedeemingSoldSharesState } from '../stock/soldShareRedemption.js'
 import type { ShareSaleTerms, StockRules } from '../stock/stockRules.js'
 import type { StockState } from '../stock/stockState.js'
 import type { OperatingState } from '../operating/operatingSet.js'
@@ -209,7 +210,9 @@ export function validateCashCrisis(state: {
     players: readonly { playerId: string }[]
 }): void {
     assert(
-        !state.cashCrisis === (state.machineState !== 'RaisingCash'),
+        state.machineState === 'RaisingCash'
+            ? !!state.cashCrisis
+            : !state.cashCrisis || state.machineState === RedeemingSoldSharesState,
         'A cash crisis belongs to its own state'
     )
     for (const playerId of [

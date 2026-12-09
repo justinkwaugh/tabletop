@@ -2,7 +2,12 @@
     import { purchaseAssetKey } from '../finance/purchaseAssets.js'
     import { cashText, currencyAffixes } from '../presentation/money.js'
     import { assert, assertExists } from '@tabletop/common'
-    import { cashOwnedBy, getCompany, isCompanyPurchaseOffer } from '@tabletop/18xx'
+    import {
+        cashOwnedBy,
+        getCompany,
+        isCompanyPurchaseOffer,
+        trainCertificateName
+    } from '@tabletop/18xx'
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     import DecisionResponse from '../finance/DecisionResponse.svelte'
     import TrainBadge from './TrainBadge.svelte'
@@ -63,7 +68,10 @@
             />
             <strong>{session.actionCompanyName(response.buyer.companyId)}</strong>
             <span>offers {money(response.price)} for</span>
-            <TrainBadge name={selectedTrain.name} color={trainColors[selectedTrain.id]} />
+            <TrainBadge
+                name={trainCertificateName(selectedTrain)}
+                color={trainColors[selectedTrain.id]}
+            />
             <span>from</span>
             {#if response.seller.kind === 'company'}
                 <CompanyToken
@@ -85,7 +93,10 @@
             {#if request.seller.kind === 'company'}<span class="treasury"
                     >has {treasury(request.seller.companyId)}</span
                 >{/if}
-            <TrainBadge name={selectedTrain.name} color={trainColors[selectedTrain.id]} />
+            <TrainBadge
+                name={trainCertificateName(selectedTrain)}
+                color={trainColors[selectedTrain.id]}
+            />
         </div>
         <div class="controls">
             <label
@@ -136,8 +147,7 @@
                                     session.trainBuying.selectCompanyTrain(choice.request)}
                             >
                                 <TrainBadge
-                                    name={session.trainDepot.trainDefinition(choice.definitionId)
-                                        .name}
+                                    name={session.certificateName(choice.definitionId)}
                                     color={trainColors[choice.definitionId]}
                                 />
                             </button>

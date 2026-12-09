@@ -45,6 +45,7 @@
         money={session.presentation.money}
         phaseColors={session.presentation.phaseColors}
         tokens={session.privateCardTokens[privateId]}
+        color={session.privateCardColor(privateId)}
         imageUrl={session.publishedCardImage(privateId)}
         plate={session.publishedCardPlate(privateId)}
         shortName={session.companyName(privateId)}

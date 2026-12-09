@@ -26,6 +26,7 @@ function cardStarts(offers: { buyers?: Owner[]; auction?: boolean; menu?: StockA
             return start.value('company')
         },
         awaitingStartHome: false,
+        startsOnMap: false,
         availableMenus: offers.auction ? [{ menu: 'auction' as const }] : [],
         cardStarts: (companyId: string) =>
             companyId === TestCompanyId

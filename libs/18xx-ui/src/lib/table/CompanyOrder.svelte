@@ -16,7 +16,9 @@
         type Train,
         type TrainDepot,
         isObsoleteTrain,
-        placeableStations
+        oneTrainPerCertificate,
+        placeableStations,
+        trainCertificateName
     } from '@tabletop/18xx'
     import type { TrainTokens } from '../session/titlePresentation.js'
     import type { StationAppearance } from '../maps/stationPresentation.js'
@@ -188,13 +190,18 @@
                 company,
                 appearance,
                 amount: cashOwnedBy(gameState, { kind: 'company', companyId: company.id }),
-                trains: inDepotOrder(
-                    trainDepot,
-                    trainsOwnedBy(gameState, { kind: 'company', companyId: company.id })
+                // One badge for each certificate, as 1839's 2×L2+.
+                trains: oneTrainPerCertificate(
+                    inDepotOrder(
+                        trainDepot,
+                        trainsOwnedBy(gameState, { kind: 'company', companyId: company.id })
+                    ),
+                    (definitionId) =>
+                        trainDepot.trainDefinition(definitionId).trainsPerCertificate ?? 1
                 ).map((train) => ({
                     id: train.id,
                     color: trainColors[train.definitionId],
-                    name: trainDepot.trainDefinition(train.definitionId).name,
+                    name: trainCertificateName(trainDepot.trainDefinition(train.definitionId)),
                     obsolete: isObsoleteTrain(train),
                     tokens: trainTokens?.(train)
                 })),

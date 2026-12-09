@@ -23,6 +23,19 @@ export type StartChoice = {
     id: string
     label: string
     options: readonly { id: string; label: string }[]
+    /**
+     * The options are sets of this many hexes, each option's id their ids joined by `+`, picked
+     * one by one on the map, as a 1839 local's two homes (§7.5).
+     */
+    locations?: number
+}
+/** The hexes an option of a start choice made of hexes names. */
+export function startChoiceLocations(optionId: string): string[] {
+    return optionId.split('+')
+}
+/** The option of a start choice made of hexes that names these, in the order they sort. */
+export function startChoiceOption(locationIds: readonly string[]): string {
+    return [...locationIds].sort().join('+')
 }
 /** What a start's choices may depend on: its par and the size of its president's certificate. */
 export type StartChoiceContext = { marketSpaceId: string; presidentShares: number }

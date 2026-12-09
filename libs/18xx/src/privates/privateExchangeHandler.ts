@@ -143,7 +143,7 @@ export class PrivateExchangeHandler<
         }
         return isExchangePrivate(action) ||
             isExchangePrivateOutOfTurn(action) ||
-            isFloatCompany(action) ||
+            (isFloatCompany(action) && state.machineState !== 'StockRound') ||
             this.titleExchange(action)
             ? state.machineState
             : this.handler.onAction(action, context)

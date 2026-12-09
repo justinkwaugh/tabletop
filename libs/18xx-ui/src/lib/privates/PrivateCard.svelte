@@ -1,6 +1,8 @@
 <script lang="ts">
-    import type { MoneyFormat } from '../presentation/money.js'
+    import { signedMoney, type MoneyFormat } from '../presentation/money.js'
+    import { descriptionParagraphs } from './descriptionText.js'
     import CompanyToken from '../tokens/CompanyToken.svelte'
+    import { contrastingTextColor } from '../colors/contrastingTextColor.js'
     import type { StationAppearance } from '../maps/stationPresentation.js'
     import PlaceText from '../places/PlaceText.svelte'
     import PhaseText from '../phases/PhaseText.svelte'
@@ -14,7 +16,8 @@
         tokens = [],
         phaseColors = {},
         purchaseRange,
-        imageUrl
+        imageUrl,
+        color
     }: {
         money: MoneyFormat
         name: string
@@ -26,9 +29,11 @@
         purchaseRange?: { minimum: number; maximum?: number }
         /** Published card artwork; once it has loaded it replaces the generated card. */
         imageUrl?: string
+        /** The colour the card prints in, tinting its header. */
+        color?: string
     } = $props()
     const artwork = new ArtworkLoad(() => imageUrl)
-    const paragraphs = $derived(description.split('\n\n'))
+    const paragraphs = $derived(descriptionParagraphs(description))
 </script>
 
 {#snippet phaseText(text: string)}<PhaseText {text} {phaseColors} />{/snippet}
@@ -50,7 +55,11 @@
         />
     {/if}
     {#if !artwork.shown}
-        <header>
+        <header
+            class:colored={!!color}
+            style:--card-color={color}
+            style:--card-ink={color ? contrastingTextColor(color) : undefined}
+        >
             <div class="heading">
                 <h3>{name}</h3>
                 {#if tokens.length}<span class="tokens"
@@ -64,7 +73,7 @@
                 <div class="values">
                     {#if income !== undefined}<span
                             >Income <strong
-                                >{money(income)}{#if !purchaseRange}<small>
+                                >{signedMoney(money, income)}{#if !purchaseRange}<small>
                                         / OR</small
                                     >{/if}</strong
                             ></span
@@ -87,9 +96,8 @@
         {#if description}
             {#each paragraphs as paragraph, index (index)}
                 <p>
-                    {#if paragraph.startsWith('**') && paragraph.endsWith('**')}<strong
-                            class="intro">{paragraph.slice(2, -2)}</strong
-                        >{:else}<PlaceText text={paragraph} plain={phaseText} />{/if}
+                    {#if paragraph.intro}<strong class="intro">{paragraph.text}</strong
+                        >{:else}<PlaceText text={paragraph.text} plain={phaseText} />{/if}
                 </p>
             {/each}
         {/if}
@@ -122,6 +130,12 @@
     header {
         padding: 9px 12px;
         background: var(--rail-surface-raised, #efe7db);
+    }
+    /* The printed colour as the card prints it, with ink that reads on it. */
+    header.colored {
+        --rail-text: var(--card-ink);
+        background: var(--card-color);
+        color: var(--card-ink);
     }
     h3 {
         margin: 0;

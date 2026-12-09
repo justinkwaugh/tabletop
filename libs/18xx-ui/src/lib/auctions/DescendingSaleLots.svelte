@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     import { descendingLotDetail } from './auctionLotDetails.js'
+    import { plainDescription } from '../privates/descriptionText.js'
     import PrivateDescription from '../privates/PrivateDescription.svelte'
     import CompanyToken from '../tokens/CompanyToken.svelte'
     import PlaceText from '../places/PlaceText.svelte'
@@ -12,8 +13,14 @@
     let { session }: { session: EighteenXXSessionView } = $props()
     const money = $derived(session.presentation.money)
     const sale = $derived(session.descendingSale)
+    // Sold lots keep their place, showing who bought them and for how much.
     const lots = $derived(
-        sale.lots.map((lot) => ({ ...lot, detail: descendingLotDetail(session, lot.id) }))
+        sale.lotIds.map((id) => ({
+            id,
+            onSale: sale.lots.find((lot) => lot.id === id),
+            award: sale.awards.find((award) => award.lotId === id),
+            detail: descendingLotDetail(session, id)
+        }))
     )
     const playerId = $derived(sale.playerId)
     const showsIncome = $derived(
@@ -21,13 +28,6 @@
             lots.some((lot) => lot.detail.company.revenue > 0)
     )
     const passed = $derived(auctionSummaryPlayers(session, sale.passedPlayerIds))
-    const sold = $derived(
-        sale.awards.map((award) => ({
-            award,
-            name: session.lotName(descendingLotDetail(session, award.lotId)),
-            buyer: auctionSummaryPlayers(session, [award.playerId])
-        }))
-    )
 </script>
 
 <section class="centered-panel" aria-label="Private sale">
@@ -43,7 +43,7 @@
                 >
                 <tbody>
                     {#each lots as lot (lot.id)}
-                        <tr data-private-description-row>
+                        <tr data-private-description-row class:sold={!!lot.award}>
                             <th scope="row"
                                 ><div class="identity">
                                     {#if lot.detail.token}<CompanyToken
@@ -58,19 +58,22 @@
                                             {money}
                                             phaseColors={session.presentation.phaseColors}
                                             tokens={lot.detail.cardTokens}
+                                            color={session.privateCardColor(lot.id)}
                                             imageUrl={session.publishedCardImage(lot.id)}
                                             plate={session.publishedCardPlate(lot.id)}
                                             shortName={session.lotName(lot.detail)}
                                             fullName={lot.detail.name}
                                             description={lot.detail.company.description}
-                                            value={lot.price}
+                                            value={lot.award?.price ?? lot.onSale?.price}
                                             income={showsIncome
                                                 ? lot.detail.company.revenue
                                                 : undefined}
                                         />
                                         {#if lot.detail.company.description}<span class="power"
                                                 ><PlaceText
-                                                    text={lot.detail.company.description}
+                                                    text={plainDescription(
+                                                        lot.detail.company.description
+                                                    )}
                                                 /></span
                                             >{/if}
                                     </span>
@@ -80,28 +83,39 @@
                                     >{money(lot.detail.company.revenue)} <small>/ OR</small></td
                                 >{/if}
                             <td class="amount price">
-                                <span class="value">{money(lot.price)}</span>
-                                <small
-                                    >{#if lot.atFloor}floor{:else}floor {money(
-                                            lot.floor
-                                        )}{/if}</small
-                                >
+                                {#if lot.award}<span class="value">{money(lot.award.price)}</span
+                                    ><small class="buyer"
+                                        ><AuctionPlayers
+                                            players={auctionSummaryPlayers(session, [
+                                                lot.award.playerId
+                                            ])}
+                                            emphasis={false}
+                                        /></small
+                                    >{:else if lot.onSale}<span class="value"
+                                        >{money(lot.onSale.price)}</span
+                                    >
+                                    {#if lot.onSale.floor || !sale.turnActs}<small
+                                            >{#if lot.onSale.atFloor}floor{:else}floor {money(
+                                                    lot.onSale.floor
+                                                )}{/if}</small
+                                        >{/if}{/if}
                             </td>
                             {#if sale.ownTurn}<td class="choices" data-description-exclude>
-                                    <button
-                                        class="buy"
-                                        aria-label={`Buy ${session.lotName(lot.detail)} for ${money(lot.price)}`}
-                                        disabled={!sale.canBuy(lot.id)}
-                                        onclick={() => sale.buy(lot.id)}>Buy</button
-                                    >
-                                    <button
-                                        aria-label={`Lower ${session.lotName(lot.detail)} to ${money(lot.loweredPrice)}`}
-                                        disabled={!sale.canLower(lot.id)}
-                                        onclick={() => sale.lower(lot.id)}
-                                        >−{money(
-                                            lot.price - lot.loweredPrice || sale.reduction
-                                        )}</button
-                                    >
+                                    {#if lot.onSale}<button
+                                            class="buy"
+                                            aria-label={`Buy ${session.lotName(lot.detail)} for ${money(lot.onSale.price)}`}
+                                            disabled={!sale.canBuy(lot.id)}
+                                            onclick={() => sale.buy(lot.id)}>Buy</button
+                                        >
+                                        <button
+                                            aria-label={`Lower ${session.lotName(lot.detail)} to ${money(lot.onSale.loweredPrice)}`}
+                                            disabled={!sale.canLower(lot.id)}
+                                            onclick={() => sale.lower(lot.id)}
+                                            >−{money(
+                                                lot.onSale.price - lot.onSale.loweredPrice ||
+                                                    sale.reduction
+                                            )}</button
+                                        >{/if}
                                 </td>{/if}
                         </tr>
                     {/each}
@@ -119,22 +133,23 @@
                     emphasis={false}
                 /> has <strong>{money(sale.playerCash)}</strong></span
             >
-            <span class="rule"
-                >Buy a private at its price, or lower one by {money(sale.reduction)} to its floor.</span
-            >
+            {#if sale.turnActs}<span class="rule"
+                    >{#if sale.mustBuy}Buy a private: none can be lowered now.{:else}Buy a private
+                        or lower one by {money(sale.reduction)}, {sale.turnActs} times a turn. One lowered
+                        this turn cannot be bought.{/if}</span
+                >
+                <span class="acts"
+                    ><strong>{sale.actsLeft}</strong> of {sale.turnActs} left this turn</span
+                >
+            {:else}<span class="rule"
+                    >Buy a private at its price, or lower one by {money(sale.reduction)} to its floor.</span
+                >{/if}
             {#if passed.length}<span
                     >Passed: <AuctionPlayers players={passed} emphasis={false} /></span
                 >{/if}
-            {#if sold.length}<span class="rule"
+            {#if sale.awards.length && !sale.turnActs}<span class="rule"
                     >If everyone passes, the sold privates pay their income.</span
                 >{/if}
-            {#if sold.length}<ul class="sold" aria-label="Sold privates">
-                    {#each sold as entry (entry.award.lotId)}<li>
-                            <span>{entry.name}</span>
-                            <AuctionPlayers players={entry.buyer} emphasis={false} />
-                            <span class="paid">{money(entry.award.price)}</span>
-                        </li>{/each}
-                </ul>{/if}
         </div>{/if}
     {#if sale.ownTurn && sale.passOffered}
         <button class="pass action-button" disabled={!sale.canPass} onclick={() => sale.pass()}
@@ -226,21 +241,15 @@
         color: var(--rail-muted, #887969);
         font-size: 11px;
     }
-    .sold {
-        display: grid;
-        grid-template-columns: auto auto auto;
-        gap: 2px 8px;
-        margin: 2px 0 0;
-        padding: 0;
-        list-style: none;
-        font-size: 11px;
+    /* A sold lot keeps its place, quieter than those still on sale. */
+    tr.sold th,
+    tr.sold .income,
+    tr.sold .price .value {
+        opacity: 0.6;
     }
-    .sold li {
-        display: contents;
-    }
-    .paid {
-        text-align: right;
-        font-variant-numeric: tabular-nums;
+    .buyer {
+        display: block;
+        white-space: nowrap;
     }
     .pass {
         height: 32px;

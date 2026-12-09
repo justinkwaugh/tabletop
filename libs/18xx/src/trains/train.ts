@@ -43,7 +43,9 @@ export const TrainDistance = Type.Object(
          * It calls only at the two ends of its route, passing every stop between them uncounted
          * and unpaid, as 1848's 2E (§8.2.5); `RouteRules.endsRoutes` says where those may be.
          */
-        endsOnly: Type.Optional(Type.Literal(true))
+        endsOnly: Type.Optional(Type.Literal(true)),
+        /** The off-boards its route may include, as 1839's P trains run to one (§16.3.2.4). */
+        offboardLimit: Type.Optional(Type.Literal(1))
     },
     { additionalProperties: false }
 )
@@ -72,11 +74,38 @@ export const TrainDefinition = Type.Object(
          * Rolling stock that never runs by itself: a run attaches it to one of its company's
          * trains, which then runs as the title says, as 1822's Pullman carriages (§5.5.6).
          */
-        attachment: Type.Optional(Type.Literal(true))
+        attachment: Type.Optional(Type.Literal(true)),
+        /**
+         * How many trains one certificate holds, bought and sold together, as 1839's 2× trains
+         * (§16.3.2.1); its price is the certificate's.
+         */
+        trainsPerCertificate: Type.Optional(Type.Integer({ minimum: 2 }))
     },
     { additionalProperties: false }
 )
 export type TrainDefinition = Type.Static<typeof TrainDefinition>
+/** A certificate's printed name: its trains' name, after their count where it holds several (2×L2+). */
+export function trainCertificateName(
+    definition: Pick<TrainDefinition, 'name' | 'trainsPerCertificate'>
+): string {
+    const count = definition.trainsPerCertificate ?? 1
+    return count > 1 ? `${count}×${definition.name}` : definition.name
+}
+/**
+ * One train standing for each certificate of a list in order: a certificate of several trains is
+ * its first, the rest dropped, so a holding of two 2× trains reads as one certificate.
+ */
+export function oneTrainPerCertificate<Item extends { definitionId: string }>(
+    trains: readonly Item[],
+    perCertificate: (definitionId: string) => number
+): Item[] {
+    const seen = new Map<string, number>()
+    return trains.filter((train) => {
+        const index = seen.get(train.definitionId) ?? 0
+        seen.set(train.definitionId, index + 1)
+        return index % perCertificate(train.definitionId) === 0
+    })
+}
 const Identity = { id: Id, definitionId: Id }
 export const Train = Type.Union([
     Type.Object({ ...Identity, status: Type.Literal('depot') }, { additionalProperties: false }),

@@ -90,6 +90,28 @@ describe('a private catalog', () => {
         ])
     })
 
+    it('closes a private with its own phase before the others, as 1839’s yellow ones', () => {
+        const early = new PrivateCatalog(
+            {
+                closurePhaseId: 'late',
+                privates: [
+                    { id: 'A', name: 'Ordinary', faceValue: 45, revenue: 5 },
+                    {
+                        id: 'B',
+                        name: 'First',
+                        faceValue: 40,
+                        revenue: 0,
+                        closure: { closurePhaseId: 'early' }
+                    }
+                ]
+            },
+            phases
+        )
+        expect(early.closureEffects(state('early', { A: player, B: player }))).toEqual([
+            { kind: 'close', privateCompanyId: 'B' }
+        ])
+    })
+
     it('lets an exempt private survive only while a player owns it, and changes its revenue once', () => {
         expect(catalog.closureEffects(state('late', { F: company }))).toEqual([
             { kind: 'close', privateCompanyId: 'F' }

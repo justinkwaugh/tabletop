@@ -1,12 +1,13 @@
 import { assert, assertExists } from '@tabletop/common'
 import {
     RouteNetwork,
-    usesStationAt,
+    servedByStation,
     routePathResources,
     stopValue,
     RouteEvaluation,
     fleetPaymentKey,
     fleetRoot,
+    isMatchedEnd,
     meetsAt,
     type RevenueCenter,
     type RoutePath,
@@ -211,7 +212,7 @@ export class EncodedRoutes {
                 city: node.kind === 'city',
                 town: countsWithTowns(node),
                 hex: this.hexOf(center.locationId),
-                token: usesStationAt(state, companyId, center.locationId, center.nodeId),
+                token: servedByStation(state, rules, companyId, center),
                 blocked: evaluation.passageBlocked(companyId, center, node),
                 endpoint:
                     (rules.fleet?.routeShape?.endKinds.includes(node.kind) ?? true) &&
@@ -254,6 +255,9 @@ export class EncodedRoutes {
             const required = rules.requiredLocations?.(definition) ?? []
             const chargesCountedCrossings =
                 maximum !== 'unlimited' && !!rules.countedCrossings?.counts(definition)
+            const limitsMajors =
+                maximum !== 'unlimited' &&
+                (extraTowns > 0 || (chargesCountedCrossings && extraCrossings > 0))
             const unlimitedDistance = (costs: readonly number[]) =>
                 nodes.length +
                 arcs.reduce((sum, arc) => sum + arc.crossings, 0) * Math.max(1, ...costs)
@@ -289,7 +293,7 @@ export class EncodedRoutes {
             const values = nodes.map((node, index) => {
                 const center = this.centers[index]
                 assertExists(center, 'Revenue center requires a location')
-                return stopping[index]
+                return stopping[index] && !(rules.fleet && isMatchedEnd(rules.fleet, center))
                     ? stopValue(state, rules, companyId, center, node, definition)
                     : 0
             })
@@ -337,6 +341,9 @@ export class EncodedRoutes {
                 optional,
                 ...(stops.some((stop, index) => stop.endpoint && !ends[index]) ? { ends } : {}),
                 ...(endsOnly ? { ends_only: true } : {}),
+                ...(definition.distance.offboardLimit
+                    ? { offboard_limit: definition.distance.offboardLimit }
+                    : {}),
                 subsidies,
                 ...(rules.fleet
                     ? {
@@ -351,6 +358,14 @@ export class EncodedRoutes {
                               ),
                               paying_limit: fleetPolicy.payingStopLimit?.count ?? null,
                               hex_subsidy: fleetPolicy.hexSubsidy ?? 0,
+                              ...(fleetPolicy.repeats
+                                  ? {
+                                        repeats: nodes.map(
+                                            (node) =>
+                                                fleetPolicy.repeats?.includes(node.kind) ?? false
+                                        )
+                                    }
+                                  : {}),
                               freight: fleetPolicy.freight ?? null
                           }
                       }
@@ -366,11 +381,7 @@ export class EncodedRoutes {
                                       : crossingCosts)
                               )
                         : maximum + extraTowns + (chargesCountedCrossings ? extraCrossings : 0),
-                major_limit:
-                    (extraTowns || (chargesCountedCrossings && extraCrossings)) &&
-                    maximum !== 'unlimited'
-                        ? maximum
-                        : null,
+                major_limit: limitsMajors ? maximum : null,
                 crossing_costs: crossingCosts,
                 ...(chargesCountedCrossings ? { counted_crossing_cost: 1 } : {}),
                 ...(required.length
@@ -396,7 +407,8 @@ export class EncodedRoutes {
                 visit_costs: visitCosts,
                 requires_city: rules.requiresCity(definition),
                 paying_stop_limit: policy?.payingStopLimit ?? null,
-                ...(policy?.payingStopLimit !== undefined && nodes.some((node) => node.uncounted)
+                ...((policy?.payingStopLimit !== undefined || limitsMajors) &&
+                nodes.some((node) => node.uncounted)
                     ? { uncounted: nodes.map((node) => !!node.uncounted) }
                     : {}),
                 ...(policy?.passesBlockedCity ? { blocked_passes: 1 } : {}),
@@ -452,7 +464,7 @@ export class EncodedRoutes {
         this.junctionKeys = [...junctions.keys()]
         this.groupKeys = [...groupIds.keys()]
         this.problem = {
-            version: 12,
+            version: 13,
             stops,
             arcs,
             trains,
@@ -505,7 +517,15 @@ export class EncodedRoutes {
                             .map((rate) => rate.bonusPerHex)
                     )
                 ),
-                offboard_distance: fleet.freightChains?.offboardDistance === 'adjacent-hex'
+                offboard_distance: fleet.freightChains?.offboardDistance === 'adjacent-hex',
+                ...(fleet.matchedEnds
+                    ? {
+                          matched_ends: {
+                              stops: this.centers.map((center) => isMatchedEnd(fleet, center)),
+                              offboard_multiple: fleet.matchedEnds.offboardMultiple
+                          }
+                      }
+                    : {})
             }
         }
     }
@@ -669,6 +689,7 @@ export class EncodedRoutes {
                     optional: perStop(train.optional.map(Number)),
                     ...(train.ends ? { ends: perStop(train.ends.map(Number)) } : {}),
                     ...(train.ends_only ? { ends_only: true } : {}),
+                    ...(train.offboard_limit ? { offboard_limit: train.offboard_limit } : {}),
                     ...(train.counted_crossing_cost
                         ? { counted_crossing_cost: train.counted_crossing_cost }
                         : {}),

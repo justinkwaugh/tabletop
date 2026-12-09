@@ -17,7 +17,12 @@
     import type { AnimationContext } from '@tabletop/frontend-components'
     import type { MarketAnimationSource, MarketStateChange } from './marketAnimationSource.js'
     import type { StationAppearance } from '../maps/stationPresentation.js'
-    import type { MarketLedge, MarketMarker, MarketZone } from '../session/titlePresentation.js'
+    import type {
+        MarketLedge,
+        MarketMarker,
+        MarketSection,
+        MarketZone
+    } from '../session/titlePresentation.js'
     import { contrastingTextColor } from '../colors/contrastingTextColor.js'
     import CompanyToken from '../tokens/CompanyToken.svelte'
     import {
@@ -30,6 +35,7 @@
         MarketTokenSize,
         MarketScenePadding,
         MarketZoneBannerHeight,
+        MarketSectionHeadingHeight,
         MarketTabHeight,
         MarketWaitingRowHeight,
         splitWaitingCompanies,
@@ -47,6 +53,7 @@
         ledge,
         cell = DefaultMarketCell,
         wraps = [],
+        sections = [],
         markers = [],
         waiting,
         renderScale = 1
@@ -61,6 +68,8 @@
         cell?: MarketCellDimensions
         /** The columns that start a new line, each line drawn below the last. */
         wraps?: readonly number[]
+        /** The markets drawn apart, each under its name. */
+        sections?: readonly MarketSection[]
         /** The title's markers, each hung as a tab under its space. */
         markers?: readonly MarketMarker[]
         /**
@@ -76,7 +85,8 @@
         marketGeometry(chart, cell, zones, {
             wraps,
             tabs: markers.length > 0,
-            waitingSides: waiting?.sides ?? []
+            waitingSides: waiting?.sides ?? [],
+            sections
         })
     )
     const lines = $derived(
@@ -95,6 +105,18 @@
                 column - first + geometry.gapBefore.slice(first, column + 1).filter(Boolean).length
             )
         })
+    )
+    // A row under a section's name follows a grid track of its own for it.
+    const gridRows = $derived(
+        geometry.rowHeadings
+            .flatMap((heading) => [...(heading ? [heading] : []), cell.height])
+            .map((height) => `${height * renderScale}px`)
+            .join(' ')
+    )
+    const rowTracks = $derived(
+        geometry.rowHeadings.map(
+            (_, row) => row + geometry.rowHeadings.slice(0, row + 1).filter(Boolean).length
+        )
     )
     const step = $derived(cell.step ?? cell.width)
     const span = $derived(Math.round(cell.width / step))
@@ -349,8 +371,14 @@
                     class="grid"
                     class:narrow={cell.width < NarrowCellWidth}
                     style:grid-template-columns={gridColumns(columns)}
-                    style:grid-template-rows={`repeat(${geometry.rows}, ${cell.height * renderScale}px)`}
+                    style:grid-template-rows={gridRows}
                 >
+                    {#each sections as section (section.row)}<span
+                            class="section-name"
+                            style:grid-row={rowTracks[section.row]}
+                            style:height={`${MarketSectionHeadingHeight * renderScale}px`}
+                            >{section.name}</span
+                        >{/each}
                     {#each chart.spaces.filter( (space) => columns.includes(space.column) ) as space (space.id)}
                         {@const crowded = tokens.some(
                             (token) => token.spaceId === space.id && token.overlapped
@@ -371,7 +399,7 @@
                             title={zone ? marketZoneTitle(zone) : undefined}
                             data-market-space={space.id}
                             style:grid-column={`${columnTracks[space.column] + 1} / span ${span}`}
-                            style:grid-row={space.row + 1}
+                            style:grid-row={rowTracks[space.row] + 1}
                             style:--market-color={tinted || fillKind
                                 ? marketSpaceColor(space.color, zone)
                                 : undefined}
@@ -571,6 +599,16 @@
     .grid {
         display: grid;
         width: max-content;
+    }
+    .section-name {
+        grid-column: 1 / -1;
+        align-self: end;
+        font-size: calc(11px * var(--render-scale));
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        line-height: calc(14px * var(--render-scale));
+        text-transform: uppercase;
+        opacity: 0.75;
     }
     .marker-tabs {
         position: relative;

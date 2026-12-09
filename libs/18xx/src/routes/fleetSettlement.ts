@@ -17,6 +17,7 @@ import type {
     FreightChainPolicy
 } from './fleetRules.js'
 import type { RouteVisit } from './routeNetwork.js'
+import type { TrainDefinition } from '../trains/train.js'
 import { stopValue, type RouteRules } from './routeEvaluation.js'
 
 export function fleetPaymentKey(fleet: FleetRules, center: RevenueCenter): string {
@@ -25,6 +26,31 @@ export function fleetPaymentKey(fleet: FleetRules, center: RevenueCenter): strin
             stops.some((stop) => sameCenter(stop, center))
         ) ?? -1
     return group >= 0 ? `group:${group}` : JSON.stringify([center.locationId, center.nodeId])
+}
+
+export function isMatchedEnd(fleet: FleetRules, center: RevenueCenter): boolean {
+    return fleet.matchedEnds?.stops.some((stop) => sameCenter(stop, center)) ?? false
+}
+
+/** What a stop of a route is worth to its train, given all the stops the train calls at. */
+export function routeStopValue(
+    state: TrainRunningState,
+    rules: RouteRules,
+    companyId: string,
+    stops: readonly RouteVisit[],
+    visit: RouteVisit,
+    train: TrainDefinition
+): number {
+    const { fleet } = rules
+    const value = (stop: RouteVisit) => stopValue(state, rules, companyId, stop, stop.node, train)
+    if (!fleet?.matchedEnds || !isMatchedEnd(fleet, visit)) return value(visit)
+    const { offboardMultiple } = fleet.matchedEnds
+    return Math.max(
+        0,
+        ...stops
+            .filter((stop) => !isMatchedEnd(fleet, stop))
+            .map((stop) => value(stop) * (stop.node.kind === 'offboard' ? offboardMultiple : 1))
+    )
 }
 
 export function fleetRoot(
@@ -225,11 +251,13 @@ export function settleFleetRoutes(
         const bonuses = candidates.map((): RouteBonus[] => [])
         const paid = new Map<string, { index: number; payment: RoutePayment }>()
         const stop = (owner: Candidate, visit: RouteVisit) => {
-            const amount = stopValue(state, rules, companyId, visit, visit.node, owner.route.train)
+            const { stops, train } = owner.route
+            const amount = routeStopValue(state, rules, companyId, stops, visit, train)
             const payment = { locationId: visit.locationId, nodeId: visit.nodeId, amount }
-            const key = fleet.payOnce
-                ? fleetPaymentKey(fleet, visit)
-                : `${owner.index}:${fleetPaymentKey(fleet, visit)}`
+            const key =
+                fleet.payOnce && !owner.policy.repeats?.includes(visit.node.kind)
+                    ? fleetPaymentKey(fleet, visit)
+                    : `${owner.index}:${fleetPaymentKey(fleet, visit)}`
             const previous = paid.get(key)
             if (previous && previous.payment.amount >= amount) return
             if (previous)

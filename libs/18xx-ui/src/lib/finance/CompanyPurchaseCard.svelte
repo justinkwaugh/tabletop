@@ -24,6 +24,7 @@
         {money}
         phaseColors={session.presentation.phaseColors}
         tokens={session.privateCardTokens[company.id]}
+        color={session.privateCardColor(company.id)}
         name={session.companyFullName(company.id)}
         description=""
         income={session.presentation.privatesWithoutIncome
@@ -42,8 +43,8 @@
         <div class="assets">
             <span>Treasury {cashText(money, cashOwnedBy(session.gameState, owner))}</span>
             <span class="trains" aria-label="Trains"
-                >Trains {#each session.ownedTrains(owner) as train (train.id)}<TrainBadge
-                        name={session.trainDepot.trainDefinition(train.definitionId).name}
+                >Trains {#each session.heldTrains(owner) as train (train.id)}<TrainBadge
+                        name={session.certificateName(train.definitionId)}
                         color={session.presentation.trainColors[train.definitionId]}
                         obsolete={isObsoleteTrain(train)}
                         tokens={session.presentation.trainTokens?.(session.gameState, train)}

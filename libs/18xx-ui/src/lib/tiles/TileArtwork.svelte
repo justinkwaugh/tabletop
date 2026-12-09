@@ -406,7 +406,7 @@
         {/each}
         {#if face.upgradeCost !== undefined}
             {@const bare = drawing.upgradeCostText}
-            {@const size = bare ? 7 : 6.5}
+            {@const size = bare ? (bare.fontSize ?? 7) : 6.5}
             <g
                 data-tile-upgrade-cost
                 transform={`translate(${drawing.upgradeCostPosition.x} ${drawing.upgradeCostPosition.y})`}

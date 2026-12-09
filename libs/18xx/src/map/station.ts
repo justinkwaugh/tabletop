@@ -95,7 +95,22 @@ export const NeutralStation = Type.Object(
 )
 export type NeutralStation = Type.Static<typeof NeutralStation>
 /** A title's neutral stations, which its map lists. */
-export type NeutralStations = { readonly neutralStations: readonly NeutralStation[] }
+export type NeutralStations = {
+    readonly neutralStations: readonly NeutralStation[]
+    /**
+     * Companies whose stations fill a city space until another company's station takes their
+     * place, as 1839's government stations (§14.4); a tile with too few spaces drops them.
+     */
+    readonly replaceableCompanyIds?: readonly string[]
+}
+
+/** Whether any company's station may take this station's place. */
+export function replaceableStation(
+    neutral: NeutralStations,
+    station: Pick<Station, 'companyId'>
+): boolean {
+    return neutral.replaceableCompanyIds?.includes(station.companyId) ?? false
+}
 /** For a placement that is only ever a company's own station, never a neutral one. */
 export const CompanyStationsOnly: NeutralStations = { neutralStations: [] }
 export const StationFields = {

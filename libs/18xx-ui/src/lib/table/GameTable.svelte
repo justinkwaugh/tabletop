@@ -1,4 +1,5 @@
 <script lang="ts">
+    import PlaceText from '../places/PlaceText.svelte'
     import './playerTint.css'
     import {
         DefaultCompanyPricePresentation,
@@ -292,7 +293,8 @@
     let mapBroughtForward = false
     function showMap() {
         mapBroughtForward = true
-        if (!boardWrapper?.isVisible()) selectedView = 'Map'
+        if (!boardWrapper?.isVisible())
+            selectedView = paneLayout.current && !openTabs.includes('Map') ? 'Board' : 'Map'
         // Selecting the Map tab draws its view only once the update lands.
         void tick().then(() => {
             if (mapOffScreenInEndPane())
@@ -810,7 +812,12 @@
             ? session.presentation.terrainDiscounts?.(gameState, operatingCompanyId)
             : undefined
     )
-    const companyOrder = $derived(session.operatingOrder.map((id) => getCompany(gameState, id)))
+    // A company closed during the round, such as one nationalized after it ran, leaves the order.
+    const companyOrder = $derived(
+        session.operatingOrder
+            .map((id) => getCompany(gameState, id))
+            .filter((company) => !company.closed)
+    )
     /** The order under way, or between operating rounds the one to come. */
     const currentOrUpcomingOrder = $derived(
         operating ? companyOrder : companyOrder.filter((company) => company.floated)
@@ -1279,6 +1286,7 @@
                           session.presentation.marketZones,
                           {
                               wraps: session.presentation.marketWraps,
+                              sections: session.presentation.marketSections,
                               waitingSides: session.presentation.waitingCompanies?.sides
                           }
                       )
@@ -1288,6 +1296,7 @@
                 <StockMarketScene
                     cell={session.presentation.marketCell}
                     wraps={session.presentation.marketWraps}
+                    sections={session.presentation.marketSections}
                     animation={session.marketAnimation}
                     appearances={session.mapView.stations}
                     chart={session.stockMarketChart}
@@ -1355,7 +1364,7 @@
         >{#each definitionIds as definitionId, index (definitionId)}{#if index > 0}<span
                     class="depot-face-separator">/</span
                 >{/if}<TrainBadge
-                name={session.trainDepot.trainDefinition(definitionId).name}
+                name={session.certificateName(definitionId)}
                 color={trainColors[definitionId]}
             />{/each}
         <span class="depot-count">{remaining === 'unlimited' ? '∞' : `×${remaining}`}</span></span
@@ -1418,7 +1427,7 @@
         {#each session.presentation.gameFacts?.(session.gameState) ?? [] as fact (fact.label)}
             <span class="game-information-item">
                 <span class="information-label">{fact.label}</span>
-                <span class="information-value">{fact.value}</span>
+                <span class="information-value"><PlaceText text={fact.value} /></span>
             </span>
         {/each}
     </button>
@@ -1831,6 +1840,7 @@
                                         <StockMarketScene
                                             cell={session.presentation.marketCell}
                                             wraps={session.presentation.marketWraps}
+                                            sections={session.presentation.marketSections}
                                             animation={session.marketAnimation}
                                             appearances={session.mapView.stations}
                                             renderScale={2}

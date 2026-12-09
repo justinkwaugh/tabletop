@@ -21,6 +21,7 @@ import {
     type EighteenXXPreferences,
     type EighteenXXDisplayPreferences,
     type EighteenXXState,
+    type HexReservation,
     type EighteenXXTitleRules,
     type HydratedEighteenXXState,
     type Owner,
@@ -28,7 +29,9 @@ import {
     type Portfolio,
     type TileFace,
     type Train,
-    type TileRotation
+    type TileRotation,
+    oneTrainPerCertificate,
+    trainCertificateName
 } from '@tabletop/18xx'
 import type { Color, GameAction } from '@tabletop/common'
 import { assert, assertExists, GameStorage } from '@tabletop/common'
@@ -97,6 +100,7 @@ import { AccessRightsModule } from './accessRightsModule.svelte.js'
 import { StationReturnModule } from './stationReturnModule.svelte.js'
 import { TitleStockPanels, type TitleStockPanel } from './titleStockPanels.svelte.js'
 import { MapModule, MapStyleAppearances } from './mapModule.svelte.js'
+import { descriptionIntro } from '../privates/descriptionText.js'
 import type { ModuleSession } from './moduleSession.js'
 import { OfferAuctionModule } from './offerAuctionModule.svelte.js'
 import { OperatingTurnModule, type OperatingStepCompletion } from './operatingTurnModule.svelte.js'
@@ -450,6 +454,11 @@ export class EighteenXXSession<
         this.onStockSelectionCancelled()
     })
     readonly cardStarts = new CompanyCardStarts(this.stock, this.companyAuction)
+    /**
+     * Home hexes a title's own choice has picked, shown as reserved as they are picked and until
+     * the state that records them is published, as 1839's local taken for a closed private.
+     */
+    protected titlePickedHomeHexes: readonly HexReservation[] = $derived([])
     readonly map: MapModule = new MapModule(
         this.moduleSession,
         () => this.mapView,
@@ -458,7 +467,8 @@ export class EighteenXXSession<
         this.routes,
         [this.companyAuction, this.stock],
         this.tilePlan,
-        () => this.mapDisplayState
+        () => this.mapDisplayState,
+        () => [...this.stock.pickedHomeHexes, ...this.titlePickedHomeHexes]
     )
     readonly projectedRun = new ProjectedRunModule(
         this.moduleSession,
@@ -593,6 +603,10 @@ export class EighteenXXSession<
         if (!this.publishedArtwork) return undefined
         return this.presentation.publishedTrainImages?.[definitionId]
     }
+    /** The colour a private's card prints in, where the title gives one. */
+    privateCardColor(id: string | undefined): string | undefined {
+        return id === undefined ? undefined : this.presentation.privateColors?.[id]
+    }
     /** Published card image for a private company or certificate id, when that presentation is on. */
     publishedCardImage(
         id: string | undefined,
@@ -613,7 +627,7 @@ export class EighteenXXSession<
         const description = this.privates.companies.find(
             (company) => company.id === id
         )?.description
-        const text = /^\*\*(.+?)\*\*(?:\n\n|$)/s.exec(description ?? '')?.[1]
+        const text = description ? descriptionIntro(description) : undefined
         return text ? { tokens: this.privateCardTokens[id] ?? [], text } : undefined
     }
     private displayPreview: Partial<EighteenXXDisplayPreferences> = $state.raw({})
@@ -917,6 +931,18 @@ export class EighteenXXSession<
     ownedTrains(owner: Owner): Train[] {
         return inDepotOrder(this.trainDepot, trainsOwnedBy(this.gameState, owner))
     }
+    /** The owner's trains as their certificates: one train for each, as 1839's 2×L2+. */
+    heldTrains(owner: Owner): Train[] {
+        return oneTrainPerCertificate(
+            this.ownedTrains(owner),
+            (definitionId) =>
+                this.trainDepot.trainDefinition(definitionId).trainsPerCertificate ?? 1
+        )
+    }
+    /** A train certificate's printed name, with its count where it holds several trains. */
+    certificateName(definitionId: string): string {
+        return trainCertificateName(this.trainDepot.trainDefinition(definitionId))
+    }
     private trainName(state: State, trainId: string) {
         const train = state.trainInventory.trains.find((train) => train.id === trainId)
         assertExists(train, `Train ${trainId} requires its inventory record`)
@@ -955,6 +981,12 @@ export class EighteenXXSession<
     }
     /** Hexes a title currently offers on the map and what choosing one does, such as a private's port. */
     get mapLocationChoice(): MapLocationChoice | undefined {
+        const picking = this.stock.startLocationPick
+        if (picking)
+            return {
+                locationIds: picking.offered,
+                choose: (locationId) => void this.stock.pickStartLocation(locationId)
+            }
         const returning = this.stationReturn.pending
         if (returning)
             return {
@@ -1065,7 +1097,7 @@ export class EighteenXXSession<
             this.valuationRules,
             this.charters,
             minorsAsPrivates,
-            (privateId) => this.privateIncome(privateId)
+            (privateId) => this.shownPrivateIncome(privateId)
         )
         return withDraftedCompanies(
             portfolio,
@@ -1163,6 +1195,13 @@ export class EighteenXXSession<
     }
     get charters() {
         return this.rules.stockRules.charters
+    }
+    /** What a private shows as its income: what it pays, or what its title says it costs. */
+    shownPrivateIncome(privateId: string): number {
+        return (
+            this.presentation.privateIncomeShown?.(this.gameState, privateId) ??
+            this.privateIncome(privateId)
+        )
     }
     /** What a private pays its owner each operating round now. */
     privateIncome(privateId: string): number {
@@ -1297,6 +1336,7 @@ export class EighteenXXSession<
     override beforeNewState(transition: PresentedTransition) {
         this.restoredSilently = transition.intent === 'silent'
         this.map.clearInspection()
+        this.stock.heldHomeHexes.release()
     }
     override async undoCommittedAction(target?: GameAction) {
         this.stock.menu.clear()

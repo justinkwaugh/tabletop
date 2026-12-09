@@ -21,6 +21,12 @@ export type FleetTrainPolicy = {
     /** The payment limit applies to these kinds; other payable kinds remain unlimited. */
     payingStopLimit?: { count: number; kinds: readonly RevenueKind[] }
     hexSubsidy?: number
+    /**
+     * Stops of these kinds pay the train whatever its company's other trains count, and pay those
+     * as though it did not run, as 1839's off-boards pay every train and its R trains count each
+     * city and town again (§16.1, §16.3.2.5).
+     */
+    repeats?: readonly RevenueKind[]
     /** Required runs form one chain, extended by one optional run when any optional run runs. */
     freight?: 'required' | 'optional'
 }
@@ -45,6 +51,13 @@ export interface FleetRules {
      */
     connectivity?: { at: RevenueKind | readonly RevenueKind[]; root?: 'home' }
     routeShape?: { endKinds: readonly RevenueKind[]; minimumCities?: number }
+    /**
+     * Off-boards with no value of their own, worth to a route the best value of its other stops,
+     * an off-board's counted `offboardMultiple` times, as 1839's Ruhrgebied is worth the route's
+     * best stop or twice the off-board at its other end (§12, §16.2). A route's other matched
+     * ends are worth nothing to it.
+     */
+    matchedEnds?: { stops: readonly RevenueCenter[]; offboardMultiple: number }
     trains?: Readonly<Record<string, FleetTrainPolicy>>
     freightChains?: FreightChainPolicy
 }
