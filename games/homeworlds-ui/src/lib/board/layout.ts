@@ -199,7 +199,11 @@ function arrangeSystem(system: StarSystem, nearId: string | undefined): LocalSys
 }
 
 // A capsule round the system, lying across the map.
-function ringOf(axes: Axes, centre: Point, local: LocalSystem): Point[] {
+function ringOf(
+    axes: Axes,
+    centre: Point,
+    local: Pick<LocalSystem, 'left' | 'right' | 'halfDepth'>
+): Point[] {
     const radius = local.halfDepth + RING_MARGIN
     const from = local.left - RING_MARGIN + radius
     const to = local.right + RING_MARGIN - radius
@@ -220,12 +224,35 @@ function ringOf(axes: Axes, centre: Point, local: LocalSystem): Point[] {
 
 type Seats = { nearId?: string; farId?: string }
 
+const NEAR_HOME_ROW = -10
+const FAR_HOME_ROW = 10
+
+// The map keeps room from the start for both homeworlds and a row between them, so the first
+// system found fills room already made rather than shrinking the board.
+const ROOM_ROWS = 1
+
+// The room kept for a system: a Large star with a Large ship either side, the tallest a
+// homeworld's stars stand.
+const ROOM_SHIP = shipFootprint(PyramidSize.Large, 0)
+const ROOM_SYSTEM = {
+    left: -(PYRAMID_BASE[PyramidSize.Large] / 2 + STAR_GAP + ROOM_SHIP.across),
+    right: PYRAMID_BASE[PyramidSize.Large] / 2 + STAR_GAP + ROOM_SHIP.across,
+    halfDepth: Math.max(PYRAMID_BASE[PyramidSize.Large] / 2, ROOM_SHIP.deep / 2)
+}
+const ROOM_TOP = Math.max(
+    PYRAMID_HEIGHT[PyramidSize.Large],
+    nestLift(PyramidSize.Large, PyramidSize.Medium) + PYRAMID_HEIGHT[PyramidSize.Medium]
+)
+const ROOM_ROW = 2 * (ROOM_SYSTEM.halfDepth + RING_MARGIN)
+// From one homeworld's row to the other's.
+const ROOM_BETWEEN = ROOM_ROWS * ROOM_ROW + (ROOM_ROWS + 1) * ROW_GAP
+
 // Rows from the near homeworld to the far one. Basic stars go by size: a size joined to the near
 // homeworld only nearest it, one joined to neither (or both) in the middle, one joined to the far
 // homeworld only nearest that; so each row joins the rows either side but never itself.
 function rowKey(system: StarSystem, homes: { near?: StarSystem; far?: StarSystem }): number {
-    if (system.homeworldOf !== undefined && system === homes.near) return -10
-    if (system.homeworldOf !== undefined && system === homes.far) return 10
+    if (system.homeworldOf !== undefined && system === homes.near) return NEAR_HOME_ROW
+    if (system.homeworldOf !== undefined && system === homes.far) return FAR_HOME_ROW
     const size = pieceSize(system.stars[0] ?? 0)
     const joins = (home?: StarSystem) =>
         home !== undefined && !home.stars.some((star) => pieceSize(star) === size)
@@ -281,7 +308,8 @@ const FRAME_MARGIN = 14
 // homeworld's side, and where the map leaves no room there, moved left or further away,
 // wherever the board then fits the box it is drawn in the largest.
 function bankLayout(
-    systems: readonly SystemPlacement[],
+    // Each system's ring, and the room kept for those to come.
+    rings: readonly (readonly Point[])[],
     view: BoardView,
     box: number,
     content: readonly Point[],
@@ -299,7 +327,7 @@ function bankLayout(
     )
     const width = PYRAMID_COLORS.length * column + BANK_MARGIN * 2
     const depth = rowDepth.reduce((sum, row) => sum + row, 0) + BANK_MARGIN * 2
-    const map = boxOf(systems.flatMap((system) => system.outline))
+    const map = boxOf(rings.flat())
     const towersAt = (left: number, near: number): TowerPlacement[] =>
         PYRAMID_COLORS.flatMap((color, index) =>
             sizes.map((size, row) => ({
@@ -337,7 +365,7 @@ function bankLayout(
     const fitOf = fitter(box)
     // Before any homeworld is made the map is empty, and the Bank alone sits at the origin.
     const start =
-        systems.length > 0 ? { left: map.left, near: map.far - depth } : { left: 0, near: 0 }
+        rings.length > 0 ? { left: map.left, near: map.far - depth } : { left: 0, near: 0 }
     // The places tried: flush with the map's edge, else on a grid fixed to the table rather than
     // to that edge, so a system growing or shrinking a little leaves a Bank standing off it where
     // it stood.
@@ -540,13 +568,39 @@ function layTable(
     const keys = [...rows.keys()].toSorted((a, b) => a - b)
     const headings = shipHeadings(wide)
 
-    const placed: SystemPlacement[] = []
-    let u = 0
-    for (const key of keys) {
-        const row = (rows.get(key) ?? [])
+    const arranged = keys.map((key) => ({
+        key,
+        row: (rows.get(key) ?? [])
             .toSorted((a, b) => sideKey(a, seats) - sideKey(b, seats) || a.id - b.id)
             .map((system) => arrangeSystem(system, seats.nearId))
-        const halfDepth = Math.max(...row.map((local) => local.halfDepth)) + RING_MARGIN
+    }))
+    const halfDepthOf = (row: LocalSystem[]) =>
+        Math.max(...row.map((local) => local.halfDepth)) + RING_MARGIN
+    // The rows between the homeworlds stand in the middle of the room kept for them.
+    const between = arranged
+        .filter(({ key }) => key !== NEAR_HOME_ROW && key !== FAR_HOME_ROW)
+        .reduce((sum, { row }) => sum + 2 * halfDepthOf(row) + ROW_GAP, ROW_GAP)
+    const pad = Math.max(0, ROOM_BETWEEN - between) / 2
+    // Along the map, where room is kept for a homeworld yet to be made.
+    const kept: number[] = []
+
+    const placed: SystemPlacement[] = []
+    let u = 0
+    if (!keys.includes(NEAR_HOME_ROW)) {
+        kept.push(ROOM_ROW / 2)
+        u += ROOM_ROW + ROW_GAP
+    }
+    let pads = 0
+    for (const { key, row } of arranged) {
+        if (key !== NEAR_HOME_ROW && pads === 0) {
+            u += pad
+            pads = 1
+        }
+        if (key === FAR_HOME_ROW) {
+            u += pad
+            pads = 2
+        }
+        const halfDepth = halfDepthOf(row)
         const width =
             row.reduce((sum, local) => sum + local.right - local.left + RING_MARGIN * 2, 0) +
             SYSTEM_GAP * (row.length - 1)
@@ -578,6 +632,8 @@ function layTable(
         }
         u += halfDepth + ROW_GAP
     }
+    if (!keys.includes(FAR_HOME_ROW)) kept.push(u + pad * (2 - pads) + ROOM_ROW / 2)
+    const keptRings = kept.map((at) => ringOf(axes, toTable(axes, at, 0), ROOM_SYSTEM))
 
     const screen = (point: Point) => onTable(view, point.x, point.y)
     // Each piece's top as it stands, so the board ends where the pieces do.
@@ -595,12 +651,15 @@ function layTable(
             return { x: at.x, y: at.y - PYRAMID_BASE[pieceSize(ship.piece)] * view.rise }
         })
     ])
-    const ground = placed.flatMap((system) => system.outline.map(screen))
+    const keptTops = kept.map((at) => {
+        const centre = screen(toTable(axes, at, 0))
+        return { x: centre.x, y: centre.y - ROOM_TOP * view.rise }
+    })
+    const rings = [...placed.map((system) => system.outline), ...keptRings]
+    const ground = rings.flatMap((ring) => ring.map(screen))
     // Each system's name, under its ring's nearest point, about this wide either side.
-    const labelShapes = placed.map((system) => {
-        const nearest = system.outline
-            .map(screen)
-            .reduce((best, point) => (point.y > best.y ? point : best))
+    const labelShapes = rings.map((ring) => {
+        const nearest = ring.map(screen).reduce((best, point) => (point.y > best.y ? point : best))
         return [
             { x: nearest.x - LABEL_HALF_WIDTH, y: nearest.y },
             { x: nearest.x + LABEL_HALF_WIDTH, y: nearest.y },
@@ -608,13 +667,18 @@ function layTable(
             { x: nearest.x - LABEL_HALF_WIDTH, y: nearest.y + LABEL_ROOM }
         ]
     })
-    const systemShapes = placed.map((system) =>
-        hull([
-            ...system.outline.map(screen),
-            ...tops.filter((_, index) => systemOfTop[index] === system.id)
-        ])
-    )
-    const mapPoints = [...ground, ...tops, ...labelShapes.flat()]
+    const systemShapes = [
+        ...placed.map((system) =>
+            hull([
+                ...system.outline.map(screen),
+                ...tops.filter((_, index) => systemOfTop[index] === system.id)
+            ])
+        ),
+        ...keptRings.map((ring, index) =>
+            hull([...ring.map(screen), ...keptTops.slice(index, index + 1)])
+        )
+    ]
+    const mapPoints = [...ground, ...tops, ...keptTops, ...labelShapes.flat()]
     const content = mapPoints
     // What the Bank must keep clear of: each system with its pieces and its name.
     const shapes = [...systemShapes, ...labelShapes]
@@ -622,14 +686,7 @@ function layTable(
         towers,
         bank,
         points: bankPoints
-    } = bankLayout(
-        placed,
-        view,
-        box ?? (wide ? WIDE_SCREEN : TALL_SCREEN),
-        content,
-        shapes,
-        bankWay
-    )
+    } = bankLayout(rings, view, box ?? (wide ? WIDE_SCREEN : TALL_SCREEN), content, shapes, bankWay)
     const all = [...content, ...bankPoints]
     const minX = Math.min(...all.map((point) => point.x)) - FRAME_MARGIN
     const maxX = Math.max(...all.map((point) => point.x)) + FRAME_MARGIN
