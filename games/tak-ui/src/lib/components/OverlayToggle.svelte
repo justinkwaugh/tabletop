@@ -42,12 +42,13 @@
 
 <style>
     .toggle {
+        position: relative;
         display: flex;
         align-items: center;
         justify-content: center;
+        width: 36px;
         height: 30px;
-        min-width: 30px;
-        padding: 3px 4px;
+        padding: 5px;
         border-radius: 999px;
         background: var(--tak-panel);
         box-shadow:
@@ -57,12 +58,15 @@
         font-size: 11px;
     }
 
+    /* A pill inside the button's own, in the same place on or off: 1px inside the brass rim all
+       round when the toggle is on. */
     .glyph {
         display: flex;
         align-items: center;
-        min-height: 17px;
-        padding: 1px 5px;
-        border-radius: 6px;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        border-radius: 999px;
         border: 1px solid currentColor;
         font-weight: 700;
         letter-spacing: 0;
@@ -88,12 +92,32 @@
         stroke-linejoin: round;
     }
 
-    /* On, the lines darken and a thin ring shows round the button, quieter than a solid fill. */
+    /* On, the lines darken and a brass rim in relief is drawn on the button's edge, as round the
+       player cards' turn: lit along the top and left, shaded along the bottom and right, a dark
+       edge either side. Borders rather than stacked shadows, so each edge is smoothed once. */
     .toggle[aria-pressed='true'] {
         color: var(--tak-ink);
-        box-shadow:
-            inset 0 0 0 1.5px var(--tak-toggle-on),
-            var(--tak-panel-shadow);
+    }
+
+    .toggle[aria-pressed='true']::before,
+    .toggle[aria-pressed='true']::after {
+        content: '';
+        position: absolute;
+        border-radius: 999px;
+        pointer-events: none;
+    }
+
+    .toggle[aria-pressed='true']::before {
+        inset: 0;
+        border: 1px solid var(--tak-brass-shade);
+    }
+
+    .toggle[aria-pressed='true']::after {
+        inset: 1px;
+        border: 2px solid;
+        border-color: var(--tak-brass-lit) var(--tak-brass-dim) var(--tak-brass-dim)
+            var(--tak-brass-lit);
+        box-shadow: inset 0 0 0 1px var(--tak-brass-shade);
     }
 
     /* Only where a pointer really hovers: on touch, a tap would leave the hover stuck on. */

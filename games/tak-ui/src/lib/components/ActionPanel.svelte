@@ -161,6 +161,7 @@
     }
 
     .kind {
+        position: relative;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -172,11 +173,33 @@
         background: var(--tak-panel-inset);
     }
 
+    /* Chosen, set in a brass rim in relief as the player cards' turn rim is: lit along the top
+       and left, shaded along the bottom and right, a dark edge either side. Borders rather than
+       stacked shadows, so each edge is smoothed once, and all inside the chip. */
     .kind[aria-checked='true'] {
-        box-shadow:
-            inset 0 0 0 2px #0a8fb0,
-            0 0 0 1px rgb(0 0 0 / 0.35);
         background: #ffffff;
+    }
+
+    .kind[aria-checked='true']::before,
+    .kind[aria-checked='true']::after {
+        content: '';
+        position: absolute;
+        pointer-events: none;
+    }
+
+    .kind[aria-checked='true']::before {
+        inset: 0;
+        border-radius: 8px;
+        border: 1px solid var(--tak-brass-shade);
+    }
+
+    .kind[aria-checked='true']::after {
+        inset: 1px;
+        border-radius: 7px;
+        border: 2px solid;
+        border-color: var(--tak-brass-lit) var(--tak-brass-dim) var(--tak-brass-dim)
+            var(--tak-brass-lit);
+        box-shadow: inset 0 0 0 1px var(--tak-brass-shade);
     }
 
     /* Does what a tap on the space the hand is over does. */

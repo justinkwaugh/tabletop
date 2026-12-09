@@ -357,16 +357,12 @@
 </div>
 
 <style>
+    /* The table itself is drawn under the board by the board (tableView.ts), as the columns'
+       scroller's background; this shows only past it. */
     .tak-table {
         position: relative;
         isolation: isolate;
-        background: radial-gradient(
-            ellipse at 55% 40%,
-            var(--tak-table-glow) 0%,
-            var(--tak-table) 45%,
-            var(--tak-table-deep) 100%
-        );
-        background-attachment: fixed;
+        background: var(--tak-table-deep);
         color: var(--tak-table-ink);
     }
 

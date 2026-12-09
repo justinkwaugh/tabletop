@@ -14,6 +14,7 @@
     } from '@tabletop/tak'
     import { Color } from '@tabletop/common'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { layTable } from '$lib/components/tableView.js'
     import { sameSpace } from '$lib/model/session.svelte.js'
     import {
         CELL,
@@ -531,6 +532,7 @@
     <svg
         {@attach animator.attach}
         {@attach takCallout.attach}
+        {@attach layTable(() => ({ frame, size, flat: session.flatBoard }))}
         class="tak-board"
         viewBox="{frame.x} {frame.y} {frame.width} {frame.height}"
         width={frame.width}
@@ -1074,7 +1076,7 @@
     }
 
     .target:focus-visible {
-        stroke: var(--tak-mark);
+        stroke: var(--tak-select);
         stroke-width: 1.4;
     }
 </style>

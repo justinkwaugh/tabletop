@@ -40,26 +40,27 @@
 }
 
 :root {
-    /* A pale linen table, so the cherry board and both woods stand out. */
-    --tak-table-glow: #f4efe6;
-    --tak-table: #e8e0d2;
-    --tak-table-deep: #d6cab6;
-    /* Cards and controls in warm white, lifted by a soft shadow. */
-    --tak-panel: #f7f2ea;
+    /* The dark walnut table of the 2021 box, lit by a candle by the board: the colour past the
+       table's images, and the pool of light over them, from its middle out. */
+    --tak-table-deep: #1e140d;
+    --tak-light-0: rgb(255 196 120 / 0.34);
+    --tak-light-1: rgb(255 170 90 / 0.14);
+    --tak-light-2: rgb(0 0 0 / 0);
+    --tak-light-3: rgb(10 5 0 / 0.5);
+    /* Cards and controls in the cards' parchment, lifted by a soft shadow. */
+    --tak-panel: #efe5d3;
     --tak-panel-edge: rgb(70 45 25 / 0.16);
     --tak-panel-shadow: 0 2px 8px rgb(70 45 25 / 0.18);
     --tak-panel-hover: color-mix(in srgb, var(--tak-panel), #3a2410 7%);
-    /* The ring round a toggle that is on. */
-    --tak-toggle-on: #0a8fb0;
     --tak-panel-inset: color-mix(in srgb, var(--tak-panel), #ffffff 45%);
     --tak-panel-rule: color-mix(in srgb, var(--tak-panel), #3a2410 20%);
-    --tak-label: #4a3626;
+    --tak-label: #eedcb9;
     --tak-ink: #22170f;
     --tak-ink-quiet: #6b5a48;
     --tak-control-off: color-mix(in srgb, var(--tak-panel), #3a2410 30%);
-    /* Text standing straight on the table. */
-    --tak-table-ink: #2c1f15;
-    --tak-table-ink-quiet: #6b5a48;
+    /* Text standing straight on the table, in cream to show on the dark wood. */
+    --tak-table-ink: #f3e4c8;
+    --tak-table-ink-quiet: #cdb894;
     --tak-target: #e08a00;
     /* Cards and the prompt as the box dresses them: its serif and its cream lettering outlined
        in oxblood, on parchment. */
@@ -75,8 +76,8 @@
     --tak-brass-lit: #f6d58a;
     --tak-brass-dim: #a8752a;
     --tak-brass-shade: #5a3608;
-    /* Marks on the board, drawn over a dark band so they read on every wood. */
-    --tak-mark: #5ef0ff;
+    /* A focused space on the board, in the brass of the board's choice marks. */
+    --tak-select: #e3b24c;
     /* The winning road. */
     --tak-road: #ffd25e;
 }
