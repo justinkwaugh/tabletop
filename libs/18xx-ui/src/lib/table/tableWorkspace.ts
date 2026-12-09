@@ -125,6 +125,7 @@ export function tabbedTableLayout(title: {
     const optional = [
         'Player Aid',
         'Depot',
+        'Bank',
         'Stats',
         'Entities',
         'Log',

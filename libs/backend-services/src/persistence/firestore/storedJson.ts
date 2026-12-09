@@ -1,6 +1,7 @@
 import { zstdCompressSync, zstdDecompressSync } from 'node:zlib'
 import type { DocumentData } from '@google-cloud/firestore'
 import { assert, type GameAction, type GameState } from '@tabletop/common'
+import type { StoredPlayerReplay } from '../model/storedReplay.js'
 import { countTiming, measureSync } from '../../diagnostics/requestTimings.js'
 
 export type StoredJsonEncoding = 'json' | 'zstd'
@@ -45,4 +46,9 @@ export const storedActions = new StoredJson<GameAction[]>(
     'actionsData',
     'actionsZstd',
     'store.actionChunk'
+)
+export const storedReplay = new StoredJson<StoredPlayerReplay>(
+    'replayData',
+    'replayZstd',
+    'store.replay'
 )

@@ -7,13 +7,18 @@ for (const scenario of [
     'runSpectatorChatReadPosition',
     'runPrivateHandDrawAndReload',
     'runPrivateHandExploration',
+    'runExplorationUndoPastSystemAction',
     'runPrivateHandHostView',
     'runPrivateHandProtectedFallback',
     'runCorrectionDuringAnimation',
     'runRejectionDuringAnimation',
     'runLocalSelectionLifetime',
     'runLocalSelectionKeptByTitle',
-    'runLocalSelectionOwnAction'
+    'runLocalSelectionOwnAction',
+    'runRedoInSimultaneousPlay',
+    'runRedoKeptBesideExploration',
+    'runRedoDropsDraftAndHidesInHostView',
+    'runRejectedRedo'
 ] as const) {
     test(scenario, async ({ page }) => {
         await page.goto('/session-test.html')

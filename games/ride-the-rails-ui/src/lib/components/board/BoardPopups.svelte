@@ -7,6 +7,7 @@
     import { isPhoneWidth, popupSide } from '$lib/utils/phoneLayout.svelte.js'
     import { clearOfPicks, placesFrom, rideSides } from '$lib/utils/popupPlacement.js'
     import { CHOICE_ANCHOR_ID, RIDE_ANCHOR_ID } from './PopupAnchor.svelte'
+    import CityNameTag from './CityNameTag.svelte'
     import RailroadChoicePopup from './RailroadChoicePopup.svelte'
 
     const gameSession = getGameSession()
@@ -87,3 +88,6 @@
         </Floater>
     {/key}
 {/if}
+
+<!-- Contract, Look: city name tag, over the city under a resting mouse or a held finger. -->
+<CityNameTag />

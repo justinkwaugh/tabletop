@@ -55,6 +55,7 @@ function openPrivateHoldings(state: StateRoyalGorge, privateId: string): string 
 }
 
 export const PresentationRoyalGorge: TitlePresentation<StateRoyalGorge> = {
+    layChargeName: 'steel',
     money,
     phaseChart: PhaseChartRoyalGorge,
     trainColors: TrainColorsRoyalGorge,

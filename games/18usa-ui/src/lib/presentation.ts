@@ -31,6 +31,7 @@ import {
 import { EighteenUSAPhaseColors, EighteenUSATrainColors } from './trainPresentation.js'
 
 export const EighteenUSAPresentation: TitlePresentation<EighteenUSAState> = {
+    layChargeName: 'second tile',
     money: moneyFormat(EighteenUSATitleRules.currencySymbol),
     phaseChart: EighteenUSAPhaseChart,
     phaseChartFor: eighteenUSAPhaseChart,

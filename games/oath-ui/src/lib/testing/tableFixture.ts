@@ -6244,9 +6244,21 @@ async function settled(): Promise<void> {
 }
 
 export async function open(name: TableName): Promise<{ seatId: string | undefined }> {
+    return openTableAs(name, false)
+}
+
+/** The table as a spectator sees it: the harness's user holds no seat. */
+export async function openAsSpectator(name: TableName): Promise<{ seatId: string | undefined }> {
+    return openTableAs(name, true)
+}
+
+async function openTableAs(
+    name: TableName,
+    spectator: boolean
+): Promise<{ seatId: string | undefined }> {
     if (component) await unmount(component)
     disposeSessions()
-    session = await openSessionOn(await TABLES[name]())
+    session = await openSessionOn({ ...(await TABLES[name]()), spectator })
     const target = document.createElement('div')
     target.style.height = '100vh'
     document.body.replaceChildren(target)

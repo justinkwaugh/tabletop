@@ -1,4 +1,4 @@
-import type { GameInfo } from '@tabletop/common'
+import { TitleTag, type GameInfo } from '@tabletop/common'
 import { SantiagoConfigurator } from './configurator.js'
 import { GAME_VERSION } from './version.js'
 
@@ -19,6 +19,7 @@ export const SantiagoInfo: GameInfo = {
         maxPlayers: 5,
         defaultPlayerCount: 4,
         version: GAME_VERSION,
+        tags: [TitleTag.General],
         beta: false
     },
     configurator: new SantiagoConfigurator()

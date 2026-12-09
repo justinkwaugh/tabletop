@@ -498,8 +498,12 @@ and StopStockInstruction,
 which count as bookkeeping for navigation. The runtime's automatic FinishStockTurn
 and BuyShares actions render and step exactly like the same actions taken by
 hand, with no automatic marker, so history never reveals that an instruction
-existed. Only the player whose instruction played a turn also stops where that turn
-starts, so that they can ask for an undo vote there. This is a
+existed. Stepping also stops before each of the viewer's own moves, whether they took it or their
+instruction did, so that they can ask for an undo vote there, and never for that reason before
+another player's. Where only unshown actions lie between an ordinary stop and the viewer's move,
+that stop moves to just before the move rather than a second one being added, so what is unshown
+changes neither how many stops there are nor what they look like. Hotseat play and Explorations,
+which have no votes, add no stops. This is a
 presentation rule; Game State itself remains public.
 
 An exploration starts with no standing instructions, including after Undo
@@ -546,7 +550,7 @@ belongs to the position it was shown for. Nothing here is a staged selection: Ba
 LocalSelections ignore it. Undo offers the turn the viewer's own instruction last played and stops
 the instruction, whose reason is then "its turn was undone" with an underlined "Resume" that
 declares it again; changing its switches leaves it stopped. Automatic turns render exactly like the
-same steps taken by hand, with the viewer's own turn start as their only added history stop.
+same steps taken by hand; stepping adds stops only before the viewer's own moves.
 
 While any Run Instruction is declared, the session solves before it submits every Action and
 attaches the runs its effects need (see `research/18xx/run-instructions-design.md`). The session
@@ -676,6 +680,36 @@ desktop and a 393 px phone):
 - In 1894, trying 57, 15 and then a brown split tile (X19) on a city holding a station (Le Havre)
   draws the split tile without the station and the ring keeps responding; trying 15 again puts
   the station back in its city.
+
+### Tile sites
+
+`session.tileSites` (TileSitesModule) owns the tile a mouse points at in the Tiles tab's list
+and the hexes it fits. It is local transient state and never an Action; Undo neither reads nor
+clears it. Touch and pen never set it, so phones never show it.
+
+Intent: pointing at a list tile shows on the map every hex it may be laid on next, as the
+upgrade preview's first ring would offer it there (`TrackConstruction.hasFutureLayOf`): by the
+current board, the tiles and the title's `placementRestriction`, whatever the phase, company or
+reach, and even when the supply has run out of the tile. A tile that fits only after another
+upgrade (a brown tile while the board has no green) masks the whole map. A hex of a tile group
+shows its whole piece. The pointed tile stays set across the gaps
+between list tiles and clears when the pointer leaves the list, a tile is clicked to open its
+upgrade chain, or the Tiles tab closes; the chain modal's tiles never set it.
+
+Precedence: an open upgrade preview holds the map, and pointing at a tile shows nothing until
+it closes. Otherwise, in the live view the sites replace every other map mask (the player's
+own placement choices, routes) for as long as a tile is pointed at; every hex but the sites is
+masked and none is outlined. In History View or while publishing it shows nothing. It neither moves nor
+zooms the map, so it is seen only where the Board or Map tab is open beside the Tiles tab.
+
+Verification scenarios (checked in the 1856 harness, Chromium, desktop, with the Tiles tab
+dragged into the History pane):
+
+- Pointing at yellow 9 leaves the plain hexes lit and masks the cities, towns and laid tiles;
+  green 59 lights only the yellow OO cities; a brown tile with no green on the board masks the
+  whole map.
+- Moving off the list restores the board.
+- With an upgrade preview open, pointing at a tile leaves the preview's mask as it is.
 
 ### Station placement and track access
 
@@ -1284,6 +1318,12 @@ the artwork toggle stay at the right edge. When the centered group cannot fit
 with symmetric margins, the round label compacts first and the group then yields
 toward the left rather than overlapping the controls. The non-paned layout keeps
 the round group at the left and Undo at the right, without the active player's name.
+In History View the header names the player whose move is shown last, and the company the title names
+for that move. Where that move is over and the viewer's own comes next (the session's
+`shownMoveIsOver`, derived from the displayed state and the viewed history), it names whoever's turn
+it is and their company, as in Live View; the position panel keeps describing the last move.
+Verification: step back as each player past another's End turn, past a pass, and past a round's
+start; the name is theirs after an End turn and a round's start, and the passer's after a pass.
 
 The session's map.select is the common map-intent entry point for both the
 table and the logic workbench. While track choices show, a click selects or rotates
@@ -2323,6 +2363,19 @@ label and value style; the strip wraps on narrow screens.
 Title-specific company roles share the compact information row; TOP labels them
 Main and Short. Additional title information such as tranches follows below.
 
+The optional Bank tab is one card, also shown in the Entities tab as a column after the players': the bank's cash where it has a limit (Broken once it breaks),
+its remaining loans and interest, then what it sells, each with its price: bank pool shares
+(never an initial offering), privates and other lots, rights and tokens such as ferry and coal
+markers with how many remain, and trains, then the companies any player may start now. Auctioned lots show the high bid with its bidder's dot,
+or the minimum bid; a lot's name opens its description. A row the viewer may buy from now has its
+price as a green button, and pressing the row or the price opens a popover beside it. Shares
+open the company card's Buy choices limited to the bank pool. Lots, rights and trains offer a chip
+per purchase with its exact price, which can differ from the row's (1894's London Shipping
+discount), and a note such as the loans a train would take. One press on a chip commits the
+purchase; Escape, clicking outside, or pressing the row again closes the popover without an
+Action. Trains and rights are bought by the operating company, named in the heading. Bids,
+trade-ins, emergency purchases and buying from other companies stay in the action panel.
+
 Expanded operating-order company cards show Cash, Par (if present), Market, and
 Last run below the header. Last run uses the latest visible RunTrains revenue;
 clicking it invokes the same historical map preview and route focus as history.
@@ -2367,7 +2420,7 @@ History, spectators, and non-active players see PositionPanel, beneath the title
 
 Every game-data lookup in PositionPanel comes from the session's published game state and the actions up to its action count, so the panel follows the animation framework like the rest of the table and updates once state-change animations complete, in live and history positions alike. Title-provided names, train definitions, token appearances and auction rules remain presentation inputs. Auction lot lookup takes that same state explicitly. Returning to an actionable current position restores the normal controls. The mechanism is shared across title-specific auction, stock and operating procedures; state labels belong to the existing finance-example flow, not a universal 18xx turn sequence. No bridge or host API shape changes are introduced.
 
-18xx history stepping skips finish-track, finish-station, finish-operating-turn and non-pass finish-stock-turn bookkeeping records without stopping on them. Automatic stock-turn completion after a purchase never creates an invisible stop; the purchase and next player's pass remain separate stops. PositionPanel keeps the preceding action description after an exact jump to bookkeeping. A share purchase that floats a company is one step, and PositionPanel shows the purchase and flotation together, including the recorded capital detail. Train runs and payouts remain separate stops. Exact history targeting and stored records are unchanged. Read-only operating progress and the round/company header use the same visible history context as the position panel.
+18xx history stepping skips finish-track, finish-station, finish-operating-turn and non-pass finish-stock-turn bookkeeping records without stopping on them, except just before one of the viewer's own moves (see Standing instructions). Automatic stock-turn completion after a purchase creates a stop only there; the purchase and next player's pass remain separate stops. PositionPanel keeps the preceding action description after an exact jump to bookkeeping. A share purchase that floats a company is one step, and PositionPanel shows the purchase and flotation together, including the recorded capital detail. Train runs and payouts remain separate stops. Exact history targeting and stored records are unchanged. Read-only operating progress and the round/company header use the same visible history context as the position panel, except where the header names the turn to come (see the phase header).
 
 History navigation projects map framing from the selected history context: a recorded run fits all route locations, a committed tile lay fits its location and outlines that hex only while its event is selected, a station placement fits and outlines its tile with a “Placed [token] for $N” summary, other OR events fit the operating company’s stations (reserved homes if none are placed), and stock/auction positions fit the full map. Route overlays are limited to the selected run event. Camera framing is applied without an additional animation after the displayed map reaches that history position; cancelled navigation cannot apply stale focus. Live placement and autoroute camera effects do not run in history. Historical inspection modals remain independent.
 
@@ -2763,12 +2816,25 @@ round stays picked until the next kind of round.
 ### Tab settings
 
 A tab's menu begins with choices about its content, under a Split pane heading when the menu
-can also split the pane: Players and Entities (card format), Companies and Privates (Narrow or
+can also split the pane: Players and Entities (card format, which they
+share), Entities (Columns, Tint unless the columns are plain, and Rows), Companies and Privates (Narrow or
 Wide, Wrap or One row), History (View, without Auto on narrow screens, and Order), and Spreadsheet (Rows). With the Unstarted
 switches of Companies and Spreadsheet, they are the layout's tab settings and are saved with
 its panes. `tabSettings` fills what a layout lacks from the family preferences that held the
 choice before. Narrow screens keep one set of their own, `tabbedSettings`, filled the same way
 from the tabbed preferences, so a choice there never changes a pane layout's.
+Entities had no earlier preference: without its own settings it draws a tinted tray that wraps.
+A UI Artifact from before those settings drops them when it saves a layout or a tab setting.
+
+### Entities columns
+
+`EntityColumns` owns how a player's column is drawn around the player and company cards:
+plain, on a tray, as a lane headed by the player card, or joined into one card. Wrap moves whole
+columns to another row. With Tint on, the surface, edge and lines take the player's color in
+proportion to Card tint, none at 0% and at most 60%; the No president column stays neutral. Plain
+and Tray leave the active player card its own outline. Lane and Joined clear it and outline the
+whole column in the focus color, over any tint. Joined removes the company cards' borders, so a
+card's hover and open-choices cue is an outline inside its edge instead of its border color.
 
 Each divider offers Swap sides, exchanging whole branches (including nested
 panes) while preserving their sizes. The resulting layout is saved normally.
@@ -2901,7 +2967,8 @@ across the workspace width. Game info keeps an eight-pixel inset inside its
 game-information button so its contents do not touch the pane divider.
 
 Player portfolio headers share the auction header’s 15% player-color tint in both
-compact and expanded views and both themes. Non-player portfolio headers retain
+compact and expanded views and both themes, except in tinted Entities lanes and joined columns,
+where they take the column's stronger tint. Non-player portfolio headers retain
 the neutral surface.
 
 Spreadsheet player-name header cells use the shared 15% player-color tint: row
@@ -3248,11 +3315,91 @@ These interactions came with 1822 and are available to any title whose rules sel
 - After a lay that leaves a company running one station, the map stays framed on that station.
   Manual.
 
+## Redo
+
+### Visual intents
+
+- **Offer:** `Redo` sits directly after Undo in the turn header and is always drawn.
+  The two read as a pair: their hover areas touch and their labels stand closer to each
+  other than to any other header control. Redo is enabled only when the session has a
+  `redoableAction`, and never while the session is busy or in History View.
+- **Press:** the undone Action is played again and animates as it first did.
+- **Diverged Replay:** when the player undoes more than one Action and then takes a
+  different Action, the `Redo` slot switches to `Replay` while `session.replayPlan` is
+  set — visible and disabled when `runnableCount === 0`, enabled when at least one step
+  is runnable (never while busy or in History View). Pressing `Replay` opens a popover
+  below the button listing the remaining undone Actions with their descriptions; hovering
+  a runnable step highlights the prefix through it, and clicking it replays that prefix
+  in sequence. Every step can be individually removed (keeping the popover open while
+  queued steps remain), `Clear` in the footer drops the queue, and undone `RunTrains`
+  steps are automatically re-solved by the autorouter when an exhaustive solution is found, and optional construction completions (`FinishTrack`, `FinishStations`) are bridged automatically for the same operating company when reaching a later queued step.
+- **Redo list:** when the Redo holds more than one Action, holding `Redo` (long press),
+  right-clicking it, or pressing `ArrowDown` opens the same popover, headed `Redo undone
+actions`, listing them in order; a plain press still redoes one Action. Clicking a step
+  redoes through it and leaves the rest to redo: the recorded Actions are played as they were,
+  so a run keeps the routes it had and no step waits on the route solver. Removing a step
+  skips it: the slot switches to `Replay`, the popover stays open on the steps that are left,
+  and each is then checked against the position without the skipped Action, as any Replay
+  step is. The Redo list has no `Clear`.
+- **Undo popover:** when no local selection is open and more than one committed Action is
+  undoable, holding `Undo` (long press), right-clicking it, or pressing `ArrowDown` opens an
+  `Undo actions` popover listing up to 10 recent undoable Actions newest-first (following the
+  session's Undo authorization rules). Hovering or focusing a row highlights every Action
+  through it and previews the count; choosing a row undoes through that Action in one request
+  and closes the popover without affecting ordinary single-click Undo. When listed Actions
+  span multiple players (hotseat, Exploration, or Admin), each row shows that player's colour
+  dot and name; the Redo and Replay lists name each step's player the same way (`StepActor`)
+  when their steps span several. For symmetry, `Replay` also opens on long press (staying open on release),
+  right-click, or `ArrowDown` in addition to a normal click; outside press, `Escape`, or
+  activating the anchor again while open closes either popover without undoing.
+
+### Coexistence and precedence
+
+Undo and Restart turn never move when Redo becomes available. After a restart, Redo
+walks the turn forward one Action per press; diverging after a restart (or multiple
+Undos) switches the slot to `Replay` until linear Redo returns (on Undo of the
+diverging Action) or the queue completes, is cleared, or is invalidated. An instructed
+turn that was undone offers no Redo or Replay: its notice's Resume link plays it again.
+A stock menu or other manual selection does not disable Redo or Replay; a press clears
+it as any Action of the player's does.
+
+### Shared visual state
+
+`undoableTargets`, `redoableAction`, `redoPlan`, and `replayPlan` come from the shared Game
+Session, whose contract and rules are in
+`libs/frontend-components/docs/ui-interaction-visual-contract.md` and
+`docs/user-interactions.md`. Whether the Redo or Replay list is open is the session's
+`replayListShown`, because the session is what knows when a list ends, when one turns into
+the other, and when History View opens. The header holds no Undo, Redo, or Replay state of
+its own beyond the Undo popover's open state (`undoOpen`).
+
+### Render ownership
+
+`TableHeader` owns the header buttons and their hold/click triggers; `UndoPopover` and
+`ReplayPopover` own their respective panels (rendered outside `<header>`, matching
+`RestartTurnConfirm`, and styled through the shared `actionListPopover.css`). Only the
+header offers them: Undo buttons inside action panels have no Undo popover, Redo, or Replay
+beside them. Per ADR 0004, no host-bridge changes are required, and each 18xx title adopts
+these changes when its UI Artifact is republished.
+
+### Verification scenarios
+
+`apps/18xx-playground/tests/stockMenu.spec.ts` sells a share, undoes and redoes it, and
+checks that Undo keeps its place while disabled. `apps/18xx-playground/tests/replay.spec.ts`
+verifies multi-action Undo followed by a different Action, the repurposed `Replay` button
+and popover (click, long press, right-click, and `ArrowDown`), prefix replay through a
+chosen step, blocked/disabled states, clear, the Redo list (long press on `Redo`, skipping a
+step, and redoing through a step), and the `Undo actions` popover (long press,
+right-click, `ArrowDown`, `Escape`, outside press, closing on second click/Enter without
+undoing, local-selection gating, multi-player actor dot and name, and multi-action undo).
+`tableHeaderWidth.spec.ts` covers the header's width with both buttons. Redo/Replay with
+Restart turn showing on a phone-width header is checked by hand.
+
 ## Restart turn
 
 ### Visual intents
 
-- **Offer:** `Restart turn` sits beside Undo in the turn header, as an icon alone on
+- **Offer:** `Restart turn` sits after Undo and Redo in the turn header, as an icon alone on
   narrow screens. It appears only when it would undo more than Undo does.
 - **Confirm:** every press opens a panel below the button naming the turn and how many
   of the player's actions it undoes. Nothing is undone until the panel is confirmed.

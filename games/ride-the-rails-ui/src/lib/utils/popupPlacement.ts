@@ -170,7 +170,85 @@ export function detailClearOfChoice(
     return { left: chosen.left, top: chosen.top }
 }
 
+/** How far a name tag's pointer stays in from its ends. */
+const TAG_POINTER_INSET = 10
+
+export type NameTagPlace = {
+    spot: Spot
+    side: 'above' | 'below'
+    /** Where the tag's pointer stands along it, from its left: under the hex's middle. */
+    pointerX: number
+}
+
+/**
+ * Contract, Look: city name tag. Above its hex, centred on it, a gap from its top; below it when
+ * above would leave the view, so it never covers the hex; kept inside the view at its sides, its
+ * pointer still at the hex's middle. None while the hex is out of the view.
+ */
+export function nameTagPlace(
+    anchor: Box,
+    size: Size,
+    view: Box,
+    gap: number
+): NameTagPlace | undefined {
+    if (!overlaps(anchor, view)) return undefined
+    const above = sideOf(anchor, size, 'above', view, gap)
+    const side = above.top >= view.top + VIEW_MARGIN ? 'above' : 'below'
+    const box = side === 'above' ? above : sideOf(anchor, size, 'below', view, gap)
+    const middle = anchor.left + anchor.width / 2
+    return {
+        spot: { left: box.left, top: box.top },
+        side,
+        pointerX: clamp(middle - box.left, TAG_POINTER_INSET, size.width - TAG_POINTER_INSET)
+    }
+}
+
 type Middleware = NonNullable<ComponentProps<typeof Floater>['middlewares']>[number]
+type MiddlewareState = Parameters<Middleware['fn']>[0]
+
+/**
+ * What a Floater's own flip and shift keep it inside: its anchor's clipping ancestors, here the
+ * board's view, within the window.
+ */
+async function anchorView({ elements, platform, strategy }: MiddlewareState): Promise<Box> {
+    const reference =
+        elements.reference instanceof Element
+            ? elements.reference
+            : elements.reference.contextElement
+    const shown = await platform.getClippingRect({
+        element: reference ?? elements.floating,
+        boundary: 'clippingAncestors',
+        rootBoundary: 'viewport',
+        strategy
+    })
+    return { left: shown.x, top: shown.y, width: shown.width, height: shown.height }
+}
+
+/**
+ * A Floater placement for a city's name tag (`nameTagPlace`), its hex measured as drawn on
+ * screen. `onPlaced` hears each placement, or none while the hex is out of the board's view: the
+ * tag then waits just past the window's left edge, for the caller to hide.
+ */
+export function aboveOrBelow(
+    gap: number,
+    onPlaced: (place: NameTagPlace | undefined) => void
+): Middleware {
+    return {
+        name: 'aboveOrBelow',
+        async fn(state) {
+            const { rects, elements } = state
+            const anchor = elements.reference.getBoundingClientRect()
+            const place = nameTagPlace(anchor, rects.floating, await anchorView(state), gap)
+            onPlaced(place)
+            const spot = place?.spot ?? { left: -rects.floating.width - VIEW_MARGIN, top: 0 }
+            // From the view's coordinates to the Floater's, as in clearOfChoice.
+            return {
+                x: spot.left + rects.reference.x - anchor.left,
+                y: spot.top + rects.reference.y - anchor.top
+            }
+        }
+    }
+}
 
 /**
  * A Floater placement for the hex detail that reads where the railroad popup is on screen, found
@@ -230,7 +308,8 @@ export function clearOfPicks(
 ): Middleware {
     return {
         name: 'clearOfPicks',
-        async fn({ rects, elements, platform, strategy }) {
+        async fn(state) {
+            const { rects, elements } = state
             const anchor = elements.reference.getBoundingClientRect()
             const table = tableOf(elements.floating)
             const keepClear = table
@@ -238,19 +317,7 @@ export function clearOfPicks(
                       .map((element) => visualClientRect(element))
                       .filter((box) => box.width > 0 || box.height > 0)
                 : []
-            const reference =
-                elements.reference instanceof Element
-                    ? elements.reference
-                    : elements.reference.contextElement
-            // What the Floater's own flip and shift kept it inside: the anchor's clipping
-            // ancestors, here the board's view, within the window.
-            const shown = await platform.getClippingRect({
-                element: reference ?? elements.floating,
-                boundary: 'clippingAncestors',
-                rootBoundary: 'viewport',
-                strategy
-            })
-            const view = { left: shown.x, top: shown.y, width: shown.width, height: shown.height }
+            const view = await anchorView(state)
             const clear = clearPlace(anchor, rects.floating, places, keepClear, view, gap)
             onPlaced(clear !== undefined)
             const spot = clear ?? { left: -rects.floating.width - VIEW_MARGIN, top: 0 }

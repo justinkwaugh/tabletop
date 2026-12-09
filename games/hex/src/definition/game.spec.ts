@@ -274,7 +274,7 @@ describe('Hex', () => {
     })
 })
 
-describe('The swap rule', () => {
+describe('The pie rule', () => {
     it("lets Blue take Red's first stone: colours trade and the new Blue plays", () => {
         const game = createGame({ swapRule: true })
         let state = place(game, start(game), R, 'F6')

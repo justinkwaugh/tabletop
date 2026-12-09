@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onDestroy } from 'svelte'
     import { assertExists, HexOrientation } from '@tabletop/common'
     import type { TileDefinition, TileInventoryCount, TileUpgrades } from '@tabletop/18xx'
     import Tile from './Tile.svelte'
@@ -14,7 +15,8 @@
         upgrades,
         layouts = {},
         orientation = HexOrientation.Flat,
-        appearance = ClassicTileAppearance
+        appearance = ClassicTileAppearance,
+        onpoint
     }: {
         tiles: readonly TileDefinition[]
         inventory: readonly TileInventoryCount[]
@@ -22,6 +24,8 @@
         layouts?: Readonly<Record<string, TileLayout>>
         orientation?: HexOrientation
         appearance?: TileAppearance
+        /** The tile a mouse points at in the list, or none once it leaves the list. */
+        onpoint?: (definitionId: string | undefined) => void
     } = $props()
     let color = $state('')
     let selectedId = $state<string>()
@@ -88,6 +92,13 @@
     function pointAt(event: PointerEvent, definitionId: string | undefined) {
         if (event.pointerType === 'mouse') pointedId = definitionId
     }
+
+    // The list's tile stays pointed at across the gaps between tiles, so the map does not flicker.
+    function pointInList(event: PointerEvent, definitionId: string | undefined) {
+        if (event.pointerType === 'mouse') onpoint?.(definitionId)
+    }
+
+    onDestroy(() => onpoint?.(undefined))
 </script>
 
 {#snippet tileButton(tile: TileDefinition, inChain: boolean)}
@@ -99,8 +110,13 @@
         data-manifest-tile={inChain ? undefined : tile.id}
         data-chain-tile={inChain ? tile.id : undefined}
         data-tile-color={tile.face.color}
-        onclick={() => (selectedId = tile.id)}
-        onpointerenter={inChain ? (event) => pointAt(event, tile.id) : undefined}
+        onclick={() => {
+            selectedId = tile.id
+            onpoint?.(undefined)
+        }}
+        onpointerenter={inChain
+            ? (event) => pointAt(event, tile.id)
+            : (event) => pointInList(event, tile.id)}
         onpointerleave={inChain ? (event) => pointAt(event, undefined) : undefined}
     >
         <Tile
@@ -151,7 +167,12 @@
             {/each}
         </ModalPanel>
     {/if}
-    <div class="tiles" role="list" aria-label="Tiles">
+    <div
+        class="tiles"
+        role="list"
+        aria-label="Tiles"
+        onpointerleave={(event) => pointInList(event, undefined)}
+    >
         {#each visible as tile (tile.id)}
             <div role="listitem">{@render tileButton(tile, false)}</div>
         {/each}

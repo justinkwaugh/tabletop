@@ -1,6 +1,7 @@
 <script lang="ts">
     import { T, type Props } from '@threlte/core'
-    import { Text, RoundedBoxGeometry } from '@threlte/extras'
+    import { RoundedBoxGeometry } from '@threlte/extras'
+    import BoardText from './BoardText.svelte'
     import { Cube } from '@tabletop/estates'
     import { Group, MeshBasicMaterial } from 'three'
     import type { EstatesGameSession } from '$lib/model/EstatesGameSession.svelte'
@@ -45,15 +46,11 @@
     </T.Mesh>
 
     {#if singleNumber}
-        <Text
+        <BoardText
             color={numberColor}
             position.y={0.5}
             rotation.x={-Math.PI / 2}
-            depthOffset={-1}
             fontSize={0.8}
-            fontWeight="bold"
-            anchorX="50%"
-            anchorY="50%"
             text={cube.value.toString()}
             characters="123456HELO"
             {material}
@@ -61,53 +58,37 @@
     {/if}
 
     {#if !singleNumber}
-        <Text
+        <BoardText
             color={numberColor}
             position.z={0.5}
-            depthOffset={-1}
             fontSize={0.8}
-            fontWeight="bold"
-            anchorX="50%"
-            anchorY="50%"
             text={cube.value.toString()}
             characters="123456HELO"
             {material}
         />
-        <Text
+        <BoardText
             color={numberColor}
             rotation.y={Math.PI}
             position.z={-0.5}
-            depthOffset={-1}
             fontSize={0.8}
-            fontWeight="bold"
-            anchorX="50%"
-            anchorY="50%"
             text={cube.value.toString()}
             characters="123456HELO"
             {material}
         />
-        <Text
+        <BoardText
             color={numberColor}
             rotation.y={-Math.PI / 2}
             position.x={-0.5}
-            depthOffset={-1}
             fontSize={0.8}
-            fontWeight="bold"
-            anchorX="50%"
-            anchorY="50%"
             text={cube.value.toString()}
             characters="123456HELO"
             {material}
         />
-        <Text
+        <BoardText
             color={numberColor}
             rotation.y={Math.PI / 2}
             position.x={0.5}
-            depthOffset={-1}
             fontSize={0.8}
-            fontWeight="bold"
-            anchorX="50%"
-            anchorY="50%"
             text={cube.value.toString()}
             characters="123456HELO"
             {material}

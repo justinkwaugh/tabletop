@@ -144,6 +144,24 @@ describe('POST /action/:actionType', () => {
         })
     })
 
+    it('passes a replay context on and refuses one it does not know', async () => {
+        const { applyActionToGame, server } = await createServer()
+        servers.add(server)
+        const replayContext = { kind: 'replayStep', undoneActionId: 'undone-1' }
+
+        const accepted = await postAction(server, {}, { gameId: 'game-1', replayContext })
+        const refused = await postAction(
+            server,
+            {},
+            { gameId: 'game-1', replayContext: { kind: 'bridge', undoneActionId: 'undone-1' } }
+        )
+
+        expect(accepted.statusCode).toBe(200)
+        expect(applyActionToGame).toHaveBeenCalledTimes(1)
+        expect(applyActionToGame).toHaveBeenCalledWith(expect.objectContaining({ replayContext }))
+        expect(refused.statusCode).toBe(400)
+    })
+
     it('keeps every field of a later variant in a union', async () => {
         const { applyActionToGame, server } = await createServer(ChoiceAction)
         servers.add(server)

@@ -1,11 +1,18 @@
 <script lang="ts">
-    import type { Snippet } from 'svelte'
+    import { onDestroy, type Snippet } from 'svelte'
     import { assert, assertExists } from '@tabletop/common'
+    import {
+        createHoldPopoverTrigger,
+        createReplayListTrigger
+    } from '@tabletop/frontend-components'
     import { currentRoundHeading } from './roundHeading.js'
     import { turnCompanyId } from './turnCompany.js'
     import { isHistoryBookkeeping } from './historyNavigation.js'
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     import CompanyToken from '../tokens/CompanyToken.svelte'
+    import type { TitleActionDescription } from './historyDescription.js'
+    import ReplayPopover from './ReplayPopover.svelte'
+    import UndoPopover from './UndoPopover.svelte'
     import RestartTurnConfirm from './RestartTurnConfirm.svelte'
     import LayoutHint from './LayoutHint.svelte'
     import DisplaySettings from './DisplaySettings.svelte'
@@ -16,12 +23,14 @@
         bordered = true,
         centered = false,
         attention = false,
-        layoutSettings
+        layoutSettings,
+        describeAction
     }: {
         bordered?: boolean
         centered?: boolean
         attention?: boolean
         layoutSettings?: Snippet
+        describeAction?: TitleActionDescription
         session: EighteenXXSessionView
     } = $props()
     let compact = $state(false)
@@ -65,8 +74,46 @@
         )
     )
     const restart = $derived(session.turnRestart)
+    const replayPlan = $derived(session.replayPlan)
+    const listPlan = $derived(replayPlan ?? session.redoPlan)
+    const undoTargets = $derived(session.undoableTargets)
+    const canPickUndoTarget = $derived(!session.hasLocalSelection && undoTargets.length > 1)
+    const reversalBlocked = $derived(
+        session.busy || session.updatingVisibleState || session.isViewingHistory
+    )
+    const canOpenReplay = $derived(!reversalBlocked && !!replayPlan && replayPlan.runnableCount > 0)
+    const canListRedo = $derived(!reversalBlocked && !replayPlan && !!session.redoPlan)
     const headerId = $props.id()
+    const undoId = `${headerId}-undo`
+    const redoListId = `${headerId}-replay`
     const restartId = `${headerId}-restart`
+    let undoButton: HTMLButtonElement | undefined = $state()
+    let undoOpen = $derived.by(() => {
+        void canPickUndoTarget
+        void session.isViewingHistory
+        return false
+    })
+    let redoButton: HTMLButtonElement | undefined = $state()
+
+    const undoTrigger = createHoldPopoverTrigger({
+        canOpen: () => !reversalBlocked && canPickUndoTarget,
+        isOpen: () => undoOpen,
+        setOpen: (open) => {
+            undoOpen = open
+        },
+        onClick: () => {
+            void session.undo()
+        }
+    })
+    const redoTrigger = createReplayListTrigger(
+        () => session,
+        () => reversalBlocked
+    )
+
+    onDestroy(() => {
+        undoTrigger.destroy()
+        redoTrigger.destroy()
+    })
     let restartButton: HTMLButtonElement | undefined = $state()
     let restartOpen = $state(false)
     let displayButton: HTMLButtonElement | undefined = $state()
@@ -93,7 +140,7 @@
         displayButton?.click()
     }
     const viewedAction = $derived(
-        session.isViewingHistory
+        session.isViewingHistory && !session.shownMoveIsOver
             ? session.actions
                   .slice(0, gameState.actionCount)
                   .findLast((action) => !isHistoryBookkeeping(action))
@@ -170,13 +217,6 @@
             >{@render turnLabel()}{/if}
     </div>
     <div class="turn">
-        <button
-            onclick={() => session.undo()}
-            disabled={session.busy ||
-                session.updatingVisibleState ||
-                session.isViewingHistory ||
-                !(session.hasLocalSelection || session.undoableAction)}>Undo</button
-        >
         {#if restart}
             <button
                 class="restart"
@@ -201,6 +241,26 @@
                 ><span class="restart-label">Restart turn</span></button
             >
         {/if}
+        <button
+            class="undo"
+            bind:this={undoButton}
+            aria-haspopup={canPickUndoTarget ? 'dialog' : undefined}
+            aria-expanded={canPickUndoTarget ? undoOpen : undefined}
+            aria-controls={canPickUndoTarget && undoOpen ? undoId : undefined}
+            {...undoTrigger.handlers}
+            disabled={reversalBlocked || !(session.hasLocalSelection || session.undoableAction)}
+            >Undo</button
+        >
+        <button
+            class="redo"
+            bind:this={redoButton}
+            aria-haspopup={replayPlan || canListRedo ? 'dialog' : undefined}
+            aria-expanded={replayPlan || canListRedo ? session.replayListShown : undefined}
+            aria-controls={session.replayListShown ? redoListId : undefined}
+            {...redoTrigger.handlers}
+            disabled={replayPlan ? !canOpenReplay : reversalBlocked || !session.redoableAction}
+            >{replayPlan ? 'Replay' : 'Redo'}</button
+        >
         <div class="display-control" class:pointed-at={layoutHintShown}>
             <button
                 class="display-toggle"
@@ -243,6 +303,29 @@
     bind:open={displayOpen}
     bind:modalOpen={displayModalOpen}
 />
+{#if canPickUndoTarget && undoOpen}
+    <UndoPopover
+        {session}
+        targets={undoTargets}
+        {describeAction}
+        id={undoId}
+        anchor={undoButton}
+        disabled={reversalBlocked}
+        onclose={() => (undoOpen = false)}
+    />
+{/if}
+{#if listPlan && session.replayListShown}
+    <ReplayPopover
+        {session}
+        plan={listPlan}
+        list={replayPlan ? 'replay' : 'redo'}
+        {describeAction}
+        id={redoListId}
+        anchor={redoButton}
+        disabled={reversalBlocked}
+        onclose={() => (session.replayListShown = false)}
+    />
+{/if}
 {#if restart}
     <RestartTurnConfirm
         {session}
@@ -398,11 +481,28 @@
         opacity: 0.3;
         cursor: default;
     }
+    .undo,
+    .redo {
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+    }
+    .undo {
+        padding-right: 5px;
+    }
+    .redo {
+        margin-left: -12px;
+        padding-left: 5px;
+    }
+    .undo[aria-expanded='true'],
+    .redo[aria-expanded='true'] {
+        background: var(--rail-hover, #ffffff66);
+    }
     .restart {
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        margin-left: -8px;
+        margin-right: -8px;
     }
     .restart[aria-expanded='true'] {
         background: var(--rail-hover, #ffffff66);

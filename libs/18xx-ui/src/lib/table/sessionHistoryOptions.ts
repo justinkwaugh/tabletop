@@ -1,6 +1,7 @@
 import type { EighteenXXState } from '@tabletop/18xx'
 import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
 import { titleRunNames } from '../routes/routePresentation.js'
+import { titleLayChargeName } from '../maps/layCharge.js'
 import { auctionLotName } from './auctionHistory.js'
 import type { HistoryDescriptionOptions } from './historyDescription.js'
 
@@ -26,6 +27,7 @@ export function sessionHistoryOptions(
             multiShare: session.presentation.multiShareCertificate
         },
         runNames: titleRunNames(session.presentation),
+        layChargeName: titleLayChargeName(session.presentation),
         wording: session.historyWording
     }
 }

@@ -180,7 +180,7 @@ export function settleStrips(root: WorkspaceNode): WorkspaceNode {
         .panes.filter((item) => item.pane.strip && !item.strip)
         .reduce((node, item) => showAsPane(node, item.pane.id), root)
 }
-function uniqueIdsFor({ panes, dividers }: ReturnType<typeof workspaceLayout>) {
+export function uniqueIdsFor({ panes, dividers }: ReturnType<typeof workspaceLayout>) {
     const ids = new Set([
         ...panes.map((item) => item.pane.id),
         ...dividers.map((item) => item.split.id)
@@ -188,6 +188,7 @@ function uniqueIdsFor({ panes, dividers }: ReturnType<typeof workspaceLayout>) {
     return (base: string) => {
         let candidate = base
         for (let suffix = 2; ids.has(candidate); suffix++) candidate = `${base}-${suffix}`
+        ids.add(candidate)
         return candidate
     }
 }

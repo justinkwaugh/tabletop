@@ -37,6 +37,10 @@ export class OfferAuctionModule {
             : this.choice.value('choice')
     )
     canAct = $derived.by(() => this.session.interactive && this.ownTurn)
+    /** Only the lot on offer takes bids. */
+    takesBids(lotId: string): boolean {
+        return this.active && this.model?.auction.bidding?.lotId === lotId
+    }
 
     select(lotId: string) {
         assert(this.canAct && this.model, 'Auction selection is unavailable')

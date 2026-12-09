@@ -1,0 +1,3021 @@
+{
+    "standard": {
+        "game": {
+            "id": "lw-stored-game",
+            "isPublic": false,
+            "status": "waitingForPlayers",
+            "typeId": "locomotive-werks",
+            "deleted": false,
+            "name": "Good Game",
+            "ownerId": "owner",
+            "players": [
+                { "id": "p0", "name": "Dana", "isHuman": true, "status": "joined" },
+                { "id": "p1", "name": "Rhys", "isHuman": true, "status": "joined" },
+                { "id": "p2", "name": "Ann", "isHuman": true, "status": "joined" },
+                { "id": "p3", "name": "Tovah", "isHuman": true, "status": "joined" }
+            ],
+            "config": {},
+            "hotseat": false,
+            "winningPlayerIds": [],
+            "seed": 11,
+            "activePlayerIds": [],
+            "createdAt": "2026-12-01T12:00:00.000Z",
+            "storage": "remote",
+            "category": "standard"
+        },
+        "initialState": {
+            "systemVersion": 3,
+            "id": "feY4ph63gzGfkI9O-RAkC",
+            "gameId": "lw-stored-game",
+            "seed": 3367980177,
+            "prng": { "seed": 3367980177, "invocations": 11 },
+            "protectedPrng": {
+                "algorithm": "chacha20-v1",
+                "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+                "invocations": 0
+            },
+            "masterSeed": "0123456789abcdef0123456789abcdef",
+            "activePlayerIds": ["p1"],
+            "winningPlayerIds": [],
+            "actionCount": 0,
+            "actionChecksum": 0,
+            "players": [
+                {
+                    "playerId": "p1",
+                    "color": "black",
+                    "cash": 12,
+                    "plants": [{ "locomotiveId": "passenger-1", "units": 1, "shipped": 0 }],
+                    "developed": ["passenger-1"]
+                },
+                {
+                    "playerId": "p0",
+                    "color": "orange",
+                    "cash": 12,
+                    "plants": [{ "locomotiveId": "passenger-1", "units": 1, "shipped": 0 }],
+                    "developed": ["passenger-1"]
+                },
+                {
+                    "playerId": "p3",
+                    "color": "pink",
+                    "cash": 12,
+                    "plants": [{ "locomotiveId": "passenger-1", "units": 1, "shipped": 0 }],
+                    "developed": ["passenger-1"]
+                },
+                {
+                    "playerId": "p2",
+                    "color": "purple",
+                    "cash": 12,
+                    "plants": [{ "locomotiveId": "passenger-1", "units": 1, "shipped": 0 }],
+                    "developed": ["passenger-1"]
+                }
+            ],
+            "machineState": "Developing",
+            "turnManager": {
+                "series": [{ "type": "turn", "playerId": "p1", "start": 0 }],
+                "turnOrder": ["p1", "p0", "p3", "p2"],
+                "turnCounts": { "p0": 0, "p1": 0, "p2": 0, "p3": 0 },
+                "seriesKeeps": "latest"
+            },
+            "roundManager": { "series": [{ "type": "round", "start": 0, "number": 1 }] },
+            "phaseManager": { "series": [{ "type": "phase", "start": 0, "name": "Development" }] },
+            "spaces": [
+                {
+                    "locomotiveId": "passenger-1",
+                    "existingOrders": [5, 3, 1],
+                    "customerBase": [],
+                    "cards": 0
+                },
+                {
+                    "locomotiveId": "fast-1",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 3,
+                    "initialOrder": 4
+                },
+                {
+                    "locomotiveId": "freight-1",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 2
+                },
+                {
+                    "locomotiveId": "special-1",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 1
+                },
+                {
+                    "locomotiveId": "passenger-2",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 4
+                },
+                { "locomotiveId": "fast-2", "existingOrders": [], "customerBase": [], "cards": 3 },
+                {
+                    "locomotiveId": "freight-2",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 2
+                },
+                {
+                    "locomotiveId": "passenger-3",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 4
+                },
+                {
+                    "locomotiveId": "special-2",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 2
+                },
+                { "locomotiveId": "fast-3", "existingOrders": [], "customerBase": [], "cards": 3 },
+                {
+                    "locomotiveId": "passenger-4",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 4
+                },
+                {
+                    "locomotiveId": "freight-3",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 3
+                },
+                { "locomotiveId": "fast-4", "existingOrders": [], "customerBase": [], "cards": 4 },
+                {
+                    "locomotiveId": "passenger-5",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 4
+                }
+            ]
+        },
+        "actions": [
+            {
+                "id": "a0",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "PassDevelopment",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "index": 0
+            },
+            {
+                "id": "a1",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "Develop",
+                "locomotiveId": "fast-1",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "revealsInfo": true,
+                "metadata": {
+                    "cost": 8,
+                    "initialOrder": 4,
+                    "nextLocomotiveId": "freight-1",
+                    "nextRoll": 1
+                },
+                "index": 1
+            },
+            {
+                "id": "a2",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "Develop",
+                "locomotiveId": "freight-1",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "revealsInfo": true,
+                "metadata": {
+                    "cost": 12,
+                    "initialOrder": 1,
+                    "nextLocomotiveId": "special-1",
+                    "nextRoll": 6
+                },
+                "index": 2
+            },
+            {
+                "id": "a3",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p2",
+                "type": "Develop",
+                "locomotiveId": "freight-1",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "cost": 12 },
+                "index": 3
+            },
+            {
+                "id": "a4",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "ExpandCapacity",
+                "purchases": [],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [], "cost": 0 },
+                "index": 4
+            },
+            {
+                "id": "a5",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "passenger-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 2, "closed": false }], "cost": 2 },
+                "index": 5
+            },
+            {
+                "id": "a6",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 1,
+                            "income": 1,
+                            "face": 1,
+                            "outcome": "Matched"
+                        }
+                    ],
+                    "income": 1,
+                    "sellingRound": 1
+                },
+                "index": 6
+            },
+            {
+                "id": "a7",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "Ship",
+                "locomotiveIds": ["fast-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 1,
+                            "income": 2,
+                            "face": 4,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 2,
+                    "sellingRound": 1
+                },
+                "index": 7
+            },
+            {
+                "id": "a8",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1", "freight-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 1,
+                            "income": 1,
+                            "face": 5,
+                            "outcome": "Reduced"
+                        },
+                        {
+                            "locomotiveId": "freight-1",
+                            "units": 1,
+                            "income": 3,
+                            "face": 1,
+                            "outcome": "Matched"
+                        }
+                    ],
+                    "income": 4,
+                    "sellingRound": 1
+                },
+                "index": 8
+            },
+            {
+                "id": "a9",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p2",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 1,
+                            "income": 1,
+                            "face": 4,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 1,
+                    "sellingRound": 1
+                },
+                "index": 9
+            },
+            {
+                "id": "a10",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 2,
+                            "income": 2,
+                            "face": 3,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 2,
+                    "sellingRound": 2
+                },
+                "index": 10
+            },
+            {
+                "id": "nZMJxbg1z7cets1nPj2H8",
+                "gameId": "lw-stored-game",
+                "source": "system",
+                "type": "PayTaxes",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "payments": [
+                        { "playerId": "p1", "tax": 1, "cash": 12 },
+                        { "playerId": "p0", "tax": 0, "cash": 6 },
+                        { "playerId": "p3", "tax": 0, "cash": 4 },
+                        { "playerId": "p2", "tax": 0, "cash": 1 }
+                    ],
+                    "gameOver": false,
+                    "playerOrder": ["p2", "p3", "p0", "p1"]
+                },
+                "index": 11
+            },
+            {
+                "id": "FWav9NQuyIv6GgFj8xNnw",
+                "gameId": "lw-stored-game",
+                "source": "system",
+                "type": "AdjustMarket",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "steps": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": [5]
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "change": "Grown",
+                            "added": 1,
+                            "returned": 0,
+                            "rolls": [1]
+                        },
+                        {
+                            "locomotiveId": "freight-1",
+                            "change": "Grown",
+                            "added": 1,
+                            "returned": 0,
+                            "rolls": [5, 4]
+                        }
+                    ]
+                },
+                "revealsInfo": true,
+                "index": 12
+            },
+            {
+                "id": "a11",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "Develop",
+                "locomotiveId": "fast-1",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "cost": 8 },
+                "index": 13
+            },
+            {
+                "id": "a12",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "freight-1", "from": "passenger-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 4, "closed": true }], "cost": 4 },
+                "index": 14
+            },
+            {
+                "id": "a13",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "passenger-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 2, "closed": false }], "cost": 2 },
+                "index": 15
+            },
+            {
+                "id": "a14",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "passenger-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 2, "closed": false }], "cost": 2 },
+                "index": 16
+            },
+            {
+                "id": "a15",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p2",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1", "freight-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 1,
+                            "income": 1,
+                            "face": 1,
+                            "outcome": "Matched"
+                        },
+                        {
+                            "locomotiveId": "freight-1",
+                            "units": 1,
+                            "income": 3,
+                            "face": 5,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 4,
+                    "sellingRound": 1
+                },
+                "index": 17
+            },
+            {
+                "id": "a16",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "Ship",
+                "locomotiveIds": ["freight-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "freight-1",
+                            "units": 2,
+                            "income": 6,
+                            "face": 4,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 6,
+                    "sellingRound": 1
+                },
+                "index": 18
+            },
+            {
+                "id": "a17",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1", "fast-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 3,
+                            "income": 3,
+                            "face": 3,
+                            "outcome": "Matched"
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 1,
+                            "income": 2,
+                            "face": 1,
+                            "outcome": "Matched"
+                        }
+                    ],
+                    "income": 5,
+                    "sellingRound": 1
+                },
+                "index": 19
+            },
+            {
+                "id": "a18",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1", "fast-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 2,
+                            "income": 2,
+                            "face": 5,
+                            "outcome": "Reduced"
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 1,
+                            "income": 2,
+                            "face": 3,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 4,
+                    "sellingRound": 1
+                },
+                "index": 20
+            },
+            {
+                "id": "75CYtXcGAM4hhN24pqazH",
+                "gameId": "lw-stored-game",
+                "source": "system",
+                "type": "PayTaxes",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "payments": [
+                        { "playerId": "p2", "tax": 0, "cash": 5 },
+                        { "playerId": "p3", "tax": 0, "cash": 6 },
+                        { "playerId": "p0", "tax": 0, "cash": 9 },
+                        { "playerId": "p1", "tax": 0, "cash": 6 }
+                    ],
+                    "gameOver": false,
+                    "playerOrder": ["p2", "p3", "p1", "p0"]
+                },
+                "index": 21
+            },
+            {
+                "id": "7LTA2TiGAiIvQbwUvCkxA",
+                "gameId": "lw-stored-game",
+                "source": "system",
+                "type": "AdjustMarket",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "steps": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": [6, 3]
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "change": "Grown",
+                            "added": 1,
+                            "returned": 0,
+                            "rolls": [5, 6]
+                        },
+                        {
+                            "locomotiveId": "freight-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": []
+                        }
+                    ]
+                },
+                "revealsInfo": true,
+                "index": 22
+            },
+            {
+                "id": "a19",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p2",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "passenger-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 2, "closed": false }], "cost": 2 },
+                "index": 23
+            },
+            {
+                "id": "a20",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "ExpandCapacity",
+                "purchases": [],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [], "cost": 0 },
+                "index": 24
+            },
+            {
+                "id": "a21",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "fast-1", "from": "passenger-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 2, "closed": false }], "cost": 2 },
+                "index": 25
+            },
+            {
+                "id": "a22",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "fast-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 4, "closed": false }], "cost": 4 },
+                "index": 26
+            },
+            {
+                "id": "a23",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p2",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1", "freight-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 2,
+                            "income": 2,
+                            "face": 6,
+                            "outcome": "Reduced"
+                        },
+                        {
+                            "locomotiveId": "freight-1",
+                            "units": 1,
+                            "income": 3,
+                            "face": 4,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 5,
+                    "sellingRound": 1
+                },
+                "index": 27
+            },
+            {
+                "id": "a24",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "Ship",
+                "locomotiveIds": ["freight-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "freight-1",
+                            "units": 2,
+                            "income": 6,
+                            "face": 2,
+                            "outcome": "Matched"
+                        }
+                    ],
+                    "income": 6,
+                    "sellingRound": 1
+                },
+                "index": 28
+            },
+            {
+                "id": "a25",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1", "fast-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 1,
+                            "income": 1,
+                            "face": 4,
+                            "outcome": "Reduced"
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 2,
+                            "income": 4,
+                            "face": 2,
+                            "outcome": "Matched"
+                        }
+                    ],
+                    "income": 5,
+                    "sellingRound": 1
+                },
+                "index": 29
+            },
+            {
+                "id": "a26",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1", "fast-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 3,
+                            "income": 3,
+                            "face": 3,
+                            "outcome": "Matched"
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 2,
+                            "income": 4,
+                            "face": 6,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 7,
+                    "sellingRound": 1
+                },
+                "index": 30
+            },
+            {
+                "id": "VoNswFN0HgvMy43YGK6ba",
+                "gameId": "lw-stored-game",
+                "source": "system",
+                "type": "PayTaxes",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "payments": [
+                        { "playerId": "p2", "tax": 0, "cash": 8 },
+                        { "playerId": "p3", "tax": 1, "cash": 11 },
+                        { "playerId": "p1", "tax": 0, "cash": 9 },
+                        { "playerId": "p0", "tax": 1, "cash": 11 }
+                    ],
+                    "gameOver": false,
+                    "playerOrder": ["p2", "p1", "p3", "p0"]
+                },
+                "index": 31
+            },
+            {
+                "id": "buyBpfkzxSPnInCmLcy62",
+                "gameId": "lw-stored-game",
+                "source": "system",
+                "type": "AdjustMarket",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "steps": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": [4]
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": [1]
+                        },
+                        {
+                            "locomotiveId": "freight-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": [6]
+                        }
+                    ]
+                },
+                "revealsInfo": true,
+                "index": 32
+            },
+            {
+                "id": "a27",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p2",
+                "type": "Develop",
+                "locomotiveId": "fast-1",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "cost": 8 },
+                "index": 33
+            },
+            {
+                "id": "a28",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "ExpandCapacity",
+                "purchases": [],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [], "cost": 0 },
+                "index": 34
+            },
+            {
+                "id": "a29",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "ExpandCapacity",
+                "purchases": [],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [], "cost": 0 },
+                "index": 35
+            },
+            {
+                "id": "a30",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "ExpandCapacity",
+                "purchases": [
+                    { "locomotiveId": "fast-1", "from": "passenger-1", "units": 1 },
+                    { "locomotiveId": "fast-1", "units": 1 }
+                ],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "purchases": [
+                        { "cost": 2, "closed": false },
+                        { "cost": 4, "closed": false }
+                    ],
+                    "cost": 6
+                },
+                "index": 36
+            },
+            {
+                "id": "a31",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p2",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1", "fast-1", "freight-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 2,
+                            "income": 2,
+                            "face": 4,
+                            "outcome": "Reduced"
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 1,
+                            "income": 2,
+                            "face": 1,
+                            "outcome": "Matched"
+                        },
+                        {
+                            "locomotiveId": "freight-1",
+                            "units": 1,
+                            "income": 3,
+                            "face": 6,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 7,
+                    "sellingRound": 1
+                },
+                "index": 37
+            },
+            {
+                "id": "a32",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1", "fast-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 1,
+                            "income": 1,
+                            "face": 3,
+                            "outcome": "Reduced"
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 2,
+                            "income": 4,
+                            "face": 5,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 5,
+                    "sellingRound": 1
+                },
+                "index": 38
+            },
+            {
+                "id": "a33",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "Ship",
+                "locomotiveIds": ["freight-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "freight-1",
+                            "units": 2,
+                            "income": 6,
+                            "face": 5,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 6,
+                    "sellingRound": 1
+                },
+                "index": 39
+            },
+            {
+                "id": "a34",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1", "fast-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 2,
+                            "income": 2,
+                            "face": 2,
+                            "outcome": "Matched"
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 4,
+                            "income": 8,
+                            "face": 4,
+                            "outcome": "Matched"
+                        }
+                    ],
+                    "income": 10,
+                    "sellingRound": 1
+                },
+                "index": 40
+            },
+            {
+                "id": "32rWLrSPQil8tjeAeWL07",
+                "gameId": "lw-stored-game",
+                "source": "system",
+                "type": "PayTaxes",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "payments": [
+                        { "playerId": "p2", "tax": 0, "cash": 7 },
+                        { "playerId": "p1", "tax": 1, "cash": 13 },
+                        { "playerId": "p3", "tax": 1, "cash": 16 },
+                        { "playerId": "p0", "tax": 1, "cash": 14 }
+                    ],
+                    "gameOver": false,
+                    "playerOrder": ["p2", "p1", "p0", "p3"]
+                },
+                "index": 41
+            },
+            {
+                "id": "KuA0W8nkFviujYeOdOTs8",
+                "gameId": "lw-stored-game",
+                "source": "system",
+                "type": "AdjustMarket",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "steps": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": [5]
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": [1, 5]
+                        },
+                        {
+                            "locomotiveId": "freight-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": []
+                        }
+                    ]
+                },
+                "revealsInfo": true,
+                "index": 42
+            },
+            {
+                "id": "a35",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "PassDevelopment",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "index": 43
+            },
+            {
+                "id": "a36",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p2",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "freight-1", "from": "passenger-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 4, "closed": false }], "cost": 4 },
+                "index": 44
+            },
+            {
+                "id": "a37",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "fast-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 4, "closed": false }], "cost": 4 },
+                "index": 45
+            },
+            {
+                "id": "a38",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "fast-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 4, "closed": false }], "cost": 4 },
+                "index": 46
+            },
+            {
+                "id": "a39",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "freight-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 6, "closed": false }], "cost": 6 },
+                "index": 47
+            },
+            {
+                "id": "a40",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p2",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1", "fast-1", "freight-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 1,
+                            "income": 1,
+                            "face": 5,
+                            "outcome": "Reduced"
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 1,
+                            "income": 2,
+                            "face": 1,
+                            "outcome": "Matched"
+                        },
+                        {
+                            "locomotiveId": "freight-1",
+                            "units": 2,
+                            "income": 6,
+                            "face": 3,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 9,
+                    "sellingRound": 1
+                },
+                "index": 48
+            },
+            {
+                "id": "a41",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1", "fast-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 1,
+                            "income": 1,
+                            "face": 4,
+                            "outcome": "Reduced"
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 3,
+                            "income": 6,
+                            "face": 3,
+                            "outcome": "Matched"
+                        }
+                    ],
+                    "income": 7,
+                    "sellingRound": 1
+                },
+                "index": 49
+            },
+            {
+                "id": "a42",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "Ship",
+                "locomotiveIds": ["fast-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 5,
+                            "income": 10,
+                            "face": 5,
+                            "outcome": "Matched"
+                        }
+                    ],
+                    "income": 10,
+                    "sellingRound": 1
+                },
+                "index": 50
+            },
+            {
+                "id": "a43",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "Ship",
+                "locomotiveIds": ["freight-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "freight-1",
+                            "units": 3,
+                            "income": 9,
+                            "face": 3,
+                            "outcome": "Matched"
+                        }
+                    ],
+                    "income": 9,
+                    "sellingRound": 1
+                },
+                "index": 51
+            },
+            {
+                "id": "a44",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 2,
+                            "income": 2,
+                            "face": 2,
+                            "outcome": "Matched"
+                        }
+                    ],
+                    "income": 2,
+                    "sellingRound": 2
+                },
+                "index": 52
+            },
+            {
+                "id": "AmoCPST7CdgfH5Bvplzk9",
+                "gameId": "lw-stored-game",
+                "source": "system",
+                "type": "PayTaxes",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "payments": [
+                        { "playerId": "p2", "tax": 1, "cash": 11 },
+                        { "playerId": "p1", "tax": 1, "cash": 15 },
+                        { "playerId": "p0", "tax": 2, "cash": 20 },
+                        { "playerId": "p3", "tax": 1, "cash": 18 }
+                    ],
+                    "gameOver": false,
+                    "playerOrder": ["p2", "p1", "p3", "p0"]
+                },
+                "index": 53
+            },
+            {
+                "id": "VZQTxCcwWdf6y16byoVL1",
+                "gameId": "lw-stored-game",
+                "source": "system",
+                "type": "AdjustMarket",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "steps": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": [1]
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": [4, 6, 4]
+                        },
+                        {
+                            "locomotiveId": "freight-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": [4]
+                        }
+                    ]
+                },
+                "revealsInfo": true,
+                "index": 54
+            },
+            {
+                "id": "a45",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "PassDevelopment",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "index": 55
+            },
+            {
+                "id": "a46",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "Develop",
+                "locomotiveId": "special-1",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "revealsInfo": true,
+                "metadata": {
+                    "cost": 16,
+                    "initialOrder": 6,
+                    "nextLocomotiveId": "passenger-2",
+                    "nextRoll": 2
+                },
+                "index": 56
+            },
+            {
+                "id": "a47",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p2",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "fast-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 4, "closed": false }], "cost": 4 },
+                "index": 57
+            },
+            {
+                "id": "a48",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "fast-1", "from": "passenger-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 2, "closed": true }], "cost": 2 },
+                "index": 58
+            },
+            {
+                "id": "a49",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "freight-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 6, "closed": false }], "cost": 6 },
+                "index": 59
+            },
+            {
+                "id": "a50",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "passenger-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 2, "closed": false }], "cost": 2 },
+                "index": 60
+            },
+            {
+                "id": "a51",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p2",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1", "fast-1", "freight-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 1,
+                            "income": 1,
+                            "face": 1,
+                            "outcome": "Matched"
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 2,
+                            "income": 4,
+                            "face": 6,
+                            "outcome": "Reduced"
+                        },
+                        {
+                            "locomotiveId": "freight-1",
+                            "units": 2,
+                            "income": 6,
+                            "face": 4,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 11,
+                    "sellingRound": 1
+                },
+                "index": 61
+            },
+            {
+                "id": "a52",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "Ship",
+                "locomotiveIds": ["fast-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 4,
+                            "income": 8,
+                            "face": 4,
+                            "outcome": "Matched"
+                        }
+                    ],
+                    "income": 8,
+                    "sellingRound": 1
+                },
+                "index": 62
+            },
+            {
+                "id": "a53",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "Ship",
+                "locomotiveIds": ["freight-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "freight-1",
+                            "units": 2,
+                            "income": 6,
+                            "face": 2,
+                            "outcome": "Exceeded"
+                        }
+                    ],
+                    "income": 6,
+                    "sellingRound": 1
+                },
+                "index": 63
+            },
+            {
+                "id": "a54",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1", "fast-1", "special-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 3,
+                            "income": 3,
+                            "face": 3,
+                            "outcome": "Matched"
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 4,
+                            "income": 8,
+                            "face": 4,
+                            "outcome": "Exceeded"
+                        },
+                        {
+                            "locomotiveId": "special-1",
+                            "units": 1,
+                            "income": 4,
+                            "face": 6,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 15,
+                    "sellingRound": 1
+                },
+                "index": 64
+            },
+            {
+                "id": "a55",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "Ship",
+                "locomotiveIds": ["freight-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "freight-1",
+                            "units": 1,
+                            "income": 3,
+                            "face": 1,
+                            "outcome": "Exceeded"
+                        }
+                    ],
+                    "income": 3,
+                    "sellingRound": 2
+                },
+                "index": 65
+            },
+            {
+                "id": "a56",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "Ship",
+                "locomotiveIds": [],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "shipments": [], "income": 0, "sellingRound": 2 },
+                "index": 66
+            },
+            {
+                "id": "a57",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "Ship",
+                "locomotiveIds": ["fast-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 1,
+                            "income": 2,
+                            "face": 4,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 2,
+                    "sellingRound": 3
+                },
+                "index": 67
+            },
+            {
+                "id": "wJeHm5RSgpGFcym4PVpg9",
+                "gameId": "lw-stored-game",
+                "source": "system",
+                "type": "PayTaxes",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "payments": [
+                        { "playerId": "p2", "tax": 1, "cash": 17 },
+                        { "playerId": "p1", "tax": 2, "cash": 19 },
+                        { "playerId": "p3", "tax": 2, "cash": 19 },
+                        { "playerId": "p0", "tax": 1, "cash": 18 }
+                    ],
+                    "gameOver": false,
+                    "playerOrder": ["p2", "p0", "p1", "p3"]
+                },
+                "index": 68
+            },
+            {
+                "id": "j7yDaBuWFf9ACm1zz5izZ",
+                "gameId": "lw-stored-game",
+                "source": "system",
+                "type": "AdjustMarket",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "steps": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": [4, 1]
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": [6, 6]
+                        },
+                        {
+                            "locomotiveId": "freight-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": [2, 5]
+                        },
+                        {
+                            "locomotiveId": "special-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": []
+                        }
+                    ]
+                },
+                "revealsInfo": true,
+                "index": 69
+            }
+        ],
+        "chain": "4fee2f40d24392b3c2931e5462b6f0206c87810ef7fb9b85783ad23db12e20de",
+        "finalState": {
+            "systemVersion": 3,
+            "id": "feY4ph63gzGfkI9O-RAkC",
+            "gameId": "lw-stored-game",
+            "seed": 3367980177,
+            "prng": { "seed": 3367980177, "invocations": 431 },
+            "protectedPrng": {
+                "algorithm": "chacha20-v1",
+                "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+                "invocations": 28
+            },
+            "masterSeed": "0123456789abcdef0123456789abcdef",
+            "activePlayerIds": ["p2"],
+            "winningPlayerIds": [],
+            "actionCount": 70,
+            "actionChecksum": -933420145,
+            "players": [
+                {
+                    "playerId": "p1",
+                    "color": "black",
+                    "cash": 19,
+                    "plants": [{ "locomotiveId": "fast-1", "units": 4, "shipped": 0 }],
+                    "developed": ["passenger-1", "fast-1"]
+                },
+                {
+                    "playerId": "p0",
+                    "color": "orange",
+                    "cash": 18,
+                    "plants": [
+                        { "locomotiveId": "passenger-1", "units": 3, "shipped": 0 },
+                        { "locomotiveId": "fast-1", "units": 5, "shipped": 0 },
+                        { "locomotiveId": "special-1", "units": 1, "shipped": 0 }
+                    ],
+                    "developed": ["passenger-1", "fast-1", "special-1"]
+                },
+                {
+                    "playerId": "p3",
+                    "color": "pink",
+                    "cash": 19,
+                    "plants": [{ "locomotiveId": "freight-1", "units": 4, "shipped": 0 }],
+                    "developed": ["passenger-1", "freight-1"]
+                },
+                {
+                    "playerId": "p2",
+                    "color": "purple",
+                    "cash": 17,
+                    "plants": [
+                        { "locomotiveId": "passenger-1", "units": 1, "shipped": 0 },
+                        { "locomotiveId": "fast-1", "units": 2, "shipped": 0 },
+                        { "locomotiveId": "freight-1", "units": 2, "shipped": 0 }
+                    ],
+                    "developed": ["passenger-1", "freight-1", "fast-1"]
+                }
+            ],
+            "machineState": "ExpandingCapacity",
+            "turnManager": {
+                "series": [
+                    { "type": "turn", "playerId": "p2", "start": 61, "end": 62 },
+                    { "type": "turn", "playerId": "p1", "start": 62, "end": 63 },
+                    { "type": "turn", "playerId": "p3", "start": 65, "end": 66 },
+                    { "type": "turn", "playerId": "p0", "start": 67, "end": 68 },
+                    { "type": "turn", "playerId": "p2", "start": 70 }
+                ],
+                "turnOrder": ["p2", "p0", "p1", "p3"],
+                "turnCounts": { "p0": 18, "p1": 14, "p2": 11, "p3": 15 },
+                "seriesKeeps": "latest"
+            },
+            "roundManager": {
+                "series": [
+                    { "type": "round", "start": 0, "number": 1, "end": 13 },
+                    { "type": "round", "start": 13, "number": 2, "end": 23 },
+                    { "type": "round", "start": 23, "number": 3, "end": 33 },
+                    { "type": "round", "start": 33, "number": 4, "end": 43 },
+                    { "type": "round", "start": 43, "number": 5, "end": 55 },
+                    { "type": "round", "start": 55, "number": 6, "end": 70 },
+                    { "type": "round", "start": 70, "number": 7 }
+                ]
+            },
+            "phaseManager": {
+                "series": [
+                    { "type": "phase", "start": 0, "name": "Development", "end": 4 },
+                    { "type": "phase", "start": 4, "name": "Production Capacity", "end": 6 },
+                    { "type": "phase", "start": 6, "name": "Production", "end": 11 },
+                    { "type": "phase", "start": 11, "name": "Taxes", "end": 12 },
+                    { "type": "phase", "start": 12, "name": "Market Demands", "end": 13 },
+                    { "type": "phase", "start": 13, "name": "Development", "end": 14 },
+                    { "type": "phase", "start": 14, "name": "Production Capacity", "end": 17 },
+                    { "type": "phase", "start": 17, "name": "Production", "end": 21 },
+                    { "type": "phase", "start": 21, "name": "Taxes", "end": 22 },
+                    { "type": "phase", "start": 22, "name": "Market Demands", "end": 23 },
+                    { "type": "phase", "start": 23, "name": "Development", "end": 23 },
+                    { "type": "phase", "start": 23, "name": "Production Capacity", "end": 27 },
+                    { "type": "phase", "start": 27, "name": "Production", "end": 31 },
+                    { "type": "phase", "start": 31, "name": "Taxes", "end": 32 },
+                    { "type": "phase", "start": 32, "name": "Market Demands", "end": 33 },
+                    { "type": "phase", "start": 33, "name": "Development", "end": 34 },
+                    { "type": "phase", "start": 34, "name": "Production Capacity", "end": 37 },
+                    { "type": "phase", "start": 37, "name": "Production", "end": 41 },
+                    { "type": "phase", "start": 41, "name": "Taxes", "end": 42 },
+                    { "type": "phase", "start": 42, "name": "Market Demands", "end": 43 },
+                    { "type": "phase", "start": 43, "name": "Development", "end": 44 },
+                    { "type": "phase", "start": 44, "name": "Production Capacity", "end": 48 },
+                    { "type": "phase", "start": 48, "name": "Production", "end": 53 },
+                    { "type": "phase", "start": 53, "name": "Taxes", "end": 54 },
+                    { "type": "phase", "start": 54, "name": "Market Demands", "end": 55 },
+                    { "type": "phase", "start": 55, "name": "Development", "end": 57 },
+                    { "type": "phase", "start": 57, "name": "Production Capacity", "end": 61 },
+                    { "type": "phase", "start": 61, "name": "Production", "end": 68 },
+                    { "type": "phase", "start": 68, "name": "Taxes", "end": 69 },
+                    { "type": "phase", "start": 69, "name": "Market Demands", "end": 70 },
+                    { "type": "phase", "start": 70, "name": "Development", "end": 70 },
+                    { "type": "phase", "start": 70, "name": "Production Capacity" }
+                ]
+            },
+            "spaces": [
+                {
+                    "locomotiveId": "passenger-1",
+                    "existingOrders": [3, 4, 1],
+                    "customerBase": [],
+                    "cards": 0
+                },
+                {
+                    "locomotiveId": "fast-1",
+                    "existingOrders": [3, 6, 6],
+                    "customerBase": [],
+                    "cards": 0
+                },
+                {
+                    "locomotiveId": "freight-1",
+                    "existingOrders": [2, 5],
+                    "customerBase": [],
+                    "cards": 0
+                },
+                {
+                    "locomotiveId": "special-1",
+                    "existingOrders": [5],
+                    "customerBase": [],
+                    "cards": 0
+                },
+                {
+                    "locomotiveId": "passenger-2",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 4,
+                    "initialOrder": 2
+                },
+                { "locomotiveId": "fast-2", "existingOrders": [], "customerBase": [], "cards": 3 },
+                {
+                    "locomotiveId": "freight-2",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 2
+                },
+                {
+                    "locomotiveId": "passenger-3",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 4
+                },
+                {
+                    "locomotiveId": "special-2",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 2
+                },
+                { "locomotiveId": "fast-3", "existingOrders": [], "customerBase": [], "cards": 3 },
+                {
+                    "locomotiveId": "passenger-4",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 4
+                },
+                {
+                    "locomotiveId": "freight-3",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 3
+                },
+                { "locomotiveId": "fast-4", "existingOrders": [], "customerBase": [], "cards": 4 },
+                {
+                    "locomotiveId": "passenger-5",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 4
+                }
+            ]
+        }
+    },
+    "buyAndShip": {
+        "game": {
+            "id": "lw-stored-game",
+            "isPublic": false,
+            "status": "waitingForPlayers",
+            "typeId": "locomotive-werks",
+            "deleted": false,
+            "name": "Good Game",
+            "ownerId": "owner",
+            "players": [
+                { "id": "p0", "name": "Dana", "isHuman": true, "status": "joined" },
+                { "id": "p1", "name": "Rhys", "isHuman": true, "status": "joined" },
+                { "id": "p2", "name": "Ann", "isHuman": true, "status": "joined" },
+                { "id": "p3", "name": "Tovah", "isHuman": true, "status": "joined" }
+            ],
+            "config": { "buyAndShip": true },
+            "hotseat": false,
+            "winningPlayerIds": [],
+            "seed": 11,
+            "activePlayerIds": [],
+            "createdAt": "2026-12-01T12:00:00.000Z",
+            "storage": "remote",
+            "category": "standard"
+        },
+        "initialState": {
+            "systemVersion": 3,
+            "id": "vzCurcOxb-cveSf0iT1cA",
+            "gameId": "lw-stored-game",
+            "seed": 3367980177,
+            "prng": { "seed": 3367980177, "invocations": 11 },
+            "protectedPrng": {
+                "algorithm": "chacha20-v1",
+                "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+                "invocations": 0
+            },
+            "masterSeed": "0123456789abcdef0123456789abcdef",
+            "activePlayerIds": ["p1"],
+            "winningPlayerIds": [],
+            "actionCount": 0,
+            "actionChecksum": 0,
+            "players": [
+                {
+                    "playerId": "p1",
+                    "color": "black",
+                    "cash": 12,
+                    "plants": [{ "locomotiveId": "passenger-1", "units": 1, "shipped": 0 }],
+                    "developed": ["passenger-1"]
+                },
+                {
+                    "playerId": "p0",
+                    "color": "orange",
+                    "cash": 12,
+                    "plants": [{ "locomotiveId": "passenger-1", "units": 1, "shipped": 0 }],
+                    "developed": ["passenger-1"]
+                },
+                {
+                    "playerId": "p3",
+                    "color": "pink",
+                    "cash": 12,
+                    "plants": [{ "locomotiveId": "passenger-1", "units": 1, "shipped": 0 }],
+                    "developed": ["passenger-1"]
+                },
+                {
+                    "playerId": "p2",
+                    "color": "purple",
+                    "cash": 12,
+                    "plants": [{ "locomotiveId": "passenger-1", "units": 1, "shipped": 0 }],
+                    "developed": ["passenger-1"]
+                }
+            ],
+            "machineState": "Developing",
+            "turnManager": {
+                "series": [{ "type": "turn", "playerId": "p1", "start": 0 }],
+                "turnOrder": ["p1", "p0", "p3", "p2"],
+                "turnCounts": { "p0": 0, "p1": 0, "p2": 0, "p3": 0 },
+                "seriesKeeps": "latest"
+            },
+            "roundManager": { "series": [{ "type": "round", "start": 0, "number": 1 }] },
+            "phaseManager": { "series": [{ "type": "phase", "start": 0, "name": "Development" }] },
+            "spaces": [
+                {
+                    "locomotiveId": "passenger-1",
+                    "existingOrders": [5, 3, 1],
+                    "customerBase": [],
+                    "cards": 0
+                },
+                {
+                    "locomotiveId": "fast-1",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 3,
+                    "initialOrder": 4
+                },
+                {
+                    "locomotiveId": "freight-1",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 2
+                },
+                {
+                    "locomotiveId": "special-1",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 1
+                },
+                {
+                    "locomotiveId": "passenger-2",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 4
+                },
+                { "locomotiveId": "fast-2", "existingOrders": [], "customerBase": [], "cards": 3 },
+                {
+                    "locomotiveId": "freight-2",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 2
+                },
+                {
+                    "locomotiveId": "passenger-3",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 4
+                },
+                {
+                    "locomotiveId": "special-2",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 2
+                },
+                { "locomotiveId": "fast-3", "existingOrders": [], "customerBase": [], "cards": 3 },
+                {
+                    "locomotiveId": "passenger-4",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 4
+                },
+                {
+                    "locomotiveId": "freight-3",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 3
+                },
+                { "locomotiveId": "fast-4", "existingOrders": [], "customerBase": [], "cards": 4 },
+                {
+                    "locomotiveId": "passenger-5",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 4
+                }
+            ]
+        },
+        "actions": [
+            {
+                "id": "a0",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "PassDevelopment",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "index": 0
+            },
+            {
+                "id": "a1",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "Develop",
+                "locomotiveId": "fast-1",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "revealsInfo": true,
+                "metadata": {
+                    "cost": 8,
+                    "initialOrder": 4,
+                    "nextLocomotiveId": "freight-1",
+                    "nextRoll": 1
+                },
+                "index": 1
+            },
+            {
+                "id": "a2",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "Develop",
+                "locomotiveId": "freight-1",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "revealsInfo": true,
+                "metadata": {
+                    "cost": 12,
+                    "initialOrder": 1,
+                    "nextLocomotiveId": "special-1",
+                    "nextRoll": 6
+                },
+                "index": 2
+            },
+            {
+                "id": "a3",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p2",
+                "type": "Develop",
+                "locomotiveId": "freight-1",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "cost": 12 },
+                "index": 3
+            },
+            {
+                "id": "a4",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "ExpandCapacity",
+                "purchases": [],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [], "cost": 0 },
+                "index": 4
+            },
+            {
+                "id": "a5",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 1,
+                            "income": 1,
+                            "face": 1,
+                            "outcome": "Matched"
+                        }
+                    ],
+                    "income": 1,
+                    "sellingRound": 1
+                },
+                "index": 5
+            },
+            {
+                "id": "a6",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "fast-1", "from": "passenger-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 2, "closed": true }], "cost": 2 },
+                "index": 6
+            },
+            {
+                "id": "a7",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "Ship",
+                "locomotiveIds": [],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "shipments": [], "income": 0, "sellingRound": 1 },
+                "index": 7
+            },
+            {
+                "id": "a8",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1", "freight-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 1,
+                            "income": 1,
+                            "face": 5,
+                            "outcome": "Reduced"
+                        },
+                        {
+                            "locomotiveId": "freight-1",
+                            "units": 1,
+                            "income": 3,
+                            "face": 1,
+                            "outcome": "Matched"
+                        }
+                    ],
+                    "income": 4,
+                    "sellingRound": 1
+                },
+                "index": 8
+            },
+            {
+                "id": "a9",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p2",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 1,
+                            "income": 1,
+                            "face": 4,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 1,
+                    "sellingRound": 1
+                },
+                "index": 9
+            },
+            {
+                "id": "a10",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "Ship",
+                "locomotiveIds": ["fast-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 2,
+                            "income": 4,
+                            "face": 4,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 4,
+                    "sellingRound": 2
+                },
+                "index": 10
+            },
+            {
+                "id": "nZMJxbg1z7cets1nPj2H8",
+                "gameId": "lw-stored-game",
+                "source": "system",
+                "type": "PayTaxes",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "payments": [
+                        { "playerId": "p1", "tax": 1, "cash": 12 },
+                        { "playerId": "p0", "tax": 0, "cash": 6 },
+                        { "playerId": "p3", "tax": 0, "cash": 4 },
+                        { "playerId": "p2", "tax": 0, "cash": 1 }
+                    ],
+                    "gameOver": false,
+                    "playerOrder": ["p2", "p3", "p0", "p1"]
+                },
+                "index": 11
+            },
+            {
+                "id": "FWav9NQuyIv6GgFj8xNnw",
+                "gameId": "lw-stored-game",
+                "source": "system",
+                "type": "AdjustMarket",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "steps": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": [5]
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "change": "Grown",
+                            "added": 1,
+                            "returned": 0,
+                            "rolls": [1]
+                        },
+                        {
+                            "locomotiveId": "freight-1",
+                            "change": "Grown",
+                            "added": 1,
+                            "returned": 0,
+                            "rolls": [5, 4]
+                        }
+                    ]
+                },
+                "revealsInfo": true,
+                "index": 12
+            },
+            {
+                "id": "a11",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "Develop",
+                "locomotiveId": "fast-1",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "cost": 8 },
+                "index": 13
+            },
+            {
+                "id": "a12",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p2",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1", "freight-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 1,
+                            "income": 1,
+                            "face": 5,
+                            "outcome": "Reduced"
+                        },
+                        {
+                            "locomotiveId": "freight-1",
+                            "units": 1,
+                            "income": 3,
+                            "face": 5,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 4,
+                    "sellingRound": 1
+                },
+                "index": 14
+            },
+            {
+                "id": "a13",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "passenger-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 2, "closed": false }], "cost": 2 },
+                "index": 15
+            },
+            {
+                "id": "a14",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "Ship",
+                "locomotiveIds": ["freight-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "freight-1",
+                            "units": 1,
+                            "income": 3,
+                            "face": 4,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 3,
+                    "sellingRound": 1
+                },
+                "index": 16
+            },
+            {
+                "id": "a15",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "ExpandCapacity",
+                "purchases": [],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [], "cost": 0 },
+                "index": 17
+            },
+            {
+                "id": "a16",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "Ship",
+                "locomotiveIds": ["fast-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 2,
+                            "income": 4,
+                            "face": 2,
+                            "outcome": "Matched"
+                        }
+                    ],
+                    "income": 4,
+                    "sellingRound": 1
+                },
+                "index": 18
+            },
+            {
+                "id": "a17",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "passenger-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 2, "closed": false }], "cost": 2 },
+                "index": 19
+            },
+            {
+                "id": "a18",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1", "fast-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 2,
+                            "income": 2,
+                            "face": 4,
+                            "outcome": "Reduced"
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 1,
+                            "income": 2,
+                            "face": 1,
+                            "outcome": "Matched"
+                        }
+                    ],
+                    "income": 4,
+                    "sellingRound": 1
+                },
+                "index": 20
+            },
+            {
+                "id": "a19",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 2,
+                            "income": 2,
+                            "face": 2,
+                            "outcome": "Matched"
+                        }
+                    ],
+                    "income": 2,
+                    "sellingRound": 2
+                },
+                "index": 21
+            },
+            {
+                "id": "75CYtXcGAM4hhN24pqazH",
+                "gameId": "lw-stored-game",
+                "source": "system",
+                "type": "PayTaxes",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "payments": [
+                        { "playerId": "p2", "tax": 0, "cash": 5 },
+                        { "playerId": "p3", "tax": 0, "cash": 7 },
+                        { "playerId": "p0", "tax": 1, "cash": 9 },
+                        { "playerId": "p1", "tax": 0, "cash": 6 }
+                    ],
+                    "gameOver": false,
+                    "playerOrder": ["p2", "p1", "p3", "p0"]
+                },
+                "index": 22
+            },
+            {
+                "id": "7LTA2TiGAiIvQbwUvCkxA",
+                "gameId": "lw-stored-game",
+                "source": "system",
+                "type": "AdjustMarket",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "steps": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": [6]
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "change": "Grown",
+                            "added": 1,
+                            "returned": 0,
+                            "rolls": [3, 5, 6]
+                        },
+                        {
+                            "locomotiveId": "freight-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": []
+                        }
+                    ]
+                },
+                "revealsInfo": true,
+                "index": 23
+            },
+            {
+                "id": "a20",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p2",
+                "type": "ExpandCapacity",
+                "purchases": [],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [], "cost": 0 },
+                "index": 24
+            },
+            {
+                "id": "a21",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p2",
+                "type": "Ship",
+                "locomotiveIds": ["freight-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "freight-1",
+                            "units": 1,
+                            "income": 3,
+                            "face": 4,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 3,
+                    "sellingRound": 1
+                },
+                "index": 25
+            },
+            {
+                "id": "a22",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "passenger-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 2, "closed": false }], "cost": 2 },
+                "index": 26
+            },
+            {
+                "id": "a23",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1", "fast-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 3,
+                            "income": 3,
+                            "face": 3,
+                            "outcome": "Matched"
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 1,
+                            "income": 2,
+                            "face": 6,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 5,
+                    "sellingRound": 1
+                },
+                "index": 27
+            },
+            {
+                "id": "a24",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "freight-1", "from": "passenger-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 4, "closed": false }], "cost": 4 },
+                "index": 28
+            },
+            {
+                "id": "a25",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1", "freight-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 1,
+                            "income": 1,
+                            "face": 6,
+                            "outcome": "Reduced"
+                        },
+                        {
+                            "locomotiveId": "freight-1",
+                            "units": 2,
+                            "income": 6,
+                            "face": 3,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 7,
+                    "sellingRound": 1
+                },
+                "index": 29
+            },
+            {
+                "id": "a26",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "fast-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 4, "closed": false }], "cost": 4 },
+                "index": 30
+            },
+            {
+                "id": "a27",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "Ship",
+                "locomotiveIds": ["fast-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 3,
+                            "income": 6,
+                            "face": 3,
+                            "outcome": "Matched"
+                        }
+                    ],
+                    "income": 6,
+                    "sellingRound": 1
+                },
+                "index": 31
+            },
+            {
+                "id": "a28",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p2",
+                "type": "Ship",
+                "locomotiveIds": [],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "shipments": [], "income": 0, "sellingRound": 2 },
+                "index": 32
+            },
+            {
+                "id": "VoNswFN0HgvMy43YGK6ba",
+                "gameId": "lw-stored-game",
+                "source": "system",
+                "type": "PayTaxes",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "payments": [
+                        { "playerId": "p2", "tax": 0, "cash": 8 },
+                        { "playerId": "p1", "tax": 0, "cash": 9 },
+                        { "playerId": "p3", "tax": 1, "cash": 9 },
+                        { "playerId": "p0", "tax": 1, "cash": 10 }
+                    ],
+                    "gameOver": false,
+                    "playerOrder": ["p2", "p1", "p3", "p0"]
+                },
+                "index": 33
+            },
+            {
+                "id": "buyBpfkzxSPnInCmLcy62",
+                "gameId": "lw-stored-game",
+                "source": "system",
+                "type": "AdjustMarket",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "steps": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": [4]
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": [1]
+                        },
+                        {
+                            "locomotiveId": "freight-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": []
+                        }
+                    ]
+                },
+                "revealsInfo": true,
+                "index": 34
+            },
+            {
+                "id": "a29",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p2",
+                "type": "Develop",
+                "locomotiveId": "fast-1",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "cost": 8 },
+                "index": 35
+            },
+            {
+                "id": "a30",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p2",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1", "fast-1", "freight-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 1,
+                            "income": 1,
+                            "face": 5,
+                            "outcome": "Reduced"
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 1,
+                            "income": 2,
+                            "face": 1,
+                            "outcome": "Matched"
+                        },
+                        {
+                            "locomotiveId": "freight-1",
+                            "units": 1,
+                            "income": 3,
+                            "face": 1,
+                            "outcome": "Matched"
+                        }
+                    ],
+                    "income": 6,
+                    "sellingRound": 1
+                },
+                "index": 36
+            },
+            {
+                "id": "a31",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "fast-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 4, "closed": false }], "cost": 4 },
+                "index": 37
+            },
+            {
+                "id": "a32",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p1",
+                "type": "Ship",
+                "locomotiveIds": ["passenger-1", "fast-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "units": 3,
+                            "income": 3,
+                            "face": 3,
+                            "outcome": "Matched"
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 2,
+                            "income": 4,
+                            "face": 5,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 7,
+                    "sellingRound": 1
+                },
+                "index": 38
+            },
+            {
+                "id": "a33",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "freight-1", "from": "passenger-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 4, "closed": true }], "cost": 4 },
+                "index": 39
+            },
+            {
+                "id": "a34",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p3",
+                "type": "Ship",
+                "locomotiveIds": ["freight-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "freight-1",
+                            "units": 3,
+                            "income": 9,
+                            "face": 3,
+                            "outcome": "Matched"
+                        }
+                    ],
+                    "income": 9,
+                    "sellingRound": 1
+                },
+                "index": 40
+            },
+            {
+                "id": "a35",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "ExpandCapacity",
+                "purchases": [{ "locomotiveId": "fast-1", "units": 1 }],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": { "purchases": [{ "cost": 4, "closed": false }], "cost": 4 },
+                "index": 41
+            },
+            {
+                "id": "a36",
+                "gameId": "lw-stored-game",
+                "source": "user",
+                "playerId": "p0",
+                "type": "Ship",
+                "locomotiveIds": ["fast-1"],
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "shipments": [
+                        {
+                            "locomotiveId": "fast-1",
+                            "units": 4,
+                            "income": 8,
+                            "face": 5,
+                            "outcome": "Reduced"
+                        }
+                    ],
+                    "income": 8,
+                    "sellingRound": 1
+                },
+                "index": 42
+            },
+            {
+                "id": "32rWLrSPQil8tjeAeWL07",
+                "gameId": "lw-stored-game",
+                "source": "system",
+                "type": "PayTaxes",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "payments": [
+                        { "playerId": "p2", "tax": 0, "cash": 6 },
+                        { "playerId": "p1", "tax": 1, "cash": 11 },
+                        { "playerId": "p3", "tax": 1, "cash": 13 },
+                        { "playerId": "p0", "tax": 1, "cash": 13 }
+                    ],
+                    "gameOver": false,
+                    "playerOrder": ["p2", "p1", "p3", "p0"]
+                },
+                "index": 43
+            },
+            {
+                "id": "KuA0W8nkFviujYeOdOTs8",
+                "gameId": "lw-stored-game",
+                "source": "system",
+                "type": "AdjustMarket",
+                "createdAt": "2026-12-01T12:00:00.000Z",
+                "metadata": {
+                    "steps": [
+                        {
+                            "locomotiveId": "passenger-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": [6]
+                        },
+                        {
+                            "locomotiveId": "fast-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": [5]
+                        },
+                        {
+                            "locomotiveId": "freight-1",
+                            "change": "Grown",
+                            "added": 0,
+                            "returned": 0,
+                            "rolls": [1, 5]
+                        }
+                    ]
+                },
+                "revealsInfo": true,
+                "index": 44
+            }
+        ],
+        "chain": "f749fb9b74ed360cfeebe05b5d40c2bea2e7022ca73b2f57e92593750c7acca0",
+        "finalState": {
+            "systemVersion": 3,
+            "id": "vzCurcOxb-cveSf0iT1cA",
+            "gameId": "lw-stored-game",
+            "seed": 3367980177,
+            "prng": { "seed": 3367980177, "invocations": 291 },
+            "protectedPrng": {
+                "algorithm": "chacha20-v1",
+                "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+                "invocations": 16
+            },
+            "masterSeed": "0123456789abcdef0123456789abcdef",
+            "activePlayerIds": ["p2"],
+            "winningPlayerIds": [],
+            "actionCount": 45,
+            "actionChecksum": -46881223,
+            "players": [
+                {
+                    "playerId": "p1",
+                    "color": "black",
+                    "cash": 11,
+                    "plants": [
+                        { "locomotiveId": "passenger-1", "units": 3, "shipped": 0 },
+                        { "locomotiveId": "fast-1", "units": 2, "shipped": 0 }
+                    ],
+                    "developed": ["passenger-1", "fast-1"]
+                },
+                {
+                    "playerId": "p0",
+                    "color": "orange",
+                    "cash": 13,
+                    "plants": [{ "locomotiveId": "fast-1", "units": 4, "shipped": 0 }],
+                    "developed": ["passenger-1", "fast-1"]
+                },
+                {
+                    "playerId": "p3",
+                    "color": "pink",
+                    "cash": 13,
+                    "plants": [{ "locomotiveId": "freight-1", "units": 3, "shipped": 0 }],
+                    "developed": ["passenger-1", "freight-1"]
+                },
+                {
+                    "playerId": "p2",
+                    "color": "purple",
+                    "cash": 6,
+                    "plants": [
+                        { "locomotiveId": "passenger-1", "units": 1, "shipped": 0 },
+                        { "locomotiveId": "fast-1", "units": 1, "shipped": 0 },
+                        { "locomotiveId": "freight-1", "units": 1, "shipped": 0 }
+                    ],
+                    "developed": ["passenger-1", "freight-1", "fast-1"]
+                }
+            ],
+            "machineState": "ExpandingCapacity",
+            "turnManager": {
+                "series": [
+                    { "type": "turn", "playerId": "p2", "start": 36, "end": 37 },
+                    { "type": "turn", "playerId": "p1", "start": 37, "end": 39 },
+                    { "type": "turn", "playerId": "p3", "start": 39, "end": 41 },
+                    { "type": "turn", "playerId": "p0", "start": 41, "end": 43 },
+                    { "type": "turn", "playerId": "p2", "start": 45 }
+                ],
+                "turnOrder": ["p2", "p1", "p3", "p0"],
+                "turnCounts": { "p0": 6, "p1": 6, "p2": 7, "p3": 6 },
+                "seriesKeeps": "latest"
+            },
+            "roundManager": {
+                "series": [
+                    { "type": "round", "start": 0, "number": 1, "end": 13 },
+                    { "type": "round", "start": 13, "number": 2, "end": 24 },
+                    { "type": "round", "start": 24, "number": 3, "end": 35 },
+                    { "type": "round", "start": 35, "number": 4, "end": 45 },
+                    { "type": "round", "start": 45, "number": 5 }
+                ]
+            },
+            "phaseManager": {
+                "series": [
+                    { "type": "phase", "start": 0, "name": "Development", "end": 4 },
+                    {
+                        "type": "phase",
+                        "start": 4,
+                        "name": "Capacity and First Shipment",
+                        "end": 10
+                    },
+                    { "type": "phase", "start": 10, "name": "Production", "end": 11 },
+                    { "type": "phase", "start": 11, "name": "Taxes", "end": 12 },
+                    { "type": "phase", "start": 12, "name": "Market Demands", "end": 13 },
+                    { "type": "phase", "start": 13, "name": "Development", "end": 14 },
+                    {
+                        "type": "phase",
+                        "start": 14,
+                        "name": "Capacity and First Shipment",
+                        "end": 21
+                    },
+                    { "type": "phase", "start": 21, "name": "Production", "end": 22 },
+                    { "type": "phase", "start": 22, "name": "Taxes", "end": 23 },
+                    { "type": "phase", "start": 23, "name": "Market Demands", "end": 24 },
+                    { "type": "phase", "start": 24, "name": "Development", "end": 24 },
+                    {
+                        "type": "phase",
+                        "start": 24,
+                        "name": "Capacity and First Shipment",
+                        "end": 32
+                    },
+                    { "type": "phase", "start": 32, "name": "Production", "end": 33 },
+                    { "type": "phase", "start": 33, "name": "Taxes", "end": 34 },
+                    { "type": "phase", "start": 34, "name": "Market Demands", "end": 35 },
+                    { "type": "phase", "start": 35, "name": "Development", "end": 36 },
+                    {
+                        "type": "phase",
+                        "start": 36,
+                        "name": "Capacity and First Shipment",
+                        "end": 43
+                    },
+                    { "type": "phase", "start": 43, "name": "Production", "end": 43 },
+                    { "type": "phase", "start": 43, "name": "Taxes", "end": 44 },
+                    { "type": "phase", "start": 44, "name": "Market Demands", "end": 45 },
+                    { "type": "phase", "start": 45, "name": "Development", "end": 45 },
+                    { "type": "phase", "start": 45, "name": "Capacity and First Shipment" }
+                ]
+            },
+            "spaces": [
+                {
+                    "locomotiveId": "passenger-1",
+                    "existingOrders": [4, 4, 6],
+                    "customerBase": [],
+                    "cards": 0
+                },
+                {
+                    "locomotiveId": "fast-1",
+                    "existingOrders": [3, 1, 5],
+                    "customerBase": [],
+                    "cards": 0
+                },
+                {
+                    "locomotiveId": "freight-1",
+                    "existingOrders": [1, 5],
+                    "customerBase": [],
+                    "cards": 0
+                },
+                {
+                    "locomotiveId": "special-1",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 1,
+                    "initialOrder": 6
+                },
+                {
+                    "locomotiveId": "passenger-2",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 4
+                },
+                { "locomotiveId": "fast-2", "existingOrders": [], "customerBase": [], "cards": 3 },
+                {
+                    "locomotiveId": "freight-2",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 2
+                },
+                {
+                    "locomotiveId": "passenger-3",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 4
+                },
+                {
+                    "locomotiveId": "special-2",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 2
+                },
+                { "locomotiveId": "fast-3", "existingOrders": [], "customerBase": [], "cards": 3 },
+                {
+                    "locomotiveId": "passenger-4",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 4
+                },
+                {
+                    "locomotiveId": "freight-3",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 3
+                },
+                { "locomotiveId": "fast-4", "existingOrders": [], "customerBase": [], "cards": 4 },
+                {
+                    "locomotiveId": "passenger-5",
+                    "existingOrders": [],
+                    "customerBase": [],
+                    "cards": 4
+                }
+            ],
+            "sellingRound": { "number": 1, "waiting": ["p2", "p1", "p3", "p0"], "shipped": false }
+        }
+    }
+}

@@ -1,7 +1,12 @@
 <script lang="ts">
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     import PrivateCardAuction from '../auctions/PrivateCardAuction.svelte'
-    import { cardBids, cardBidToggle, lotPrice } from '../auctions/privateCardAuction.js'
+    import {
+        cardAwaitsBids,
+        cardBids,
+        cardBidToggle,
+        lotPrice
+    } from '../auctions/privateCardAuction.js'
     import { privateCards } from './privateCards.js'
     import { pressesCardItself } from './cardPress.js'
     import './cardOpener.css'
@@ -20,8 +25,7 @@
     {#each cards as { company, held, tint, value, income, status, offSale, holdings } (company.id)}
         {@const bids = company.closed ? [] : cardBids(session, company.id)}
         {@const bidding = company.closed ? undefined : cardBidToggle(session, company.id)}
-        <!-- A lot on sale shows its price and the sale's own controls, so it needs no "Not sold". -->
-        {@const unsold = !company.closed && !offSale && lotPrice(session, company.id) === undefined}
+        {@const awaitingBids = !company.closed && cardAwaitsBids(session, company.id)}
         <!-- The Bid button is the keyboard path; a click elsewhere on the card is a shortcut. -->
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
         <article
@@ -48,33 +52,33 @@
                 description={company.description}
                 tokens={session.privateCardTokens[company.id]}
             />
-            {#if held || bids.length || unsold || offSale || status || bidding || holdings}<footer>
-                    {#if held}<span class="owner"
-                            >{#if held.kind === 'company' && session.mapView.stations[held.companyId]}<CompanyToken
-                                    appearance={session.mapView.stations[held.companyId]}
-                                    size={18}
-                                />{/if}{session.ownerName(held)}</span
-                        >{:else if bids.length}<ul aria-label="Bids">
-                            {#each bids as bid (bid.playerId)}<li
-                                    title={session.getPlayerName(bid.playerId)}
-                                >
-                                    <span
-                                        class="dot"
-                                        style:background={session.playerColorValue(bid.playerId)}
-                                    ></span>{money(bid.amount)}
-                                </li>{/each}
-                        </ul>{:else if unsold}<span class="unsold">Not sold</span
-                        >{:else if offSale}<span class="unsold">{offSale}</span>{/if}
-                    {#if status}<span class="status">{status}</span>{/if}
-                    {#if bidding}<button
-                            type="button"
-                            class="card-opener bid-opener"
-                            aria-expanded={bidding.open}
-                            aria-label={`${bidding.label} ${session.companyName(company.id)}`}
-                            onclick={bidding.toggle}>{bidding.label}</button
-                        >{/if}
-                    {#if holdings}<small>{holdings}</small>{/if}
-                </footer>{/if}
+            <footer>
+                {#if held}<span class="owner"
+                        >{#if held.kind === 'company' && session.mapView.stations[held.companyId]}<CompanyToken
+                                appearance={session.mapView.stations[held.companyId]}
+                                size={18}
+                            />{/if}{session.ownerName(held)}</span
+                    >{:else if bids.length}<ul aria-label="Bids">
+                        {#each bids as bid (bid.playerId)}<li
+                                title={session.getPlayerName(bid.playerId)}
+                            >
+                                <span
+                                    class="dot"
+                                    style:background={session.playerColorValue(bid.playerId)}
+                                ></span>{money(bid.amount)}
+                            </li>{/each}
+                    </ul>{:else if awaitingBids}<span class="no-bids">No bids</span
+                    >{:else if offSale}<span class="no-bids">{offSale}</span>{/if}
+                {#if status}<span class="status">{status}</span>{/if}
+                {#if bidding}<button
+                        type="button"
+                        class="card-opener bid-opener"
+                        aria-expanded={bidding.open}
+                        aria-label={`${bidding.label} ${session.companyName(company.id)}`}
+                        onclick={bidding.toggle}>{bidding.label}</button
+                    >{/if}
+                {#if holdings}<small>{holdings}</small>{/if}
+            </footer>
             <PrivateCardAuction {session} lotId={company.id} />
         </article>
     {/each}
@@ -130,6 +134,10 @@
         font-size: 13px;
         line-height: 18px;
     }
+    /* A card with no owner, bids, status or holdings ends at its description. */
+    footer:not(:has(*)) {
+        display: none;
+    }
     .tinted footer {
         background: color-mix(
             in srgb,
@@ -143,7 +151,7 @@
         gap: 6px;
         font-weight: 600;
     }
-    .unsold,
+    .no-bids,
     .status,
     small {
         color: var(--rail-muted, #887969);

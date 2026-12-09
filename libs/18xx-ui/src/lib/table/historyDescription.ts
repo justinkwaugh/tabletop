@@ -12,6 +12,7 @@ import { capitalized, lowerFirst } from '../presentation/words.js'
 import { numberedPhaseLabel } from '../phases/phaseChart.js'
 import { combinedMarketMove, marketMoveText } from '../stock/marketMoveText.js'
 import { titleRunNames, type RunNames } from '../routes/routePresentation.js'
+import { titleLayChargeName } from '../maps/layCharge.js'
 import {
     companyShareCount,
     isCloseCorporation,
@@ -23,6 +24,7 @@ import {
     isPlacePrivateToken,
     isReturnStation,
     isBuyAccessRight,
+    type TrackLayDetails,
     type TrackLayEffects,
     isRequestTrackConsent,
     isRespondToTrackConsent,
@@ -369,8 +371,11 @@ export interface HistoryDescriptionOptions {
     poolName?: (poolId: string) => string
     certificates?: HistoryCertificates
     runNames?: RunNames
+    layChargeName?: string
     wording?: HistoryWording
 }
+const PrivateLayFeeName = 'fee'
+
 type ResolvedHistoryOptions = Required<Omit<HistoryDescriptionOptions, 'companyChanges'>> &
     Pick<HistoryDescriptionOptions, 'companyChanges'>
 
@@ -395,6 +400,7 @@ function resolveHistoryOptions(options: HistoryDescriptionOptions): ResolvedHist
             }),
         certificates: options.certificates ?? { charters: undefined },
         runNames: options.runNames ?? titleRunNames({}),
+        layChargeName: options.layChargeName ?? titleLayChargeName({}),
         wording: options.wording ?? FamilyHistoryWording
     }
 }
@@ -431,6 +437,7 @@ function describeShared(
         poolName,
         certificates,
         runNames,
+        layChargeName,
         wording: { terms, phaseLabel }
     }: ResolvedHistoryOptions
 ): HistoryDescription {
@@ -442,6 +449,19 @@ function describeShared(
                   ...effects.closedPrivateIds.map((privateId) => `${companyName(privateId)} closed`)
               ].join(' · ')
             : undefined
+    const layCost = ({ cost, terrainCost, allowanceCost }: TrackLayDetails, chargeName: string) => {
+        const skippedColorsCost = cost - terrainCost - allowanceCost
+        if (!allowanceCost && !skippedColorsCost) return undefined
+        return [
+            terrainCost ? `${money(terrainCost)} terrain` : undefined,
+            allowanceCost ? `${money(allowanceCost)} ${chargeName}` : undefined,
+            skippedColorsCost ? `${money(skippedColorsCost)} skipped colours` : undefined
+        ]
+            .filter(Boolean)
+            .join(' + ')
+    }
+    const layDetail = (details: TrackLayDetails | undefined, chargeName = layChargeName) =>
+        details ? joinDetails(layCost(details, chargeName), layEffects(details.effects)) : undefined
     const names = { companyName, playerName, bankName: 'Bank' }
     const nameOf = (owner: Owner) => ownerName(owner, names)
     const presidency = (change: PresidencyChange) =>
@@ -482,11 +502,13 @@ function describeShared(
         return { text: `Requested permission to lay track at ${place(action.locationId)}` }
     if (isRespondToTrackConsent(action)) {
         assertExists(action.metadata, 'Recorded track permission response requires its request')
-        const { locationId, cost } = action.metadata.request.details
+        const { details } = action.metadata.request
+        const { locationId, cost } = details
         return action.metadata.accepted
             ? {
                   text: `Allowed track at ${place(locationId)}; track laid`,
-                  value: cost ? money(cost) : undefined
+                  value: cost ? money(cost) : undefined,
+                  detail: layDetail(details)
               }
             : { text: `Declined permission to lay track at ${place(locationId)}` }
     }
@@ -494,13 +516,13 @@ function describeShared(
         return {
             text: `Laid track at ${place(action.locationId)}`,
             value: action.expectedCost ? money(action.expectedCost) : undefined,
-            detail: layEffects(action.metadata?.effects)
+            detail: layDetail(action.metadata)
         }
     if (isPrivateTileLay(action))
         return {
             text: `Laid track at ${place(action.locationId)} with ${companyName(action.privateCompanyId)}`,
             value: action.expectedCost ? money(action.expectedCost) : undefined,
-            detail: layEffects(action.metadata?.effects)
+            detail: layDetail(action.metadata, PrivateLayFeeName)
         }
     if (isPlacePrivateMarker(action))
         return {

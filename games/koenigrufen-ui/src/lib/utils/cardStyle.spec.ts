@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { cardLabel, cardTitle, cardWidthShare, romanNumeral, StandardStyle } from './cardStyle.js'
+import {
+    cardLabel,
+    cardTitle,
+    cardWidthShare,
+    openCardTag,
+    romanNumeral,
+    StandardStyle
+} from './cardStyle.js'
 
 const uniform = { uniformPips: true, classicDeck: false }
 const classic = { uniformPips: false, classicDeck: true }
@@ -42,5 +49,15 @@ describe('card labels', () => {
         expect(cardLabel('diamonds-4', uniform)).toBe('7♦')
         expect(cardLabel('spades-7', uniform)).toBe('7♠')
         expect(cardLabel('clubs-K', uniform)).toBe('K♣')
+    })
+})
+
+describe('the tag on an open Industrie und Glück card', () => {
+    const style = { classicDeck: true, uniformPips: false }
+    it('names suit cards by rank and suit, trumps by Arabic number', () => {
+        expect(openCardTag('hearts-K', style)).toEqual({ text: 'K♥', red: true })
+        expect(openCardTag('spades-10', style)).toEqual({ text: '10♠', red: false })
+        expect(openCardTag('trump-18', style)).toEqual({ text: '18', red: false })
+        expect(openCardTag('trump-22', style)).toEqual({ text: 'Sküs', red: false })
     })
 })

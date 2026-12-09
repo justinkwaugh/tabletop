@@ -47,6 +47,7 @@ const Unstarted1867: UnstartedCompanies<State1867> = {
 }
 
 export const Presentation1867: TitlePresentation<State1867> = {
+    layChargeName: 'second tile',
     money,
     phaseChart: PhaseChart1867,
     trainColors: TrainColors1867,

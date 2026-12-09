@@ -1,9 +1,10 @@
-import {
-    KindPalette,
-    LocomotiveKind,
-    locomotiveData,
-    type LocomotiveId
-} from '@tabletop/locomotive-werks'
+import { LocomotiveKind, locomotiveData, type LocomotiveId } from '@tabletop/locomotive-werks'
+
+// The kind colours drawn for the viewer: the colour-blind palette follows their site preference.
+export enum KindPalette {
+    Standard = 'standard',
+    ColorBlind = 'colorBlind'
+}
 
 // The colour-blind palette takes the Okabe–Ito colours, which stay apart under the common forms
 // of colour blindness, and every kind also gets its own shape.

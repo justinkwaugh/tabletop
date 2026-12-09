@@ -1,9 +1,18 @@
-import { cityIn, groupsOf, hexById, type HexId } from '@tabletop/ride-the-rails'
+import {
+    BOARD_LOOKS,
+    cityIn,
+    DEFAULT_BOARD_LOOK,
+    groupsOf,
+    hexById,
+    type HexId
+} from '@tabletop/ride-the-rails'
 import { printsStartColours } from './cityMarks.js'
 
 /**
- * The board's look, one pick for each of twelve questions. The look is chosen here: to switch a
- * pick, change its line in `BOARD_LOOK`.
+ * The board's look, one pick for each of thirteen questions. The look is chosen here: to switch a
+ * pick, change its line in `BOARD_LOOK`. The ground (14) is each player's own: `BOARD_LOOK.ground`
+ * is the default every account starts on, the title preference's default, and the board draws
+ * whichever the player chose (`RideTheRailsGameSession.boardLook`).
  *
  * `LOOK_OPTIONS` lists the options drawn so far. The other options considered, not drawn yet:
  * - palette: 'paper' (warm cream land, a soft blue sea with a coast line), 'prairie' (pale sage
@@ -54,7 +63,13 @@ export const LOOK_OPTIONS = {
     /** 12. The board's edge: a navy frame, a thin navy line, a thin line in a deeper sea, or none. */
     mapFrame: ['navy', 'navy-thin', 'sea-line', 'none'],
     /** 13. A journey's start besides its navy ring: a pennant on a pole, a round badge, or nothing. */
-    journeyStart: ['flag', 'badge', 'ring-only']
+    journeyStart: ['flag', 'badge', 'ring-only'],
+    /**
+     * 14. The ground: the terrain atlas (every land hex the colour of the real terrain at its place,
+     * parchment neighbours, lined coasts, a slate frame), or the classic hatched sea, cream land and
+     * the frame of `mapFrame`.
+     */
+    ground: BOARD_LOOKS
 } as const
 
 export type PaletteName = (typeof LOOK_OPTIONS.palette)[number]
@@ -69,6 +84,7 @@ export type LitHexStyle = (typeof LOOK_OPTIONS.litHex)[number]
 export type CityCentreStyle = (typeof LOOK_OPTIONS.cityCentre)[number]
 export type MapFrameStyle = (typeof LOOK_OPTIONS.mapFrame)[number]
 export type JourneyStartStyle = (typeof LOOK_OPTIONS.journeyStart)[number]
+export type GroundStyle = (typeof LOOK_OPTIONS.ground)[number]
 
 export type BoardLook = {
     palette: PaletteName
@@ -83,6 +99,7 @@ export type BoardLook = {
     cityCentre: CityCentreStyle
     mapFrame: MapFrameStyle
     journeyStart: JourneyStartStyle
+    ground: GroundStyle
 }
 
 export const BOARD_LOOK: BoardLook = {
@@ -97,7 +114,8 @@ export const BOARD_LOOK: BoardLook = {
     litHex: 'hole',
     cityCentre: 'cream-inset',
     mapFrame: 'sea-line',
-    journeyStart: 'ring-only'
+    journeyStart: 'ring-only',
+    ground: DEFAULT_BOARD_LOOK
 }
 
 /**
@@ -147,4 +165,17 @@ export function hexPaint(hexId: HexId, scheme: HexFillScheme = BOARD_LOOK.hexFil
     if (city.capacity === 'unlimited') return patch('var(--rtr-hex-chicago)')
     if (printsStartColours(city.startColours)) return patch('var(--rtr-hex-start-city)')
     return patch('var(--rtr-hex-city)')
+}
+
+/** The atlas ground: whether a hex takes the terrain at its place (the plains and mountains). */
+export function takesTerrain(hexId: HexId): boolean {
+    const hex = hexById(hexId)
+    if (hex.terrain === 'mountain' || hex.terrain === 'alps') return true
+    return hexPaint(hexId).fill === PLAIN_PAINT.fill
+}
+
+/** The atlas ground: a terrain-coloured hex on the faint grid; every other hex as `hexPaint` paints it. */
+export function atlasPaint(hexId: HexId, terrain: string | undefined): HexPaint {
+    if (terrain === undefined) return hexPaint(hexId)
+    return { fill: terrain, edge: 'var(--rtr-atlas-grid)', edgeWidth: 0.9 }
 }

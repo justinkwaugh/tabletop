@@ -1,26 +1,35 @@
 import {
+    clearStagedSelectionAtOrAfter,
     pushStagedSelectionValue,
     setStagedSelectionValue,
     type StagedSelectionState
 } from '@tabletop/frontend-components'
-import type { CapacityPurchase, LocomotiveId, Plant } from '@tabletop/locomotive-werks'
+import type { CapacityPurchase, LocomotiveId } from '@tabletop/locomotive-werks'
 
 // Production Capacity: the units the player means to add or upgrade, one press at a time. Done
 // buying submits them. A step without `from` adds a unit; one with `from` moves a unit up.
 export type CapacityStep = { locomotiveId: LocomotiveId; from?: LocomotiveId }
 
-// The steps and the automatic shipping tick share one stage, so Undo takes back presses of
-// either in the order they were made.
-export type CapacityPlan = { steps: CapacityStep[]; autoShip: boolean }
+export function sameStep(a: CapacityStep, b: CapacityStep): boolean {
+    return a.locomotiveId === b.locomotiveId && a.from === b.from
+}
+
+// The steps, the automatic shipping tick and, under Buy and Ship, going on to selling share one
+// stage, so Undo takes back presses of any of them in the order they were made. The werk an
+// upgrade moves from, picked before its target, is the stage after it: Undo takes the pick back
+// first, and any press of the plan puts it down.
+export type CapacityPlan = { steps: CapacityStep[]; autoShip: boolean; onToSelling?: boolean }
 
 export type CapacitySelectionValues = {
     plan: CapacityPlan
+    from: LocomotiveId
 }
 
 export type CapacitySelection = StagedSelectionState<CapacitySelectionValues>
 
 export const CapacityStageOrder = [
-    'plan'
+    'plan',
+    'from'
 ] as const satisfies readonly (keyof CapacitySelectionValues)[]
 
 const EMPTY_PLAN: CapacityPlan = { steps: [], autoShip: false }
@@ -47,25 +56,21 @@ export function setAutoShip(selection: CapacitySelection, autoShip: boolean) {
     return pushPlan(selection, { ...capacityPlan(selection), autoShip })
 }
 
-// Each werk's units once the planned steps are made.
-export function plannedUnits(
-    plants: readonly Pick<Plant, 'locomotiveId' | 'units'>[],
-    steps: readonly CapacityStep[]
-): Map<LocomotiveId, number> {
-    const units = new Map(plants.map((plant) => [plant.locomotiveId, plant.units]))
-    for (const step of steps) {
-        units.set(step.locomotiveId, (units.get(step.locomotiveId) ?? 0) + 1)
-        if (step.from) {
-            units.set(step.from, (units.get(step.from) ?? 0) - 1)
-        }
-    }
-    return units
+// Under Buy and Ship: the plan is made and the turn has gone on to selling, before anything is sent.
+export function goOnToSelling(selection: CapacitySelection) {
+    return pushPlan(selection, { ...capacityPlan(selection), onToSelling: true })
 }
 
-// A werk whose units have all been planned away closes, so it neither gives nor takes more units.
-export function keepsWerksOpen(units: ReadonlyMap<LocomotiveId, number>, step: CapacityStep) {
-    const open = (locomotiveId: LocomotiveId) => (units.get(locomotiveId) ?? 0) > 0
-    return open(step.locomotiveId) && (step.from === undefined || open(step.from))
+export function upgradeSource(selection: CapacitySelection): LocomotiveId | undefined {
+    return selection.from?.value
+}
+
+export function chooseUpgradeSource(selection: CapacitySelection, from: LocomotiveId) {
+    return setStagedSelectionValue(selection, CapacityStageOrder, 'from', from, 'manual')
+}
+
+export function clearUpgradeSource(selection: CapacitySelection) {
+    return clearStagedSelectionAtOrAfter(selection, CapacityStageOrder, 'from')
 }
 
 // Runs of the same step become one purchase, in the order they were planned.
@@ -73,7 +78,7 @@ export function mergeCapacitySteps(steps: readonly CapacityStep[]): CapacityPurc
     const purchases: CapacityPurchase[] = []
     for (const step of steps) {
         const last = purchases.at(-1)
-        if (last && last.locomotiveId === step.locomotiveId && last.from === step.from) {
+        if (last && sameStep(last, step)) {
             last.units += 1
         } else {
             purchases.push({ ...step, units: 1 })

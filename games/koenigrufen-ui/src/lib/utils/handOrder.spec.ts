@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sortHand } from './handOrder.js'
+import { handBlocks, sortHand } from './handOrder.js'
 
 const hand = [
     'trump-22',
@@ -39,6 +39,17 @@ describe('the hand’s order', () => {
             'trump-22',
             'trump-21',
             'trump-1'
+        ])
+    })
+})
+
+describe('the hand’s blocks', () => {
+    it('split a sorted hand into its suits and its trumps', () => {
+        const hand = sortHand(['trump-5', 'hearts-K', 'spades-7', 'hearts-1', 'trump-21'], false)
+        expect(handBlocks(hand)).toEqual([
+            ['hearts-1', 'hearts-K'],
+            ['spades-7'],
+            ['trump-5', 'trump-21']
         ])
     })
 })

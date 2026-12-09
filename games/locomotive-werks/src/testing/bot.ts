@@ -1,7 +1,6 @@
 import { ActionSource, PlayerStatus, type GameAction, type GameConfig } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
-import { Definition } from '../definition/definition.js'
-import { LwRuntime } from '../definition/runtime.js'
+import { Definition, LwRuntime } from '../definition/runtime.js'
 import { MachineState } from '../definition/states.js'
 import type { HydratedLwGameState } from '../model/gameState.js'
 import { locomotiveData } from '../model/locomotives.js'

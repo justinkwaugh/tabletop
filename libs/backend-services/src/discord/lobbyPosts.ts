@@ -65,11 +65,12 @@ export class LobbyPosts {
         private readonly frontendHost: string
     ) {}
 
-    /** Queues a quiet sync for every game open in a posted lobby; returns their ids. */
+    /** Queues a quiet sync for every open game some channel lists; returns their ids. */
     async queueOpenGames(): Promise<string[]> {
         const gameIds: string[] = []
-        for (const seriesId of this.lobbies.seriesIds()) {
-            for (const game of await this.gameService.getOpenSeriesGames(seriesId)) {
+        for (const { info } of this.gameService.getTitles()) {
+            if (!this.lobbies.listsTitle(info.id)) continue
+            for (const game of await this.gameService.getOpenGamesForTitle(info.id)) {
                 if (this.lobbies.channelsFor(game).length === 0) continue
                 await this.queue.queueSync({ gameId: game.id, quiet: true })
                 gameIds.push(game.id)

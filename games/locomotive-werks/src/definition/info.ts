@@ -1,6 +1,5 @@
-import { GameVisibility, type GameInfo } from '@tabletop/common'
+import { TitleTag, GameVisibility, type GameInfo } from '@tabletop/common'
 import { LwConfigurator } from './configurator.js'
-import { LwPreferenceDefinition } from './preferences.js'
 import { GAME_VERSION } from './version.js'
 
 export const LwInfo: GameInfo = {
@@ -15,11 +14,11 @@ export const LwInfo: GameInfo = {
         maxPlayers: 5,
         defaultPlayerCount: 4,
         version: GAME_VERSION,
+        tags: [TitleTag.Winsome],
         beta: true,
         visibility: GameVisibility.Beta,
         bggId: 3828,
         hasScores: true
     },
-    configurator: new LwConfigurator(),
-    preferences: LwPreferenceDefinition
+    configurator: new LwConfigurator()
 }

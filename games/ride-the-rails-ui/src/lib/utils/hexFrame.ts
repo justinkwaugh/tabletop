@@ -47,7 +47,8 @@ function slot(x: number, y: number, width: number): TrackSlot {
 // at its bottom edge; every other slot fits either way up.
 const CUBE_WIDTH = 26
 const COLUMN_X = 16.8
-const TRACK_Y = 2
+/** How far below a hex's centre its row of cubes stands; a city's name stands there until a cube does. */
+export const TRACK_Y = 2
 const CHICAGO_WIDTH = 16
 const CHICAGO_COLUMN_X = 19.6
 

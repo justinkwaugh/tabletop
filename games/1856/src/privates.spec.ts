@@ -82,6 +82,18 @@ describe('1856 private companies (Private Companies)', () => {
         ).toHaveProperty('reason')
     })
 
+    it('lists the bank’s rights only once their private has closed', () => {
+        const game = gtInPhaseThree()
+        expect(AccessRightRules1856.bankSale(game.hydrated, BridgeRightId)).toBeUndefined()
+        edit(game, (state) => {
+            getCompany(state, BridgeId).closed = true
+        })
+        expect(AccessRightRules1856.bankSale(game.hydrated, BridgeRightId)).toEqual({
+            count: 3,
+            price: 50
+        })
+    })
+
     it('places the port only in a city the company reaches, never a red area', () => {
         const game = gtInPhaseThree()
         edit(game, (state) => {

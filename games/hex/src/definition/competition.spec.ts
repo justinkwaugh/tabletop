@@ -36,61 +36,58 @@ const setups = Object.values(BoardSize).flatMap((size) =>
     )
 )
 
-describe.each(setups)(
-    'Hex tournaments on %s, swap rule %s, Red %s',
-    (size, swapRule, redPlayer) => {
-        const config = { size, swapRule, redPlayer }
+describe.each(setups)('Hex tournaments on %s, pie rule %s, Red %s', (size, swapRule, redPlayer) => {
+    const config = { size, swapRule, redPlayer }
 
-        it('starts the player in seat one, playing Red, and then seat two', () => {
-            const game = createGame(config, [P1, P2], owner)
-            for (const order of orders) {
-                const { initialState } = engine.startGame(game, {
-                    masterSeed,
-                    startingPositions: { playerIds: order }
-                })
-                expect(initialState.turnManager.turnOrder).toEqual(order)
-                expect(initialState.activePlayerIds).toEqual([order[0]])
-                const colorOf = (playerId: string) =>
-                    initialState.players.find((player) => player.playerId === playerId)?.color
-                expect(colorOf(order[0])).toBe(Color.Red)
-                expect(colorOf(order[1])).toBe(Color.Blue)
-
-                const afterFirst = execute(game, initialState, legalActions(game, initialState)[0])
-                expect(afterFirst.activePlayerIds).toEqual([order[1]])
-            }
-        })
-
-        it('leaves the seeded setup unchanged apart from who sits where', () => {
-            const game = createGame(config, [P1, P2], owner)
-            const uninitialized = engine.generateUninitializedState(game, masterSeed)
-            const initialize = (playerIds: string[]) =>
-                HexRuntime.initializer
-                    .initializeGameState(game, structuredClone(uninitialized), { playerIds })
-                    .dehydrate()
-            const reference = initialize(orders[0])
-            for (const order of orders) {
-                const assigned = initialize(order)
-                assert(HexGameStateValidator.Check(assigned), 'Setup must be canonical')
-                expect(assigned.board).toEqual({ size, stones: [] })
-                expect(assigned.turnManager.turnOrder).toEqual(order)
-                expect(assigned).toEqual(order[0] === P1 ? reference : swapPlayers(reference))
-            }
-        })
-
-        it('finishes an assigned game with a valid result and win/loss scores', () => {
-            const game = createGame(config, [P1, P2], owner)
+    it('starts the player in seat one, playing Red, and then seat two', () => {
+        const game = createGame(config, [P1, P2], owner)
+        for (const order of orders) {
             const { initialState } = engine.startGame(game, {
                 masterSeed,
-                startingPositions: { playerIds: [P2, P1] }
+                startingPositions: { playerIds: order }
             })
-            const finished = playToEnd(game, initialState, 7)
-            assert(HexGameStateValidator.Check(finished), 'The finished state must be canonical')
-            expect(() => validateGameResult(finished)).not.toThrow()
-            expect(HexRuntime.scoring?.finalScores(finished)).toEqual(
-                Object.fromEntries(
-                    [P1, P2].map((id) => [id, finished.winningPlayerIds.includes(id) ? 1 : 0])
-                )
-            )
+            expect(initialState.turnManager.turnOrder).toEqual(order)
+            expect(initialState.activePlayerIds).toEqual([order[0]])
+            const colorOf = (playerId: string) =>
+                initialState.players.find((player) => player.playerId === playerId)?.color
+            expect(colorOf(order[0])).toBe(Color.Red)
+            expect(colorOf(order[1])).toBe(Color.Blue)
+
+            const afterFirst = execute(game, initialState, legalActions(game, initialState)[0])
+            expect(afterFirst.activePlayerIds).toEqual([order[1]])
+        }
+    })
+
+    it('leaves the seeded setup unchanged apart from who sits where', () => {
+        const game = createGame(config, [P1, P2], owner)
+        const uninitialized = engine.generateUninitializedState(game, masterSeed)
+        const initialize = (playerIds: string[]) =>
+            HexRuntime.initializer
+                .initializeGameState(game, structuredClone(uninitialized), { playerIds })
+                .dehydrate()
+        const reference = initialize(orders[0])
+        for (const order of orders) {
+            const assigned = initialize(order)
+            assert(HexGameStateValidator.Check(assigned), 'Setup must be canonical')
+            expect(assigned.board).toEqual({ size, stones: [] })
+            expect(assigned.turnManager.turnOrder).toEqual(order)
+            expect(assigned).toEqual(order[0] === P1 ? reference : swapPlayers(reference))
+        }
+    })
+
+    it('finishes an assigned game with a valid result and win/loss scores', () => {
+        const game = createGame(config, [P1, P2], owner)
+        const { initialState } = engine.startGame(game, {
+            masterSeed,
+            startingPositions: { playerIds: [P2, P1] }
         })
-    }
-)
+        const finished = playToEnd(game, initialState, 7)
+        assert(HexGameStateValidator.Check(finished), 'The finished state must be canonical')
+        expect(() => validateGameResult(finished)).not.toThrow()
+        expect(HexRuntime.scoring?.finalScores(finished)).toEqual(
+            Object.fromEntries(
+                [P1, P2].map((id) => [id, finished.winningPlayerIds.includes(id) ? 1 : 0])
+            )
+        )
+    })
+})

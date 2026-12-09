@@ -23,6 +23,7 @@
     import TableControls from '$lib/components/panel/TableControls.svelte'
     import FullScreenControls from '$lib/components/panel/FullScreenControls.svelte'
     import BoardViewFollower from '$lib/components/BoardViewFollower.svelte'
+    import BoardLookButton from '$lib/components/BoardLookButton.svelte'
     import { BoardView } from '$lib/model/boardView'
     import {
         BOARD_COVER_BELOW_SCALE,
@@ -162,6 +163,7 @@
                         />
                         {#snippet overlay(viewport)}
                             <BoardViewFollower {wrapper} {viewport} {boardView} />
+                            <BoardLookButton />
                         {/snippet}
                         {#snippet toolbar()}
                             <!-- Outside the content's CSS zoom, which would shrink and misplace the

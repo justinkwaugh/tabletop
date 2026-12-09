@@ -65,4 +65,18 @@ describe('POST /checkSync', () => {
             user
         })
     })
+
+    it('passes on the replay revision the client holds', async () => {
+        const { server, checkSync } = await createServer()
+        servers.add(server)
+
+        const response = await server.inject({
+            method: 'POST',
+            url: '/checkSync',
+            payload: { gameId: 'game-1', checksum: 11, index: 3, replayRevision: 6 }
+        })
+
+        expect(response.statusCode).toBe(200)
+        expect(checkSync).toHaveBeenCalledWith(expect.objectContaining({ replayRevision: 6 }))
+    })
 })

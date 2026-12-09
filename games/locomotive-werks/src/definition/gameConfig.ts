@@ -15,6 +15,13 @@ export const LwGameConfig = Type.Object({
     lucasOrder: Type.Optional(Type.Boolean())
 })
 
+// The setup the rules read: a stored configuration once the configurator has normalized it.
+export type LwSetup = Type.Static<typeof LwSetup>
+export const LwSetup = Type.Object({
+    startingCash: Type.Enum(StartingCash),
+    buyAndShip: Type.Boolean()
+})
+
 export const LwGameConfigOptions: GameConfigOptions = [
     {
         id: 'startingCash',

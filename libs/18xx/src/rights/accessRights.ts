@@ -28,6 +28,9 @@ export type AccessRightDefinition = { id: string; name: string; supply: number }
  */
 export type AccessRightTerms = { price: number; recipient?: Owner }
 
+/** How many of a right the bank sells now, and at what price before any one company's terms. */
+export type AccessRightSale = { count: number; price: number }
+
 export interface AccessRightRules {
     rights: readonly AccessRightDefinition[]
     /**
@@ -39,6 +42,8 @@ export interface AccessRightRules {
         companyId: string,
         rightId: string
     ): AccessRightTerms | { reason: string }
+    /** What the bank sells of the right now, or undefined while it sells none. */
+    bankSale(state: AccessRightPurchaseState, rightId: string): AccessRightSale | undefined
 }
 
 export function holdsAccessRight(

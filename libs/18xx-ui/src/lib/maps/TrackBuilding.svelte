@@ -5,6 +5,7 @@
     import Tile from '../tiles/Tile.svelte'
     import CompanyTreasuryLine from '../finance/CompanyTreasuryLine.svelte'
     import { placedTileLayout } from '../tiles/standardTileLayouts.js'
+    import { layChargeText, titleLayChargeName } from './layCharge.js'
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     let {
         session,
@@ -18,6 +19,8 @@
     const preview = $derived(session.track.preview)
     const askable = $derived(session.track.consentersToAsk)
     const borrowable = $derived(session.track.borrowable)
+    const layChargeName = $derived(titleLayChargeName(session.presentation))
+    const layChargeNotice = $derived(layChargeText(session.track.layCharges, money))
 </script>
 
 {#if turn && session.gameState.machineState === 'LayingTrack' && !session.gameState.trackConsent}
@@ -50,6 +53,7 @@
                     disabled={!session.track.canBuild || !!selection.locationId}>skip</button
                 >
             </header>
+            {#if layChargeNotice}<p class="lay-charge">{layChargeNotice}</p>{/if}
             <CompanyTreasuryLine {session} companyId={turn.companyId} {borrowable} />
         {:else}
             <header>
@@ -64,6 +68,7 @@
                     )}{#if borrowable > 0}, can borrow {money(borrowable)} more{/if}</span
                 >
                 <span>{turn.lays.length} placed</span>
+                {#if layChargeNotice}<span class="lay-charge">{layChargeNotice}</span>{/if}
                 {#if showUndo}<button
                         onclick={() => session.undo()}
                         disabled={session.busy ||
@@ -142,9 +147,8 @@
                     {/each}
                 </div>
                 {#if preview}<p>
-                        Cost: {money(preview.cost)} (terrain {money(preview.terrainCost)}, lay {money(
-                            preview.allowanceCost
-                        )})
+                        Cost: {money(preview.cost)} (terrain {money(preview.terrainCost)}, {layChargeName}
+                        {money(preview.allowanceCost)})
                     </p>
                     <button
                         onclick={() => session.track.confirm()}
@@ -184,6 +188,11 @@
     .map-prompt {
         justify-content: center;
         margin-bottom: 0;
+    }
+    p.lay-charge {
+        margin: 4px 0 0;
+        text-align: center;
+        font-weight: 600;
     }
     .ask {
         display: flex;

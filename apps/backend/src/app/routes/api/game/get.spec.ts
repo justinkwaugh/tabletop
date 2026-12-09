@@ -112,7 +112,8 @@ describe('GET /get/:gameId', () => {
             gameId: 'game-1',
             hostView: false,
             user,
-            includeActions: false
+            includeActions: false,
+            publishedUiSupportsReplay: expect.any(Function)
         })
         const cached = await server.inject({
             method: 'GET',
@@ -212,7 +213,8 @@ describe('GET /get/:gameId', () => {
             includeActions: true,
             gameId: 'game-1',
             hostView: false,
-            user
+            user,
+            publishedUiSupportsReplay: expect.any(Function)
         })
     })
 
@@ -233,6 +235,7 @@ describe('GET /get/:gameId', () => {
         expect(getGameEtagForUser).toHaveBeenCalledWith({
             gameId: 'game-1',
             hostView: false,
+            publishedUiSupportsReplay: expect.any(Function),
             user
         })
         expect(getGameForUser).not.toHaveBeenCalled()
@@ -254,6 +257,7 @@ describe('GET /get/:gameId', () => {
         expect(getGameEtagForUser).toHaveBeenCalledWith({
             gameId: 'game-1',
             hostView: false,
+            publishedUiSupportsReplay: expect.any(Function),
             user
         })
         expect(getGameForUser).not.toHaveBeenCalled()
@@ -294,13 +298,15 @@ describe('GET /get/:gameId', () => {
             expect(getGameEtagForUser).toHaveBeenCalledWith({
                 gameId: 'game-1',
                 hostView: true,
+                publishedUiSupportsReplay: expect.any(Function),
                 user: privilegedUser
             })
             expect(getGameForUser).toHaveBeenCalledWith({
                 includeActions: true,
                 gameId: 'game-1',
                 hostView: true,
-                user: privilegedUser
+                user: privilegedUser,
+                publishedUiSupportsReplay: expect.any(Function)
             })
         }
     )
@@ -336,6 +342,7 @@ describe('GET /get/:gameId', () => {
         expect(getGameEtagForUser).toHaveBeenCalledWith({
             gameId: 'game-1',
             hostView: false,
+            publishedUiSupportsReplay: expect.any(Function),
             user: admin
         })
     })

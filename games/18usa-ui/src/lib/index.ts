@@ -7,6 +7,10 @@ import {
 } from '@tabletop/frontend-components/definition/gameUiDefinition'
 
 export const UiDefinition: GameUiDefinition<EighteenUSAState, HydratedEighteenUSAState> = {
-    info: { ...EighteenUSAInfo, thumbnailUrl, clientCapabilities: gameClientCapabilities() },
+    info: {
+        ...EighteenUSAInfo,
+        thumbnailUrl,
+        clientCapabilities: gameClientCapabilities({ replay: true })
+    },
     runtime: async () => (await import('./runtime.js')).UiRuntime
 }

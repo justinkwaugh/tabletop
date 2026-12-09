@@ -9,20 +9,56 @@ export function tabOptions(
     select: SelectSetting,
     narrow: boolean
 ): WorkspaceTabOption[] {
+    const playerCards: WorkspaceTabOption = {
+        label: 'Player cards',
+        value: settings.Players.cards,
+        choices: [
+            { value: 'full', label: 'Full' },
+            { value: 'compact', label: 'Compact' },
+            { value: 'columns', label: 'Columns' }
+        ],
+        onSelect: (value) => select('Players', 'cards', value)
+    }
+    const rows = (tab: 'Entities' | 'Companies' | 'Privates'): WorkspaceTabOption => ({
+        label: 'Rows',
+        value: settings[tab].rows,
+        choices: [
+            { value: 'wrap', label: 'Wrap' },
+            { value: 'one', label: 'One row' }
+        ],
+        onSelect: (value) => select(tab, 'rows', value)
+    })
     switch (id) {
         case 'Players':
+            return [playerCards]
         case 'Entities':
             return [
+                playerCards,
                 {
-                    label: 'Player cards',
-                    value: settings.Players.cards,
+                    label: 'Columns',
+                    value: settings.Entities.columns,
                     choices: [
-                        { value: 'full', label: 'Full' },
-                        { value: 'compact', label: 'Compact' },
-                        { value: 'columns', label: 'Columns' }
+                        { value: 'plain', label: 'Plain' },
+                        { value: 'tray', label: 'Tray' },
+                        { value: 'lane', label: 'Lane' },
+                        { value: 'joined', label: 'Joined' }
                     ],
-                    onSelect: (value) => select('Players', 'cards', value)
-                }
+                    onSelect: (value) => select('Entities', 'columns', value)
+                },
+                ...(settings.Entities.columns === 'plain'
+                    ? []
+                    : [
+                          {
+                              label: 'Tint',
+                              value: settings.Entities.tint,
+                              choices: [
+                                  { value: 'tinted', label: 'On' },
+                                  { value: 'untinted', label: 'Off' }
+                              ],
+                              onSelect: (value: string) => select('Entities', 'tint', value)
+                          }
+                      ]),
+                rows('Entities')
             ]
         case 'Companies':
         case 'Privates':
@@ -36,15 +72,7 @@ export function tabOptions(
                     ],
                     onSelect: (value) => select(id, 'cards', value)
                 },
-                {
-                    label: 'Rows',
-                    value: settings[id].rows,
-                    choices: [
-                        { value: 'wrap', label: 'Wrap' },
-                        { value: 'one', label: 'One row' }
-                    ],
-                    onSelect: (value) => select(id, 'rows', value)
-                }
+                rows(id)
             ]
         case 'Spreadsheet':
             return [

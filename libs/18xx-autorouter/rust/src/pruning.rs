@@ -844,3 +844,175 @@ fn trains_earn_what_listing_every_route_finds_within_limits_on_stop_groups() {
         );
     }
 }
+
+#[test]
+fn unlimited_paying_limit_trains_match_unpruned_listing() {
+    let mut random = Random(97 + setting("PRUNING_SEED", 0) as u64);
+    let cases = setting("PRUNING_CASES", 500);
+    let mut ran_pairs = 0;
+    for case in 0..cases {
+        let trains = 1 + usize::from(case % 2 == 1);
+        let use_quotas = random.one_in(3);
+        let mut generated = if use_quotas {
+            limited(&mut random, trains)
+        } else {
+            generated(&mut random, trains)
+        };
+        let stops = generated["stops"].as_array().unwrap().len();
+        if random.one_in(3) {
+            generated["no_reentry"] = json!(true);
+        }
+        // Inject shared resources symmetrically across incident paths at a stop so port-aware
+        // reachability is exercised alongside standard track sharing.
+        if random.one_in(2) {
+            let shared_resource = generated["resource_count"].as_u64().unwrap() as usize;
+            let arcs = generated["arcs"].as_array_mut().unwrap();
+            let target = random.below(stops) as u64;
+            let mut incident_paths: Vec<u64> = arcs
+                .iter()
+                .filter(|arc| {
+                    arc["from"].as_u64() == Some(target) || arc["to"].as_u64() == Some(target)
+                })
+                .filter_map(|arc| arc["path"].as_u64())
+                .collect();
+            incident_paths.sort_unstable();
+            incident_paths.dedup();
+            let chosen: Vec<u64> = incident_paths
+                .into_iter()
+                .filter(|_| random.one_in(2))
+                .collect();
+            if chosen.len() >= 2 {
+                for arc in arcs.iter_mut() {
+                    if arc["path"].as_u64().is_some_and(|p| chosen.contains(&p)) {
+                        arc["resources"]
+                            .as_array_mut()
+                            .unwrap()
+                            .push(json!(shared_resource));
+                    }
+                }
+                generated["resource_count"] = json!(shared_resource + 1);
+            }
+        }
+        let express = &mut generated["trains"].as_array_mut().unwrap()[trains - 1];
+        express["distance"] = json!(99);
+        express["paying_stop_limit"] = json!(2 + random.below(3));
+        express["bonuses_along_route"] = json!(random.one_in(2));
+        express["require_paying_token"] = json!(random.one_in(2));
+        express["optional"] = json!([]);
+        express["ends_only"] = json!(false);
+        express["visit_costs"] = json!(vec![1; stops]);
+        if random.one_in(4) {
+            express["uncounted"] = json!((0..stops).map(|_| random.one_in(4)).collect::<Vec<_>>());
+        }
+        if random.one_in(4) {
+            express["blocked_passes"] = json!(1);
+        }
+        if random.one_in(2) {
+            let a = random.below(stops);
+            let b = (a + 1 + random.below(stops - 1)) % stops;
+            let mut from = vec![Value::Null; stops];
+            let mut to = vec![Value::Null; stops];
+            from[a] = json!(0);
+            to[b] = json!(50);
+            express["connection_bonuses"] = json!([{
+                "from": from,
+                "to": to,
+                "ends_only": random.one_in(3),
+            }]);
+        }
+        if random.one_in(3) {
+            let mut amounts = vec![0];
+            for _ in 0..4 {
+                let prev = *amounts.last().unwrap();
+                amounts.push(prev + 10 * (1 + random.below(5) as i32));
+            }
+            express["stop_count_bonus"] = json!({
+                "stops": (0..stops).map(|_| random.one_in(2)).collect::<Vec<_>>(),
+                "amounts": amounts,
+            });
+        }
+        let plain: Problem = serde_json::from_value(generated.clone()).unwrap();
+        let expected = most(&plain);
+        let problem = if use_quotas {
+            with_quotas(&generated)
+        } else {
+            plain
+        };
+        assert_eq!(solved(&problem), expected, "case {case}: {generated}");
+        if trains == 2 {
+            ran_pairs += 1;
+            for (slices, name) in [(WHOLE, "outlined"), (SHORT, "in short slices")] {
+                assert_eq!(
+                    outlined(&problem, slices),
+                    expected,
+                    "{name}, case {case}: {generated}"
+                );
+            }
+        }
+    }
+    assert!(ran_pairs > 0);
+}
+
+#[test]
+fn paying_limit_with_along_route_stop_count_bonus_matches_unpruned() {
+    // 5-stop line 0-1-2-3-4: stops 0 and 1 have high revenue, while 2, 3, 4 are low-revenue stops
+    // marked for stop_count_bonus. With paying_stop_limit = 2 and bonuses_along_route = true, the
+    // optimal route visits all 5 stops rather than stopping at 0-1, exercising both the
+    // passes_left == 0 and blocked_passes > 0 branches of `evaluate_bound`.
+    let arc = |from: usize, to: usize, path: usize| {
+        json!({
+            "from": from, "to": to, "next": [], "resources": [path], "junctions": [],
+            "path": path, "hex": from.min(to), "crossings": 0, "terminal": false,
+            "departs_terminal": false,
+        })
+    };
+    let make_case = |blocked_passes: u32, end_blocked: bool| {
+        json!({
+            "version": 13,
+            "stops": [
+                {"token": true, "blocked": false, "endpoint": true, "allowed": true, "city": true, "town": false, "hex": 0, "groups": []},
+                {"token": false, "blocked": false, "endpoint": true, "allowed": true, "city": true, "town": false, "hex": 1, "groups": []},
+                {"token": false, "blocked": false, "endpoint": true, "allowed": true, "city": true, "town": false, "hex": 2, "groups": []},
+                {"token": false, "blocked": false, "endpoint": true, "allowed": true, "city": true, "town": false, "hex": 3, "groups": []},
+                {"token": false, "blocked": end_blocked, "endpoint": true, "allowed": true, "city": true, "town": false, "hex": 4, "groups": []}
+            ],
+            "arcs": [
+                arc(0, 1, 0), arc(1, 0, 0),
+                arc(1, 2, 1), arc(2, 1, 1),
+                arc(2, 3, 2), arc(3, 2, 2),
+                arc(3, 4, 3), arc(4, 3, 3),
+            ],
+            "resource_count": 4,
+            "junction_count": 0,
+            "group_count": 0,
+            "hex_bonuses": [0, 0, 0, 0, 0],
+            "budget_ms": 5000.0,
+            "memory_budget_bytes": 16_000_000,
+            "trains": [{
+                "id": "E",
+                "distance": 99,
+                "crossing_costs": [0, 0, 0],
+                "requires_city": false,
+                "first_bonus": [0, 0, 0, 0, 0],
+                "visit_costs": [1, 1, 1, 1, 1],
+                "revenues": [100, 100, 10, 10, 10],
+                "paying_stop_limit": 2,
+                "blocked_passes": blocked_passes,
+                "bonuses_along_route": true,
+                "stop_count_bonus": {
+                    "stops": [false, false, true, true, true],
+                    "amounts": [0, 40, 80, 120]
+                }
+            }]
+        })
+    };
+
+    for (blocked_passes, end_blocked) in [(0, false), (0, true), (1, false)] {
+        let problem: Problem =
+            serde_json::from_value(make_case(blocked_passes, end_blocked)).unwrap();
+        let expected = most(&problem);
+        // Pays stops 0 (100) and 4 (10) so the span [0..=4] covers marked stops 2, 3, 4 (+120) = 230.
+        assert_eq!(expected, 230);
+        assert_eq!(solved(&problem), expected);
+    }
+}

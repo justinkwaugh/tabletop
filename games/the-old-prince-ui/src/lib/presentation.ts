@@ -105,6 +105,8 @@ import Peir7Card from './images/published/peirs/v2/peir-7-charlottetown.webp'
 import Peir7Thumb from './images/published/peirs/v2/peir-7-charlottetown-600.webp'
 import { isTreasuryPoolId } from '@tabletop/18xx'
 import {
+    availableTheOldPrinceTranche,
+    peirCompanies,
     TheOldPrinceCompanies,
     TheOldPrinceNames,
     TheOldPrinceTitleRules
@@ -119,6 +121,7 @@ import {
 } from './trainPresentation.js'
 
 export const TheOldPrincePresentation: TitlePresentation = {
+    layChargeName: 'second tile',
     money: moneyFormat(TheOldPrinceTitleRules.currencySymbol),
     phaseChart: TheOldPrincePhaseChart,
     trainColors: TheOldPrinceTrainColors,
@@ -129,6 +132,17 @@ export const TheOldPrincePresentation: TitlePresentation = {
     exchangePoolId: 'reserved',
     companyNames: TheOldPrinceCompanyNames,
     companyPricePresentation: NoParCompanyPricePresentation,
+    startOnOffer: (state, companyId) => {
+        const peir = peirCompanies(state).find((item) => item.companyId === companyId)
+        return (
+            !!availableTheOldPrinceTranche(state) &&
+            state.certificates.some(
+                (certificate) =>
+                    certificate.id === peir?.peirCertificateId &&
+                    certificate.owner.kind === 'player'
+            )
+        )
+    },
     numberedShareNames: {
         PEIR: Object.fromEntries(
             TheOldPrinceCompanies.map((company) => [company.number, company.name])

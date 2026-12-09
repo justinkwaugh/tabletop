@@ -1,5 +1,5 @@
 import { EighteenXXPreferenceDefinition, EighteenXXSeries } from '@tabletop/18xx'
-import { GameVisibility, type GameInfo } from '@tabletop/common'
+import { TitleTag, GameVisibility, type GameInfo } from '@tabletop/common'
 import { Configurator1828 } from './gameConfig.js'
 import { GAME_VERSION } from './version.js'
 
@@ -19,6 +19,7 @@ export const Info1828: GameInfo = {
         defaultPlayerCount: 4,
         version: GAME_VERSION,
         series: EighteenXXSeries,
+        tags: [TitleTag.EighteenXX],
         beta: true,
         visibility: GameVisibility.Beta
     },

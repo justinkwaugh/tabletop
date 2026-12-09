@@ -25,6 +25,7 @@ import ServicesPlugin from './plugins/services.js'
 import GamesPlugin from './plugins/games.js'
 import GameAssetRedirectPlugin from './plugins/gameAssetRedirect.js'
 import RateLimitPlugin from './plugins/rateLimit.js'
+import ResponseBodyPlugin from './plugins/responseBody.js'
 import { routeAutoloadOptions } from './lib/routeAutoload.js'
 
 const __dirname = import.meta.dirname
@@ -58,13 +59,7 @@ async function frontendVersion(fastify: FastifyInstance): Promise<string> {
 export async function app(fastify: FastifyInstance, opts: AppOptions) {
     await fastify.register(RequestTimingsPlugin)
     await fastify.register(fastifyPrintRoutes)
-    fastify.addHook('onSend', async (request, reply, payload) => {
-        if (typeof payload !== 'string' && !(payload instanceof String)) {
-            return payload
-        }
-        const newPayload = payload.replace(/</g, '\\u003c')
-        return newPayload
-    })
+    await fastify.register(ResponseBodyPlugin)
 
     fastify.setErrorHandler(async function (error, req, rep) {
         void rep.code(replyStatusCode(error, rep.statusCode))

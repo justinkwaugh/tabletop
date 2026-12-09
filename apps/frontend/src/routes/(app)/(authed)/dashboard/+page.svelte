@@ -209,6 +209,8 @@
     }
     .current-results,
     .following-results {
+        /* Contains sr-only text, which would otherwise extend the page past this scroller. */
+        position: relative;
         flex: 1;
         min-height: 0;
         overflow-y: auto;

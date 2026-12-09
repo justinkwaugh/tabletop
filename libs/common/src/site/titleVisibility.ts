@@ -1,5 +1,5 @@
 import { GameVisibility, type GameMetadata } from '../game/definition/gameMetadata.js'
-import { Role } from './user.js'
+import { hasBetaAccess, Role } from './user.js'
 
 export enum TitleMaturity {
     Released = 'released',
@@ -28,7 +28,7 @@ export function canDiscoverTitle(metadata: GameMetadata, roles: readonly Role[])
         case GameVisibility.Alpha:
             return roles.includes(Role.AlphaTester) || roles.includes(Role.Developer)
         case GameVisibility.Beta:
-            return roles.includes(Role.BetaTester) || roles.includes(Role.Developer)
+            return hasBetaAccess(roles)
         case GameVisibility.Public:
             return true
     }

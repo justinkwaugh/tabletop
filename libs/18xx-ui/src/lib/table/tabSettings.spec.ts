@@ -12,6 +12,14 @@ const fresh = sharedTabSettings(EighteenXXPreferenceDefinition.family.defaults, 
 it('leaves panes saved before they had settings on the grouped history', () => {
     expect(fresh.History.view).toBe('grouped')
 })
+it('gives settings saved before Entities had its own a tinted tray that wraps', () => {
+    const { Entities: _, ...older } = fresh
+    expect(resolveTabSettings(older, fresh).Entities).toEqual({
+        columns: 'tray',
+        tint: 'tinted',
+        rows: 'wrap'
+    })
+})
 it('takes a player’s settings from the preferences they were kept in', () => {
     const values = {
         ...EighteenXXPreferenceDefinition.family.defaults,

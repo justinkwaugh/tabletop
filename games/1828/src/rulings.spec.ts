@@ -19,6 +19,7 @@ import { edit, floatCompany, kit, openAuction, setCash, type Table } from '../te
 import {
     AccessRightRules1828,
     CoalAccess,
+    CoalRightId,
     coalHolders,
     coalfieldsMarkers,
     takeTunnelCoal
@@ -545,11 +546,17 @@ describe('mergers that cannot succeed (§7.5.2.2)', () => {
             (entry) => entry.companyId === 'BO' && entry.owner.kind === 'bank'
         )
         if (certificate?.kind !== 'share') throw new Error('The system has bank shares')
-        expect(furtherShareAllowed(game.hydrated, certificate, StockRules1828)).toBe(false)
+        const director = { kind: 'player' as const, playerId: game.state.activePlayerIds[0] }
+        expect(furtherShareAllowed(game.hydrated, certificate, StockRules1828, director)).toBe(
+            false
+        )
         expect(
-            StockRules1828.multipleBuys?.allowsAnother(game.hydrated, certificate, [
-                { kind: 'share', companyId: 'BO' }
-            ])
+            StockRules1828.multipleBuys?.allowsAnother(
+                game.hydrated,
+                certificate,
+                [{ kind: 'share', companyId: 'BO' }],
+                director
+            )
         ).toBe(true)
     })
     it('lets a holder who never agreed sink the merger, which ends the turn as a pass', () => {
@@ -930,6 +937,10 @@ describe('stations and names', () => {
         const game = kit.table(4, 7)
         openAuction(game)
         expect(coalfieldsMarkers(game.hydrated)).toBe(2)
+        expect(AccessRightRules1828.bankSale(game.hydrated, CoalRightId)).toEqual({
+            count: 2,
+            price: 120
+        })
         edit(game, (state) => {
             const piece = TileSet1828.pieces.find(({ faceDefinitionIds }) =>
                 faceDefinitionIds.includes(TunnelTileId)

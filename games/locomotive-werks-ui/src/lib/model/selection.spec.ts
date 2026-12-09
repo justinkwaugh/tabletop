@@ -7,14 +7,16 @@ import {
     addCapacityStep,
     DevelopStageOrder,
     capacityPlan,
+    chooseUpgradeSource,
+    clearUpgradeSource,
     chooseLocomotive,
-    keepsWerksOpen,
+    goOnToSelling,
     mergeCapacitySteps,
-    plannedUnits,
     saleChoice,
     setAutoShip,
     setSaleAutoShip,
-    toggleHeld
+    toggleHeld,
+    upgradeSource
 } from './selection.js'
 
 describe('holding back shipments', () => {
@@ -88,32 +90,31 @@ describe('planning capacity', () => {
         ])
     })
 
-    it('keeps a werk that an earlier upgrade closed from taking or giving units', () => {
-        const plants = [
-            { locomotiveId: LocomotiveId.Passenger1, units: 1 },
-            { locomotiveId: LocomotiveId.Fast1, units: 1 },
-            { locomotiveId: LocomotiveId.Freight1, units: 1 }
-        ]
-        const units = plannedUnits(plants, [
-            { locomotiveId: LocomotiveId.Freight1, from: LocomotiveId.Fast1 }
-        ])
-        expect(units.get(LocomotiveId.Fast1)).toBe(0)
-        expect(
-            keepsWerksOpen(units, {
-                locomotiveId: LocomotiveId.Fast1,
-                from: LocomotiveId.Passenger1
-            })
-        ).toBe(false)
-        expect(keepsWerksOpen(units, { locomotiveId: LocomotiveId.Fast1 })).toBe(false)
-        expect(
-            keepsWerksOpen(units, { locomotiveId: LocomotiveId.Freight1, from: LocomotiveId.Fast1 })
-        ).toBe(false)
-        expect(
-            keepsWerksOpen(units, {
-                locomotiveId: LocomotiveId.Freight1,
-                from: LocomotiveId.Passenger1
-            })
-        ).toBe(true)
-        expect(keepsWerksOpen(units, { locomotiveId: LocomotiveId.Passenger1 })).toBe(true)
+    it('takes back going on to selling first, then the planned steps', () => {
+        const step = { locomotiveId: LocomotiveId.Passenger1 }
+        const selling = goOnToSelling(addCapacityStep({}, step))
+        expect(capacityPlan(selling)).toEqual({ steps: [step], autoShip: false, onToSelling: true })
+
+        const back = popHighestManualStagedSelection(selling, CapacityStageOrder).nextState
+        expect(capacityPlan(back)).toEqual({ steps: [step], autoShip: false })
+    })
+})
+
+describe('the werk an upgrade moves from', () => {
+    it('is a stage after the plan: Undo takes it back first, and any press of the plan puts it down', () => {
+        const passenger = { locomotiveId: LocomotiveId.Passenger1 }
+        const planned = addCapacityStep({}, passenger)
+        const picked = chooseUpgradeSource(planned, LocomotiveId.Passenger1)
+        expect(upgradeSource(picked)).toBe(LocomotiveId.Passenger1)
+        expect(capacityPlan(picked).steps).toEqual([passenger])
+
+        const back = popHighestManualStagedSelection(picked, CapacityStageOrder).nextState
+        expect(upgradeSource(back)).toBeUndefined()
+        expect(capacityPlan(back).steps).toEqual([passenger])
+
+        expect(upgradeSource(addCapacityStep(picked, passenger))).toBeUndefined()
+        expect(upgradeSource(setAutoShip(picked, true))).toBeUndefined()
+        expect(upgradeSource(clearUpgradeSource(picked))).toBeUndefined()
+        expect(capacityPlan(clearUpgradeSource(picked)).steps).toEqual([passenger])
     })
 })

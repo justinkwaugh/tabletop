@@ -388,9 +388,9 @@
         display: flex;
         flex-direction: column;
     }
-    /* The tabs stay put above it. */
+    /* The tabs stay put above it. From a 0 flex basis, Safari 18 gives the panel no height. */
     .panel {
-        flex: 1;
+        flex: 0 1 auto;
         min-height: 0;
         overflow-y: auto;
         overscroll-behavior: contain;

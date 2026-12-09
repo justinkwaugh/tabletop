@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Helper, Toggle } from 'flowbite-svelte'
-    import { sharesTimeDifference, type Color } from '@tabletop/common'
+    import { sharesTimeDifference, wantsOverlayScrollbars, type Color } from '@tabletop/common'
     import { ColorblindColorizer, DefaultColorizer } from '@tabletop/frontend-components'
     import { getAppContext } from '$lib/stores/appContext.svelte'
     import PreferredColorOrder from '$lib/components/PreferredColorOrder.svelte'
@@ -82,6 +82,16 @@
         >
         <Helper class="mt-2" color="gray">
             {m.preferences_bg_stats_help()}
+        </Helper>
+    </div>
+    <div>
+        <Toggle
+            checked={wantsOverlayScrollbars(preferences)}
+            onchange={(event) => editor.update({ overlayScrollbars: event.currentTarget.checked })}
+            >{m.preferences_overlay_scrollbars()}</Toggle
+        >
+        <Helper class="mt-2" color="gray">
+            {m.preferences_overlay_scrollbars_help()}
         </Helper>
     </div>
 </div>

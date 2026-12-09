@@ -18,6 +18,7 @@ import {
 } from '@tabletop/common'
 import { cacheFixture } from '../cache/tests/cacheFixture.js'
 import { FirestoreGameStore } from '../persistence/firestore/gameStore.js'
+import { gameCacheRefilled } from '../persistence/firestore/tests/gameCacheRefill.js'
 import { isolatedFirestore } from '../persistence/firestore/tests/isolatedFirestore.js'
 import { ContinuationDefinition } from './tests/continuationGame.js'
 import { GameService } from './gameService.js'
@@ -135,6 +136,7 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
 
         afterEach(async () => {
             try {
+                await gameCacheRefilled(live.cache, gameId)
                 await db.recursiveDelete(db.doc(`games/${gameId}`))
             } finally {
                 vi.restoreAllMocks()

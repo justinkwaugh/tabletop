@@ -1,4 +1,4 @@
-import type { GameInfo } from '@tabletop/common'
+import { TitleTag, type GameInfo } from '@tabletop/common'
 import { BridgesConfigurator } from './gameConfig.js'
 import { GAME_VERSION } from './version.js'
 
@@ -16,6 +16,7 @@ export const BridgesInfo: GameInfo = {
         maxPlayers: 4,
         defaultPlayerCount: 3,
         version: GAME_VERSION,
+        tags: [TitleTag.General],
         beta: false
     },
     configurator: new BridgesConfigurator()

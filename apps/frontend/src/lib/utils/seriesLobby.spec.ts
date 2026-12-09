@@ -13,17 +13,22 @@ import {
 import {
     filterSeriesGames,
     gameMatchesFilter,
+    lobbyFilterOf,
     lobbyEntry,
     optionsSummary,
     panelPlayers,
     parseSeriesFilter,
+    pickerSeries,
     pickerTitles,
     seatChoices,
     seatDots,
     seriesFilterSearch,
+    selectedTitleIds,
     seriesPageView,
     shortTitleName,
     titleGameCounts,
+    toggleSeries,
+    toggleTitle,
     widenFilterToShow,
     winnerText
 } from './seriesLobby'
@@ -74,6 +79,7 @@ describe('series filter in the address', () => {
         expect(filter).toEqual({
             view: 'lobby',
             titleIds: ['1846', '1830'],
+            seriesIds: [],
             seats: 4,
             pace: GamePace.Fast
         })
@@ -85,22 +91,51 @@ describe('series filter in the address', () => {
                 new URLSearchParams('view=other&players=x&pace=relaxed'),
                 SERIES_TITLES
             )
-        ).toEqual({ view: 'titles', titleIds: [], seats: undefined, pace: undefined })
+        ).toEqual({
+            view: 'titles',
+            titleIds: [],
+            seriesIds: [],
+            seats: undefined,
+            pace: undefined
+        })
     })
 
     it('writes only what differs from the shelf', () => {
-        expect(seriesFilterSearch({ view: 'titles', titleIds: [] })).toBe('?')
-        expect(seriesFilterSearch({ view: 'finished', titleIds: ['1830', '1889'], seats: 3 })).toBe(
-            '?view=finished&titles=1830%2C1889&players=3'
+        expect(seriesFilterSearch({ view: 'titles', titleIds: [], seriesIds: [] })).toBe('?')
+        expect(
+            seriesFilterSearch({
+                view: 'finished',
+                titleIds: ['1830', '1889'],
+                seriesIds: [],
+                seats: 3
+            })
+        ).toBe('?view=finished&titles=1830%2C1889&players=3')
+        expect(
+            seriesFilterSearch({ view: 'lobby', titleIds: [], seriesIds: [], pace: GamePace.Brisk })
+        ).toBe('?view=lobby&pace=brisk')
+    })
+})
+
+describe('site filter in the address', () => {
+    it('reads the known series beside the known titles', () => {
+        const filter = parseSeriesFilter(
+            new URLSearchParams('view=lobby&series=18xx,unknown&titles=sol,1830'),
+            ['sol', '1830'],
+            ['18xx', 'gipf-project']
         )
-        expect(seriesFilterSearch({ view: 'lobby', titleIds: [], pace: GamePace.Brisk })).toBe(
-            '?view=lobby&pace=brisk'
+        expect(filter.seriesIds).toEqual(['18xx'])
+        expect(filter.titleIds).toEqual(['sol', '1830'])
+    })
+
+    it('writes the picked series', () => {
+        expect(seriesFilterSearch({ view: 'lobby', titleIds: ['sol'], seriesIds: ['18xx'] })).toBe(
+            '?view=lobby&series=18xx&titles=sol'
         )
     })
 })
 
 describe('series page view', () => {
-    const lobbyFilter = { view: 'lobby' as const, titleIds: [] }
+    const lobbyFilter = { view: 'lobby' as const, titleIds: [], seriesIds: [] }
 
     it('shows a series with a lobby in tabs to someone signed in, on the view asked for', () => {
         expect(seriesPageView({ hasLobby: true }, true, lobbyFilter)).toEqual({
@@ -135,10 +170,10 @@ describe('series titles', () => {
     })
 
     it('counts open tables and games in progress per title', () => {
-        const counts = titleGameCounts(
-            [game('o1', '1830'), game('o2', '1830')],
-            [game('a1', '1830'), game('a2', '1846')]
-        )
+        const counts = titleGameCounts([game('o1', '1830'), game('o2', '1830')], {
+            '1830': 1,
+            '1846': 1
+        })
         expect(counts.get('1830')).toEqual({ open: 2, inProgress: 1 })
         expect(counts.get('1846')).toEqual({ open: 0, inProgress: 1 })
         expect(counts.has('1889')).toBe(false)
@@ -150,7 +185,7 @@ describe('series titles', () => {
             entry('1846', '1846: The Race for the Midwest'),
             entry('1889', 'Shikoku 1889')
         ]
-        const counts = titleGameCounts([game('o1', '1846')], [game('a1', '1830')])
+        const counts = titleGameCounts([game('o1', '1846')], { '1830': 1 })
         const all = pickerTitles(entries, counts, '')
         expect(all.active.map(({ entry }) => entry.id)).toEqual(['1846', '1830'])
         expect(all.quiet.map(({ entry }) => entry.id)).toEqual(['1889'])
@@ -169,17 +204,21 @@ describe('series games', () => {
 
     it('keeps the picked titles and player count', () => {
         const ids = (filtered: Game[]) => filtered.map(({ id }) => id)
-        expect(ids(filterSeriesGames(games, { view: 'lobby', titleIds: [] }))).toEqual([
-            'a',
-            'b',
-            'c'
-        ])
         expect(
-            ids(filterSeriesGames(games, { view: 'lobby', titleIds: ['1846', '1889'] }))
+            ids(filterSeriesGames(games, { view: 'lobby', titleIds: [], seriesIds: [] }))
+        ).toEqual(['a', 'b', 'c'])
+        expect(
+            ids(
+                filterSeriesGames(games, {
+                    view: 'lobby',
+                    titleIds: ['1846', '1889'],
+                    seriesIds: []
+                })
+            )
         ).toEqual(['b', 'c'])
-        expect(ids(filterSeriesGames(games, { view: 'lobby', titleIds: [], seats: 4 }))).toEqual([
-            'b'
-        ])
+        expect(
+            ids(filterSeriesGames(games, { view: 'lobby', titleIds: [], seriesIds: [], seats: 4 }))
+        ).toEqual(['b'])
     })
 
     it('keeps games at the chosen pace or faster, reading no pace as Daily', () => {
@@ -190,7 +229,9 @@ describe('series games', () => {
             game('relaxed', '1830', { paceMinutes: 3 * 24 * 60 })
         ]
         const ids = (pace: GamePace, view: 'lobby' | 'finished' = 'lobby') =>
-            filterSeriesGames(paced, { view, titleIds: [], pace }).map(({ id }) => id)
+            filterSeriesGames(paced, { view, titleIds: [], seriesIds: [], pace }).map(
+                ({ id }) => id
+            )
         expect(ids(GamePace.Daily)).toEqual(['live', 'fast', 'daily'])
         expect(ids(GamePace.Fast)).toEqual(['live', 'fast'])
         expect(ids(GamePace.Live)).toEqual(['live'])
@@ -199,17 +240,26 @@ describe('series games', () => {
 
     it('widens a filter that would hide a new game', () => {
         const created = game('n', '1846', { players: [seat(0), seat(1), seat(2), seat(3)] })
-        const hiding = { view: 'lobby' as const, titleIds: ['1830'], seats: 3, pace: GamePace.Live }
+        const hiding = {
+            view: 'lobby' as const,
+            titleIds: ['1830'],
+            seriesIds: [],
+            seats: 3,
+            pace: GamePace.Live
+        }
         expect(gameMatchesFilter(created, hiding)).toBe(false)
         const widened = widenFilterToShow(hiding, created)
         expect(widened).toEqual({
             view: 'lobby',
             titleIds: ['1830', '1846'],
+            seriesIds: [],
             seats: undefined,
             pace: undefined
         })
         expect(gameMatchesFilter(created, widened)).toBe(true)
-        expect(gameMatchesFilter(created, { view: 'lobby', titleIds: [], seats: 4 })).toBe(true)
+        expect(
+            gameMatchesFilter(created, { view: 'lobby', titleIds: [], seriesIds: [], seats: 4 })
+        ).toBe(true)
     })
 
     it('offers the player counts the games have', () => {
@@ -222,8 +272,70 @@ describe('series games', () => {
             playerCounts: [3, 5]
         })
         expect(seatChoices([listed])).toEqual([3, 5])
-        expect(gameMatchesFilter(listed, { view: 'lobby', titleIds: [], seats: 3 })).toBe(true)
-        expect(gameMatchesFilter(listed, { view: 'lobby', titleIds: [], seats: 4 })).toBe(false)
+        expect(
+            gameMatchesFilter(listed, { view: 'lobby', titleIds: [], seriesIds: [], seats: 3 })
+        ).toBe(true)
+        expect(
+            gameMatchesFilter(listed, { view: 'lobby', titleIds: [], seriesIds: [], seats: 4 })
+        ).toBe(false)
+    })
+})
+
+describe('lobby filter for the server', () => {
+    it('sends pace only for the lobby and leaves out what is not chosen', () => {
+        const filter = {
+            titleIds: ['sol'],
+            seriesIds: ['18xx'],
+            seats: 3,
+            pace: GamePace.Fast
+        }
+        expect(lobbyFilterOf({ view: 'lobby', ...filter })).toEqual(filter)
+        expect(lobbyFilterOf({ view: 'finished', ...filter })).toEqual({
+            titleIds: ['sol'],
+            seriesIds: ['18xx'],
+            seats: 3
+        })
+        expect(lobbyFilterOf({ view: 'lobby', titleIds: [], seriesIds: [] })).toEqual({
+            titleIds: [],
+            seriesIds: []
+        })
+    })
+})
+
+describe('series in the title picker', () => {
+    const eighteen = {
+        series: { id: '18xx', name: '18xx', description: () => '', hasLobby: true },
+        titles: [entry('1830', '1830'), entry('1889', 'Shikoku 1889')]
+    }
+    const games = [game('a', '1830', { series: '18xx' }), game('b', 'sol'), game('c', 'bus')]
+
+    it('keeps every game of a picked series, beside the titles picked one by one', () => {
+        const ids = (filtered: Game[]) => filtered.map(({ id }) => id)
+        expect(
+            ids(filterSeriesGames(games, { view: 'lobby', titleIds: [], seriesIds: ['18xx'] }))
+        ).toEqual(['a'])
+        expect(
+            ids(filterSeriesGames(games, { view: 'lobby', titleIds: ['sol'], seriesIds: ['18xx'] }))
+        ).toEqual(['a', 'b'])
+    })
+
+    it('counts the games of a series and matches its name', () => {
+        const counts = titleGameCounts([game('o1', '1830')], { '1889': 1, sol: 1 })
+        expect(pickerSeries([eighteen], counts, '').map(({ counts }) => counts)).toEqual([
+            { open: 1, inProgress: 1 }
+        ])
+        expect(pickerSeries([eighteen], counts, 'gipf')).toEqual([])
+    })
+
+    it('covers the titles of a picked series and drops them as single picks', () => {
+        const picked = toggleSeries({ titleIds: ['1830', 'sol'], seriesIds: [] }, eighteen)
+        expect(picked).toEqual({ titleIds: ['sol'], seriesIds: ['18xx'] })
+        expect([...selectedTitleIds(picked, [eighteen])].sort()).toEqual(['1830', '1889', 'sol'])
+        expect(toggleSeries(picked, eighteen)).toEqual({ titleIds: ['sol'], seriesIds: [] })
+        expect(toggleTitle(picked, 'bus')).toEqual({
+            titleIds: ['sol', 'bus'],
+            seriesIds: ['18xx']
+        })
     })
 })
 

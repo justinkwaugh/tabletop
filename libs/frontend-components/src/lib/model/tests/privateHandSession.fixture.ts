@@ -19,8 +19,10 @@ import {
 } from '@tabletop/common'
 import {
     PrivateHandHost,
+    playPrivateHand,
     runtime,
     refillRuntime,
+    turnEndRuntime,
     info,
     PlaySchema,
     DrawSchema,
@@ -643,6 +645,39 @@ export async function runPrivateHandExploration() {
     }
 }
 
+export async function runExplorationUndoPastSystemAction() {
+    const host = new PrivateHandHost(turnEndRuntime)
+    playPrivateHand(host, 'turn', 2)
+    const ownPlay = host.actions[2]
+    const c = client(host, p2)
+    try {
+        await settle(c.session)
+        await c.session.startExploring()
+        await settle(c.session)
+        const explored = () => {
+            const context = c.session.explorations.getCurrentExploration()
+            assertExists(context, 'Expected hypothetical context')
+            return context.state
+        }
+        const cascaded = host.actions[3].source === ActionSource.System
+        const limitedToOwnPlay = explored().explorationState?.checkpoint?.undoLimit === 2
+        const undoOffered = c.session.undoableAction?.id === ownPlay.id
+        await c.session.undo()
+        await settle(c.session)
+        return {
+            cascaded,
+            limitedToOwnPlay,
+            undoOffered,
+            undone: explored().actionCount === 2,
+            complete: CanonicalValidator.Check(explored()),
+            stopsAtOpponentPlay: c.session.undoableAction === undefined,
+            hostedGameUntouched: c.api.submissions === 0 && host.actions.length === 4
+        }
+    } finally {
+        c.dispose()
+    }
+}
+
 export async function runPrivateHandHostView() {
     const host = new PrivateHandHost()
     const c = client(host)
@@ -925,6 +960,140 @@ export async function runOptimisticUndoScenario(
             assert(Value.Equal(c.session.gameState.dehydrate(), expected), 'History changed state')
         }
         return { optimistic: true, reconciled: true }
+    } finally {
+        c.dispose()
+    }
+}
+
+export async function runRedoInSimultaneousPlay() {
+    const host = new SimultaneousHost()
+    const c = client(host, p1)
+    try {
+        await settle(c.session)
+        await c.session.play('r1')
+        await settle(c.session)
+        await c.session.undo()
+        await settle(c.session)
+        assert(host.actions.length === 0, 'Undo did not reach the host')
+        assert(c.session.redoableAction?.type === 'play', 'Undo left nothing to redo')
+
+        await c.notify(host.play('second', 'p2', 'r2'))
+        await settle(c.session)
+        assert(
+            c.session.redoableAction !== undefined,
+            'An Action in the same simultaneous group ended Redo'
+        )
+
+        await c.session.redo()
+        await settle(c.session)
+        const [first, redone, ...others] = host.history().actions
+        assert(
+            first?.id === 'second' &&
+                redone?.playerId === 'p1' &&
+                redone.type === 'play' &&
+                others.length === 0,
+            'Redo did not record the Action after the other Player’s'
+        )
+        assert(
+            Value.Equal(c.session.gameState.dehydrate(), host.history(p1).currentState),
+            'Redo differs from the host'
+        )
+        assert(c.session.redoableAction === undefined, 'Redo was offered twice')
+        return { undone: true, keptAcrossGroup: true, redone: true }
+    } finally {
+        c.dispose()
+    }
+}
+
+export async function runRedoKeptBesideExploration() {
+    const host = new PrivateHandHost()
+    const c = client(host, p1)
+    const redoable = () => c.session.redoableAction?.type
+    const submissions = () => c.api.submissions
+    try {
+        await settle(c.session)
+        await c.session.play('r1')
+        await settle(c.session)
+        await c.session.undo()
+        await settle(c.session)
+
+        await c.session.startExploring()
+        await settle(c.session)
+        assert(redoable() === undefined, 'The live game’s Redo is offered exploring')
+        await c.session.play('r1')
+        await settle(c.session)
+        await c.session.undo()
+        await settle(c.session)
+        assert(redoable() === 'play', 'Exploration Undo left nothing to redo')
+        await c.session.redo()
+        await settle(c.session)
+        assert(submissions() === 1, 'An Exploration Redo reached the host')
+
+        await c.session.explorations.endExploring()
+        await settle(c.session)
+        assert(redoable() === 'play', 'Exploring ended the live game’s Redo')
+        await c.session.redo()
+        await settle(c.session)
+        assert(submissions() === 2 && host.history().actions.length > 0, 'Redo was not sent')
+        return { hiddenExploring: true, exploredRedo: true, keptForLiveGame: true }
+    } finally {
+        c.dispose()
+    }
+}
+
+export async function runRedoDropsDraftAndHidesInHostView() {
+    const host = new PrivateHandHost()
+    const c = client(host, p1)
+    try {
+        await settle(c.session)
+        await c.session.play('r1')
+        await settle(c.session)
+        await c.session.undo()
+        await settle(c.session)
+        const draft = pendingSelection()
+        c.session.registerLocalSelection(draft.selection)
+        assert(c.session.redoableAction !== undefined, 'A draft ended Redo')
+        await c.session.redo()
+        await settle(c.session)
+        assert(draft.record.cleared > 0, 'Redo left the draft standing')
+
+        await c.session.undo()
+        await settle(c.session)
+        assert(c.session.redoableAction !== undefined, 'Undo of a redone Action left no Redo')
+        c.authorization.adminCapabilitiesEnabled = true
+        await settle(c.session)
+        await c.session.setPrivilegedGameViewEnabled(true)
+        await settle(c.session)
+        assert(c.session.redoableAction === undefined, 'Redo is offered in the Host View')
+        return { draftDropped: true, hiddenInHostView: true }
+    } finally {
+        c.dispose()
+    }
+}
+
+export async function runRejectedRedo() {
+    const host = new SimultaneousHost()
+    const c = client(host, p1)
+    try {
+        await settle(c.session)
+        await c.session.play('r1')
+        await settle(c.session)
+        await c.session.undo()
+        await settle(c.session)
+        await c.notify(host.play('second', 'p2', 'r2'))
+        await c.notify(host.play('third', 'p2', 'b2'))
+        await settle(c.session)
+        assert(c.session.redoableAction !== undefined, 'Redo was not offered')
+
+        await c.session.redo()
+        await settle(c.session)
+        assert(host.history().actions.length === 2, 'A card that no longer matches was played')
+        assert(
+            Value.Equal(c.session.gameState.dehydrate(), host.history(p1).currentState),
+            'A rejected Redo left the session out of step with the host'
+        )
+        assert(c.session.redoableAction === undefined, 'A rejected Redo is still offered')
+        return { rejected: true, inStep: true, dropped: true }
     } finally {
         c.dispose()
     }

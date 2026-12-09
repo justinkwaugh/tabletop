@@ -16,15 +16,21 @@ export type TrickTable = {
     readonly tricks: readonly CompletedTrick[]
 }
 
-// The won trick still lying on the table: the last one, until a card is led to the next.
-export function trickOnTable(state: TrickTable): CompletedTrick | undefined {
-    return state.trick?.plays.length ? undefined : state.tricks.at(-1)
+// The won trick still lying on the table: the last one, until a card is led to the next, for a
+// player who keeps tricks on the table ("Don't clear tricks"). For everyone else a won trick is
+// cleared to its winner's pile once it has been seen, so none lies on the table between changes.
+export function trickOnTable(state: TrickTable, keep = true): CompletedTrick | undefined {
+    return !keep || state.trick?.plays.length ? undefined : state.tricks.at(-1)
 }
 
-export function shownTrickOf(state: TrickTable): ShownTrick {
+function wonTrick(trick: CompletedTrick): WonTrick {
+    return { plays: trick.plays, winnerId: trick.winnerId }
+}
+
+export function shownTrickOf(state: TrickTable, keep = true): ShownTrick {
     const plays = state.trick?.plays ?? []
-    const won = trickOnTable(state)
-    return won ? { plays, won: { plays: won.plays, winnerId: won.winnerId } } : { plays }
+    const won = trickOnTable(state, keep)
+    return won ? { plays, won: wonTrick(won) } : { plays }
 }
 
 // Every card on the table, the won trick's first.
@@ -39,27 +45,37 @@ export type TrickMotion = {
     completed?: WonTrick
     // The won trick the change took off the table, to its winner's pile.
     taken?: WonTrick
+    // The trick the change completed, cleared to its winner's pile once it has been seen, for a
+    // player who does not keep tricks on the table.
+    cleared?: WonTrick
     // What the table shows while the change plays out: the trick it ends on, with a trick taken
-    // still there until it has gone.
+    // or cleared still there until it has gone.
     shown: ShownTrick
 }
 
-export function trickMotion(from: TrickTable, to: TrickTable): TrickMotion {
-    const before = shownTrickOf(from)
-    const after = shownTrickOf(to)
+export function trickMotion(from: TrickTable, to: TrickTable, keep = true): TrickMotion {
+    const before = shownTrickOf(from, keep)
+    const after = shownTrickOf(to, keep)
+    const last = to.tricks.at(-1)
+    const completed =
+        to.tricks.length === from.tricks.length + 1 && last ? wonTrick(last) : undefined
+    const cleared = keep ? undefined : completed
+    // While the change plays out, a trick it completes lies on the table until it is cleared.
+    const ending: ShownTrick = cleared ? { plays: after.plays, won: cleared } : after
     const beforeIds = new Set(cardsOnTable(before).map((play) => play.cardId))
-    const afterIds = new Set(cardsOnTable(after).map((play) => play.cardId))
-    const arriving = cardsOnTable(after).filter((play) => !beforeIds.has(play.cardId))
-    const completed = to.tricks.length === from.tricks.length + 1 ? after.won : undefined
+    const endingIds = new Set(cardsOnTable(ending).map((play) => play.cardId))
+    const arriving = cardsOnTable(ending).filter((play) => !beforeIds.has(play.cardId))
     const taken =
-        before.won && !before.won.plays.some((play) => afterIds.has(play.cardId))
+        before.won && !before.won.plays.some((play) => endingIds.has(play.cardId))
             ? before.won
             : undefined
+    const won = ending.won ?? taken
     return {
         arriving,
         ...(completed ? { completed } : {}),
         ...(taken ? { taken } : {}),
-        shown: { plays: after.plays, ...((after.won ?? taken) ? { won: after.won ?? taken } : {}) }
+        ...(cleared ? { cleared } : {}),
+        shown: { plays: ending.plays, ...(won ? { won } : {}) }
     }
 }
 
@@ -78,8 +94,8 @@ export type DirectTrickStep = {
 }
 
 // The cards in players' piles: every won trick but the one on the table, by its winner.
-function piledCards(state: TrickTable): Map<string, string> {
-    const onTable = trickOnTable(state)
+function piledCards(state: TrickTable, keep: boolean): Map<string, string> {
+    const onTable = trickOnTable(state, keep)
     return new Map(
         state.tricks
             .filter((trick) => trick !== onTable)
@@ -90,12 +106,15 @@ function piledCards(state: TrickTable): Map<string, string> {
 // What a step that is not a played card moves. A card comes onto the table from its hand, or from
 // its winner's pile when the step takes a won trick back; cards leave it for their hands, or, a won
 // trick the step gives, for its winner's pile.
-export function directTrickStep(from: TrickTable, to: TrickTable): DirectTrickStep {
-    const { taken, shown } = trickMotion(from, to)
-    const before = cardsOnTable(shownTrickOf(from))
-    const after = cardsOnTable(shownTrickOf(to))
-    const piledBefore = piledCards(from)
-    const piledAfter = piledCards(to)
+export function directTrickStep(from: TrickTable, to: TrickTable, keep = true): DirectTrickStep {
+    const motion = trickMotion(from, to, keep)
+    const { taken } = motion
+    // A step clears a trick it completes at once.
+    const shown = keep ? motion.shown : shownTrickOf(to, keep)
+    const before = cardsOnTable(shownTrickOf(from, keep))
+    const after = cardsOnTable(shownTrickOf(to, keep))
+    const piledBefore = piledCards(from, keep)
+    const piledAfter = piledCards(to, keep)
     const move = (play: TrickPlay): TrickMove => {
         const pile = piledBefore.get(play.cardId)
         return pile === undefined ? { play } : { play, pileOf: pile }

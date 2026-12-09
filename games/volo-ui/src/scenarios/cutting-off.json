@@ -1,0 +1,160 @@
+{
+    "game": {
+        "id": "scenario-cutting-off",
+        "isPublic": false,
+        "status": "started",
+        "typeId": "volo",
+        "deleted": false,
+        "name": "Cutting off",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "player-1",
+                "name": "Alice",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "player-2",
+                "name": "Bob",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {
+            "firstPlayer": "Random"
+        },
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 4271278017,
+        "activePlayerIds": ["player-1"],
+        "createdAt": "2026-12-06T09:01:05.589Z",
+        "storage": "remote",
+        "category": "standard",
+        "startedAt": "2026-12-06T09:01:05.589Z"
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "Nz6U7V1dB6dzAZB4XkyxU",
+        "gameId": "scenario-cutting-off",
+        "seed": 4271278017,
+        "prng": {
+            "seed": 4271278017,
+            "invocations": 1
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "ee6c95875d7f202823cf26667cd3fb59c7296e259a983e09e14e3d3a219f5eb0",
+            "invocations": 0
+        },
+        "masterSeed": "36d71f14e398522f8f48f75661d18cf7",
+        "activePlayerIds": ["player-1"],
+        "winningPlayerIds": [],
+        "actionCount": 0,
+        "actionChecksum": 0,
+        "players": [
+            {
+                "playerId": "player-1",
+                "color": "yellow",
+                "birds": "Yellow"
+            },
+            {
+                "playerId": "player-2",
+                "color": "blue",
+                "birds": "Blue"
+            }
+        ],
+        "machineState": "TakingTurn",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "player-1",
+                    "start": 0
+                }
+            ],
+            "turnOrder": ["player-1", "player-2"],
+            "turnCounts": {
+                "player-1": 0,
+                "player-2": 0
+            },
+            "seriesKeeps": "latest"
+        },
+        "board": {
+            "birds": [
+                {
+                    "id": 0,
+                    "coords": {
+                        "q": 1,
+                        "r": -6
+                    }
+                },
+                {
+                    "id": 1,
+                    "coords": {
+                        "q": 1,
+                        "r": -5
+                    }
+                },
+                {
+                    "id": 2,
+                    "coords": {
+                        "q": 0,
+                        "r": -4
+                    }
+                },
+                {
+                    "id": 3,
+                    "coords": {
+                        "q": -1,
+                        "r": -4
+                    }
+                },
+                {
+                    "id": 4,
+                    "coords": {
+                        "q": -3,
+                        "r": -3
+                    }
+                },
+                {
+                    "id": 5,
+                    "coords": {
+                        "q": 5,
+                        "r": 0
+                    }
+                },
+                {
+                    "id": 60,
+                    "coords": {
+                        "q": 0,
+                        "r": -5
+                    }
+                },
+                {
+                    "id": 61,
+                    "coords": {
+                        "q": 0,
+                        "r": 5
+                    }
+                },
+                {
+                    "id": 62,
+                    "coords": {
+                        "q": -5,
+                        "r": 0
+                    }
+                },
+                {
+                    "id": 63,
+                    "coords": {
+                        "q": 3,
+                        "r": 2
+                    }
+                }
+            ]
+        },
+        "passedLastTurn": false
+    },
+    "actions": []
+}

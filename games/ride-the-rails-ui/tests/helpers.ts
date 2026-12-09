@@ -277,3 +277,23 @@ export async function reportRectsUnzoomed(page: Page) {
         }
     })
 }
+
+/** Presses Tab until the focused element is `target`, at most `limit` times. */
+export async function tabTo(page: Page, target: Locator, limit = 40): Promise<boolean> {
+    for (let step = 0; step < limit; step++) {
+        await page.keyboard.press('Tab')
+        if (await target.evaluate((node) => node === document.activeElement)) return true
+    }
+    return false
+}
+
+/** Switches the board to a look with its button, as a player would, unless it is on it already. */
+export async function chooseBoardLook(page: Page, look: 'atlas' | 'classic') {
+    const button = page.locator('[data-board-look-button]')
+    if ((await button.getAttribute('aria-label')) !== `Board look: ${look}`) {
+        if (test.info().project.use.hasTouch) await button.tap()
+        else await button.click()
+    }
+    await expect(button).toHaveAccessibleName(`Board look: ${look}`)
+    await expect(board(page).locator('g.ground')).toHaveAttribute('data-board-look', look)
+}

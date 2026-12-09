@@ -11,12 +11,17 @@ import {
 import { DICE, WINNING_CASH } from '../model/locomotives.js'
 import { diceOnSpace } from '../model/market.js'
 import type { LwGameState } from '../model/gameState.js'
+import { isDevelop } from '../actions/develop.js'
+import { isShip } from '../actions/ship.js'
 import { botAction, createGame } from '../testing/bot.js'
 import { LwRuntime } from './runtime.js'
 import { MachineState } from './states.js'
 import { StartingCash } from './gameConfig.js'
 
 const engine = new GameEngine(LwRuntime)
+const { progression, scoring } = LwRuntime
+assertExists(progression, 'Locomotive Werks reports its progress')
+assertExists(scoring, 'Locomotive Werks declares its final scores')
 const masterSeed = '0123456789abcdef0123456789abcdef'
 const STEP_LIMIT = 20000
 
@@ -60,7 +65,7 @@ describe.each(
         expect(() => validateGameResult(finished)).not.toThrow()
         const best = Math.max(...finished.players.map((player) => player.cash))
         expect(best).toBeGreaterThanOrEqual(WINNING_CASH)
-        const scores = LwRuntime.scoring.finalScores(finished)
+        const scores = scoring.finalScores(finished)
         expect(finished.winningPlayerIds.every((playerId) => scores[playerId] === best)).toBe(true)
         expect(finished.turnManager.seriesKeeps).toBe('latest')
         expect(finished.turnManager.series.length).toBeLessThanOrEqual(count + 1)
@@ -82,6 +87,72 @@ describe.each(
                 expect(player.plants.every((plant) => plant.units > 0)).toBe(true)
             }
         }
+    })
+
+    it('never moves its progress backwards, and reaches 1 only when the game ends', () => {
+        const game = createGame(count, config)
+        let last = progression.progress(
+            engine.startGame(game, { masterSeed }).initialState
+        ).fraction
+        let final: LwGameState | undefined
+        for (const { result } of play(count, config)) {
+            const state = result.updatedState
+            const { fraction } = progression.progress(state)
+            expect(fraction).toBeGreaterThanOrEqual(last)
+            if (state.result === undefined) expect(fraction).toBeLessThan(1)
+            last = fraction
+            final = state
+        }
+        assertExists(final, 'The game took no actions')
+        expect(progression.progress(final)).toMatchObject({ fraction: 1, final: true })
+    })
+
+    it('knows before each development whether it rolls an Initial Orders die, and for which locomotive', () => {
+        const developments = { rolled: 0, quiet: 0 }
+        for (const { before, result } of play(count, config)) {
+            for (const action of result.processedActions.filter(isDevelop)) {
+                const next = LwRuntime.hydrator
+                    .hydrateState(before)
+                    .initialOrderRolledFor(action.locomotiveId)
+                expect(next).toBe(action.metadata?.nextLocomotiveId)
+                expect(next !== undefined).toBe(action.revealsInfo === true)
+                developments[next === undefined ? 'quiet' : 'rolled'] += 1
+            }
+        }
+        expect(developments.rolled).toBeGreaterThan(0)
+        expect(developments.quiet).toBeGreaterThan(0)
+    })
+
+    it('knows in every selling round who is still to take a turn in it', () => {
+        const buyAndShip = config.buyAndShip === true
+        // Players who, at some point in a selling round, had no turn left in it.
+        const done = new Map<string, Set<string>>()
+        const counts = { turns: 0, done: 0 }
+        for (const { before, result } of play(count, config)) {
+            const state = LwRuntime.hydrator.hydrateState(before)
+            const round = state.sellingRound
+            if (round) {
+                const key = `${state.round()}:${round.number}`
+                const players = done.get(key) ?? new Set<string>()
+                done.set(key, players)
+                for (const player of state.players) {
+                    if (!state.hasSellingTurn(player.playerId, buyAndShip)) {
+                        players.add(player.playerId)
+                    }
+                }
+                if (state.machineState === MachineState.Shipping) {
+                    expect(state.hasSellingTurn(state.turnPlayerId(), buyAndShip)).toBe(true)
+                }
+            }
+            for (const action of result.processedActions.filter(isShip)) {
+                const key = `${state.round()}:${action.metadata?.sellingRound}`
+                expect(done.get(key)?.has(action.playerId) ?? false).toBe(false)
+                counts.turns += 1
+            }
+        }
+        for (const players of done.values()) counts.done += players.size
+        expect(counts.turns).toBeGreaterThan(0)
+        expect(counts.done).toBeGreaterThan(0)
     })
 
     it('replays and undoes every processed action', () => {

@@ -13,7 +13,9 @@
         votingPlayers,
         type GameState,
         type HydratedGameState,
-        type UndoVotePreview
+        type UndoVote,
+        type UndoVotePreview,
+        type UndoVoteTarget
     } from '@tabletop/common'
     import { Button } from 'flowbite-svelte'
     import { UndoOutline } from 'flowbite-svelte-icons'
@@ -34,12 +36,14 @@
     import {
         offersUndoRequest,
         shownProposal,
+        undoRequestTarget,
+        undoVotePassed,
         voteStripPosition
     } from '$lib/utils/voteStripPosition'
 
     type Proposal =
-        | { actionIndex: number; kind: 'confirm'; preview: UndoVotePreview }
-        | { actionIndex: number; kind: 'ownUndo' }
+        | { target: UndoVoteTarget; kind: 'confirm'; preview: UndoVotePreview }
+        | { target: UndoVoteTarget; kind: 'ownUndo' }
 
     const buttonClass = 'h-7 whitespace-nowrap'
 
@@ -92,7 +96,7 @@
         if (!target) return
         const voteId = target.vote.id
         gameService
-            .previewUndoVote(game, target.vote.targetActionIndex)
+            .previewUndoVote(game, { targetActionId: target.vote.targetActionId })
             .then((preview) => {
                 if (vote?.id === voteId) summary = { voteId, preview }
             })
@@ -110,21 +114,23 @@
     // The asker stays in History View while their vote is open. Once it passes, the game has been
     // undone to its target, so return them to the live game. The vote closing and the Undo arrive
     // as separate updates, in either order.
-    let ownVoteTarget: number | undefined
+    let ownVote: UndoVote | undefined
+    let askedFrom: ViewedHistoryPosition | undefined
     $effect(() => {
         if (vote) {
-            ownVoteTarget =
+            ownVote =
                 vote.kind === PlayerVoteKind.Undo && vote.initiatorPlayerId === voter?.id
-                    ? vote.targetActionIndex
+                    ? vote
                     : undefined
+            if (position?.targetActionId !== undefined) askedFrom = position
             return
         }
         if (!position) {
-            ownVoteTarget = undefined
+            ownVote = undefined
             return
         }
-        if (ownVoteTarget !== undefined && position.liveActionCount <= ownVoteTarget) {
-            ownVoteTarget = undefined
+        if (ownVote && undoVotePassed(ownVote, askedFrom, position)) {
+            ownVote = undefined
             showLiveGame?.()
         }
     })
@@ -154,12 +160,12 @@
         }
     }
 
-    function ask(actionIndex: number) {
+    function ask(target: UndoVoteTarget) {
         return run(async () => {
-            const preview = await gameService.previewUndoVote(game, actionIndex)
+            const preview = await gameService.previewUndoVote(game, target)
             proposal = preview.ownUndoReaches
-                ? { actionIndex, kind: 'ownUndo' }
-                : { actionIndex, kind: 'confirm', preview }
+                ? { target, kind: 'ownUndo' }
+                : { target, kind: 'confirm', preview }
         })
     }
 
@@ -216,7 +222,8 @@
                     color="alternative"
                     class={buttonClass}
                     disabled={busy}
-                    onclick={() => showHistoryBeforeAction(vote.targetActionIndex)}
+                    onclick={() =>
+                        showHistoryBeforeAction(vote.targetActionIndex, vote.targetActionId)}
                     >{m.games_vote_view_that_point()}</Button
                 >
             {/if}
@@ -290,15 +297,15 @@
                 >
             </span>
         {:else}
-            {@const target = position}
+            {@const asked = position}
             <span class="line"><ViewingHistoryLine /></span>
-            {#if canVote && offersUndoRequest(target)}
+            {#if canVote && offersUndoRequest(asked)}
                 <Button
                     size="xs"
                     color="blue"
                     class={buttonClass}
                     disabled={busy}
-                    onclick={() => ask(target.actionIndex)}
+                    onclick={() => ask(undoRequestTarget(asked))}
                     ><UndoOutline class="me-1.5 h-4 w-4" />{m.games_vote_ask_to_undo()}</Button
                 >
             {/if}

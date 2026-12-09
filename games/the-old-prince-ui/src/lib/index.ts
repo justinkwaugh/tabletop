@@ -10,7 +10,7 @@ export const UiDefinition: GameUiDefinition<TheOldPrinceState, HydratedTheOldPri
     info: {
         ...TheOldPrinceInfo,
         thumbnailUrl: coverImg,
-        clientCapabilities: gameClientCapabilities()
+        clientCapabilities: gameClientCapabilities({ replay: true })
     },
     runtime: async () => (await import('./runtime.js')).UiRuntime
 }

@@ -34,13 +34,25 @@ class CardPreviewState {
     private source = $state<CardPreviewSource | null>(null)
     private group = $state<PreviewGroup | null>(null)
     private owner: CardPreviewOwner | null = null
+    private goals = $state(false)
+    private opener: HTMLElement | null = null
 
     get current(): CardPreview | null {
         return this.source?.() ?? null
     }
 
+    /** The four goal cards shown together in place of one card (R-2.10, R-3.3.1). */
+    get goalCards(): boolean {
+        return this.goals
+    }
+
+    /** The control that showed the goal cards, which takes the focus back when they close. */
+    get goalCardsOpener(): HTMLElement | null {
+        return this.opener
+    }
+
     get open(): boolean {
-        return this.current !== null
+        return this.current !== null || this.goals
     }
 
     /** The cards either side of the enlarged one in its group; undefined when it pages nowhere. */
@@ -59,9 +71,17 @@ class CardPreviewState {
             this.dismiss()
             return
         }
+        this.dismissGoalCards()
         this.owner = owner
         this.source = source
         this.group = group ?? null
+    }
+
+    /** Shows the four goal cards; the next press anywhere, or Escape, closes them. */
+    showGoalCards(opener: HTMLElement | null): void {
+        this.dismiss()
+        this.goals = true
+        this.opener = opener
     }
 
     /**
@@ -82,10 +102,21 @@ class CardPreviewState {
         this.owner = null
         this.source = null
         this.group = null
+        this.dismissGoalCards()
+    }
+
+    private dismissGoalCards(): void {
+        this.goals = false
+        this.opener = null
     }
 
     release(owner: CardPreviewOwner): void {
         if (this.owner === owner) this.dismiss()
+    }
+
+    /** The goal cards close with the control that showed them, as a card with its owner. */
+    releaseGoalCards(opener: HTMLElement): void {
+        if (this.goals && this.opener === opener) this.dismiss()
     }
 }
 

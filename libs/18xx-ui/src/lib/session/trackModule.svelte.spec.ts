@@ -345,6 +345,36 @@ describe('TrackModule', () => {
         expect(module.reachableLocationIds).toEqual([])
     })
 
+    it('prices the next lay of the company’s own step, not a private’s or a purchase’s', () => {
+        const charged: Board = {
+            map: minimalTrackMap,
+            rules: {
+                ...minimalTrackRules(minimalTrackTileSet),
+                availableColors: () => ['yellow'],
+                allowance: () => ({ cost: 40 })
+            },
+            homeNodeId: 'city'
+        }
+        const charges = (privateActions: PrivateActions) =>
+            laying(
+                minimalTrackTileSet,
+                ['LayTile', 'FinishTrack'],
+                {},
+                privateActions,
+                noPrivateTrack,
+                charged
+            ).module.layCharges
+        const power = { privateCompanyId: 'P', playerId: TestPlayerId }
+        expect(charges(noPrivateAction)).toEqual([{ cost: 40, colors: ['yellow'] }])
+        expect(charges({ ...noPrivateAction, selection: 'mine' })).toEqual([])
+        expect(
+            charges({
+                ...noPrivateAction,
+                trackPowerSelection: { value: power, source: 'manual' }
+            })
+        ).toEqual([])
+    })
+
     it('cannot build while the session is not interactive', () => {
         const { module } = laying(minimalTrackTileSet, ['LayTile', 'FinishTrack'], {
             interactive: false

@@ -102,7 +102,8 @@ export const UserPreferences = Type.Object({
     turnReminders: Type.Optional(TurnReminderChoices),
     gameAndCompetitionEmails: Type.Optional(Type.Boolean()),
     locale: Type.Optional(LocaleTag),
-    shareTimeDifference: Type.Optional(Type.Boolean())
+    shareTimeDifference: Type.Optional(Type.Boolean()),
+    overlayScrollbars: Type.Optional(Type.Boolean())
 })
 
 export function turnReminderChoices(preferences: UserPreferences | undefined): TurnReminderChoices {
@@ -111,6 +112,10 @@ export function turnReminderChoices(preferences: UserPreferences | undefined): T
 
 export function wantsGameAndCompetitionEmails(preferences: UserPreferences | undefined): boolean {
     return preferences?.gameAndCompetitionEmails !== false
+}
+
+export function wantsOverlayScrollbars(preferences: UserPreferences | undefined): boolean {
+    return preferences?.overlayScrollbars !== false
 }
 
 export type User = Type.Static<typeof User>
@@ -249,6 +254,10 @@ export function accountStatusAfterCompletionCheck(
         return status
     }
     return satisfiesCompletion ? UserStatus.Active : UserStatus.Incomplete
+}
+
+export function hasBetaAccess(roles: readonly Role[]): boolean {
+    return [Role.Admin, Role.Developer, Role.BetaTester].some((role) => roles.includes(role))
 }
 
 export const ADMIN_ASSIGNABLE_ROLES = [Role.AlphaTester, Role.BetaTester, Role.Developer] as const

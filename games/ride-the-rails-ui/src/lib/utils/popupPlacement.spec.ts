@@ -3,6 +3,7 @@ import {
     POPUP_GAP,
     clearPlace,
     detailClearOfChoice,
+    nameTagPlace,
     placesFrom,
     rideSides,
     type Box,
@@ -199,5 +200,38 @@ describe('the map’s Ride button beside the route’s last city', () => {
         // The view ends just left of the city, where its side across would still fit.
         const away: Box = { left: 0, top: 0, width: city.left - 4, height: 900 }
         expect(spotFor([], WIDE, away)).toBeUndefined()
+    })
+})
+
+describe('the city name tag over its hex', () => {
+    const TAG: Size = { width: 90, height: 24 }
+    const VIEW: Box = { left: 0, top: 100, width: 940, height: 564 }
+
+    it('stands above its hex, centred on it, its pointer at the hex’s middle', () => {
+        const hex = hexAt(400, 300)
+        const place = nameTagPlace(hex, TAG, VIEW, POPUP_GAP)
+        expect(place?.side).toBe('above')
+        expect(place?.spot).toEqual({ left: 415 - 45, top: 300 - POPUP_GAP - 24 })
+        expect(place?.pointerX).toBe(45)
+        expect(apart(boxOf(place?.spot ?? { left: 0, top: 0 }, TAG), hex)).toBe(true)
+    })
+
+    it('flips below its hex where above would leave the board’s view, never covering the hex', () => {
+        const hex = hexAt(400, 110)
+        const place = nameTagPlace(hex, TAG, VIEW, POPUP_GAP)
+        expect(place?.side).toBe('below')
+        expect(place?.spot.top).toBe(110 + 34 + POPUP_GAP)
+        expect(apart(boxOf(place?.spot ?? { left: 0, top: 0 }, TAG), hex)).toBe(true)
+    })
+
+    it('stays inside the view at its side, its pointer still at the hex', () => {
+        const hex = hexAt(2, 300)
+        const place = nameTagPlace(hex, TAG, VIEW, POPUP_GAP)
+        expect(place?.spot.left).toBeGreaterThanOrEqual(VIEW.left)
+        expect((place?.spot.left ?? 0) + (place?.pointerX ?? 0)).toBeCloseTo(17, 0)
+    })
+
+    it('shows nowhere while its hex is out of the view', () => {
+        expect(nameTagPlace(hexAt(400, 20), TAG, VIEW, POPUP_GAP)).toBeUndefined()
     })
 })

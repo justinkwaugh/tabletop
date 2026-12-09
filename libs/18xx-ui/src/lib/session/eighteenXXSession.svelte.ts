@@ -40,7 +40,13 @@ import { InstructedRunSolver } from './instructedRunSolver.js'
 import { turnRestart, type TurnRestart } from './turnRestart.js'
 import { RunInstructionModule } from './runInstructionModule.svelte.js'
 import type { PresentedTransition, TitlePreferences } from '@tabletop/frontend-components'
-import { GameSession, type GameSessionView } from '@tabletop/frontend-components'
+import {
+    GameSession,
+    type GameSessionView,
+    type ReplayStepResolution,
+    type UndoneAction
+} from '@tabletop/frontend-components'
+import { ReplayModule } from './replayModule.svelte.js'
 import {
     HistoricalMaps,
     type HistoricalMapState,
@@ -53,6 +59,8 @@ import {
     type TokenTiles
 } from '../maps/stationPresentation.js'
 import { createTileDrawing, type TileLayout } from '../tiles/tileDrawing.js'
+import type { BankPurchase, BankRight } from '../bank/bankPurchases.js'
+import { bankShares, type BankShareLot } from '../bank/bankShares.js'
 import { ownerPortfolio } from '../finance/ownerPortfolio.js'
 import { inDepotOrder } from '../trains/trainOrder.js'
 import {
@@ -71,7 +79,11 @@ import {
     type AwaitedDecision,
     type AwaitedDecisionNames
 } from '../table/awaitedDecision.js'
-import { shouldContinueHistoryStep } from '../table/historyNavigation.js'
+import {
+    shouldContinueHistoryStep,
+    shownMoveIsOver,
+    stopsHistoryBefore
+} from '../table/historyNavigation.js'
 import { operatingRoundInProgress, operatingSetUnderway } from '../table/roundHeading.js'
 import type { HistoryWording } from '../table/historyDescription.js'
 import { roundIncomeHistory } from '../table/roundIncomeHistory.js'
@@ -130,6 +142,7 @@ import type {
 } from './titlePresentation.js'
 import { TrackModule, type TitleTrackLay } from './trackModule.svelte.js'
 import { TilePlanModule } from './tilePlanModule.svelte.js'
+import { TileSitesModule } from './tileSitesModule.svelte.js'
 import { TrainBuyingModule } from './trainBuyingModule.svelte.js'
 import { TrainFundingModule } from './trainFundingModule.svelte.js'
 import { CorporateFinanceModule } from './corporateFinanceModule.svelte.js'
@@ -443,6 +456,11 @@ export class EighteenXXSession<
             !this.map.offeredCityLocationIds.length &&
             !this.mapLocationChoice
     )
+    readonly tileSites = new TileSitesModule(
+        this.moduleSession,
+        () => this.mapView,
+        () => !this.tilePlan.locationId
+    )
     readonly routes = new RoutesModule(
         this.moduleSession,
         () => this.map.networkRoutes,
@@ -551,6 +569,25 @@ export class EighteenXXSession<
     )
     protected override prepareAction(action: GameAction): GameAction | Promise<GameAction> {
         return this.instructedRuns?.withRuns(action, this.actionTarget) ?? action
+    }
+    readonly replay = new ReplayModule(
+        () => this.rules,
+        () => !!this.createRouteWorker,
+        (state, companyId) => this.presentation.manualRoutes?.(state, companyId) ?? false,
+        () => this.replayPlan?.resolving
+    )
+    protected override resolveReplayBridge(context: {
+        state: EighteenXXState<Schema>
+        entry: UndoneAction
+        playerId: string
+    }): GameAction | undefined {
+        return this.replay.resolveBridge(context)
+    }
+    protected override resolveReplayStep(context: {
+        state: EighteenXXState<Schema>
+        entry: UndoneAction
+    }): ReplayStepResolution | undefined {
+        return this.replay.resolveStep(context)
     }
     readonly earnings = new EarningsModule(this.moduleSession)
     readonly discard = new DiscardModule(this.moduleSession)
@@ -1142,6 +1179,20 @@ export class EighteenXXSession<
             ? state.operatingSet.companyOrder
             : this.operatingRules.companyOrder(state)
     }
+    readonly bankShares: readonly BankShareLot[] = $derived.by(() =>
+        bankShares(this.gameState, this.rules.stockRules, this.presentation.marketPoolId)
+    )
+    /** Rights and tokens the bank sells that are the title's own, such as 1832's coal tokens. */
+    protected titleBankRights: readonly BankRight[] = $derived([])
+    readonly bankRights: readonly BankRight[] = $derived([
+        ...this.accessRights.bank,
+        ...this.titleBankRights
+    ])
+    /** Depot trains the title sells through an Action of its own, such as 18USA's Pullman. */
+    protected titleTrainPurchases: Readonly<Record<string, BankPurchase>> = $derived({})
+    readonly bankTrainPurchases: Readonly<Record<string, BankPurchase>> = $derived(
+        this.titleTrainPurchases
+    )
     get valuationRules() {
         return this.rules.endingRules
     }
@@ -1151,6 +1202,24 @@ export class EighteenXXSession<
     override shouldAutoStepAction(action: GameAction, next?: GameAction) {
         return shouldContinueHistoryStep(action, next)
     }
+    protected override stopsHistoryBefore(
+        actions: readonly GameAction[],
+        position: number,
+        playerId: string
+    ) {
+        return stopsHistoryBefore(actions, position, playerId)
+    }
+    /** Whether History View stands past the move it shows last, before the viewer's own. */
+    shownMoveIsOver: boolean = $derived.by(
+        () =>
+            this.isViewingHistory &&
+            this.undoVoteSeat !== undefined &&
+            shownMoveIsOver(
+                this.history.recordedActions,
+                this.gameState.actionCount,
+                this.undoVoteSeat.id
+            )
+    )
     get passing() {
         return this.rules.stockRules.round.passing
     }
@@ -1189,6 +1258,18 @@ export class EighteenXXSession<
     }
     sharesToFloat(companyId: string) {
         return this.rules.companyRules.sharesToFloat?.(this.gameState, companyId)
+    }
+    /**
+     * Whether the bank offers the unstarted company to start now: the title's own list, else
+     * the start prices its rules offer, narrowed where the title holds back more.
+     */
+    companyStartOnOffer(companyId: string): boolean {
+        const { unstartedCompanies, startOnOffer } = this.presentation
+        if (unstartedCompanies) return unstartedCompanies.onOffer(this.gameState, companyId)
+        return (
+            this.rules.companyRules.startMarketSpaces(this.gameState, companyId).length > 0 &&
+            (startOnOffer?.(this.gameState, companyId) ?? true)
+        )
     }
     get names() {
         return this.rules.names

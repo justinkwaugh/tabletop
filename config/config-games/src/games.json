@@ -216,6 +216,10 @@
         "packageId": "punct"
     },
     {
+        "gameId": "game-of-y",
+        "packageId": "game-of-y"
+    },
+    {
         "gameId": "18royalgorge",
         "packageId": "18royalgorge"
     },
@@ -242,6 +246,22 @@
     {
         "gameId": "1848",
         "packageId": "1848"
+    },
+    {
+        "gameId": "prairie-railroads",
+        "packageId": "prairie-railroads"
+    },
+    {
+        "gameId": "wabash-cannonball",
+        "packageId": "wabash-cannonball"
+    },
+    {
+        "gameId": "homeworlds",
+        "packageId": "homeworlds"
+    },
+    {
+        "gameId": "volo",
+        "packageId": "volo"
     },
     {
         "gameId": "1839",

@@ -15,5 +15,11 @@ export interface ExplorationPopulation<T extends GameState> {
 export interface GameExploration<T extends GameState = GameState> {
     createFromCanonicalState(state: T): T
     createFromProjectedState?(input: ExplorationPopulation<T>): T
+    /**
+     * Whether the projected state hides nothing from the Perspective, leaving
+     * createFromProjectedState nothing to sample. Inherited Undo then treats the recorded source
+     * as canonical for as far back as this holds.
+     */
+    isCompleteProjection?(state: T, perspective: Perspective): boolean
     keepsSourceDeclaration?(action: GameAction): boolean
 }

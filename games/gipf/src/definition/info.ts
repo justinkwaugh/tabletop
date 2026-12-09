@@ -1,4 +1,4 @@
-import type { GameInfo } from '@tabletop/common'
+import { TitleTag, type GameInfo } from '@tabletop/common'
 import { GAME_VERSION } from './version.js'
 import { GipfConfigurator } from './config.js'
 import { GipfPreferenceDefinition } from './preferences.js'
@@ -17,6 +17,7 @@ export const GipfInfo: GameInfo = {
         defaultPlayerCount: 2,
         version: GAME_VERSION,
         hasScores: false,
+        tags: [TitleTag.Abstract],
         beta: false
     },
     configurator: new GipfConfigurator(),

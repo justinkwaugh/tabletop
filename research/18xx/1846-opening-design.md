@@ -58,6 +58,22 @@ company, and every player could afford their picks. The viewer's earlier packets
 come from the undo patches of their projected history; without them Exploration
 refuses rather than guess.
 
+Exploration Undo (2026-12-08). Once the draft is revealed nothing in 1846 is
+protected, so `canonicalState.isCompleteProjection` reports the view complete and
+inherited Undo runs back to the reveal as in a full-information title; inside the
+draft every Action declares `revealsInfo` and none is taken back
+([rule](../../docs/hidden-information-exploration.md#inherited-undo-limit)). The
+allocation survey above is the evidence for the hook's shape: of the researched
+titles only 1846 hides its initial allocation, and that hiding ends at a public
+reveal, so a predicate over the projected state is enough and needs no notion of
+phase in the family. 18India's private-hand selection and 1822's unbuilt
+hidden-stack variants are the counterexamples: their hidden information lasts
+into ordinary play, so such a title would leave the hook unset, or answer per
+position, and keep the shared replay rule. The Perspective argument is for those
+cases, where one player may see what another cannot; 1846 ignores it because its
+draft is hidden from everyone. No other 18xx title registers a canonical state, so
+none is affected.
+
 The handoff records ordinary cash/ownership, independent capital and assets,
 public removals and initial clockwise stock priority. Remaining railway features
 will compose their own state; this slice does not populate fake operating rules.

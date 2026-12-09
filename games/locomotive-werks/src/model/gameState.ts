@@ -59,7 +59,23 @@ export const LwProjectedState = Visibility.createProjectionSchema(LwGameState)
 export type LwProjectedState = Type.Static<typeof LwProjectedState>
 const LwProjectedStateValidator = Compile(LwProjectedState)
 
-export type Shipment = { locomotiveId: LocomotiveId; plan: SalePlan; income: number }
+// A sale a werk can make now: `available` units are unsold before it, and `kept` are still unsold
+// after it.
+export type Shipment = {
+    locomotiveId: LocomotiveId
+    plan: SalePlan
+    income: number
+    available: number
+    kept: number
+}
+
+// Why a werk cannot sell: every unit sold this Production, or no Existing Orders to sell to.
+export enum NoSaleReason {
+    AllSold = 'AllSold',
+    NoOrders = 'NoOrders'
+}
+
+export type NoSale = { locomotiveId: LocomotiveId; reason: NoSaleReason }
 
 export type DevelopOption = { locomotive: Locomotive; affordable: boolean }
 
@@ -143,6 +159,12 @@ export class HydratedLwGameState
             .map((option) => option.locomotive.id)
     }
 
+    // Whether the player takes a turn in Locomotive Development: one who can develop nothing is
+    // passed over.
+    hasDevelopmentTurn(playerId: string): boolean {
+        return this.developable(playerId).length > 0
+    }
+
     canBuyCapacity(playerId: string, locomotiveId: LocomotiveId, units: number): boolean {
         const player = this.getPlayerState(playerId)
         return (
@@ -183,16 +205,22 @@ export class HydratedLwGameState
         )
     }
 
+    // Whether the player takes a turn in Production Capacity: one with nothing to spend is passed
+    // over, except under Buy and Ship, where one who can sell still takes their first sale.
+    hasCapacityTurn(playerId: string, buyAndShip: boolean): boolean {
+        return this.canExpand(playerId) || (buyAndShip && this.canShip(playerId))
+    }
+
     shipment(plant: Plant): Shipment | undefined {
-        const plan = planSale(
-            this.space(plant.locomotiveId).existingOrders,
-            plant.units - plant.shipped
-        )
+        const available = plant.units - plant.shipped
+        const plan = planSale(this.space(plant.locomotiveId).existingOrders, available)
         return plan
             ? {
                   locomotiveId: plant.locomotiveId,
                   plan,
-                  income: plan.units * locomotiveData(plant.locomotiveId).income
+                  income: plan.units * locomotiveData(plant.locomotiveId).income,
+                  available,
+                  kept: available - plan.units
               }
             : undefined
     }
@@ -207,6 +235,31 @@ export class HydratedLwGameState
         return this.shipments(playerId).length > 0
     }
 
+    // Each of the player's werks that cannot sell, and why.
+    unsellable(playerId: string): NoSale[] {
+        return this.getPlayerState(playerId).plants.flatMap((plant): NoSale[] => {
+            if (plant.units - plant.shipped <= 0) {
+                return [{ locomotiveId: plant.locomotiveId, reason: NoSaleReason.AllSold }]
+            }
+            if (this.space(plant.locomotiveId).existingOrders.length === 0) {
+                return [{ locomotiveId: plant.locomotiveId, reason: NoSaleReason.NoOrders }]
+            }
+            return []
+        })
+    }
+
+    // Whether the player is still to take a turn in the selling round in progress: they are yet
+    // to sell in it and can, or, in Buy and Ship's first selling round, can buy capacity first.
+    hasSellingTurn(playerId: string, buyAndShip: boolean): boolean {
+        const round = this.sellingRound
+        return (
+            round !== undefined &&
+            round.waiting.includes(playerId) &&
+            (this.canShip(playerId) ||
+                (buyAndShip && round.number === 1 && this.canExpand(playerId)))
+        )
+    }
+
     // The supply cards that stop being available because this development brings a third or later
     // generation into play: the same kind two generations older.
     retiredBy(locomotiveId: LocomotiveId): LocomotiveId | undefined {
@@ -219,20 +272,29 @@ export class HydratedLwGameState
         )?.id
     }
 
+    // The locomotive whose Initial Orders die developing this one would roll: the next in the
+    // chain, when this one still holds its Initial Orders die and a die is left in the pool.
+    initialOrderRolledFor(locomotiveId: LocomotiveId): LocomotiveId | undefined {
+        if (this.space(locomotiveId).initialOrder === undefined) {
+            return undefined
+        }
+        const next = nextInChain(locomotiveId)
+        return next && this.dicePool().available() > 0 ? next.id : undefined
+    }
+
     // Slides the Initial Orders die into Existing Orders and rolls one for the next locomotive.
     releaseInitialOrder(locomotiveId: LocomotiveId): { next?: LocomotiveId; roll?: number } {
         const space = this.space(locomotiveId)
         assertExists(space.initialOrder, `${locomotiveId} has no Initial Orders die`)
+        const next = this.initialOrderRolledFor(locomotiveId)
         space.existingOrders.push(space.initialOrder)
         space.initialOrder = undefined
-        const next = nextInChain(locomotiveId)
-        const pool = this.dicePool()
-        if (!next || pool.available() === 0) {
+        if (!next) {
             return {}
         }
-        const roll = pool.roll()
-        this.space(next.id).initialOrder = roll
-        return { next: next.id, roll }
+        const roll = this.dicePool().roll()
+        this.space(next).initialOrder = roll
+        return { next, roll }
     }
 
     richest(): number {

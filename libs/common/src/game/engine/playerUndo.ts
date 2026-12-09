@@ -39,7 +39,7 @@ export function isSameSimultaneousGroup(
 
 export function playerUndoRestriction(
     undoneActions: readonly UndoAction[],
-    target: UndoAction,
+    target: Pick<GameAction, 'simultaneousGroupId'>,
     playerId: string
 ): PlayerUndoRestriction | undefined {
     for (const [position, action] of undoneActions.entries()) {
@@ -61,9 +61,8 @@ export function latestPlayerUndoTarget<T extends UndoAction>(
 ): T | undefined {
     const latest = actions.findLastIndex(
         (action, index) =>
-            action.playerId === playerId &&
-            (isInstructedAction(action) ||
-                (action.source === ActionSource.User && !isStandingDeclaration(actions, index)))
+            (action.playerId === playerId && isInstructedAction(action)) ||
+            isOwnUserAction(actions, index, playerId)
     )
     const position =
         latest >= 0 && isInstructedAction(actions[latest])
@@ -148,6 +147,30 @@ export function startsInstructedTurn(
         if (current > position && action.source === ActionSource.User) return false
     }
     return false
+}
+
+export function startsUndoableMove(
+    actions: readonly UndoAction[],
+    position: number,
+    playerId: string
+): boolean {
+    return (
+        isOwnUserAction(actions, position, playerId) ||
+        startsInstructedTurn(actions, position, playerId)
+    )
+}
+
+function isOwnUserAction(
+    actions: readonly UndoAction[],
+    position: number,
+    playerId: string
+): boolean {
+    const action = actions[position]
+    return (
+        action?.source === ActionSource.User &&
+        action.playerId === playerId &&
+        !isStandingDeclaration(actions, position)
+    )
 }
 
 export function playerUndoReach(

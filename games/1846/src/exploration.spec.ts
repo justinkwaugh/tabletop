@@ -7,7 +7,7 @@ import {
     getPrng,
     type GameAction
 } from '@tabletop/common'
-import { action, finish, start } from '../test/testSupport.js'
+import { action, finish, start, stockGame } from '../test/testSupport.js'
 import { Runtime } from './definition/gameDefinition.js'
 import { choicesFor, hiddenDistribution } from './distribution.js'
 import { CanonicalValidator, hydrateEighteenFortySixState } from './state.js'
@@ -15,6 +15,13 @@ import type { EighteenFortySixProjectedState } from './state.js'
 
 type State = EighteenFortySixProjectedState
 type Step = { state: State; actions: GameAction[] }
+const withoutExplorationSetup = (state: State) => ({
+    ...state,
+    prng: undefined,
+    protectedPrng: undefined,
+    masterSeed: undefined,
+    explorationState: undefined
+})
 const populate = Runtime.exploration?.createFromProjectedState
 assertExists(populate, '1846 explores from projected views')
 assertExists(Runtime.visibility)
@@ -225,16 +232,87 @@ describe('1846 exploration from a projected view', () => {
         )
     })
 
+    it('calls a view complete only once it hides nothing', () => {
+        const isComplete = Runtime.exploration?.isCompleteProjection
+        assertExists(isComplete)
+        const { steps } = draftSteps(4, 31)
+        for (const step of [...steps, finish(3, 7)]) {
+            for (const perspective of perspectives(step.state)) {
+                const view = visibility.state.project(step.state, perspective)
+                expect(isComplete(view, perspective)).toBe(step.state.machineState !== 'Drafting')
+                if (isComplete(view, perspective))
+                    expect(withoutExplorationSetup(view)).toEqual(
+                        withoutExplorationSetup(step.state)
+                    )
+            }
+        }
+    })
+
+    it('undoes back to the revealed draft and no further', () => {
+        const draft = finish(3, 7)
+        const table = stockGame()
+        table.launch()
+        table.finishTurn()
+        const revealed = { state: table.initialState, actions: draft.actions }
+        const played = { state: table.state, actions: [...draft.actions, ...table.actions] }
+        expect(table.actions.some((recorded) => recorded.source === 'system')).toBe(true)
+        const history = new ExplorationHistory(table.engine)
+        for (const perspective of perspectives(table.state)) {
+            const view = viewOf(table, played, perspective)
+            const explored = sample(table, played, perspective, 1)
+            explored.explorationState = history.checkpoint(
+                view.currentState,
+                explored,
+                view.actions,
+                table.game,
+                perspective
+            )
+            expect(explored.explorationState.checkpoint).toMatchObject({
+                canonicalSource: true,
+                undoLimit: draft.actions.length
+            })
+            const { state } = history.undoThrough(
+                explored,
+                view.actions.slice(draft.actions.length)
+            )
+            table.engine.validateCanonicalState(state)
+            expect(withoutExplorationSetup(state)).toEqual(
+                withoutExplorationSetup(sample(table, revealed, perspective, 1))
+            )
+        }
+    })
+
+    it('offers no inherited Undo inside the hidden draft', () => {
+        for (const [count, seed] of [
+            [3, 5],
+            [4, 31]
+        ]) {
+            const { table, steps } = draftSteps(count, seed)
+            const history = new ExplorationHistory(table.engine)
+            for (const step of steps.slice(1)) {
+                const perspective = { kind: 'player' as const, playerId: 'p2' }
+                const view = viewOf(table, step, perspective)
+                const { checkpoint } = history.checkpoint(
+                    view.currentState,
+                    sample(table, step, perspective, 1),
+                    view.actions,
+                    table.game,
+                    perspective
+                )
+                expect(checkpoint).toMatchObject({ undoLimit: step.actions.length })
+                expect(checkpoint?.canonicalSource).toBeUndefined()
+            }
+        }
+    })
+
     it('copies the view once the draft is revealed', () => {
         const table = finish(3, 7)
         for (const perspective of perspectives(table.state)) {
             const sampled = sample(table, table, perspective, 1)
             expect(sampled.draft).toBeUndefined()
-            expect({ ...sampled, prng: undefined, protectedPrng: undefined }).toEqual({
-                ...visibility.state.project(table.state, perspective),
-                prng: undefined,
-                protectedPrng: undefined
-            })
+            expect(withoutExplorationSetup(sampled)).toEqual(
+                withoutExplorationSetup(visibility.state.project(table.state, perspective))
+            )
         }
     })
 })

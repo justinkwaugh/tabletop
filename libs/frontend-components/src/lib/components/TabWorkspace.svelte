@@ -13,7 +13,9 @@
         type InitialWorkspace
     } from './workspacePersistence.js'
     import { tick, untrack, type Snippet } from 'svelte'
+    import type { Point } from '@tabletop/common'
     import { chainSidewaysScroll } from '../utils/scrollChain.js'
+    import { pointDistance } from '../utils/pointDistance.js'
     import { moveToIndex } from '../utils/moveToIndex.js'
     import {
         type WorkspaceInitialSplit,
@@ -53,6 +55,15 @@
         panesFit,
         type InsertZone
     } from './workspaceGeometry.js'
+    import {
+        atSamePoint,
+        snapToLevel,
+        turnCrossing,
+        workspaceCrossings,
+        type BlockedCrossing,
+        type WorkspaceCrossing,
+        type WorkspaceMeasure
+    } from './workspaceCrossings.js'
     let {
         tabs,
         children,
@@ -390,6 +401,7 @@
               extent: number
               ratio: number
               axis: 'horizontal' | 'vertical'
+              snappedAt?: Point
           }
         | undefined = $state()
     $effect(() => {
@@ -574,12 +586,76 @@
         if (!resize) return
         const coordinate = resize.axis === 'vertical' ? event.clientX : event.clientY
         const minRatio = (minPaneSize / resize.extent) * 100
-        const ratio = resize.ratio + ((coordinate - resize.start) / resize.extent) * 100
-        root = resizeSplit(root, resize.id, Math.max(minRatio, Math.min(100 - minRatio, ratio)))
+        const dragged = resize.ratio + ((coordinate - resize.start) / resize.extent) * 100
+        const ratio = Math.max(minRatio, Math.min(100 - minRatio, dragged))
+        const snap = snapToLevel(root, resize.id, ratio, measure)
+        resize.snappedAt = snap?.crossing
+        root = resizeSplit(root, resize.id, snap?.ratio ?? ratio)
     }
     function endResize(event: MouseEvent) {
         moveResize(event)
+        if (resize?.snappedAt) markSnappedCrossing(resize.snappedAt)
         resize = undefined
+    }
+    const measure: WorkspaceMeasure = $derived({
+        size: { width: workspaceWidth, height: workspaceHeight },
+        stripHeight,
+        smallestPane: minPaneSize
+    })
+    const crossings = $derived(
+        workspaceWidth && workspaceHeight
+            ? workspaceCrossings(root, measure)
+            : { turnable: [], blocked: [] }
+    )
+    const crossingReach = 48
+    const snappedCrossingShownFor = 3000
+    let pointer: Point | undefined = $state()
+    let snappedCrossing: Point | undefined = $state()
+    let snappedCrossingTimer: ReturnType<typeof setTimeout> | undefined
+    function markSnappedCrossing(point: Point) {
+        snappedCrossing = point
+        clearTimeout(snappedCrossingTimer)
+        snappedCrossingTimer = setTimeout(
+            () => (snappedCrossing = undefined),
+            snappedCrossingShownFor
+        )
+    }
+    function trackPointer(event: PointerEvent) {
+        if (event.pointerType !== 'mouse') return
+        const onDivider = event.target instanceof Element && !!event.target.closest('.divider')
+        const box = element.getBoundingClientRect()
+        pointer = onDivider
+            ? undefined
+            : { x: event.clientX - box.left, y: event.clientY - box.top }
+    }
+    function forgetPointerOutsideWindow(event: PointerEvent) {
+        if (!event.relatedTarget) pointer = undefined
+    }
+    function crossingShown(point: Point) {
+        const snapped = resize?.snappedAt ?? snappedCrossing
+        if (snapped && atSamePoint(snapped, point)) return true
+        return !resize && !!pointer && pointDistance(pointer, point) <= crossingReach
+    }
+    async function runThrough(crossing: WorkspaceCrossing, button: HTMLButtonElement) {
+        const focused = document.activeElement === button
+        root = turnCrossing(root, crossing, measure)
+        snappedCrossing = undefined
+        if (!focused) return
+        await tick()
+        const index = crossings.turnable.findIndex((item) =>
+            atSamePoint(item.point, crossing.point)
+        )
+        element.querySelectorAll<HTMLButtonElement>('button.crossing')[index]?.focus()
+    }
+    function joinedLineStyle({ joinedAxis, brokenLine, joinedSpan }: WorkspaceCrossing) {
+        const { from, to } = joinedSpan
+        return joinedAxis === 'vertical'
+            ? `left: ${brokenLine.before}px; top: ${from}px; height: ${to - from}px`
+            : `top: ${brokenLine.before}px; left: ${from}px; width: ${to - from}px`
+    }
+    const blockedReasons: Record<BlockedCrossing['reason'], string> = {
+        partway: "These lines can't become one: the line would stop partway across a pane",
+        'too-small': "These lines can't become one: a pane would be left too small"
     }
     function cancelResize() {
         if (resize) root = resizeSplit(root, resize.id, resize.ratio)
@@ -605,6 +681,8 @@
 </script>
 
 <svelte:window
+    onpointermove={trackPointer}
+    onpointerout={forgetPointerOutsideWindow}
     onmousemove={moveResize}
     onmouseup={endResize}
     onblur={cancelResize}
@@ -1060,6 +1138,39 @@
                 >{/if}
         </div>
     {/each}
+    {#each crossings.turnable as crossing, index (index)}
+        {@const joinsVertical = crossing.joinedAxis === 'vertical'}
+        <button
+            class="crossing"
+            class:shown={crossingShown(crossing.point)}
+            style:left={`${crossing.point.x}px`}
+            style:top={`${crossing.point.y}px`}
+            title={`Run the ${crossing.joinedAxis} line straight through`}
+            aria-label={`Run the ${crossing.joinedAxis} line straight through here`}
+            onclick={(event) => runThrough(crossing, event.currentTarget)}
+        >
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"
+                ><path d={joinsVertical ? 'M2 10h16' : 'M10 2v16'} stroke-width="2.4"></path><path
+                    d={joinsVertical ? 'M10 2v5M10 13v5' : 'M2 10h5M13 10h5'}
+                ></path></svg
+            >
+        </button>
+        <div
+            class="joined-line"
+            class:vertical={joinsVertical}
+            style={joinedLineStyle(crossing)}
+            aria-hidden="true"
+        ></div>
+    {/each}
+    {#each crossings.blocked as { point, reason }, index (index)}
+        <span
+            class="crossing blocked"
+            class:shown={crossingShown(point)}
+            style:left={`${point.x}px`}
+            style:top={`${point.y}px`}
+            title={blockedReasons[reason]}
+        ></span>
+    {/each}
     {#each zones as zone (zone.key)}
         <div
             class="insert-zone"
@@ -1445,6 +1556,54 @@
         border: 2px dashed var(--workspace-focus, #2563eb);
         background: color-mix(in srgb, var(--workspace-focus, #2563eb) 22%, transparent);
         pointer-events: none;
+    }
+    .crossing {
+        position: absolute;
+        z-index: 7;
+        display: grid;
+        place-items: center;
+        box-sizing: border-box;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        transform: translate(-50%, -50%);
+        border: 1px solid var(--workspace-border, #d1d5db);
+        border-radius: 50%;
+        background: var(--workspace-surface, #ffffff);
+        color: var(--workspace-muted, #6b7280);
+        opacity: 0;
+        pointer-events: none;
+    }
+    .crossing.shown,
+    .crossing:focus-visible {
+        opacity: 1;
+        pointer-events: auto;
+    }
+    .crossing:hover {
+        border-color: var(--workspace-focus, #2563eb);
+    }
+    .crossing.blocked {
+        width: 12px;
+        height: 12px;
+        border-style: dashed;
+        cursor: not-allowed;
+    }
+    .joined-line {
+        display: none;
+        position: absolute;
+        z-index: 5;
+        height: 2px;
+        margin-top: -1px;
+        background: var(--workspace-focus, #2563eb);
+        pointer-events: none;
+    }
+    .joined-line.vertical {
+        width: 2px;
+        margin: 0 0 0 -1px;
+    }
+    .crossing:hover + .joined-line,
+    .crossing:focus-visible + .joined-line {
+        display: block;
     }
     .divider {
         position: absolute;

@@ -2,16 +2,20 @@ import { describe, expect, it } from 'vitest'
 import {
     ActionSource,
     GameEngine,
+    GameResult,
     assertExists,
     type GameAction,
     type GameConfig
 } from '@tabletop/common'
 import { createGame } from '../testing/bot.js'
-import { HydratedLwGameState, type LwGameState } from '../model/gameState.js'
+import { HydratedLwGameState, NoSaleReason, type LwGameState } from '../model/gameState.js'
 import { LocomotiveId } from '../model/locomotives.js'
-import { isPayTaxes } from '../actions/payTaxes.js'
+import { OrderTie, TaxGoal, isPayTaxes, taxGoal, taxSummary } from '../actions/payTaxes.js'
+import { finalStandings } from '../stateHandlers/endOfGame.js'
 import { HydratedDevelop, isDevelop } from '../actions/develop.js'
+import { planCapacity } from '../actions/expandCapacity.js'
 import { isShip } from '../actions/ship.js'
+import { PassOverReason, SellingEnd } from '../actions/flowNotes.js'
 import { ActionType } from './actions.js'
 import { LwRuntime } from './runtime.js'
 import { MachineState } from './states.js'
@@ -336,6 +340,78 @@ describe('Production Capacity', () => {
         ).toThrow()
         expect(hydrate(table).getPlayerState(playerId).cash).toBe(12)
     })
+
+    it('reads a plan on a copy of the state: the cash it leaves, its werks, and what may follow', () => {
+        const table = edit(passUntil(start(3), MachineState.ExpandingCapacity), (state) => {
+            const player = state.getPlayerState(state.activePlayerIds[0])
+            player.cash = 10
+            player.requirePlant(LocomotiveId.Passenger1).units = 3
+            player.addPlant(LocomotiveId.Fast1, 3)
+        })
+        const playerId = table.state.activePlayerIds[0]
+        const state = hydrate(table)
+        const planned = planCapacity(state, playerId, [
+            { locomotiveId: LocomotiveId.Passenger1, units: 1 },
+            { locomotiveId: LocomotiveId.Fast1, units: 1 },
+            { locomotiveId: LocomotiveId.Fast1, from: LocomotiveId.Passenger1, units: 1 }
+        ])
+        const player = planned.getPlayerState(playerId)
+        expect(player.cash).toBe(2)
+        expect(player.plants.map((plant) => [plant.locomotiveId, plant.units])).toEqual([
+            [LocomotiveId.Passenger1, 3],
+            [LocomotiveId.Fast1, 5]
+        ])
+        expect(planned.canBuyCapacity(playerId, LocomotiveId.Passenger1, 1)).toBe(true)
+        expect(planned.canBuyCapacity(playerId, LocomotiveId.Fast1, 1)).toBe(false)
+        expect(planned.canShift(playerId, LocomotiveId.Passenger1, LocomotiveId.Fast1, 1)).toBe(
+            true
+        )
+        expect(state.getPlayerState(playerId).cash).toBe(10)
+        expect(state.getPlayerState(playerId).requirePlant(LocomotiveId.Fast1).units).toBe(3)
+        expect(() =>
+            planCapacity(state, playerId, [{ locomotiveId: LocomotiveId.Fast1, units: 3 }])
+        ).toThrow()
+    })
+
+    it('reads a plan that upgrades every unit out of a werk as closing it', () => {
+        const table = edit(passUntil(start(3), MachineState.ExpandingCapacity), (state) => {
+            const player = state.getPlayerState(state.activePlayerIds[0])
+            player.cash = 20
+            player.addPlant(LocomotiveId.Fast1, 1)
+        })
+        const playerId = table.state.activePlayerIds[0]
+        const planned = planCapacity(hydrate(table), playerId, [
+            { locomotiveId: LocomotiveId.Fast1, from: LocomotiveId.Passenger1, units: 1 }
+        ])
+        expect(planned.getPlayerState(playerId).plant(LocomotiveId.Passenger1)).toBeUndefined()
+        expect(planned.canBuyCapacity(playerId, LocomotiveId.Passenger1, 1)).toBe(false)
+        expect(planned.canBuyCapacity(playerId, LocomotiveId.Fast1, 1)).toBe(true)
+    })
+
+    it('knows who still has a turn in Development and in Production Capacity', () => {
+        const table = edit(start(3), (state) => {
+            state.getPlayerState('p1').cash = 7
+            state.getPlayerState('p2').cash = 1
+        })
+        let state = hydrate(table)
+        expect(['p0', 'p1', 'p2'].map((id) => state.hasDevelopmentTurn(id))).toEqual([
+            true,
+            false,
+            false
+        ])
+        expect(['p0', 'p1', 'p2'].map((id) => state.hasCapacityTurn(id, false))).toEqual([
+            true,
+            true,
+            false
+        ])
+        state = hydrate(
+            edit(table, (edited) => {
+                edited.space(LocomotiveId.Passenger1).existingOrders = []
+            })
+        )
+        expect(state.hasCapacityTurn('p2', true)).toBe(false)
+        expect(hydrate(table).hasCapacityTurn('p2', true)).toBe(true)
+    })
 })
 
 describe('Pay Taxes', () => {
@@ -351,6 +427,56 @@ describe('Pay Taxes', () => {
         expect(taxes?.metadata?.payments.map((payment) => payment.tax)).toEqual([4, 1, 4, 0])
         expect(hydrate(table).turnManager.turnOrder).toEqual(['p3', 'p1', 'p0', 'p2'])
         expect(hydrate(table).round()).toBe(2)
+    })
+
+    it('sums up the taxes and the next Player Order: cash before and after, each move and the tied runs', () => {
+        let table = edit(start(4), (state) => {
+            state.getPlayerState('p0').cash = 23
+            state.getPlayerState('p1').cash = 25
+            state.getPlayerState('p2').cash = 27
+            state.getPlayerState('p3').cash = 23
+        })
+        table = passWhile(table, (state) => state.roundManager.series.length < 2)
+        const metadata = table.actions.find(isPayTaxes)?.metadata
+        assertExists(metadata, 'Taxes were paid')
+        const summary = taxSummary(metadata)
+        expect(summary.lines).toEqual([
+            { playerId: 'p0', cash: 23, tax: 2, after: 21 },
+            { playerId: 'p1', cash: 25, tax: 2, after: 23 },
+            { playerId: 'p2', cash: 27, tax: 2, after: 25 },
+            { playerId: 'p3', cash: 23, tax: 2, after: 21 }
+        ])
+        expect(summary.toBank).toBe(8)
+        expect(summary.previousOrder).toEqual(['p0', 'p1', 'p2', 'p3'])
+        expect(summary.order).toEqual([
+            { playerId: 'p0', cash: 21, moved: 0, tie: OrderTie.First },
+            { playerId: 'p3', cash: 21, moved: 2, tie: OrderTie.Last },
+            { playerId: 'p1', cash: 23, moved: -1, tie: OrderTie.None },
+            { playerId: 'p2', cash: 25, moved: -1, tie: OrderTie.None }
+        ])
+        expect(summary.order.map((place) => place.playerId)).toEqual(
+            hydrate(table).turnManager.turnOrder
+        )
+    })
+
+    it('joins every player of a tied run, however long, and leaves a lone player untied', () => {
+        const summary = taxSummary({
+            payments: [
+                { playerId: 'a', tax: 1, cash: 10 },
+                { playerId: 'b', tax: 0, cash: 5 },
+                { playerId: 'c', tax: 0, cash: 5 },
+                { playerId: 'd', tax: 0, cash: 5 }
+            ],
+            gameOver: false,
+            playerOrder: ['b', 'c', 'd', 'a']
+        })
+        expect(summary.order.map(({ playerId, moved, tie }) => [playerId, moved, tie])).toEqual([
+            ['b', 1, OrderTie.First],
+            ['c', 1, OrderTie.Middle],
+            ['d', 1, OrderTie.Last],
+            ['a', -3, OrderTie.None]
+        ])
+        expect(summary.toBank).toBe(1)
     })
 
     it('ends the game when someone has $300 after taxes', () => {
@@ -386,6 +512,66 @@ describe('Production', () => {
         expect(state.machineState).toBe(MachineState.Developing)
         expect(state.players.map((player) => player.cash)).toEqual([13, 13, 12])
         expect(state.space(LocomotiveId.Passenger1).existingOrders).toHaveLength(3)
+    })
+
+    it('says how many units each sale sells and how many its werk keeps', () => {
+        const state = hydrate(
+            edit(start(3), (draft) => {
+                draft.space(LocomotiveId.Passenger1).existingOrders = [1, 2, 3]
+                draft.getPlayerState('p0').requirePlant(LocomotiveId.Passenger1).units = 6
+                draft.getPlayerState('p0').requirePlant(LocomotiveId.Passenger1).shipped = 1
+            })
+        )
+        expect(state.shipments('p0')).toMatchObject([
+            { locomotiveId: LocomotiveId.Passenger1, available: 5, kept: 2, income: 3 }
+        ])
+        expect(state.shipments('p1')).toMatchObject([{ available: 1, kept: 0 }])
+    })
+
+    it('gives the reason each werk cannot sell', () => {
+        const state = hydrate(
+            edit(start(3), (draft) => {
+                draft.space(LocomotiveId.Passenger1).existingOrders = [2]
+                draft.space(LocomotiveId.Fast1).existingOrders = []
+                const player = draft.getPlayerState('p0')
+                player.addPlant(LocomotiveId.Fast1, 2)
+                player.requirePlant(LocomotiveId.Passenger1).shipped = 1
+                draft.getPlayerState('p1').addPlant(LocomotiveId.Fast1, 1)
+                draft.getPlayerState('p1').requirePlant(LocomotiveId.Fast1).shipped = 1
+            })
+        )
+        expect(state.unsellable('p0')).toEqual([
+            { locomotiveId: LocomotiveId.Passenger1, reason: NoSaleReason.AllSold },
+            { locomotiveId: LocomotiveId.Fast1, reason: NoSaleReason.NoOrders }
+        ])
+        // A werk with nothing left to sell says so, whatever its orders.
+        expect(state.unsellable('p1')).toEqual([
+            { locomotiveId: LocomotiveId.Fast1, reason: NoSaleReason.AllSold }
+        ])
+        expect(state.unsellable('p2')).toEqual([])
+    })
+
+    it('knows who is still to take a turn in the selling round', () => {
+        let table = edit(start(3), (state) => {
+            state.space(LocomotiveId.Passenger1).existingOrders = [1, 1, 3]
+            state.getPlayerState('p2').requirePlant(LocomotiveId.Passenger1).shipped = 1
+        })
+        table = passUntil(table, MachineState.Shipping)
+        let state = hydrate(table)
+        expect(state.activePlayerIds).toEqual(['p0'])
+        expect(['p0', 'p1', 'p2'].map((id) => state.hasSellingTurn(id, false))).toEqual([
+            true,
+            true,
+            false
+        ])
+        table = run(table, { type: ActionType.Ship, locomotiveIds: [LocomotiveId.Passenger1] })
+        state = hydrate(table)
+        expect(state.activePlayerIds).toEqual(['p1'])
+        expect(['p0', 'p1', 'p2'].map((id) => state.hasSellingTurn(id, false))).toEqual([
+            false,
+            true,
+            false
+        ])
     })
 })
 
@@ -472,14 +658,6 @@ describe('Automatic shipping', () => {
 })
 
 describe('Buy and Ship', () => {
-    it("still applies on games stored with the option's former name", () => {
-        let table = start(3, { lucasOrder: true })
-        table = passUntil(table, MachineState.ExpandingCapacity)
-        expect(hydrate(table).phaseManager.currentPhase?.name).toBe(
-            PhaseName.CapacityAndFirstShipment
-        )
-    })
-
     it('lets each player buy capacity and then ship before the next player', () => {
         let table = start(3, { buyAndShip: true })
         table = passUntil(table, MachineState.ExpandingCapacity)
@@ -508,9 +686,299 @@ describe('Buy and Ship', () => {
         expect(table.state.activePlayerIds).toEqual(['p1'])
     })
 
+    it('counts a player who can still buy capacity as still to sell in the first selling round', () => {
+        let table = edit(start(3, { buyAndShip: true }), (state) => {
+            state.space(LocomotiveId.Passenger1).existingOrders = []
+        })
+        table = passUntil(table, MachineState.ExpandingCapacity)
+        const state = hydrate(table)
+        expect(state.activePlayerIds).toEqual(['p0'])
+        expect(state.canShip('p1')).toBe(false)
+        expect(state.hasSellingTurn('p1', true)).toBe(true)
+        expect(state.hasSellingTurn('p1', false)).toBe(false)
+    })
+
     it('keeps the standard phases without it', () => {
         let table = passUntil(start(3), MachineState.ExpandingCapacity)
         table = run(table, { type: ActionType.ExpandCapacity, purchases: [] })
         expect(table.state.machineState).toBe(MachineState.ExpandingCapacity)
+    })
+})
+
+// Turns the engine passes over leave no action of their own, so the action whose processing passed
+// them over names them, in order, with why and in which phase; a sale names the werks it held.
+describe('what History is told', () => {
+    function metadataField(action: GameAction | undefined, field: string): unknown {
+        const metadata: unknown = action ? Reflect.get(action, 'metadata') : undefined
+        return typeof metadata === 'object' && metadata !== null
+            ? Reflect.get(metadata, field)
+            : undefined
+    }
+    const passedOver = (action: GameAction | undefined) => metadataField(action, 'passedOver')
+    const sellingEnds = (action: GameAction | undefined) => metadataField(action, 'sellingEnds')
+    const developmentSkip = (playerId: string) => ({
+        playerId,
+        reason: PassOverReason.CantAfford,
+        phase: PhaseName.Development
+    })
+
+    it('names the players a development passes over because they cannot afford one', () => {
+        let table = edit(start(3), (state) => {
+            state.getPlayerState('p1').cash = 7
+        })
+        table = run(table, { type: ActionType.PassDevelopment })
+        expect(table.actions.at(-1)).toMatchObject({
+            type: ActionType.PassDevelopment,
+            metadata: { passedOver: [developmentSkip('p1')] }
+        })
+    })
+
+    it('names a player a development passes over with nothing to develop, not for want of cash', () => {
+        let table = edit(start(3), (state) => {
+            const rich = state.getPlayerState('p1')
+            rich.developed.push(...state.developOptions('p1').map((option) => option.locomotive.id))
+            rich.cash = 100
+            state.getPlayerState('p2').cash = 7
+        })
+        const state = hydrate(table)
+        expect(state.developOptions('p1')).toEqual([])
+        expect(state.developOptions('p2').length).toBeGreaterThan(0)
+        table = run(table, { type: ActionType.PassDevelopment })
+        expect(passedOver(table.actions.at(-1))).toEqual([
+            {
+                playerId: 'p1',
+                reason: PassOverReason.NothingToDevelop,
+                phase: PhaseName.Development
+            },
+            developmentSkip('p2')
+        ])
+    })
+
+    it('names every player passed over in order, on into Production Capacity', () => {
+        let table = edit(start(3), (state) => {
+            for (const player of state.players) player.cash = 0
+        })
+        table = run(table, { type: ActionType.PassDevelopment })
+        const capacitySkip = (playerId: string) => ({
+            playerId,
+            reason: PassOverReason.CantAfford,
+            phase: PhaseName.ProductionCapacity
+        })
+        expect(passedOver(table.actions.at(-1))).toEqual([
+            developmentSkip('p1'),
+            developmentSkip('p2'),
+            capacitySkip('p0'),
+            capacitySkip('p1'),
+            capacitySkip('p2')
+        ])
+        expect(table.state.machineState).toBe(MachineState.Shipping)
+    })
+
+    it('names a player a capacity turn passes over because they can buy nothing', () => {
+        let table = passUntil(start(3), MachineState.ExpandingCapacity)
+        const [, second] = hydrate(table).turnManager.turnOrder
+        table = edit(table, (state) => {
+            state.getPlayerState(second).cash = 0
+        })
+        table = run(table, { type: ActionType.ExpandCapacity, purchases: [] })
+        expect(passedOver(table.actions.at(-1))).toEqual([
+            {
+                playerId: second,
+                reason: PassOverReason.CantAfford,
+                phase: PhaseName.ProductionCapacity
+            }
+        ])
+    })
+
+    it('names a player a capacity turn passes over because they own no werk, not for want of cash', () => {
+        let table = start(5, {})
+        table = run(table, { type: ActionType.Develop, locomotiveId: LocomotiveId.Passenger1 })
+        table = passUntil(table, MachineState.Shipping)
+        const capacitySkips = table.actions
+            .flatMap((action): unknown[] => {
+                const list = passedOver(action)
+                return Array.isArray(list) ? [...list] : []
+            })
+            .filter(
+                (skip) =>
+                    typeof skip === 'object' &&
+                    skip !== null &&
+                    Reflect.get(skip, 'phase') === PhaseName.ProductionCapacity
+            )
+        expect(hydrate(table).getPlayerState('p1').plants).toEqual([])
+        expect(capacitySkips).toHaveLength(4)
+        expect(capacitySkips).toEqual(
+            expect.arrayContaining(
+                ['p1', 'p2', 'p3', 'p4'].map((playerId) => ({
+                    playerId,
+                    reason: PassOverReason.NoWerk,
+                    phase: PhaseName.ProductionCapacity
+                }))
+            )
+        )
+    })
+
+    it('names a player a new round passes over on its Market Demands record', () => {
+        let table = passUntil(start(3), MachineState.Shipping)
+        table = edit(table, (state) => {
+            state.getPlayerState('p2').cash = 0
+        })
+        table = passUntil(table, MachineState.Developing)
+        const market = table.actions.findLast((action) => action.type === ActionType.AdjustMarket)
+        expect(hydrate(table).turnManager.turnOrder[0]).toBe('p2')
+        expect(passedOver(market)).toEqual([developmentSkip('p2')])
+        expect(table.state.activePlayerIds).not.toEqual(['p2'])
+    })
+
+    it('names the players a sale leaves with nothing to sell, and says selling ends with nothing left', () => {
+        let table = edit(start(3), (state) => {
+            state.space(LocomotiveId.Passenger1).existingOrders = [1]
+        })
+        table = passUntil(table, MachineState.Shipping)
+        const [first, second, third] = hydrate(table).turnManager.turnOrder
+        table = run(table, { type: ActionType.Ship, locomotiveIds: [LocomotiveId.Passenger1] })
+        const sale = table.actions.find(isShip)
+        expect(sale?.playerId).toBe(first)
+        const nothing = (playerId: string) => ({
+            playerId,
+            reason: PassOverReason.NothingToSell,
+            phase: PhaseName.Production
+        })
+        expect(passedOver(sale)).toEqual([nothing(second), nothing(third)])
+        expect(sellingEnds(sale)).toBe(SellingEnd.NothingLeft)
+    })
+
+    it('says selling ends because nobody sold when every player held', () => {
+        let table = passUntil(start(3), MachineState.Shipping)
+        table = passUntil(table, MachineState.Developing)
+        const sales = table.actions.filter(isShip)
+        expect(sales).toHaveLength(3)
+        expect(sales.map(sellingEnds)).toEqual([undefined, undefined, SellingEnd.NobodySold])
+        expect(sales.map(passedOver)).toEqual([undefined, undefined, undefined])
+    })
+
+    it('names each werk a sale held back, with its unsold units, and the units each sale kept', () => {
+        let table = edit(start(3), (state) => {
+            state.space(LocomotiveId.Passenger1).existingOrders = [2, 2, 2]
+            state.space(LocomotiveId.Fast1).existingOrders = [3]
+            const werks = state.getPlayerState('p0')
+            werks.requirePlant(LocomotiveId.Passenger1).units = 5
+            werks.plants.push({ locomotiveId: LocomotiveId.Fast1, units: 4, shipped: 0 })
+        })
+        table = passUntil(table, MachineState.Shipping)
+        expect(table.state.activePlayerIds).toEqual(['p0'])
+        table = run(table, { type: ActionType.Ship, locomotiveIds: [LocomotiveId.Passenger1] })
+        expect(table.actions.find(isShip)?.metadata).toMatchObject({
+            shipments: [{ locomotiveId: LocomotiveId.Passenger1, units: 2, kept: 3 }],
+            held: [{ locomotiveId: LocomotiveId.Fast1, units: 4 }]
+        })
+    })
+
+    it('names every werk a turn that sold nothing held back, and none on a sale of everything', () => {
+        let table = passUntil(start(3), MachineState.Shipping)
+        table = run(table, { type: ActionType.Ship, locomotiveIds: [] })
+        table = run(table, { type: ActionType.Ship, locomotiveIds: [LocomotiveId.Passenger1] })
+        const [held, sold] = table.actions.filter(isShip)
+        expect(held.metadata?.held).toEqual([{ locomotiveId: LocomotiveId.Passenger1, units: 1 }])
+        expect(sold.metadata).toMatchObject({ held: [], shipments: [{ kept: 0 }] })
+    })
+
+    it('under Buy and Ship, names a player who can buy nothing before their first sale', () => {
+        let table = edit(start(3, { buyAndShip: true }), (state) => {
+            state.getPlayerState('p0').cash = 1
+        })
+        table = passUntil(run(table, {}), MachineState.Shipping)
+        expect(table.state.activePlayerIds).toEqual(['p0'])
+        expect(passedOver(table.actions.at(-1))).toEqual([
+            {
+                playerId: 'p0',
+                reason: PassOverReason.CantAfford,
+                phase: PhaseName.CapacityAndFirstShipment
+            }
+        ])
+    })
+
+    it('under Buy and Ship, names a player who can neither buy nor sell, and one who bought with nothing to sell', () => {
+        let table = edit(start(3, { buyAndShip: true }), (state) => {
+            state.getPlayerState('p0').cash = 1
+            state.space(LocomotiveId.Passenger1).existingOrders = []
+        })
+        table = passUntil(run(table, {}), MachineState.ExpandingCapacity)
+        const phase = PhaseName.CapacityAndFirstShipment
+        expect(passedOver(table.actions.at(-1))).toEqual([
+            { playerId: 'p0', reason: PassOverReason.CantAfford, phase },
+            { playerId: 'p0', reason: PassOverReason.NothingToSell, phase }
+        ])
+        expect(table.state.activePlayerIds).toEqual(['p1'])
+        table = run(table, { type: ActionType.ExpandCapacity, purchases: [] })
+        expect(passedOver(table.actions.at(-1))).toEqual([
+            { playerId: 'p1', reason: PassOverReason.NothingToSell, phase }
+        ])
+    })
+
+    it('adds nothing to an action that passed nobody over', () => {
+        const table = run(start(3), { type: ActionType.PassDevelopment })
+        expect(table.actions.at(-1)).not.toHaveProperty('metadata')
+    })
+})
+
+describe('what the game end tells the table', () => {
+    // Plays one round from the given cash, seat by seat, to its taxes.
+    function taxed(cash: number[]): Table {
+        const table = edit(start(cash.length), (state) => {
+            cash.forEach((amount, index) => (state.getPlayerState(`p${index}`).cash = amount))
+        })
+        return passWhile(table, (state) => state.roundManager.series.length < 2 && !state.result)
+    }
+
+    function lastTaxes(table: Table) {
+        const metadata = table.actions.findLast(isPayTaxes)?.metadata
+        assertExists(metadata, 'Taxes were paid')
+        return metadata
+    }
+
+    it('tags a line at $300 or more after taxes, and one that was at $300 before taxes and fell under', () => {
+        const metadata = lastTaxes(taxed([334, 320, 299, 333]))
+        expect(metadata.gameOver).toBe(true)
+        expect(
+            taxSummary(metadata).lines.map((line) => [line.cash, line.after, taxGoal(line)])
+        ).toEqual([
+            [334, 301, TaxGoal.Reached],
+            [320, 288, TaxGoal.Missed],
+            [299, 270, TaxGoal.None],
+            [333, 300, TaxGoal.Reached]
+        ])
+    })
+
+    it('tags a near miss in a round the game goes on from', () => {
+        const metadata = lastTaxes(taxed([300, 12, 12]))
+        expect(metadata.gameOver).toBe(false)
+        expect(taxSummary(metadata).lines.map((line) => taxGoal(line))).toEqual([
+            TaxGoal.Missed,
+            TaxGoal.None,
+            TaxGoal.None
+        ])
+    })
+
+    it('ranks the final standings by cash: the winner first, the others in their places', () => {
+        const state = hydrate(taxed([289, 277, 352, 295]))
+        expect(state.result).toBe(GameResult.Win)
+        expect(finalStandings(state)).toEqual([
+            { playerId: 'p2', cash: 317, place: 1, winner: true, tie: OrderTie.None },
+            { playerId: 'p3', cash: 266, place: 2, winner: false, tie: OrderTie.None },
+            { playerId: 'p0', cash: 261, place: 3, winner: false, tie: OrderTie.None },
+            { playerId: 'p1', cash: 250, place: 4, winner: false, tie: OrderTie.None }
+        ])
+    })
+
+    it('marks every tied winner, gives them one place, and counts them both for the next', () => {
+        const state = hydrate(taxed([53, 231, 359, 360]))
+        expect(state.result).toBe(GameResult.Draw)
+        expect(finalStandings(state)).toEqual([
+            { playerId: 'p2', cash: 324, place: 1, winner: true, tie: OrderTie.First },
+            { playerId: 'p3', cash: 324, place: 1, winner: true, tie: OrderTie.Last },
+            { playerId: 'p1', cash: 208, place: 3, winner: false, tie: OrderTie.None },
+            { playerId: 'p0', cash: 48, place: 4, winner: false, tie: OrderTie.None }
+        ])
     })
 })

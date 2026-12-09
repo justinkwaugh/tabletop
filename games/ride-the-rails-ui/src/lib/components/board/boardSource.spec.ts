@@ -44,6 +44,25 @@ describe('the board’s layers, back to front', () => {
     const tag = (cities: string) => passes.find((found) => found[0].includes(`cities="${cities}"`))
     const pass = (cities: string) => tag(cities)?.index ?? -1
 
+    it('draws the city names with the city marks: under the pills, cubes, scrim and passengers', () => {
+        // The scrim dims a name as it does the rest of the board; nothing a city holds is hidden.
+        expect(at('CityNameLayer')).toBeGreaterThan(at('CityLayer'))
+        expect(at('CityNameLayer')).toBeGreaterThan(at('StartCueLayer'))
+        for (const above of ['BonusLayer', 'TrackLayer', 'ScrimLayer']) {
+            expect(at(above), `${above} over the names`).toBeGreaterThan(at('CityNameLayer'))
+        }
+        expect(pass('unlit')).toBeGreaterThan(at('CityNameLayer'))
+        const names = String(BOARD_SOURCES['./CityNameLayer.svelte'] ?? '')
+        expect(names).toMatch(/<g\b[^>]*aria-hidden="true"[^>]*pointer-events="none"/)
+    })
+
+    it('outlines a named city over the flights and under the hit targets, taking no press', () => {
+        expect(at('NameTagRing')).toBeGreaterThan(at('FlightLayer'))
+        expect(at('HitLayer')).toBeGreaterThan(at('NameTagRing'))
+        const ring = String(BOARD_SOURCES['./NameTagRing.svelte'] ?? '')
+        expect(ring).toContain('pointer-events="none"')
+    })
+
     it('draws the passengers in two passes, the unlit cities’ and then the lit cities’', () => {
         expect(passes).toHaveLength(2)
         expect(pass('unlit')).toBeGreaterThan(0)

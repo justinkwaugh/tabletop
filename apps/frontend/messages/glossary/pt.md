@@ -280,6 +280,8 @@ gives the Brazilian form, the pt-PT form, and the keys.
 - **marrom, cinza** → castanho, cinzento: `content_color_brown`, `content_color_gray`.
 - **no seu ritmo** → ao seu ritmo: `content_landing_intro`, `content_landing_page_description`.
 - **app** → aplicação: `preferences_bg_stats_help`, `discord_webhook_unsupported`.
+- **barras de rolagem, rolar** → barras de deslocamento, deslocar: `preferences_overlay_scrollbars`,
+  `preferences_overlay_scrollbars_help`.
 - **arrecadado** → angariado: `content_pif_raised_by_players`, `content_pif_raised_so_far`.
 
 In `libs/email/messages/pt.json`:

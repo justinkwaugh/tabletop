@@ -4,6 +4,7 @@ import type {
     DescendingSale,
     OfferPileAuction,
     SelectionAuction,
+    SelectionAuctionState,
     WaterfallAuction
 } from '@tabletop/18xx'
 import { minimalPlayState, TestPlayerId } from '@tabletop/18xx/testing'
@@ -14,6 +15,7 @@ import { OfferAuctionModule } from '../session/offerAuctionModule.svelte.js'
 import { SelectionAuctionModule } from '../session/selectionAuctionModule.svelte.js'
 import { WaterfallAuctionModule } from '../session/waterfallAuctionModule.svelte.js'
 import {
+    cardAwaitsBids,
     cardBid,
     cardBids,
     cardBidToggle,
@@ -38,7 +40,8 @@ const rules = {
     },
     selectionAuctionRules: {
         ...common,
-        nominationLotIds: () => ['A', 'B', 'C'],
+        nominationLotIds: (state: SelectionAuctionState) =>
+            state.selectionAuction?.remainingLotIds ?? [],
         passingWhileNominating: () => true,
         openingBid: () => 10,
         closeUnsold: () => {}
@@ -54,7 +57,7 @@ type Auction = {
     descendingSale?: DescendingSale
 }
 
-function cards(auction: Auction, valid: string[], cash = 100) {
+function cards(auction: Auction, valid: string[], cash = 100, titleRules = rules) {
     const { session, applied } = testSession(
         {
             ...minimalPlayState(),
@@ -69,7 +72,7 @@ function cards(auction: Auction, valid: string[], cash = 100) {
             machineState: auction.descendingSale ? 'DescendingSale' : 'Auction',
             ...auction
         },
-        rules,
+        titleRules,
         valid
     )
     const auctions: CardAuctions = {
@@ -142,6 +145,7 @@ it('has nothing to offer with no auction under way', () => {
     expect(cardBid(auctions, 'A')).toBeUndefined()
     expect(cardLeader(auctions, 'A')).toBeUndefined()
     expect(cardButtons(auctions, 'A')).toEqual([])
+    expect(cardAwaitsBids(auctions, 'A')).toBe(false)
 })
 
 describe('in a waterfall auction', () => {
@@ -151,6 +155,30 @@ describe('in a waterfall auction', () => {
         { playerId: 'casey', lotId: 'B', amount: 40 }
     ]
 
+    it('awaits bids on the lots it bids on, not the one it buys', () => {
+        const { auctions } = cards(waterfall({ reservations: bids }), onTurn)
+        expect(['A', 'B', 'C'].map((id) => cardAwaitsBids(auctions, id))).toEqual([
+            false,
+            false,
+            true
+        ])
+    })
+    it('lists the bids on a contested private, and awaits them on the rest', () => {
+        const contest = waterfall({
+            remainingLotIds: ['B', 'C'],
+            bidding: {
+                lotId: 'B',
+                playerId: TestPlayerId,
+                auction: biddingAmong({ [TestPlayerId]: 35, [Other]: 40 })
+            }
+        })
+        const { auctions } = cards(contest, [])
+        expect(['A', 'B', 'C'].map((id) => cardAwaitsBids(auctions, id))).toEqual([
+            false,
+            false,
+            true
+        ])
+    })
     it('buys the cheapest private and bids on the others', async () => {
         const { auctions, applied } = cards(waterfall(), onTurn)
         expect(cardBidToggle(auctions, 'A')).toBeUndefined()
@@ -214,6 +242,35 @@ describe('in a waterfall auction', () => {
 })
 
 describe('in a selection auction', () => {
+    it('awaits bids on the privates still to sell', () => {
+        const { auctions } = cards(selection(), [])
+        expect(['A', 'B', 'C'].map((id) => cardAwaitsBids(auctions, id))).toEqual([
+            true,
+            true,
+            false
+        ])
+    })
+    it('awaits none on a private that must wait its turn to be put up', () => {
+        const inOrder = {
+            ...rules,
+            selectionAuctionRules: {
+                ...rules.selectionAuctionRules,
+                nominationLotIds: (state: SelectionAuctionState) =>
+                    state.selectionAuction?.remainingLotIds.slice(0, 1) ?? []
+            }
+        }
+        const { auctions } = cards(selection(), [], 100, inOrder)
+        expect(['A', 'B'].map((id) => cardAwaitsBids(auctions, id))).toEqual([true, false])
+    })
+    it('lists the bids on the private put up', () => {
+        const bidding = {
+            lotId: 'B',
+            nominatorId: Other,
+            auction: biddingAmong({ [TestPlayerId]: undefined, [Other]: 10 })
+        }
+        const { auctions } = cards(selection({ bidding }), [])
+        expect(['A', 'B'].map((id) => cardAwaitsBids(auctions, id))).toEqual([true, false])
+    })
     it('nominates a private at its opening bid', async () => {
         const { auctions, applied } = cards(selection(), ['NominateLot'])
         expect(cardBidToggle(auctions, 'C')).toBeUndefined()
@@ -269,6 +326,14 @@ describe('in an offer auction', () => {
         expect(cardLeader(auctions, 'B')).toEqual({ label: 'Offered by', playerId: 'drew' })
         expect(cardButtons(auctions, 'A')).toEqual([])
     })
+    it('awaits bids on the private offered alone, until it has one', () => {
+        const unbid = offer({ bidding: bidding({ [TestPlayerId]: undefined }) })
+        const { auctions } = cards(unbid, [])
+        expect(['A', 'B'].map((id) => cardAwaitsBids(auctions, id))).toEqual([false, true])
+        const bid = offer({ bidding: bidding({ [Other]: 35 }) })
+        expect(cardAwaitsBids(cards(bid, []).auctions, 'B')).toBe(false)
+        expect(cardAwaitsBids(cards(offer(), []).auctions, 'A')).toBe(false)
+    })
     it('bids its smallest amount without staging it first', async () => {
         const bid = offer({
             auctioneerId: 'drew',
@@ -308,6 +373,10 @@ describe('in a sale at falling prices', () => {
         await lower.click()
         expect(applied).toMatchObject([{ type: 'BuyLotAtPrice' }, { type: 'LowerLotPrice' }])
         expect(cardButtons(auctions, 'B')).toEqual([])
+    })
+    it('awaits no bids', () => {
+        const { auctions } = cards(sale({ A: 20 }), [])
+        expect(cardAwaitsBids(auctions, 'A')).toBe(false)
     })
     it('lowers no price at its floor, and shows what a cut there would have been', () => {
         const { auctions } = cards(sale({ A: 10 }), ['BuyLotAtPrice', 'LowerLotPrice'])

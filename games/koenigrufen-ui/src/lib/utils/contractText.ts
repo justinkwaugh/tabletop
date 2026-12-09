@@ -162,7 +162,7 @@ export function contractTerms(choice: BidChoice, rules: TableRules = StandardRul
         definition.goal === Goal.TakeTricks &&
             'Declarer leads; the talon is unused. Beat the highest card if you can; Pagat only as your last trump. Play stops once declarer fails.',
         !definition.trumpsWin &&
-            'Trumps don’t win, and are led or played only when you have no suit cards left.',
+            'Trumps don’t win, but must be played when out of the suit led; lead one only when you have no suit cards left.',
         definition.ouvert && 'All hands laid open from the second trick.',
         definition.layAway === LayAwayRule.TrumpsFirstSuitCardsShown && TrumpsFirstNote,
         definition.bonuses === BonusScope.ValatAndFourKings &&
@@ -171,12 +171,6 @@ export function contractTerms(choice: BidChoice, rules: TableRules = StandardRul
         ContractNotes[contract]?.replace('{talon}', trischakenTalonNote(rules))
     ])
     return { traits: `${traits.join(' - ')}.`, notes }
-}
-
-// The terms in one line, for the action panel.
-export function contractSummary(choice: BidChoice, rules: TableRules = StandardRules): string {
-    const { traits, notes } = contractTerms(choice, rules)
-    return [traits, ...notes].join(' ')
 }
 
 // Declarer's choice when the called King lies in the talon. Giving up a Besserrufer also pays the

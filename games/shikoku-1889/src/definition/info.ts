@@ -1,5 +1,5 @@
 import { EighteenXXPreferenceDefinition, EighteenXXSeries } from '@tabletop/18xx'
-import type { GameInfo } from '@tabletop/common'
+import { TitleTag, type GameInfo } from '@tabletop/common'
 import { GAME_VERSION } from './version.js'
 
 export const Shikoku1889Info: GameInfo = {
@@ -18,6 +18,7 @@ export const Shikoku1889Info: GameInfo = {
         defaultPlayerCount: 3,
         version: GAME_VERSION,
         series: EighteenXXSeries,
+        tags: [TitleTag.EighteenXX],
         beta: false
     }
 }

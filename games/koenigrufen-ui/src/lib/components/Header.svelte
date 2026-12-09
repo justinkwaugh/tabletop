@@ -3,6 +3,7 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import CalledKingBadge from './CalledKingBadge.svelte'
     import ContractTerms from './ContractTerms.svelte'
+    import RulesReference from './RulesReference.svelte'
     import { bidName } from '$lib/utils/contractText.js'
 
     const gameSession = getGameSession()
@@ -32,11 +33,12 @@
             </ContractTerms>
         {/if}
     </div>
-    {#if gameSession.canUndo}
-        <button type="button" class="undo" onclick={() => gameSession.undo()}>Undo</button>
-    {:else}
-        <span></span>
-    {/if}
+    <div class="end">
+        {#if gameSession.canUndo}
+            <button type="button" class="undo" onclick={() => gameSession.undo()}>Undo</button>
+        {/if}
+        <RulesReference />
+    </div>
 </div>
 
 <style>
@@ -67,8 +69,14 @@
         opacity: 0.75;
     }
 
+    .end {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+
     .undo {
-        justify-self: end;
         padding: 4px 14px;
         border: 1px solid #f2c94c;
         border-radius: 999px;

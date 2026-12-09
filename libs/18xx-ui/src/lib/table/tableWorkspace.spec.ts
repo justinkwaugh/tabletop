@@ -132,6 +132,7 @@ it('builds the tabbed layout for a title, with Chat and Game info only where the
         'Market',
         'Player Aid',
         'Depot',
+        'Bank',
         'Stats',
         'Entities',
         'Log',

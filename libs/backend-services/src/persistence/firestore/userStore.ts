@@ -8,6 +8,7 @@ import {
     ExternalAuthService,
     Role,
     nextSessionGeneration,
+    sharesTimeDifference,
     User,
     UserStatus,
     type TimeWindow
@@ -45,6 +46,7 @@ import { UpdateValidationResult, UpdateValidator } from '../stores/validator.js'
 import { TransactionParticipant } from '../stores/transaction.js'
 import { RedisCacheService } from '../../cache/cacheService.js'
 import type { CacheWriteLocks } from '../../cache/cacheWriteScope.js'
+import type { TimeDifferenceVersion } from '../../users/timeDifferenceVersion.js'
 
 const AGE_CONFIRMATION_INTRODUCED_AT = new Date('2026-11-12T00:00:00Z')
 const PASSWORD_HASH_ROUNDS = 10
@@ -59,6 +61,7 @@ export class FirestoreUserStore implements UserStore, SiteStatsUserSource {
     constructor(
         private cacheService: RedisCacheService,
         private firestore: Firestore,
+        private timeDifferenceVersion: Pick<TimeDifferenceVersion, 'bump'>,
         private local: boolean = false
     ) {
         this.users = firestore.collection('users').withConverter<StoredUser>(userConverter)
@@ -590,6 +593,14 @@ export class FirestoreUserStore implements UserStore, SiteStatsUserSource {
                     )
                 )
 
+            const sharedBefore = sharesTimeDifference(existingUser.preferences)
+            const sharedAfter = sharesTimeDifference(updatedUser.preferences)
+            if (
+                sharedBefore !== sharedAfter ||
+                (updatedFields.includes('timeZone') && sharedAfter)
+            ) {
+                await this.timeDifferenceChanged(userId)
+            }
             return [this.sanitize(updatedUser), updatedFields, this.sanitize(existingUser)]
         } catch (error) {
             this.handleError(error, userId)
@@ -789,9 +800,19 @@ export class FirestoreUserStore implements UserStore, SiteStatsUserSource {
                 [this.makeUserCacheKey(userId)],
                 async () => this.users.firestore.runTransaction(transactionBody)
             )
+            if (sharesTimeDifference(existing.preferences)) await this.timeDifferenceChanged(userId)
             return [this.sanitize(tombstone), this.sanitize(existing)]
         } catch (error) {
             this.handleError(error, userId)
+        }
+    }
+
+    // Lists that show time differences revalidate on the hour anyway, so a lost bump only delays.
+    private async timeDifferenceChanged(userId: string): Promise<void> {
+        try {
+            await this.timeDifferenceVersion.bump()
+        } catch (error) {
+            console.warn('Could not bump the time difference version', { userId, error })
         }
     }
 

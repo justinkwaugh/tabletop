@@ -110,7 +110,7 @@ describe('brown-zone purchases', () => {
         }
         const certificate = state.certificates.find((item) => item.id === 'NYC:share:4')
         assert(certificate && certificate.kind === 'share')
-        expect(furtherShareAllowed(state, certificate, EighteenThirtyStockRules)).toBe(false)
+        expect(furtherShareAllowed(state, certificate, EighteenThirtyStockRules, alex)).toBe(false)
         expect(
             furtherShareAllowed(
                 {
@@ -118,7 +118,8 @@ describe('brown-zone purchases', () => {
                     stockTurnPurchases: [{ kind: 'share', companyId: 'NYC', poolId: 'open-market' }]
                 },
                 certificate,
-                EighteenThirtyStockRules
+                EighteenThirtyStockRules,
+                alex
             )
         ).toBe(true)
     })

@@ -172,8 +172,11 @@ test('Every city bands its start colours with Black, the pills at its foot, the 
         '6'
     ])
     await expect(cities.locator('[data-capacity]')).toHaveCount(0)
-    // No city is named on the board.
-    expect(await board(page).locator('text').allTextContents()).not.toContain('Chicago')
+    // A city's name stands in the names layer, until its first cube, never among its marks.
+    await expect(cities.locator('text')).toHaveCount(0)
+    await expect(board(page).locator('.city-names [data-city-name="city.usa.chicago"]')).toHaveText(
+        'Chicago'
+    )
 
     // R-4.3: bonuses are paid for building, so the journey phase hides every pill.
     await openScenario(page, 'Journey choices')

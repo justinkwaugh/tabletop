@@ -109,6 +109,7 @@
     import { tabOptions } from './tabOptions.js'
     import { TableHistory } from './tableHistory.svelte.js'
     import PrivateCards from './PrivateCards.svelte'
+    import BankCard from '../bank/BankCard.svelte'
     import GameLog from './GameLog.svelte'
     import {
         resolveTabSettings,
@@ -718,17 +719,26 @@
         return settledRoutes
     })
     const routeSolver = provideTableRouteSolver(() => createRouteWorker())
-    function projectRuns(_table: HTMLElement, request: typeof session.projectedRun.request) {
-        const solver = new LatestRouteSolver<NonNullable<typeof request>>(routeSolver, {
-            solved: (solved, solution) => session.projectedRun.setSolved(solved, solution),
-            failed: (failed) => session.projectedRun.setFailed(failed)
-        })
-        solver.solve(request)
-        return {
-            update: (next: typeof request) => solver.solve(next),
-            destroy: () => solver.destroy()
+    function latestRunAction<
+        Request extends { key?: string } & Parameters<typeof routeSolver.solve>[0]
+    >(events: ConstructorParameters<typeof LatestRouteSolver<Request>>[1]) {
+        return (_table: HTMLElement, request: Request | undefined) => {
+            const solver = new LatestRouteSolver<Request>(routeSolver, events)
+            solver.solve(request)
+            return {
+                update: (next: Request | undefined) => solver.solve(next),
+                destroy: () => solver.destroy()
+            }
         }
     }
+    const projectRuns = latestRunAction<NonNullable<typeof session.projectedRun.request>>({
+        solved: (solved, solution) => session.projectedRun.setSolved(solved, solution),
+        failed: (failed) => session.projectedRun.setFailed(failed)
+    })
+    const resolveReplayRuns = latestRunAction<NonNullable<typeof session.replay.runRequest>>({
+        solved: (solved, solution) => session.replay.setSolved(solved.key, solution),
+        failed: (failed) => session.replay.setFailed(failed.key)
+    })
     const mapMask = $derived.by(
         ():
             | { legalLocationIds: readonly string[]; highlightedLocationIds: readonly string[] }
@@ -740,6 +750,11 @@
                           highlightedLocationIds: routeLocationIds(mapRoutes, session.mapView)
                       }
                     : undefined
+            if (session.tileSites.definitionId)
+                return {
+                    legalLocationIds: session.tileSites.locationIds,
+                    highlightedLocationIds: session.tileSites.locationIds
+                }
             if (maskPlacementLocations)
                 return {
                     legalLocationIds: placementLocationIds,
@@ -836,13 +851,12 @@
     )
     const entities = $derived(entityColumns(gameState, startedCompanies, portfolioCompanyIds))
     const unstartedPresentation = $derived(session.presentation.unstartedCompanies)
-    const companiesToStart = $derived(
-        unstartedPresentation
-            ? companiesOnOffer(gameState, session.charters, (companyId) =>
-                  unstartedPresentation.onOffer(gameState, companyId)
-              )
-            : []
+    const bankCompaniesToStart = $derived(
+        companiesOnOffer(gameState, session.charters, (companyId) =>
+            session.companyStartOnOffer(companyId)
+        )
     )
+    const companiesToStart = $derived(unstartedPresentation ? bankCompaniesToStart : [])
     const cardFlipDuration = $derived(
         session.restoredSilently || prefersReducedMotion.current ? 0 : 200
     )
@@ -973,6 +987,7 @@
     const paneTabs = [
         ...workspaceTabs,
         { id: 'Depot', label: tabTerms.depot, optional: true },
+        { id: 'Bank', label: 'Bank', optional: true },
         { id: 'Operating Order', label: 'Operating Order', optional: true, strip: true },
         ...(untrack(() => session.privates.companies.length)
             ? [{ id: 'Privates', label: 'Privates', optional: true }]
@@ -1168,6 +1183,11 @@
         {onFocusConnection}
     />{/snippet}
 
+{#snippet bankCard()}<BankCard
+        {session}
+        {depotState}
+        companiesToStart={bankCompaniesToStart}
+    />{/snippet}
 {#snippet sidebarTabIcon(id: string)}
     {#if sidebarViews.includes(id) || id === 'Log'}
         <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -1476,6 +1496,7 @@
         : session.stock.selectedStartCompany}
     use:frameHistory={settledHistoricalFocus}
     use:projectRuns={session.projectedRun.request}
+    use:resolveReplayRuns={session.replay.runRequest}
     use:framePresentation={publishedArtwork}
     style={tableVariables}
     style:color-scheme={tableColors.scheme}
@@ -1524,6 +1545,7 @@
                             centered={paneLayout.current}
                             attention={stackedTurnAttention}
                             layoutSettings={paneLayout.current ? layoutSettings : undefined}
+                            describeAction={historyDescription}
                         />
                     </div>
                 </div>
@@ -1652,6 +1674,9 @@
                                 tileColorNames={tileAppearance.colorNames}
                             />
                         </div>
+                    {:else if id === 'Bank'}<div class="workspace-view bank-view">
+                            {@render bankCard()}
+                        </div>
                     {:else if id === 'Stats'}<div class="workspace-view">
                             {#if active}<WealthChart
                                     {money}
@@ -1660,7 +1685,13 @@
                                 />{/if}
                         </div>
                     {:else if id === 'Entities'}<div class="workspace-view">
-                            <EntityColumns columns={entities} flipDuration={cardFlipDuration}>
+                            <EntityColumns
+                                columns={entities}
+                                settings={tabSettings.Entities}
+                                activePlayerIds={gameState.activePlayerIds}
+                                playerColor={(playerId) => session.playerColorValue(playerId)}
+                                flipDuration={cardFlipDuration}
+                            >
                                 {#snippet holders(column)}{@render playerCards(
                                         tabSettings.Players.cards,
                                         column
@@ -1669,6 +1700,7 @@
                                         layout: 'wide-fill',
                                         onFocusConnection: focusConnection
                                     })}{/snippet}
+                                {#snippet bank()}{@render bankCard()}{/snippet}
                             </EntityColumns>
                         </div>
                     {:else if id === 'Players' && strip}<div
@@ -1942,6 +1974,7 @@
                                 layouts={session.mapView.layouts}
                                 orientation={session.mapView.map.definition.orientation}
                                 appearance={tileAppearance}
+                                onpoint={(definitionId) => session.tileSites.point(definitionId)}
                             />
                         </div>{/if}
                 {/snippet}
@@ -2203,6 +2236,10 @@
     /* iOS Safari rubber-bands an overflow: auto box sideways even when nothing overflows. */
     .self-scrolling {
         overflow: hidden;
+    }
+    .bank-view {
+        padding: 10px;
+        box-sizing: border-box;
     }
     .players-pane {
         container: player-pane / size;

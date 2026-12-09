@@ -7,7 +7,12 @@ import {
     inReceivership,
     presidentCertificate
 } from '@tabletop/18xx'
-import { buyablePrivates, privateSaleProceeds, sellablePrivates } from './bankPrivates.js'
+import {
+    buyablePrivates,
+    privatesOnSale,
+    privateSaleProceeds,
+    sellablePrivates
+} from './bankPrivates.js'
 import { reservedShareId, CompanyRules1860, StockRules1860, openLayer } from './stock.js'
 import { Market1860, marketSpaceIdAt } from './stockMarket.js'
 import type { State1860 } from './state.js'
@@ -221,6 +226,7 @@ describe('privates and the bank', () => {
         game.act('SellPrivateToBank', { privateCompanyId: 'RPSC' }, 'p1')
         expect(playerCash(game.state, 'p1')).toBe(670 - 160 + 100)
         expect(buyablePrivates(game.state, 'p1')).toEqual([])
+        expect(privatesOnSale(game.state)).toEqual(['RPSC'])
         edit(game, (state) => kit.turnFor(state, 'p2'))
         expect(buyablePrivates(game.state, 'p2')).toEqual(['RPSC'])
     })

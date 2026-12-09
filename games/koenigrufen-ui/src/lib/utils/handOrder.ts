@@ -18,3 +18,20 @@ export function sortHand(cardIds: readonly string[], highToLow: boolean): string
     }
     return cardIds.toSorted((a, b) => key(a) - key(b))
 }
+
+// A sorted hand split into its blocks, a suit or the trumps each, in order.
+export function handBlocks(sorted: readonly string[]): string[][] {
+    const blocks: string[][] = []
+    let last: string | undefined
+    for (const cardId of sorted) {
+        const found = card(cardId)
+        const block = found.kind === 'trump' ? 'trump' : found.suit
+        if (block === last) {
+            blocks.at(-1)?.push(cardId)
+        } else {
+            blocks.push([cardId])
+            last = block
+        }
+    }
+    return blocks
+}

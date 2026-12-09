@@ -1,4 +1,5 @@
 import {
+    accessRightsLeft,
     EighteenXXTransferTiming,
     RailwayMapState,
     TrackNetwork,
@@ -85,6 +86,10 @@ export const EighteenNinetyFourAccessRightRules: AccessRightRules = {
                     ? LondonShippingFerryPrice
                     : FerryPrice
         }
+    },
+    bankSale(state, rightId) {
+        const count = accessRightsLeft(state, EighteenNinetyFourAccessRightRules, rightId)
+        return count > 0 ? { count, price: FerryPrice } : undefined
     }
 }
 

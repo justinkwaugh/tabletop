@@ -8,6 +8,9 @@ import type {
     GameHistoryPage,
     TitleActivity,
     SeriesActivity,
+    LobbyPageOptions,
+    LobbyScope,
+    PagedLobbyList,
     UserGameStats,
     CanonicalActionReplay,
     Game,
@@ -29,6 +32,7 @@ import type {
     TournamentTitles,
     TournamentSchedule,
     UndoVotePreview,
+    UndoVoteTarget,
     League,
     LeagueAllocationPreview,
     LeagueList,
@@ -44,7 +48,9 @@ import type {
     AdminTopicRegistrations,
     LocaleTag,
     TimeDifferenceNoticeQueueing,
-    TimeDifferenceNoticeStatus
+    TimeDifferenceNoticeStatus,
+    ReplayEdit,
+    ReplayEditResult
 } from '@tabletop/common'
 import type {
     GameVersionProvider,
@@ -58,6 +64,8 @@ import type {
     DiscordAuthorizationStart,
     GameChatMessageResponsePayload,
     GameList,
+    LobbyPageList,
+    LobbySummaryList,
     SeriesActivityList,
     TitleActivityList
 } from '$lib/network/responseTypes.js'
@@ -70,6 +78,7 @@ export class DummyRemoteApiService implements RemoteApiService {
     }
 
     readonly supportsHostView?: boolean = true
+    readonly supportsHostReplay?: boolean = false
     private fail(method: string): never {
         throw new Error(`DummyRemoteApiService.${method} is not implemented`)
     }
@@ -381,6 +390,18 @@ export class DummyRemoteApiService implements RemoteApiService {
         return this.fail('getSeriesActivityList')
     }
 
+    async getLobbySummary(_scope: LobbyScope): Promise<LobbySummaryList> {
+        return this.fail('getLobbySummary')
+    }
+
+    async getLobbyPage(
+        _scope: LobbyScope,
+        _list: PagedLobbyList,
+        _options: LobbyPageOptions
+    ): Promise<LobbyPageList> {
+        return this.fail('getLobbyPage')
+    }
+
     async getGame(
         _gameId: string,
         _options?: GetGameOptions
@@ -448,7 +469,7 @@ export class DummyRemoteApiService implements RemoteApiService {
         return this.fail('undoAction')
     }
 
-    async previewUndoVote(_game: Game, _actionIndex: number): Promise<UndoVotePreview> {
+    async previewUndoVote(_game: Game, _target: UndoVoteTarget | number): Promise<UndoVotePreview> {
         return this.fail('previewUndoVote')
     }
 
@@ -478,6 +499,14 @@ export class DummyRemoteApiService implements RemoteApiService {
         _index: number
     ): Promise<{ status: GameSyncStatus; actions: GameAction[]; checksum: number }> {
         return this.fail('checkSync')
+    }
+
+    async editReplay(
+        _gameId: string,
+        _expectedRevision: number,
+        _edit: ReplayEdit
+    ): Promise<ReplayEditResult> {
+        return this.fail('editReplay')
     }
 
     async getGameChat(_gameId: string): Promise<GameChat> {
@@ -586,6 +615,14 @@ export class DummyRemoteApiService implements RemoteApiService {
         _username: string
     ): Promise<Game> {
         return this.fail('handOverSeatAsAdministrator')
+    }
+
+    async emailUserAsAdministrator(
+        _userId: string,
+        _message: string,
+        _gameId: string | undefined
+    ): Promise<void> {
+        return this.fail('emailUserAsAdministrator')
     }
 
     async unbanUser(_userId: string): Promise<User> {

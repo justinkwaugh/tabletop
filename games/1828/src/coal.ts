@@ -67,6 +67,10 @@ export const AccessRightRules1828: AccessRightRules = {
         if (!reachesCoalfields(state, companyId))
             return { reason: 'The company’s track must reach the Virginia Coalfields.' }
         return { price: CoalMarkerPrice }
+    },
+    bankSale(state) {
+        const count = coalfieldsMarkers(state)
+        return count > 0 ? { count, price: CoalMarkerPrice } : undefined
     }
 }
 

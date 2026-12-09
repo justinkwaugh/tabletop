@@ -650,19 +650,32 @@ export class TrackConstruction {
      */
     futureLays(locationId: string): FutureLay[] {
         const lays = [...this.unrankedFutureLays(locationId)]
-        return this.rules.mostExits?.(this.mapState.tile(locationId).face)
-            ? this.withMostExits(lays)
-            : lays
+        return this.ranksByMostExits(locationId) ? this.withMostExits(lays) : lays
     }
     /** Whether some tile may one day replace the hex's tile, as ``futureLays`` would offer. */
     hasFutureLay(locationId: string): boolean {
         return !this.unrankedFutureLays(locationId).next().done
     }
-    private *unrankedFutureLays(locationId: string): Generator<FutureLay> {
+    /** Whether ``futureLays`` offers the tile on the hex, whether or not the supply has one. */
+    hasFutureLayOf(locationId: string, definitionId: string): boolean {
+        if (this.ranksByMostExits(locationId))
+            return this.futureLays(locationId).some((lay) => lay.definitionId === definitionId)
+        const definition = this.tileDefinition(definitionId)
+        assertExists(definition, `The tile set has tile ${definitionId}`)
+        return !this.unrankedFutureLays(locationId, [definition]).next().done
+    }
+    /** Whether the hex's tile must give way to the most exits of a colour the supply has. */
+    private ranksByMostExits(locationId: string): boolean {
+        return !!this.rules.mostExits?.(this.mapState.tile(locationId).face)
+    }
+    private *unrankedFutureLays(
+        locationId: string,
+        definitions: readonly TileDefinition[] = this.rules.tileSet.definitions
+    ): Generator<FutureLay> {
         const location = this.mapState.location(locationId)
         const tile = this.mapState.tile(locationId)
         const before = rotateTileFace(tile.face, tile.rotation)
-        for (const definition of this.rules.tileSet.definitions) {
+        for (const definition of definitions) {
             if (!this.basicTileAllowed(locationId, definition, this.rules.colorOrder)) continue
             const piece = this.supplyPiece(locationId, definition.id)
             for (const rotation of Rotations) {

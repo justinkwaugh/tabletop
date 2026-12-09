@@ -11,6 +11,7 @@ import {
     receivesGameAndCompetitionEmail,
     receivesGameEmail,
     wantsGameAndCompetitionEmails,
+    wantsOverlayScrollbars,
     withAssignedRoles
 } from './user.js'
 
@@ -170,5 +171,20 @@ describe('isAbandonedSignUp', () => {
             expect(isAbandonedSignUp({ status, createdAt }, now)).toBe(false)
         }
         expect(isAbandonedSignUp({ status: UserStatus.Incomplete }, now)).toBe(false)
+    })
+})
+
+describe('overlay scrollbars', () => {
+    const preferences = {
+        preventWebNotificationPrompt: false,
+        preferredColorsEnabled: false,
+        preferredColors: []
+    }
+
+    it('are drawn unless they were turned off', () => {
+        expect(wantsOverlayScrollbars(undefined)).toBe(true)
+        expect(wantsOverlayScrollbars(preferences)).toBe(true)
+        expect(wantsOverlayScrollbars({ ...preferences, overlayScrollbars: true })).toBe(true)
+        expect(wantsOverlayScrollbars({ ...preferences, overlayScrollbars: false })).toBe(false)
     })
 })

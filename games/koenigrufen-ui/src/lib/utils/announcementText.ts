@@ -49,7 +49,8 @@ const BonusGoals: Readonly<Record<Bonus, string>> = {
     [Bonus.Uhu]: 'Win the second-last trick with trump II.',
     [Bonus.Kakadu]: 'Win the third-last trick with trump III.',
     [Bonus.Quapil]: 'Win the fourth-last trick with trump IIII.',
-    [Bonus.Valat]: 'Win every trick. Replaces the game and every other bonus.',
+    [Bonus.Valat]:
+        'Win every trick. Replaces the game; beside it only announced bonuses count, and a failed Valat does not lose them.',
     [Bonus.Sack]: `Take ${SackPoints} of ${PackPoints} card points.`
 }
 

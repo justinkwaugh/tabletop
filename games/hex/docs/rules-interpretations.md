@@ -13,9 +13,9 @@ Hex has no publisher; its rules are the short set Piet Hein (1942) and John Nash
 - **Red places first**, then the players alternate, one stone on any empty cell. Stones never move.
 - **Joining your edges wins at once**: the player whose stone completes one chain of their stones touching both of their edges wins. Two cells are in one chain only if they share a side. A full board always holds exactly one such chain, so there are no draws.
 
-## Swap rule
+## Pie rule
 
-- **The swap rule is an option, on by default**, as in all serious play, since the first move is otherwise a large advantage.
+- **The pie rule (swap) is an option, on by default**, as in all serious play, since the first move is otherwise a large advantage.
 - **Swapping trades colours**: Blue may answer Red's first stone by swapping. The stone stays red, the swapping player becomes Red, and the other player, now Blue, places next. The swap is open only on that one turn and cannot be swapped back. (HexWiki also describes the equivalent "swap pieces" form, which mirrors the stone across the long diagonal and changes its colour so each player keeps theirs; trading colours avoids moving a stone.)
 
 ## Who plays Red

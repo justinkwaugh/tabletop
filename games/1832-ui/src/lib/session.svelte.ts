@@ -13,6 +13,7 @@ import {
     takeoverPayments,
     type MergerOption,
     BuyCoalRights,
+    CoalRights,
     EighteenThirtyTwoPriceProtection,
     EighteenThirtyTwoRedemption,
     EighteenThirtyTwoTitleRules,
@@ -38,6 +39,7 @@ import {
 import {
     ShareActions,
     StopRightsActions,
+    type BankRight,
     createEighteenXXSessionClass,
     type HistoricalMapState,
     type TitlePrivatePower
@@ -365,9 +367,13 @@ export class EighteenThirtyTwoSession extends BaseSession {
               ]
             : []
     }
-    readonly coalRights = new StopRightsActions(this, 'BuyCoalRights', (companyId) =>
-        this.createPlayerAction(BuyCoalRights, { companyId })
+    readonly coalRights = new StopRightsActions(
+        this,
+        'BuyCoalRights',
+        (companyId) => this.createPlayerAction(BuyCoalRights, { companyId }),
+        { rights: CoalRights, name: 'Coal Fields token', note: 'uses a yellow tile lay' }
     )
+    protected override titleBankRights: readonly BankRight[] = $derived(this.coalRights.bankRights)
     readonly londonCompanies = $derived(
         this.myPlayer && this.canChooseAction
             ? londonShareCompanies(this.gameState, this.myPlayer.id)

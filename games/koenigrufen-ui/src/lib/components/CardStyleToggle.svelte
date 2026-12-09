@@ -5,8 +5,8 @@
     const style = $derived(gameSession.cardStyle)
 </script>
 
-<div class="toggle" role="group" aria-label="Card style">
-    <span class="title">Cards</span>
+<div class="toggle" role="group" aria-label="Options">
+    <span class="title">Options</span>
     <label title="Red pip cards marked 10 9 8 7 like the black suits">
         <input
             type="checkbox"
@@ -32,6 +32,14 @@
             onchange={(event) => gameSession.setHandHighToLow(event.currentTarget.checked)}
         />
         High → Low
+    </label>
+    <label title="Leave each won trick on the table until the next card is led">
+        <input
+            type="checkbox"
+            checked={gameSession.keepTricks}
+            onchange={(event) => gameSession.setKeepTricks(event.currentTarget.checked)}
+        />
+        Don’t clear tricks
     </label>
 </div>
 

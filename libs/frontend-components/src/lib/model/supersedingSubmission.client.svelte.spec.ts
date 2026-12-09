@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type GameAction } from '@tabletop/common'
+import type { GameAction } from '@tabletop/common'
 import { note, step } from '@tabletop/common/test-fixtures/note-game'
 import { NoteHost, hostedSession } from './tests/noteHost.fixture.js'
 import { settle } from './tests/privateHandSession.fixture.js'

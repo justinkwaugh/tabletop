@@ -1,4 +1,4 @@
-import { assertExists } from '@tabletop/common'
+import { assertExists, type RectangleDimensions } from '@tabletop/common'
 import {
     insertPane,
     workspaceLayout,
@@ -11,9 +11,7 @@ import {
     type WorkspaceRect
 } from './tabWorkspace.js'
 
-type Size = { width: number; height: number }
-
-export function paneSize(rect: WorkspaceRect, workspace: Size): Size {
+export function paneSize(rect: WorkspaceRect, workspace: RectangleDimensions): RectangleDimensions {
     return {
         width: (workspace.width * rect.width) / 100,
         height: (workspace.height * rect.height) / 100 + rect.heightPx
@@ -24,7 +22,7 @@ export function paneSize(rect: WorkspaceRect, workspace: Size): Size {
 export function panesFit(
     before: readonly PaneLayout[],
     after: readonly PaneLayout[],
-    workspace: Size,
+    workspace: RectangleDimensions,
     smallest: number
 ): boolean {
     const sizes = new Map(before.map((item) => [item.pane.id, paneSize(item, workspace)]))

@@ -5,6 +5,7 @@ import { AdjustMarket, HydratedAdjustMarket, isAdjustMarket } from '../actions/a
 import type { HydratedLwGameState } from '../model/gameState.js'
 import { afterMarket } from './flow.js'
 import { readLwSetup } from '../definition/setup.js'
+import { FlowLog, withFlowNotes } from '../actions/flowNotes.js'
 
 export class AdjustingMarketStateHandler implements MachineStateHandler<
     HydratedAdjustMarket,
@@ -30,9 +31,12 @@ export class AdjustingMarketStateHandler implements MachineStateHandler<
     }
 
     onAction(
-        _action: HydratedAdjustMarket,
+        action: HydratedAdjustMarket,
         context: MachineContext<HydratedLwGameState>
     ): MachineState {
-        return afterMarket(context.gameState, readLwSetup(context.gameConfig).buyAndShip)
+        const log = new FlowLog()
+        const next = afterMarket(context.gameState, readLwSetup(context.gameConfig).buyAndShip, log)
+        action.metadata = withFlowNotes(action.metadata, log)
+        return next
     }
 }

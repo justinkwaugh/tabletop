@@ -1,7 +1,11 @@
 import { ActionSource, type GameAction } from '@tabletop/common'
 import {
     DemandChange,
+    PassOverReason,
+    PhaseName,
     SaleOutcome,
+    SellingEnd,
+    faceAfterSale,
     isAdjustMarket,
     isDevelop,
     isExpandCapacity,
@@ -11,8 +15,11 @@ import {
     type CapacityPurchase,
     type LocomotiveId,
     type MarketStep,
+    type PassOver,
+    type SalePlan,
     type ShipmentRecord
 } from '@tabletop/locomotive-werks'
+import type { HistoryTurn, TurnItem } from './history.js'
 
 // A description reads as text with player names and locomotives spliced in.
 export type DescriptionSegment = string | { playerId: string } | { locomotiveId: LocomotiveId }
@@ -34,9 +41,8 @@ function shipmentNote(shipment: ShipmentRecord): string {
 
 // What a shipment does to its order die, in a few words for the werk that ships it.
 export function orderEffect(shipment: Pick<ShipmentRecord, 'face' | 'units' | 'outcome'>): string {
-    return shipment.outcome === SaleOutcome.Reduced
-        ? `${shipment.face} → ${shipment.face - shipment.units}`
-        : `fills the ${shipment.face}`
+    const after = faceAfterSale(shipment)
+    return after === undefined ? `fills the ${shipment.face}` : `${shipment.face} → ${after}`
 }
 
 export function describeShipment(shipment: ShipmentRecord): Description {
@@ -174,4 +180,196 @@ function describePurchase(
         lines.push([{ locomotiveId: from }, 'werk closes'])
     }
     return lines
+}
+
+// ---------- History: one entry per player turn ----------
+
+// A History line reads as text with the locomotive's square and name, a sale's die change (die →
+// die, or the die with a tick and "fills"), a pip die and a separating dot spliced in. The figure
+// sits at the right; quiet lines (holds, passes, skips) are italic; sub-lines small and indented.
+export type LineSegment =
+    string | { locomotiveId: LocomotiveId } | { sale: SalePlan } | { die: number } | { dot: true }
+
+export type HistoryLine = {
+    text: LineSegment[]
+    amount?: string
+    quiet?: boolean
+    sub?: boolean
+}
+
+const PHASE_TAGS: Record<string, string> = {
+    [PhaseName.Development]: 'Development',
+    [PhaseName.ProductionCapacity]: 'Capacity',
+    [PhaseName.CapacityAndFirstShipment]: 'Capacity & First Sale',
+    [PhaseName.Production]: 'Selling'
+}
+
+export function phaseTag(phase: string): string {
+    return PHASE_TAGS[phase] ?? phase
+}
+
+export function sellingEndsText(reason: SellingEnd | undefined): string {
+    return reason === SellingEnd.NothingLeft ? 'Selling ends: nothing left to sell' : 'Selling ends'
+}
+
+const DOT = { dot: true } as const
+const SELLS_AUTOMATICALLY: HistoryLine = {
+    text: ['Sells automatically from now on'],
+    quiet: true,
+    sub: true
+}
+
+function saleLines(shipment: ShipmentRecord): HistoryLine[] {
+    const lines: HistoryLine[] = [
+        {
+            text: [
+                `Sold ${shipment.units}`,
+                { locomotiveId: shipment.locomotiveId },
+                DOT,
+                { sale: shipment }
+            ],
+            amount: `+$${shipment.income}`
+        }
+    ]
+    if (shipment.kept !== undefined && shipment.kept > 0) {
+        lines.push({ text: [`${units(shipment.kept)} kept`], sub: true })
+    }
+    return lines
+}
+
+function actionLines(action: GameAction): HistoryLine[] {
+    if (isDevelop(action)) {
+        const metadata = action.metadata
+        const lines: HistoryLine[] = [
+            {
+                text: ['Developed', { locomotiveId: action.locomotiveId }],
+                amount: `$${metadata?.cost ?? 0}`
+            }
+        ]
+        if (metadata?.nextLocomotiveId !== undefined && metadata.nextRoll !== undefined) {
+            lines.push({
+                text: [
+                    'New Initial Orders',
+                    { die: metadata.nextRoll },
+                    { locomotiveId: metadata.nextLocomotiveId }
+                ],
+                sub: true
+            })
+        }
+        if (metadata?.retiredLocomotiveId !== undefined && (metadata.retiredCards ?? 0) > 0) {
+            const cards = metadata.retiredCards ?? 0
+            lines.push({
+                text: [
+                    `${cards}`,
+                    { locomotiveId: metadata.retiredLocomotiveId },
+                    `card${cards === 1 ? '' : 's'} leave play`
+                ],
+                sub: true
+            })
+        }
+        return lines
+    }
+    if (isPassDevelopment(action)) {
+        return [{ text: ['Developed nothing'], quiet: true }]
+    }
+    if (isExpandCapacity(action)) {
+        const lines: HistoryLine[] =
+            action.purchases.length === 0
+                ? [{ text: ['Bought nothing'], quiet: true }]
+                : action.purchases.flatMap((purchase, index) =>
+                      purchaseLines(purchase, action.metadata?.purchases[index])
+                  )
+        return action.autoShip ? [...lines, SELLS_AUTOMATICALLY] : lines
+    }
+    if (isShip(action)) {
+        const metadata = action.metadata
+        const lines: HistoryLine[] =
+            action.source === ActionSource.System
+                ? [{ text: ['Sold automatically'], quiet: true }]
+                : []
+        lines.push(...(metadata?.shipments ?? []).flatMap(saleLines))
+        if (metadata?.held) {
+            lines.push(
+                ...metadata.held.map((werk) => ({
+                    text: ['Held', { locomotiveId: werk.locomotiveId }, DOT, units(werk.units)],
+                    quiet: true
+                }))
+            )
+        } else if (action.locomotiveIds.length === 0) {
+            // Recorded before holds were: the turn sold nothing, so it held what it could sell.
+            lines.push({ text: ['Held'], quiet: true })
+        }
+        if (action.autoShip && action.source !== ActionSource.System) {
+            lines.push(SELLS_AUTOMATICALLY)
+        }
+        return lines
+    }
+    return []
+}
+
+function purchaseLines(
+    { locomotiveId, from, units: count }: CapacityPurchase,
+    record?: { cost: number; closed: boolean }
+): HistoryLine[] {
+    const amount = `$${record?.cost ?? 0}`
+    if (from === undefined) {
+        return [{ text: [`Bought ${count}`, { locomotiveId }], amount }]
+    }
+    const lines: HistoryLine[] = [
+        {
+            text: [`Upgraded ${count}`, { locomotiveId: from }, '→', { locomotiveId }],
+            amount
+        }
+    ]
+    if (record?.closed) {
+        lines.push({ text: [{ locomotiveId: from }, 'werk closes'], sub: true })
+    }
+    return lines
+}
+
+// Under Buy and Ship the buying is passed over and the selling is the turn's first sale, so the
+// lines say so. A development passed over with nothing left to develop, and a capacity turn passed
+// over because the player owns no werk, say only that they were skipped.
+function passOverLines({ reason, phase }: PassOver): HistoryLine[] {
+    const firstSale = phase === PhaseName.CapacityAndFirstShipment
+    if (reason === PassOverReason.CantAfford) {
+        return [
+            {
+                text: [firstSale ? "Skipped buying: can't afford" : "Skipped: can't afford"],
+                quiet: true
+            }
+        ]
+    }
+    if (reason === PassOverReason.NothingToDevelop) {
+        return [{ text: ['Skipped'], quiet: true }]
+    }
+    if (reason === PassOverReason.NoWerk) {
+        return [{ text: [firstSale ? 'Skipped buying' : 'Skipped'], quiet: true }]
+    }
+    return [{ text: [firstSale ? 'Nothing to sell' : 'Nothing to sell: passed'], quiet: true }]
+}
+
+function boughtNothing(item: TurnItem | undefined): boolean {
+    return (
+        item?.kind === 'action' &&
+        isExpandCapacity(item.action) &&
+        item.action.purchases.length === 0 &&
+        !item.action.autoShip
+    )
+}
+
+// The lines of one player turn, in the order they happened.
+export function turnLines(turn: HistoryTurn): HistoryLine[] {
+    const [first, second] = turn.items
+    if (
+        turn.items.length === 2 &&
+        boughtNothing(first) &&
+        second.kind === 'passOver' &&
+        second.passOver.reason === PassOverReason.NothingToSell
+    ) {
+        return [{ text: ['Bought nothing', DOT, 'Nothing to sell'], quiet: true }]
+    }
+    return turn.items.flatMap((item) =>
+        item.kind === 'action' ? actionLines(item.action) : passOverLines(item.passOver)
+    )
 }

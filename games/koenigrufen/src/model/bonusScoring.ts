@@ -35,11 +35,14 @@ export type BonusHand = {
     readonly cards: Readonly<Record<Side, readonly string[]>>
     // The called King, in a king-calling contract.
     readonly isCalledKing?: (cardId: string, playerId: string) => boolean
+    // Whether announced bonuses count beside a Valat (ruleset 2), or the Valat replaces them too
+    // (ruleset 1). Counted unless said otherwise.
+    readonly announcedBesideValat?: boolean
 }
 
 export type BonusScoring = {
     results: BonusResult[]
-    // A Valat, announced or made, replaces the game and every other bonus.
+    // A Valat, announced or made, replaces the game; beside it only announced bonuses count.
     valat: boolean
 }
 
@@ -47,15 +50,25 @@ export type BonusScoring = {
 // announced value; silent, the Trull, Four Kings and Valat score for the side that took them, and a
 // bird or the called King played to its trick wins or loses for its side. Each Kontra doubles, and
 // Solo contracts double all but Valat. The colour games score only Valat and Four Kings.
+// A Valat, announced or made silently, replaces the game, and beside it only announced bonuses
+// count, each won or lost on its own: a failed Valat does not lose them (Upper Austrian tournament
+// rules, Tarockcup 2023, by user ruling).
 export function scoreBonuses(hand: BonusHand): BonusScoring {
-    const { definition, announcements } = hand
+    const { definition } = hand
     if (definition.bonuses === BonusScope.None) {
         return { results: [], valat: false }
     }
     const valat = scoreValat(hand)
-    if (valat.length > 0) {
-        return { results: valat, valat: valat.length > 0 }
+    if (valat.length > 0 && hand.announcedBesideValat === false) {
+        return { results: valat, valat: true }
     }
+    const others = otherBonuses(hand, valat.length === 0)
+    return { results: [...valat, ...others], valat: valat.length > 0 }
+}
+
+// Every bonus but Valat: announced ones always, silent ones only when `silentCount`.
+function otherBonuses(hand: BonusHand, silentCount: boolean): BonusResult[] {
+    const { definition, announcements } = hand
     const factor = definition.bonusesDoubled ? 2 : 1
     const results: BonusResult[] = []
     for (const bonus of BonusOrder) {
@@ -79,7 +92,7 @@ export function scoreBonuses(hand: BonusHand): BonusScoring {
             })
         }
         const silent = value.silent
-        if (announced.length > 0 || silent === undefined) {
+        if (announced.length > 0 || silent === undefined || !silentCount) {
             continue
         }
         const attempt = silentAttempt(hand, bonus)
@@ -94,7 +107,7 @@ export function scoreBonuses(hand: BonusHand): BonusScoring {
             })
         }
     }
-    return { results, valat: false }
+    return results
 }
 
 function scoreValat(hand: BonusHand): BonusResult[] {

@@ -139,6 +139,39 @@ describe('the auction', () => {
         })
     })
 
+    it('lets a higher-priority player hold with a different contract of equal value', () => {
+        const session = startTestGame()
+        const [forehand, second, third, dealer] = session.hydrated().seats()
+        session.act(forehand, ActionType.SayMeinSpiel)
+        session.act(second, ActionType.Bid, { contract: Contract.Zwiccolo })
+        const thirds = contractsOf(session.hydrated().biddableChoices(third))
+        expect(thirds).not.toContain(Contract.Piccolo)
+        expect(thirds).not.toContain(Contract.Bettel)
+        expect(thirds).toContain(Contract.Farbendreier)
+        session.act(third, ActionType.Pass)
+        session.act(dealer, ActionType.Pass)
+        const forehands = contractsOf(session.hydrated().biddableChoices(forehand))
+        expect(forehands).toEqual(expect.arrayContaining([Contract.Piccolo, Contract.Bettel]))
+        session.act(forehand, ActionType.Bid, { contract: Contract.Piccolo })
+        expect(contractsOf(session.hydrated().biddableChoices(second))).not.toContain(
+            Contract.Zwiccolo
+        )
+    })
+
+    it('compares bids by rank in a game started under ruleset 1', () => {
+        const session = startTestGame()
+        delete session.state.rules
+        const [forehand, second, third, dealer] = session.hydrated().seats()
+        session.act(forehand, ActionType.SayMeinSpiel)
+        session.act(second, ActionType.Bid, { contract: Contract.Zwiccolo })
+        expect(contractsOf(session.hydrated().biddableChoices(third))).toContain(Contract.Bettel)
+        session.act(third, ActionType.Pass)
+        session.act(dealer, ActionType.Pass)
+        expect(contractsOf(session.hydrated().biddableChoices(forehand))).not.toContain(
+            Contract.Piccolo
+        )
+    })
+
     it('rejects a bid that does not beat the held one', () => {
         const session = startTestGame()
         const [forehand, second, third] = session.hydrated().seats()

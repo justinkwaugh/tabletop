@@ -18,6 +18,7 @@ import {
     isSellPotatoes,
     type FieldHarvest,
     type LoanSettlement,
+    type Plan,
     type PlanOutcome,
     type SoilChange
 } from '@tabletop/dicke-kartoffeln'
@@ -40,7 +41,11 @@ function money(outcome: PlanOutcome): string {
 }
 
 function planText(outcome: PlanOutcome): string {
-    const plan = outcome.plan
+    return describePlan(outcome.plan, compostParts(outcome))
+}
+
+/** A plan in the words of the ledger; `compost` adds what only its outcome knows. */
+export function describePlan(plan: Plan, compost: readonly string[] = spreadParts(plan)): string {
     switch (plan.kind) {
         case PlanKind.TakeCompost:
             return plan.takes.length === 0
@@ -72,18 +77,24 @@ function planText(outcome: PlanOutcome): string {
             return `offered ${offered} ${norm + bio === 1 ? 'sack' : 'sacks'} from ${fieldList(plan.sales.map((sale) => sale.fieldId))}`
         }
         case PlanKind.SpreadCompost:
-            return compostParts(outcome).join(' and ') || 'used no compost'
+            return compost.join(' and ') || 'used no compost'
     }
 }
 
-export function compostParts(outcome: PlanOutcome, withEarnings = false): string[] {
-    const plan = outcome.plan
+function spreadParts(plan: Plan): string[] {
     if (plan.kind !== PlanKind.SpreadCompost) return []
     const spread = sum(plan.placements.map((placement) => placement.worms))
+    return spread > 0
+        ? [
+              `spread ${plural(spread, 'worm')} on ${fieldList(plan.placements.map((placement) => placement.fieldId))}`
+          ]
+        : []
+}
+
+export function compostParts(outcome: PlanOutcome, withEarnings = false): string[] {
+    if (outcome.plan.kind !== PlanKind.SpreadCompost) return []
     return [
-        spread > 0
-            ? `spread ${plural(spread, 'worm')} on ${fieldList(plan.placements.map((placement) => placement.fieldId))}`
-            : '',
+        ...spreadParts(outcome.plan),
         outcome.income > 0
             ? `sold ${plural(outcome.income / BANK_WORM_PRICE, 'worm')} to the bank${withEarnings ? ` for ${marks(outcome.income)}` : ''}`
             : ''

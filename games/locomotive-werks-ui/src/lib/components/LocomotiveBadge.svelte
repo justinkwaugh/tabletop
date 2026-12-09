@@ -4,7 +4,8 @@
     import { kindColor, kindOf, locomotiveName } from '$lib/utils/locomotives.js'
     import KindShape from './KindShape.svelte'
 
-    let { locomotiveId }: { locomotiveId: LocomotiveId } = $props()
+    // `full` names the locomotive with its generation ("Passenger I"), in larger type.
+    let { locomotiveId, full = false }: { locomotiveId: LocomotiveId; full?: boolean } = $props()
 
     const gameSession = getGameSession()
 
@@ -13,6 +14,7 @@
 
 <span
     class="badge"
+    class:full
     style:--kind={kindColor(locomotiveId, gameSession.kindPalette)}
     title={locomotiveName(locomotiveId)}
     ><span class="generation"
@@ -21,7 +23,9 @@
                 viewBox="-6 -6 12 12"
                 aria-hidden="true"><KindShape kind={kindOf(locomotiveId)} size={10} /></svg
             >{/if}</span
-    ><span class="name">{locomotiveData(locomotiveId).kind}</span></span
+    ><span class="name"
+        >{full ? locomotiveName(locomotiveId) : locomotiveData(locomotiveId).kind}</span
+    ></span
 >
 
 <style>
@@ -38,6 +42,11 @@
         line-height: 1.35;
         white-space: nowrap;
         vertical-align: middle;
+    }
+
+    .full {
+        font-size: 14px;
+        line-height: 1.5;
     }
 
     .generation {
@@ -58,5 +67,24 @@
     .name {
         padding: 0 5px;
         font-family: 'LW Baskerville', Georgia, serif;
+    }
+
+    .full .generation {
+        padding: 0 6px;
+    }
+
+    .full .name {
+        padding: 0 7px;
+    }
+
+    @container lw-action (width < 56rem) {
+        .full {
+            font-size: 12.5px;
+        }
+
+        .full .generation,
+        .full .name {
+            padding: 0 5px;
+        }
     }
 </style>

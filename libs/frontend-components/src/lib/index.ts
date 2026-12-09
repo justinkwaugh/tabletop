@@ -60,6 +60,16 @@ export type {
     TransitionRequest,
     TransitionStep
 } from './model/transitionPresenter.js'
+export type {
+    ReplayBridgeResolver,
+    ReplayPlan,
+    ReplayStep,
+    ReplayStepResolution,
+    ReplayStepResolver,
+    ReplayStepStatus,
+    UndoneAction
+} from './model/gameRedo.js'
+export * from './model/replayListTrigger.js'
 export * from './model/gameSessionContext.js'
 export * from './model/appContext.js'
 export * from './model/stagedSelection.js'
@@ -69,6 +79,8 @@ export * from './definition/gameUiDefinition.js'
 export * from './definition/gameColorizer.js'
 
 export * from './utils/colorblindPalette.js'
+export * from './utils/actionPlayers.js'
+export * from './utils/holdPopover.js'
 export * from './utils/animations.js'
 export * from './utils/trimInput.js'
 export * from './utils/moveToIndex.js'

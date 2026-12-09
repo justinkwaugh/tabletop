@@ -38,8 +38,13 @@ import {
     isYourTurnNotification,
     omitGameState,
     sameSeatAccounts,
-    type SeriesActivity,
+    type LobbyPage,
+    type LobbyPageOptions,
+    type LobbyScope,
+    type LobbySummary,
+    type PagedLobbyList,
     type UndoVotePreview,
+    type UndoVoteTarget,
     type User,
     type PlayerVote
 } from '@tabletop/common'
@@ -67,6 +72,13 @@ const StoredCurrentGames = Type.Object({ userId: Type.String(), games: Type.Arra
 type GameListChange = { game: Game; removed: boolean }
 
 type CurrentGames = GameList & { localGames: Game[] }
+
+function isListedWithOpenSeat(game: Game): boolean {
+    return (
+        isListedPublicGame(game) &&
+        game.players.some((player) => player.status === PlayerStatus.Open)
+    )
+}
 
 export class GameService implements GameServiceInterface {
     get supportsReproductionSeed(): boolean {
@@ -248,10 +260,7 @@ export class GameService implements GameServiceInterface {
                 this.removeFromPrivateCache(game.id)
                 continue
             }
-            const loaded = this.gamesById.get(game.id) ?? this.localGamesById.get(game.id)
-            if (!loaded || isNewerGame(game, loaded)) {
-                this.upsertCachedGame(game)
-            }
+            this.upsertCachedGame(game)
         }
     }
 
@@ -302,18 +311,28 @@ export class GameService implements GameServiceInterface {
     async loadOpenGames(titleId: string) {
         const { games, timeOffsets } = await this.api.getOpenGameList(titleId)
         this.timeOffsets.record(games, timeOffsets)
-        this.openGamesByTitleId.set(titleId, games)
+        this.openGamesByTitleId.set(titleId, this.latestOpenGames(games))
     }
 
-    async loadSeriesActivity(seriesId: string, titleIds: string[]): Promise<SeriesActivity> {
-        const { activity, timeOffsets } = await this.api.getSeriesActivityList(seriesId)
-        this.timeOffsets.record([...activity.open, ...activity.inProgress], timeOffsets)
+    async loadLobbySummary(scope: LobbyScope, titleIds: string[]): Promise<LobbySummary> {
+        const { summary, timeOffsets } = await this.api.getLobbySummary(scope)
+        this.timeOffsets.record(summary.open, timeOffsets)
         for (const titleId of titleIds)
             this.openGamesByTitleId.set(
                 titleId,
-                activity.open.filter((game) => game.typeId === titleId)
+                this.latestOpenGames(summary.open.filter((game) => game.typeId === titleId))
             )
-        return activity
+        return summary
+    }
+
+    async loadLobbyPage(
+        scope: LobbyScope,
+        list: PagedLobbyList,
+        options: LobbyPageOptions
+    ): Promise<LobbyPage> {
+        const { page, timeOffsets } = await this.api.getLobbyPage(scope, list, options)
+        this.timeOffsets.record(page.games, timeOffsets)
+        return page
     }
 
     async loadGame(id: string, options: GetGameOptions = {}): Promise<GameLoadResult> {
@@ -334,11 +353,9 @@ export class GameService implements GameServiceInterface {
         }
 
         // Check remote games
-        const { game, actions, historyComplete } = await this.api.getGame(id, options)
-        if (game) {
-            this.gamesById.set(game.id, game)
-        }
-        return { game, actions, historyComplete }
+        const load = await this.api.getGame(id, options)
+        this.gamesById.set(load.game.id, this.latestCopy(load.game))
+        return load
     }
 
     getExplorations(gameId: string): Game[] {
@@ -389,13 +406,11 @@ export class GameService implements GameServiceInterface {
             newGame = await this.localGameStore.createGame(startedGame, initialState)
             this.localGamesById.set(newGame.id, newGame)
         } else {
-            newGame = await this.api.createGame(game, options)
+            newGame = this.latestCopy(await this.api.createGame(game, options))
             this.gamesById.set(newGame.id, newGame)
 
             if (isListedOpenGame(newGame)) {
-                const titleGames = this.openGamesByTitleId.get(newGame.typeId) || []
-                titleGames.push(newGame)
-                this.openGamesByTitleId.set(newGame.typeId, titleGames)
+                this.listOpenGame(newGame)
             }
         }
 
@@ -430,7 +445,7 @@ export class GameService implements GameServiceInterface {
             await this.saveGameLocally(fork)
             return fork.game
         } else {
-            const newGame = await this.api.forkGame(game, actionIndex, name)
+            const newGame = this.latestCopy(await this.api.forkGame(game, actionIndex, name))
             this.gamesById.set(newGame.id, newGame)
             return newGame
         }
@@ -483,8 +498,8 @@ export class GameService implements GameServiceInterface {
         this.upsertCachedGame(omitGameState(game))
     }
 
-    async previewUndoVote(game: Game, actionIndex: number): Promise<UndoVotePreview> {
-        return this.api.previewUndoVote(game, actionIndex)
+    async previewUndoVote(game: Game, target: UndoVoteTarget): Promise<UndoVotePreview> {
+        return this.api.previewUndoVote(game, target)
     }
 
     async openUndoVote(game: Game, preview: UndoVotePreview): Promise<Game> {
@@ -521,7 +536,36 @@ export class GameService implements GameServiceInterface {
         return updatedGame
     }
 
-    private upsertCachedGame(game: Game) {
+    // A game's updates are published moments apart and may arrive in either order.
+    private latestCopy(game: Game): Game {
+        const held = [
+            this.gamesById.get(game.id),
+            this.localGamesById.get(game.id),
+            this.openGamesByTitleId.get(game.typeId)?.find(({ id }) => id === game.id)
+        ]
+        return held.reduce<Game>(
+            (latest, copy) => (copy && isNewerGame(copy, latest) ? copy : latest),
+            game
+        )
+    }
+
+    private latestOpenGames(games: Game[]): Game[] {
+        return games.flatMap((game) => {
+            const latest = this.latestCopy(game)
+            return latest === game || isListedWithOpenSeat(latest) ? [latest] : []
+        })
+    }
+
+    private listOpenGame(game: Game) {
+        const titleGames = [...(this.openGamesByTitleId.get(game.typeId) ?? [])]
+        const index = titleGames.findIndex((existing) => existing.id === game.id)
+        if (index === -1) titleGames.push(game)
+        else titleGames[index] = game
+        this.openGamesByTitleId.set(game.typeId, titleGames)
+    }
+
+    private upsertCachedGame(update: Game): Game {
+        const game = this.latestCopy(update)
         const myUserId = this.authorizationService.getSessionUser()?.id
         const seatedPlayers = game.players.filter(
             (player) =>
@@ -540,17 +584,10 @@ export class GameService implements GameServiceInterface {
                 this.gamesById.set(game.id, game)
             }
         } else {
-            if (
-                !isListedPublicGame(game) ||
-                !game.players.some((p) => p.status === PlayerStatus.Open)
-            ) {
-                this.removeFromPublicCache(game.id)
+            if (isListedWithOpenSeat(game)) {
+                this.listOpenGame(game)
             } else {
-                const titleGames = [...(this.openGamesByTitleId.get(game.typeId) ?? [])]
-                const index = titleGames.findIndex((existing) => existing.id === game.id)
-                if (index === -1) titleGames.push(game)
-                else titleGames[index] = game
-                this.openGamesByTitleId.set(game.typeId, titleGames)
+                this.removeFromPublicCache(game.id)
             }
 
             if (!isMember) {
@@ -559,6 +596,7 @@ export class GameService implements GameServiceInterface {
                 this.gamesById.set(game.id, game)
             }
         }
+        return game
     }
 
     private removeFromPrivateCache(gameId: string) {
@@ -618,8 +656,7 @@ export class GameService implements GameServiceInterface {
                 notification.action === GameNotificationAction.Update
             ) {
                 this.changesDuringLoad?.push({ game, removed: false })
-                this.upsertCachedGame(game)
-                this.reloadOpenGameAfterSeatHandover(game)
+                this.reloadOpenGameAfterSeatHandover(this.upsertCachedGame(game))
             } else if (notification.action === GameNotificationAction.Delete) {
                 this.changesDuringLoad?.push({ game, removed: true })
                 this.removeFromPrivateCache(game.id)

@@ -1,4 +1,4 @@
-import type { GameInfo } from '@tabletop/common'
+import { TitleTag, type GameInfo } from '@tabletop/common'
 import { RailheadsConfigurator } from './configurator.js'
 import { GAME_VERSION } from './version.js'
 
@@ -15,6 +15,7 @@ export const RailheadsInfo: GameInfo = {
         maxPlayers: 5,
         defaultPlayerCount: 4,
         version: GAME_VERSION,
+        tags: [TitleTag.CubeRail],
         beta: false
     },
     configurator: new RailheadsConfigurator()
