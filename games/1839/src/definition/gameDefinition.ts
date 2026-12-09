@@ -16,7 +16,8 @@ import { CashCrisisRules1839, TrainFundingRules1839 } from '../crises.js'
 import {
     DiepenbrockActions1839,
     TrainGiftEveryState,
-    answeringTrainHandler
+    answeringTrainHandler,
+    givesTrain
 } from '../diepenbrock.js'
 import { EarningsRules1839, observeRun } from '../earnings.js'
 import { HandelsvereenigingActions1839 } from '../handelsvereeniging.js'
@@ -122,7 +123,7 @@ export const TitleRules1839: EighteenXXTitleRules<
         [PlacingHomesState]: placingHomesHandler(operatingTurnStart),
         [BuyingFirstTrainState]: buyingFirstTrainHandler,
         [PayingFeeState]: payingFeeHandler,
-        [NationalizingState]: nationalizingHandler,
+        [NationalizingState]: givesTrain(nationalizingHandler),
         [TakingLocalState]: takingLocalHandler,
         [AnsweringStationState]: answeringStationHandler,
         [ReturningStationState]: returningStationHandler,

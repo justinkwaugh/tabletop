@@ -80,7 +80,13 @@
         {:else if session.soldShares.prompt}
             <SoldShareDecision {session} actions={session.soldShares} />
         {:else if session.titleDecision}
-            <TitleDecision {session} />
+            <!-- Deciding on nationalization, the owner may give Diepenbrock's train first. -->
+            {#if !session.givesTrainOutOfTurn}
+                <TrainGift {session} />
+            {/if}
+            {#if !session.givingTrain}
+                <TitleDecision {session} />
+            {/if}
         {:else if session.stockPanels.open === 'redeem'}
             <PoolRedemption {session} actions={session.soldShares} />
         {:else}

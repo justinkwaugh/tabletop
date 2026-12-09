@@ -6,8 +6,10 @@ import {
     crisisSales,
     finiteCashOwnedBy,
     getCompany,
+    controllingOwner,
     markTurn,
     sharesOwned,
+    trainsOwnedBy,
     treasuryPoolId
 } from '@tabletop/18xx'
 import { assertExists } from '@tabletop/common'
@@ -21,6 +23,7 @@ import { EarningsRules1839 } from './earnings.js'
 import { isGovernmentStation } from './government.js'
 import { GovernmentId1839, RoosendaalId } from './ids.js'
 import { TileSet1839 } from './tiles.js'
+import { DiepenbrockTrain1839 } from './trains.js'
 import { TrackRules1839 } from './track.js'
 import { nationalizationDecision } from './nationalization.js'
 import { companyOrder1839 } from './order.js'
@@ -383,6 +386,59 @@ describe('nationalization (§14.3.4)', () => {
             )
         ).toBe(true)
         expect(finiteCashOwnedBy(game.state, { kind: 'company', companyId })).toBe(0)
+    })
+
+    it('lets Diepenbrock’s train be given as companies decide, so another’s company qualifies', () => {
+        const game = position('nationalizing')
+        const deciding = nationalizationDecision(game.hydrated)
+        assertExists(deciding, 'A director decides')
+        const queue = game.state.nationalizing ?? []
+        // A company of another director, its trains gone with the rust, waits for none.
+        const companyId = companyOrder1839(game.hydrated).find((id) => {
+            const director = controllingOwner(game.hydrated, id)?.playerId
+            return id !== deciding.companyId && !!director && director !== deciding.playerId
+        })
+        assertExists(companyId, 'Another director’s company runs')
+        const director = controllingOwner(game.hydrated, companyId)?.playerId
+        const owner = game.state.turnManager.turnOrder.find(
+            (id) => id !== deciding.playerId && id !== director
+        )
+        assertExists(director, 'The company has a director')
+        assertExists(owner, 'A third player holds the train')
+        edit(game, (state) => {
+            state.nationalizing = queue.filter((id) => id !== companyId)
+            state.trainInventory.trains = state.trainInventory.trains.filter(
+                (train) =>
+                    !(
+                        train.status === 'owned' &&
+                        train.owner.kind === 'company' &&
+                        train.owner.companyId === companyId
+                    )
+            )
+            state.diepenbrockOwnerId = owner
+            state.trainInventory.trains.push({
+                ...DiepenbrockTrain1839,
+                status: 'owned',
+                owner: { kind: 'player', playerId: owner }
+            })
+        })
+        expect(game.valid(owner)).toContain('GiveTrainOutOfTurn')
+        game.act('GiveTrainOutOfTurn', { outOfTurn: true, sequenced: true, companyId }, owner)
+        expect(game.state.machineState).toBe('AnsweringTrain')
+        game.act('AnswerTrain', { accept: true }, director)
+        expect(game.state.machineState).toBe('Nationalizing')
+        expect(trainsOwnedBy(game.hydrated, { kind: 'company', companyId })).toHaveLength(1)
+        expect(nationalizationDecision(game.hydrated)).toEqual(deciding)
+        // It decides in its place in the order, or next where that has passed.
+        const order = companyOrder1839(game.hydrated)
+        const waiting = (game.state.nationalizing ?? []).slice(1)
+        const passed = order.indexOf(companyId) < order.indexOf(deciding.companyId)
+        if (passed) expect(waiting[0]).toBe(companyId)
+        else
+            expect(waiting).toEqual(
+                [...waiting].sort((a, b) => order.indexOf(a) - order.indexOf(b))
+            )
+        expect(waiting).toContain(companyId)
     })
 
     it('keeps the government’s stations with no company of its own to run them', () => {

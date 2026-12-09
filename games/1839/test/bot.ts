@@ -102,7 +102,9 @@ export function botMove(game: Table, random: Random, { kabinetRequests }: BotOpt
                 supersedable: true
             })
     }
-    if (valid.includes('GiveTrain') && chance(4))
+    // Gifts while companies decide on nationalization (§14.3.4) are left to the
+    // specs: drawing for them here would move every captured position.
+    if (valid.includes('GiveTrain') && state.machineState !== 'Nationalizing' && chance(4))
         return move('GiveTrain', { companyId: pick(trainGiftCompanyIds(state, playerId)) })
     if (valid.includes('LayPrivateTile') && chance(2)) {
         for (const privateCompanyId of GreenPrivateIds) {

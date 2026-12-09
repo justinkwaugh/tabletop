@@ -12,7 +12,13 @@ import {
 import { ActionSource, assert, assertExists, type HydratedAction } from '@tabletop/common'
 import * as Type from 'typebox'
 import { isPublicCompany } from './companies.js'
-import { AnsweringTrainState, type HydratedState1839, type StateHandler1839 } from './state.js'
+import { companyOrder1839 } from './order.js'
+import {
+    AnsweringTrainState,
+    NationalizingState,
+    type HydratedState1839,
+    type StateHandler1839
+} from './state.js'
 import { DiepenbrockTrain1839, TrainLimit1839 } from './trains.js'
 
 const Id = Type.String({ minLength: 1 })
@@ -31,6 +37,28 @@ function assignTrain(state: TrainState, companyId: string): void {
             ? { ...train, owner: { kind: 'company', companyId } }
             : train
     )
+}
+
+/**
+ * The company takes the train. Given while companies nationalize, a company that had no train
+ * now qualifies (§14.3.4.1): it decides in operating order, or next where its place has passed.
+ * A company of the giver's own was in the queue already, as its director could give it there.
+ */
+function receiveTrain(state: HydratedState1839, companyId: string, giverId: string): void {
+    const qualifies =
+        !!state.nationalizing &&
+        !trainsOwnedBy(state, { kind: 'company', companyId }).length &&
+        controllingOwner(state, companyId)?.playerId !== giverId &&
+        !state.nationalizing.includes(companyId)
+    assignTrain(state, companyId)
+    if (!qualifies || !state.nationalizing) return
+    const [deciding, ...waiting] = state.nationalizing
+    const order = companyOrder1839(state)
+    const at = (id: string) => order.indexOf(id)
+    const passed = at(companyId) < at(deciding)
+    const before = passed ? 0 : waiting.findIndex((id) => at(id) > at(companyId))
+    const index = before < 0 ? waiting.length : before
+    state.nationalizing = [deciding, ...waiting.slice(0, index), companyId, ...waiting.slice(index)]
 }
 
 /**
@@ -79,12 +107,14 @@ const GivingStates: readonly string[] = [
     'PlacingStation',
     'RunningTrains',
     'DistributingEarnings',
-    'BuyingTrains'
+    'BuyingTrains',
+    NationalizingState
 ]
 
 /**
- * The owner may give the train away at any time, on another's turn too (§14.2.3.2.2), though not
- * while money is being raised, nor in a decision play stops for.
+ * The owner may give the train away at any time, on another's turn too, nationalization included
+ * so that a company may qualify (§14.2.3.2.2, §14.3.4.1), though not while money is being raised,
+ * nor in another decision play stops for.
  */
 const OffTurnGiving = Type.Object({
     outOfTurn: Type.Literal(true),
@@ -119,7 +149,7 @@ function offerTrain(
     assertExists(director, 'A floated company has a director')
     const { id: trainId, definitionId } = DiepenbrockTrain1839
     if (director.playerId === playerId) {
-        assignTrain(state, companyId)
+        receiveTrain(state, companyId, playerId)
         return { trainId, definitionId }
     }
     state.trainGift = {
@@ -213,7 +243,7 @@ export class HydratedAnswerTrain extends AnswerTrainAction.Base implements Answe
         assert(this.isValid(state), 'Only the company’s director answers the gift')
         const gift = state.trainGift
         assertExists(gift, 'A gift awaits its answer')
-        if (this.accept) assignTrain(state, gift.companyId)
+        if (this.accept) receiveTrain(state, gift.companyId, gift.playerId)
         state.activePlayerIds = [...gift.resume.activePlayerIds]
         delete state.trainGift
         this.metadata = {

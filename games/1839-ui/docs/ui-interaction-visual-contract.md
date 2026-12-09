@@ -61,7 +61,9 @@ what 1839 adds.
   lists its two L2+ trains.
 - **Diepenbrock's train.** Its owner is prompted on their own turns; giving it picks a company.
   Off turn it is a quiet "Give Diepenbrock's R4 to a company…" link above the Kabinet request,
-  whose company choice takes the panel like the Kabinet's.
+  whose company choice takes the panel like the Kabinet's. While companies decide on
+  nationalization it stays open: off turn as that link, and for the deciding director who owns it
+  as the prompt above the decision, whose company choice replaces the decision until made.
 - **Conceding.** A quiet Concede… link, below the Kabinet request in one group set apart from the
   turn's choices, is open in every state, on or off turn; its confirmation, like the Kabinet
   company choice, takes the top of the panel. A player who conceded is marked Conceded on their
