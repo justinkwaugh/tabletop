@@ -45,9 +45,8 @@
         <div class="band" style:background-image="url({band})">
             <span class="name lettered truncate">{session.getPlayerName(playerState.playerId)}</span
             >
-            <span class="state lettered">
-                {#if isWinner}Winner{:else if isActive}Playing{/if}
-            </span>
+            <!-- Whose turn it is shows in the brass rim, leaving the name the band's width. -->
+            {#if isWinner}<span class="state lettered">Winner</span>{/if}
         </div>
         <div class="body" class:pair={capstones.length > 1}>
             <span class="count">
