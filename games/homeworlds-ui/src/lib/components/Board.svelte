@@ -262,7 +262,7 @@
 </script>
 
 {#snippet piece(drawn: DrawnPiece)}
-    <g transform={at(drawn.x, drawn.y)}>
+    <g transform={at(drawn.x, drawn.y)} data-piece={drawn.piece}>
         <g {@attach animator.part(drawn.piece, 'body')}>
             <Pyramid color={drawn.color} size={drawn.size} pose={drawn.pose} {view} bitmap />
         </g>
