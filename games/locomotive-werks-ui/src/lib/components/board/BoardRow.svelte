@@ -645,15 +645,17 @@
         opacity: 0.45;
     }
 
-    /* Phone: one line in a narrower grid, tile 32, the dice, one price 34 (its condensed figures
-       leave the book's cover room), a werk column per seat (124 in all, the viewer's tinted) and
-       the action 72; rows 44 px, a short row 30 px. */
+    /* Phone: one line in the board's narrower grid (its columns are the board's), tile 32, the
+       dice, one price 34 (its condensed figures leave the book's cover room), a werk column per
+       seat (124 in all, the viewer's tinted) and the action 72, the werk and action columns
+       giving way on a narrower phone so the dice keep their places; rows 44 px, a short row
+       30 px. */
     @container lw-table (width < 520px) {
         .row {
-            grid-template-columns: 32px minmax(0, 1fr) 34px 124px 72px;
+            grid-template-columns: var(--lw-phone-columns);
             grid-template-areas: 'id orders prices seats action';
             align-items: center;
-            column-gap: 3px;
+            column-gap: var(--lw-phone-gap);
             height: 44px;
             padding: 0 2px 0 3px;
             background: none;
@@ -666,8 +668,10 @@
             border-left: 0;
         }
 
+        /* Sized by the grid; the viewer's werk reads its width. */
         .row > .seats {
             align-self: stretch;
+            container-type: inline-size;
         }
 
         .compact > .seats {
@@ -725,14 +729,14 @@
         }
 
         .seat:not(.me) {
-            --lw-werk-width: 20px;
+            --lw-werk-width: min(20px, 100cqi / var(--lw-seats));
             --lw-werk-height: 18px;
             --lw-werk-font: 12px;
         }
 
-        /* Larger, but never wider than a seat's column (five seats share the 124 px). */
+        /* Larger, but never wider than a seat's column (the seats share the werk columns). */
         .seat.me {
-            --lw-werk-width: min(28px, calc(124px / var(--lw-seats) - 2px));
+            --lw-werk-width: min(28px, calc(100cqi / var(--lw-seats) - 2px));
             --lw-werk-height: 24px;
             --lw-werk-font: 16px;
         }

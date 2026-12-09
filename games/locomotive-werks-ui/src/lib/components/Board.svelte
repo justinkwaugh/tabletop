@@ -673,6 +673,28 @@
             --lw-strip-height: 41px;
             --lw-tile-size: 28px;
             --lw-turn-strip: 40px;
+            /* The head's and every row's columns: the tile 32, the orders, the one price, a werk
+               column per seat and the action. The orders take the strip's whole width drawn 41 px
+               tall (its view is 129 by 59.45 units), so each order die keeps its 18 px place: on
+               a phone narrower than 390 px the werk columns give way first, from 124 px down to
+               20 px a seat (18 under 360 px), and the action from 72 px down to 62, as wide as
+               Develop. Only past that do the orders narrow, so nothing leaves the row. */
+            --lw-phone-price: 34px;
+            --lw-phone-seats: calc(var(--lw-seats) * 20px);
+            --lw-phone-gap: 3px;
+            --lw-phone-columns: 32px
+                minmax(
+                    max(
+                        0px,
+                        min(
+                            var(--lw-strip-height) * 129 / 59.45,
+                            100% - 32px - var(--lw-phone-price) - var(--lw-phone-seats) - 62px - 4 *
+                                var(--lw-phone-gap)
+                        )
+                    ),
+                    1fr
+                )
+                var(--lw-phone-price) minmax(var(--lw-phone-seats), 124px) minmax(62px, 72px);
         }
 
         .book {
@@ -703,8 +725,8 @@
             position: sticky;
             top: var(--lw-turn-strip);
             z-index: 2;
-            grid-template-columns: 32px minmax(0, 1fr) 34px 124px 72px;
-            column-gap: 3px;
+            grid-template-columns: var(--lw-phone-columns);
+            column-gap: var(--lw-phone-gap);
             height: 30px;
             padding: 0 2px 0 3px;
             border-bottom: 1px solid var(--lw-red);
@@ -825,6 +847,20 @@
             font-weight: 700;
             letter-spacing: 0.04em;
             text-shadow: 0 1px 0 var(--lw-plate-shadow);
+        }
+    }
+
+    /* A phone narrower than 360 px: a 4 px cover, a 28 px price column, 2 px gaps and werk
+       columns down to 18 px a seat, so the order dice keep their places. */
+    @container lw-table (width < 360px) {
+        .board {
+            --lw-phone-price: 28px;
+            --lw-phone-seats: calc(var(--lw-seats) * 18px);
+            --lw-phone-gap: 2px;
+        }
+
+        .book {
+            border-width: 4px;
         }
     }
 </style>

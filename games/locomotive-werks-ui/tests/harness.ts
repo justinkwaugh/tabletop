@@ -17,7 +17,13 @@ export const DEVELOP_CONFIRM = /^Develop .+ · \$\d+$/
 // selling · $n" or "Nothing to buy, on to selling".
 export const FINISH_BUYING = /^(Done|Buy nothing|Nothing to buy)/
 
-export async function createGame(page: Page, options: string[] = [], seatNames: string[] = SEATS) {
+// `players` picks the Player Count; the form's own choice (four) otherwise.
+export async function createGame(
+    page: Page,
+    options: string[] = [],
+    seatNames: string[] = SEATS,
+    players?: number
+) {
     await page.route('**/model/sessionContext.svelte.ts*', async (route) => {
         const response = await route.fetch()
         const body = await response.text()
@@ -33,6 +39,9 @@ export async function createGame(page: Page, options: string[] = [], seatNames: 
     await page
         .getByPlaceholder('optional reproduction seed')
         .fill('0123456789abcdef0123456789abcdef')
+    if (players !== undefined) {
+        await page.getByRole('button', { name: String(players), exact: true }).click()
+    }
     const names = page.getByPlaceholder('player name')
     const seats = await names.count()
     // The first seat is the harness host, whose name is fixed.

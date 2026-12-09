@@ -374,6 +374,84 @@ test('on a phone five orders keep standard 18 px places, three on a line and two
     await expect(count).toHaveText('×4')
 })
 
+// Five werk columns need their 18 px each: at 320 px the dice there ease to about 16 px.
+for (const players of [3, 4, 5]) {
+    test(`on a narrower phone the order dice keep their 18 px places with ${players} seats, down to ${players < 5 ? 320 : 340} px: the werk and action columns give way, every column stays in the row, and nothing scrolls sideways`, async ({
+        page
+    }) => {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await createGame(page, [], undefined, players)
+        await page.evaluate(async () => {
+            const session = window.lwSession
+            const state = session.gameState.dehydrate()
+            const space = state.spaces.find((candidate) => candidate.locomotiveId === 'passenger-4')
+            if (space) {
+                space.existingOrders = [6, 5, 4, 2, 1]
+                space.customerBase = [6, 5, 4, 2]
+            }
+            await session.setGameState(state)
+        })
+        await settle(page)
+        const row = board(page).locator('#lw-row-passenger-4')
+        for (const width of [375, 360, 340, 320]) {
+            await page.setViewportSize({ width, height: 700 })
+            const sizes = await row
+                .locator('[id^="lw-order-passenger-4-"] > g > rect.die-body')
+                .evaluateAll((dice) => dice.map((die) => die.getBoundingClientRect().width))
+            expect(sizes, `${width} px`).toHaveLength(5)
+            for (const size of sizes) {
+                if (players < 5 || width >= 340) expect(size, `${width} px`).toBeCloseTo(18, 0)
+                else expect(size, `${width} px`).toBeGreaterThanOrEqual(15.5)
+            }
+            const layout = await row.evaluate((element) => {
+                const box = (part: Element | null) => {
+                    const { left, right } = part?.getBoundingClientRect() ?? { left: 0, right: 0 }
+                    return { left, right }
+                }
+                const seats = [...element.querySelectorAll('[data-seat-columns] > *')]
+                const action = element.querySelector('.action')
+                // The Develop button's width, the widest choice the column holds on a phone.
+                const develop = document.createElement('button')
+                develop.className = 'act'
+                develop.textContent = 'Develop'
+                develop.style.cssText = 'position:absolute;flex:none;width:max-content'
+                action?.append(develop)
+                const developWidth = develop.getBoundingClientRect().width
+                develop.remove()
+                return {
+                    row: box(element),
+                    cells: [...element.children].map(box),
+                    seatWidths: seats.map((seat) => seat.getBoundingClientRect().width),
+                    // Every werk on the board, the viewer's larger one included.
+                    werks: [...document.querySelectorAll('.board .werk')].map((werk) => ({
+                        werk: box(werk),
+                        seat: box(werk.closest('.seat'))
+                    })),
+                    action: action?.getBoundingClientRect().width ?? 0,
+                    developWidth,
+                    scroll:
+                        (document.querySelector('.board-scroll')?.scrollWidth ?? 0) -
+                        (document.querySelector('.board-scroll')?.clientWidth ?? 0)
+                }
+            })
+            for (const cell of layout.cells) {
+                expect(cell.left, `${width} px`).toBeGreaterThanOrEqual(layout.row.left)
+                expect(cell.right, `${width} px`).toBeLessThanOrEqual(layout.row.right + 0.5)
+            }
+            expect(layout.seatWidths, `${width} px`).toHaveLength(players)
+            for (const seat of layout.seatWidths) {
+                expect(seat, `${width} px`).toBeGreaterThanOrEqual(width < 360 ? 17.5 : 19.5)
+            }
+            for (const { werk, seat } of layout.werks) {
+                expect(werk.left, `${width} px`).toBeGreaterThanOrEqual(seat.left - 0.5)
+                expect(werk.right, `${width} px`).toBeLessThanOrEqual(seat.right + 0.5)
+            }
+            expect(layout.action, `${width} px`).toBeGreaterThanOrEqual(layout.developWidth)
+            expect(layout.scroll, `${width} px`).toBe(0)
+        }
+    })
+}
+
 test('the cards left show as a light ×n tag on the top-right corner of every tile at every width, muted at ×0', async ({
     page
 }) => {
