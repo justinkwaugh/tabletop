@@ -258,5 +258,9 @@
     {
         "gameId": "homeworlds",
         "packageId": "homeworlds"
+    },
+    {
+        "gameId": "volo",
+        "packageId": "volo"
     }
 ]
