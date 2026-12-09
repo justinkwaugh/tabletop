@@ -6,9 +6,9 @@ both from crabfragmentlabs.com; the US Tak Association's tournament pages for ko
 - **Board sizes** 5×5, 6×6 (default) and 7×7. The rulebook sets 21 stones + 1 capstone for 5×5 and
   30 + 1 for 6×6, and gives no standard for 7×7 ("considered bad luck"); 7×7 uses the USTA's
   40 stones + 2 capstones.
-- **Komi** is a game option (0 to 3.5 in halves), default 2, the USTA tournament standard, on every
-  size. It is added to Black's flat count; Black moves second. A tie after a whole-number komi is a
-  draw.
+- **Komi** is a game option (0 to 4 in halves, as on Playtak), default 2, the USTA tournament
+  standard, on every size. It is added to Black's flat count; Black moves second. A tie after a
+  whole-number komi is a draw.
 - **Opening**: each player's first turn places one of the opponent's stones, flat. Pieces never
   leave the board, so the opening is the first two placements; no stack can move during it.
 - **End**: the game ends after a move that makes a road, fills the board, or places either player's

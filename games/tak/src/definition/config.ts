@@ -16,9 +16,9 @@ export enum FirstPlayer {
 }
 
 export const DEFAULT_SIZE: BoardSize = 6
-// The US Tak Association's tournament komi.
+// The US Tak Association's tournament komi; the choices run 0 to 4 in halves, as Playtak's do.
 export const DEFAULT_KOMI = 2
-export const KOMI_CHOICES = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5] as const
+export const KOMI_CHOICES = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4] as const
 
 export type TakGameConfig = Type.Static<typeof TakGameConfig>
 export const TakGameConfig = Type.Object({
@@ -65,7 +65,7 @@ export const TakGameConfigOptions: GameConfigOptions = [
             'Points added to Black’s flat count when the game ends without a road. Tournaments use 2.',
         default: String(DEFAULT_KOMI),
         options: KOMI_CHOICES.map((komi) => ({
-            name: komi === DEFAULT_KOMI ? `${komi} (tournament)` : String(komi),
+            name: String(komi),
             value: String(komi),
             description: komiDescription(komi)
         })),
