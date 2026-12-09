@@ -40,8 +40,8 @@
             (drawn) => !animator.flying.has(drawn.piece)
         )
         const drawn = new Map(still.map((piece) => [piece.piece, piece]))
-        return drawOrder(still.map((piece) => animator.landed.get(piece.piece) ?? piece)).map(
-            (piece) => drawn.get(piece.piece)!
+        return drawOrder(still.map((piece) => animator.orderedAt(piece))).map((piece) =>
+            drawn.get(piece.piece)!
         )
     })
     const flyingPieces: DrawnPiece[] = $derived(

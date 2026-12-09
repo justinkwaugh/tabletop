@@ -194,6 +194,9 @@ export class BoardAnimator implements MoveInterrupter {
     // Pieces come down from flight where they land, drawn in order by that spot until the move
     // is over.
     landed: ReadonlyMap<number, DrawnPiece> = $state(new Map())
+    // Pieces moving over within their systems as room is made, at their spots in that room, the
+    // room a piece come down from flight lands in.
+    private aside: ReadonlyMap<number, DrawnPiece> = new Map()
     // Whether a move is playing: the counts on stacks in systems step aside until it lands.
     moving = $state(false)
     // Whether a homeworld pick is flying: the choice marks wait for the table to settle.
@@ -376,6 +379,16 @@ export class BoardAnimator implements MoveInterrupter {
         this.timeline?.kill()
         land()
         return true
+    }
+
+    // Where a still piece stands in the board's order. Once a piece has come down from flight it
+    // is ordered at its spot in the room made for the move, so the pieces that moved over for it
+    // are reckoned there too, not where they stood before; a homeworld's star would otherwise
+    // cover the ship landing in front of it.
+    orderedAt(drawn: DrawnPiece): DrawnPiece {
+        const landed = this.landed.get(drawn.piece)
+        if (landed !== undefined || this.landed.size === 0) return landed ?? drawn
+        return this.aside.get(drawn.piece) ?? drawn
     }
 
     private async onGameStateChange(step: Step) {
@@ -628,6 +641,11 @@ export class BoardAnimator implements MoveInterrupter {
             tracks.filter((track) => track.kind !== undefined).map((track) => track.piece)
         )
         this.landed = new Map()
+        this.aside = new Map(
+            tracks
+                .filter((track) => track.kind === undefined)
+                .map((track) => [track.piece, track.spots[2]])
+        )
         this.moving = !quick
         this.picking = pick
         this.ripples = ripples
@@ -722,6 +740,7 @@ export class BoardAnimator implements MoveInterrupter {
             this.pieces = after
             this.flying = new Set()
             this.landed = new Map()
+            this.aside = new Map()
             this.rewrites.clear()
             this.touched = undefined
             this.leavingBank = new Set()
