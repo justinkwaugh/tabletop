@@ -66,7 +66,7 @@ Choice marks are cyan (`--hw-mark`) and lie on the table round a piece's footpri
     - _Producer and consumers:_ set by `capture()` and read by the board animator.
     - _Validity:_ applies only to an `own-action` capture of the same target. Otherwise the captor's largest ship in the system is used.
 - **Board drawing** (`BoardAnimator`: `pieces`, `flying`, `landed`, `leavingBank`, `reachedBank`, `moving`, `ripples`, and each action's effect, which owns its nodes and whether it is drawn: `capture` (`beam`, `net`), `trail`, `wireframe`, `trade`, `implosion` and `nova`, in `animators/effects/`).
-    - _Meaning:_ what the board draws while an action plays: pieces in flight drawn over everything, pieces landed drawn in order by where they landed, Bank counts that change only as a piece lifts off its tower or lands on it, and which effect groups exist.
+    - _Meaning:_ what the board draws while an action plays: pieces in flight drawn over everything, pieces landed drawn in order by where they landed, among the pieces that moved over for them reckoned where they now stand, Bank counts that change only as a piece lifts off its tower or lands on it, and which effect groups exist.
     - _Producer and consumers:_ produced by `BoardAnimator.present` and read by `Board.svelte`.
     - _Lifetime and validity:_ everything resets when the move lands (`afterAnimations`), on an interrupt, or on an error. A presentation that a view switch left behind is not played.
     - _History:_ history steps and Undo glide without effects. Replays play each action in full.

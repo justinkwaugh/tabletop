@@ -40,8 +40,8 @@
             (drawn) => !animator.flying.has(drawn.piece)
         )
         const drawn = new Map(still.map((piece) => [piece.piece, piece]))
-        return drawOrder(still.map((piece) => animator.landed.get(piece.piece) ?? piece)).map(
-            (piece) => drawn.get(piece.piece)!
+        return drawOrder(still.map((piece) => animator.orderedAt(piece))).map((piece) =>
+            drawn.get(piece.piece)!
         )
     })
     const flyingPieces: DrawnPiece[] = $derived(
@@ -262,7 +262,7 @@
 </script>
 
 {#snippet piece(drawn: DrawnPiece)}
-    <g transform={at(drawn.x, drawn.y)}>
+    <g transform={at(drawn.x, drawn.y)} data-piece={drawn.piece}>
         <g {@attach animator.part(drawn.piece, 'body')}>
             <Pyramid color={drawn.color} size={drawn.size} pose={drawn.pose} {view} bitmap />
         </g>
