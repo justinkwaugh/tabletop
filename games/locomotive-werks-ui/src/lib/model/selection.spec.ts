@@ -7,13 +7,16 @@ import {
     addCapacityStep,
     DevelopStageOrder,
     capacityPlan,
+    chooseUpgradeSource,
+    clearUpgradeSource,
     chooseLocomotive,
     goOnToSelling,
     mergeCapacitySteps,
     saleChoice,
     setAutoShip,
     setSaleAutoShip,
-    toggleHeld
+    toggleHeld,
+    upgradeSource
 } from './selection.js'
 
 describe('holding back shipments', () => {
@@ -94,5 +97,24 @@ describe('planning capacity', () => {
 
         const back = popHighestManualStagedSelection(selling, CapacityStageOrder).nextState
         expect(capacityPlan(back)).toEqual({ steps: [step], autoShip: false })
+    })
+})
+
+describe('the werk an upgrade moves from', () => {
+    it('is a stage after the plan: Undo takes it back first, and any press of the plan puts it down', () => {
+        const passenger = { locomotiveId: LocomotiveId.Passenger1 }
+        const planned = addCapacityStep({}, passenger)
+        const picked = chooseUpgradeSource(planned, LocomotiveId.Passenger1)
+        expect(upgradeSource(picked)).toBe(LocomotiveId.Passenger1)
+        expect(capacityPlan(picked).steps).toEqual([passenger])
+
+        const back = popHighestManualStagedSelection(picked, CapacityStageOrder).nextState
+        expect(upgradeSource(back)).toBeUndefined()
+        expect(capacityPlan(back).steps).toEqual([passenger])
+
+        expect(upgradeSource(addCapacityStep(picked, passenger))).toBeUndefined()
+        expect(upgradeSource(setAutoShip(picked, true))).toBeUndefined()
+        expect(upgradeSource(clearUpgradeSource(picked))).toBeUndefined()
+        expect(capacityPlan(clearUpgradeSource(picked)).steps).toEqual([passenger])
     })
 })

@@ -31,7 +31,7 @@
         background: var(--player);
         box-shadow: inset 0 0 0 1.5px var(--player-edge, transparent);
         color: var(--player-ink);
-        font-family: 'LW Baskerville', Georgia, serif;
+        font-family: var(--lw-chip-font, 'LW Baskerville', Georgia, serif);
         font-size: calc(var(--size) * 0.6);
         font-weight: 700;
         line-height: 1;

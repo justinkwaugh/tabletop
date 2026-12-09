@@ -777,9 +777,9 @@
         white-space: nowrap;
     }
 
-    /* Phones: the panels stack in the same order and the button stays on screen at the foot of the
-       box. The two foot lines are dropped to fit. */
-    @media (max-width: 639px) {
+    /* A narrow panel (phones and tablets): the panels stack in the same order and the button
+       stays on screen at the foot of the box. The two foot lines are dropped to fit. */
+    @container lw-action (width < 56rem) {
         .band {
             min-height: 40px;
             padding: 8px 10px;
