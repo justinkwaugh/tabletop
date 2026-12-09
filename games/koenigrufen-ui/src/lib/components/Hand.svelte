@@ -74,10 +74,12 @@
         {#each gameSession.myHand as cardId, index (cardId)}
             {@const selectable = isSelectable(cardId)}
             {@const playable = gameSession.playableCards.includes(cardId)}
+            {@const warned = gameSession.timingWarnings.some((entry) => entry.cardId === cardId)}
             <div
                 class="slot"
                 class:draggable={playable}
                 class:shifting={gameSession.handMayShift}
+                class:warned
                 data-card={cardId}
                 style:margin-left="{margins[index]}px"
                 style:translate="{shifts[index] ?? 0}px 0"
@@ -95,12 +97,34 @@
                     dimmed={choosing && !selectable}
                     onclick={() => choose(cardId)}
                 />
+                {#if warned}<span class="warning" aria-hidden="true">!</span>{/if}
             </div>
         {/each}
     </div>
 </div>
 
 <style>
+    /* A card whose play decides a bonus: a red ring over the gold, and a red mark in its corner. */
+    .warned :global(.face) {
+        outline: 3px solid #e0533f;
+    }
+
+    .warning {
+        position: absolute;
+        top: -9px;
+        left: 4px;
+        display: grid;
+        place-items: center;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #e0533f;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 800;
+        pointer-events: none;
+    }
+
     .hand {
         display: flex;
         flex-direction: column;

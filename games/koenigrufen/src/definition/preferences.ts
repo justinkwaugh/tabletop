@@ -8,7 +8,10 @@ export const KoenigrufenPreferences = Type.Object(
         // The Industrie und Glück Tarock art, as printed, in place of the indexed Tarot Nouveau.
         classicDeck: Type.Boolean(),
         // Each suit and the trumps run from high to low, left to right, in place of low to high.
-        handHighToLow: Type.Boolean()
+        handHighToLow: Type.Boolean(),
+        // A won trick stays on the table until a card is led to the next, in place of clearing to
+        // its winner's pile once it has been seen.
+        keepTricks: Type.Boolean()
     },
     { additionalProperties: false }
 )
@@ -21,7 +24,8 @@ export const KoenigrufenPreferenceDefinition = {
         defaults: {
             uniformPips: false,
             classicDeck: false,
-            handHighToLow: false
+            handHighToLow: false,
+            keepTricks: false
         },
         version: 1
     }

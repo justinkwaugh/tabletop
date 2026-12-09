@@ -75,7 +75,7 @@ const Details: Record<Contract, string> = {
     [Contract.Besserrufer]:
         'Call a King and name a bird with the bid. The bird is announced for your side and its value adds to the game.',
     [Contract.Farbendreier]:
-        'Trumps don’t win: play one only when out of suit cards, and never lead one by choice. Lay away trumps first, except the Trull, face down; suit cards laid away are shown.',
+        'Trumps don’t win, but must be played when out of the suit led; never lead one by choice. Lay away trumps first, except the Trull, face down; suit cards laid away are shown.',
     [Contract.Dreier]: 'Take 3 talon cards and play alone.',
     [Contract.Sechserdreier]:
         'Forehand’s opening call, instead of Mein Spiel. Take the whole talon unseen; lose double.',
@@ -256,4 +256,14 @@ function openRows(choices: readonly BidChoice[], rules: TableRules): BidRow[] {
         const birds = birdOptions(choice.contract, keys)
         return [row(choice, valueRange(birds.filter((bird) => bird.open)), birds, rules)]
     })
+}
+
+// Every contract, cheapest first, for the rules reference: nothing featured or closed, Besserrufer
+// valued across all four birds.
+export function referenceRows(rules: TableRules = StandardRules): BidRow[] {
+    return openRows(AllChoices, rules).map((reference) => ({
+        ...reference,
+        featured: false,
+        closed: false
+    }))
 }

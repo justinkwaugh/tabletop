@@ -1,7 +1,7 @@
 import { ActionSource, CALL_GAME_ACTION_TYPE, GameCallKind } from '@tabletop/common'
 import { ActionType, Bonus, Contract, FourthKing, Side, Suit } from '@tabletop/koenigrufen'
 import { describe, expect, it } from 'vitest'
-import { describeAction, describeStep } from './actionDescription.js'
+import { biddingSince, describeAction, describeStep } from './actionDescription.js'
 import { StandardStyle } from './cardStyle.js'
 
 const names = { name: (playerId: string) => playerId.toUpperCase() }
@@ -132,6 +132,8 @@ describe('history descriptions', () => {
         )
         const pass = { ...base, type: ActionType.Announce, bonuses: [], doubles: [] }
         expect(describeAction(pass, names, StandardStyle)).toBe('P1 passed')
+        const skipped = { ...pass, source: ActionSource.System }
+        expect(describeAction(skipped, names, StandardStyle)).toBe('P1 had nothing to announce')
     })
 
     it('does not name cards laid away face down', () => {
@@ -201,5 +203,50 @@ describe('the history step description', () => {
         }
         expect(describeStep([deal], names, StandardStyle)).toEqual(['P4 dealt hand 1'])
         expect(describeStep([], names, StandardStyle)).toEqual([])
+    })
+})
+
+describe('the bidding since the viewer last spoke', () => {
+    const deal = {
+        ...base,
+        playerId: undefined,
+        source: ActionSource.System,
+        type: ActionType.DealHand
+    }
+    const say = (playerId: string) => ({ ...base, playerId, type: ActionType.SayMeinSpiel })
+    const pass = (playerId: string) => ({ ...base, playerId, type: ActionType.Pass })
+    const bid = (playerId: string, contract: Contract) => ({
+        ...base,
+        playerId,
+        type: ActionType.Bid,
+        contract
+    })
+
+    it('lists what was said since the viewer’s last bid or pass', () => {
+        const actions = [
+            deal,
+            say('p1'),
+            bid('p2', Contract.Dreier),
+            pass('p3'),
+            bid('p4', Contract.Solorufer)
+        ]
+        expect(biddingSince(actions, 'p2', names)).toEqual({
+            spoken: true,
+            said: ['P3 passed', 'P4 bid Solorufer']
+        })
+    })
+
+    it('lists the hand’s bidding so far before the viewer has spoken', () => {
+        const earlier = [deal, bid('p3', Contract.Rufer), pass('p2')]
+        const actions = [...earlier, deal, say('p1'), pass('p4')]
+        expect(biddingSince(actions, 'p2', names)).toEqual({
+            spoken: false,
+            said: ['P1 said “Mein Spiel”', 'P4 passed']
+        })
+        expect(biddingSince(actions, undefined, names).said).toHaveLength(2)
+    })
+
+    it('is empty when nobody has spoken since', () => {
+        expect(biddingSince([deal, say('p1'), pass('p2')], 'p2', names).said).toEqual([])
     })
 })

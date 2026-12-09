@@ -12,6 +12,7 @@ import {
 } from '@tabletop/common'
 import { newAuction } from '../model/auction.js'
 import {
+    CurrentRules,
     HydratedKoenigrufenGameState,
     type KoenigrufenGameState,
     type KoenigrufenProjectedState
@@ -62,7 +63,8 @@ export class KoenigrufenGameInitializer
             dealerId,
             talon: [],
             auction: newAuction(),
-            tricks: []
+            tricks: [],
+            rules: CurrentRules
         })
 
         // Deal from the hydrated state's own PRNG, so the draws it makes are saved with it.

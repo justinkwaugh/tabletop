@@ -2,16 +2,17 @@
     import { CalledGameEnding } from '@tabletop/frontend-components'
     import { MachineState } from '@tabletop/koenigrufen'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { describeStep, spokenKingName } from '$lib/utils/actionDescription.js'
+    import { biddingSince, describeStep, spokenKingName } from '$lib/utils/actionDescription.js'
     import AnnouncementChoices from './AnnouncementChoices.svelte'
     import {
         bidHeading,
-        contractSummary,
         kingInTalonPrompt,
         LayAwayRuleText,
         meinSpielSummary
     } from '$lib/utils/contractText.js'
     import CalledKingBadge from './CalledKingBadge.svelte'
+    import { cardLabel } from '$lib/utils/cardStyle.js'
+    import ContractTerms from './ContractTerms.svelte'
     import KingChip from './KingChip.svelte'
     import ContractMenu from './ContractMenu.svelte'
 
@@ -39,6 +40,13 @@
     // What led to the state on screen: in History View the step reached, otherwise the latest.
     const stepDescription = $derived(
         describeStep(gameSession.actions, names, gameSession.cardStyle)
+    )
+
+    // The bidding since I last spoke, so I need not open the history to see it.
+    const bidding = $derived(
+        state.machineState === MachineState.Bidding && !gameSession.isViewingHistory
+            ? biddingSince(gameSession.actions, gameSession.myPlayer?.id, names)
+            : undefined
     )
 
     const standingContract = $derived.by(() => {
@@ -182,17 +190,30 @@
                 >{/if}
         </p>
     {/if}
+    {#each gameSession.timingWarnings as warning (warning.cardId)}
+        <p class="timing">
+            <strong>{cardLabel(warning.cardId, gameSession.cardStyle)}:</strong>
+            {warning.text}
+        </p>
+    {/each}
+    {#if bidding && bidding.said.length > 0}
+        <p class="standing">
+            <span>{bidding.spoken ? 'Since your last bid' : 'So far'}:</span>
+            {bidding.said.join(' · ')}.
+        </p>
+    {/if}
     {#if standingContract && !gameSession.isViewingHistory}
         <p class="standing">
             <span>{standingContract.label}:</span>
-            <strong
-                >{gameSession.getPlayerName(standingContract.playerId)}’s {bidHeading(
-                    standingContract.choice
-                )}{#if standingContract.calledKing}, <CalledKingBadge
-                        king={standingContract.calledKing}
-                    />{/if}.</strong
+            <ContractTerms choice={standingContract.choice}
+                ><strong
+                    >{gameSession.getPlayerName(standingContract.playerId)}’s {bidHeading(
+                        standingContract.choice
+                    )}{#if standingContract.calledKing}, <CalledKingBadge
+                            king={standingContract.calledKing}
+                        />{/if}</strong
+                ></ContractTerms
             >
-            {contractSummary(standingContract.choice, gameSession.tableRules)}
         </p>
     {/if}
 </div>
@@ -259,6 +280,17 @@
         font-size: 0.85rem;
         line-height: 1.3;
         opacity: 0.85;
+    }
+
+    /* Why a card in the hand is ringed in red. */
+    .timing {
+        font-size: 0.85rem;
+        line-height: 1.3;
+        color: #f39a8c;
+    }
+
+    .timing strong {
+        color: #ff7a66;
     }
 
     .standing span {

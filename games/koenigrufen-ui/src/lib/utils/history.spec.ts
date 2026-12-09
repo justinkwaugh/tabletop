@@ -61,6 +61,48 @@ describe('history entries', () => {
         expect(entries[0]).toEqual({ kind: 'call', key: 'call', action: call })
     })
 
+    it('marks the first card of each trick', () => {
+        const play = (id: string, trickWinnerId?: string) =>
+            action(id, ActionType.PlayCard, {
+                cardId: 'trump-1',
+                metadata: trickWinnerId ? { trickWinnerId } : {}
+            })
+        const entries = historyEntries(
+            [deal, play('a'), play('b'), play('c'), play('d', 'p1'), play('e'), play('f')],
+            names,
+            StandardStyle
+        )
+        const leads = entries.flatMap((entry) =>
+            entry.kind === 'action' && entry.leadsTrick ? [entry.key] : []
+        )
+        expect(leads).toEqual(['e', 'a'])
+    })
+
+    it('marks the first card after the announcements, with no deal read', () => {
+        const entries = historyEntries(
+            [
+                action('pass', ActionType.Pass),
+                action('x', ActionType.PlayCard, { cardId: 'trump-1', metadata: {} }),
+                action('y', ActionType.PlayCard, { cardId: 'trump-2', metadata: {} })
+            ],
+            names,
+            StandardStyle
+        )
+        const leads = entries.flatMap((entry) =>
+            entry.kind === 'action' && entry.leadsTrick ? [entry.key] : []
+        )
+        expect(leads).toEqual(['x'])
+    })
+
+    it('marks no lead before it has read an action before the card', () => {
+        const entries = historyEntries(
+            [action('x', ActionType.PlayCard, { cardId: 'trump-1', metadata: {} })],
+            names,
+            StandardStyle
+        )
+        expect(entries[0]).not.toHaveProperty('leadsTrick')
+    })
+
     it('keeps a stalled ending', () => {
         const stalled: CallGameAction = { ...call, call: { kind: GameCallKind.Stalled } }
         const entries = historyEntries([deal, stalled], names, StandardStyle)

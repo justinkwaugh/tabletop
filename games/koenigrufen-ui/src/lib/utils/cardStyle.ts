@@ -97,3 +97,16 @@ export const FaceNames: Readonly<Record<Face, string>> = {
     [Face.Cavall]: 'Cavall',
     [Face.Jack]: 'Jack'
 }
+
+// The tag on an open Industrie und Glück card, whose corners print no rank: its rank and suit, or a
+// trump's number in Arabic numerals, which fit the narrow strip that shows where Roman ones do not.
+export function openCardTag(cardId: string, style: CardStyle): { text: string; red: boolean } {
+    const found = card(cardId)
+    if (found.kind === 'trump') {
+        return { text: found.number === Skus ? 'Sküs' : String(found.number), red: false }
+    }
+    return {
+        text: `${suitCardRank(found, style)}${SuitSymbols[found.suit]}`,
+        red: isRed(found.suit)
+    }
+}

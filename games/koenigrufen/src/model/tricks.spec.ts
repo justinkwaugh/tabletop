@@ -48,7 +48,7 @@ describe('the trick winner', () => {
 })
 
 describe('negative games', () => {
-    const negative: PlayRules = { trumpsWin: true, mustBeat: true }
+    const negative: PlayRules = { trumpsWin: true, mustBeat: true, trumpWhenVoid: true }
 
     it('make you beat the highest card so far when you can', () => {
         expect(legalPlays(['hearts-K', 'hearts-3'], plays('hearts-Q'), negative)).toEqual([
@@ -77,18 +77,25 @@ describe('negative games', () => {
 })
 
 describe('colour games', () => {
-    const colour: PlayRules = { trumpsWin: false, mustBeat: false }
+    const colour: PlayRules = { trumpsWin: false, mustBeat: false, trumpWhenVoid: true }
 
     it('forbid leading a trump while holding a suit card', () => {
         expect(legalPlays(['trump-5', 'hearts-3'], [], colour)).toEqual(['hearts-3'])
         expect(legalPlays(['trump-5', 'trump-9'], [], colour)).toEqual(['trump-5', 'trump-9'])
     })
 
-    it('hold trumps back while a player without the suit led has other suit cards', () => {
-        expect(legalPlays(['trump-5', 'hearts-3'], plays('spades-7'), colour)).toEqual(['hearts-3'])
-        expect(legalPlays(['trump-5', 'trump-9'], plays('spades-7'), colour)).toEqual([
-            'trump-5',
-            'trump-9'
+    it('still make a player without the suit led play a trump before another suit', () => {
+        expect(legalPlays(['trump-5', 'hearts-3'], plays('spades-7'), colour)).toEqual(['trump-5'])
+        expect(legalPlays(['hearts-3', 'clubs-K'], plays('spades-7'), colour)).toEqual([
+            'hearts-3',
+            'clubs-K'
+        ])
+    })
+
+    it('let a player without the suit led keep trumps back under ruleset 1', () => {
+        const original: PlayRules = { ...colour, trumpWhenVoid: false }
+        expect(legalPlays(['trump-5', 'hearts-3'], plays('spades-7'), original)).toEqual([
+            'hearts-3'
         ])
     })
 

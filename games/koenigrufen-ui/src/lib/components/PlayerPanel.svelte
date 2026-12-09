@@ -74,10 +74,14 @@
         box-shadow: 0 1px 0 rgb(0 0 0 / 0.4);
     }
 
-    /* A thicker gold edge, its extra width taken from the margin so nothing shifts. */
+    /* A thicker gold edge: the border turns gold and an unblurred ring outside it adds the width,
+       taking no room, so nothing shifts and the gap to the next panel stays (playtest: a negative
+       margin here cancelled the list's spacing, so the active panel touched its neighbour). */
     .panel.active {
-        margin: -1px;
-        border: 2px solid #f2c94c;
+        border-color: #f2c94c;
+        box-shadow:
+            0 0 0 1px #f2c94c,
+            0 1px 0 rgb(0 0 0 / 0.4);
     }
 
     .name {
@@ -148,7 +152,7 @@
     .value,
     .recent {
         font-family: 'Koenigrufen Pen', 'Segoe Print', cursive;
-        font-weight: 700;
+        font-weight: 400;
     }
 
     .player {

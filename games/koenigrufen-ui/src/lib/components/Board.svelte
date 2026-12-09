@@ -51,10 +51,10 @@
         <Seat playerId={seats[2]} />
     </div>
     <div class="seat left">
-        <Seat playerId={seats[1]} openRows={narrow.current ? 2 : 1} />
+        <Seat playerId={seats[1]} />
     </div>
     <div class="seat right">
-        <Seat playerId={seats[3]} openRows={narrow.current ? 2 : 1} />
+        <Seat playerId={seats[3]} />
     </div>
     <div class="center"><TrickArea captionInside={narrow.current} /></div>
     <div class="middle-talon"><Talon place={TalonPlace.Middle} /></div>
@@ -191,19 +191,23 @@
         transform: translate(-50%, -50%) scale(var(--talon-scale));
     }
 
+    /* Over the top seat, whose hidden hand shows nothing between hands, so the score sheet has room
+       for most of a game's hands above my hand. */
     .hand-summary {
         position: absolute;
-        top: 140px;
+        top: 16px;
+        --summary-height: 540px;
         left: 50%;
         transform: translateX(-50%);
         z-index: 5;
     }
 
-    /* On phones the summary covers the seats instead of the hand, a little larger to stay readable. */
+    /* On phones the summary covers the seats instead of the hand, a little larger to stay readable,
+       and below the zoom controls in the top right corner, which would cover its ×. */
     .portrait .hand-summary {
-        top: 14px;
+        top: 96px;
         --summary-scale: 1.15;
-        --summary-height: calc(var(--table-h) - 340px);
+        --summary-height: calc(var(--table-h) - 422px);
     }
 
     /* Over the seats and hand, under the hand summary. */

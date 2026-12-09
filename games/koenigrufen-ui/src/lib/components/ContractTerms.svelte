@@ -4,8 +4,9 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { bidHeading, contractTerms } from '$lib/utils/contractText.js'
 
-    // The contract named in the header, drawn as the plain text it was. Pointing at it shows its
-    // terms below it; a click or tap keeps them open until a click outside or Escape.
+    // A contract or bid named in the header or the action area, drawn as the plain text it was.
+    // Pointing at it shows its terms below it; a click or tap keeps them open until a click
+    // outside or Escape.
     let { choice, children }: { choice: BidChoice; children: Snippet } = $props()
 
     const gameSession = getGameSession()

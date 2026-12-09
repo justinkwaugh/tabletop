@@ -123,4 +123,10 @@ describe('cards won', () => {
         // The hand is over: no trick in play.
         expect(wonCardCount({ ...table({ tricks }), trick: undefined }, 'a')).toBe(5)
     })
+
+    it('counts the last trick at once for a player who clears tricks', () => {
+        const tricks = [trickWonBy('a'), trickWonBy('a')]
+        const onTable = { leaderId: 'a', plays: [] }
+        expect(wonCardCount(table({ trick: onTable, tricks }), 'a', false)).toBe(8)
+    })
 })

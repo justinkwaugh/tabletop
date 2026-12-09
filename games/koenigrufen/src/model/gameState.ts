@@ -132,8 +132,18 @@ export const KoenigrufenGameState = Type.Object({
     trick: Type.Optional(Trick),
     tricks: Type.Array(CompletedTrick),
     // An ouvert game has laid every hand open.
-    handsShown: Type.Optional(Type.Boolean())
+    handsShown: Type.Optional(Type.Boolean()),
+    // The ruleset the game was started under (see Rules). Absent in games started under ruleset 1,
+    // which keep its rules for life, so their recorded Actions replay as they were played.
+    rules: Type.Optional(Type.Integer({ minimum: 2 }))
 })
+
+// Rulesets, each a set of rule changes. A game keeps the ruleset it was started under.
+// 2 (2026-12): a colour-game player without the suit led must play a trump; a seat with priority
+// may hold with any bid of equal value, and others must bid a higher value; a player with nothing
+// to announce passes at once; a Valat counts announced bonuses beside it.
+export const Rules = { Original: 1, PlaytestRound3: 2 } as const
+export const CurrentRules = Rules.PlaytestRound3
 
 export const KoenigrufenGameStateValidator = Compile(KoenigrufenGameState)
 export const KoenigrufenProjectedState = Visibility.createProjectionSchema(KoenigrufenGameState)
@@ -168,6 +178,7 @@ export class HydratedKoenigrufenGameState
     declare trick?: Trick
     declare tricks: CompletedTrick[]
     declare handsShown?: boolean
+    declare rules?: number
 
     constructor(data: KoenigrufenProjectedState) {
         super(data, KoenigrufenProjectedStateValidator)
@@ -177,6 +188,11 @@ export class HydratedKoenigrufenGameState
 
     player(playerId: string): HydratedKoenigrufenPlayerState {
         return this.getPlayerState(playerId)
+    }
+
+    // Whether the game was started under `ruleset` or a later one.
+    followsRules(ruleset: number): boolean {
+        return (this.rules ?? Rules.Original) >= ruleset
     }
 
     // The player on dealer's right; play goes in turn order.
@@ -273,9 +289,12 @@ export class HydratedKoenigrufenGameState
     }
 
     biddableChoices(playerId: string): BidChoice[] {
-        return biddableChoices(this.auction, this.seats(), playerId).filter((choice) =>
-            this.mayDeclare(playerId, choice.contract)
-        )
+        return biddableChoices(
+            this.auction,
+            this.seats(),
+            playerId,
+            this.followsRules(Rules.PlaytestRound3)
+        ).filter((choice) => this.mayDeclare(playerId, choice.contract))
     }
 
     // A player holding all four Kings has none to call, so may not declare a king-calling contract.
@@ -503,17 +522,50 @@ export class HydratedKoenigrufenGameState
         return holdsCalledKing ? Side.Declarer : Side.Defenders
     }
 
-    private announcingContext(playerId: string): AnnouncingContext {
+    private announcingContext(playerId: string, side?: Side): AnnouncingContext {
         const declarerId = this.declarerId()
         return {
             definition: this.contractDefinition(),
             playerId,
-            side: this.sideOf(playerId),
+            side: side ?? this.sideOf(playerId),
             declarerId,
             defenderIds: this.seats().filter((seat) => seat !== declarerId),
             kontraAllowed: !this.isCalledKingInTalon(),
             calledKingInPlay: !this.isCalledKingInTalon()
         }
+    }
+
+    // A player's side as everyone knows it, read from no hidden hand: undefined for a possible
+    // partner while the called King is unseen.
+    private publicSideOf(playerId: string): Side | undefined {
+        if (playerId === this.declarerId()) {
+            return Side.Declarer
+        }
+        if (
+            this.contractDefinition().partnership !== Partnership.CallKing ||
+            this.isCalledKingInTalon()
+        ) {
+            return Side.Defenders
+        }
+        if (this.calledKingPlayedBy === undefined) {
+            return undefined
+        }
+        return this.calledKingPlayedBy === playerId ? Side.Declarer : Side.Defenders
+    }
+
+    // Whether the player could say nothing at all on their turn, whichever side they may be on as
+    // far as everyone knows: a partner's side stays hidden until the called King shows.
+    hasNothingToAnnounce(playerId: string): boolean {
+        const side = this.publicSideOf(playerId)
+        const sides = side ? [side] : [Side.Declarer, Side.Defenders]
+        const announcements = this.knownAnnouncements()
+        return sides.every((side) => {
+            const context = this.announcingContext(playerId, side)
+            return (
+                announceableBonuses(announcements, context).length === 0 &&
+                doubleTargets(announcements, context).length === 0
+            )
+        })
     }
 
     announceableBonuses(playerId: string): Bonus[] {
@@ -573,7 +625,7 @@ export class HydratedKoenigrufenGameState
         const options = legalPlays(
             this.player(playerId).knownHand(),
             this.currentTrick().plays,
-            playRules(this.contractDefinition())
+            playRules(this.contractDefinition(), this.followsRules(Rules.PlaytestRound3))
         )
         const reserved = this.reservedBirds(playerId)
         const free = options.filter((cardId) => !reserved.includes(cardId))
@@ -693,6 +745,7 @@ export class HydratedKoenigrufenGameState
         const announcements = this.announcements ?? newAnnouncements()
         const bonuses = scoreBonuses({
             definition,
+            announcedBesideValat: this.followsRules(Rules.PlaytestRound3),
             announcements,
             tricks: this.tricks,
             sideOf: (playerId) =>

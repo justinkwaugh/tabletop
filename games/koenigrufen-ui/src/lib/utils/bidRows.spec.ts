@@ -1,6 +1,6 @@
 import { Bonus, Contract, type BidChoice } from '@tabletop/koenigrufen'
 import { describe, expect, it } from 'vitest'
-import { bidRows } from './bidRows.js'
+import { bidRows, referenceRows } from './bidRows.js'
 
 const Opening: BidChoice[] = [
     { contract: Contract.Piccolo },
@@ -121,5 +121,29 @@ describe('bid rows', () => {
         expect(tags(Contract.Solodreier)).toEqual(['Bonuses ×2'])
         expect(tags(Contract.Sechserdreier)).toEqual(['Opening only'])
         expect(tags(Contract.Dreier)).toEqual([])
+    })
+})
+
+describe('the rules reference', () => {
+    it('lists every contract once, cheapest first, Besserrufer across its birds', () => {
+        const rows = referenceRows()
+        expect(rows.map((row) => row.name)).toEqual([
+            'Rufer',
+            'Trischaken',
+            'Piccolo',
+            'Zwiccolo',
+            'Bettel',
+            'Solorufer',
+            'Besserrufer',
+            'Farbendreier',
+            'Dreier',
+            'Sechserdreier',
+            'Farbensolo',
+            'Piccolo Ouvert',
+            'Bettel Ouvert',
+            'Solodreier'
+        ])
+        expect(rows.find((row) => row.name === 'Besserrufer')?.value).toBe('3–9')
+        expect(rows.some((row) => row.featured || row.closed)).toBe(false)
     })
 })

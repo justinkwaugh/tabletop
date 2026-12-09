@@ -3,9 +3,15 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { bonusResultLine, gameDoublesLine } from '$lib/utils/announcementText.js'
     import { contractRequirement } from '$lib/utils/contractText.js'
+    import { scoreBreakdown } from '$lib/utils/scoreBreakdown.js'
     import { declarerSide, defenderPoints } from '$lib/utils/scoreSheet.js'
 
-    let { result, onclose }: { result: HandResult; onclose: () => void } = $props()
+    // `hand` is the hand's number; by default the hand just finished.
+    let {
+        result,
+        hand,
+        onclose
+    }: { result: HandResult; hand?: number; onclose: () => void } = $props()
 
     const gameSession = getGameSession()
     const sheet = $derived(gameSession.scoreSheet)
@@ -19,21 +25,42 @@
     const names = { name: (playerId: string) => gameSession.getPlayerName(playerId) }
     const bonuses = $derived(result.bonuses ?? [])
     const kontras = $derived(result.gameDoubles ?? [])
+    const breakdown = $derived(scoreBreakdown(result, columns, names))
+    const perOpponent = $derived(breakdown?.lines.some((line) => line.points !== undefined))
     const lastHandScored = $derived(gameSession.machineState === MachineState.EndOfGame)
+    const number = $derived(hand ?? gameSession.handsFinished)
 
     function signed(value: number): string {
         return value > 0 ? `+${value}` : String(value)
     }
 
-    function keepLatestInView(element: HTMLElement) {
+    // A wheel over the summary scrolls the score sheet instead of zooming the table behind it; a
+    // pinch (ctrl-wheel) still zooms.
+    function keepWheel(element: HTMLElement) {
+        const keep = (event: WheelEvent) => {
+            if (!event.ctrlKey) {
+                event.stopPropagation()
+            }
+        }
+        element.addEventListener('wheel', keep, { passive: true })
+        return () => element.removeEventListener('wheel', keep)
+    }
+
+    // The hand's row in view: the latest at the foot, or an earlier one opened from the history.
+    function keepHandInView(element: HTMLElement) {
         void sheet.rows.length
-        element.scrollTop = element.scrollHeight
+        const row = element.querySelector<HTMLElement>('tr.latest')
+        if (hand === undefined || !row) {
+            element.scrollTop = element.scrollHeight
+            return
+        }
+        element.scrollTop = row.offsetTop - element.clientHeight / 2
     }
 </script>
 
-<section class="summary" aria-label="Hand summary">
+<section class="summary" aria-label="Hand summary" {@attach keepWheel}>
     <header>
-        <h2>Hand {gameSession.handsFinished} · {definition.name}</h2>
+        <h2>Hand {number} · {definition.name}</h2>
         {#if result.playerPoints === undefined}
             <span class="verdict" class:made={result.made}
                 >{result.givenUp ? 'Given up' : result.made ? 'Made' : 'Lost'}</span
@@ -93,7 +120,32 @@
         </div>
     {/if}
 
-    {#if kontras.length > 0 || bonuses.length > 0}
+    {#if breakdown}
+        <section class="breakdown" aria-label="How the score was reached">
+            {#if perOpponent}
+                <div class="per">
+                    <span>Scoring</span><span>{declarers}, from each opponent</span>
+                </div>
+            {/if}
+            <ul class="bonuses">
+                {#each breakdown.lines as line, index (index)}
+                    <li>
+                        <span>{line.text}</span>
+                        {#if line.points !== undefined}
+                            <span
+                                class="score"
+                                class:gain={line.points > 0}
+                                class:loss={line.points < 0}>{signed(line.points)}</span
+                            >
+                        {/if}
+                    </li>
+                {/each}
+            </ul>
+            {#each breakdown.total as line, index (index)}
+                <p class="total">{line}.</p>
+            {/each}
+        </section>
+    {:else if kontras.length > 0 || bonuses.length > 0}
         <ul class="bonuses" aria-label="Kontras and bonuses">
             {#each kontras as entry (entry.defenderId ?? 'game')}
                 <li>
@@ -116,7 +168,7 @@
     {/if}
 
     <h3>{lastHandScored ? 'Final scores' : 'Scores so far'}</h3>
-    <div class="sheet" {@attach keepLatestInView}>
+    <div class="sheet" {@attach keepHandInView}>
         <table>
             <thead>
                 <tr>
@@ -140,20 +192,21 @@
                         <td class="loading" colspan={2 + columns.length}>Reading earlier hands…</td>
                     </tr>
                 {/if}
-                {#each sheet.rows as { hand: number, result: hand }, index (number)}
-                    <tr class:latest={index === sheet.rows.length - 1}>
-                        <td class="num">{number}</td>
+                {#each sheet.rows as row (row.hand)}
+                    {@const shown = row.result}
+                    <tr class:latest={row.hand === number}>
+                        <td class="num">{row.hand}</td>
                         <td>
-                            {Contracts[hand.contract].name}
-                            {#if hand.playerPoints === undefined}
-                                <span class="mark" class:made={hand.made}
-                                    >{hand.made ? '✓' : '✗'}</span
+                            {Contracts[shown.contract].name}
+                            {#if shown.playerPoints === undefined}
+                                <span class="mark" class:made={shown.made}
+                                    >{shown.made ? '✓' : '✗'}</span
                                 >
                             {/if}
                         </td>
-                        <td>{gameSession.getPlayerName(hand.declarerId)}</td>
+                        <td>{gameSession.getPlayerName(shown.declarerId)}</td>
                         {#each columns as playerId (playerId)}
-                            {@const change = hand.scoreChanges[playerId] ?? 0}
+                            {@const change = shown.scoreChanges[playerId] ?? 0}
                             <td class="score" class:gain={change > 0} class:loss={change < 0}>
                                 {signed(change)}
                             </td>
@@ -179,12 +232,13 @@
         display: flex;
         flex-direction: column;
         gap: 12px;
-        width: 720px;
+        box-sizing: border-box;
+        width: var(--summary-width, 766px);
         max-height: var(--summary-height, 420px);
         padding: 16px 22px;
         font-size: calc(1.15rem * var(--summary-scale, 1));
         border-radius: 14px;
-        background: rgb(16 28 20 / 0.92);
+        background: rgb(16 28 20);
         border: 1px solid rgb(242 201 76 / 0.35);
         box-shadow: 0 6px 0 rgb(0 0 0 / 0.35);
         color: #f1e7cf;
@@ -286,6 +340,29 @@
         font-size: 0.85em;
     }
 
+    .breakdown {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .per {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 0.7em;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        opacity: 0.7;
+    }
+
+    .total {
+        padding-top: 2px;
+        border-top: 1px solid rgb(241 231 207 / 0.25);
+        font-size: 0.85em;
+        font-weight: 600;
+    }
+
     .bonuses li {
         display: flex;
         justify-content: space-between;
@@ -299,7 +376,10 @@
 
     .sheet {
         min-height: 0;
-        overflow-y: auto;
+        overflow: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: auto;
+        scrollbar-color: rgb(241 231 207 / 0.55) rgb(241 231 207 / 0.08);
     }
 
     table {

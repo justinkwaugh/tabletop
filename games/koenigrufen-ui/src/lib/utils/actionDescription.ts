@@ -1,4 +1,5 @@
 import {
+    ActionSource,
     gameCallDescription,
     isCallGameAction,
     isCascadedSystemAction,
@@ -27,7 +28,7 @@ import {
 } from '@tabletop/koenigrufen'
 import { announcedItems } from './announcementText.js'
 import { bidName } from './contractText.js'
-import { cardLabel, SuitSymbols, type CardStyle } from './cardStyle.js'
+import { cardLabel, StandardStyle, SuitSymbols, type CardStyle } from './cardStyle.js'
 
 export type Names = { name: (playerId: string) => string }
 
@@ -118,7 +119,12 @@ export function describeAction(
         }
         case isAnnounce(action): {
             const said = announcedItems(action, names)
-            return said.length > 0 ? `${who} announced ${said.join(', ')}` : `${who} passed`
+            if (said.length > 0) {
+                return `${who} announced ${said.join(', ')}`
+            }
+            return action.source === ActionSource.System
+                ? `${who} had nothing to announce`
+                : `${who} passed`
         }
         case isPlayCard(action): {
             const winner = action.metadata?.trickWinnerId
@@ -156,4 +162,33 @@ export function describeStep(
         const description = describeAction(action, names, style)
         return description === undefined ? [] : [description]
     })
+}
+
+function isAuctionAction(action: GameAction): boolean {
+    return isSayMeinSpiel(action) || isBid(action) || isPass(action)
+}
+
+export type BiddingSince = {
+    // Whether the viewer has bid, passed or said "Mein Spiel" in this hand's auction.
+    spoken: boolean
+    // What the others said since, or since the deal, in order.
+    said: string[]
+}
+
+// The hand's bidding since the viewer last spoke in it, so a player whose turn comes round sees
+// what changed without opening the history.
+export function biddingSince(
+    actions: readonly GameAction[],
+    playerId: string | undefined,
+    names: Names
+): BiddingSince {
+    const hand = actions.slice(actions.findLastIndex(isDealHand) + 1)
+    const last = hand.findLastIndex(
+        (action) => isAuctionAction(action) && action.playerId === playerId
+    )
+    const said = hand
+        .slice(last + 1)
+        .filter(isAuctionAction)
+        .flatMap((action) => describeAction(action, names, StandardStyle) ?? [])
+    return { spoken: last >= 0, said }
 }
