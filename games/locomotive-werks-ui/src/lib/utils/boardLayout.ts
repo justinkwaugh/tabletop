@@ -80,6 +80,12 @@ export function existingOrderBox(slot: number): number {
     return strip.box(slot)
 }
 
+// How far an Existing Orders die sits off its row's middle, where the Customer Base pile sits,
+// while the row holds `count` of them.
+export function existingOrderLine(slot: number, count: number): number {
+    return strip.line(slot, count)
+}
+
 export function rowTop(index: number): number {
     return index * ROW_HEIGHT
 }
