@@ -49,7 +49,7 @@
                 {#if isWinner}Winner{:else if isActive}Playing{/if}
             </span>
         </div>
-        <div class="body">
+        <div class="body" class:pair={capstones.length > 1}>
             <span class="count">
                 <span class="roll">
                     <strong {@attach ticker.count(color, 'stones')}>{reserve.stones}</strong>
@@ -100,6 +100,7 @@
 
     .inner {
         overflow: hidden;
+        container-type: inline-size;
     }
 
     /* The turn's brass rim round the frame, in relief as the board's fittings are: lit along the
@@ -209,6 +210,18 @@
         display: inline-flex;
         gap: 4px;
         margin-inline-start: 18px;
+    }
+
+    /* A phone's card is too narrow for a pair of capstones (7×7) at that spacing: close it up so
+       the flat count keeps its room. */
+    @container (width < 256px) {
+        .body.pair {
+            gap: 10px;
+        }
+
+        .body.pair .capstones {
+            margin-inline-start: 4px;
+        }
     }
 
     .flats {
