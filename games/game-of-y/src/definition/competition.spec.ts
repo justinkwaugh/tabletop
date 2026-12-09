@@ -37,7 +37,7 @@ const setups = Object.values(BoardShape).flatMap((board) =>
 )
 
 describe.each(setups)(
-    'Game of Y tournaments on %s, swap rule %s, Black %s',
+    'Game of Y tournaments on %s, pie rule %s, Black %s',
     (board, swapRule, blackPlayer) => {
         const config = { board, swapRule, blackPlayer }
 

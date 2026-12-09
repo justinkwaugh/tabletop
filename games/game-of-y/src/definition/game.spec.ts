@@ -324,7 +324,7 @@ describe('The Game of Y', () => {
     })
 })
 
-describe('The swap rule', () => {
+describe('The pie rule', () => {
     it("lets White take Black's first stone: colours trade and the new White plays", () => {
         const game = createGame({ swapRule: true })
         let state = place(game, start(game), B, 'E5')

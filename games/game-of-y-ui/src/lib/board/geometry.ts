@@ -10,10 +10,14 @@ import {
 } from '@tabletop/game-of-y'
 import { POINT_PLAN, SHORTEST_LINE } from './pointPlan.js'
 
-// The board seen from the near side of the table: the plan's depth shortened by TILT, heights
-// shown at RISE. Seen flat, from straight above, the tilt is 1 and heights do not show.
+// The board seen from the near side of the table: at its middle, the plan's depth shortened by
+// TILT and heights shown at RISE, and in perspective from PERSPECTIVE_DISTANCE away. Seen flat, from
+// straight above, the tilt is 1, heights do not show and nothing is nearer than anything else.
 export const TILT = 0.75
 export const FLAT = 1
+// How far off the eye is, in board units: Kadon's far rim shows about 93.5% as wide as its near one,
+// as a board seen about 10° in perspective does.
+export const PERSPECTIVE_DISTANCE = 6900
 
 export function riseOf(tilt: number): number {
     return Math.sqrt(1 - tilt ** 2)
@@ -95,8 +99,24 @@ export function center(shape: BoardShape, point: string, tilt: number): Point {
     return { x, y: y * tilt }
 }
 
-function toScreen({ x, y }: Point, tilt: number, height = 0): Point {
-    return { x, y: y * tilt - height * riseOf(tilt) }
+// A point of the board's top, or `height` above it, as the eye sees it from `distance` away: nearer
+// points stand larger, by `scale`. From infinitely far, a straight projection.
+type Projected = Point & { scale: number }
+function projector(tilt: number, distance: number) {
+    const rise = riseOf(tilt)
+    const project = ({ x, y }: Point, height = 0): Projected => {
+        const scale = Number.isFinite(distance)
+            ? distance / (distance - y * rise - height * tilt)
+            : 1
+        return { x: x * scale, y: (y * tilt - height * rise) * scale, scale }
+    }
+    // How much larger a mark on the board's top shows at `screenY` than at its middle.
+    const scaleAt = (screenY: number) => {
+        if (!Number.isFinite(distance)) return 1
+        const y = (screenY * distance) / (tilt * distance + screenY * rise)
+        return distance / (distance - y * rise)
+    }
+    return { project, scaleAt }
 }
 
 const add = (a: Point, b: Point, scale = 1): Point => ({
@@ -361,26 +381,42 @@ export type BoardView = {
     readonly frame: Box
     readonly viewBox: string
     readonly woodBox: Box
-    // The lines joining neighbouring points, as one path.
+    // The lines joining neighbouring points as they are printed on the board, one filled path.
     readonly lines: string
-    // A hex board's cells drawn as hexagons, as one path.
+    // A hex board's cells drawn as hexagons, printed alike.
     readonly cells: string | undefined
+    // How far the eye is, in board units: infinite for a straight projection.
+    readonly distance: number
     center(point: string): Point
+    // Where a point of the board's top, given in plan, shows.
+    project(plan: Point): Point
+    // How much larger a mark on the board's top shows at `screenY`.
+    scaleAt(screenY: number): number
 }
 
-function makeBoardView(shape: BoardShape, tilt: number): BoardView {
+function makeBoardView(shape: BoardShape, tilt: number, distance = Infinity): BoardView {
     const rise = riseOf(tilt)
+    const { project, scaleAt } = projector(tilt, distance)
+    const plan = (point: string) => planOf(shape, point)
     const hex = hexSizeOf(shape) !== undefined
     const plain = hex ? hexOutline(shape) : kadonOutline()
-    const screen = plain.map((p) => toScreen(p, tilt))
-    const slab = slabOutline(screen, BOARD_THICKNESS * rise)
+    const screen = plain.map((p) => project(p))
+    const slab = slabOutline(screen, (index) => project(plain[index], -BOARD_THICKNESS))
     const sides = [
         screen.reduce((a, b) => (b.x < a.x ? b : a)),
         screen.reduce((a, b) => (b.x > a.x ? b : a))
     ]
     const slabBox = boxOf(slab)
     const edgeTop = Math.min(...sides.map((p) => p.y))
-    const labels = hex ? hexLabels(shape, tilt, false) : kadonLabels(tilt)
+    // Labels are placed in the straight projection, then carried to where that spot of the top shows.
+    const carry = (labels: Label[]): Label[] =>
+        Number.isFinite(distance)
+            ? labels.map((label) => ({
+                  ...label,
+                  at: project({ x: label.at.x, y: label.at.y / tilt })
+              }))
+            : labels
+    const labels = carry(hex ? hexLabels(shape, tilt, false) : kadonLabels(tilt))
     const all = boxOf([...screen, ...slab])
     const frame = {
         x: all.x - FRAME_MARGIN,
@@ -403,13 +439,16 @@ function makeBoardView(shape: BoardShape, tilt: number): BoardView {
             height: slabBox.y + slabBox.height - edgeTop
         },
         labels,
-        cellLabels: hex ? hexLabels(shape, tilt, true) : labels,
+        cellLabels: hex ? carry(hexLabels(shape, tilt, true)) : labels,
         frame,
         viewBox: `${frame.x} ${frame.y} ${frame.width} ${frame.height}`,
         woodBox: boxOf(screen),
-        lines: linesOf(shape, tilt),
-        cells: hex ? hexCells(shape, tilt) : undefined,
-        center: (point) => center(shape, point, tilt)
+        lines: linesOf(shape, project),
+        cells: hex ? hexCells(shape, project) : undefined,
+        distance,
+        center: (point) => project(plan(point)),
+        project: (point) => project(point),
+        scaleAt
     }
 }
 
@@ -420,67 +459,113 @@ export function boardView(shape: BoardShape, flat: boolean): BoardView {
     const key = `${shape}-${flat}`
     let view = VIEWS.get(key)
     if (view === undefined) {
-        view = makeBoardView(shape, flat ? FLAT : TILT)
+        view = flat ? makeBoardView(shape, FLAT) : makeBoardView(shape, TILT, PERSPECTIVE_DISTANCE)
         VIEWS.set(key, view)
     }
     return view
 }
 
-// A convex outline swept straight down by `drop`: the far chain between its leftmost and
-// rightmost points stays, the near chain moves down.
-function slabOutline(outline: readonly Point[], drop: number): Point[] {
+// A convex outline and its underside: the far chain between its leftmost and rightmost points stays,
+// the near chain is taken from the underside, `lowered` giving each point there.
+function slabOutline(outline: readonly Point[], lowered: (index: number) => Point): Point[] {
     const left = outline.reduce((best, p, index) => (p.x < outline[best].x ? index : best), 0)
     const right = outline.reduce((best, p, index) => (p.x > outline[best].x ? index : best), 0)
     const walk = (from: number, to: number) => {
-        const points: Point[] = []
+        const indices: number[] = []
         for (let index = from; ; index = (index + 1) % outline.length) {
-            points.push(outline[index])
-            if (index === to) return points
+            indices.push(index)
+            if (index === to) return indices
         }
     }
     const first = walk(left, right)
     const second = walk(right, left)
-    const meanY = (points: Point[]) => points.reduce((sum, p) => sum + p.y, 0) / points.length
+    const meanY = (indices: number[]) =>
+        indices.reduce((sum, index) => sum + outline[index].y, 0) / indices.length
     const [far, near] = meanY(first) < meanY(second) ? [first, second] : [second, first]
-    return [...far, ...near.map((p) => ({ x: p.x, y: p.y + drop }))]
+    return [...far.map((index) => outline[index]), ...near.map(lowered)]
 }
 
-function linesOf(shape: BoardShape, tilt: number): string {
+// How wide the lines are printed on the board.
+const PRINTED_LINE = 1.3
+
+// Lines as ink on the board's top: each a thin strip, and a round dot at each of `joints`, laid out
+// in plan and projected, so a line across the view shows thinner and a far one smaller.
+function inkOf(
+    lines: readonly [Point, Point][],
+    joints: readonly Point[],
+    project: (plan: Point) => Point
+): string {
+    const half = PRINTED_LINE / 2
+    // All wound one way, so where strips and dots overlap they fill rather than cancel.
+    const polygon = (points: Point[]) => {
+        const area = points.reduce((sum, p, index) => {
+            const q = points[(index + 1) % points.length]
+            return sum + p.x * q.y - q.x * p.y
+        }, 0)
+        return (
+            'M ' +
+            (area < 0 ? points.toReversed() : points)
+                .map((p) => project(p))
+                .map((p) => `${p.x.toFixed(2)} ${p.y.toFixed(2)}`)
+                .join(' L ') +
+            ' Z'
+        )
+    }
+    const strips = lines.map(([a, b]) => {
+        const across = unit({ x: a.y - b.y, y: b.x - a.x })
+        return polygon([
+            add(a, across, half),
+            add(b, across, half),
+            add(b, across, -half),
+            add(a, across, -half)
+        ])
+    })
+    const dots = joints.map((c) =>
+        polygon(
+            Array.from({ length: 10 }, (_, step) => {
+                const angle = (step / 10) * 2 * Math.PI
+                return { x: c.x + Math.cos(angle) * half, y: c.y + Math.sin(angle) * half }
+            })
+        )
+    )
+    return [...strips, ...dots].join(' ')
+}
+
+// The lines joining neighbouring points, meeting in the points.
+function linesOf(shape: BoardShape, project: (plan: Point) => Point): string {
     const grid = gridOf(shape)
     const order = new Map(grid.points.map((point, index) => [point, index]))
-    return grid.points
-        .flatMap((point) =>
-            grid
-                .neighborsOf(point)
-                .filter((other) => (order.get(other) ?? 0) > (order.get(point) ?? 0))
-                .map((other) => {
-                    const a = center(shape, point, tilt)
-                    const b = center(shape, other, tilt)
-                    return `M ${a.x.toFixed(2)} ${a.y.toFixed(2)} L ${b.x.toFixed(2)} ${b.y.toFixed(2)}`
-                })
-        )
-        .join(' ')
+    const lines = grid.points.flatMap((point) =>
+        grid
+            .neighborsOf(point)
+            .filter((other) => (order.get(other) ?? 0) > (order.get(point) ?? 0))
+            .map((other): [Point, Point] => [planOf(shape, point), planOf(shape, other)])
+    )
+    return inkOf(
+        lines,
+        grid.points.map((point) => planOf(shape, point)),
+        project
+    )
 }
 
-// Every cell's hexagon, pointed at the top and bottom, each edge drawn once.
-function hexCells(shape: BoardShape, tilt: number): string {
+// Every cell's hexagon, pointed at the top and bottom, each edge printed once.
+function hexCells(shape: BoardShape, project: (plan: Point) => Point): string {
     const corner = HEX_SPACING / Math.sqrt(3)
-    const edges = new Map<string, string>()
+    const named = (p: Point) => `${p.x.toFixed(2)} ${p.y.toFixed(2)}`
+    const edges = new Map<string, [Point, Point]>()
+    const corners = new Map<string, Point>()
     for (const point of gridOf(shape).points) {
         const { x, y } = planOf(shape, point)
         const around = Array.from({ length: 6 }, (_, step) => {
             const angle = ((step * 60 - 90) * Math.PI) / 180
-            return toScreen(
-                { x: x + corner * Math.cos(angle), y: y + corner * Math.sin(angle) },
-                tilt
-            )
+            return { x: x + corner * Math.cos(angle), y: y + corner * Math.sin(angle) }
         })
         around.forEach((from, step) => {
             const to = around[(step + 1) % 6]
-            const ends = [from, to].map((p) => `${p.x.toFixed(2)} ${p.y.toFixed(2)}`)
-            const key = ends.toSorted().join('|')
-            if (!edges.has(key)) edges.set(key, `M ${ends[0]} L ${ends[1]}`)
+            corners.set(named(from), from)
+            const key = [named(from), named(to)].toSorted().join('|')
+            if (!edges.has(key)) edges.set(key, [from, to])
         })
     }
-    return [...edges.values()].join(' ')
+    return inkOf([...edges.values()], [...corners.values()], project)
 }

@@ -54,7 +54,7 @@ const definition: GameUiDefinition<GameState, HydratedGameState> = {
 const SCENARIOS = join(dirname(fileURLToPath(import.meta.url)), '../../scenarios')
 
 // The harness's Swap or place: Alice's first stone is on E5 and Bob, White and the harness user,
-// is to play, with the swap rule on. `shape` moves the same position to another board.
+// is to play, with the pie rule on. `shape` moves the same position to another board.
 function swapOrPlace(shape: BoardShape) {
     const scenario = JSON.parse(readFileSync(join(SCENARIOS, 'swap-or-place.json'), 'utf8'))
     const game: Game = {

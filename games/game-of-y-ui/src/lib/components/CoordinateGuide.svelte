@@ -87,12 +87,7 @@
 
 <style>
     .guide {
-        width: min(560px, 92vw);
-        padding: 10px 12px 12px;
-        background: #faf6ee;
-        color: #2c2116;
-        letter-spacing: normal;
-        text-align: left;
+        margin-top: 10px;
     }
 
     svg {

@@ -1,15 +1,13 @@
 <script lang="ts">
     import { fade } from 'svelte/transition'
-    import { Popover } from 'flowbite-svelte'
     import { PlayerName } from '@tabletop/frontend-components'
-    import CoordinateGuide from './CoordinateGuide.svelte'
+    import Legend from './Legend.svelte'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
     const session = getGameSession()
-    // Full screen draws a second header in its dialog; each anchors its own guide.
+    // Full screen draws a second header in its dialog; each anchors its own rules reference.
     const uid = $props.id()
     const headerId = `y-header-${uid}`
-    const guideId = `y-coordinate-guide-${uid}`
 
     const currentTurnPlayerId = $derived(session.gameState.turnManager.currentTurn()?.playerId)
 </script>
@@ -50,48 +48,13 @@
                 >
             {/if}
         </div>
-        <!-- Kadon's point names need a guide; a hex board names its lines at their ends. -->
-        {#if !session.isHexBoard}
-            <button
-                type="button"
-                id={guideId}
-                class="guide-button"
-                aria-label="How the points are named"
-                title="How the points are named">?</button
-            >
-            <Popover
-                reference="#{headerId}"
-                classes={{ content: 'p-0 rounded-md overflow-hidden dark:border-0' }}
-                placement="bottom"
-                triggeredBy="#{guideId}"
-                trigger="click"
-                offset={8}
-                arrow={false}><CoordinateGuide /></Popover
-            >
-        {/if}
+        <Legend reference={`#${headerId}`} />
     </div>
 </div>
 
 <style>
     .header-grid > * {
         grid-area: 1 / 1;
-    }
-
-    .guide-button {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 24px;
-        height: 24px;
-        border-radius: 999px;
-        background: var(--y-panel);
-        box-shadow:
-            inset 0 0 0 1px var(--y-panel-edge),
-            var(--y-panel-shadow);
-        color: var(--y-ink);
-        font-size: 15px;
-        font-weight: 700;
-        letter-spacing: 0;
     }
 
     .header-button {
@@ -104,23 +67,6 @@
     }
 
     @media (max-width: 639px) {
-        .guide-button {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 24px;
-            height: 24px;
-            border-radius: 999px;
-            background: var(--y-panel);
-            box-shadow:
-                inset 0 0 0 1px var(--y-panel-edge),
-                var(--y-panel-shadow);
-            color: var(--y-ink);
-            font-size: 15px;
-            font-weight: 700;
-            letter-spacing: 0;
-        }
-
         .header-button {
             padding: 0.125rem 0.375rem;
         }

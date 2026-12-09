@@ -3,14 +3,14 @@
 ## Visual intents
 
 - **Place a stone.** On the viewer's turn every empty point (a cell on a hex board) is a hit target. A mouse or pen hovering one shows a faint stone of the viewer's colour there; a tap, a click, or Enter or Space on the focused target places. The prompt reads "Place a black/white stone on any empty point" ("cell" on a hex board drawn as hexagons). Nothing is dimmed and the stones already down are unaffected.
-- **Swap or place.** On White's first turn with the swap rule on, the prompt reads "Place a stone or [Swap]". Swap is a button in the prompt; the board's targets stay live beside it. Swapping changes no stone: the players trade colours and the prompt passes to the new White.
+- **Swap or place.** On White's first turn with the pie rule on, the prompt reads "Place a stone or [Swap]". Swap is a button in the prompt; the board's targets stay live beside it. Swapping changes no stone: the players trade colours and the prompt passes to the new White.
 - **A stone drops in.** A placement falls onto its point and rocks on its domed underside to rest, its shadow darkening under it. Undo lifts it off: it rises (in the flat view, swells) as it fades.
 - **Last move.** The latest stone carries a ring in the other stone's colour until the game ends.
 - **Winning chain.** When a Y completes, every stone of the winner's chain carries a cyan ring over a dark band; the rings light one after another along the chain from the winning stone. The end panel replaces the prompt.
 - **Board views.** Toggles at the board's bottom right: coordinates (A1), flat or tilted (flat by default), loose stones (off by default), and, on a hex board only, hexagons or lines (hexagons by default). Each is a title preference. Loose stones sit up to 12 units off their points, however long the lines round them, seeded by stone id so every viewer sees the same board. A stone takes at most three quarters of the room toward an empty point, and one held back one way still slides off its point the others.
 - **Phone held sideways** (`SideRail.svelte`): on a touch screen at most 520px tall held sideways, the side column folds to a rail (tab icons, then the history controls), and the turn row, prompt and view toggles stand in a column right of the board, in full screen too. A fold or unfold the player makes holds until the phone turns. Desktops keep the usual layout however short the window.
 - **Player cards and action panel.** The cards and the action panel are plaques of the board's own wood. A card shows the player's stone, their name and, at its right, a small Y board, a block of the same wood standing on its own edge. The stone and the Y board are seen tilted, as the tilted board is, and each sits on the card with a contact line and a soft cast shadow: once the player's furthest-reaching chain (the one touching the most sides, then the largest, `sidesReached.ts`) touches two sides, arms of a Y in their colour run from its middle to those sides, and to all three once it forms a Y. The card of the player to move, and the winner's at the end, stands raised on a thicker edge, easing up or down in 0.2 s.
-- **Coordinate guide.** On Kadon's board a ? button in the header opens a popover naming every point, each row traced in its own colour.
+- **Rules reference.** A (?) chip at the right of the header, in the header's ink, opens a short rules reference: goal, a turn, the pie rule when it is on. On Kadon's board it ends with a button that shows the coordinate guide below it, naming every point, each row traced in its own colour.
 - **Replay a move.** A placement in the History panel is a button that replays that move on the board, highlighted while it plays. Swap and called-game entries are listed but cannot be replayed, since they change nothing on the board.
 - **At rest.** Page loads, server syncs and view switches show the board as it is, without motion. A player whose system asks for reduced motion sees every state at rest.
 
@@ -66,6 +66,8 @@
 - **Stone images stay decoded.** `decodedStones.ts` decodes all four stone images when the board opens and holds them, so a new stone is never blank through its fall.
 - **One board surface.**
     - The board is one SVG under `ScalingWrapper`'s `renderAtViewScale`.
+    - Tilted, the board is seen in perspective from 6900 units away (`PERSPECTIVE_DISTANCE`): Kadon's far rim shows about 93.5% as wide as its near one. Stones, their targets and the ghost stone are scaled by their depth (`scaleAt`), and the wood is painted pixel by pixel for that view.
+    - The lines, hexagons and labels are printed on the wood. Lines are filled strips laid out in plan and projected. Labels are squashed by the tilt and scaled by depth. Lines across the view look thinner, and far marks look smaller.
     - These are pre-rendered WebP images by `scripts/render-looks.mjs` from the `/looks` page: the wood top and edge, the stones (lit pixel by pixel), and the board's shadow on the table (`boardShadow.ts`, 0.5 px per unit).
     - Stone shadows are radial gradients.
     - No filters or masks.
