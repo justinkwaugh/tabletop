@@ -112,7 +112,11 @@
     const bought = $derived(
         gameSession.invoice.some((line) => line.step.locomotiveId === id && !line.step.from)
     )
-    const plannedUnits = $derived(planning ? gameSession.plannedUnits.get(id) : undefined)
+    // The plan's units stay on the werks until it is sent, also once a Buy and Ship turn has gone
+    // on to selling with nothing to sell (where the buy and upgrade choices are gone).
+    const plannedUnits = $derived(
+        gameSession.expanding ? gameSession.plannedUnits.get(id) : undefined
+    )
 
     // Production
     const sellView = $derived(gameSession.sellView)

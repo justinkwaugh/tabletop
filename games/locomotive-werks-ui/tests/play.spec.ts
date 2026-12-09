@@ -486,6 +486,36 @@ test('under Buy and Ship, a turn with nothing to sell after buying goes on to se
     ).toEqual(['passenger-1:2'])
 })
 
+test('under Buy and Ship, a turn gone on to selling with nothing to sell keeps the planned units on the board, without the buy buttons', async ({
+    page
+}) => {
+    await createGame(page, ['Buy and Ship'])
+    await page.evaluate(async () => {
+        const session = window.lwSession
+        const state = session.gameState.dehydrate()
+        const passenger = state.spaces.find((space) => space.locomotiveId === 'passenger-1')
+        if (!passenger) throw new Error('No Passenger I')
+        passenger.existingOrders = []
+        await session.setGameState(state)
+    })
+    await settle(page)
+    await toCapacity(page)
+    const bar = page.getByRole('region', { name: 'Turn' })
+    const me = await page.evaluate(() => window.lwSession.myPlayerId ?? '')
+    const werk = page.locator(`#lw-works-${me}-passenger-1`)
+    await page.getByRole('button', { name: 'Buy 1 Passenger I · $2' }).click()
+    await expect(werk).toHaveAccessibleName(/: 1 unit, 2 once bought at Passenger I$/)
+    await bar.getByRole('button', { name: 'Done, on to selling · $2' }).click()
+
+    await expect(bar.getByRole('button', { name: 'Done · pass' })).toBeVisible()
+    await expect(werk).toHaveAccessibleName(/: 1 unit, 2 once bought at Passenger I$/)
+    await expect(werk).toHaveClass(/\bring\b/)
+    await expect(werk).toContainText('2')
+    await expect(page.getByRole('button', { name: 'Buy 1 Passenger I · $2' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Upgrade from Passenger I' })).toHaveCount(0)
+    await expect(page.locator('#lw-row-passenger-1 .action')).toHaveText('No open orders')
+})
+
 // The phone's game column brought into view, as a player would swipe to it.
 function swipeToGame(page: Page) {
     return page
