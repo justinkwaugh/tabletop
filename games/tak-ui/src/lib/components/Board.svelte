@@ -220,9 +220,26 @@
     const lastingRaise = $derived(view.raiseFor(placed.filter((piece) => !piece.held).map(topOf)))
     const raiseTarget = $derived(view.raiseFor([...placed.map(topOf), ...animator.reach]))
     const growTarget = $derived(lastingRaise + Math.max(0, raiseTarget - lastingRaise - SLIDE))
-    const raise = Tween.of(() => raiseTarget, { duration: RAISE_TIME, easing: cubicInOut })
-    const grow = Tween.of(() => growTarget, { duration: RAISE_TIME, easing: cubicInOut })
-    const frame = $derived(view.raised(raise.current, grow.current))
+    // Only within one view: turning, tilting or relabelling the board moves its stacks' tops
+    // with it, and the new view is drawn at once in its own frame, so it never settles in two
+    // steps. The tween catches up a frame later; until it does, its view is the old one.
+    const raised = Tween.of<{ view: BoardView; raise: number; grow: number }>(
+        () => ({ view, raise: raiseTarget, grow: growTarget }),
+        {
+            duration: (from, to) => (from.view === to.view ? RAISE_TIME : 0),
+            easing: cubicInOut,
+            interpolate: (from, to) => (t) => ({
+                view: to.view,
+                raise: from.raise + (to.raise - from.raise) * t,
+                grow: from.grow + (to.grow - from.grow) * t
+            })
+        }
+    )
+    const frame = $derived(
+        raised.current.view === view
+            ? view.raised(raised.current.raise, raised.current.grow)
+            : view.raised(raiseTarget, growTarget)
+    )
 
     // In drawing order: a piece in motion where the animator draws it, the rest by row and level.
     const pieces: PlacedPiece[] = $derived.by(() => {

@@ -17,23 +17,48 @@ const REACH = { x: 3.5, y: 3 }
 // following every zoom and pan, with the candle's pool of light round it. The table is the
 // background of the columns' scroller, so sliding over to the player cards carries it along with
 // the board: a layer of its own under the board would cost WebKit a repaint of it with every
-// frame of a move.
+// frame of a move. Full screen lifts the board into a modal dialog over the page, so there the
+// table is the background of the dialog's backdrop (GameTable.svelte), laid the same way.
+const PROPERTIES = [
+    'background-color',
+    'background-image',
+    'background-position',
+    'background-size',
+    'background-repeat',
+    'background-attachment'
+]
+
+// One attachment for the board's whole life: it reads the view only as it lays the table, so a
+// new view never tears the table down and leaves the table's colour bare for a frame. It lays
+// the table again before the next paint whenever the board changes its view box or moves.
 export function layTable(get: () => { frame: Frame; size: number; flat: boolean }) {
     return (svg: SVGSVGElement) => {
-        const { frame, size, flat } = get()
         const scroller = svg.closest<HTMLElement>('.table-scroller')
         if (!scroller) return
+        const dialog = svg.closest('dialog')
+        let pending = false
         let frameId = 0
-        let shown = ''
+        const shown = new Map<HTMLElement, string>()
         const update = () => {
+            pending = false
             frameId = 0
+            const { frame, size, flat } = get()
+            const full = dialog?.matches(':modal') ?? false
+            const target = full
+                ? dialog?.querySelector<HTMLElement>('.fullscreen-backdrop')
+                : scroller
+            // The backdrop mounts just after the dialog turns modal.
+            if (!target) {
+                frameId ||= requestAnimationFrame(update)
+                return
+            }
             const rect = svg.getBoundingClientRect()
             if (!rect.width) return
-            const box = scroller.getBoundingClientRect()
+            const box = target.getBoundingClientRect()
             const k = rect.width / frame.width
-            // The board's middle, in the scroller's content.
-            const x = rect.left - frame.x * k - box.left + scroller.scrollLeft
-            const y = rect.top - frame.y * k - box.top + scroller.scrollTop
+            // The board's middle, in the target's content.
+            const x = rect.left - frame.x * k - box.left + target.scrollLeft
+            const y = rect.top - frame.y * k - box.top + target.scrollTop
             const half = (size * CELL) / 2 + BOARD_MARGIN
             const light = `radial-gradient(ellipse at ${x}px ${y}px, var(--tak-light-0) 0%, var(--tak-light-1) 35%, var(--tak-light-2) 55%, var(--tak-light-3) 100%)`
             const [image, left, top, width, height, repeat] = flat
@@ -47,25 +72,30 @@ export function layTable(get: () => { frame: Frame; size: number; flat: boolean 
                       'no-repeat'
                   ]
             const key = `${image} ${left} ${top} ${width} ${height} ${x} ${y}`
-            if (key === shown) return
-            shown = key
-            scroller.style.backgroundColor = 'var(--tak-table-deep)'
-            scroller.style.backgroundImage = `${light}, url(${image})`
-            scroller.style.backgroundPosition = `0 0, ${left}px ${top}px`
-            scroller.style.backgroundSize = `auto, ${width}px ${height}px`
-            scroller.style.backgroundRepeat = `no-repeat, ${repeat}`
-            scroller.style.backgroundAttachment = 'local'
+            for (const old of shown.keys()) if (!old.isConnected) shown.delete(old)
+            if (shown.get(target) === key) return
+            shown.set(target, key)
+            target.style.backgroundColor = 'var(--tak-table-deep)'
+            target.style.backgroundImage = `${light}, url(${image})`
+            target.style.backgroundPosition = `0 0, ${left}px ${top}px`
+            target.style.backgroundSize = `auto, ${width}px ${height}px`
+            target.style.backgroundRepeat = `no-repeat, ${repeat}`
+            target.style.backgroundAttachment = full ? 'scroll' : 'local'
         }
         const schedule = () => {
-            if (!frameId) frameId = requestAnimationFrame(update)
+            if (pending) return
+            pending = true
+            queueMicrotask(update)
         }
         const resized = new ResizeObserver(schedule)
         resized.observe(svg)
         resized.observe(scroller)
-        // Zoom and pan move the board by its ancestors' transforms.
+        // Zoom and pan move the board by its ancestors' transforms; full screen changes the
+        // dialog's role; a new view, size or frame changes the board's view box.
         const moved = new MutationObserver(schedule)
+        moved.observe(svg, { attributes: true, attributeFilter: ['viewBox'] })
         for (let el = svg.parentElement; el && el !== scroller; el = el.parentElement) {
-            moved.observe(el, { attributes: true, attributeFilter: ['style'] })
+            moved.observe(el, { attributes: true, attributeFilter: ['style', 'role'] })
         }
         addEventListener('resize', schedule)
         schedule()
@@ -74,15 +104,8 @@ export function layTable(get: () => { frame: Frame; size: number; flat: boolean 
             moved.disconnect()
             removeEventListener('resize', schedule)
             if (frameId) cancelAnimationFrame(frameId)
-            for (const property of [
-                'background-color',
-                'background-image',
-                'background-position',
-                'background-size',
-                'background-repeat',
-                'background-attachment'
-            ]) {
-                scroller.style.removeProperty(property)
+            for (const target of shown.keys()) {
+                for (const property of PROPERTIES) target.style.removeProperty(property)
             }
         }
     }

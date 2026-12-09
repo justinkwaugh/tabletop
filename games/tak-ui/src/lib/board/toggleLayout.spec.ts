@@ -33,6 +33,23 @@ describe('placeToggles', () => {
         expect(place(desktop, viewFor(6, false, 0, true, true, true)).layout).toBe('corner')
     })
 
+    it('centres a board in full screen in the space above the controls, where that costs it nothing', () => {
+        const view = viewFor(6, false, 0, false, false)
+        const iphone = { width: 374, height: 553, centred: true }
+        const toggles = place(iphone, view)
+        const above = Math.min(toggleBlock(iphone, toggles.columns).y, zoomBlock(iphone).y)
+        expect(toggles.padBottom).toBeCloseTo(iphone.height - above)
+        expect(
+            fitted(iphone, view.frame, view.outline(), MAX_FIT, toggles.padBottom, 0).scale
+        ).toBe(fitted(iphone, view.frame, view.outline(), MAX_FIT, 0, 0).scale)
+        // Short of room, it moves up only as far as it can at the same size.
+        const wide = { width: 1264, height: 684, centred: true }
+        const short = place(wide, view)
+        const fit = fitted(wide, view.frame, view.outline(), MAX_FIT, 0, 0)
+        expect(short.padBottom).toBeCloseTo(wide.height - view.frame.height * fit.scale)
+        expect(place({ ...iphone, centred: false }, view).padBottom).toBe(0)
+    })
+
     it('runs one row along the bottom under a board seen from the side', () => {
         const toggles = place(desktop, viewFor(6, false, 0, false, true, true))
         expect(toggles.layout).toBe('row')

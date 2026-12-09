@@ -104,8 +104,9 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
     // Straight down rather than from the near side of the table.
     flatBoard: boolean = $derived(this.preferences.values.flatBoard)
     showCoordinates: boolean = $derived(this.preferences.values.showCoordinates)
-    // The board turned a further eighth on the table, seen corner on.
-    diagonal: boolean = $derived(this.preferences.values.diagonal)
+    // The board turned a further eighth on the table, seen corner on: only from the near side, so
+    // never with the view straight down.
+    diagonal: boolean = $derived(this.preferences.values.diagonal && !this.flatBoard)
     // Square stones unless a player would rather have the trapezoids and rounded stones.
     squarePieces: boolean = $derived(!this.preferences.values.shapedPieces)
     // Stones on the points where the lines cross, on a board a square smaller, rather than in the
@@ -125,10 +126,19 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
         this.preferences.set({ turns: (this.turns + by + 4) % 4 })
     }
 
+    // Straight down and corner on each switch the other off.
     toggle(key: TakToggle) {
         this.moveInterrupter?.interrupt()
-        const values: Record<TakToggle, boolean> = this.preferences.values
-        this.preferences.set({ [key]: !values[key] })
+        const values: Record<TakToggle, boolean> = {
+            ...this.preferences.values,
+            diagonal: this.diagonal
+        }
+        const on = !values[key]
+        this.preferences.set({
+            [key]: on,
+            ...(on && key === 'flatBoard' ? { diagonal: false } : {}),
+            ...(on && key === 'diagonal' ? { flatBoard: false } : {})
+        })
     }
 
     canPlace = $derived(this.canAct(ActionType.PlacePiece))

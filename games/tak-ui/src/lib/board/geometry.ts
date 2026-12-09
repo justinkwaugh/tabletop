@@ -58,7 +58,8 @@ export function labelFontSize(viewScale: number): number {
 const LABEL_GAP = 22
 const LABEL_HALF = { x: 16, y: 15 }
 const FRAME_MARGIN = 12
-// The board's shadow falls away from the lamp at the near left, onto the table at its right.
+// The board's shadow falls away from the lamp at the near left, onto the table at its right,
+// fading out some 22 units past the board's edge, 15 at its left.
 const SHADOW_ROOM = 28
 // Room below the bottom labels for the zoom controls in the bottom-left corner.
 const CONTROLS_ROOM = 34
@@ -132,9 +133,13 @@ export class BoardView {
         const labelRoom = labelled
             ? (diagonal ? LABEL_GAP * Math.SQRT1_2 : LABEL_GAP) + LABEL_HALF.x
             : 0
-        const left = leftmost.x - labelRoom * leftmost.scale - FRAME_MARGIN
-        const right =
-            rightmost.x + Math.max(SHADOW_ROOM, diagonal ? labelRoom : 0) * rightmost.scale
+        // The room left beside what shows, the margin and the shadow's room at the right, is
+        // shared evenly between the sides, so the board and its labels stand in the middle of
+        // the frame; the shadow fades out within it.
+        const rightLabels = diagonal ? labelRoom : 0
+        const side = (FRAME_MARGIN + Math.max(SHADOW_ROOM, rightLabels) - rightLabels) / 2
+        const left = leftmost.x - (labelRoom + side) * leftmost.scale
+        const right = rightmost.x + (rightLabels + side) * rightmost.scale
         const bottom =
             near + (labelled ? (LABEL_GAP + LABEL_HALF.y) * nearest.scale : 0) + FRAME_MARGIN
         this.frame = {

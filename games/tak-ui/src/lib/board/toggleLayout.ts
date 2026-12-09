@@ -6,7 +6,9 @@ import type { Frame } from './geometry.js'
 // columns leave the top-left cell empty. Where none of them clears
 // the board as it fits, the surface keeps room below or to the right of the board for them, as
 // little as clears it, and the board shrinks to fit beside them. Room is kept below the board
-// in the same way for the zoom controls in the bottom-left corner.
+// in the same way for the zoom controls in the bottom-left corner. In full screen, which centres
+// the board up and down, room is kept below for the controls along the bottom wherever it costs
+// the board nothing, so the board centres in the space left above them.
 export type ToggleLayout = 'corner' | 'row' | 'columns' | 'column'
 
 export type TogglePlace = {
@@ -110,8 +112,22 @@ export function placeToggles(
             best === undefined ||
             scale > best.scale * (shape.fallback ? FALLBACK_GAIN : 1) + 1e-6
         ) {
+            // Centred, the board centres in the space above the controls along the bottom, as far
+            // as it can without shrinking.
+            const below =
+                surface.height -
+                (shape.pad === 'bottom'
+                    ? Math.min(block.y, zoomBlock(surface).y)
+                    : zoomBlock(surface).y)
+            const spare = surface.height - frame.height * scale
+            const centring = surface.centred ? Math.min(below, spare) : 0
             best = {
-                place: { layout: shape.layout, columns: shape.columns, padBottom, padRight },
+                place: {
+                    layout: shape.layout,
+                    columns: shape.columns,
+                    padBottom: Math.max(padBottom, centring),
+                    padRight
+                },
                 scale
             }
         }

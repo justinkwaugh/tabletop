@@ -37,11 +37,14 @@
     // so the board never shows without them; pressing the button starts the loading.
     type ViewChange = 'flatBoard' | 'diagonal' | 'shapedPieces' | 'onPoints' | 1 | -1
     function viewAfter(change: ViewChange): ViewOptions {
+        // Straight down and corner on each switch the other off (TakGameSession.toggle).
+        const flat = change === 'flatBoard' ? !session.flatBoard : session.flatBoard
+        const diagonal = change === 'diagonal' ? !session.diagonal : session.diagonal
         return {
-            flat: change === 'flatBoard' ? !session.flatBoard : session.flatBoard,
+            flat: change === 'diagonal' && diagonal ? false : flat,
             square: change === 'shapedPieces' ? !session.squarePieces : session.squarePieces,
             turns: typeof change === 'number' ? (session.turns + change + 4) % 4 : session.turns,
-            diagonal: change === 'diagonal' ? !session.diagonal : session.diagonal,
+            diagonal: change === 'flatBoard' && flat ? false : diagonal,
             points: change === 'onPoints' ? !session.onPoints : session.onPoints
         }
     }
@@ -342,7 +345,7 @@
                         <!-- Full screen is a modal dialog, so the turn controls must come inside it. -->
                         <div {@attach watchExpansion}>
                             {#if expanded}
-                                <!-- The dialog paints its own dim backdrop, so full screen redraws the table behind the board. -->
+                                <!-- The dialog paints its own dim backdrop, so full screen lays the table again behind the board (tableView.ts). -->
                                 <div class="fullscreen-backdrop" aria-hidden="true"></div>
                                 <div class="fullscreen-controls">
                                     {@render turnControls()}
@@ -484,6 +487,12 @@
         inset: 0;
         z-index: -2;
         pointer-events: none;
+    }
+
+    /* The shared dialog blurs the page behind it, which the table hides entirely; the blur cost
+       WebKit some 35ms a frame of a move. */
+    .tak-table :global(dialog:modal) {
+        backdrop-filter: none !important;
     }
 
     .fullscreen-controls {
