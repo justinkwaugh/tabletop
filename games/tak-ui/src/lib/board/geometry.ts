@@ -36,6 +36,12 @@ export const PERSPECTIVE = 20
 // Seen straight down, each stone in a stack shows a little lower than the one on it, so every
 // layer's edge shows.
 export const FLAT_RISE = 0.3
+// Seen straight down, stacks stand flattened, and pieces cast shadows this fraction as long, as
+// under a steeper lamp (scripts/looks/catalogue.mjs FLAT_SHADOW, which the flat shadows are
+// rendered with).
+export const FLAT_SHADOW = 0.3
+// Seen straight down, pieces are drawn this much smaller, so each stack stands clear of the next.
+export const FLAT_PIECE = 0.88
 
 // Coordinate labels show at this many pixels on screen, within a range of board units: a board
 // shown small on a phone gets labels larger on the board, so they stay readable.
@@ -189,6 +195,16 @@ export class BoardView {
     // How far up the screen a height above the board shows, at the board's middle.
     height(height: number): number {
         return height * this.rise
+    }
+
+    // How far on screen a piece's shadow on the board lies from below it, for a piece `height`
+    // above the board: away from the lamp, shorter seen straight down (`FLAT_SHADOW`).
+    shadowShift(height: number): Point {
+        const lean = this.tilt === 1 ? FLAT_SHADOW : 1
+        return {
+            x: height * SHADOW_SHIFT.x * lean,
+            y: -height * SHADOW_SHIFT.y * this.tilt * lean
+        }
     }
 
     // The board's top corners on its plane, after the turn.

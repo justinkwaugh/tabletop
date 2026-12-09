@@ -10,10 +10,9 @@ The dev harness lists these under **Scenarios**. Each starts past the opening wi
     - Lift the capstone alone (tap C3 twice more) and tap D3: the wall stands until the capstone meets its top, then lies flat; the capstone bounces and the stack under it jolts. Undo stands the wall again. History says "flattening a wall".
     - With more than the capstone in hand neither wall (B3, D3) is offered; with the capstone alone both are, since a capstone flattens any wall.
     - Choose the wall kind and place on E1: a mouse over E1 first shows the wall faintly; the kind goes back to a flat stone after. Undo lifts the wall off and chooses the wall kind again.
-- **Tall stacks.** 6 × 6 with a stack of 12 on C3 (Alice's on top), 13 on D3 and 10 topped by Alice's capstone on C2. With the Stack limit toggle on they stand 5 high, their stones closer:
-    - Lift C3: the hand and the stones left keep the stack's spacing; as the move plays the stones left settle to their own.
-    - Move onto a stack past 5: it lands as the hand held it, then closes up to 5 over 0.3 s once the last piece has bounced.
-    - With the toggle off every stack stands whole, and the frame rises to keep the tallest in view.
+- **Tall stacks.** 6 × 6 with a stack of 12 on C3 (Alice's on top), 13 on D3, 10 topped by Alice's capstone on C2 and 4 topped by her wall on E3. Every stack stands whole, and the frame rises to keep the tallest in view. In the flat view:
+    - Each stack shows six stones in full and the rest small beside its foot. A mouse over a stack shows its count on top: on the capstone on C2, and in the near-left corner of the stone under the wall on E3. On a phone, C3, D3 and C2 show their counts all the time.
+    - Lift C3: the six left grow into the stack as the hand rises. Tap C3 again to carry one fewer: the bottom stone goes back beside the foot.
 - **Tower at the back.** 6 × 6, a stack of 11 on D5, one row from the back, and one stone on D6. Lift D5 and carry over D6: the board first slides down to keep the hand in view, and grows the frame only for what that leaves out. Dropping six on D6 stands a tall stack on the far row and the frame rises over it.
 - **Tak warning.** A 6 × 6 game set to warn of Tak. Bob has A3 to E3 and needs only F3 for a road along row 3, so the panel says "Tak!" as Alice's turn opens:
     - Alice places a wall on F3: the warning goes.

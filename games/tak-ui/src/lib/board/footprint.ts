@@ -1,5 +1,4 @@
 import type { Point } from '@tabletop/common'
-import { convexHull } from './geometry.js'
 
 // The outline a flat stone stands on, in the units its look was rendered in (a round stone 62
 // across), from the signed distances scripts/looks/pieceLight.mjs renders it with: x right, y
@@ -61,15 +60,16 @@ const PLANS: Record<StoneShape, (x: number, y: number) => number> = {
     }, SHAPED_SCALE.d)
 }
 
-const OUTLINES = new Map<StoneShape, Point[]>()
+const OUTLINES = new Map<string, Point[]>()
 
 // Points round the outline, by bisection along rays from the centre.
-function outline(shape: StoneShape): Point[] {
-    let points = OUTLINES.get(shape)
+function outline(shape: StoneShape, samples = 72): Point[] {
+    const key = `${shape}-${samples}`
+    let points = OUTLINES.get(key)
     if (points === undefined) {
         const plan = PLANS[shape]
-        points = Array.from({ length: 72 }, (_, index) => {
-            const angle = (index * Math.PI * 2) / 72
+        points = Array.from({ length: samples }, (_, index) => {
+            const angle = (index * Math.PI * 2) / samples
             const dx = Math.cos(angle)
             const dy = Math.sin(angle)
             let inside = 0
@@ -81,27 +81,36 @@ function outline(shape: StoneShape): Point[] {
             }
             return { x: inside * dx, y: inside * dy }
         })
-        OUTLINES.set(shape, points)
+        OUTLINES.set(key, points)
     }
     return points
 }
 
-// What shows of a stone drawn `lowered` (on screen, in look units) below where it stands, cut
-// level with its own bottom edge as it stood: the stone turned `rotation` (anticlockwise seen from
-// above) and seen at `tilt`. Everything above that edge, as one path.
-export function squeezeClip(
-    shape: StoneShape,
-    rotation: number,
-    tilt: number,
-    lowered: number
-): string {
+// The top face of a flat stone turned `rotation` (anticlockwise seen from above) and seen at
+// `tilt`, round its centre, in the units its look was rendered in.
+export function faceOutline(shape: StoneShape, rotation: number, tilt: number): string {
     const c = Math.cos(rotation)
     const s = Math.sin(rotation)
-    const edge = outline(shape).map(({ x, y }) => ({
+    const face = outline(shape).map(({ x, y }) => ({
         x: x * c - y * s,
-        y: -(x * s + y * c) * tilt - lowered
+        y: -(x * s + y * c) * tilt
     }))
-    const above = edge.map(({ x, y }) => ({ x, y: y - 400 }))
-    const hull = convexHull([...edge, ...above])
-    return `M ${hull.map(({ x, y }) => `${x.toFixed(2)} ${y.toFixed(2)}`).join(' L ')} Z`
+    return `M ${face.map(({ x, y }) => `${x.toFixed(2)} ${y.toFixed(2)}`).join(' L ')} Z`
+}
+
+// Seen straight down, the strip `depth` deep along the near edge of a stone's face, round its
+// near corners, on the stone under it: where the two meet. `edge` is how near that edge comes.
+export function nearBand(
+    shape: StoneShape,
+    rotation: number,
+    depth: number
+): { d: string; edge: number } {
+    const c = Math.cos(rotation)
+    const s = Math.sin(rotation)
+    const face = outline(shape, 720).map(({ x, y }) => ({ x: x * c - y * s, y: -(x * s + y * c) }))
+    const edge = Math.max(...face.map((point) => point.y))
+    const near = face.filter((point) => point.y >= edge * 0.75).toSorted((a, b) => a.x - b.x)
+    const below = near.map(({ x, y }) => ({ x, y: y + depth })).reverse()
+    const d = `M ${[...near, ...below].map(({ x, y }) => `${x.toFixed(2)} ${y.toFixed(2)}`).join(' L ')} Z`
+    return { d, edge }
 }

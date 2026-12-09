@@ -1,24 +1,37 @@
 <script lang="ts">
     import { Tween } from 'svelte/motion'
+    import { MediaQuery } from 'svelte/reactivity'
     import { cubicInOut } from 'svelte/easing'
     import type { OffsetCoordinates, Point } from '@tabletop/common'
-    import { EndedBy, PieceKind, PlacedAs, spaceKey, spaceName, spacesOf } from '@tabletop/tak'
+    import {
+        EndedBy,
+        pieceColor,
+        PieceKind,
+        PlacedAs,
+        spaceKey,
+        spaceName,
+        spacesOf
+    } from '@tabletop/tak'
+    import { Color } from '@tabletop/common'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { sameSpace } from '$lib/model/session.svelte.js'
     import {
         CELL,
         convexHull,
+        FLAT_PIECE,
         labelFontSize,
         PIECE_SCALE,
         PIECE_SIZE,
         SHADOW_OPACITY,
-        SHADOW_SHIFT,
+        STACK_STEP,
+        STONE_THICKNESS,
         viewFor,
         type BoardView
     } from '$lib/board/geometry.js'
     import {
         lookId,
         lookOf,
+        pieceQuarter,
         shadowId,
         shadowOf,
         stanceOf,
@@ -28,21 +41,17 @@
         type Shadow
     } from '$lib/board/looks.js'
     import { pieceTop, stackHeight, standingHeight } from '$lib/board/stackLayout.js'
+    import { faceOutline, nearBand } from '$lib/board/footprint.js'
+    import type { ShownStack } from '$lib/board/movePlan.js'
     import { roadOutline, stripOf } from '$lib/board/roadOutline.js'
-    import { squeezeClip } from '$lib/board/footprint.js'
     import { BAR_WIDTH, cornerOrnament, landingOrnament } from '$lib/board/ornaments.js'
-    import {
-        layPieces,
-        STACK_CAP,
-        type PlacedPiece,
-        type ShownBoard
-    } from '$lib/board/pieceLayout.js'
+    import { layPieces, type PlacedPiece, type ShownBoard } from '$lib/board/pieceLayout.js'
     import { BoardAnimator, boardOf } from '$lib/animators/boardAnimator.svelte.js'
     import { TakAnimator } from '$lib/animators/takAnimator.svelte.js'
     import { calloutEntry } from '$lib/animators/calloutEntry.js'
     import { takSpaceOf } from '$lib/board/takCallout.js'
     import { TAK_GLOW } from '$lib/board/takGlow.js'
-    import { labelGlyph, labelTransform } from '$lib/board/labelText.js'
+    import { labelGlyph, labelTransform, numberGlyphs } from '$lib/board/labelText.js'
     import { TAK_LETTERING } from '$lib/board/takLettering.js'
     import { boardImageOf } from '$lib/board/viewImages.js'
 
@@ -81,7 +90,7 @@
 
     const animator = new BoardAnimator(
         session,
-        () => ({ view, size, cap, square: options.square }),
+        () => ({ view, size, square: options.square }),
         () => placed
     )
 
@@ -92,10 +101,91 @@
     )
     const shownStacks = $derived(shown.stacks)
 
+    // Seen straight down, a stack of two or more shows on its top piece how many stones it holds,
+    // once that piece is at rest: with a mouse, the stack under it; without one, every stack with
+    // stones standing small beside it.
+    const COUNT_SIZE = { centre: 24, corner: 20 }
+    const COUNT_CORNER = 19
+    function countAt(piece: PlacedPiece): { x: number; y: number; size: number; under?: number } {
+        const scale = piece.scale ?? 1
+        if (piece.stance !== 'wall') return { x: 0, y: 0, size: COUNT_SIZE.centre * scale }
+        const stack = shownStacks.find((other) => sameSpace(other.coords, piece.coords))
+        const under = stack?.pieces.at(-2)
+        // The wall's sheet holds its two diagonals, by quarter turn. Its shadow falls away from
+        // the lamp at the near left, up and to the right: the count takes the clear corner on the
+        // lamp's side, far left of a wall rising to the right, near left of one falling.
+        const rising = (pieceQuarter(piece.id) + options.turns) % 2 === 0
+        const corner = COUNT_CORNER * scale
+        return {
+            x: -corner,
+            y: rising ? -corner : corner,
+            size: COUNT_SIZE.corner * scale,
+            under
+        }
+    }
+    const canHover = new MediaQuery('hover: hover')
+    // The space a mouse is over, any space, for the count of the stack there.
+    let pointedAt: OffsetCoordinates | undefined = $state()
+    const counts: ReadonlyMap<number, number> = $derived.by(() => {
+        if (!options.flat) return new Map()
+        const moving = animator.drawnWith
+        const shows = (stack: ShownStack) =>
+            canHover.current
+                ? pointedAt !== undefined && sameSpace(stack.coords, pointedAt)
+                : stack.pieces.length > size
+        return new Map(
+            shownStacks.flatMap((stack) => {
+                const top = stack.pieces.at(-1)
+                if (top === undefined || stack.pieces.length < 2 || moving.has(top)) return []
+                return shows(stack) ? [[top, stack.pieces.length]] : []
+            })
+        )
+    })
+    // Over the board, the space whose tap area or hover area the mouse is in.
+    function onPointerOver(event: PointerEvent) {
+        if (event.pointerType === 'touch') return
+        const area = event.target instanceof Element ? event.target.closest('[data-space]') : null
+        const key = area?.getAttribute('data-space')
+        pointedAt = key
+            ? spaces.find((coords) => String(spaceKey(size, coords)) === key)
+            : undefined
+    }
+    // Every stack's space, for a mouse over it: under the tap areas, which name their own.
+    const hoverSpaces = $derived(
+        options.flat && canHover.current
+            ? shownStacks
+                  .map((stack) => stack.coords)
+                  .toSorted((a, b) => view.center(a).y - view.center(b).y)
+            : []
+    )
+
+    // Seen straight down, each walnut stone resting on a full walnut stone, which a soft shade
+    // along its near edge parts it from, `CREASE_DEPTH` deep in look units.
+    const CREASE_DEPTH = 3
+    const creased: ReadonlySet<number> = $derived.by(() => {
+        if (!options.flat) return new Set()
+        const full = placed.filter((piece) => !piece.mini)
+        const at = (piece: PlacedPiece) =>
+            `${piece.coords.col},${piece.coords.row},${piece.level},${piece.held === true}`
+        const byPlace = new Map(full.map((piece) => [at(piece), piece]))
+        return new Set(
+            full
+                .filter((piece) => {
+                    if (piece.stance !== 'flat') return false
+                    const below = byPlace.get(at({ ...piece, level: piece.level - 1 }))
+                    return (
+                        below !== undefined &&
+                        pieceColor(size, piece.id) === Color.Black &&
+                        pieceColor(size, below.id) === Color.Black
+                    )
+                })
+                .map((piece) => piece.id)
+        )
+    })
+
     // Every piece where it stands, far first; pieces in motion over everything else.
-    const cap = $derived(session.shrinkStacks ? STACK_CAP : undefined)
     const placed: PlacedPiece[] = $derived.by(() => {
-        const laid = layPieces(view, size, shown, options.square, cap)
+        const laid = layPieces(view, size, shown, options.square)
         const stances = animator.stances
         if (stances.size === 0) return laid
         return laid.map((piece) => {
@@ -179,9 +269,9 @@
             z: 0,
             stance: stanceOf(size, id, as === PlacedAs.Wall),
             level: 0,
-            squeeze: 0,
             x: center.x,
-            y: center.y
+            y: center.y,
+            ...(options.flat ? { scale: FLAT_PIECE } : {})
         }
     })
 
@@ -203,7 +293,7 @@
     const dots: Dot[] = $derived.by(() => {
         return session.taps.map((tap) => {
             const stack = tappedStacks.find((candidate) => sameSpace(candidate.coords, tap.coords))
-            const z = stack ? stackHeight(view, size, stack, options.square, cap) : 0
+            const z = stack ? stackHeight(view, size, stack, options.square) : 0
             const center = view.center(tap.coords)
             return {
                 coords: tap.coords,
@@ -223,7 +313,7 @@
         const hand = shown.hand
         if (!HAND_SHADOW || hand === undefined || animator.shown) return undefined
         const stack = shownStacks.find((candidate) => sameSpace(candidate.coords, hand.coords))
-        const z = stack ? stackHeight(view, size, stack, options.square, cap) : 0
+        const z = stack ? stackHeight(view, size, stack, options.square) : 0
         const center = view.center(hand.coords)
         return { coords: hand.coords, kind: 'shadow', x: center.x, y: center.y - view.height(z), z }
     })
@@ -256,11 +346,6 @@
         return lookOf(size, piece.id, piece.stance, options)
     }
 
-    function squeezePath(piece: PlacedPiece, lowered: number): string {
-        const shape = stoneShape(size, piece.id, options)
-        return squeezeClip(shape, stoneTurn(piece.id, options), view.tilt, lowered)
-    }
-
     // Every look in use, defined once.
     const looks: Look[] = $derived.by(() => {
         const used = new Map<string, Look>()
@@ -273,6 +358,25 @@
 
     function shadowFor(piece: PlacedPiece): Shadow {
         return shadowOf(size, piece.id, piece.stance, options)
+    }
+
+    // A wall or capstone at rest on top of a stack casts its own shadow on the top face of the
+    // stone under it, as it casts it on the board. A flat stone covers the face it rests on.
+    // `FACE_DROP` is how far below the piece's foot that face lies, in look units.
+    const FACE_SHADOW = 0.32
+    const FACE_DROP = (STACK_STEP - STONE_THICKNESS) / PIECE_SCALE
+    const restsOn: ReadonlyMap<number, number> = $derived(
+        new Map(
+            shownStacks.flatMap((stack) => {
+                const top = stack.pieces.at(-1)
+                const under = stack.pieces.at(-2)
+                return top === undefined || under === undefined ? [] : [[top, under]]
+            })
+        )
+    )
+    function castOn(piece: PlacedPiece): number | undefined {
+        if (piece.stance === 'flat' || piece.held || animator.drawnWith.has(piece.id)) return
+        return restsOn.get(piece.id)
     }
 
     // Each standing stack's stones, for its shadow; the hand casts none.
@@ -344,7 +448,7 @@
     // outline round the cell and the cell raised to that height.
     function tapArea(coords: OffsetCoordinates): string {
         const stack = shownStacks.find((candidate) => sameSpace(candidate.coords, coords))
-        const height = stack ? stackHeight(view, size, stack, options.square, cap) : 0
+        const height = stack ? stackHeight(view, size, stack, options.square) : 0
         const top = view.height(height + 12)
         const h = CELL / 2
         const cell = [
@@ -416,6 +520,8 @@
         height={frame.height}
         role="group"
         aria-label="Tak board"
+        onpointerover={onPointerOver}
+        onpointerleave={() => (pointedAt = undefined)}
     >
         <defs>
             <linearGradient id="tak-lettering-cream" x1="0" y1="0" x2="0" y2="1">
@@ -582,9 +688,10 @@
                         {@const shadow = shadowFor(piece)}
                         <use
                             href="#{shadowId(shadow)}"
-                            transform="translate({piece.x + piece.z * SHADOW_SHIFT.x} {piece.y +
-                                view.height(piece.z) -
-                                piece.z * SHADOW_SHIFT.y * view.tilt}) scale({PIECE_SCALE})"
+                            transform="translate({piece.x + view.shadowShift(piece.z).x} {piece.y +
+                                view.height(piece.z) +
+                                view.shadowShift(piece.z).y}) scale({PIECE_SCALE *
+                                (piece.scale ?? 1)})"
                             x={shadow.x}
                             y={shadow.y}
                             width={shadow.width}
@@ -606,38 +713,87 @@
 
         {#snippet stone(piece: PlacedPiece)}
             {@const look = lookFor(piece)}
-            <!-- A squeezed top stone, drawn lower, shows only what stands above its bottom edge
-                 as it stood. -->
-            {@const lowered = view.height(piece.squeeze) / PIECE_SCALE}
-            <g transform="scale({PIECE_SCALE})">
-                <!-- A wall or capstone resting on a stone shades the top round its foot. A flat
-                     stone covers the top it rests on, and the shade would only show past its
-                     near edge, as a smudge on the front of the stone below. -->
-                {#if piece.level > 0 && piece.stance !== 'flat'}
-                    <ellipse
-                        cx="1"
-                        cy={view.height(1.2) + 1 - lowered}
-                        rx="37"
-                        ry={37 * view.tilt}
-                        fill="url(#tak-crease)"
-                    ></ellipse>
+            {@const under = castOn(piece)}
+            <g transform="scale({PIECE_SCALE * (piece.scale ?? 1)})">
+                {#if under !== undefined}
+                    {@const cast = shadowFor(piece)}
+                    <g transform="translate(0 {view.height(FACE_DROP)})">
+                        <clipPath id="tak-face-{piece.id}">
+                            <path
+                                d={faceOutline(
+                                    stoneShape(size, under, options),
+                                    stoneTurn(under, options),
+                                    view.tilt
+                                )}
+                            ></path>
+                        </clipPath>
+                        <!-- On a group: a use's x and y move its own clip. -->
+                        <g clip-path="url(#tak-face-{piece.id})" opacity={FACE_SHADOW}>
+                            <use
+                                href="#{shadowId(cast)}"
+                                x={cast.x}
+                                y={cast.y}
+                                width={cast.width}
+                                height={cast.height}
+                            ></use>
+                        </g>
+                    </g>
                 {/if}
-                {#if piece.squeeze > 0}
-                    <clipPath id="tak-squeeze-{piece.id}">
-                        <path d={squeezePath(piece, lowered)}></path>
-                    </clipPath>
+                <use
+                    href="#{lookId(look)}"
+                    x={look.x}
+                    y={look.y}
+                    width={look.width}
+                    height={look.height}
+                ></use>
+                <!-- Small beside its stack, a stone's own rim blurs away: one drawn round it keeps
+                     stones of a colour apart, the same round each so each band shows as thick. -->
+                <!-- Seen straight down, walnut on walnut barely parts at the stones' soft rims: a
+                     soft shade where the two meet, along the near edge, does. -->
+                {#if creased.has(piece.id)}
+                    {@const band = nearBand(
+                        stoneShape(size, piece.id, options),
+                        stoneTurn(piece.id, options),
+                        CREASE_DEPTH
+                    )}
+                    <linearGradient
+                        id="tak-crease-{piece.id}"
+                        gradientUnits="userSpaceOnUse"
+                        x1="0"
+                        y1={band.edge}
+                        x2="0"
+                        y2={band.edge + CREASE_DEPTH}
+                    >
+                        <stop offset="0" stop-color="#0d0603" stop-opacity="0.55"></stop>
+                        <stop offset="1" stop-color="#0d0603" stop-opacity="0"></stop>
+                    </linearGradient>
+                    <path d={band.d} fill="url(#tak-crease-{piece.id})"></path>
                 {/if}
-                <!-- On a group: a use's x and y move its own clip. -->
-                <g clip-path={piece.squeeze > 0 ? `url(#tak-squeeze-${piece.id})` : undefined}>
-                    <use
-                        href="#{lookId(look)}"
-                        x={look.x}
-                        y={look.y}
-                        width={look.width}
-                        height={look.height}
-                    ></use>
-                </g>
+                {#if piece.mini}
+                    <path
+                        d={faceOutline(
+                            stoneShape(size, piece.id, options),
+                            stoneTurn(piece.id, options),
+                            1
+                        )}
+                        class="mini-rim"
+                    ></path>
+                {/if}
             </g>
+        {/snippet}
+
+        <!-- Straight down, a piece's top shows round its foot: the count stands there, on a wall
+             in the corner of the stone under it that its diagonal leaves clear. -->
+        {#snippet count(piece: PlacedPiece, value: number)}
+            {@const at = countAt(piece)}
+            {@const light = pieceColor(size, at.under ?? piece.id) === Color.Black}
+            {#each numberGlyphs(value, at.x, at.y, at.size) as digit, index (index)}
+                <path
+                    d={digit.d}
+                    transform={digit.transform}
+                    class={['stack-count', light && 'light']}
+                ></path>
+            {/each}
         {/snippet}
 
         {#each items as item (item.key)}
@@ -667,6 +823,9 @@
                     {:else}
                         <g {@attach animator.piece(piece.id)}>
                             {@render stone(piece)}
+                            {#if counts.has(piece.id) && !piece.held}
+                                {@render count(piece, counts.get(piece.id) ?? 0)}
+                            {/if}
                         </g>
                     {/if}
                 </g>
@@ -690,12 +849,17 @@
         {/if}
 
         <g class="targets">
+            {#each hoverSpaces as coords (spaceKey(size, coords))}
+                <path d={tapArea(coords)} class="hover-area" data-space={spaceKey(size, coords)}
+                ></path>
+            {/each}
             {#each clickable as coords (spaceKey(size, coords))}
                 {#if isMarked(coords)}
                     <!-- Its square, labelled, lies over everything below. -->
                     <path
                         d={tapArea(coords)}
                         class="target"
+                        data-space={spaceKey(size, coords)}
                         aria-hidden="true"
                         onclick={() => choose(coords)}
                     ></path>
@@ -703,6 +867,7 @@
                     <path
                         d={tapArea(coords)}
                         class="target"
+                        data-space={spaceKey(size, coords)}
                         role="button"
                         tabindex="0"
                         aria-label={describe(coords)}
@@ -719,6 +884,7 @@
                 <path
                     d={cellOutline(tap.coords, 0)}
                     class="target"
+                    data-space={spaceKey(size, tap.coords)}
                     role="button"
                     tabindex="0"
                     aria-label={describe(tap.coords)}
@@ -765,6 +931,17 @@
         stroke-width: 2.6;
         stroke-linejoin: round;
         paint-order: stroke;
+    }
+
+    .stack-count {
+        fill: #5b3b22;
+        opacity: 0.75;
+        pointer-events: none;
+    }
+
+    .stack-count.light {
+        fill: #f3e6cf;
+        opacity: 0.8;
     }
 
     .coordinate-label {
@@ -842,6 +1019,17 @@
 
     .mark .fitting {
         fill: #e3b24c;
+    }
+
+    .mini-rim {
+        fill: none;
+        stroke: #120a05;
+        stroke-width: 8;
+        stroke-linejoin: round;
+    }
+
+    .hover-area {
+        fill: transparent;
     }
 
     .target {

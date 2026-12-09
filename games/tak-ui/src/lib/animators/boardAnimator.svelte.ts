@@ -1,5 +1,5 @@
 import type { OffsetCoordinates } from '@tabletop/common'
-import { flushSync, tick } from 'svelte'
+import { tick } from 'svelte'
 import type { Attachment } from 'svelte/attachments'
 import { gsap } from 'gsap'
 import type {
@@ -15,14 +15,8 @@ import {
     type MoveStack
 } from '@tabletop/tak'
 import type { MoveInterrupter, TakGameSession } from '$lib/model/session.svelte.js'
-import {
-    SHADOW_OPACITY,
-    CELL,
-    SHADOW_SHIFT,
-    STACK_STEP,
-    type BoardView
-} from '$lib/board/geometry.js'
-import { stagedBoard, type ShownStack } from '$lib/board/movePlan.js'
+import { SHADOW_OPACITY, CELL, STACK_STEP, type BoardView } from '$lib/board/geometry.js'
+import { stagedBoard } from '$lib/board/movePlan.js'
 import { layPieces, type PlacedPiece, type ShownBoard } from '$lib/board/pieceLayout.js'
 import { HAND_HOVER, pieceTop, standingHeight, wallHeight } from '$lib/board/stackLayout.js'
 import type { Stance } from '$lib/board/looks.js'
@@ -70,9 +64,6 @@ const THUMP = { bounce: 5, jolt: 1.6, joltTime: 0.12 }
 const QUICK = 0.18
 const QUICK_ARC = 16
 const MARK_FADE = 0.15
-// With the stack limit on, a stack a move takes past it lands at its full height, and once the
-// last piece on it has bounced its stones close up to the limit over `SHRINK`.
-const SHRINK = 0.3
 // A winning road's outline grows along it over `draw` from when the last piece touches down,
 // slowing as it reaches the far edge.
 const ROAD = { draw: 0.6 }
@@ -84,7 +75,7 @@ type Leg = { node: SVGGElement; was: PlacedPiece; piece: PlacedPiece }
 type Step = TransitionStep<HydratedTakGameState, AnimationContext>
 
 // `square`: square stones rather than shaped ones.
-export type BoardLayout = { view: BoardView; size: BoardSize; square: boolean; cap?: number }
+export type BoardLayout = { view: BoardView; size: BoardSize; square: boolean }
 
 // A wall a capstone comes down on, and how tall it stands.
 type Wall = { coords: OffsetCoordinates; height: number }
@@ -217,7 +208,7 @@ export class BoardAnimator implements MoveInterrupter {
         const legs: Leg[] = []
         for (const piece of after) {
             const was = before.get(piece.id)
-            if (was === undefined || (was.x === piece.x && was.y === piece.y)) continue
+            if (was === undefined || samePlace(was, piece)) continue
             const node = this.nodes.get(piece.id)
             if (node === undefined) continue
             nodes.push(node)
@@ -291,9 +282,9 @@ export class BoardAnimator implements MoveInterrupter {
 
     // Ends the motion of a change to the move being chosen, and gives where each piece it moved
     // was drawn from where it rests.
-    private settleStaged(): Map<number, { x: number; y: number }> {
+    private settleStaged(): Map<number, Pose> {
         this.pendingStage = undefined
-        const offsets = new Map<number, { x: number; y: number }>()
+        const offsets = new Map<number, Pose>()
         const staging = this.staging
         if (staging === undefined) return offsets
         this.staging = undefined
@@ -301,7 +292,7 @@ export class BoardAnimator implements MoveInterrupter {
         for (const [id, node] of this.nodes) {
             if (!staging.nodes.includes(node)) continue
             const pose = poseOf(node)
-            offsets.set(id, { x: pose.x, y: pose.y })
+            offsets.set(id, { x: pose.x, y: pose.y, scale: pose.scale })
         }
         for (const node of staging.nodes) setPose(node, { x: 0, y: 0, scale: 1 })
         gsap.set(staging.nodes, { clearProps: 'opacity' })
@@ -310,12 +301,17 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     // Each piece where it is drawn now, part way through any motion it was in.
-    private drawnFrom(offsets: Map<number, { x: number; y: number }>): Map<number, PlacedPiece> {
+    private drawnFrom(offsets: Map<number, Pose>): Map<number, PlacedPiece> {
         return new Map(
             this.drawnPieces().map((piece) => {
                 const offset = offsets.get(piece.id)
                 const at = offset
-                    ? { ...piece, x: piece.x + offset.x, y: piece.y + offset.y }
+                    ? {
+                          ...piece,
+                          x: piece.x + offset.x,
+                          y: piece.y + offset.y,
+                          scale: (piece.scale ?? 1) * offset.scale
+                      }
                     : piece
                 return [piece.id, at]
             })
@@ -397,32 +393,30 @@ export class BoardAnimator implements MoveInterrupter {
         if (presenting !== undefined && presenting === this.abandoned) return
         this.abandoned = undefined
         const shownState = this.session.gameState
-        const { view, size, cap, square } = this.layout()
+        const { view, size, square } = this.layout()
         const quick = action === undefined
 
         // From where each piece is drawn now (a move being chosen shows its hand) to where the
         // step leaves it: the new board, or after your own Undo of a move, that move lifted again.
         const before = this.drawnFrom(this.settleStaged())
         const target = this.session.restagedBoard(kind, to) ?? boardOf(to)
-        // The hand holds its pieces as far apart as they stood on the stack they came from.
-        const carriedFrom = isMoveStack(action) ? from.board.stackAt(action.from).length : 0
-        const landing = quick ? target : spacedForLanding(target, before, carriedFrom, cap)
-        const after = layPieces(view, size, landing, square, cap)
+        const after = layPieces(view, size, target, square)
         // A wall flattened where it stands, or stood up again, stays put and turns in its time.
         const turning = after.filter((piece) => {
             const was = before.get(piece.id)
             return was !== undefined && sameSpace(was, piece) && was.stance !== piece.stance
         })
-        // A stack lifted from with the stack limit on kept its stones' spacing while the move was
-        // chosen; the stones left on it settle to their own.
+        // Seen straight down, stones that stay where they are move up or down their stack, or
+        // between it and the small stack beside its foot, as stones come onto it or go.
         const settling = after.filter((piece) => {
             const was = before.get(piece.id)
             return (
                 was !== undefined &&
+                !was.held &&
                 sameSpace(was, piece) &&
                 was.stance === piece.stance &&
                 was.level === piece.level &&
-                was.y !== piece.y
+                !samePlace(was, piece)
             )
         })
         const arriving = after.filter((piece) => {
@@ -430,14 +424,14 @@ export class BoardAnimator implements MoveInterrupter {
             return (
                 !turning.includes(piece) &&
                 !settling.includes(piece) &&
-                (was === undefined || was.x !== piece.x || was.y !== piece.y)
+                (was === undefined || !samePlace(was, piece))
             )
         })
         const going = [...before.values()].filter(
             (piece) => !after.some((other) => other.id === piece.id)
         )
 
-        this.shown = landing
+        this.shown = target
         this.leadsTo = to
         this.leaving = going
         // Each piece set to move keeps to its own space till it is clear; pieces going rise
@@ -475,7 +469,7 @@ export class BoardAnimator implements MoveInterrupter {
         // when you tap it, and the hand takes it on as it would at each of your taps.
         const lifted =
             !quick && isMoveStack(action) && ![...before.values()].some((piece) => piece.held)
-                ? liftedHand(view, size, from, action, square, cap)
+                ? liftedHand(view, size, from, action, square)
                 : undefined
         const raised: Leg[] = []
         for (const piece of arriving) {
@@ -537,14 +531,6 @@ export class BoardAnimator implements MoveInterrupter {
         }
         // The hand's route sets where each piece it carries is drawn as it sets off.
         this.drawnWith = new Map(drawnWith)
-        if (landing !== target) {
-            const settled = layPieces(view, size, target, square, cap)
-            for (const stack of landing.stacks) {
-                if (stack.spread === undefined) continue
-                const onIt = stack.pieces.map((id) => landings.get(id) ?? 0)
-                this.shrink(stack, target, after, settled, timeline, Math.max(...onIt), touched)
-            }
-        }
         // A stack whose bottom piece arrives casts its shadow as that piece comes down.
         const shadows: SVGElement[] = []
         for (const stack of target.stacks) {
@@ -623,6 +609,8 @@ export class BoardAnimator implements MoveInterrupter {
             }
             this.stances = stances
         }
+        // A stack the move lands on makes room as the last piece comes down on it; one it lifts
+        // from settles as the hand rises.
         for (const piece of settling) {
             const was = before.get(piece.id)
             if (was === undefined) continue
@@ -630,11 +618,24 @@ export class BoardAnimator implements MoveInterrupter {
             touched.push(node)
             const pose = poseOf(node)
             this.tweened.add(pose)
+            const lands = Math.max(
+                0,
+                ...after
+                    .filter((other) => sameSpace(other, piece) && landings.has(other.id))
+                    .map((other) => landings.get(other.id) ?? 0)
+            )
             timeline.fromTo(
                 pose,
-                { y: was.y - piece.y },
-                { y: 0, duration: QUICK, ease: 'sine.inOut', immediateRender: true },
-                0
+                { ...poseFrom(was, piece) },
+                {
+                    x: 0,
+                    y: 0,
+                    scale: 1,
+                    duration: QUICK,
+                    ease: 'sine.inOut',
+                    immediateRender: true
+                },
+                Math.max(0, lands - QUICK)
             )
         }
         for (const piece of going) {
@@ -688,8 +689,6 @@ export class BoardAnimator implements MoveInterrupter {
             this.drawnWith = new Map()
             this.reach = []
             if (this.stances.size > 0) this.stances = new Map()
-            // A stack still to close up to the stack limit is drawn at it.
-            if (landing !== target && this.session.gameState === shownState) this.shown = target
             // A switch of view while the move played has already shown another state.
             if (this.session.gameState !== shownState) {
                 this.shown = undefined
@@ -698,52 +697,6 @@ export class BoardAnimator implements MoveInterrupter {
         }
         this.landMove = land
         animationContext.afterAnimations(land)
-    }
-
-    // Once the last piece landing on a stack the move takes past the stack limit has bounced, the
-    // stack is drawn at the limit, its stones closing up from where they stood.
-    private shrink(
-        stack: ShownStack,
-        target: ShownBoard,
-        landed: PlacedPiece[],
-        settled: PlacedPiece[],
-        timeline: Timeline,
-        lands: number,
-        touched: SVGGElement[]
-    ) {
-        const at = lands + HAND.bounceTime
-        const here = (other: { coords: OffsetCoordinates }) => sameSpace(other, stack)
-        timeline.call(
-            () => {
-                const shown = this.shown
-                if (shown === undefined) return
-                const atLimit = target.stacks.find(here)
-                this.shown = {
-                    ...shown,
-                    stacks: shown.stacks.map((other) =>
-                        here(other) && atLimit !== undefined ? atLimit : other
-                    )
-                }
-                flushSync()
-            },
-            undefined,
-            at
-        )
-        for (const piece of settled) {
-            if (!here(piece)) continue
-            const was = landed.find((other) => other.id === piece.id)
-            if (was === undefined || was.y === piece.y) continue
-            const node = this.nodeOf(piece.id)
-            touched.push(node)
-            const pose = poseOf(node)
-            this.tweened.add(pose)
-            timeline.fromTo(
-                pose,
-                { y: was.y - piece.y },
-                { y: 0, duration: SHRINK, ease: 'sine.inOut', immediateRender: false },
-                at
-            )
-        }
     }
 
     // How a piece in motion is drawn from now: as given, or in its own place.
@@ -790,7 +743,7 @@ export class BoardAnimator implements MoveInterrupter {
         const fall = Math.min(landing, height === HAND_HOVER ? HAND.fall : landing)
         timeline.fromTo(
             poseOf(node),
-            { x: height * SHADOW_SHIFT.x, y: -height * SHADOW_SHIFT.y * view.tilt },
+            { ...view.shadowShift(height) },
             { x: 0, y: 0, duration: fall, ease: 'power2.in', immediateRender: true },
             landing - fall
         )
@@ -1004,10 +957,11 @@ export class BoardAnimator implements MoveInterrupter {
         }
         const lifting = piece.held && !was.held
         const duration = lifting ? HAND.lift : HAND.fall
+        const scale = poseFrom(was, piece).scale
         timeline.fromTo(
             pose,
-            { x: start.x },
-            { x: 0, duration, ease: 'sine.inOut', immediateRender: true },
+            { x: start.x, scale },
+            { x: 0, scale: 1, duration, ease: 'sine.inOut', immediateRender: true },
             0
         )
         timeline.fromTo(
@@ -1185,41 +1139,25 @@ function liftedHand(
     size: BoardSize,
     state: HydratedTakGameState,
     move: MoveStack,
-    square: boolean,
-    cap?: number
+    square: boolean
 ): Map<number, PlacedPiece> {
     const carried = move.drops.reduce((sum, count) => sum + count, 0)
     const hand = stagedBoard(state.board, { from: move.from, carried, drops: [] })
     return new Map(
-        layPieces(view, size, hand, square, cap)
+        layPieces(view, size, hand, square)
             .filter((piece) => piece.held)
             .map((piece) => [piece.id, piece])
     )
 }
 
-// With the stack limit on, the board as the move's pieces land on it: each stack they take past
-// the limit keeps the spacing it had, or the hand's where that is closer (pieces carried off a
-// stack past the limit), so the pieces land as they were held, on the stack as it stood.
-function spacedForLanding(
-    board: ShownBoard,
-    before: ReadonlyMap<number, PlacedPiece>,
-    // How tall the stack the hand took its pieces from stood.
-    carriedFrom: number,
-    cap?: number
-): ShownBoard {
-    if (cap === undefined) return board
-    let spaced = false
-    const stacks = board.stacks.map((stack) => {
-        if (stack.pieces.length <= cap) return stack
-        const staying = stack.pieces.filter((id) => {
-            const was = before.get(id)
-            return was !== undefined && !was.held && sameSpace(was, stack)
-        }).length
-        if (staying === 0 || staying === stack.pieces.length) return stack
-        spaced = true
-        return { ...stack, spread: Math.max(staying, carriedFrom) }
-    })
-    return spaced ? { ...board, stacks } : board
+// Whether a piece is drawn where, and as large as, it was.
+function samePlace(was: PlacedPiece, piece: PlacedPiece): boolean {
+    return was.x === piece.x && was.y === piece.y && (was.scale ?? 1) === (piece.scale ?? 1)
+}
+
+// The pose that draws a piece where, and as large as, it was, from where it now rests.
+function poseFrom(was: PlacedPiece, piece: PlacedPiece): Pose {
+    return { x: was.x - piece.x, y: was.y - piece.y, scale: (was.scale ?? 1) / (piece.scale ?? 1) }
 }
 
 export function boardOf(state: HydratedTakGameState): ShownBoard {

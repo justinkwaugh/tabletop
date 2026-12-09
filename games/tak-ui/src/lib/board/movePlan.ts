@@ -18,18 +18,10 @@ export type MovePlan = {
     drops: number[]
 }
 
-// `spread`: with the stack limit on, the stones keep the spacing of a stack this tall, so a stack
-// a move lifts from stays as low as it was drawn, and so does the hand; a stack a move takes past
-// the limit stands at its full height till the pieces landing on it have bounced.
-export type ShownStack = {
-    coords: OffsetCoordinates
-    pieces: number[]
-    wall: boolean
-    spread?: number
-}
+export type ShownStack = { coords: OffsetCoordinates; pieces: number[]; wall: boolean }
 
 // The pieces in hand, hovering over the space they would drop on next.
-export type Hand = { coords: OffsetCoordinates; pieces: number[]; wall: boolean; spread?: number }
+export type Hand = { coords: OffsetCoordinates; pieces: number[]; wall: boolean }
 
 // `along`: a space further along the line, a piece dropping on each space up to it.
 export type Tap = {
@@ -198,7 +190,6 @@ export function stagedBoard(
     plan: MovePlan
 ): { stacks: ShownStack[]; hand?: Hand } {
     const stack = [...board.stackAt(plan.from)]
-    const spread = stack.length
     const carriedWall = board.isWallAt(plan.from)
     const lifted = stack.splice(stack.length - plan.carried, plan.carried)
     const shown = new Map<number, ShownStack>()
@@ -211,7 +202,7 @@ export function stagedBoard(
     }
     const fromKey = spaceKey(board.size, plan.from)
     if (stack.length === 0) shown.delete(fromKey)
-    else shown.set(fromKey, { coords: plan.from, pieces: stack, wall: false, spread })
+    else shown.set(fromKey, { coords: plan.from, pieces: stack, wall: false })
     plan.drops.forEach((count, index) => {
         if (plan.direction === undefined) return
         const coords = stepFrom(plan.from, plan.direction, index + 1)
@@ -227,7 +218,7 @@ export function stagedBoard(
     })
     const stacks = [...shown.values()]
     if (lifted.length === 0) return { stacks }
-    return { stacks, hand: { coords: current(plan), pieces: lifted, wall: carriedWall, spread } }
+    return { stacks, hand: { coords: current(plan), pieces: lifted, wall: carriedWall } }
 }
 
 // The taps that build a move, for restaging it after Undo.

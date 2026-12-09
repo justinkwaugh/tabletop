@@ -158,19 +158,6 @@
             <path d="M -6.5 4.5 H 6.5 L 3.5 -4.5 H -3.5 Z" class="line"></path>
         </svg>
     </OverlayToggle>
-    <!-- Tall stacks shrink to a height unless a player would rather see
-         them whole and turn the board to see past them. -->
-    <OverlayToggle
-        label="Stack limit"
-        pressed={session.shrinkStacks}
-        onToggle={() => session.toggle('shrinkStacks')}
-    >
-        <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
-            <path d="M -5 5 H 5 M -5 2 H 5 M -5 -1 H 5" class="line"></path>
-            <path d="M -6.5 -5 H 6.5" class="line"></path>
-            <path d="M -2 -7.5 L 0 -5.5 L 2 -7.5" class="line"></path>
-        </svg>
-    </OverlayToggle>
     <OverlayToggle
         label="On the points"
         pressed={session.onPoints}
@@ -248,7 +235,7 @@
     <div class="action-card tak-frame">
         <div class="tak-parchment"><ActionPanel /></div>
     </div>
-    <div class="side-toggles grid justify-center gap-1">
+    <div class="side-toggles pairs grid justify-center gap-1">
         {@render toggles()}
     </div>
 {/snippet}
@@ -340,7 +327,8 @@
                                 {@attach measureSurface}
                                 class={[
                                     'pointer-events-auto absolute z-10 grid gap-1.5',
-                                    togglePlace.columns === 1 && 'single'
+                                    togglePlace.columns === 1 && 'single',
+                                    togglePlace.columns % 2 === 0 && 'pairs'
                                 ]}
                                 style:right="{12 - togglePlace.padRight}px"
                                 style:bottom="{8 - togglePlace.padBottom}px"
@@ -460,6 +448,12 @@
         display: flex;
         justify-content: center;
         gap: 0.375rem;
+    }
+
+    /* In even columns the top-left cell stays empty, so the last row is full and the turns end
+       it, side by side. */
+    .pairs > :global(:first-child) {
+        grid-column-start: 2;
     }
 
     .single .turns {

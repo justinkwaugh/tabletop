@@ -8,7 +8,6 @@ export const TakPreferences = Type.Object(
         // Quarter turns anticlockwise seen from above, and the board turned a further eighth.
         turns: Type.Integer({ minimum: 0, maximum: 3 }),
         diagonal: Type.Boolean(),
-        shrinkStacks: Type.Boolean(),
         shapedPieces: Type.Boolean(),
         // Stones on the points where the lines cross, on a board a square smaller.
         onPoints: Type.Boolean()
@@ -24,7 +23,6 @@ export const TakPreferenceDefinition = {
             showCoordinates: true,
             turns: 0,
             diagonal: false,
-            shrinkStacks: false,
             shapedPieces: false,
             onPoints: false
         },

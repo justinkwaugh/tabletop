@@ -1,35 +1,34 @@
 import { describe, expect, it } from 'vitest'
-import { squeezeClip } from './footprint.js'
+import { faceOutline, nearBand } from './footprint.js'
 
 const points = (path: string) =>
     [...path.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => ({ x: Number(m[1]), y: Number(m[2]) }))
 
-describe('the cut of a squeezed top stone', () => {
-    it('reaches no wider on a shaped stone than on a square one', () => {
-        const width = (shape: 'square' | 'trapezoid' | 'd') => {
-            const xs = points(squeezeClip(shape, 0, 1, -100)).map((p) => p.x)
-            return Math.max(...xs) - Math.min(...xs)
-        }
-        // Within the outlines' sampling, one point every 5°.
-        for (const shape of ['trapezoid', 'd'] as const) {
-            expect(Math.abs(width(shape) - width('square'))).toBeLessThan(1)
-        }
+describe('the top face a shadow falls on', () => {
+    it("is a square stone's own, foreshortened by the tilt", () => {
+        const face = points(faceOutline('square', 0, 0.75))
+        expect(Math.max(...face.map((p) => p.x))).toBeCloseTo(29, 1)
+        expect(Math.max(...face.map((p) => p.y))).toBeCloseTo(29 * 0.75, 1)
     })
 
-    it("runs along a square stone's near bottom edge, raised by the squeeze", () => {
-        const clip = points(squeezeClip('square', 0, 0.75, 10))
-        expect(Math.max(...clip.map((p) => p.y))).toBeCloseTo(29 * 0.75 - 10, 1)
-        expect(Math.max(...clip.map((p) => p.x))).toBeCloseTo(29, 1)
-    })
-
-    it("follows a shaped stone's long near side, wherever it is turned", () => {
-        const near = points(squeezeClip('trapezoid', 0, 1, 0))
-        const turned = points(squeezeClip('trapezoid', Math.PI, 1, 0))
-        // The long side near: wide at the bottom of the cut; turned half round, narrow there.
-        const widthAt = (clip: { x: number; y: number }[], y: number) => {
-            const row = clip.filter((p) => Math.abs(p.y - y) < 0.5)
+    it("turns with a shaped stone: the trapezoid's long side near, or far half a turn round", () => {
+        const widthAt = (rotation: number, y: number) => {
+            const row = points(faceOutline('trapezoid', rotation, 1)).filter(
+                (p) => Math.abs(p.y - y) < 2
+            )
             return Math.max(...row.map((p) => p.x)) - Math.min(...row.map((p) => p.x))
         }
-        expect(widthAt(near, 22)).toBeGreaterThan(widthAt(turned, 22))
+        expect(widthAt(0, 18)).toBeGreaterThan(widthAt(Math.PI, 18))
+    })
+})
+
+describe('the strip where a stone meets the one under it, seen straight down', () => {
+    it("runs the square stone's width along its near edge, no wider", () => {
+        const { d, edge } = nearBand('square', 0, 3)
+        const strip = points(d)
+        expect(edge).toBeCloseTo(29, 1)
+        expect(Math.max(...strip.map((p) => p.x))).toBeLessThanOrEqual(29.01)
+        expect(Math.min(...strip.map((p) => p.x))).toBeGreaterThanOrEqual(-29.01)
+        expect(Math.max(...strip.map((p) => p.y))).toBeCloseTo(32, 1)
     })
 })

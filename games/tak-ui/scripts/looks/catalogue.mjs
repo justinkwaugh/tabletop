@@ -7,6 +7,9 @@
 export const LOOK_SCALE = 4
 
 export const VIEWS = { tilted: 0.75, flat: 1 }
+// Seen straight down, stacks stand flattened, and pieces cast shadows this fraction as long, as
+// under a steeper lamp (src/lib/board/geometry.ts FLAT_SHADOW).
+export const FLAT_SHADOW = 0.3
 // The board turned 45 degrees on the table, seen from the near side only: each flat stone turned
 // the extra eighth. A wall stands along a side of its square there rather than across it, so it
 // faces the viewer as in the square view and uses the same looks.

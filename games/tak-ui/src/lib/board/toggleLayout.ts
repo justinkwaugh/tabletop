@@ -2,7 +2,8 @@ import type { Point } from '@tabletop/common'
 import type { Frame } from './geometry.js'
 
 // The view toggles stand in the bottom-right corner of the board's surface: four by two, one row
-// of eight, two columns of four, or failing those one column of eight. Where none of them clears
+// of seven, two columns of four, or failing those one column of seven. Four by two and two
+// columns leave the top-left cell empty. Where none of them clears
 // the board as it fits, the surface keeps room below or to the right of the board for them, as
 // little as clears it, and the board shrinks to fit beside them. Room is kept below the board
 // in the same way for the zoom controls in the bottom-left corner.
@@ -19,7 +20,7 @@ export type TogglePlace = {
 // board up and down; otherwise it stands at the top.
 export type Surface = { width: number; height: number; centred: boolean }
 
-const TOGGLES = 8
+const TOGGLES = 7
 const CHIP = { width: 36, height: 30 }
 const GAP = 6
 const INSET = { right: 12, bottom: 8 }
@@ -39,7 +40,7 @@ const SHAPES: {
     fallback?: boolean
 }[] = [
     { layout: 'corner', columns: 4, pad: 'bottom' },
-    { layout: 'row', columns: 8, pad: 'bottom' },
+    { layout: 'row', columns: 7, pad: 'bottom' },
     { layout: 'columns', columns: 2, pad: 'right' },
     { layout: 'column', columns: 1, pad: 'right', fallback: true }
 ]

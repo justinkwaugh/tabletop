@@ -49,8 +49,7 @@ import {
 } from '$lib/board/movePlan.js'
 
 // Every title preference is a toggle on the board.
-export type TakToggle =
-    'flatBoard' | 'showCoordinates' | 'diagonal' | 'shrinkStacks' | 'shapedPieces' | 'onPoints'
+export type TakToggle = 'flatBoard' | 'showCoordinates' | 'diagonal' | 'shapedPieces' | 'onPoints'
 
 export function sameSpace(a: OffsetCoordinates, b: OffsetCoordinates): boolean {
     return a.col === b.col && a.row === b.row
@@ -107,7 +106,6 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
     showCoordinates: boolean = $derived(this.preferences.values.showCoordinates)
     // The board turned a further eighth on the table, seen corner on.
     diagonal: boolean = $derived(this.preferences.values.diagonal)
-    shrinkStacks: boolean = $derived(this.preferences.values.shrinkStacks)
     // Square stones unless a player would rather have the trapezoids and rounded stones.
     squarePieces: boolean = $derived(!this.preferences.values.shapedPieces)
     // Stones on the points where the lines cross, on a board a square smaller, rather than in the

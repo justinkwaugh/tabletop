@@ -114,11 +114,8 @@ describe('a stack move built from taps', () => {
         expect(shown.hand).toEqual({
             coords: s('B3'),
             pieces: [white[2], white[3], white[4]],
-            wall: false,
-            spread: 6
+            wall: false
         })
-        // The stack lifted from keeps the spacing of the stack it was.
-        expect(at('A3')?.spread).toBe(6)
     })
 
     it('drops everything left in hand where the hand can go no further', () => {

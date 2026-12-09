@@ -555,8 +555,11 @@ export const SHADOW = {
     cell: { minX: -44, maxX: 92, minY: -44, maxY: 82 }
 }
 
-export function renderShadow(spec, { tilt, scale, rotation = 0, supersample = 2 }) {
+// `lean`: how far the light leans from straight above, as a fraction of the lamp's own; a
+// steeper lamp casts shorter shadows.
+export function renderShadow(spec, { tilt, scale, rotation = 0, supersample = 2, lean = 1 }) {
     const { cell, sharpness, strength, color } = SHADOW
+    const light = normalize([LIGHT[0] * lean, LIGHT[1] * lean, LIGHT[2]])
     const width = Math.ceil((cell.maxX - cell.minX) * scale)
     const height = Math.ceil((cell.maxY - cell.minY) * tilt * scale)
     const rgba = new Uint8ClampedArray(width * height * 4)
@@ -569,7 +572,7 @@ export function renderShadow(spec, { tilt, scale, rotation = 0, supersample = 2 
         let open = 1
         let t = 0.6
         for (let i = 0; i < 240 && t < 160; i++) {
-            const d = sdf(x + LIGHT[0] * t, y + LIGHT[1] * t, 0.4 + LIGHT[2] * t)
+            const d = sdf(x + light[0] * t, y + light[1] * t, 0.4 + light[2] * t)
             if (d < 0.001) {
                 open = 0
                 break
