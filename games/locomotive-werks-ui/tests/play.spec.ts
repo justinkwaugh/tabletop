@@ -106,13 +106,15 @@ async function playRound(page: Page, { holdLastSave = false } = {}) {
 }
 
 test('plays two rounds of the Queen rules through the table', async ({ page }) => {
+    // The round shows in the bar's track (and on the book's stamp), the ended one in its summary.
+    const track = page.getByRole('region', { name: 'Turn' })
     await createGame(page)
-    await expect(page.getByText('Round 1', { exact: true })).toBeVisible()
+    await expect(track.getByText('Round 1', { exact: true })).toBeVisible()
     await playRound(page)
     await playRound(page)
-    await expect(page.getByText('Round 2', { exact: true })).toBeVisible()
+    await expect(summaryOf(page, 2).getByText('Round 2', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'On to round 3' }).click()
-    await expect(page.getByText('Round 3', { exact: true })).toBeVisible()
+    await expect(track.getByText('Round 3', { exact: true })).toBeVisible()
     await page.getByText('History', { exact: true }).click()
     const history = page.locator('.history')
     await expect(history.getByText('Market Demands').first()).toBeVisible()
@@ -343,7 +345,7 @@ test('Production Capacity buys with +1 and upgrades with ↑ then its target on 
     const stop = page.getByRole('button', { name: 'Stop upgrading from Passenger I' })
     const into = page.getByRole('button', { name: 'Upgrade 1 Passenger I to Fast I · $2' })
 
-    await expect(bar.getByText('Buy and upgrade units')).toBeVisible()
+    await expect(bar.locator('.prompt')).toHaveText(/^Buy and upgrade units/)
     await expect(page.locator('li[aria-current="step"]')).toHaveText('Capacity')
     await expect(lines).toHaveCount(0)
     await expect(bar.getByRole('button', { name: 'Buy nothing' })).toBeVisible()
@@ -413,17 +415,21 @@ test('the bar stays one 62 px band at 1440 and 1280 with a buy and an upgrade pl
     const bar = page.getByRole('region', { name: 'Turn' })
     const layout = () =>
         bar.evaluate((element) => {
-            const chips = [...element.querySelectorAll('.chip')]
-            const middle = (part: Element) => {
-                const { top, height } = part.getBoundingClientRect()
-                return Math.round(top + height / 2)
-            }
+            const chips = [...element.querySelectorAll<HTMLElement>('.chip')]
+            // Laid-out lines, not drawn boxes: the tickets sit slightly askew.
+            const middle = (part: Element) =>
+                part instanceof HTMLElement ? part.offsetTop + part.offsetHeight / 2 : -9
+            const row = (part: HTMLElement) => Math.round(middle(part))
             return {
                 height: Math.round(element.getBoundingClientRect().height),
                 spills: element.scrollWidth > element.clientWidth,
                 chips: chips.length,
-                chipRows: new Set(chips.map(middle)).size,
-                oneLine: chips.every((chip) => new Set([...chip.children].map(middle)).size === 1)
+                chipRows: new Set(chips.map(row)).size,
+                // Within a pixel: offsets are whole pixels.
+                oneLine: chips.every((chip) => {
+                    const middles = [...chip.children].map(middle)
+                    return Math.max(...middles) - Math.min(...middles) <= 1
+                })
             }
         })
     for (const width of [1440, 1280]) {
@@ -487,15 +493,21 @@ function swipeToGame(page: Page) {
         .evaluate((column) => column.scrollIntoView({ inline: 'end', block: 'start' }))
 }
 
-// Whether the bar sits whole on screen at the foot of the game column, with no sideways scroll.
-function barAtFoot(bar: Locator) {
+// Whether the bar sits whole on screen on top of the game column, above the board, with no
+// sideways scroll.
+function barOnTop(bar: Locator) {
     return bar.evaluate((element) => {
-        const { left, right, bottom } = element.getBoundingClientRect()
+        const { left, right, top, bottom } = element.getBoundingClientRect()
         const column = element.closest('.table-column')?.getBoundingClientRect()
+        const board = document.querySelector('.board')?.getBoundingClientRect()
         return {
             fits: left >= -0.5 && right <= window.innerWidth + 0.5,
             page: document.documentElement.scrollWidth <= window.innerWidth,
-            foot: column !== undefined && Math.abs(column.bottom - bottom) <= 1
+            top:
+                column !== undefined &&
+                board !== undefined &&
+                top - column.top <= 12 &&
+                bottom <= board.top + 0.5
         }
     })
 }
@@ -514,7 +526,7 @@ function clipped(buttons: Locator) {
     )
 }
 
-test('the bar keeps its height on desktop as the plan grows, and on a phone sits at the foot with 44 px controls over 34 px row buttons', async ({
+test('the bar keeps its height on desktop as the plan grows, and on a phone sits on top with 44 px controls over 34 px row buttons', async ({
     page
 }) => {
     await createGame(page)
@@ -529,7 +541,7 @@ test('the bar keeps its height on desktop as the plan grows, and on a phone sits
 
     await page.setViewportSize({ width: 390, height: 844 })
     await swipeToGame(page)
-    await expect.poll(() => barAtFoot(bar)).toEqual({ fits: true, page: true, foot: true })
+    await expect.poll(() => barOnTop(bar)).toEqual({ fits: true, page: true, top: true })
     const heights = await bar
         .locator('.buttons button')
         .evaluateAll((controls) =>
@@ -548,7 +560,7 @@ test('the bar keeps its height on desktop as the plan grows, and on a phone sits
     expect(await clipped(bar.getByRole('button'))).toEqual([])
 })
 
-test('Development on a phone keeps the bar at the foot, Develop nothing beside a wider 44 px confirm', async ({
+test('Development on a phone keeps the bar on top, Develop nothing beside a wider 44 px confirm', async ({
     page
 }) => {
     await createGame(page)
@@ -557,7 +569,7 @@ test('Development on a phone keeps the bar at the foot, Develop nothing beside a
     await page.getByRole('button', { name: /^Develop Fast I for/ }).click()
     // Playwright's press may scroll the column sideways to reach the row, so it is brought back.
     await swipeToGame(page)
-    await expect.poll(() => barAtFoot(bar)).toEqual({ fits: true, page: true, foot: true })
+    await expect.poll(() => barOnTop(bar)).toEqual({ fits: true, page: true, top: true })
     const heights = await bar
         .locator('.buttons button')
         .evaluateAll((controls) =>
@@ -664,7 +676,9 @@ test('the round-end summary shows Taxes, Player Order and Market Demands at once
 
     await summary.getByRole('button', { name: 'On to round 2' }).click()
     await expect(summary).toHaveCount(0)
-    await expect(page.getByText('Round 2', { exact: true })).toBeVisible()
+    await expect(
+        page.getByRole('region', { name: 'Turn' }).getByText('Round 2', { exact: true })
+    ).toBeVisible()
     await expect(
         page.getByRole('button', { name: /^(Develop nothing|Done buying|Buy nothing)/ })
     ).toBeVisible()
@@ -683,7 +697,9 @@ test('the round-end summary stays gone after a reload once pressed, and comes ba
     await expect(summaryOf(page, 1)).toHaveCount(0)
 
     await reopen(page)
-    await expect(page.getByText('Round 2', { exact: true })).toBeVisible()
+    await expect(
+        page.getByRole('region', { name: 'Turn' }).getByText('Round 2', { exact: true })
+    ).toBeVisible()
     await expect(
         page.getByRole('button', { name: /^(Develop nothing|Done buying|Buy nothing)/ })
     ).toBeVisible()
@@ -1290,7 +1306,7 @@ test('the sale dice still animate on the board after a sale', async ({ page }) =
     expect(moves.some((move) => /^lw-order-fast-1-0 .*(scale|matrix)/.test(move))).toBe(true)
 })
 
-test('the bar keeps its height while selling on desktop, and on a phone sits at the foot with 44 px controls over 34 px sale buttons', async ({
+test('the bar keeps its height while selling on desktop, and on a phone sits on top with 44 px controls over 34 px sale buttons', async ({
     page
 }) => {
     await startSelling(page)
@@ -1303,7 +1319,7 @@ test('the bar keeps its height while selling on desktop, and on a phone sits at 
     // A phone opens on the game column, as the table's sideways pages do when they mount.
     await page.setViewportSize({ width: 390, height: 844 })
     await swipeToGame(page)
-    await expect.poll(() => barAtFoot(bar)).toEqual({ fits: true, page: true, foot: true })
+    await expect.poll(() => barOnTop(bar)).toEqual({ fits: true, page: true, top: true })
     await expect(bar.getByRole('button', { name: 'Sell · +$5' })).toBeVisible()
     const heights = await bar
         .locator('.buttons button')
@@ -1720,7 +1736,7 @@ test('under Buy and Ship the bar names the seller and the Player Order marks who
     await expectSeats(seats, ['Rhys, sold', 'Ann, now', `${host}, next · you`, 'Tovah, 4'])
 })
 
-test('between turns on a phone the bar sits at the foot naming who acts, under the turn-order strip', async ({
+test('between turns on a phone the bar sits on top naming who acts, over the turn-order strip', async ({
     page
 }) => {
     await createGame(page)
@@ -1732,7 +1748,7 @@ test('between turns on a phone the bar sits at the foot naming who acts, under t
     await page.setViewportSize({ width: 390, height: 844 })
     await swipeToGame(page)
     const { bar, prompt, standing, seats } = between(page)
-    await expect.poll(() => barAtFoot(bar)).toEqual({ fits: true, page: true, foot: true })
+    await expect.poll(() => barOnTop(bar)).toEqual({ fits: true, page: true, top: true })
     await expect(prompt).toHaveText('Ann is developing')
     await expect(standing).toBeVisible()
     await expect(seats).toHaveCount(4)
@@ -1741,7 +1757,8 @@ test('between turns on a phone the bar sits at the foot naming who acts, under t
         .getByRole('list', { name: 'Player Order' })
         .evaluate((element) => element.getBoundingClientRect())
     expect(strip.right).toBeLessThanOrEqual(390)
-    expect(strip.bottom).toBeLessThanOrEqual((await bar.boundingBox())?.y ?? 0)
+    const barBox = await bar.boundingBox()
+    expect(strip.top).toBeGreaterThanOrEqual((barBox?.y ?? 0) + (barBox?.height ?? 0))
 })
 
 // A tablet held upright: the sidebar stays, so the action panel is about 400 px wide.
@@ -2035,6 +2052,22 @@ test('on a phone the prompt stays whole while Undo reads · die rolled, on the l
     const promptBox = await prompt.boundingBox()
     const undoBox = await undo.boundingBox()
     expect(undoBox?.y ?? 0).toBeGreaterThanOrEqual((promptBox?.y ?? 0) + (promptBox?.height ?? 0))
+})
+
+test('on a phone the Capacity prompt reads Buy and upgrade, whole, beside the cash', async ({
+    page
+}) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await createGame(page)
+    await toCapacity(page)
+    const bar = page.getByRole('region', { name: 'Turn' })
+    const prompt = bar.locator('.prompt')
+    expect(await prompt.innerText()).toBe('Buy and upgrade')
+    expect(await prompt.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+        true
+    )
+    await expect(bar.locator('.cash')).toBeVisible()
+    await expect(bar.locator('.cash')).toHaveText(/^you have \$\d+$/)
 })
 
 test('Undo greys with · new round once Market Demands have rolled, the summary in its place until the press', async ({

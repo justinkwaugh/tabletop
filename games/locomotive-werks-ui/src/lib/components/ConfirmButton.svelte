@@ -39,12 +39,15 @@
         display: inline-grid;
         align-items: center;
         height: 36px;
-        border-radius: 7px;
-        padding: 0 16px;
-        background: var(--lw-ink);
-        box-shadow: 0 2px 0 var(--lw-ink-drop);
-        color: var(--lw-on-ink);
-        font-family: var(--lw-serif);
+        border-radius: 5px;
+        padding: 0 14px;
+        background: var(--lw-brass);
+        box-shadow:
+            inset 0 1px 0 var(--lw-brass-light),
+            inset 0 -2px 0 var(--lw-gold-deep),
+            0 2px 4px #00000066;
+        color: var(--lw-on-brass);
+        font-family: var(--lw-words);
         font-size: 15px;
         font-weight: 700;
         white-space: nowrap;
@@ -62,8 +65,14 @@
         gap: 6px;
     }
 
+    /* A brass plate on the desk, its words stamped into it. */
+    .label {
+        text-shadow: 0 1px 0 var(--lw-brass-shadow);
+    }
+
     .label :global(b) {
-        font-size: 16px;
+        font-family: var(--lw-figures);
+        font-size: 18px;
     }
 
     .ghost {
@@ -74,24 +83,27 @@
         cursor: progress;
     }
 
+    /* A confirm that sends nothing: an outline on the desk. */
     .light {
-        background: var(--lw-raised);
-        box-shadow:
-            inset 0 0 0 1.5px var(--lw-line),
-            0 2px 0 var(--lw-line);
-        color: var(--lw-ink);
+        background: transparent;
+        box-shadow: inset 0 0 0 1.5px var(--lw-desk-line);
+        color: var(--lw-on-desk);
+    }
+
+    .light .label {
+        text-shadow: none;
     }
 
     .light .spin {
-        border-color: var(--lw-line);
-        border-top-color: var(--lw-ink);
+        border-color: var(--lw-desk-line);
+        border-top-color: var(--lw-on-desk);
     }
 
     .spin {
         width: 14px;
         height: 14px;
         border: 2px solid var(--lw-spin-track);
-        border-top-color: var(--lw-on-ink);
+        border-top-color: var(--lw-on-brass);
         border-radius: 50%;
     }
 

@@ -8,7 +8,7 @@
     import ConfirmButton from './ConfirmButton.svelte'
     import KindTile from './board/KindTile.svelte'
 
-    // The slim bar above the board (at the foot of the screen on a phone): the round and its
+    // The slim bar on the desk above the board, at every width: the round and its
     // steps, one line saying whose turn it is and what it asks, the plan so far as chips, and at
     // most two buttons, Undo or the step's other choice, then the confirm. Every choice itself is
     // made on the board; Undo takes a press back.
@@ -203,7 +203,8 @@
                 {#if gameSession.upgradeFrom !== undefined}
                     Move 1 {@render tile(gameSession.upgradeFrom)} unit into…
                 {:else}
-                    Buy and upgrade units
+                    <!-- A phone says it shorter, so the prompt stays whole beside the cash. -->
+                    <span>Buy and upgrade<span class="wide">{' '}units</span></span>
                 {/if}
                 <span class="aside have">· you have <b>${cash}</b></span>
             {:else if mode === Mode.Sell}
@@ -340,20 +341,16 @@
 </section>
 
 <style>
-    /* Desktop: one 62 px band, the round and prompt on the left, the plan and buttons on the
-       right. */
+    /* Desktop: one 62 px band on the desk, the round and prompt on the left, the plan and buttons
+       on the right. */
     .bar {
         display: flex;
         align-items: center;
         gap: 12px;
         min-height: 62px;
-        padding: 6px 10px 6px 16px;
-        border-bottom: 1px solid var(--lw-line);
-        border-radius: 10px 10px 0 0;
-        background: var(--lw-raised);
-        box-shadow: 0 0 0 1px var(--lw-line);
-        color: var(--lw-ink);
-        font-family: var(--lw-serif);
+        padding: 4px 2px 6px 4px;
+        color: var(--lw-on-desk);
+        font-family: var(--lw-words);
     }
 
     /* The left half: the track over the prompt, the automatic selling checkbox beside the prompt
@@ -374,18 +371,23 @@
         grid-area: track;
         display: flex;
         flex-wrap: wrap;
-        align-items: center;
+        align-items: flex-end;
         gap: 2px 6px;
-        color: var(--lw-soft);
+        color: var(--lw-on-desk-quiet);
         font-size: 12px;
+        font-weight: 500;
     }
 
     .track b {
-        color: var(--lw-ink);
+        color: var(--lw-on-desk);
+        white-space: nowrap;
     }
 
+    /* The phases as the ledger's thumb-index tabs; the current one a page of the book, lettered
+       in red. */
     .track ol {
         display: flex;
+        align-items: flex-end;
         gap: 2px;
         margin: 0;
         padding: 0;
@@ -393,14 +395,21 @@
     }
 
     .track li {
-        border-radius: 999px;
-        padding: 0 7px;
-        line-height: 17px;
+        border-radius: 5px 5px 0 0;
+        padding: 0 5px;
+        background: #ffffff0f;
+        box-shadow: inset 0 -2px 0 #ffffff1a;
+        font-size: 11.5px;
+        font-weight: 600;
+        line-height: 20px;
+        white-space: nowrap;
     }
 
     .track li.on {
-        background: var(--lw-ink);
-        color: var(--lw-on-ink);
+        background: var(--lw-grain), var(--lw-card);
+        box-shadow: inset 0 -2px 0 var(--lw-red);
+        color: var(--lw-red-text);
+        font-size: 12px;
         font-weight: 700;
     }
 
@@ -419,23 +428,34 @@
         align-items: center;
         gap: 0 6px;
         margin: 0;
-        font-size: 19px;
+        color: var(--lw-on-desk);
+        font-size: 18px;
         font-weight: 700;
+        letter-spacing: -0.015em;
         line-height: 1.25;
     }
 
     .aside {
-        color: var(--lw-soft);
-        font-size: 15px;
+        color: var(--lw-on-desk-quiet);
+        font-size: 14px;
         font-weight: 400;
+        letter-spacing: 0;
+    }
+
+    .aside b,
+    .cash b,
+    .balance b {
+        color: var(--lw-on-desk);
+        font-family: var(--lw-figures);
+        font-weight: 700;
     }
 
     .aside b {
-        color: var(--lw-ink);
+        font-size: 16px;
     }
 
     .aside.warn {
-        color: var(--lw-ink);
+        color: var(--lw-on-desk);
         font-style: italic;
     }
 
@@ -460,7 +480,7 @@
         gap: 5px;
         min-width: 0;
         margin: 0;
-        padding: 2px 0;
+        padding: 4px 1px;
         overflow-x: auto;
         list-style: none;
         scrollbar-width: thin;
@@ -470,19 +490,53 @@
         display: inline-flex;
         flex: none;
         align-items: center;
-        gap: 4px;
+        gap: 3px;
         height: 28px;
-        border: 1px solid var(--lw-line);
-        border-radius: 999px;
         padding: 0 9px 0 4px;
-        background: var(--lw-card);
         font-size: 14px;
         white-space: nowrap;
     }
 
+    /* A planned line is a work-order ticket on the desk: a punched hole, a red perforated edge,
+       slightly askew. */
+    .chip:not(.dash) {
+        border-radius: 2px;
+        padding-left: 15px;
+        background:
+            radial-gradient(
+                circle at 6px 50%,
+                var(--lw-desk-foot) 0 3px,
+                #00000033 3.4px,
+                transparent 4px
+            ),
+            repeating-linear-gradient(180deg, var(--lw-red) 0 2px, transparent 2px 4px) left 11px
+                top 0 / 1px 100% no-repeat,
+            var(--lw-grain),
+            var(--lw-raised);
+        box-shadow: 0 2px 3px #00000066;
+        color: var(--lw-ink);
+    }
+
+    .chip:not(.dash):nth-of-type(odd) {
+        transform: rotate(-1.2deg);
+    }
+
+    .chip:not(.dash):nth-of-type(even) {
+        transform: rotate(0.8deg);
+    }
+
+    /* A held sale: an empty slot, dashed on the desk. */
     .chip.dash {
-        border-style: dashed;
-        color: var(--lw-soft);
+        border: 1.5px dashed #ffffff4d;
+        border-radius: 999px;
+        color: var(--lw-on-desk-quiet);
+    }
+
+    .txt,
+    .txt b {
+        font-family: var(--lw-figures);
+        font-size: 14px;
+        font-weight: 700;
     }
 
     .auto {
@@ -491,38 +545,36 @@
         flex: none;
         align-items: center;
         gap: 4px;
-        color: var(--lw-soft);
+        color: var(--lw-on-desk-quiet);
         font-size: 12px;
     }
 
     .auto input {
         width: 14px;
         height: 14px;
-        accent-color: var(--lw-ink);
+        accent-color: var(--lw-gold);
     }
 
     .balance {
         flex: none;
-        color: var(--lw-soft);
+        color: var(--lw-on-desk-quiet);
         font-size: 14px;
         white-space: nowrap;
     }
 
     .balance b {
-        color: var(--lw-ink);
-        font-size: 16px;
-        font-weight: 400;
+        font-size: 17px;
     }
 
     .buttons {
         display: flex;
         flex: none;
         align-items: center;
-        gap: 6px;
+        gap: 8px;
     }
 
     .standing {
-        color: var(--lw-soft);
+        color: var(--lw-on-desk-quiet);
         font-size: 15px;
     }
 
@@ -530,30 +582,28 @@
         display: inline-flex;
         align-items: center;
         height: 36px;
-        border-radius: 7px;
-        padding: 0 16px;
-        font-family: var(--lw-serif);
+        border-radius: 5px;
+        padding: 0 13px;
+        font-family: var(--lw-words);
         font-size: 15px;
         font-weight: 700;
         white-space: nowrap;
     }
 
     .btn.ghost {
-        background: var(--lw-raised);
-        box-shadow:
-            inset 0 0 0 1.5px var(--lw-line),
-            0 2px 0 var(--lw-line);
-        color: var(--lw-ink);
+        background: transparent;
+        box-shadow: inset 0 0 0 1.5px var(--lw-desk-line);
+        color: var(--lw-on-desk);
     }
 
     .btn.ghost:disabled {
-        color: var(--lw-soft);
+        color: var(--lw-on-desk-quiet);
     }
 
     .btn.confirm-off {
-        background: var(--lw-paper);
-        box-shadow: inset 0 0 0 1.5px var(--lw-line);
-        color: var(--lw-soft);
+        background: #ffffff0f;
+        box-shadow: inset 0 0 0 1.5px #ffffff26;
+        color: var(--lw-on-desk-quiet);
     }
 
     .undo {
@@ -564,19 +614,19 @@
     }
 
     .why {
-        color: var(--lw-soft);
+        color: var(--lw-on-desk-quiet);
         font-size: 12px;
         font-style: italic;
     }
 
     .link {
-        color: var(--lw-soft);
-        font-family: var(--lw-serif);
+        color: var(--lw-on-desk-quiet);
+        font-family: var(--lw-words);
         font-size: 12px;
     }
 
     .link.live {
-        color: var(--lw-ink);
+        color: var(--lw-on-desk);
         text-decoration: underline;
         text-underline-offset: 3px;
     }
@@ -586,7 +636,7 @@
         .bar {
             flex-wrap: wrap;
             gap: 6px 10px;
-            padding: 6px 8px 8px 12px;
+            padding: 4px 2px 8px 4px;
         }
 
         .lhs {
@@ -611,15 +661,13 @@
         }
     }
 
-    /* Phone: the bar sits at the foot of the screen. The prompt on one line, the plan in one line
-       that scrolls sideways, then Undo and a full-width confirm, 44 px tall. */
     .cash {
         display: none;
     }
 
-    /* Phone: fixed at the foot. Line 1: the step and the prompt, the viewer's cash at the right
-       (the round is on the board's turn strip); line 2: the plan's chips, then automatic selling;
-       line 3: Undo or the pass, and the full-width 44 px confirm. */
+    /* Phone: on top of the desk, above the board. Line 1: the step's tab and the prompt, the
+       viewer's cash at the right (the round is on the turn strip); line 2: the plan's tickets,
+       then automatic selling; line 3: Undo or the pass, and the full-width 44 px confirm. */
     @container lw-table (width < 520px) {
         .bar {
             display: grid;
@@ -630,10 +678,7 @@
             grid-template-columns: auto minmax(0, 1fr) auto;
             align-items: center;
             gap: 6px 8px;
-            padding: 8px 8px 8px;
-            border-top: 1px solid var(--lw-line);
-            border-bottom: 0;
-            border-radius: 12px 12px 0 0;
+            padding: 0 12px 10px;
         }
 
         .lhs,
@@ -644,6 +689,15 @@
 
         .track ol {
             grid-area: track;
+        }
+
+        .track li.on {
+            border-radius: 4px 4px 0 0;
+            padding: 1px 9px 2px;
+            font-size: 10.5px;
+            letter-spacing: 0.08em;
+            line-height: 17px;
+            text-transform: uppercase;
         }
 
         /* Undo in the track (Development) and the History tag take the line under the prompt,
@@ -661,6 +715,7 @@
         .track b,
         .track ol li:not(.on),
         .have,
+        .wide,
         .balance {
             display: none;
         }
@@ -693,14 +748,13 @@
         .cash {
             grid-area: cash;
             display: inline;
-            color: var(--lw-soft);
+            color: var(--lw-on-desk-quiet);
             font-size: 14px;
             white-space: nowrap;
         }
 
         .cash b {
-            color: var(--lw-ink);
-            font-size: 16px;
+            font-size: 17px;
         }
 
         .plan {

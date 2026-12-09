@@ -9,14 +9,16 @@
     import BoardRow from './board/BoardRow.svelte'
     import PlayerChip from './PlayerChip.svelte'
 
-    // The board: one grid, a row per locomotive in chain order, every row on screen at once on
-    // desktop and tablet. Above the rows, the column heads: Initial, Existing orders, Customer
-    // Base, the three prices under their icons, and a column per seat in Player Order, saying who
-    // acts now and next. A planned upgrade draws its move between the viewer's werks.
+    // The board: the works' order book, one grid ruled on its page, a row per locomotive in chain
+    // order, every row on screen at once on desktop and tablet. The page opens with its title line
+    // and the clerk's stamp of the round, then the column heads: Initial, Existing orders,
+    // Customer Base, the three prices under their icons, and a column per seat in Player Order,
+    // saying who acts now and next. A planned upgrade draws its move between the viewer's werks.
     //
-    // On a phone (`phone`) the same grid narrows: a turn strip on top (the seats, who acts now and
-    // next, the round), then heads for the orders, the one price the step uses and a chip per
-    // seat column. The strip and heads stay put while the rows scroll under them.
+    // On a phone (`phone`) the same grid narrows: a turn strip on the desk above the book (the
+    // seats, who acts now and next, the round on a brass plate), then heads for the orders, the
+    // one price the step uses and a chip per seat column. The strip and heads stay put while the
+    // rows scroll under them.
     let { phone = false }: { phone?: boolean } = $props()
 
     const gameSession = getGameSession()
@@ -37,10 +39,11 @@
         [OrderMark.Passes]: 'passes'
     }
 
-    type SeatHead = { playerId: string; now: boolean; next: boolean; word: string }
+    type SeatHead = { playerId: string; now: boolean; next: boolean; word: string; ring: string }
 
     // Each seat's head: "now", "next" or what it did this phase from the Player Order strip, else
-    // its place in Player Order; the viewer's says "you" too.
+    // its place in Player Order; the viewer's says "you" too. The ring round the chip of the seat
+    // acting now is the seat's own colour, its edge when it has one (the white seat).
     const seats: SeatHead[] = $derived(
         order.map((playerId, place) => {
             const entry = gameSession.orderStrip.find(
@@ -48,11 +51,13 @@
             )
             const said = entry ? (entry.auto ? 'auto' : WORDS[entry.mark]) : ''
             const word = said || `${place + 1}`
+            const paint = gameSession.seatPaint(playerId)
             return {
                 playerId,
                 now: entry?.mark === OrderMark.Now,
                 next: entry?.mark === OrderMark.Next,
-                word: playerId === me ? `${word} · you` : word
+                word: playerId === me ? `${word} · you` : word,
+                ring: paint.edge ?? paint.fill
             }
         })
     )
@@ -128,6 +133,12 @@
     }
 </script>
 
+{#snippet chip(seat: SeatHead, size: number)}
+    <span class="chip" class:now={seat.now} style:--seat-ring={seat.ring}
+        ><PlayerChip playerId={seat.playerId} {size} /></span
+    >
+{/snippet}
+
 <div
     class="board"
     role="group"
@@ -135,26 +146,28 @@
     style:--lw-seats={Math.max(1, order.length)}
     {@attach animate}
 >
-    <div class="top">
-        {#if phone}
-            <div class="turn-strip">
-                <ol aria-label="Player Order">
-                    {#each seats as seat (seat.playerId)}
-                        <li
-                            class:now={seat.now}
-                            aria-label="{gameSession.getPlayerName(seat.playerId)}, {seat.word}"
-                        >
-                            <span class="chip" class:now={seat.now}
-                                ><PlayerChip playerId={seat.playerId} size={22} /></span
-                            >
-                            {#if seat.now || seat.next}<span class="word" aria-hidden="true"
-                                    >{seat.word}</span
-                                >{/if}
-                        </li>
-                    {/each}
-                </ol>
-                <span class="round">Round {gameSession.gameState.round()}</span>
-            </div>
+    {#if phone}
+        <div class="turn-strip">
+            <ol aria-label="Player Order">
+                {#each seats as seat (seat.playerId)}
+                    <li
+                        class:now={seat.now}
+                        aria-label="{gameSession.getPlayerName(seat.playerId)}, {seat.word}"
+                    >
+                        {@render chip(seat, 22)}
+                        {#if seat.now || seat.next}<span class="word" aria-hidden="true"
+                                >{seat.word}</span
+                            >{/if}
+                    </li>
+                {/each}
+            </ol>
+            <span class="round">Round {gameSession.gameState.round()}</span>
+        </div>
+    {/if}
+    <div class="book">
+        <div class="title" aria-hidden="true">Order Book</div>
+        {#if !phone}
+            <span class="stamp" aria-hidden="true">Round {gameSession.gameState.round()}</span>
         {/if}
         <div class="head">
             <div></div>
@@ -164,9 +177,7 @@
                 <div class="seat-heads" aria-hidden="true">
                     {#each seats as seat (seat.playerId)}
                         <span class="seat-head" class:me={seat.playerId === me}>
-                            <span class="chip" class:now={seat.now}
-                                ><PlayerChip playerId={seat.playerId} size={19} /></span
-                            >
+                            {@render chip(seat, 19)}
                         </span>
                     {/each}
                 </div>
@@ -175,7 +186,7 @@
                 <div class="orders-head" aria-hidden="true">
                     <span class="initial">Initial</span><span class="existing"
                         ><span class="lead">Initial&nbsp;·&nbsp;</span>Existing orders</span
-                    ><span>Cust.</span>
+                    ><span class="cust">Cust.</span>
                 </div>
                 <div class="price-heads" aria-hidden="true">
                     {#each PRICE_HEADS as head, column (head.label)}
@@ -193,40 +204,41 @@
                             class:me={seat.playerId === me}
                             aria-label="{gameSession.getPlayerName(seat.playerId)}, {seat.word}"
                         >
-                            <span class="chip" class:now={seat.now}
-                                ><PlayerChip playerId={seat.playerId} size={22} /></span
-                            >
+                            {@render chip(seat, 22)}
                             <span class="word" class:now={seat.now}>{seat.word}</span>
                         </li>
                     {/each}
                 </ol>
             {/if}
         </div>
-    </div>
 
-    <div class="rows">
-        {#each gameSession.boardState.spaces as space, index (space.locomotiveId)}
-            <BoardRow {space} {index} {phone} />
-        {/each}
-        {#if myColumn >= 0 && !phone}
-            {#each moves as move (move.key)}
-                <div
-                    class="move"
-                    style:--from={move.from}
-                    style:--span={move.to - move.from}
-                    style:--column={myColumn}
-                    aria-hidden="true"
-                >
-                    <span class="move-label">{move.text}</span>
-                </div>
+        <div class="rows">
+            {#each gameSession.boardState.spaces as space, index (space.locomotiveId)}
+                <BoardRow {space} {index} {phone} />
             {/each}
-        {/if}
+            {#if myColumn >= 0 && !phone}
+                {#each moves as move (move.key)}
+                    <div
+                        class="move"
+                        style:--from={move.from}
+                        style:--span={move.to - move.from}
+                        style:--column={myColumn}
+                        aria-hidden="true"
+                    >
+                        <span class="move-label">{move.text}</span>
+                    </div>
+                {/each}
+            {/if}
+        </div>
     </div>
 </div>
 
 <style>
     /* Desktop: rows of 41 px, every row on screen. The column widths here are the grid's, shared
-       by the heads and every row. */
+       by the heads and every row, and so are the page's rulings: a green feint line between the
+       cells, red double rules before the prices and the seats, and inside the orders column the
+       feint lines either side of the Existing Orders, at the strip's own places. Its dice are
+       inked blue-black, as the page's entries are. */
     .board {
         --lw-row-height: 41px;
         --lw-strip-height: 41px;
@@ -238,20 +250,150 @@
         --lw-fixed: calc(
             var(--lw-c-id) + var(--lw-c-orders) + var(--lw-c-prices) + var(--lw-c-act)
         );
-        --lw-price-font: 16px;
+        --lw-price-font: 17px;
         --lw-act-height: 29px;
         --lw-werk-width: 36px;
         --lw-werk-height: 28px;
         --lw-werk-font: 18px;
+        --lw-die-body: #1a2e4f;
+        --lw-die-face: #1f3659;
+        --lw-die-rim: #3b5478;
+        --lw-rule: 3px double var(--lw-red);
+        --lw-feint: 1px solid var(--lw-hair);
+        --lw-rule-drawn: linear-gradient(
+                90deg,
+                var(--lw-red) 0 1px,
+                transparent 1px 2px,
+                var(--lw-red) 2px 3px,
+                transparent 3px
+            )
+            left / 3px 100% no-repeat;
+        --lw-order-rules:
+            linear-gradient(var(--lw-hair), var(--lw-hair))
+                calc(var(--lw-c-id) + var(--lw-strip-height) * 40 / 41) 0 / 1px 100% no-repeat,
+            linear-gradient(var(--lw-hair), var(--lw-hair))
+                calc(var(--lw-c-id) + var(--lw-strip-height) * 203 / 41) 0 / 1px 100% no-repeat,
+            linear-gradient(var(--lw-hair), var(--lw-hair))
+                calc(var(--lw-c-id) + var(--lw-strip-height) * 218 / 41) 0 / 1px 100% no-repeat;
         margin: 0 auto;
         max-width: 1400px;
-        overflow: hidden;
-        border-radius: 0 0 10px 10px;
-        background: var(--lw-card);
-        box-shadow: 0 0 0 1px var(--lw-line);
         color: var(--lw-ink);
-        font-family: var(--lw-serif);
+        font-family: var(--lw-words);
         user-select: none;
+    }
+
+    /* The book: a woven buckram cover with a stitched spine and stitched leather corners; inside,
+       aged ledger paper with grain, fibre, foxing and a darker edge. */
+    .book {
+        position: relative;
+        overflow: clip;
+        border: 11px solid transparent;
+        border-radius: 4px;
+        background:
+            radial-gradient(ellipse at 50% 45%, transparent 55%, #5b7a4a2e 100%) padding-box,
+            radial-gradient(circle at 88% 78%, #7a8a4a1c 0 14px, transparent 30px) padding-box,
+            radial-gradient(circle at 12% 92%, #7a8a4a14 0 10px, transparent 22px) padding-box,
+            var(--lw-fibre) padding-box,
+            var(--lw-grain) padding-box,
+            linear-gradient(var(--lw-card), var(--lw-card)) padding-box,
+            linear-gradient(
+                    135deg,
+                    transparent 27px,
+                    var(--lw-thread-faint) 27px 28px,
+                    transparent 28px
+                )
+                border-box,
+            linear-gradient(
+                    225deg,
+                    transparent 27px,
+                    var(--lw-thread-faint) 27px 28px,
+                    transparent 28px
+                )
+                border-box,
+            linear-gradient(
+                    45deg,
+                    transparent 27px,
+                    var(--lw-thread-faint) 27px 28px,
+                    transparent 28px
+                )
+                border-box,
+            linear-gradient(
+                    315deg,
+                    transparent 27px,
+                    var(--lw-thread-faint) 27px 28px,
+                    transparent 28px
+                )
+                border-box,
+            linear-gradient(135deg, var(--lw-corner) 34px, transparent 34px) border-box,
+            linear-gradient(225deg, var(--lw-corner) 34px, transparent 34px) border-box,
+            linear-gradient(45deg, var(--lw-corner) 34px, transparent 34px) border-box,
+            linear-gradient(315deg, var(--lw-corner) 34px, transparent 34px) border-box,
+            repeating-linear-gradient(180deg, var(--lw-thread) 0 5px, transparent 5px 10px) left 4px
+                top 0 / 1.5px 100% no-repeat border-box,
+            var(--lw-weave) border-box,
+            linear-gradient(180deg, #ffffff10, #00000030) border-box,
+            var(--lw-cloth) border-box;
+        box-shadow:
+            0 1px 0 #ffffff14 inset,
+            0 14px 26px -8px #000000c0,
+            0 2px 0 #3a1013;
+    }
+
+    /* The page's title line: "Order Book" in letterspaced red caps between two engraved
+       locomotives, rules running out to the edges, a red double rule under it. */
+    .title {
+        height: 32px;
+        border-bottom: 1px solid var(--lw-red);
+        background-image:
+            var(--lw-loco), var(--lw-loco-back), linear-gradient(var(--lw-red), var(--lw-red)),
+            linear-gradient(var(--lw-red), var(--lw-red));
+        background-position:
+            calc(50% - 130px) 3px,
+            calc(50% + 130px) 3px,
+            left 28px center,
+            right 28px center;
+        background-repeat: no-repeat;
+        background-size:
+            64px 26px,
+            64px 26px,
+            calc(50% - 200px) 1px,
+            calc(50% - 200px) 1px;
+        box-shadow:
+            0 3px 0 0 var(--lw-card),
+            0 4px 0 0 var(--lw-red);
+        color: var(--lw-red-text);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.4em;
+        line-height: 33px;
+        text-align: center;
+        text-transform: uppercase;
+    }
+
+    /* The clerk's round stamp, slightly crooked, in thinned red ink, run off the page's top edge
+       and under the column heads. */
+    .stamp {
+        position: absolute;
+        top: -8px;
+        right: 26px;
+        display: grid;
+        place-items: center;
+        width: 62px;
+        height: 62px;
+        border-radius: 50%;
+        box-shadow:
+            inset 0 0 0 2px var(--lw-stamp),
+            inset 0 0 0 4px transparent,
+            inset 0 0 0 5px var(--lw-stamp-faint);
+        color: var(--lw-stamp);
+        font: 700 12px/1 var(--lw-figures);
+        letter-spacing: 0.08em;
+        text-align: center;
+        text-transform: uppercase;
+        transform: rotate(-11deg);
+        -webkit-mask: var(--lw-rough);
+        mask: var(--lw-rough);
+        pointer-events: none;
     }
 
     /* Tablet, and any coarse pointer: rows of 44 px. */
@@ -271,42 +413,86 @@
             --lw-c-orders: calc(var(--lw-strip-height) * 262 / 41 + 4px);
             --lw-c-prices: 80px;
             --lw-c-act: 100px;
-            --lw-price-font: 14px;
+            --lw-price-font: 15px;
             --lw-act-height: 36px;
             --lw-werk-width: 28px;
             --lw-werk-height: 24px;
             --lw-werk-font: 15px;
         }
+
+        .book {
+            border-width: 8px;
+        }
+
+        .stamp {
+            top: -6px;
+            right: 12px;
+            width: 50px;
+            height: 50px;
+            font-size: 10px;
+        }
     }
 
+    /* The column heads in red over a red double rule, above the entries. */
     .head {
+        position: relative;
+        z-index: 1;
         display: grid;
         grid-template-columns:
             var(--lw-c-id) var(--lw-c-orders) var(--lw-c-prices) var(--lw-c-act)
             minmax(0, 1fr);
-        align-items: center;
         height: 40px;
-        border-bottom: 1px solid var(--lw-line);
-        background: var(--lw-paper);
-        color: var(--lw-soft);
-        font-size: 10.5px;
-        font-weight: 700;
-        letter-spacing: 0.05em;
+        border-bottom: var(--lw-rule);
+        background: var(--lw-order-rules);
+        color: var(--lw-red-text);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
+    }
+
+    .head .orders-head {
+        font-size: 9.5px;
+        letter-spacing: 0.02em;
+    }
+
+    .head > * {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+    }
+
+    .head > * + * {
+        border-left: var(--lw-feint);
+    }
+
+    .head > .price-heads {
+        border-left: var(--lw-rule);
+    }
+
+    /* Drawn, not a border, so the seat columns keep their width. */
+    .head > .seat-heads {
+        border-left: 0;
+        background: var(--lw-rule-drawn);
     }
 
     .orders-head {
         display: grid;
         grid-template-columns:
-            calc(var(--lw-strip-height) * 44 / 41) calc(var(--lw-strip-height) * 172 / 41)
-            1fr;
-        letter-spacing: 0.01em;
+            calc(var(--lw-strip-height) * 40 / 41) calc(var(--lw-strip-height) * 163 / 41)
+            calc(var(--lw-strip-height) * 15 / 41) 1fr;
+        align-items: center;
         white-space: nowrap;
     }
 
     .orders-head > span {
         overflow: hidden;
+        padding-left: 3px;
         text-overflow: ellipsis;
+    }
+
+    .orders-head .cust {
+        grid-column: 4;
     }
 
     .orders-head .lead {
@@ -316,6 +502,7 @@
     .price-heads {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
+        align-items: center;
         text-align: center;
     }
 
@@ -324,7 +511,8 @@
         flex-direction: column;
         align-items: center;
         gap: 1px;
-        font-size: 9.5px;
+        font-size: 9px;
+        letter-spacing: 0.02em;
     }
 
     .price-heads svg {
@@ -338,13 +526,13 @@
     }
 
     .price-heads .now {
-        color: var(--lw-ink);
+        font-weight: 800;
     }
 
     .seat-heads {
         display: grid;
         grid-template-columns: repeat(var(--lw-seats), minmax(0, 1fr));
-        height: 100%;
+        align-self: stretch;
         margin: 0;
         padding: 0;
         list-style: none;
@@ -361,24 +549,30 @@
         text-transform: none;
     }
 
+    .seat-head + .seat-head {
+        border-left: var(--lw-feint);
+    }
+
     .seat-head.me {
         background: var(--lw-mine);
     }
 
     .chip {
+        --lw-chip-font: var(--lw-figures);
         display: inline-flex;
         border-radius: 50%;
     }
 
     .chip.now {
         box-shadow:
-            0 0 0 2px var(--lw-paper),
-            0 0 0 4px var(--lw-ink);
+            0 0 0 2px var(--lw-card),
+            0 0 0 4px var(--seat-ring);
     }
 
     .word {
         overflow: hidden;
         max-width: 100%;
+        color: var(--lw-ink);
         font-size: 11px;
         font-weight: 400;
         text-overflow: ellipsis;
@@ -386,7 +580,6 @@
     }
 
     .word.now {
-        color: var(--lw-ink);
         font-weight: 700;
     }
 
@@ -398,8 +591,13 @@
 
         /* The Initial box is too narrow for its word: one label runs over it and the Existing
            Orders. */
-        .orders-head {
+        .head .orders-head {
             font-size: 9px;
+            letter-spacing: 0.02em;
+        }
+
+        .orders-head > span {
+            padding-left: 3px;
         }
 
         .orders-head .initial {
@@ -426,7 +624,7 @@
         position: relative;
     }
 
-    /* A planned upgrade: a dashed amber bracket from the werk it moves out of down to the werk it
+    /* A planned upgrade: a dashed brass bracket from the werk it moves out of down to the werk it
        moves into, with the units and their cost. */
     .move {
         position: absolute;
@@ -461,67 +659,112 @@
         border-radius: 999px;
         background: var(--lw-ink);
         color: var(--lw-on-ink);
+        font-family: var(--lw-figures);
         font-size: 13px;
         font-weight: 700;
         white-space: nowrap;
         transform: translateY(-50%);
     }
 
-    /* Phone: the narrow grid of the rows, 30 px heads under a turn strip, both kept on screen. */
+    /* Phone: the narrow grid of the rows in a slimmer book with a slimmer title line; 30 px heads
+       under the turn strip on the desk, both kept on screen. */
     @container lw-table (width < 520px) {
         .board {
             --lw-strip-height: 41px;
             --lw-tile-size: 28px;
-            overflow: clip;
-            border-radius: 0;
+            --lw-turn-strip: 40px;
         }
 
-        .top {
-            position: sticky;
-            top: 0;
-            z-index: 2;
+        .book {
+            border-width: 7px;
+        }
+
+        .title {
+            height: 22px;
+            border-bottom: var(--lw-rule);
+            background-position:
+                calc(50% - 82px) 3px,
+                calc(50% + 82px) 3px,
+                left 10px center,
+                right 10px center;
+            background-size:
+                40px 16px,
+                40px 16px,
+                calc(50% - 112px) 1px,
+                calc(50% - 112px) 1px;
+            box-shadow: none;
+            font-size: 9px;
+            font-weight: 600;
+            letter-spacing: 0.3em;
+            line-height: 23px;
         }
 
         .head {
-            grid-template-columns: 32px minmax(0, 1fr) 40px 124px 72px;
+            position: sticky;
+            top: var(--lw-turn-strip);
+            z-index: 2;
+            grid-template-columns: 32px minmax(0, 1fr) 34px 124px 72px;
             column-gap: 3px;
             height: 30px;
-            padding: 0 6px 0 8px;
+            padding: 0 2px 0 3px;
+            border-bottom: 1px solid var(--lw-red);
+            background: var(--lw-grain), var(--lw-card);
+        }
+
+        .head > * + *,
+        .head > .price-heads {
+            border-left: 0;
+        }
+
+        .head > .seat-heads {
+            background: none;
         }
 
         .orders-head {
             display: block;
             overflow: hidden;
-            font-size: 10px;
-            letter-spacing: 0.06em;
+            font-size: 9.5px;
+            letter-spacing: 0.04em;
             text-overflow: ellipsis;
         }
 
         .price-head {
+            justify-content: flex-end;
             padding-right: 4px;
-            color: var(--lw-ink);
             font-size: 10px;
-            letter-spacing: 0.06em;
-            text-align: right;
+            font-weight: 700;
+            letter-spacing: 0.04em;
         }
 
         .seat-head {
             flex-direction: row;
+            align-self: stretch;
+        }
+
+        .seat-head + .seat-head {
+            border-left: 0;
         }
 
         .chip.now {
             box-shadow:
-                0 0 0 2px var(--lw-paper),
-                0 0 0 3.5px var(--lw-ink);
+                0 0 0 2px var(--lw-card),
+                0 0 0 3.5px var(--seat-ring);
         }
 
+        /* The turn strip lies on the desk: the seats' chips edged in light so the darkest seat
+           still shows, the acting seat ringed in its colour, the round on a brass plate. */
         .turn-strip {
+            position: sticky;
+            top: 0;
+            z-index: 3;
             display: flex;
             align-items: center;
             gap: 8px;
-            padding: 2px 8px 2px 4px;
-            border-bottom: 1px solid var(--lw-line);
-            background: var(--lw-paper);
+            height: var(--lw-turn-strip);
+            padding: 0 10px 0 6px;
+            background:
+                var(--lw-steel), linear-gradient(180deg, var(--lw-desk-top), var(--lw-desk));
+            color: var(--lw-on-desk-quiet);
         }
 
         .turn-strip ol {
@@ -539,19 +782,30 @@
             display: flex;
             flex: none;
             align-items: center;
-            gap: 4px;
-            color: var(--lw-soft);
+            gap: 5px;
             font-size: 13px;
             white-space: nowrap;
         }
 
         .turn-strip li.now {
-            color: var(--lw-ink);
+            color: var(--lw-on-desk);
             font-weight: 700;
+        }
+
+        .turn-strip .chip {
+            box-shadow: 0 0 0 1.5px var(--lw-desk-line);
+        }
+
+        .turn-strip .chip.now {
+            box-shadow:
+                0 0 0 2px var(--lw-desk),
+                0 0 0 4px var(--seat-ring),
+                0 0 0 5.5px var(--lw-desk-line);
         }
 
         .turn-strip .word {
             max-width: none;
+            color: inherit;
             font-size: inherit;
             font-weight: inherit;
             white-space: nowrap;
@@ -559,8 +813,18 @@
 
         .round {
             flex: none;
-            font-size: 14px;
+            padding: 1px 8px;
+            border-radius: 3px;
+            background: var(--lw-plate);
+            box-shadow:
+                inset 0 1px 0 var(--lw-plate-light),
+                0 0 0 1px var(--lw-plate-edge);
+            color: var(--lw-on-plate);
+            font-family: var(--lw-figures);
+            font-size: 13px;
             font-weight: 700;
+            letter-spacing: 0.04em;
+            text-shadow: 0 1px 0 var(--lw-plate-shadow);
         }
     }
 </style>

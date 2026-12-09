@@ -91,6 +91,24 @@ for (const size of SIZES) {
     })
 }
 
+test("the clerk's stamp on the book shows the round being played, on desktop and tablet", async ({
+    page
+}) => {
+    await createGame(page)
+    const stamp = board(page).locator('.stamp')
+    await expect(stamp).toHaveText('Round 1')
+    await page.setViewportSize({ width: 900, height: 1100 })
+    await expect(stamp).toBeVisible()
+    await playRoundOnBoard(page)
+    await page.getByRole('button', { name: 'On to round 2' }).click()
+    await settle(page)
+    await expect(stamp).toHaveText('Round 2')
+    // A phone shows the round on the turn strip's plate instead.
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(stamp).toHaveCount(0)
+    await expect(board(page).getByText('Round 2', { exact: true })).toBeVisible()
+})
+
 test('desktop and tablet show every row at once with no scrolling, at 41 and 44 px', async ({
     page
 }) => {
@@ -139,7 +157,7 @@ function rowSizes(page: Page) {
         )
 }
 
-test('on a phone the board is one narrow grid: the whole width, a turn strip with the round, 44 px rows in play and 30 px rows not developed, one price for the step, a werk column per seat, and the bar at the foot with a 44 px confirm', async ({
+test('on a phone the board is one narrow grid: the whole width, a turn strip with the round, 44 px rows in play and 30 px rows not developed, one price for the step, a werk column per seat, and the bar on top with a 44 px confirm', async ({
     page
 }) => {
     await page.setViewportSize({ width: 390, height: 844 })
@@ -208,8 +226,14 @@ test('on a phone the board is one narrow grid: the whole width, a turn strip wit
     await expect(develop).toHaveAttribute('aria-pressed', 'true')
     const confirm = bar(page).getByRole('button', { name: 'Develop Fast I · $8' })
     expect((await confirm.boundingBox())?.height).toBe(44)
+    // The bar sits on top of the desk, above the turn strip and the book.
     const barBox = await bar(page).boundingBox()
-    expect((barBox?.y ?? 0) + (barBox?.height ?? 0)).toBeGreaterThan(844 - 24)
+    const stripBox = await strip.boundingBox()
+    const columnTop = await page
+        .locator('.table-column')
+        .evaluate((column) => column.getBoundingClientRect().top)
+    expect((barBox?.y ?? 844) - columnTop).toBeLessThanOrEqual(12)
+    expect((barBox?.y ?? 0) + (barBox?.height ?? 0)).toBeLessThanOrEqual(stripBox?.y ?? 0)
 })
 
 test('on a phone Capacity buys with +1 and ↑ in 34 px buttons, an upgrade turns its row gold with ✕ From, the upgrade target +$N shows only where the engine allows it, and planned werks show no change tags', async ({
@@ -312,7 +336,7 @@ test('on a phone five orders keep standard 18 px places, three on a line and two
         return { left, top, width, height }
     }
     const orders = await row
-        .locator('[id^="lw-order-passenger-4-"] > g > rect[fill="#121212"]')
+        .locator('[id^="lw-order-passenger-4-"] > g > rect.die-body')
         .evaluateAll((dice) =>
             dice.map((die) => {
                 const { left, top, width, height } = die.getBoundingClientRect()
@@ -342,7 +366,7 @@ test('on a phone five orders keep standard 18 px places, three on a line and two
         expect(die.left + die.width).toBeLessThanOrEqual(price?.x ?? 0)
     }
     const pile = row.locator('#lw-customer-base-passenger-4')
-    const top = await pile.locator('g > rect[fill="#121212"]').first().evaluate(face)
+    const top = await pile.locator('g > rect.die-body').first().evaluate(face)
     expect(top.width).toBeCloseTo(20, 0)
     expect(top.left).toBeGreaterThan(c.left + c.width)
     const count = pile.locator('g[aria-label="4 dice in the Customer Base"]')
@@ -600,8 +624,11 @@ test('on a phone a seat that has sold shows its sold count under its chip', asyn
     expect(fit).toEqual({ column: true, row: true, readable: true })
 })
 
+// A tablet held upright: beside the sidebar its game column is a phone's.
+const SHOT_SIZES = [...SIZES, { name: 'tablet-820', width: 820, height: 1180 }]
+
 test.describe('screenshots', () => {
-    for (const size of SIZES) {
+    for (const size of SHOT_SIZES) {
         test(`each step at ${size.width}×${size.height}`, async ({ page }, testInfo) => {
             // The phone's game column at its rest, as the platform scrolls it on opening.
             const shot = async (step: string) => {

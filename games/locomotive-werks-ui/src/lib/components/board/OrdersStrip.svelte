@@ -249,7 +249,7 @@
 
     .flow {
         fill: var(--lw-flow);
-        font-family: var(--lw-serif);
+        font-family: var(--lw-words);
         font-size: 14px;
     }
 
@@ -281,8 +281,12 @@
 
     .tag text {
         fill: var(--lw-on-gold);
-        font-family: var(--lw-serif);
+        font-family: var(--lw-figures);
         font-size: 10px;
         font-weight: 700;
+    }
+
+    .tag.grey text {
+        fill: var(--lw-on-ink);
     }
 </style>

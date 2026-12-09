@@ -320,7 +320,7 @@
 >
     <div class="id">
         <span class="tile">
-            <KindTile locomotiveId={id} pale={phone ? compact && !lit : !inPlay} />
+            <KindTile locomotiveId={id} pale={phone ? compact && !lit : !inPlay} plate />
             <span
                 class="cards"
                 class:none={space.cards === 0}
@@ -388,17 +388,32 @@
 </div>
 
 <style>
-    /* Desktop and tablet: one line in the board's grid. The column widths and the row height come
-       from the board, which sets them for the layout. */
+    /* Desktop and tablet: one line in the board's grid, ruled as the board rules its page. The
+       column widths, the row height and the rulings come from the board, which sets them for the
+       layout. */
     .row {
         display: grid;
         grid-template-columns:
             var(--lw-c-id) var(--lw-c-orders) var(--lw-c-prices) var(--lw-c-act)
             minmax(0, 1fr);
         grid-template-areas: 'id orders prices action seats';
-        align-items: center;
         height: var(--lw-row-height);
-        border-bottom: 1px solid var(--lw-hair);
+        border-bottom: var(--lw-feint);
+        background: var(--lw-order-rules);
+    }
+
+    .row > * + * {
+        border-left: var(--lw-feint);
+    }
+
+    .row > .prices {
+        border-left: var(--lw-rule);
+    }
+
+    /* Drawn, not a border, so the seat columns keep their width. */
+    .row > .seats {
+        border-left: 0;
+        background: var(--lw-rule-drawn);
     }
 
     .id {
@@ -428,6 +443,7 @@
         background: var(--lw-raised);
         box-shadow: inset 0 0 0 1px var(--lw-line);
         color: var(--lw-ink);
+        font-family: var(--lw-figures);
         font-size: 10px;
         font-weight: 700;
         line-height: 13px;
@@ -446,12 +462,17 @@
         align-items: center;
     }
 
+    /* The figures in Roboto Condensed bold, in blue-black ink sunk into the paper; the price the
+       step uses in full ink, the others quieter. */
     .prices {
         grid-area: prices;
         display: grid;
         grid-template-columns: repeat(3, 1fr);
+        align-items: center;
         color: var(--lw-soft);
+        font-family: var(--lw-figures);
         font-size: var(--lw-price-font);
+        font-weight: 700;
         font-variant-numeric: tabular-nums;
         text-align: center;
     }
@@ -464,22 +485,25 @@
 
     .prices .now {
         color: var(--lw-ink);
-        font-weight: 700;
+        text-shadow: 0 0 0.5px #1a2e4f88;
     }
 
     .prices .lit {
         background: var(--lw-gold-fill);
-        box-shadow: inset 0 0 0 1px var(--lw-gold);
+        box-shadow: inset 0 0 0 1.5px var(--lw-gold);
     }
 
     .action {
         grid-area: action;
         display: flex;
+        align-items: center;
         gap: 4px;
         min-width: 0;
         padding: 0 6px 0 2px;
     }
 
+    /* A choice: a brass-edged slip on the paper, filled brass once chosen; ↑ a solid ink key;
+       an upgrade target dashed. */
     .act {
         display: flex;
         flex: 1;
@@ -488,20 +512,21 @@
         gap: 4px;
         height: var(--lw-act-height);
         border: 1.5px solid var(--lw-gold);
-        border-radius: 7px;
+        border-radius: 5px;
         padding: 0 8px;
         background: var(--lw-raised);
-        box-shadow: 0 2px 0 var(--lw-gold-drop);
         color: var(--lw-ink);
-        font-family: var(--lw-serif);
+        font-family: var(--lw-words);
         font-size: 13.5px;
-        font-weight: 700;
+        font-weight: 600;
         white-space: nowrap;
         cursor: pointer;
     }
 
     .act .n {
-        font-size: 15px;
+        font-family: var(--lw-figures);
+        font-size: 16px;
+        font-weight: 700;
         font-variant-numeric: tabular-nums;
     }
 
@@ -529,9 +554,9 @@
         padding: 0;
         border-color: var(--lw-ink);
         background: var(--lw-ink);
-        box-shadow: 0 2px 0 var(--lw-ink-drop);
         color: var(--lw-on-ink);
-        font-size: 15px;
+        font-size: 16px;
+        font-weight: 700;
     }
 
     .act.into {
@@ -541,14 +566,12 @@
 
     .act.lift {
         background: var(--lw-gold);
-        box-shadow: 0 2px 0 var(--lw-gold-deep);
         color: var(--lw-on-gold);
     }
 
     .act.hold {
         border-color: var(--lw-line);
         background: var(--lw-paper);
-        box-shadow: 0 2px 0 var(--lw-line);
         color: var(--lw-soft);
     }
 
@@ -572,6 +595,10 @@
         display: flex;
         align-items: center;
         justify-content: center;
+    }
+
+    .seat + .seat {
+        border-left: var(--lw-feint);
     }
 
     .seat.me {
@@ -600,10 +627,10 @@
         }
     }
 
-    /* Not yet in play: pale, with nothing but its tile and prices. */
-    .future .prices span {
+    /* Not yet in play: pale, with nothing but its faded tile and prices, the step's own price
+       still in ink. */
+    .future .prices span:not(.now) {
         color: var(--lw-faint);
-        font-weight: 400;
     }
 
     /* While the viewer acts, rows with nothing for them dim; their own werks stay clear. */
@@ -614,15 +641,37 @@
         opacity: 0.45;
     }
 
-    /* Phone: one line in a narrower grid, tile 32, the dice, one price 40, a werk column per seat
-       (124 in all, the viewer's tinted) and the action 72; rows 44 px, a short row 30 px. */
+    /* Phone: one line in a narrower grid, tile 32, the dice, one price 34 (its condensed figures
+       leave the book's cover room), a werk column per seat (124 in all, the viewer's tinted) and
+       the action 72; rows 44 px, a short row 30 px. */
     @container lw-table (width < 520px) {
         .row {
-            grid-template-columns: 32px minmax(0, 1fr) 40px 124px 72px;
+            grid-template-columns: 32px minmax(0, 1fr) 34px 124px 72px;
             grid-template-areas: 'id orders prices seats action';
+            align-items: center;
             column-gap: 3px;
             height: 44px;
-            padding: 0 6px 0 8px;
+            padding: 0 2px 0 3px;
+            background: none;
+        }
+
+        /* A phone rules only the seat columns: the red double rule before them and a feint line
+           between them, and not on a row whose generation is not on the board. */
+        .row > * + *,
+        .row > .prices {
+            border-left: 0;
+        }
+
+        .row > .seats {
+            align-self: stretch;
+        }
+
+        .compact > .seats {
+            background: none;
+        }
+
+        .compact .seat + .seat {
+            border-left: 0;
         }
 
         .row.compact {
@@ -644,7 +693,8 @@
         .status {
             flex: none;
             color: var(--lw-faint);
-            font-size: 12.5px;
+            font-size: 11px;
+            letter-spacing: -0.01em;
             white-space: nowrap;
         }
 
@@ -661,7 +711,7 @@
         }
 
         .compact .prices.one span {
-            font-size: 13px;
+            font-size: 14px;
         }
 
         .compact.lit .prices.one span {
@@ -740,7 +790,6 @@
 
         .act.lift {
             background: var(--lw-raised);
-            box-shadow: 0 2px 0 var(--lw-gold-drop);
             color: var(--lw-ink);
         }
 

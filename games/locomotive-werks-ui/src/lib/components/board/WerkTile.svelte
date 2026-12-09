@@ -60,13 +60,13 @@
         justify-content: center;
         width: var(--lw-werk-width);
         height: var(--lw-werk-height);
-        border-radius: 5px;
+        border-radius: 3px;
         background: var(--seat);
         box-shadow:
             inset 0 0 0 1.5px var(--seat-edge),
             0 2px 0 var(--lw-werk-drop);
         color: var(--seat-ink);
-        font-family: var(--lw-serif);
+        font-family: var(--lw-figures);
         font-size: var(--lw-werk-font);
         font-weight: 700;
         line-height: 1;
@@ -106,6 +106,7 @@
         border-radius: 8px;
         background: var(--lw-gold);
         color: var(--lw-on-gold);
+        font-family: var(--lw-figures);
         font-size: 10px;
         line-height: 15px;
         white-space: nowrap;
@@ -113,5 +114,6 @@
 
     .tag.grey {
         background: var(--lw-tag-grey);
+        color: var(--lw-on-ink);
     }
 </style>
