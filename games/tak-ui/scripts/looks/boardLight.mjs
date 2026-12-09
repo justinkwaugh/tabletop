@@ -133,15 +133,23 @@ function outside(x, y, half) {
 
 // How dark the table is at (x, y) round a board of half-width `half` standing `thickness` tall:
 // the lamp's shadow, cast away from it and softening with the height of the edge that casts it,
-// over a contact shadow close round the base.
-function tableShadow(x, y, half, thickness, rot = (x, y) => [x, y]) {
-    const sx = (-LIGHT[0] / LIGHT[2]) * thickness
-    const sy = (-LIGHT[1] / LIGHT[2]) * thickness
+// over a contact shadow close round the base. `shadow`: the cast's length as a fraction of the
+// lamp's own, and how many times sharper its blur (as the pieces' straight down).
+function tableShadow(
+    x,
+    y,
+    half,
+    thickness,
+    rot = (x, y) => [x, y],
+    shadow = { lean: 1, sharpen: 1 }
+) {
+    const sx = (-LIGHT[0] / LIGHT[2]) * thickness * shadow.lean
+    const sy = (-LIGHT[1] / LIGHT[2]) * thickness * shadow.lean
     let cast = 0
     for (let i = 0; i <= 24; i++) {
         const t = i / 24
         const d = outside(...rot(x - t * sx, y - t * sy), half)
-        const soft = 1.5 + 14 * t
+        const soft = 1.5 + (14 * t) / shadow.sharpen
         cast = Math.max(cast, 1 - smoothstep(-soft / 2, soft / 2, d))
     }
     const base = outside(...rot(x, y), half)
@@ -167,7 +175,8 @@ export function renderBoard(
         rows,
         angle = 0,
         margin = BOARD.margin,
-        distance = Infinity
+        distance = Infinity,
+        shadow
     }
 ) {
     const { cell, thickness, edge, bevel, ease } = BOARD
@@ -288,7 +297,8 @@ export function renderBoard(
                                 spot[1] + dir[1] * along,
                                 half,
                                 thickness,
-                                rot
+                                rot,
+                                shadow
                             ) * smoothstep(0, 12, inside)
                         sum = sum.map((c, i) => c + SHADOW_LIN[i] * a)
                         cover += a

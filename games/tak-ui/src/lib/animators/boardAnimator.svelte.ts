@@ -136,7 +136,7 @@ export class BoardAnimator implements MoveInterrupter {
     // The motion of the latest change to the move being chosen, and the nodes it moves.
     private staging: { timeline: Timeline; nodes: SVGElement[] } | undefined
     private pendingStage: object | undefined
-    private handShadeNode: SVGEllipseElement | undefined
+    private handShadeNode: SVGGElement | undefined
 
     constructor(
         private readonly session: TakGameSession,
@@ -359,7 +359,7 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     // The shadow the lifted hand casts on the surface under it.
-    handShade(): Attachment<SVGEllipseElement> {
+    handShade(): Attachment<SVGGElement> {
         return (node) => {
             this.handShadeNode = node
             return () => {
@@ -867,7 +867,13 @@ export class BoardAnimator implements MoveInterrupter {
                     const meets = wall > 0 && height > wall
                     this.carry(pose, timeline, view, from, to, piece.coords, leaves, down)
                     const lands = leaves + down
-                    timeline.call(() => this.drawWith(piece.id), undefined, lands)
+                    // Among its stack's own once there, or once the pieces the hand keeps are
+                    // over it in theirs, so it stays under them as it falls on.
+                    timeline.call(
+                        () => this.drawWith(piece.id),
+                        undefined,
+                        Math.min(lands, leaves + HAND.carry)
+                    )
                     if (meets) {
                         this.meetsWall.set(piece.id, leaves + down * Math.sqrt(1 - wall / height))
                     }
@@ -1112,10 +1118,11 @@ export class BoardAnimator implements MoveInterrupter {
     }
 }
 
-// Where an ellipse is drawn, part way through any motion it is in.
-function shadeAt(node: SVGEllipseElement): { x: number; y: number } {
+// Where the hand's shadow is drawn (its `data-x` and `data-y`), part way through any motion it is
+// in.
+function shadeAt(node: SVGGElement): { x: number; y: number } {
     const pose = poseOf(node)
-    return { x: node.cx.baseVal.value + pose.x, y: node.cy.baseVal.value + pose.y }
+    return { x: Number(node.dataset.x) + pose.x, y: Number(node.dataset.y) + pose.y }
 }
 
 // How a piece in motion is drawn: over everything, or among the stacks of a space at a level.

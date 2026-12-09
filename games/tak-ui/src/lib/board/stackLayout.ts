@@ -51,6 +51,20 @@ export function fullStones(view: BoardView, size: BoardSize, count: number): num
     return view.tilt === 1 ? Math.min(count, size) : count
 }
 
+// How high the `index`th of a stack's `count` full stones stands. Seen straight down, a wall or
+// capstone on top (`standing`) stands centred on the stone under it rather than a step above:
+// the looks show a stone's face where its foot is, so a step would show it off to one side.
+export function stoneZ(
+    view: BoardView,
+    size: BoardSize,
+    index: number,
+    count: number,
+    standing: boolean
+): number {
+    const centred = view.tilt === 1 && standing && index === count - 1 && index > 0
+    return (centred ? index - 1 : index) * stoneStep(view, size)
+}
+
 // How tall a stack stands: its stones, and on top a flat stone, a wall or a capstone.
 export function stackHeight(
     view: BoardView,
@@ -60,12 +74,14 @@ export function stackHeight(
 ): number {
     const top = stack.pieces.at(-1)
     if (top === undefined) return 0
-    const topHeight = isCapstone(size, top)
+    const capstone = isCapstone(size, top)
+    const topHeight = capstone
         ? CAPSTONE_HEIGHT
         : stack.wall
           ? wallHeight(size, top, square)
           : STONE_THICKNESS
-    return (fullStones(view, size, stack.pieces.length) - 1) * stoneStep(view, size) + topHeight
+    const count = fullStones(view, size, stack.pieces.length)
+    return stoneZ(view, size, count - 1, count, capstone || stack.wall) + topHeight
 }
 
 // The highest point on screen of a piece `height` tall (`standingHeight`), standing at `z` above

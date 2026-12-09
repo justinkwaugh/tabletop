@@ -40,7 +40,7 @@
         type Look,
         type Shadow
     } from '$lib/board/looks.js'
-    import { pieceTop, stackHeight, standingHeight } from '$lib/board/stackLayout.js'
+    import { HAND_HOVER, pieceTop, stackHeight, standingHeight } from '$lib/board/stackLayout.js'
     import { faceOutline, nearBand } from '$lib/board/footprint.js'
     import type { ShownStack } from '$lib/board/movePlan.js'
     import { roadOutline, stripOf } from '$lib/board/roadOutline.js'
@@ -308,14 +308,31 @@
     // The pieces and dots in drawing order: a dot on top of its stack, under the hand over it and
     // behind the rows nearer the viewer.
     // The lifted pieces' shadow on the surface under them: the stack they came off, or the board.
+    // It is the lowest lifted piece's own, cast from as high as the hand hovers, and on a stack it
+    // falls only on the top face of the stone there (`under`), as a standing piece's does.
     const HAND_SHADOW = true
-    const handShadow: Dot | undefined = $derived.by(() => {
+    type HandShade = Dot & { piece: PlacedPiece; under?: PlacedPiece }
+    const handShadow: HandShade | undefined = $derived.by(() => {
         const hand = shown.hand
         if (!HAND_SHADOW || hand === undefined || animator.shown) return undefined
+        const held = placed.filter((piece) => piece.held)
+        const piece = held.find((candidate) => candidate.id === hand.pieces[0])
+        if (piece === undefined) return undefined
         const stack = shownStacks.find((candidate) => sameSpace(candidate.coords, hand.coords))
-        const z = stack ? stackHeight(view, size, stack, options.square) : 0
+        const top = stack?.pieces.at(-1)
+        const under = placed.find((candidate) => candidate.id === top && !candidate.held)
+        // The top face of the stone there: seen straight down, where its foot is.
+        const z = under ? under.z + (view.tilt === 1 ? 0 : STONE_THICKNESS) : 0
         const center = view.center(hand.coords)
-        return { coords: hand.coords, kind: 'shadow', x: center.x, y: center.y - view.height(z), z }
+        return {
+            coords: hand.coords,
+            kind: 'shadow',
+            x: center.x,
+            y: center.y - view.height(z),
+            z,
+            piece,
+            ...(under ? { under } : {})
+        }
     })
 
     type Item = { key: string; piece: PlacedPiece; faint: boolean } | { key: string; dot: Dot }
@@ -360,14 +377,15 @@
         return shadowOf(size, piece.id, piece.stance, options)
     }
 
-    // A wall or capstone at rest on top of a stack casts its own shadow on the top face of the
-    // stone under it, as it casts it on the board. A flat stone covers the face it rests on.
-    // `FACE_DROP` is how far below the piece's foot that face lies, in look units.
+    // A wall or capstone at rest on top of a stack, or of the pieces lifted with it, casts its own
+    // shadow on the top face of the stone under it, as it casts it on the board. A flat stone
+    // covers the face it rests on. `faceDrop` is how far below the piece's foot that face lies, in
+    // look units: none seen straight down, where the looks show a face where its foot is.
     const FACE_SHADOW = 0.32
-    const FACE_DROP = (STACK_STEP - STONE_THICKNESS) / PIECE_SCALE
+    const faceDrop = $derived(view.tilt === 1 ? 0 : (STACK_STEP - STONE_THICKNESS) / PIECE_SCALE)
     const restsOn: ReadonlyMap<number, number> = $derived(
         new Map(
-            shownStacks.flatMap((stack) => {
+            [...shownStacks, ...(shown.hand ? [shown.hand] : [])].flatMap((stack) => {
                 const top = stack.pieces.at(-1)
                 const under = stack.pieces.at(-2)
                 return top === undefined || under === undefined ? [] : [[top, under]]
@@ -375,7 +393,7 @@
         )
     )
     function castOn(piece: PlacedPiece): number | undefined {
-        if (piece.stance === 'flat' || piece.held || animator.drawnWith.has(piece.id)) return
+        if (piece.stance === 'flat' || animator.drawnWith.has(piece.id)) return
         return restsOn.get(piece.id)
     }
 
@@ -393,11 +411,10 @@
     // Every shadow in use, defined once.
     const shadows: Shadow[] = $derived.by(() => {
         const used = new Map<string, Shadow>()
-        for (const stack of stackShadows) {
-            for (const piece of stack.pieces) {
-                const shadow = shadowFor(piece)
-                used.set(shadowId(shadow), shadow)
-            }
+        const cast = handShadow ? [handShadow.piece] : []
+        for (const piece of [...stackShadows.flatMap((stack) => stack.pieces), ...cast]) {
+            const shadow = shadowFor(piece)
+            used.set(shadowId(shadow), shadow)
         }
         return [...used.values()]
     })
@@ -575,10 +592,6 @@
                     ></image>
                 </symbol>
             {/each}
-            <radialGradient id="tak-crease">
-                <stop offset="0.6" stop-color="#1a0b03" stop-opacity="0.55"></stop>
-                <stop offset="1" stop-color="#1a0b03" stop-opacity="0"></stop>
-            </radialGradient>
         </defs>
 
         <!-- The board, ray traced as the pieces are (scripts/render-board.mjs): its cut grid,
@@ -717,7 +730,7 @@
             <g transform="scale({PIECE_SCALE * (piece.scale ?? 1)})">
                 {#if under !== undefined}
                     {@const cast = shadowFor(piece)}
-                    <g transform="translate(0 {view.height(FACE_DROP)})">
+                    <g transform="translate(0 {view.height(faceDrop)})">
                         <clipPath id="tak-face-{piece.id}">
                             <path
                                 d={faceOutline(
@@ -797,17 +810,39 @@
         {/snippet}
 
         {#each items as item (item.key)}
-            {#if 'dot' in item && item.dot.kind === 'shadow'}
-                {@const shade = item.dot}
-                <ellipse
-                    cx={shade.x}
-                    cy={shade.y}
-                    rx={46}
-                    ry={46 * view.tilt}
-                    fill="url(#tak-crease)"
-                    class="hand-shadow"
-                    {@attach animator.handShade()}
-                ></ellipse>
+            {#if 'dot' in item && item.dot.kind === 'shadow' && handShadow}
+                {@const shade = handShadow}
+                {@const cast = shadowFor(shade.piece)}
+                {@const shift = view.shadowShift(HAND_HOVER)}
+                {@const under = shade.under}
+                <g transform="translate({shade.x} {shade.y})" class="hand-shadow">
+                    {#if under}
+                        <clipPath id="tak-hand-face">
+                            <path
+                                transform="scale({PIECE_SCALE * (under.scale ?? 1)})"
+                                d={faceOutline(
+                                    stoneShape(size, under.id, options),
+                                    stoneTurn(under.id, options),
+                                    view.tilt
+                                )}
+                            ></path>
+                        </clipPath>
+                    {/if}
+                    <g clip-path={under ? 'url(#tak-hand-face)' : undefined}>
+                        <g data-x={shade.x} data-y={shade.y} {@attach animator.handShade()}>
+                            <use
+                                href="#{shadowId(cast)}"
+                                transform="translate({shift.x} {shift.y}) scale({PIECE_SCALE *
+                                    (shade.piece.scale ?? 1)})"
+                                x={cast.x}
+                                y={cast.y}
+                                width={cast.width}
+                                height={cast.height}
+                                opacity={under ? FACE_SHADOW : SHADOW_OPACITY}
+                            ></use>
+                        </g>
+                    </g>
+                </g>
             {:else if 'dot' in item}
                 {@const dot = item.dot}
                 <g class="mark mark-dot mark-{dot.kind}" {@attach animator.mark()}>

@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Worker } from 'node:worker_threads'
 import { BOARD, renderBoard } from './looks/boardLight.mjs'
+import { FLAT_SHADOW, FLAT_SHARPEN } from './looks/catalogue.mjs'
 import { chromium } from '@playwright/test'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -43,6 +44,8 @@ const jobs = boards.flatMap(({ game, squares, margin, kind }) => [
             vertical,
             angle: 0,
             distance: tilt < 1 ? perspective(squares, margin) : Infinity,
+            // Straight down, its shadow on the table as short and sharp as the pieces'.
+            ...(view === 'flat' ? { shadow: { lean: FLAT_SHADOW, sharpen: FLAT_SHARPEN } } : {}),
             name: `${view}-${game}${kind}-${vertical ? 'vertical' : 'level'}`
         }))
     ),

@@ -6,8 +6,15 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
-import { DIAGONAL, FLAT_SHADOW, SHADOW_ROWS, SHADOW_SCALE, VIEWS } from './looks/catalogue.mjs'
-import { renderShadow } from './looks/pieceLight.mjs'
+import {
+    DIAGONAL,
+    FLAT_SHADOW,
+    FLAT_SHARPEN,
+    SHADOW_ROWS,
+    SHADOW_SCALE,
+    VIEWS
+} from './looks/catalogue.mjs'
+import { renderShadow, SHADOW } from './looks/pieceLight.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const LIB = join(HERE, '..', 'src', 'lib')
@@ -37,7 +44,8 @@ for (const { view, tilt, turn, rows } of views) {
                 tilt,
                 scale: SHADOW_SCALE,
                 rotation: angle + (row.spec.kind === 'capstone' ? 0 : turn),
-                lean: view === 'flat' ? FLAT_SHADOW : 1
+                lean: view === 'flat' ? FLAT_SHADOW : 1,
+                sharpness: SHADOW.sharpness * (view === 'flat' ? FLAT_SHARPEN : 1)
             })
         )
     )

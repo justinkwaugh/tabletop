@@ -2,7 +2,7 @@ import type { OffsetCoordinates } from '@tabletop/common'
 import type { BoardSize } from '@tabletop/tak'
 import { FLAT_PIECE, type BoardView } from './geometry.js'
 import { stanceOf, type Stance } from './looks.js'
-import { fullStones, HAND_HOVER, stackHeight, stoneStep, type Stones } from './stackLayout.js'
+import { fullStones, HAND_HOVER, stackHeight, stoneZ, type Stones } from './stackLayout.js'
 import type { Hand, ShownStack } from './movePlan.js'
 
 // One piece where it is drawn: its space, its height above the board, how it stands, and its base
@@ -60,7 +60,8 @@ export function layPieces(
         const center = view.center(coords)
         const ids = stones.pieces
         const wall = stones.wall
-        const minis = ids.length - fullStones(view, size, ids.length)
+        const full = fullStones(view, size, ids.length)
+        const minis = ids.length - full
         const step = miniStep(minis)
         const flat = view.tilt === 1
         ids.forEach((id, index) => {
@@ -79,12 +80,13 @@ export function layPieces(
                 return
             }
             const top = index === ids.length - 1
-            const z = lift + (index - minis) * stoneStep(view, size)
+            const stance = stanceOf(size, id, wall && top)
+            const z = lift + stoneZ(view, size, index - minis, full, stance !== 'flat')
             pieces.push({
                 id,
                 coords,
                 z,
-                stance: stanceOf(size, id, wall && top),
+                stance,
                 level: firstLevel + index,
                 x: center.x,
                 y: center.y - view.height(z),

@@ -556,9 +556,12 @@ export const SHADOW = {
 }
 
 // `lean`: how far the light leans from straight above, as a fraction of the lamp's own; a
-// steeper lamp casts shorter shadows.
-export function renderShadow(spec, { tilt, scale, rotation = 0, supersample = 2, lean = 1 }) {
-    const { cell, sharpness, strength, color } = SHADOW
+// steeper lamp casts shorter shadows. `sharpness`: of the penumbra, the lamp's own unless given.
+export function renderShadow(
+    spec,
+    { tilt, scale, rotation = 0, supersample = 2, lean = 1, sharpness = SHADOW.sharpness }
+) {
+    const { cell, strength, color } = SHADOW
     const light = normalize([LIGHT[0] * lean, LIGHT[1] * lean, LIGHT[2]])
     const width = Math.ceil((cell.maxX - cell.minX) * scale)
     const height = Math.ceil((cell.maxY - cell.minY) * tilt * scale)

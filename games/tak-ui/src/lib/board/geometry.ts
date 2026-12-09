@@ -39,7 +39,7 @@ export const FLAT_RISE = 0.3
 // Seen straight down, stacks stand flattened, and pieces cast shadows this fraction as long, as
 // under a steeper lamp (scripts/looks/catalogue.mjs FLAT_SHADOW, which the flat shadows are
 // rendered with).
-export const FLAT_SHADOW = 0.3
+export const FLAT_SHADOW = 0.06
 // Seen straight down, pieces are drawn this much smaller, so each stack stands clear of the next.
 export const FLAT_PIECE = 0.88
 
