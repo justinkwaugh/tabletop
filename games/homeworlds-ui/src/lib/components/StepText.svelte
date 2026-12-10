@@ -14,12 +14,14 @@
         return playerId === session.myPlayer?.id ? 'you' : session.getPlayerName(playerId)
     }
 
+    function ownerOf(playerId: string): string {
+        return playerId === session.myPlayer?.id ? 'your' : `${session.getPlayerName(playerId)}'s`
+    }
+
     // As the system's label names it on the map.
     function systemOf(name: SystemName): string {
         if (name.kind === 'star') return starName(name.piece)
-        return name.playerId === session.myPlayer?.id
-            ? 'your homeworld'
-            : `${nameOf(name.playerId)}'s homeworld`
+        return `${ownerOf(name.playerId)} homeworld`
     }
 </script>
 
@@ -27,6 +29,8 @@
             piece={segment.piece}
             ship={segment.ship}
         />{:else if segment.kind === 'player'}{nameOf(
+            segment.playerId
+        )}{:else if segment.kind === 'owner'}{ownerOf(
             segment.playerId
         )}{:else if segment.kind === 'system'}<span class="system">{systemOf(segment.name)}</span
         >{:else}<span class="color" style:--swatch={plasticColor(segment.color, 'body')}

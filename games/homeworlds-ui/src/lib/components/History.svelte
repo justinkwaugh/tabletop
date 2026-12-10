@@ -9,6 +9,7 @@
         type TurnOrCall
     } from '$lib/history/historyEntries.js'
     import HistoryEntryLine from './HistoryEntryLine.svelte'
+    import EndingLine from './EndingLine.svelte'
 
     const session = getGameSession()
 
@@ -34,6 +35,12 @@
 <div class="history h-full min-h-[300px] w-full overflow-auto rounded-lg p-2">
     {#if session.gameState.result && !session.isViewingHistory}
         <div class="divider">Game over</div>
+        {#if !session.gameCall}
+            <div class="entry">
+                <span class="seat none"></span>
+                <span class="text-left text-[15px] leading-snug"><EndingLine /></span>
+            </div>
+        {/if}
     {/if}
     {#each entries as entry (entry.id)}
         <!-- A turn that changed the board replays on it; a pass has nothing to show. -->

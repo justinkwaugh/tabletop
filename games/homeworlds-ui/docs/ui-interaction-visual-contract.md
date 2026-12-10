@@ -30,6 +30,7 @@ Choice marks are cyan (`--hw-mark`) and lie on the table round a piece's footpri
 - **Counts.** Every Bank tower shows its count on a chip at its near right, just above the tip of the tower in front of it, on the part of the tower left in view, so no count sits on another tower (`board/bank.ts`, `bank.spec.ts`). In the top-down view the chip sits at the tower's near right corner. In the top-down view, a stack of same-size stars in a system shows its count too. It moves with its stack's lead star, and on an action steps aside on the step's timeline and comes back as it ends (Twin stars scenario, `riders.spec.ts`).
 - **Help.** The ? button in the header opens a popover listing what each colour does, plus sacrifice and catastrophe.
 - **Replay a turn.** A turn in the History panel that changed the board is a button that replays it on the board, highlighted while it plays. A turn that only passed has nothing to replay and is plain text.
+- **How the game ended.** When the game ends by its rules, the History panel's first line under Game over says why: whose homeworld is gone or empty of their ships and who wins, or why it was drawn. A called game shows the call instead.
 - **At rest.** Page loads, server syncs, view switches and the board's own reframing show the table as it is, without motion. A player whose system asks for reduced motion sees every state at rest.
 
 ## Coexistence and precedence
