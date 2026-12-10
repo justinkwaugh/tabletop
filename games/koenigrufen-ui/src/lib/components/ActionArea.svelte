@@ -173,10 +173,10 @@
         {:else if state.machineState === MachineState.Playing}
             <p>
                 {#if gameSession.pickedCard}
-                    Click the raised card again, or drag it onto the table, to play it.
+                    Click the active card again, or drag it into the center, to play it.
                 {:else}
-                    Play a card{state.trick?.plays.length ? '' : ' to lead the trick'}: click it
-                    twice, or drag it onto the table.
+                    Play a card{state.trick?.plays.length ? '' : ' to lead the trick'}:
+                    {gameSession.playsOnClick ? 'click' : 'double-click'} or drag it into the center.
                 {/if}
             </p>
         {/if}

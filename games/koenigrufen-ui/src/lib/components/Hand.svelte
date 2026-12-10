@@ -5,10 +5,16 @@
     import { exposureShifts, handMargins } from '$lib/utils/handSpacing.js'
     import Card from './Card.svelte'
 
-    // One row of cards `cardWidth` wide across `width`; they overlap once they no longer fit side by
-    // side, each keeping its left edge and index in view. The card reached with the keyboard, or
-    // else the card picked to play, opens up past its numeral.
-    let { cardWidth = 112, width = 1000 }: { cardWidth?: number; width?: number } = $props()
+    // One row of cards `cardWidth` wide within `width`; they overlap, each keeping its left edge and
+    // index in view, by at least `restingShare` of a card, so a full hand gathers in the middle and
+    // only spreads to the row's ends once it must. The card reached with the keyboard, under the
+    // mouse with "Lift card under pointer", or else the card picked to play, opens up past its
+    // numeral.
+    let {
+        cardWidth = 112,
+        width = 1000,
+        restingShare = 1
+    }: { cardWidth?: number; width?: number; restingShare?: number } = $props()
 
     const gameSession = getGameSession()
 
@@ -35,16 +41,21 @@
     const choosing = $derived(gameSession.isLayingAway || gameSession.playableCards.length > 0)
 
     let focused: string | undefined = $state()
-    const exposed = $derived(focused ?? gameSession.pickedCard)
+    let hovered: string | undefined = $state()
+    const lifted = $derived(gameSession.liftsOnHover ? hovered : undefined)
+    const exposed = $derived(focused ?? lifted ?? gameSession.pickedCard)
     const shownWidth = $derived(cardWidth * cardWidthShare(gameSession.cardStyle))
+    const room = $derived(
+        Math.min(width, shownWidth * (1 + (gameSession.myHand.length - 1) * restingShare))
+    )
     // The row is laid out closed, so a new state places its cards at once; opening a card only
     // shifts the cards, which slide while the player looks (`gameSession.handMayShift`).
-    const margins = $derived(handMargins(gameSession.myHand.length, shownWidth, width))
+    const margins = $derived(handMargins(gameSession.myHand.length, shownWidth, room))
     const shifts = $derived(
         exposureShifts(
             gameSession.myHand.length,
             shownWidth,
-            width,
+            room,
             exposed === undefined ? undefined : gameSession.myHand.indexOf(exposed)
         )
     )
@@ -61,6 +72,17 @@
                 ? cardAt(event.target)
                 : undefined
     }
+
+    // Only a mouse hovers; a touch would open a card on its way to playing it. Leaving the row
+    // ends the hover, not a gap between cards, so a card does not drop and rise again.
+    function onPointerOver(event: PointerEvent) {
+        const cardId = cardAt(event.target)
+        if (event.pointerType !== 'mouse' || cardId === undefined) {
+            return
+        }
+        gameSession.handMayShift = true
+        hovered = cardId
+    }
 </script>
 
 <div class="hand" style:--card-w="{cardWidth}px" {@attach gameSession.cardPlaces.myHand()}>
@@ -70,6 +92,8 @@
         aria-label="Your hand"
         onfocusin={onFocusIn}
         onfocusout={() => (focused = undefined)}
+        onpointerover={onPointerOver}
+        onpointerleave={() => (hovered = undefined)}
     >
         {#each gameSession.myHand as cardId, index (cardId)}
             {@const selectable = isSelectable(cardId)}
@@ -89,15 +113,18 @@
                 })}
                 {@attach gameSession.cardPlaces.heldCard(cardId)}
             >
-                <Card
-                    {cardId}
-                    style={gameSession.cardStyle}
-                    {selectable}
-                    chosen={isRaised(cardId)}
-                    dimmed={choosing && !selectable}
-                    onclick={() => choose(cardId)}
-                />
-                {#if warned}<span class="warning" aria-hidden="true">!</span>{/if}
+                <!-- The slot keeps its place under the pointer; only this rises. -->
+                <div class="lift" class:lifted={lifted === cardId}>
+                    <Card
+                        {cardId}
+                        style={gameSession.cardStyle}
+                        {selectable}
+                        chosen={isRaised(cardId)}
+                        dimmed={choosing && !selectable}
+                        onclick={() => choose(cardId)}
+                    />
+                    {#if warned}<span class="warning" aria-hidden="true">!</span>{/if}
+                </div>
             </div>
         {/each}
     </div>
@@ -146,6 +173,20 @@
         transition:
             transform 160ms ease,
             translate 120ms ease;
+    }
+
+    .lift {
+        position: relative;
+        transition: transform 160ms ease;
+    }
+
+    /* Rises a little under the mouse, less than a card chosen to play. */
+    .lifted {
+        transform: translateY(-6%);
+    }
+
+    .lifted :global(.selectable:hover) {
+        transform: none;
     }
 
     .draggable {
