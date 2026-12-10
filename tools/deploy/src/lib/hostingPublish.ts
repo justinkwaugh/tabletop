@@ -10,8 +10,8 @@ import {
 } from './commands.js'
 import { readGcsText } from './gcs.js'
 import { isObject } from './json.js'
-import { fetchBackendManifest } from './backend.js'
 import {
+    assertBackendVersionAtLeast,
     invalidateBackendManifest,
     pollUntil,
     prepareManifestPublication,
@@ -20,7 +20,6 @@ import {
     type ServingSettle
 } from './publishCore.js'
 import { fetchBucketManifest, withFrontendVersion, type ChangeMetadata } from './remoteManifest.js'
-import { isVersionAtLeast } from './versions.js'
 
 const FRONTEND_HOSTING_CONFIG = path.join('apps', 'frontend', 'firebase.json')
 const BUILD_ID_PATH = '_app/version.json'
@@ -81,17 +80,13 @@ const requireHostingTarget = async (context: PublishContext): Promise<HostingTar
 // reload while the two disagree. 1.36.0 to 1.43.0 report it only after a restart.
 const MINIMUM_BACKEND_VERSION = '1.43.1'
 
-const assertBackendReportsManifestFrontend = async (context: PublishContext) => {
-    const result = await fetchBackendManifest(context.deployConfig.backendManifestUrl)
-    const version = result.manifest?.backend?.version
-    if (!version || !isVersionAtLeast(version, MINIMUM_BACKEND_VERSION)) {
-        throw new Error(
-            `Frontend releases need backend ${MINIMUM_BACKEND_VERSION} or later, which reports ` +
-                "the manifest's frontend version without a restart; the backend reports " +
-                (version ?? `no version (${result.error ?? 'manifest unavailable'})`)
-        )
-    }
-}
+const assertBackendReportsManifestFrontend = (context: PublishContext) =>
+    assertBackendVersionAtLeast(
+        context.deployConfig,
+        MINIMUM_BACKEND_VERSION,
+        'Frontend releases',
+        "reports the manifest's frontend version without a restart"
+    )
 
 export const requireFrontendRelease = async (context: PublishContext): Promise<HostingTarget> => {
     const target = await requireHostingTarget(context)

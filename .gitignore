@@ -55,6 +55,7 @@ firestore-debug.log
 ui-debug.log
 tools/deploy/deploy.config.json
 .local-static
+.runtimes
 
 # local git worktrees
 .worktrees/

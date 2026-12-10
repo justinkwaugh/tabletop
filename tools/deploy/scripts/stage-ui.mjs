@@ -1,19 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
-
-const findRepoRoot = async (startPath) => {
-    let current = startPath
-    while (true) {
-        try {
-            await fs.access(path.join(current, 'turbo.json'))
-            return current
-        } catch {
-            const parent = path.dirname(current)
-            if (parent === current) return startPath
-            current = parent
-        }
-    }
-}
+import { findRepoRoot } from '../../../config/config-rolldown/shared-runtimes.js'
+import { stageBundleRuntimes } from './stage-runtimes.mjs'
 
 const packageRoot = process.cwd()
 const packageJsonPath = path.join(packageRoot, 'package.json')
@@ -27,7 +15,7 @@ if (!packageName) {
     throw new Error('Missing package.json name')
 }
 
-const repoRoot = await findRepoRoot(packageRoot)
+const repoRoot = findRepoRoot(packageRoot)
 const staticRoot = process.env.STATIC_ROOT || path.join(repoRoot, '.local-static')
 const sourceDir = path.join(packageRoot, 'bundle')
 const targetDir = path.join(staticRoot, 'games', packageId, 'ui', packageVersion)
@@ -41,5 +29,6 @@ try {
 await fs.rm(targetDir, { recursive: true, force: true })
 await fs.mkdir(targetDir, { recursive: true })
 await fs.cp(sourceDir, targetDir, { recursive: true })
+await stageBundleRuntimes({ repoRoot, bundleDir: sourceDir, staticRoot })
 
 console.log(`Staged ${packageName}@${packageVersion} -> ${targetDir}`)

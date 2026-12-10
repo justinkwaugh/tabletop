@@ -2,6 +2,7 @@ import path from 'node:path'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { access, readFile, stat } from 'node:fs/promises'
 import { GameDefinition } from '@tabletop/common'
+import { RUNTIMES_DIR_NAME, localRuntimesDir } from '@tabletop/common/node/collectible-factory'
 import {
     gamePublicationSignature,
     type SiteManifest,
@@ -11,6 +12,7 @@ import { RedisCacheService } from '../cache/cacheService.js'
 import { EnvService } from '../env/envService.js'
 import { STATIC_ROOT } from '../env/staticRoot.js'
 import { evaluateLogicDefinition, importLogicModule } from './logicFactory.js'
+import { SharedRuntimeCache } from './sharedRuntimeCache.js'
 
 const DEFAULT_CACHE_KEY = 'site-manifest'
 
@@ -85,6 +87,7 @@ export class LibraryService {
     private activationFailure?: { signature: string; at: number; error: unknown }
     private readonly scopes = new AsyncLocalStorage<TitleScope>()
     private generations = new Map<string, TitleGeneration>()
+    private readonly sharedRuntimes: SharedRuntimeCache
     private loadedManifest?: SiteManifest
 
     constructor(cacheService: RedisCacheService, options: LibraryServiceOptions = {}) {
@@ -98,6 +101,12 @@ export class LibraryService {
         this.prepare = options.prepare
         this.whileLoadingTitle = options.whileLoadingTitle ?? ((load) => load())
         this.afterTitleLoads = options.afterTitleLoads
+        this.sharedRuntimes = new SharedRuntimeCache({
+            publishedRuntimesRoot: path.join(this.logicRoot, RUNTIMES_DIR_NAME),
+            localRuntimesRoot: this.fallbackManifest
+                ? localRuntimesDir(LOCAL_WORKSPACE_ROOT)
+                : undefined
+        })
     }
 
     async invalidateManifestCache(): Promise<void> {
@@ -260,24 +269,30 @@ export class LibraryService {
     private async activateManifest(manifest: SiteManifest): Promise<void> {
         const next = new Map<string, TitleGeneration>()
         let loaded = false
-        for (const entry of manifest.games) {
-            if (next.has(entry.gameId)) throw new Error(`Duplicate title: ${entry.gameId}`)
-            const current = this.generations.get(entry.gameId)
-            if (
-                current &&
-                current.publication.packageId === entry.packageId &&
-                current.publication.logicVersion === entry.logicVersion
-            ) {
-                next.set(entry.gameId, { ...current, publication: entry })
-                continue
+        try {
+            for (const entry of manifest.games) {
+                if (next.has(entry.gameId)) throw new Error(`Duplicate title: ${entry.gameId}`)
+                const current = this.generations.get(entry.gameId)
+                if (
+                    current &&
+                    current.publication.packageId === entry.packageId &&
+                    current.publication.logicVersion === entry.logicVersion
+                ) {
+                    const updated: TitleGeneration = { ...current, publication: entry }
+                    this.sharedRuntimes.transferOwnership(current, updated)
+                    next.set(entry.gameId, updated)
+                    continue
+                }
+                const generation = await this.whileLoadingTitle(() => this.loadGeneration(entry))
+                await this.prepare?.(generation)
+                next.set(entry.gameId, generation)
+                loaded = true
             }
-            const generation = await this.whileLoadingTitle(() => this.loadGeneration(entry))
-            await this.prepare?.(generation)
-            next.set(entry.gameId, generation)
-            loaded = true
+            this.generations = next
+            this.loadedManifest = manifest
+        } finally {
+            this.sharedRuntimes.prune(this.generations.values())
         }
-        this.generations = next
-        this.loadedManifest = manifest
         if (loaded) await this.afterTitleLoads?.()
     }
 
@@ -287,8 +302,9 @@ export class LibraryService {
         try {
             const { factory, legacy } = await this.logicLocation(entry)
             timings.locateMs = this.elapsedMs(startedAt)
+            const usedRuntimes = new Set<string>()
             const definition = factory
-                ? await this.evaluateFactory(factory, timings)
+                ? await this.evaluateFactory(factory, timings, usedRuntimes)
                 : await this.importLegacyModule(legacy, entry.packageId, timings)
             if (
                 definition.info.id !== entry.gameId ||
@@ -299,7 +315,9 @@ export class LibraryService {
                 )
             }
             this.logTitleLoad('loaded', entry, timings)
-            return { definition, publication: entry }
+            const generation: TitleGeneration = { definition, publication: entry }
+            this.sharedRuntimes.recordOwnership(generation, usedRuntimes)
+            return generation
         } catch (error) {
             this.logTitleLoad('failed', entry, timings)
             throw error
@@ -308,15 +326,21 @@ export class LibraryService {
 
     private async evaluateFactory(
         filename: string,
-        timings: TitleLoadTimings
+        timings: TitleLoadTimings,
+        usedRuntimes: Set<string>
     ): Promise<GameDefinition> {
         const readStartedAt = performance.now()
-        const source = await readFile(filename)
+        const [source, preloadedRuntimes] = await Promise.all([
+            readFile(filename),
+            this.sharedRuntimes.preloadForBundle(path.dirname(filename))
+        ])
         timings.readMs = this.elapsedMs(readStartedAt)
         timings.bytes = source.byteLength
         const evaluateStartedAt = performance.now()
         try {
-            return evaluateLogicDefinition(source.toString('utf8'), filename)
+            return evaluateLogicDefinition(source.toString('utf8'), filename, {
+                resolveRuntime: this.sharedRuntimes.createResolver(preloadedRuntimes, usedRuntimes)
+            })
         } finally {
             timings.evaluateMs = this.elapsedMs(evaluateStartedAt)
         }

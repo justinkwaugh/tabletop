@@ -3,6 +3,7 @@ import {
     fetchBackendManifest,
     invalidateBackendManifestCache,
     resolveBackendAdminCredentials,
+    type BackendManifestResult,
     type BackendReplacement
 } from './backend.js'
 import { manifestPublicationSignature } from '@tabletop/games-config'
@@ -25,6 +26,7 @@ import {
     tagsAtHead
 } from './git.js'
 import { writeManifest } from './manifest.js'
+import { isVersionAtLeast } from './versions.js'
 import { fetchBucketManifest, manifestBackupUrl, writeTemporaryManifest } from './remoteManifest.js'
 import type { BackendManifest, DeployConfig, GameCatalogueEntry, SiteManifest } from './types.js'
 
@@ -187,6 +189,25 @@ export const assertArtifactBucket = (deployConfig: DeployConfig): string => {
 
 // Every publication ends by invalidating the backend's manifest cache, so it refuses to start
 // unless that call can be made and signed in; artifact-only work needs just the bucket.
+export const assertBackendVersionAtLeast = async (
+    deployConfig: DeployConfig,
+    minimumVersion: string,
+    requirement: string,
+    capability: string,
+    fetchManifest: (
+        url: string | undefined
+    ) => Promise<BackendManifestResult> = fetchBackendManifest
+): Promise<void> => {
+    const result = await fetchManifest(deployConfig.backendManifestUrl)
+    const version = result.manifest?.backend?.version
+    if (!version || !isVersionAtLeast(version, minimumVersion)) {
+        throw new Error(
+            `${requirement} need backend ${minimumVersion} or later, which ${capability}; the backend reports ` +
+                (version ?? `no version (${result.error ?? 'manifest unavailable'})`)
+        )
+    }
+}
+
 export const assertDeployConfig = (deployConfig: DeployConfig): string => {
     const bucket = assertArtifactBucket(deployConfig)
     if (!deployConfig.backendAdmin?.url && !deployConfig.backendManifestUrl) {

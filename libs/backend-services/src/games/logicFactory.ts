@@ -1,6 +1,9 @@
 import { pathToFileURL } from 'node:url'
 import type { GameDefinition } from '@tabletop/common'
-import { evaluateLogicFactory } from '@tabletop/common/node/collectible-factory'
+import {
+    evaluateLogicFactory,
+    type LogicFactoryOptions
+} from '@tabletop/common/node/collectible-factory'
 
 function hasDefinition(value: unknown): value is { Definition: GameDefinition } {
     return (
@@ -16,8 +19,12 @@ function hasDefinition(value: unknown): value is { Definition: GameDefinition } 
 
 // Evaluates a logic artifact's CommonJS factory outside Node's module cache, so the Definition
 // it returns can be collected once nothing refers to it.
-export function evaluateLogicDefinition(source: string, filename: string): GameDefinition {
-    const loaded = evaluateLogicFactory(source, filename)
+export function evaluateLogicDefinition(
+    source: string,
+    filename: string,
+    options?: LogicFactoryOptions
+): GameDefinition {
+    const loaded = evaluateLogicFactory(source, filename, options)
     if (!hasDefinition(loaded)) throw new Error(`Logic artifact ${filename} has no Definition`)
     return loaded.Definition
 }

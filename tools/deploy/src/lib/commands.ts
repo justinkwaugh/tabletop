@@ -4,6 +4,12 @@ import { spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
 import { DeployConfig } from './types.js'
 import { ensureCloudSdkPython, isCloudSdkCommand, withCloudSdkPythonEnv } from './cloudSdkPython.js'
+import {
+    RUNTIME_METADATA_FILENAME,
+    localRuntimeDir,
+    runtimeGcsUrl,
+    type SharedRuntimeRef
+} from './runtimes.js'
 
 export type CommandSpec = {
     label: string
@@ -446,6 +452,16 @@ const gameUiUpload = (
     }
 }
 
+const runtimeUpload = (repoRoot: string, runtime: SharedRuntimeRef, config: DeployConfig) => {
+    if (!config.gcsBucket) {
+        throw new Error('Missing gcsBucket (set TABLETOP_GCS_BUCKET or deploy config)')
+    }
+    return {
+        sourceDir: localRuntimeDir(repoRoot, runtime),
+        destination: runtimeGcsUrl(config.gcsBucket, runtime)
+    }
+}
+
 export const deployGameUiCommand = (
     repoRoot: string,
     packageId: string,
@@ -476,22 +492,29 @@ const BROTLI_SCRIPT_SUFFIX = '.js.br'
 // The bucket serves an object's bytes as stored and cannot pick a compressed file per request, so
 // each script object is replaced by its Brotli file, labelled as such. The .br files stay for the
 // backend, which chooses them itself.
-export const deployGameUiBrotliScriptCommands = (
-    repoRoot: string,
-    packageId: string,
-    version: string,
-    config: DeployConfig
-): CommandSpec[] => {
-    const { sourceDir, destination } = gameUiUpload(repoRoot, packageId, version, config)
+type BrotliScriptUpload = {
+    repoRoot: string
+    sourceDir: string
+    destination: string
+    labelPrefix: string
+    logPrefix: string
+}
 
-    return fs
+const deployBrotliScriptCommands = ({
+    repoRoot,
+    sourceDir,
+    destination,
+    labelPrefix,
+    logPrefix
+}: BrotliScriptUpload): CommandSpec[] =>
+    fs
         .readdirSync(sourceDir, { recursive: true, encoding: 'utf8' })
         .filter((file) => file.endsWith(BROTLI_SCRIPT_SUFFIX))
         .sort()
         .map((brotliFile, index) => {
             const script = brotliFile.slice(0, -'.br'.length).split(path.sep).join('/')
             return {
-                label: `deploy-ui-brotli:${packageId}:${script}`,
+                label: `${labelPrefix}:${script}`,
                 command: 'gcloud',
                 args: [
                     'storage',
@@ -503,10 +526,92 @@ export const deployGameUiBrotliScriptCommands = (
                     `${destination}/${script}`
                 ],
                 cwd: repoRoot,
-                logPath: `/tmp/${packageId}-ui-brotli-${index + 1}.log`,
+                logPath: `${logPrefix}-${index + 1}.log`,
                 requiresDeploy: true
             }
         })
+
+export const deployGameUiBrotliScriptCommands = (
+    repoRoot: string,
+    packageId: string,
+    version: string,
+    config: DeployConfig
+): CommandSpec[] => {
+    const { sourceDir, destination } = gameUiUpload(repoRoot, packageId, version, config)
+    return deployBrotliScriptCommands({
+        repoRoot,
+        sourceDir,
+        destination,
+        labelPrefix: `deploy-ui-brotli:${packageId}`,
+        logPrefix: `/tmp/${packageId}-ui-brotli`
+    })
+}
+
+const RUNTIME_MARKER_EXCLUDE = `^${RUNTIME_METADATA_FILENAME.replace(/\./g, '\\.')}$`
+
+// Exclude the commit marker from rsync so runtime.json is written only after every file and
+// Brotli replacement finishes, preventing an interrupted upload from poisoning a hash.
+export const deployRuntimeCommand = (
+    repoRoot: string,
+    runtime: SharedRuntimeRef,
+    config: DeployConfig
+): CommandSpec => {
+    const { sourceDir, destination } = runtimeUpload(repoRoot, runtime, config)
+
+    return {
+        label: `deploy-runtime:${runtime.name}:${runtime.hash}`,
+        command: 'gcloud',
+        args: [
+            'storage',
+            'rsync',
+            '--recursive',
+            `--exclude=${RUNTIME_MARKER_EXCLUDE}`,
+            `--cache-control=${GAME_UI_CACHE_CONTROL}`,
+            sourceDir,
+            destination
+        ],
+        cwd: repoRoot,
+        logPath: `/tmp/runtime-${runtime.name}-${runtime.hash}-deploy.log`,
+        requiresDeploy: true
+    }
+}
+
+export const deployRuntimeBrotliScriptCommands = (
+    repoRoot: string,
+    runtime: SharedRuntimeRef,
+    config: DeployConfig
+): CommandSpec[] => {
+    const { sourceDir, destination } = runtimeUpload(repoRoot, runtime, config)
+    return deployBrotliScriptCommands({
+        repoRoot,
+        sourceDir,
+        destination,
+        labelPrefix: `deploy-runtime-brotli:${runtime.name}:${runtime.hash}`,
+        logPrefix: `/tmp/runtime-${runtime.name}-${runtime.hash}-brotli`
+    })
+}
+
+export const deployRuntimeMarkerCommand = (
+    repoRoot: string,
+    runtime: SharedRuntimeRef,
+    config: DeployConfig
+): CommandSpec => {
+    const { sourceDir, destination } = runtimeUpload(repoRoot, runtime, config)
+
+    return {
+        label: `deploy-runtime-marker:${runtime.name}:${runtime.hash}`,
+        command: 'gcloud',
+        args: [
+            'storage',
+            'cp',
+            `--cache-control=${GAME_UI_CACHE_CONTROL}`,
+            path.join(sourceDir, RUNTIME_METADATA_FILENAME),
+            `${destination}/${RUNTIME_METADATA_FILENAME}`
+        ],
+        cwd: repoRoot,
+        logPath: `/tmp/runtime-${runtime.name}-${runtime.hash}-marker.log`,
+        requiresDeploy: true
+    }
 }
 
 export const buildGameLogicPackageCommand = (repoRoot: string, packageId: string): CommandSpec => ({

@@ -18,6 +18,11 @@ import {
     previousGamePublication,
     withGameVersions
 } from './remoteManifest.js'
+import {
+    RUNTIMES_MANIFEST_FILENAME,
+    assertBackendSupportsSharedRuntimes,
+    assertPublishedRuntimesExist
+} from './runtimes.js'
 import type {
     FrontendVersionRecord,
     GameCatalogueEntry,
@@ -148,6 +153,23 @@ const applyGamePublication = async (
         )
     }
     assertGameUiPairing(game.gameId, target, catalog)
+    const targetDescription = `${game.gameId} logic ${target.logicVersion} / ui ${target.uiVersion}`
+    const lookup = { pathExists: gcsPathExists, readText: readGcsText }
+    const logicRuntimes = await assertPublishedRuntimesExist(
+        bucket,
+        [`${base}/logic/${target.logicVersion}/${RUNTIMES_MANIFEST_FILENAME}`],
+        targetDescription,
+        lookup
+    )
+    await assertPublishedRuntimesExist(
+        bucket,
+        [`${base}/ui/${target.uiVersion}/${RUNTIMES_MANIFEST_FILENAME}`],
+        targetDescription,
+        lookup
+    )
+    if (logicRuntimes.length > 0) {
+        await assertBackendSupportsSharedRuntimes(context.deployConfig)
+    }
     if (target.logicVersion !== entry.logicVersion) {
         context.log(`${game.gameId} ${LOGIC_ROLLBACK_CAUTION}`)
     }
