@@ -40,7 +40,7 @@
 ### Looking at a hand card
 
 - **Trigger:** the keyboard has moved focus to a card in the player's hand, or, with **Lift card under pointer** on, the mouse is over one, or (without either) a card is picked to play. Keyboard focus opens any card, legal or not, at any time: a card that cannot be chosen is still focusable, marked `aria-disabled`, and activating it does nothing. Without the setting, hovering with the mouse does not open a card or move the hand, and a touch never does.
-- **Lift card under pointer:** the viewer's `liftOnHover` title preference, off at first, a box under Hand in the Settings menu. The card under the mouse rises 6% (a playable card no further than its own hover lift) and opens as below.
+- **Lift card under pointer:** the viewer's `liftOnHover` title preference, off at first, a box under Hand in the Settings menu. The card under the mouse rises 6% (a playable card no further than its own hover lift) and opens as below. Only the card rises; its slot stays put, so the pointer never loses it, and a gap between cards keeps the last card lifted until the mouse leaves the hand.
 - **Display:** when the hand overlaps, that card opens until 80% of its width shows, so its picture can be seen as well as its index, and every other overlapped card closes up evenly to make room, so the row keeps its width. A hand that already shows that much of each card does not move. The cards slide (0.12s); nothing else on the table changes.
 - **Pointer stability:** a card only ever gains width as it opens, and its neighbours give way on the far sides, so the card under the pointer stays under it: the first click or tap picks and opens the card, and a second on the same spot still lands on it and plays it.
 
@@ -200,7 +200,7 @@
 
 ### Settings menu
 
-- **Display:** a round gold gear beside the (?) at the right of the header opens a menu hanging under it, its right edge on the gear's, in the dark green of the other menus: **Card style** (radio buttons Tarot Nouveau, Industrie und Glück, Minimal, then a Red 10–7 box), **Hand** (radio buttons Low → High and High → Low, then a Lift card under pointer box), **To play cards** (radio buttons One click and Click and confirm) and **Tricks** (a Don't clear tricks box). A click outside or Escape closes it. Every choice is the viewer's own, saved per account, and never changes the game (playtest: Justin asked for it in place of an Options box at the foot of each tab). `SettingsMenu.svelte`.
+- **Display:** a round gold gear beside the (?) at the right of the header opens a menu hanging under it, its right edge on the gear's, in the dark green of the other menus: **Card style** (radio buttons Tarot Nouveau, Industrie und Glück, Minimal, then a Red 10–7 box), **Hand** (radio buttons Low → High and High → Low, then a Lift card under pointer box), **To play cards** (radio buttons One click and Click and confirm) and **Tricks** (a Don't clear tricks box). On a short window it stops above the screen's foot and scrolls. A click outside or Escape closes it. Every choice is the viewer's own, saved per account, and never changes the game (playtest: Justin asked for it in place of an Options box at the foot of each tab). `SettingsMenu.svelte`.
 
 ### Card style
 

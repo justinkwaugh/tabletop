@@ -73,13 +73,15 @@
                 : undefined
     }
 
-    // Only a mouse hovers; a touch would open a card on its way to playing it.
+    // Only a mouse hovers; a touch would open a card on its way to playing it. Leaving the row
+    // ends the hover, not a gap between cards, so a card does not drop and rise again.
     function onPointerOver(event: PointerEvent) {
-        if (event.pointerType !== 'mouse') {
+        const cardId = cardAt(event.target)
+        if (event.pointerType !== 'mouse' || cardId === undefined) {
             return
         }
         gameSession.handMayShift = true
-        hovered = cardAt(event.target)
+        hovered = cardId
     }
 </script>
 
@@ -102,7 +104,6 @@
                 class:draggable={playable}
                 class:shifting={gameSession.handMayShift}
                 class:warned
-                class:lifted={lifted === cardId}
                 data-card={cardId}
                 style:margin-left="{margins[index]}px"
                 style:translate="{shifts[index] ?? 0}px 0"
@@ -112,15 +113,18 @@
                 })}
                 {@attach gameSession.cardPlaces.heldCard(cardId)}
             >
-                <Card
-                    {cardId}
-                    style={gameSession.cardStyle}
-                    {selectable}
-                    chosen={isRaised(cardId)}
-                    dimmed={choosing && !selectable}
-                    onclick={() => choose(cardId)}
-                />
-                {#if warned}<span class="warning" aria-hidden="true">!</span>{/if}
+                <!-- The slot keeps its place under the pointer; only this rises. -->
+                <div class="lift" class:lifted={lifted === cardId}>
+                    <Card
+                        {cardId}
+                        style={gameSession.cardStyle}
+                        {selectable}
+                        chosen={isRaised(cardId)}
+                        dimmed={choosing && !selectable}
+                        onclick={() => choose(cardId)}
+                    />
+                    {#if warned}<span class="warning" aria-hidden="true">!</span>{/if}
+                </div>
             </div>
         {/each}
     </div>
@@ -169,6 +173,11 @@
         transition:
             transform 160ms ease,
             translate 120ms ease;
+    }
+
+    .lift {
+        position: relative;
+        transition: transform 160ms ease;
     }
 
     /* Rises a little under the mouse, less than a card chosen to play. */

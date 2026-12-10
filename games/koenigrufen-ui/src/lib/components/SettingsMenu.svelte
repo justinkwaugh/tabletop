@@ -8,6 +8,7 @@
     const style = $derived(gameSession.cardStyle)
     const id = $props.id()
     const Gap = 6
+    const MinHeight = 120
 
     const Decks = [
         {
@@ -37,9 +38,12 @@
             return
         }
         const button = trigger.getBoundingClientRect()
+        const top = button.bottom + Gap
         Object.assign(menu.style, {
-            top: `${button.bottom + Gap}px`,
-            right: `${Math.max(innerWidth - button.right, Gap)}px`
+            top: `${top}px`,
+            right: `${Math.max(innerWidth - button.right, Gap)}px`,
+            // On a short window, such as a landscape phone, the menu scrolls within the room below.
+            maxHeight: `${Math.max(innerHeight - top - Gap, MinHeight)}px`
         })
     }
 
@@ -210,6 +214,7 @@
         box-shadow: 0 6px 0 rgb(0 0 0 / 0.35);
         font-size: 0.9rem;
         font-weight: 400;
+        overflow-y: auto;
     }
 
     .title {
