@@ -12,7 +12,7 @@ import {
     type HandResult,
     type PlayCard
 } from '@tabletop/coiffeur-jass'
-import { describeAction, describeRow, outcomeText } from './actionDescription.js'
+import { describeAction, describeRow, outcomeText, rowText } from './actionDescription.js'
 import { cardNames } from './cardFaces.js'
 
 const names = { name: (playerId: string) => playerId.toUpperCase(), cards: cardNames('swiss') }
@@ -85,7 +85,7 @@ describe('describing a contract chosen', () => {
                 choice(Contract.Joker, { style: Style.Trumps, trump: Suit.Roses }, false),
                 french
             )
-        ).toBe('A chose Joker as Hearts trumps')
+        ).toBe('A chose Joker I as Hearts trumps')
         expect(
             describeAction(
                 choice(Contract.Slalom, { style: Style.Slalom, first: Direction.Undenufe }, true),
@@ -118,6 +118,17 @@ describe('describing a hand’s outcome', () => {
                 },
                 names
             )
-        ).toBe('Gustav: P0 3 sticks, P2 3 potatoes (tie cut at random)')
+        ).toBe('Gustav: P0 takes 3 sticks, P2 3 potatoes (tie cut at random)')
+    })
+
+    it('says when a hand completes its row, paying it or leaving it tied', () => {
+        const row = { contract: Contract.Joker, value: 3, highId: 'p1', lowId: 'p0' }
+        expect(rowText({ ...result(HandOutcome.Made, 91), row }, names)).toBe(
+            'Joker I row complete: P1 takes 3 sticks, P0 3 potatoes'
+        )
+        expect(rowText({ ...result(HandOutcome.Made, 91), rowTied: true }, names)).toBe(
+            'Joker I row tied: it pays after the last deal'
+        )
+        expect(rowText(result(HandOutcome.Made, 91), names)).toBeUndefined()
     })
 })

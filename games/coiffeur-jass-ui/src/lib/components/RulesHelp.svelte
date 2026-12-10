@@ -43,9 +43,9 @@
     }
 
     const TieBreakRules: Readonly<Record<TieBreak, string>> = {
-        [TieBreak.Random]: 'A tie is cut for at random.',
+        [TieBreak.Random]: 'Then the tie is cut for at random.',
         [TieBreak.OtherContracts]:
-            'In a tie, more points over the other contracts takes the sticks and fewer the potatoes; a tie there too is cut at random.'
+            'Then, among the tied players, more points over the other contracts takes the sticks and fewer the potatoes; a tie there too is cut at random.'
     }
 
     let pinned = $state(false)
@@ -155,11 +155,16 @@
                 others. No trick writes 0: 2 potatoes to the declarer, 1 stick each to the others.
             </li>
             <li>
-                After the last hand, each row pays its value: that many sticks to the highest
-                score, that many potatoes to the lowest. {TieBreakRules[gameSession.gameState.tieBreak]}
+                Once all three have played a contract, its row pays its value: that many sticks to
+                the highest score, that many potatoes to the lowest.
             </li>
             <li>
-                The most sticks less potatoes wins. A tie for the most is a draw.
+                A row with two or three equal scores waits until after the last hand.
+                {TieBreakRules[gameSession.gameState.tieBreak]}
+            </li>
+            <li>
+                A stick cancels a potato: on the slate it is struck through the potato. The most
+                sticks less potatoes wins. A tie for the most is a draw.
             </li>
         </ul>
     </section>

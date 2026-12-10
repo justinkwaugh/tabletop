@@ -1,6 +1,5 @@
 import {
     ContractValues,
-    netScore,
     type Contract,
     type RowSettlement,
     type SlateCell
@@ -13,56 +12,82 @@ type SheetPlayer = {
     readonly potatoes: number
 }
 
+export type Tally = { readonly sticks: number; readonly potatoes: number }
+
 export type ScoreSheetRow = {
     contract: Contract
     value: number
     // Each player's cell, once they have played the contract.
     cells: Record<string, SlateCell | undefined>
-    // Who took the row's sticks and potatoes, once the sheet is settled.
+    // Who took the row's sticks and potatoes, once it has paid.
     settlement?: RowSettlement
+    // Every player has played it and its scores tie, so it pays after the last deal.
+    tied: boolean
 }
 
 export type ScoreSheet = {
     rows: ScoreSheetRow[]
-    // Each player's net sticks from matches and hands without a trick.
-    match: Record<string, number>
-    totals: Record<string, number>
+    // Each player's sticks and potatoes from matches and hands without a trick.
+    match: Record<string, Tally>
+    totals: Record<string, Tally>
 }
 
-// The score sheet comes from State, and the settlement from the action that settled it.
 export function scoreSheet(
     contracts: readonly Contract[],
     players: readonly SheetPlayer[],
-    settlement: readonly RowSettlement[] | undefined
+    settled: readonly RowSettlement[]
 ): ScoreSheet {
     const rows = contracts.map((contract) => {
-        const settled = settlement?.find((row) => row.contract === contract)
+        const settlement = settled.find((row) => row.contract === contract)
+        const cells = Object.fromEntries(
+            players.map((player) => [
+                player.playerId,
+                player.slate.find((cell) => cell.contract === contract)
+            ])
+        )
+        const complete = Object.values(cells).every((cell) => cell !== undefined)
         return {
             contract,
             value: ContractValues[contract],
-            cells: Object.fromEntries(
-                players.map((player) => [
-                    player.playerId,
-                    player.slate.find((cell) => cell.contract === contract)
-                ])
-            ),
-            ...(settled === undefined ? {} : { settlement: settled })
+            cells,
+            ...(settlement === undefined ? {} : { settlement }),
+            tied: complete && settlement === undefined
         }
     })
     return {
         rows,
         match: Object.fromEntries(
+            players.map((player) => {
+                const rows = rowTally(settled, player.playerId)
+                return [
+                    player.playerId,
+                    {
+                        sticks: player.sticks - rows.sticks,
+                        potatoes: player.potatoes - rows.potatoes
+                    }
+                ]
+            })
+        ),
+        totals: Object.fromEntries(
             players.map((player) => [
                 player.playerId,
-                netScore(player) - settledNet(settlement ?? [], player.playerId)
+                { sticks: player.sticks, potatoes: player.potatoes }
             ])
-        ),
-        totals: Object.fromEntries(players.map((player) => [player.playerId, netScore(player)]))
+        )
     }
 }
 
-function settledNet(settlement: readonly RowSettlement[], playerId: string): number {
-    return settlement.reduce((sum, row) => sum + rowAward(row, playerId), 0)
+function rowTally(settled: readonly RowSettlement[], playerId: string): Tally {
+    return settled.reduce(
+        (sum, row) => {
+            const award = rowAward(row, playerId)
+            return {
+                sticks: sum.sticks + Math.max(award, 0),
+                potatoes: sum.potatoes + Math.max(-award, 0)
+            }
+        },
+        { sticks: 0, potatoes: 0 }
+    )
 }
 
 // What a settled row paid a player: its value in sticks to the highest, in potatoes to the lowest.
@@ -71,4 +96,9 @@ export function rowAward(row: RowSettlement, playerId: string): number {
         return row.value
     }
     return row.lowId === playerId ? -row.value : 0
+}
+
+export function rowTallyOf(row: RowSettlement, playerId: string): Tally {
+    const award = rowAward(row, playerId)
+    return { sticks: Math.max(award, 0), potatoes: Math.max(-award, 0) }
 }

@@ -68,17 +68,16 @@ function write(slug, scenario) {
     writeFileSync(join(OUT, `${slug}.json`), JSON.stringify(scenario))
 }
 
+// A seed whose game leaves the Obenabe row tied, to be settled after the last deal.
+const TiedSeed = '0000000000000000000000000000000c'
 const shortGame = { length: GameLength.ShortRoses, tieBreak: TieBreak.OtherContracts }
 const lastDeal = (state) =>
     state.machineState === MachineState.ChoosingContract &&
     state.roundManager.series.length === state.totalDeals
 
 mkdirSync(OUT, { recursive: true })
-write(
-    'short-game-last-hand',
-    play('short-game-last-hand', '0123456789abcdef0123456789abcdef', shortGame, lastDeal)
-)
+write('short-game-last-hand', play('short-game-last-hand', TiedSeed, shortGame, lastDeal))
 write(
     'short-game-over',
-    play('short-game-over', '0123456789abcdef0123456789abcdef', shortGame, () => false)
+    play('short-game-over', TiedSeed, shortGame, () => false)
 )

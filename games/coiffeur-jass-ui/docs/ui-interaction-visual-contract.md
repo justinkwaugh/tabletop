@@ -18,13 +18,13 @@
 ### Choosing a contract
 
 - **Trigger:** it is my turn to choose. The action area lists my contracts still to play, each with its value (×1, ×2, ×3), and Pass when I may pass. In the barrel it says so and offers no Pass.
-- **One step or two:** a suit, Obenabe or Undenufe is chosen with one click. A Joker, Slalom or Gustav is picked first ("Play Joker how?"), then declared: a Joker offers every declaration by name (the four trump suits with their signs, Obenabe, Undenufe, and Slalom and Gustav with either first direction); Slalom and Gustav offer "Obenabe first" and "Undenufe first".
+- **One step or two:** a suit, Obenabe or Undenufe is chosen with one click. A Joker, Slalom or Gustav is picked first ("Play Joker I how?"), then declared: a Joker offers every declaration by name (the four trump suits with their signs, Obenabe, Undenufe, and Slalom and Gustav with either first direction); Slalom and Gustav offer "Obenabe first" and "Undenufe first".
 - **Undo** takes back a picked contract before it undoes a choice.
 - While others choose, the action area says who is choosing.
 
 ### The contract in play
 
-- The header shows "Choosing a contract" until a contract is chosen, then a chip with the declaration ("Roses trumps" with the suit's sign, "Undenufe · low cards win"); a Joker is marked "Joker". In Slalom and Gustav the chip adds the current trick's direction ("· now Undenufe"), and on my turn the action area says it ("This trick is Undenufe: low cards win.").
+- The header shows "Choosing a contract" until a contract is chosen, then a chip with the declaration ("Roses trumps" with the suit's sign, "Undenufe · low cards win"); a Joker is marked "Joker I" or "Joker II". In Slalom and Gustav the chip adds the current trick's direction ("· now Undenufe"), and on my turn the action area says it ("This trick is Undenufe: low cards win.").
 - In a trump contract my hand puts the trumps last, in trump order (Under, 9, Ace, King, Ober, 10, 8, 7, 6); otherwise the suits keep their Obenabe order.
 
 ### Playing a card
@@ -43,15 +43,25 @@
 
 - A "?" button at the right of the header. Its card (choosing a contract, this game's contracts with their values, card order, card points, playing, scoring and how a tied row is settled) opens while the pointer is over the button or the card, and on keyboard focus. A click or tap pins it open until a second click, Escape, or a click elsewhere, since a phone has no hover. Card and rank names follow the card style.
 
+### Roles
+
+- While a hand is played, the declarer's seat shows a red "Declarer" badge under the name plate and each other seat a blue "Defender" badge; the player panels carry the same marks beside "Turn". None show while a contract is chosen or once the game is over.
+
+### Player panels
+
+- The Score shows the player's sticks and potatoes as on the score sheet; hovering it gives the score in numbers ("Score +2: 3 sticks, 1 potato"). With Numbers chosen it shows the signed number, and the counts of sticks and potatoes under it.
+
 ### Score sheet
 
-- One row per contract of this game, with its value, and one column per player from mine; a filled cell holds the number written (a Joker's cell names its declaration in its tooltip). A Match row holds each player's net sticks from matches and hands without a trick; Points totals the numbers written.
-- Once the game ends, each row shows its award beside the cells (+value to the highest, −value to the lowest), and a Score row gives sticks less potatoes.
+- One row per contract of this game, with its value, and one column per player from mine; a filled cell holds the number written (a Joker's cell names its declaration in its tooltip). A Match row holds each player's sticks and potatoes from matches and hands without a trick; Points totals the numbers written.
+- A row pays as soon as all three have played its contract: each cell shows its award to the left of the number. A complete row with equal scores is marked "tie" (tooltip: it pays after the last deal) until the tied rows are settled. A Score row gives each player's total.
+- **Sticks and potatoes** (the default; Options → Scores → Numbers shows signed numbers instead): a stick is a stroke, a potato a ring. Each stick cancels a potato, drawn as the stroke through the ring, faded; the cancelled pairs come first, then the sticks or potatoes left, in groups of five. In the sheet sticks are green and potatoes red; with none, a faded 0.
 - It sits under the player panels in the Players tab, and in the hand summary.
 
 ### End of a hand
 
-- The hand summary opens over the table while the next contract is chosen and until the first card of the next hand: the declarer and how they played ("Hand 3 · Cora: Joker as Slalom, Undenufe first"), each player's points and tricks with the declarer marked, any sticks or potatoes from a match or a hand without a trick, what the declarer wrote ("Cora writes 87"), and the score sheet with the new cell picked out.
+- The hand summary opens over the table while the next contract is chosen and until the first card of the next hand: the declarer and how they played ("Hand 3 · Cora: Joker I as Slalom, Undenufe first"), each player's points and tricks with the declarer marked, any sticks or potatoes from a match or a hand without a trick, what the declarer wrote ("Cora writes 87"), and the score sheet with the new cell picked out.
+- Under the outcome, a line for the row this hand completed: "Roses row complete: Ana takes 1 stick, Carmen 1 potato", or "… row tied: it pays after the last deal". After the last hand, a further line names how each tied row was settled.
 - **Points breakdown:** each player's points open, on hover or keyboard focus, a card listing the point cards they won by suit (trumps first, each card's index and value, a total per suit), 5 for the last trick if they took it, and the total. A click or tap pins it as the rules reminder does. The summary opened from a hand's end in the history is the same component and shows the same breakdown. Closing it hides it until the next hand ends. Every hand's end in the history opens that hand's summary.
 
 ## Coexistence and precedence

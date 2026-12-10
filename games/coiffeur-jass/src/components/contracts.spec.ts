@@ -19,14 +19,15 @@ describe('the score sheet', () => {
         ])
     })
 
-    it('has six rows in the short game: one suit and one Joker', () => {
+    it('has seven rows in the short game: one suit and both Jokers', () => {
         expect(shortContracts(Suit.Roses)).toEqual([
             Contract.Roses,
             Contract.Obenabe,
             Contract.Undenufe,
             Contract.Slalom,
             Contract.Gustav,
-            Contract.Joker
+            Contract.Joker,
+            Contract.SecondJoker
         ])
     })
 })

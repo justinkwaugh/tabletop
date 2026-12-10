@@ -43,6 +43,27 @@
             French
         </label>
     </div>
+    <div class="style" role="radiogroup" aria-label="Scores">
+        <span>Scores</span>
+        <label title="Chalked as on a Jass slate: a stroke for a stick, a ring for a potato">
+            <input
+                type="radio"
+                name="coiffeur-jass-score-style"
+                checked={gameSession.scoreStyle === 'tally'}
+                onchange={() => gameSession.setScoreStyle('tally')}
+            />
+            Sticks &amp; potatoes
+        </label>
+        <label title="Sticks less potatoes, as a number">
+            <input
+                type="radio"
+                name="coiffeur-jass-score-style"
+                checked={gameSession.scoreStyle === 'numbers'}
+                onchange={() => gameSession.setScoreStyle('numbers')}
+            />
+            Numbers
+        </label>
+    </div>
 </div>
 
 <style>

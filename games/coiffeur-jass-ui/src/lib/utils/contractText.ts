@@ -15,8 +15,8 @@ const NamedContracts: Readonly<Partial<Record<Contract, string>>> = {
     [Contract.Undenufe]: 'Undenufe',
     [Contract.Slalom]: 'Slalom',
     [Contract.Gustav]: 'Gustav',
-    [Contract.Joker]: 'Joker',
-    [Contract.SecondJoker]: 'Joker 2'
+    [Contract.Joker]: 'Joker I',
+    [Contract.SecondJoker]: 'Joker II'
 }
 
 const DirectionNames: Readonly<Record<Direction, string>> = {
@@ -30,7 +30,7 @@ export const DirectionHints: Readonly<Record<Direction, string>> = {
     [Direction.Undenufe]: 'low cards win'
 }
 
-// A row of the score sheet: "Roses" (or "Hearts"), "Gustav", "Joker 2".
+// A row of the score sheet: "Roses" (or "Hearts"), "Gustav", "Joker II".
 export function contractName(contract: Contract, cards: CardNames): string {
     const suit = contractSuit(contract)
     return suit === undefined

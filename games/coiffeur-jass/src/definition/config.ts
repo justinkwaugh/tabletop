@@ -11,7 +11,7 @@ import { Contract, FullContracts, shortContracts } from '../components/contracts
 export const PlayerCount = 3
 
 // The full game plays all ten contracts; a short game plays one suit contract, chosen at set-up,
-// and one Joker.
+// and drops the other three.
 export enum GameLength {
     Full = 'full',
     ShortAcorns = 'short-acorns',
@@ -24,8 +24,8 @@ export enum GameLength {
 export enum TieBreak {
     // Pagat: by cutting cards.
     Random = 'random',
-    // The player with more points over their other contracts takes the sticks, and the one with
-    // fewer takes the potatoes; a tie there too falls back to the cut.
+    // Among the tied players, the one with more points over their other contracts takes the sticks,
+    // and the one with fewer takes the potatoes; a tie there too falls back to the cut.
     OtherContracts = 'otherContracts'
 }
 
@@ -50,13 +50,13 @@ export const CoiffeurJassGameConfigOptions: GameConfigOptions = [
                 value: GameLength.Full,
                 description: 'All four suits, Obenabe, Undenufe, Slalom, Gustav and two Jokers'
             },
-            { name: 'Short game, acorns/clubs trumps (18 deals)', value: GameLength.ShortAcorns },
+            { name: 'Short game, acorns/clubs trumps (21 deals)', value: GameLength.ShortAcorns },
             {
-                name: 'Short game, shields/spades trumps (18 deals)',
+                name: 'Short game, shields/spades trumps (21 deals)',
                 value: GameLength.ShortShields
             },
-            { name: 'Short game, roses/hearts trumps (18 deals)', value: GameLength.ShortRoses },
-            { name: 'Short game, bells/diamonds trumps (18 deals)', value: GameLength.ShortBells }
+            { name: 'Short game, roses/hearts trumps (21 deals)', value: GameLength.ShortRoses },
+            { name: 'Short game, bells/diamonds trumps (21 deals)', value: GameLength.ShortBells }
         ],
         alwaysShow: true
     },

@@ -49,9 +49,20 @@ export function outcomeText(result: HandResult, names: Names): string {
     }
 }
 
+// What the hand did to its contract's row: paid it, or left it tied until the last deal.
+export function rowText(result: HandResult, names: Names): string | undefined {
+    if (result.row) {
+        return `${contractName(result.contract, names.cards)} row complete: ${describeAward(result.row, names)}`
+    }
+    return result.rowTied
+        ? `${contractName(result.contract, names.cards)} row tied: it pays after the last deal`
+        : undefined
+}
+
 export function describeHandResult(result: HandResult, names: Names): string {
     const played = playedText(result.contract, result.declaration, names.cards)
-    return `Hand over, ${played}: ${outcomeText(result, names)}`
+    const row = rowText(result, names)
+    return `Hand over, ${played}: ${outcomeText(result, names)}${row ? `. ${row}` : ''}`
 }
 
 const TieBreakNames: Readonly<Record<TieBreak, string>> = {
@@ -59,9 +70,13 @@ const TieBreakNames: Readonly<Record<TieBreak, string>> = {
     [TieBreak.OtherContracts]: 'tie broken by other contracts'
 }
 
+function describeAward(row: RowSettlement, names: Names): string {
+    return `${names.name(row.highId)} takes ${sticksText(row.value)}, ${names.name(row.lowId)} ${potatoesText(row.value)}`
+}
+
 export function describeRow(row: RowSettlement, names: Names): string {
     const tie = row.tieBrokenBy === undefined ? '' : ` (${TieBreakNames[row.tieBrokenBy]})`
-    return `${contractName(row.contract, names.cards)}: ${names.name(row.highId)} ${sticksText(row.value)}, ${names.name(row.lowId)} ${potatoesText(row.value)}${tie}`
+    return `${contractName(row.contract, names.cards)}: ${describeAward(row, names)}${tie}`
 }
 
 // Describes an Action from its input and metadata alone.
@@ -86,8 +101,8 @@ export function describeAction(action: GameAction, names: Names): string | undef
         case isEndHand(action):
             return action.metadata ? describeHandResult(action.metadata, names) : undefined
         case isSettleSlate(action):
-            return action.metadata
-                ? `Score sheet settled. ${action.metadata.rows.map((row) => describeRow(row, names)).join('; ')}`
+            return action.metadata && action.metadata.rows.length > 0
+                ? `Tied rows settled. ${action.metadata.rows.map((row) => describeRow(row, names)).join('; ')}`
                 : undefined
         case isCallGameAction(action):
             return gameCallDescription(action.call, names.name)

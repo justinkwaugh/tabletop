@@ -27,7 +27,13 @@ import {
 } from '../components/contracts.js'
 import { HandOutcomeSchema, PlayerHandScore, scoreHand, type Pile } from './handScoring.js'
 import { HydratedCoiffeurJassPlayerState, CoiffeurJassPlayerState } from './playerState.js'
-import { RowSettlement, settleSlate } from './settlement.js'
+import {
+    isRowComplete,
+    RowSettlement,
+    settleClearRow,
+    settleRows,
+    type SlateEntry
+} from './settlement.js'
 import { CompletedTrick, legalPlays, Trick, trickWinner, TricksPerHand } from './tricks.js'
 
 const PacketSize = 3
@@ -39,7 +45,11 @@ export const HandResult = Type.Object({
     declaration: Declaration,
     outcome: HandOutcomeSchema,
     written: Type.Integer({ minimum: 0 }),
-    players: Type.Array(PlayerHandScore)
+    players: Type.Array(PlayerHandScore),
+    // The contract's row, when this hand completed it without a tie.
+    row: Type.Optional(RowSettlement),
+    // This hand completed the contract's row with a tie, so it pays after the last deal.
+    rowTied: Type.Optional(Type.Boolean())
 })
 
 export type CoiffeurJassGameState = Type.Static<typeof CoiffeurJassGameState>
@@ -51,6 +61,8 @@ export const CoiffeurJassGameState = Type.Object({
     // The rows of the score sheet in this game.
     contracts: Type.Array(ContractSchema),
     tieBreak: TieBreakSchema,
+    // The rows that have paid their sticks and potatoes, in the order they paid.
+    settled: Type.Array(RowSettlement),
     totalDeals: Type.Integer({ minimum: 1 }),
     dealerId: Type.String(),
     // Players who have passed the choice of contract this deal.
@@ -85,6 +97,7 @@ export class HydratedCoiffeurJassGameState
     declare winningPlayerIds: string[]
     declare contracts: Contract[]
     declare tieBreak: TieBreak
+    declare settled: RowSettlement[]
     declare totalDeals: number
     declare dealerId: string
     declare passedIds: string[]
@@ -289,25 +302,63 @@ export class HydratedCoiffeurJassGameState
             player.sticks += result.sticks
             player.potatoes += result.potatoes
         }
+        const entries = this.slateEntries()
+        const row = settleClearRow(contract, entries, this.players.length)
+        if (row !== undefined) {
+            this.pay(row)
+        }
+        const rowTied = row === undefined && isRowComplete(contract, entries, this.players.length)
         this.roundManager.endRound(this.actionCount)
-        return { declarerId, contract, declaration, outcome, written, players }
+        return {
+            declarerId,
+            contract,
+            declaration,
+            outcome,
+            written,
+            players,
+            ...(row === undefined ? {} : { row }),
+            ...(rowTied ? { rowTied } : {})
+        }
     }
 
+    // The rows every player has played that have not paid: their scores tie, so they wait for the
+    // last deal.
+    tiedRows(): Contract[] {
+        const entries = this.slateEntries()
+        return this.contracts.filter(
+            (contract) =>
+                !this.isSettled(contract) && isRowComplete(contract, entries, this.players.length)
+        )
+    }
+
+    isSettled(contract: Contract): boolean {
+        return this.settled.some((row) => row.contract === contract)
+    }
+
+    // After the last deal, the tied rows pay.
     settleSlate(random: RandomFunction): RowSettlement[] {
         assert(this.isLastDeal(), 'The score sheet is not full')
-        const entries = this.players.flatMap((player) =>
+        const rows = settleRows(this.tiedRows(), this.slateEntries(), this.tieBreak, random)
+        for (const row of rows) {
+            this.pay(row)
+        }
+        return rows
+    }
+
+    private slateEntries(): SlateEntry[] {
+        return this.players.flatMap((player) =>
             player.slate.map((cell) => ({
                 playerId: player.playerId,
                 contract: cell.contract,
                 written: cell.written
             }))
         )
-        const rows = settleSlate(this.contracts, entries, this.tieBreak, random)
-        for (const row of rows) {
-            this.player(row.highId).sticks += row.value
-            this.player(row.lowId).potatoes += row.value
-        }
-        return rows
+    }
+
+    private pay(row: RowSettlement) {
+        this.player(row.highId).sticks += row.value
+        this.player(row.lowId).potatoes += row.value
+        this.settled.push(row)
     }
 
     leadingPlayerIds(): string[] {

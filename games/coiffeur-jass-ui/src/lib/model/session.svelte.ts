@@ -20,6 +20,7 @@ import {
     type Contract,
     type Declaration,
     type HandResult,
+    type RowSettlement,
     type HydratedCoiffeurJassGameState,
     type CoiffeurJassPreferences,
     type CoiffeurJassProjectedState
@@ -33,6 +34,7 @@ import { scoreSheet, type ScoreSheet } from '$lib/utils/scoreSheet.js'
 import { sortHand } from '$lib/utils/handOrder.js'
 import { wonCardCount } from '$lib/utils/wonCards.js'
 import { cardNames, type CardNames, type CardStyle } from '$lib/utils/cardFaces.js'
+import type { ScoreStyle } from '$lib/utils/tally.js'
 import type { Names } from '$lib/utils/actionDescription.js'
 import {
     ContractStageOrder,
@@ -65,6 +67,7 @@ export class CoiffeurJassGameSession extends GameSession<
     // Swiss or French suits and indices, on the cards and in every text that names a card or suit.
     readonly cardStyle: CardStyle = $derived(this.preferences.values.cardStyle)
     readonly cardNames: CardNames = $derived(cardNames(this.cardStyle))
+    readonly scoreStyle: ScoreStyle = $derived(this.preferences.values.scoreStyle)
     readonly names: Names = $derived({
         name: (playerId: string) => this.getPlayerName(playerId),
         cards: this.cardNames
@@ -165,6 +168,11 @@ export class CoiffeurJassGameSession extends GameSession<
         this.actions.findLast(isEndHand)?.metadata
     )
 
+    // The tied rows, as they were settled after the last deal.
+    readonly tiedRowsSettled: RowSettlement[] = $derived(
+        this.actions.findLast(isSettleSlate)?.metadata?.rows ?? []
+    )
+
     // Hands finished in the state on screen: every deal so far but the one being played. A called
     // game ends with that hand unfinished.
     readonly handsFinished: number = $derived(
@@ -172,11 +180,7 @@ export class CoiffeurJassGameSession extends GameSession<
     )
 
     readonly scoreSheet: ScoreSheet = $derived(
-        scoreSheet(
-            this.gameState.contracts,
-            this.gameState.players,
-            this.actions.findLast(isSettleSlate)?.metadata?.rows
-        )
+        scoreSheet(this.gameState.contracts, this.gameState.players, this.gameState.settled)
     )
 
     // The summary shows while the next contract is chosen, until its first card, and once the last
@@ -219,6 +223,10 @@ export class CoiffeurJassGameSession extends GameSession<
 
     setCardStyle(style: CardStyle) {
         this.preferences.set({ cardStyle: style })
+    }
+
+    setScoreStyle(style: ScoreStyle) {
+        this.preferences.set({ scoreStyle: style })
     }
 
     override async onGameStateChange(change: {

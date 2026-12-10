@@ -43,12 +43,12 @@ test('passes the choice on, and puts the first player in the barrel', async ({ p
 
 test('declares a Joker in two steps, and Undo takes back the pick', async ({ page }) => {
     await createGame(page)
-    await page.locator('.action-area .option', { hasText: /^Joker ×3$/ }).click()
-    await expect(page.locator('.action-area')).toContainText('Play Joker how?')
+    await page.locator('.action-area .option', { hasText: /^Joker I ×3$/ }).click()
+    await expect(page.locator('.action-area')).toContainText('Play Joker I how?')
     await expect(page.locator('.action-area .option')).toHaveCount(10)
     await page.locator('.header .undo').click()
     await expect(page.locator('.action-area')).toContainText('Choose a contract')
-    await page.locator('.action-area .option', { hasText: /^Joker ×3$/ }).click()
+    await page.locator('.action-area .option', { hasText: /^Joker I ×3$/ }).click()
     await page.locator('.action-area .option', { hasText: 'Gustav, Undenufe first' }).click()
     await expect(page.locator('.header')).toContainText('Gustav, Undenufe first')
     await expect(page.locator('.header')).toContainText('now Undenufe')
@@ -114,4 +114,40 @@ test('shows the score sheet in the players tab', async ({ page }) => {
     await createGame(page)
     await expect(page.locator('.score-sheet').first()).toContainText('Gustav')
     await expect(page.locator('.score-sheet').first()).toContainText('Match')
+})
+
+test('marks the declarer and the defenders on the table and the panels', async ({ page }) => {
+    await createGame(page)
+    await expect(page.locator('.seat .badge')).toHaveCount(0)
+    await chooseObenabe(page)
+    await expect(page.locator('.seat .badge.declarer')).toHaveCount(1)
+    await expect(page.locator('.seat .badge.defender')).toHaveCount(2)
+    await expect(page.locator('.panel .role.declarer')).toHaveCount(1)
+    await expect(page.locator('.panel .role.defender')).toHaveCount(2)
+})
+
+async function openScenario(page: Page, name: string) {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Scenarios' }).click()
+    await page.getByText(name).click()
+}
+
+test('chalks the score as sticks and potatoes, with the number on hover', async ({ page }) => {
+    await openScenario(page, 'Short game last hand')
+    await expect(page.locator('.action-area')).toContainText('Joker II')
+    const score = page.locator('.panel .score').first()
+    await expect(score.locator('.tally svg').first()).toBeVisible()
+    await expect(score).toHaveAttribute('title', /^Score [+−]?\d+: \d+ sticks?, \d+ potato(es)?$/)
+    await expect(page.locator('.score-sheet .tied').first()).toContainText('tie')
+    await page.locator('input[name="coiffeur-jass-score-style"]').nth(1).check()
+    await expect(score.locator('.value')).toHaveText(/^[+−]?\d+$/)
+    await expect(score.locator('.tally')).toHaveCount(0)
+})
+
+test('settles the tied row after the last deal', async ({ page }) => {
+    await openScenario(page, 'Short game over')
+    await expect(page.locator('.summary')).toContainText(
+        'Tied rows settled: Obenabe: Ana takes 2 sticks, Carmen 2 potatoes'
+    )
+    await expect(page.locator('.score-sheet .tied')).toHaveCount(0)
 })

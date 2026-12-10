@@ -28,7 +28,38 @@ type Ranked = {
     readonly cut: number
 }
 
-export function settleSlate(
+function rowOf(contract: Contract, entries: readonly SlateEntry[]): SlateEntry[] {
+    return entries.filter((entry) => entry.contract === contract)
+}
+
+export function isRowComplete(
+    contract: Contract,
+    entries: readonly SlateEntry[],
+    playerCount: number
+): boolean {
+    return rowOf(contract, entries).length === playerCount
+}
+
+// With three players, any two equal scores tie for the highest or the lowest.
+export function isRowTied(contract: Contract, entries: readonly SlateEntry[]): boolean {
+    const written = rowOf(contract, entries).map((entry) => entry.written)
+    return new Set(written).size < written.length
+}
+
+// A row pays as soon as every player has played it, unless it is tied: a tied row waits for the
+// last deal, when every other contract's points are known (user ruling).
+export function settleClearRow(
+    contract: Contract,
+    entries: readonly SlateEntry[],
+    playerCount: number
+): RowSettlement | undefined {
+    if (!isRowComplete(contract, entries, playerCount) || isRowTied(contract, entries)) {
+        return undefined
+    }
+    return settleRow(contract, entries, TieBreak.Random, () => 0)
+}
+
+export function settleRows(
     contracts: readonly Contract[],
     entries: readonly SlateEntry[],
     tieBreak: TieBreak,
@@ -43,8 +74,7 @@ function settleRow(
     tieBreak: TieBreak,
     random: RandomFunction
 ): RowSettlement {
-    const row = entries.filter((entry) => entry.contract === contract)
-    const ranked: Ranked[] = row.map((entry) => ({
+    const ranked: Ranked[] = rowOf(contract, entries).map((entry) => ({
         playerId: entry.playerId,
         written: entry.written,
         otherPoints: tieBreak === TieBreak.OtherContracts ? otherPoints(entries, entry) : 0,
@@ -73,8 +103,7 @@ function otherPoints(entries: readonly SlateEntry[], entry: SlateEntry): number 
         .reduce((sum, other) => sum + other.written, 0)
 }
 
-// With three players every tie is for the highest or the lowest score. The variant decides a tie
-// only when the tied players' other contracts differ.
+// The variant decides a tie only when the tied players' other contracts differ.
 function decidedBy(ordered: readonly Ranked[], tieBreak: TieBreak): TieBreak | undefined {
     const ties = ordered.flatMap((entry, index) => {
         const below = ordered[index + 1]

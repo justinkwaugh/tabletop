@@ -57,6 +57,7 @@ export class CoiffeurJassGameInitializer
             roundManager: HydratedRoundManager.generate(),
             contracts,
             tieBreak: tieBreak(game.config),
+            settled: [],
             totalDeals: contracts.length * PlayerCount,
             dealerId,
             passedIds: [],

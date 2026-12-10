@@ -70,16 +70,11 @@ export const ContractValues: Readonly<Record<Contract, number>> = {
 
 export const FullContracts: readonly Contract[] = Object.values(Contract)
 
-// The short game keeps one suit contract and one Joker.
+// The short game keeps one suit contract, chosen at set-up, and drops the other three.
 export function shortContracts(trump: Suit): Contract[] {
-    return [
-        SuitContracts[trump],
-        Contract.Obenabe,
-        Contract.Undenufe,
-        Contract.Slalom,
-        Contract.Gustav,
-        Contract.Joker
-    ]
+    return FullContracts.filter(
+        (contract) => contractSuit(contract) === undefined || contract === SuitContracts[trump]
+    )
 }
 
 export function suitContract(suit: Suit): Contract {

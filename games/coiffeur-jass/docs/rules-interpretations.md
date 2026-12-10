@@ -12,8 +12,8 @@ Coiffeur Jass follows the three-player Coiffeur-Schieber on Pagat (https://www.p
 
 A set-up option:
 
-- **Full game:** every player plays all ten contracts: acorns, shields, roses and bells (each worth 1), Obenabe, Undenufe and Slalom (2), and Gustav and two Jokers (3). 30 deals.
-- **Short game:** every player plays one suit contract, Obenabe, Undenufe, Slalom, Gustav and one Joker. 18 deals. The suit is fixed for the game and chosen at set-up (user ruling): acorns, shields, roses or bells. A Joker may still be played in any of the four trump suits.
+- **Full game:** every player plays all ten contracts: acorns, shields, roses and bells (each worth 1), Obenabe, Undenufe and Slalom (2), and Gustav and two Jokers, Joker I and Joker II (3). 30 deals.
+- **Short game:** every player plays one suit contract, Obenabe, Undenufe, Slalom, Gustav and both Jokers: the other three suit contracts are dropped (user ruling). 21 deals. The suit is fixed for the game and chosen at set-up (user ruling): acorns, shields, roses or bells. A Joker may still be played in any of the four trump suits.
 
 ## Choosing a contract
 
@@ -55,12 +55,18 @@ A set-up option:
 
 ## Settling the score sheet
 
-After the last hand each row is settled: the highest number in the row takes the contract's value in sticks, and the lowest the same number of potatoes. Sticks and potatoes cancel, so a player's score is their sticks less their potatoes, and the scores always sum to zero.
+Each row is settled: the highest number in the row takes the contract's value in sticks, and the lowest the same number of potatoes. Sticks and potatoes cancel, so a player's score is their sticks less their potatoes, and the scores always sum to zero.
+
+- **When a row pays** (user ruling): as soon as all three players have played the contract, unless two or three of its numbers are equal. A tied row waits until after the last deal, under either tie-break.
 
 How a tie for highest or lowest is decided is a set-up option (user ruling), so that every row still pays exactly one player in sticks and one in potatoes:
 
 - **Cut for it** (Pagat): the tie is broken at random, from the game's seeded randomness.
-- **Points from other contracts:** among the tied players, the one with more points over all their other contracts takes the sticks, and the one with fewer takes the potatoes. If those are equal too, the tie is cut at random.
+- **Points from other contracts:** each player's points are summed over all their other contracts.
+    - **Two tie for highest:** the tied player with more of those points takes the sticks, the other tied player takes nothing, and the third player, lowest in the row, takes the potatoes.
+    - **Two tie for lowest:** the tied player with fewer of those points takes the potatoes, the other tied player takes nothing, and the highest in the row takes the sticks.
+    - **All three tie:** the one with the most of those points takes the sticks and the one with the fewest takes the potatoes.
+    - If the tied players' other points are equal too, the tie is cut at random.
 
 ## End of the game
 

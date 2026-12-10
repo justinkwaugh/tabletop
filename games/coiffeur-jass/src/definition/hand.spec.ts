@@ -231,22 +231,41 @@ describe('a whole game', () => {
         }
     })
 
-    it('lasts 18 deals in the short game, with its one suit contract', () => {
+    it('lasts 21 deals in the short game, with its one suit contract and both Jokers', () => {
         const session = startTestGame(undefined, { length: GameLength.ShortBells })
-        expect(session.state.totalDeals).toBe(18)
+        expect(session.state.totalDeals).toBe(21)
         playOutGame(session)
-        expect(session.state.roundManager.series).toHaveLength(18)
+        expect(session.state.roundManager.series).toHaveLength(21)
         expect(session.state.contracts).toContain(Contract.Bells)
+        expect(session.state.contracts).toContain(Contract.SecondJoker)
         expect(session.state.contracts).not.toContain(Contract.Acorns)
     })
 
-    it('settles every row, keeps sticks and potatoes even, and the highest score wins', () => {
+    it('pays each untied row when it is complete, and the tied rows after the last deal', () => {
         const session = startTestGame(undefined, { tieBreak: TieBreak.OtherContracts })
         playOutGame(session)
         const state = session.state
+        const paidEarly = session.actions.flatMap((action) =>
+            isEndHand(action) && action.metadata?.row ? [action.metadata.row] : []
+        )
         const settled = session.actions.find(isSettleSlate)
         assert(settled?.metadata, 'The score sheet was settled')
-        expect(settled.metadata.rows.map((row) => row.contract)).toEqual(state.contracts)
+        const tiedLater = session.actions.flatMap((action) =>
+            isEndHand(action) && action.metadata?.rowTied ? [action.metadata.contract] : []
+        )
+        expect(tiedLater.toSorted()).toEqual(
+            settled.metadata.rows.map((row) => row.contract).toSorted()
+        )
+        for (const row of paidEarly) {
+            const scores = state.players.map(
+                (player) => player.slate.find((cell) => cell.contract === row.contract)?.written
+            )
+            expect(new Set(scores).size).toBe(3)
+        }
+        expect(
+            [...paidEarly, ...settled.metadata.rows].map((row) => row.contract).toSorted()
+        ).toEqual([...state.contracts].toSorted())
+        expect(state.settled).toEqual([...paidEarly, ...settled.metadata.rows])
         const sticks = state.players.reduce((sum, player) => sum + player.sticks, 0)
         const potatoes = state.players.reduce((sum, player) => sum + player.potatoes, 0)
         expect(sticks).toBe(potatoes)

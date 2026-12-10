@@ -10,7 +10,9 @@ export const CoiffeurJassPreferences = Type.Object(
         keepTricks: Type.Boolean(),
         // Swiss suits and indices (acorns, shields, roses, bells; Ober, Under), or the French ones
         // familiar in North America (clubs, spades, hearts, diamonds; Queen, Jack).
-        cardStyle: Type.Union([Type.Literal('swiss'), Type.Literal('french')])
+        cardStyle: Type.Union([Type.Literal('swiss'), Type.Literal('french')]),
+        // Scores chalked as sticks and potatoes, as on a Jass slate, or written as numbers.
+        scoreStyle: Type.Union([Type.Literal('tally'), Type.Literal('numbers')])
     },
     { additionalProperties: false }
 )
@@ -20,7 +22,12 @@ export type CoiffeurJassPreferences = Type.Static<typeof CoiffeurJassPreferences
 export const CoiffeurJassPreferenceDefinition = {
     title: {
         schema: CoiffeurJassPreferences,
-        defaults: { handHighToLow: false, keepTricks: false, cardStyle: 'swiss' },
+        defaults: {
+            handHighToLow: false,
+            keepTricks: false,
+            cardStyle: 'swiss',
+            scoreStyle: 'tally'
+        },
         version: 1
     }
 } satisfies TitlePreferenceDefinition<typeof CoiffeurJassPreferences>

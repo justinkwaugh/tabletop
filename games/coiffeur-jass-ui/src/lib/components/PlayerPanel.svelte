@@ -1,6 +1,8 @@
 <script lang="ts">
-    import { netScore } from '@tabletop/coiffeur-jass'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { roleOf } from '$lib/utils/roles.js'
+    import { netOf, signed, tallyText } from '$lib/utils/tally.js'
+    import Tally from './Tally.svelte'
 
     // A player's tally: the net score, the points written, and the contracts still to play.
     let { playerId }: { playerId: string } = $props()
@@ -14,6 +16,8 @@
     const won = $derived(gameSession.wonCardsOf(playerId))
     const written = $derived(player.slate.reduce((sum, cell) => sum + cell.written, 0))
     const left = $derived(state.remainingContracts(playerId).length)
+    const role = $derived(roleOf(state, playerId))
+    const tally = $derived({ sticks: player.sticks, potatoes: player.potatoes })
 </script>
 
 <div class="panel" class:active>
@@ -21,15 +25,19 @@
         <span class="player">{gameSession.getPlayerName(playerId)}</span>
         <span class="roles">
             {#if active}<span class="turn">Turn</span>{/if}
-            {#if state.declarerId === playerId}Declarer{/if}
+            {#if role}<span class="role {role.toLowerCase()}">{role}</span>{/if}
             {#if state.dealerId === playerId}Dealer{/if}
         </span>
     </div>
     <div class="body">
         <div class="tally">
-            <div class="score" title="Sticks less potatoes. Each row pays when the game ends.">
+            <div class="score" title={tallyText(tally)}>
                 <span class="label">Score</span>
-                <span class="value">{netScore(player)}</span>
+                {#if gameSession.scoreStyle === 'tally'}
+                    <span class="marks"><Tally {tally} size={22} title={tallyText(tally)} /></span>
+                {:else}
+                    <span class="value">{signed(netOf(tally))}</span>
+                {/if}
             </div>
             <div class="score">
                 <span class="label">Points</span>
@@ -37,8 +45,10 @@
             </div>
         </div>
         <div class="counts">
-            <span>{player.sticks} {player.sticks === 1 ? 'stick' : 'sticks'}</span>
-            <span>{player.potatoes} {player.potatoes === 1 ? 'potato' : 'potatoes'}</span>
+            {#if gameSession.scoreStyle === 'numbers'}
+                <span>{player.sticks} {player.sticks === 1 ? 'stick' : 'sticks'}</span>
+                <span>{player.potatoes} {player.potatoes === 1 ? 'potato' : 'potatoes'}</span>
+            {/if}
             <span>{left} {left === 1 ? 'contract' : 'contracts'} left</span>
             <span class="cards">{player.handCount} in hand · {won} won</span>
         </div>
@@ -86,6 +96,29 @@
         opacity: 0.9;
     }
 
+    .role {
+        padding: 0 6px;
+        border-radius: 4px;
+        color: #fbf8ef;
+        font-weight: 700;
+    }
+
+    .role.declarer {
+        background: #9b2c2c;
+    }
+
+    .role.defender {
+        background: #2f4f6f;
+    }
+
+    .marks {
+        --stick: #2c6e49;
+        --potato: #9b2c2c;
+        display: inline-flex;
+        min-height: 1.6rem;
+        align-items: center;
+    }
+
     .turn {
         padding: 0 6px;
         border-radius: 4px;
@@ -118,7 +151,7 @@
 
     .score {
         display: flex;
-        align-items: baseline;
+        align-items: center;
         gap: 8px;
     }
 

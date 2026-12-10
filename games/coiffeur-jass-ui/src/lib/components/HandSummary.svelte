@@ -11,8 +11,10 @@
     } from '@tabletop/coiffeur-jass'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import {
+        describeRow,
         outcomeText,
         potatoesText,
+        rowText,
         sticksText
     } from '$lib/utils/actionDescription.js'
     import { capitalized } from '$lib/utils/cardFaces.js'
@@ -32,6 +34,8 @@
     const names = $derived(gameSession.names)
     const lastHandScored = $derived(gameSession.machineState === MachineState.EndOfGame)
     const trump = $derived(trumpOfDeclaration(result.declaration))
+    const row = $derived(rowText(result, names))
+    const tiedRows = $derived(lastHandScored ? gameSession.tiedRowsSettled : [])
 
     function entryOf(playerId: string) {
         return result.players.find((player) => player.playerId === playerId)
@@ -164,6 +168,12 @@
         {/each}
     </div>
     <p class="rule">{outcomeText(result, names)}.</p>
+    {#if row}<p class="rule row">{row}.</p>{/if}
+    {#if tiedRows.length > 0}
+        <p class="rule row">
+            Tied rows settled: {tiedRows.map((tied) => describeRow(tied, names)).join('; ')}.
+        </p>
+    {/if}
 
     <h3>{lastHandScored ? 'Final score sheet' : 'Score sheet'}</h3>
     <div class="sheet" {@attach keepCellInView}>
@@ -370,6 +380,10 @@
     .rule {
         text-align: center;
         font-size: 0.9em;
+    }
+
+    .rule.row {
+        font-weight: 600;
     }
 
     .sheet {
