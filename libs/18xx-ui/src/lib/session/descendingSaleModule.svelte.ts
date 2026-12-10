@@ -24,6 +24,7 @@ export type DescendingSaleLot = {
     atFloor: boolean
     /** Its price once lowered, its floor at most. */
     loweredPrice: number
+    timesLowered: number
 }
 
 const SaleActionTypes = ['BuyLotAtPrice', 'LowerLotPrice', 'PassDescendingSale']
@@ -64,7 +65,8 @@ export class DescendingSaleModule {
                 price: model.price(lot.id),
                 floor: model.rules.floor(lot.id),
                 atFloor: model.atFloor(lot.id),
-                loweredPrice: model.loweredPrice(lot.id)
+                loweredPrice: model.loweredPrice(lot.id),
+                timesLowered: model.timesLowered(lot.id)
             }))
     })
     awards = $derived.by((): readonly AuctionAward[] => this.model?.sale.awards ?? [])
@@ -85,6 +87,10 @@ export class DescendingSaleModule {
     mustBuy = $derived.by(() => !!this.playerId && !!this.model?.mustBuy(this.playerId))
     /** How far one cut lowers a price. */
     reduction = $derived(this.model?.rules.reduction ?? 0)
+
+    timesLowered(lotId: string): number {
+        return this.model?.timesLowered(lotId) ?? 0
+    }
 
     canBuy(lotId: string): boolean {
         const playerId = this.playerId

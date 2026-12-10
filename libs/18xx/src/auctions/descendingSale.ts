@@ -108,6 +108,15 @@ export class DescendingSaleModel {
     loweredPrice(lotId: string): number {
         return Math.max(this.rules.floor(lotId), this.price(lotId) - this.rules.reduction)
     }
+    /** How many times a lot's price was lowered, on sale or sold; a last cut to the floor counts once. */
+    timesLowered(lotId: string): number {
+        const start = this.lots.find((lot) => lot.id === lotId)?.price
+        const price =
+            this.sale.prices[lotId] ??
+            this.sale.awards.find((award) => award.lotId === lotId)?.price
+        if (start === undefined || price === undefined || !this.rules.reduction) return 0
+        return Math.ceil((start - price) / this.rules.reduction)
+    }
     ownsLot(playerId: string): boolean {
         return this.sale.awards.some((award) => award.playerId === playerId)
     }

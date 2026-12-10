@@ -15,7 +15,12 @@ const rules: DescendingSaleRules = {
     income: () => []
 }
 
-function sale(valid: string[], prices: Record<string, number>, awards: AuctionAward[] = []) {
+function sale(
+    valid: string[],
+    prices: Record<string, number>,
+    awards: AuctionAward[] = [],
+    saleRules: DescendingSaleRules = rules
+) {
     const state = {
         ...minimalPlayState(),
         cash: [
@@ -31,7 +36,7 @@ function sale(valid: string[], prices: Record<string, number>, awards: AuctionAw
             completed: false
         }
     }
-    const harness = testSession(state, { descendingSaleRules: rules }, valid)
+    const harness = testSession(state, { descendingSaleRules: saleRules }, valid)
     return { ...harness, module: new DescendingSaleModule(harness.session) }
 }
 
@@ -41,9 +46,30 @@ describe('DescendingSaleModule', () => {
         expect(module.active).toBe(true)
         expect(module.playerCash).toBe(50)
         expect(module.lots).toEqual([
-            { id: 'P', price: 15, floor: 10, atFloor: false, loweredPrice: 10 },
-            { id: 'Q', price: 70, floor: 40, atFloor: false, loweredPrice: 65 }
+            { id: 'P', price: 15, floor: 10, atFloor: false, loweredPrice: 10, timesLowered: 5 },
+            { id: 'Q', price: 70, floor: 40, atFloor: false, loweredPrice: 65, timesLowered: 0 }
         ])
+    })
+
+    it('counts the cuts to each lot, on sale or sold', () => {
+        const { module } = sale(['BuyLotAtPrice', 'LowerLotPrice'], { P: 10, Q: 70 })
+        expect(module.timesLowered('P')).toBe(6)
+        expect(module.timesLowered('Q')).toBe(0)
+        const sold = sale(['LowerLotPrice'], { Q: 50 }, [
+            { lotId: 'P', playerId: TestPlayerId, price: 30 }
+        ]).module
+        expect(sold.timesLowered('P')).toBe(2)
+        expect(sold.timesLowered('Q')).toBe(4)
+    })
+
+    it('counts a last cut that stops at the floor as one, as 1839’s ƒ20 cuts to nothing', () => {
+        const { module } = sale(['LowerLotPrice'], { P: 0, Q: 10 }, [], {
+            ...rules,
+            floor: () => 0,
+            reduction: 20
+        })
+        expect(module.timesLowered('P')).toBe(2)
+        expect(module.timesLowered('Q')).toBe(3)
     })
 
     it('buys what the player can afford and cuts what is above its floor, one action each', async () => {

@@ -19,6 +19,7 @@
             id,
             onSale: sale.lots.find((lot) => lot.id === id),
             award: sale.awards.find((award) => award.lotId === id),
+            lowered: sale.timesLowered(id),
             detail: descendingLotDetail(session, id)
         }))
     )
@@ -99,6 +100,9 @@
                                                     lot.onSale.floor
                                                 )}{/if}</small
                                         >{/if}{/if}
+                                {#if lot.lowered}<small class="lowered"
+                                        >lowered {lot.lowered}×</small
+                                    >{/if}
                             </td>
                             {#if sale.ownTurn}<td class="choices" data-description-exclude>
                                     {#if lot.onSale}<button
@@ -247,7 +251,8 @@
     tr.sold .price .value {
         opacity: 0.6;
     }
-    .buyer {
+    .buyer,
+    .lowered {
         display: block;
         white-space: nowrap;
     }
