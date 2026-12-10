@@ -948,6 +948,24 @@
         outline: 2px solid currentColor;
         outline-offset: 2px;
     }
+    /* In a game the board gets the height. */
+    .game-session-header :global(.site-navbar) {
+        padding-block: 6px;
+    }
+    .game-session-header .header-title {
+        padding-block: 0;
+    }
+    .game-session-header .header-title :global(h4) {
+        font-size: 20px;
+        line-height: 28px;
+    }
+    @media (width >= 640px) {
+        .game-session-header .pwa-refresh,
+        .game-session-header .pwa-install {
+            width: 36px;
+            height: 36px;
+        }
+    }
     .game-session-header .about-link {
         display: none;
     }
